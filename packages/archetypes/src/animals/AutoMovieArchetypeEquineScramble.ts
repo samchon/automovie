@@ -189,107 +189,113 @@ export namespace AutoMovieArchetypeEquineScramble {
    * swinging between two, raised clear of the face.
    *
    * @param windows The admitted scrambles.
-   * @param seconds The film second.
    * @param fore Whether the hoof is a fore.
    * @param neutral The hoof's neutral point, model metres.
    * @param attachment The limb's attachment, model metres, whose height over
    *   the hoof is the limb's length.
-   * @param goal The gait's goal for the hoof.
-   * @param placement The body's world placement.
    * @param footing The trajectory's prepared footing.
-   * @returns The goal, the gait's outside a scramble.
+   * @returns The reader of the film second, the gait's goal for the hoof and the
+   *   body's world placement: the goal, the gait's outside a scramble.
    */
-  export function goal(
+  export function prepareGoal(
     windows: readonly IWindow[],
-    seconds: number,
     fore: boolean,
     neutral: IAutoMovieVector3,
     attachment: IAutoMovieVector3,
+    footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
+  ): (
+    t: number,
     goal: QuadrupedRidePose.IGoal,
     placement: IAutoMovieTransform,
-    footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
-  ): QuadrupedRidePose.IGoal {
-    const window: IWindow | undefined = windows.find(
-      (w: IWindow): boolean => seconds > w.from && seconds < w.to,
-    );
-    if (window === undefined || footing === undefined) return goal;
-    const active: IWindow = window;
-    const ground: AutoMovieArchetypeQuadrupedFooting.IPlan = footing;
-    const amount: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(
-        1,
-        (seconds - window.from) / window.entry,
-        (window.to - seconds) / window.exit,
-      ),
-    );
-    const { bounds } = window;
-    let k: number = 0;
-    while (k + 2 < bounds.length && seconds >= bounds[k + 1]!) k++;
-    const start: number = bounds[k]!;
-    const end: number = bounds[k + 1]!;
-    const middle: number = (start + end) / 2;
-    function foothold(at: number): AutoMovieArchetypeQuadrupedFooting.ILanding {
-      const placed: IAutoMovieTransform = active.place(at);
-      return ground.landing(
-        AutoMovieEngineVector3.add(
-          placed.translation,
-          AutoMovieEngineQuaternion.rotateVector(placed.rotation, neutral),
-        ),
-        placed.rotation,
-      );
-    }
-    // A fore stands from a bound's middle to its end and swings from its start to its middle; a hind the other way round.
-    const swinging: boolean = fore ? seconds < middle : seconds >= middle;
-    const left: number = fore ? start - (end - start) / 2 : start;
-    const lands: number = fore ? middle : end;
-    const stood: number = fore ? (seconds < middle ? left : middle) : start;
-    const share: number = swinging
-      ? (seconds - (fore ? start : middle)) / (end - start) / 0.5
-      : 0;
-    const from: AutoMovieArchetypeQuadrupedFooting.ILanding = foothold(
-      swinging ? Math.max(window.from, left) : stood,
-    );
-    const to: AutoMovieArchetypeQuadrupedFooting.ILanding = swinging
-      ? foothold(lands)
-      : from;
-    const world: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-      from.point,
-      to.point,
-      share,
-    );
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      placement.rotation,
-    );
-    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(world, placement.translation),
-    );
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.lerp(from.normal, to.normal, share),
-    );
-    const arc: number = Math.sin(Math.PI * Math.min(1, Math.max(0, share)));
+  ) => QuadrupedRidePose.IGoal {
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const length: number = attachment.y - neutral.y;
-    const lift: number = swinging ? (fore ? REACH : PUSH) * length * arc : 0;
-    const fold: number = swinging ? FOLD * arc : 0;
-    const x: number = goal.x ?? neutral.x;
-    return {
-      ...goal,
-      x: x + (local.x - x) * amount,
-      z: goal.z + (local.z - goal.z) * amount,
-      orientation: AutoMovieEngineQuaternion.slerp(
-        goal.orientation ?? AutoMovieEngineQuaternion.identity(),
-        AutoMovieEngineQuaternion.multiply(
-          inverse,
-          AutoMovieEngineQuaternion.slerp(from.rotation, to.rotation, share),
-        ),
-        amount,
-      ),
-      surface: {
-        point: local,
-        normal: AutoMovieEngineQuaternion.rotateVector(inverse, normal),
-      },
-      lift: goal.lift + (lift - goal.lift) * amount,
-      fold: goal.fold + (fold - goal.fold) * amount,
+    return (
+      t: number,
+      goal: QuadrupedRidePose.IGoal,
+      placement: IAutoMovieTransform,
+    ): QuadrupedRidePose.IGoal => {
+      const window: IWindow | undefined = windows.find(
+        (w: IWindow): boolean => t > w.from && t < w.to,
+      );
+      if (window === undefined || footing === undefined) return goal;
+      const active: IWindow = window;
+      const ground: AutoMovieArchetypeQuadrupedFooting.IPlan = footing;
+      const amount: number = share(
+        Math.min(1, (t - window.from) / window.entry, (window.to - t) / window.exit),
+      );
+      const { bounds } = window;
+      let k: number = 0;
+      while (k + 2 < bounds.length && t >= bounds[k + 1]!) k++;
+      const start: number = bounds[k]!;
+      const end: number = bounds[k + 1]!;
+      const middle: number = (start + end) / 2;
+      function foothold(
+        at: number,
+      ): AutoMovieArchetypeQuadrupedFooting.ILanding {
+        const placed: IAutoMovieTransform = active.place(at);
+        return ground.landing(
+          AutoMovieEngineVector3.add(
+            placed.translation,
+            AutoMovieEngineQuaternion.rotateVector(placed.rotation, neutral),
+          ),
+          placed.rotation,
+        );
+      }
+      // A fore stands from a bound's middle to its end and swings from its start to its middle; a hind the other way round.
+      const swinging: boolean = fore ? t < middle : t >= middle;
+      const left: number = fore ? start - (end - start) / 2 : start;
+      const lands: number = fore ? middle : end;
+      const stood: number = fore ? (t < middle ? left : middle) : start;
+      const ratio: number = swinging
+        ? (t - (fore ? start : middle)) / (end - start) / 0.5
+        : 0;
+      const from: AutoMovieArchetypeQuadrupedFooting.ILanding = foothold(
+        swinging ? Math.max(window.from, left) : stood,
+      );
+      const to: AutoMovieArchetypeQuadrupedFooting.ILanding = swinging
+        ? foothold(lands)
+        : from;
+      const world: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+        from.point,
+        to.point,
+      )(ratio);
+      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        placement.rotation,
+      );
+      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(world, placement.translation),
+      );
+      const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.prepareLerp(from.normal, to.normal)(ratio),
+      );
+      const arc: number = Math.sin(Math.PI * Math.min(1, Math.max(0, ratio)));
+      const lift: number = swinging ? (fore ? REACH : PUSH) * length * arc : 0;
+      const fold: number = swinging ? FOLD * arc : 0;
+      const x: number = goal.x ?? neutral.x;
+      return {
+        ...goal,
+        x: x + (local.x - x) * amount,
+        z: goal.z + (local.z - goal.z) * amount,
+        orientation: AutoMovieEngineQuaternion.prepareSlerp(
+          goal.orientation ?? AutoMovieEngineQuaternion.identity(),
+          AutoMovieEngineQuaternion.multiply(
+            inverse,
+            AutoMovieEngineQuaternion.prepareSlerp(
+              from.rotation,
+              to.rotation,
+            )(ratio),
+          ),
+        )(amount),
+        surface: {
+          point: local,
+          normal: AutoMovieEngineQuaternion.rotateVector(inverse, normal),
+        },
+        lift: goal.lift + (lift - goal.lift) * amount,
+        fold: goal.fold + (fold - goal.fold) * amount,
+      };
     };
   }
 }

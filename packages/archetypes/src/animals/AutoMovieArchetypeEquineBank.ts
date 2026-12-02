@@ -205,21 +205,27 @@ export namespace AutoMovieArchetypeEquineBank {
    * How far the horse is sat back at a film second, from zero to one.
    *
    * @param windows The admitted slides.
-   * @param seconds The film second.
-   * @returns The share, by minimum jerk through each entry and exit.
+   * @returns The reader of the film second: the share, by minimum jerk through
+   *   each entry and exit.
    */
-  export function share(windows: readonly IWindow[], seconds: number): number {
-    for (const window of windows) {
-      if (seconds <= window.from || seconds >= window.to) continue;
-      return AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(
-          1,
-          (seconds - window.from) / window.entry,
-          (window.to - seconds) / window.exit,
-        ),
-      );
-    }
-    return 0;
+  export function prepareShare(
+    windows: readonly IWindow[],
+  ): (t: number) => number {
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (t: number): number => {
+      for (const window of windows) {
+        if (t <= window.from || t >= window.to) continue;
+        return share(
+          Math.min(
+            1,
+            (t - window.from) / window.entry,
+            (window.to - t) / window.exit,
+          ),
+        );
+      }
+      return 0;
+    };
   }
 
   /**
@@ -227,14 +233,21 @@ export namespace AutoMovieArchetypeEquineBank {
    * nose-down: the active slide's sit by its share.
    *
    * @param windows The admitted slides.
-   * @param seconds The film second.
-   * @returns The pitch, zero outside a slide.
+   * @returns The reader of the film second: the pitch, zero outside a slide.
    */
-  export function pitch(windows: readonly IWindow[], seconds: number): number {
-    for (const window of windows)
-      if (seconds > window.from && seconds < window.to)
-        return -window.sit * share([window], seconds);
-    return 0;
+  export function preparePitch(
+    windows: readonly IWindow[],
+  ): (t: number) => number {
+    const shares: ((t: number) => number)[] = windows.map(
+      (window: IWindow): ((t: number) => number) => prepareShare([window]),
+    );
+    return (t: number): number => {
+      for (let i: number = 0; i < windows.length; ++i) {
+        const window: IWindow = windows[i]!;
+        if (t > window.from && t < window.to) return -window.sit * shares[i]!(t);
+      }
+      return 0;
+    };
   }
 
   /**
@@ -280,64 +293,74 @@ export namespace AutoMovieArchetypeEquineBank {
    * face beneath it, its hock folded `HOCK` beyond neutral.
    *
    * @param windows The admitted slides.
-   * @param seconds The film second.
    * @param neutral The hoof's neutral point, model metres.
    * @param attachment The limb's attachment, model metres, whose height over
    *   the hoof is the limb's length.
-   * @param goal The gait's goal for the hoof.
-   * @param placement The body's world placement.
    * @param footing The trajectory's prepared footing.
-   * @returns The goal, the gait's outside a slide.
+   * @returns The reader of the film second, the gait's goal for the hoof and the
+   *   body's world placement: the goal, the gait's outside a slide.
    */
-  export function goal(
+  export function prepareGoal(
     windows: readonly IWindow[],
-    seconds: number,
     neutral: IAutoMovieVector3,
     attachment: IAutoMovieVector3,
+    footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
+  ): (
+    t: number,
     goal: QuadrupedRidePose.IGoal,
     placement: IAutoMovieTransform,
-    footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
-  ): QuadrupedRidePose.IGoal {
-    const amount: number = share(windows, seconds);
-    if (amount === 0 || footing === undefined) return goal;
-    const from: number = goal.x ?? neutral.x;
-    const x: number = from + (neutral.x - from) * amount;
-    const z: number =
-      goal.z +
-      (neutral.z + TUCK * (attachment.y - neutral.y) - goal.z) * amount;
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      placement.rotation,
-    );
-    const landing: AutoMovieArchetypeQuadrupedFooting.ILanding =
-      footing.landing(
-        AutoMovieEngineVector3.add(
-          placement.translation,
-          AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
-            x,
-            y: neutral.y,
-            z,
-          }),
-        ),
+  ) => QuadrupedRidePose.IGoal {
+    const share: (t: number) => number = prepareShare(windows);
+    const tucked: number = neutral.z + TUCK * (attachment.y - neutral.y);
+    return (
+      t: number,
+      goal: QuadrupedRidePose.IGoal,
+      placement: IAutoMovieTransform,
+    ): QuadrupedRidePose.IGoal => {
+      const amount: number = share(t);
+      if (amount === 0 || footing === undefined) return goal;
+      const from: number = goal.x ?? neutral.x;
+      const x: number = from + (neutral.x - from) * amount;
+      const z: number = goal.z + (tucked - goal.z) * amount;
+      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
         placement.rotation,
       );
-    return {
-      ...goal,
-      x,
-      z,
-      orientation: AutoMovieEngineQuaternion.slerp(
-        goal.orientation ?? AutoMovieEngineQuaternion.identity(),
-        AutoMovieEngineQuaternion.multiply(inverse, landing.rotation),
-        amount,
-      ),
-      surface: {
-        point: AutoMovieEngineQuaternion.rotateVector(
-          inverse,
-          AutoMovieEngineVector3.subtract(landing.point, placement.translation),
-        ),
-        normal: AutoMovieEngineQuaternion.rotateVector(inverse, landing.normal),
-      },
-      lift: (1 - amount) * goal.lift,
-      fold: (1 - amount) * goal.fold + amount * HOCK,
+      const landing: AutoMovieArchetypeQuadrupedFooting.ILanding =
+        footing.landing(
+          AutoMovieEngineVector3.add(
+            placement.translation,
+            AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
+              x,
+              y: neutral.y,
+              z,
+            }),
+          ),
+          placement.rotation,
+        );
+      return {
+        ...goal,
+        x,
+        z,
+        orientation: AutoMovieEngineQuaternion.prepareSlerp(
+          goal.orientation ?? AutoMovieEngineQuaternion.identity(),
+          AutoMovieEngineQuaternion.multiply(inverse, landing.rotation),
+        )(amount),
+        surface: {
+          point: AutoMovieEngineQuaternion.rotateVector(
+            inverse,
+            AutoMovieEngineVector3.subtract(
+              landing.point,
+              placement.translation,
+            ),
+          ),
+          normal: AutoMovieEngineQuaternion.rotateVector(
+            inverse,
+            landing.normal,
+          ),
+        },
+        lift: (1 - amount) * goal.lift,
+        fold: (1 - amount) * goal.fold + amount * HOCK,
+      };
     };
   }
 
@@ -347,22 +370,22 @@ export namespace AutoMovieArchetypeEquineBank {
    * steer.
    *
    * @param windows The admitted slides.
-   * @param seconds The film second.
-   * @param goal The gait's goal for the hoof.
-   * @returns The goal, the gait's outside a slide.
+   * @returns The reader of the film second and the gait's goal for the hoof: the
+   *   goal, the gait's outside a slide.
    */
-  export function step(
+  export function prepareStep(
     windows: readonly IWindow[],
-    seconds: number,
-    goal: QuadrupedRidePose.IGoal,
-  ): QuadrupedRidePose.IGoal {
-    const amount: number = share(windows, seconds);
-    return amount === 0
-      ? goal
-      : {
-          ...goal,
-          lift: goal.lift * (1 + STEP * amount),
-          fold: goal.fold * (1 + STEP * amount),
-        };
+  ): (t: number, goal: QuadrupedRidePose.IGoal) => QuadrupedRidePose.IGoal {
+    const share: (t: number) => number = prepareShare(windows);
+    return (t: number, goal: QuadrupedRidePose.IGoal): QuadrupedRidePose.IGoal => {
+      const amount: number = share(t);
+      return amount === 0
+        ? goal
+        : {
+            ...goal,
+            lift: goal.lift * (1 + STEP * amount),
+            fold: goal.fold * (1 + STEP * amount),
+          };
+    };
   }
 }

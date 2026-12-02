@@ -42,9 +42,9 @@ export namespace skydivePath {
     phase: Phase;
 
     /*
-     * Progress through it, 0 to 1.
+     * The ratio through it, 0 to 1.
      */
-    share: number;
+    ratio: number;
   }
 
   /*
@@ -209,7 +209,7 @@ export namespace skydivePath {
           }),
           heading: yaw + spin * within,
           phase: "freefall",
-          share: within / deploy,
+          ratio: within / deploy,
         };
       }
       if (within < open) {
@@ -224,7 +224,7 @@ export namespace skydivePath {
           }),
           heading: ffHeading,
           phase: "opening",
-          share: u,
+          ratio: u,
         };
       }
       if (within < flare) {
@@ -233,7 +233,7 @@ export namespace skydivePath {
           hips: AutoMovieEngineVector3.add(openEnd, c.offset),
           heading: c.heading,
           phase: "canopy",
-          share: (within - open) / Math.max(1e-6, flare - open),
+          ratio: (within - open) / Math.max(1e-6, flare - open),
         };
       }
       const u: number = (within - flare) / flareTime;
@@ -247,7 +247,7 @@ export namespace skydivePath {
         }),
         heading: flareStart.heading,
         phase: "flare",
-        share: u,
+        ratio: u,
       };
     }
     return {
@@ -300,7 +300,7 @@ export namespace skydivePath {
    */
   function prepareCanopy(
     heading: number,
-    duration: number,
+    end: number,
     toggles: readonly IAutoMovieMotionHumanSkydive.IToggle[],
   ): (t: number) => ICanopy {
     const arcs: ICanopyArc[] = [
@@ -329,11 +329,11 @@ export namespace skydivePath {
       };
     }
     for (const toggle of toggles) {
-      if (toggle.time >= duration) break;
+      if (toggle.time >= end) break;
       arcs.push(follow(arcs.at(-1)!, toggle.time, toggle.side === "left" ? TURN : -TURN));
-      const end: number = toggle.time + toggle.hold;
-      if (end >= duration) break;
-      arcs.push(follow(arcs.at(-1)!, end, 0));
+      const release: number = toggle.time + toggle.hold;
+      if (release >= end) break;
+      arcs.push(follow(arcs.at(-1)!, release, 0));
     }
     const started: ReturnType<
       typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter

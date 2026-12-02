@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanDrinkingArm,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionHumanTouchDrink,
@@ -8,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanDrinkingPool } from "../../compose/internal/motionHumanDrinkingPool";
-import { humanTouchDrinkDrinking } from "../../compose/internal/humanTouchDrinkDrinking";
+import { prepareHumanDrinkingPool } from "../../compose/internal/motionHumanDrinkingPool";
+import { prepareHumanTouchDrinkDrinking } from "../../compose/internal/humanTouchDrinkDrinking";
 import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
 import { HUMAN_TOUCH_UPRIGHT_SPAN } from "../../compose/internal/HUMAN_TOUCH_UPRIGHT_SPAN";
 import { HUMAN_TOUCH_UPRIGHT_STEP } from "../../compose/internal/HUMAN_TOUCH_UPRIGHT_STEP";
@@ -45,44 +46,51 @@ export function prepareHandToFaceVessel(
     HUMAN_TOUCH_UPRIGHT_STEP *
     Math.ceil(180 / sides.length / HUMAN_TOUCH_UPRIGHT_STEP - 1e-9);
   const facings: number = Math.min(span, HUMAN_TOUCH_UPRIGHT_SPAN);
+  const poolOf: ReturnType<typeof prepareHumanDrinkingPool> =
+    prepareHumanDrinkingPool(body, side, sides.length, facings);
+  const candidates: ICandidate[] = sides.map(
+    (effector: IAutoMovieMotionHumanTouchEffector.IEffector): ICandidate => ({
+      effector,
+      drinking: prepareHumanTouchDrinkDrinking(body, side, effector),
+    }),
+  );
   return (
     posture: IAutoMovieMotionHumanPosture,
     place: Pick<IAutoMovieMotionHumanTarget.IPlace, OfPlace>,
     hint: IAutoMovieVector3,
     after: IAutoMovieMotionHumanTouchDrink.IAfter,
   ): handToFaceVessel.IVessel => {
-    const pool: IHumanDrinkingPool = motionHumanDrinkingPool(
-      body,
-      posture,
-      side,
-      sides.length,
-      facings,
-    );
+    const pool: IHumanDrinkingPool = poolOf(posture);
+    // The nearest arm of the sides tried before, handed to the next side.
+    let nearest: IAutoMovieMotionHumanDrinkingArm.INearest | undefined;
     // The rim's sides are the law's candidates in their order; the first one
     // the drinking arm reaches is drunk from
     // (`chooseHumanTouchStance`).
-    return chooseHumanTouchStance<
-      IAutoMovieMotionHumanTouchEffector.IEffector,
-      handToFaceVessel.IVessel
-    >({
-      candidates: sides,
-      reach: (
-        effector: IAutoMovieMotionHumanTouchEffector.IEffector,
-      ): handToFaceVessel.IVessel => ({
-        effector,
-        drink: humanTouchDrinkDrinking(
-          body,
+    return chooseHumanTouchStance<ICandidate, handToFaceVessel.IVessel>({
+      candidates,
+      reach: ({ effector, drinking }: ICandidate): handToFaceVessel.IVessel => {
+        const searched: ReturnType<typeof drinking> = drinking(
           posture,
-          side,
-          effector,
           place,
           hint,
           after,
           pool,
-        ),
-      }),
+          nearest,
+        );
+        nearest = searched.nearest;
+        if (searched.refused !== undefined) throw searched.refused;
+        return { effector, drink: searched.drink! };
+      },
     });
   };
+}
+
+/*
+ * One side of the rim: its effector and the search that drinks with it.
+ */
+interface ICandidate {
+  effector: IAutoMovieMotionHumanTouchEffector.IEffector;
+  drinking: ReturnType<typeof prepareHumanTouchDrinkDrinking>;
 }
 
 /*

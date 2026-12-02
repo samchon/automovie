@@ -15,7 +15,7 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
-import { humanBalanceSupport } from "../../compose/internal/humanBalanceSupport";
+import { prepareHumanBalanceSupport } from "../../compose/internal/humanBalanceSupport";
 import { prepareHumanTrunkBalance } from "../../everyday/internal/prepareHumanTrunkBalance";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
@@ -46,6 +46,8 @@ export function operateCorrection(
 ): IAutoMovieMotionHumanPrimitive {
   const trunk: ReturnType<typeof prepareHumanTrunkBalance> | undefined =
     window.by === "trunk" ? prepareHumanTrunkBalance(body) : undefined;
+  const support: ReturnType<typeof prepareHumanBalanceSupport> | undefined =
+    window.by === "trunk" ? undefined : prepareHumanBalanceSupport(body);
   const weightAt: ReturnType<typeof HumanPhysics.prepareWeightAt> =
     HumanPhysics.prepareWeightAt(window);
   function exact(
@@ -57,7 +59,7 @@ export function operateCorrection(
     if (trunk !== undefined) return trunk(posture, weight);
     const direction: IAutoMovieVector3 = humanFrameForward(posture.yaw);
     const shift: HumanPhysics.SupportOffset = HumanPhysics.supportOffset(
-      humanBalanceSupport(body, posture),
+      support!(posture),
       direction,
     );
     return shift === null || shift === 0

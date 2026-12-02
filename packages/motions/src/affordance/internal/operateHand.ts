@@ -29,7 +29,7 @@ import { prepareHumanHandTargetFrame } from "../../posture/internal/HumanHandTar
 import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
 import { prepareCheckHumanReach } from "../../compose/internal/checkHumanReach";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 
 /*
@@ -89,11 +89,11 @@ export function operateHand(
   const rolls: boolean = mechanism.kind === "knob" && !crank;
   const start: number = props.clock.time("strokeStart");
   const end: number = props.clock.time("strokeEnd");
+  const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   // The hand's turn a quarter about up, the side's way, read by every sample.
-  const quarter: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    side === "left" ? -90 : 90,
-  );
+  const quarter: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
+    up,
+  )(side === "left" ? -90 : 90);
   // The hand's target rows, the surface's offset read once.
   const emit: ReturnType<typeof prepareHumanArmTargetTarget> =
     prepareHumanArmTargetTarget(
@@ -140,19 +140,17 @@ export function operateHand(
                 ? mechanism.turn * ratio
                 : 0,
           };
-    const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-    const ahead: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-      { x: 0, y: 0, z: 1 },
-    );
+    const ahead: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw: posture.yaw,
+    })({ x: 0, y: 0, z: 1 });
 
     // Handles on upright faces take the original overhand orientation;
     // the knob's centred roll acts before its actual elbow is selected.
     const upright: boolean =
       mechanism.kind !== "button" && Math.abs(now.normal.y) < props.upright;
     const spin: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.fromAxisAngle(
-        now.normal,
+      AutoMovieEngineQuaternion.prepareAxisAngle(now.normal)(
         mechanism.kind !== "knob"
           ? 0
           : (upright ? (side === "left" ? 90 : -90) : 0) +
@@ -404,7 +402,7 @@ export namespace operateHand {
       const carried: IAutoMovieVector3 = world(
         entry,
         middle.wrist,
-        AutoMovieEngineVector3.lerp(a.place, b.place, 0.5),
+        AutoMovieEngineVector3.prepareLerp(a.place, b.place)(0.5),
       );
       if (AutoMovieEngineVector3.distance(carried, middle.elbow) <= tolerance)
         return [];
@@ -419,8 +417,7 @@ export namespace operateHand {
         return {
           start: a.ratio,
           length: b.ratio - a.ratio,
-          from: a.place,
-          to: b.place,
+          place: AutoMovieEngineVector3.prepareLerp(a.place, b.place),
         };
       },
     );
@@ -444,23 +441,18 @@ export namespace operateHand {
       const segment: IKnotSegment = segments[k]!;
       const u: number =
         segment.length > 0 ? (p - segment.start) / segment.length : 0;
-      return world(
-        posture,
-        wrist,
-        AutoMovieEngineVector3.lerp(segment.from, segment.to, u),
-      );
+      return world(posture, wrist, segment.place(u));
     };
   }
 
   /*
    * The elbow's place between two knots: the ratio the segment starts at, its
-   * length in ratio, and its place in the arm's frame at each end.
+   * length in ratio, and its place in the arm's frame along the segment.
    */
   interface IKnotSegment {
     start: number;
     length: number;
-    from: IAutoMovieVector3;
-    to: IAutoMovieVector3;
+    place: (u: number) => IAutoMovieVector3;
   }
 
   /*

@@ -16,14 +16,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareWalkLegAnkleRange } from "../locomotion/walkLeg";
 import type { IJumpStateLeg } from "./jumpState";
 import type { IJumpStateState } from "./jumpState";
 import { humanFramePreparePoint } from "../../posture/internal/humanFramePreparePoint";
 import { humanFramePrepareLerp } from "../../posture/internal/humanFramePrepareLerp";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
@@ -215,8 +215,7 @@ export function prepareJumpAirborne(
   const turn: IAutoMovieQuaternion = humanFrameTurn(heading);
   // The pelvis keeps its takeoff articulation and heading throughout the
   // free shape. Translating its two hip origins preserves the current shanks.
-  const hipOffsets: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
-    body,
+  const hipOffsets: Record<AutoMovieHumanSide, IAutoMovieVector3> = prepareHipJoints(body)(
     { x: 0, y: 0, z: 0 },
     turn,
     fixed.start.joints.hips,
@@ -225,7 +224,7 @@ export function prepareJumpAirborne(
     hip: IAutoMovieVector3,
     ankle: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
-  ) => IAutoMovieQuaternion = prepareWalkLegAnkleRange(body, heading);
+  ) => IAutoMovieQuaternion = prepareWalkLegAnkleRange(body)(heading);
   const frame: IAutoMovieMotionHumanFrame = {
     origin: fixed.start.root,
     yaw: heading,
@@ -297,14 +296,14 @@ export function prepareJumpAirborne(
     1,
   );
   // The two feet pass each other along the heading where their forward
-  // gap, linear in the share, changes sign, s* = g0 / (g0 − g1); a lateral
+  // gap, linear in the ratio, changes sign, s* = g0 / (g0 − g1); a lateral
   // gap there under two shank radii (the passing clearance a line walk
   // keeps) is opened half by each foot, outward, by a bump that is the
   // shortfall at s* and zero at both ends, s(1 − s) / (s*(1 − s*)).
-  const along: IAutoMovieVector3 = humanFramePoint(
-    { origin: { x: 0, y: 0, z: 0 }, yaw: heading },
-    { x: 0, y: 0, z: 1 },
-  );
+  const along: IAutoMovieVector3 = prepareHumanFramePoint({
+    origin: { x: 0, y: 0, z: 0 },
+    yaw: heading,
+  })({ x: 0, y: 0, z: 1 });
   const rightward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.cross(along, { x: 0, y: 1, z: 0 }),
   );
@@ -336,7 +335,7 @@ export function prepareJumpAirborne(
           0,
           2 * body.measure.shankRadius -
             AutoMovieEngineVector3.dot(
-              AutoMovieEngineVector3.lerp(apart, apartEnd, passAt),
+              AutoMovieEngineVector3.prepareLerp(apart, apartEnd)(passAt),
               rightward,
             ),
         );
@@ -351,12 +350,14 @@ export function prepareJumpAirborne(
             rightward,
             half * Math.min(1, (ratio * (1 - ratio)) / passSpan),
           );
+  const minimumJerk: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (root: IAutoMovieVector3) => {
     const left: ReturnType<typeof leftLeg> = leftLeg(root);
     const right: ReturnType<typeof rightLeg> = rightLeg(root);
     return (ratio: number): IAutoMovieMotionHumanPosture => {
-      const eased: number =
-        AutoMovieEngineMotionSampling.minimumJerkShare(ratio);
+      const eased: number = minimumJerk.share(ratio);
       const joints: IAutoMovieMotionHumanPosture["joints"] = {
         ...fixed.start.joints,
       };

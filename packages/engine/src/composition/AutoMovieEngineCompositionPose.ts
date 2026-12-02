@@ -11,7 +11,7 @@ import type {
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { fitPhysicalWholeBodyTarget } from "../physics/internal/fitPhysicalWholeBodyTarget";
+import { prepareFitPhysicalWholeBodyTarget } from "../physics/internal/fitPhysicalWholeBodyTarget";
 
 /** Public operations for Auto Movie Engine Composition Pose. */
 export namespace AutoMovieEngineCompositionPose {
@@ -227,7 +227,7 @@ export namespace AutoMovieEngineCompositionPose {
    * Prepare a relational goal at one time: read the target subject's region
    * from its actual pose (at the window's start for `freeze`, at the time
    * for `track`), then bend the performer's prior pose toward it by the
-   * whole-body fit ({@link fitPhysicalWholeBodyTarget}) from its held support,
+   * whole-body fit ({@link prepareFitPhysicalWholeBodyTarget}) from its held support,
    * inside every declared ROM, with an optional approach for the effector.
    * Outside the window the prior is returned unchanged with no residual.
    *
@@ -280,21 +280,28 @@ export namespace AutoMovieEngineCompositionPose {
     const support: IAutoMovieResolveRelationalGoal.ISupport =
       performer.support(t);
     const held: IAutoMovieRigidTransform = prior[support.bone]!;
+    // The held support is the moment's own (`performer.support(t)`), so the
+    // fit is prepared on it here, and only here.
     const fit: IAutoMovieFitPhysicalWholeBodyTarget.IResult =
-      fitPhysicalWholeBodyTarget({
+      prepareFitPhysicalWholeBodyTarget({
         profile: performer.profile,
-        targets: prior,
+        bones: performer.bones,
+        iterations,
+        tolerance,
         support: {
           bone: support.bone,
+          minimum: support.minimum,
+          maximum: support.maximum,
+        },
+      })({
+        targets: prior,
+        support: {
           point: AutoMovieEngineVector3.add(
             held.position,
             AutoMovieEngineQuaternion.rotateVector(held.rotation, support.localPoint),
           ),
           normal: support.normal,
-          minimum: support.minimum,
-          maximum: support.maximum,
         },
-        bones: performer.bones,
         goal: {
           bone: input.goal.surface.bone,
           localPoint: input.goal.surface.localPoint,
@@ -309,8 +316,6 @@ export namespace AutoMovieEngineCompositionPose {
               }
             : {}),
         },
-        iterations,
-        tolerance,
       });
     return { ...fit, point, active: true };
     };

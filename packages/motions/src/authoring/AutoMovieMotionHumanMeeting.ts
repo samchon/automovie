@@ -34,8 +34,8 @@ import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
-import { humanFramePoint } from "../posture/internal/humanFramePoint";
-import { humanHoldMeshAdapt } from "../posture/internal/HumanHoldMesh";
+import { prepareHumanFramePoint } from "../posture/internal/humanFramePoint";
+import { prepareHumanHoldMeshAdapt } from "../posture/internal/HumanHoldMesh";
 
 /**
  * What the performers of one meeting read in common: the meeting's key pose
@@ -56,12 +56,10 @@ export namespace AutoMovieMotionHumanMeeting {
    * a value no study settles yet is provisional and names the measurement
    * that would settle it.
    */
-  export const KINDS: readonly (IAutoMovieMotionHumanMeeting.IKind & {
-    /** The kind. */
-    kind: IAutoMovieMotionHumanMeeting.Kind;
-  })[] = [
-    {
-      kind: "handshake",
+  export const KINDS: Readonly<
+    Record<IAutoMovieMotionHumanMeeting.Kind, IAutoMovieMotionHumanMeeting.IKind>
+  > = {
+    handshake: {
       roles: [
         {
           name: "initiator",
@@ -84,8 +82,7 @@ export namespace AutoMovieMotionHumanMeeting {
         "palms clasped vertically at waist height between the two bodies, each turned toward the body's midline; equal share of both reaches; a pump of 25 mm about the clasp (provisional: the pump's amplitude, from motion capture of handshakes)",
       amplitude: 0.025,
     },
-    {
-      kind: "highFive",
+    highFive: {
       roles: [
         {
           name: "initiator",
@@ -107,8 +104,7 @@ export namespace AutoMovieMotionHumanMeeting {
       source:
         "raised open palms struck together above the head along the line between the bodies; the contact rebounds",
     },
-    {
-      kind: "lowFive",
+    lowFive: {
       roles: [
         {
           name: "initiator",
@@ -130,8 +126,7 @@ export namespace AutoMovieMotionHumanMeeting {
       source:
         "the initiator holds a palm up at hip height and the responder slaps down onto it; the contact rebounds",
     },
-    {
-      kind: "fistBump",
+    fistBump: {
       roles: [
         {
           name: "initiator",
@@ -153,8 +148,7 @@ export namespace AutoMovieMotionHumanMeeting {
       source:
         "closed fists met knuckle to knuckle at chest height along the line between the bodies; the contact rebounds",
     },
-    {
-      kind: "kissHand",
+    kissHand: {
       roles: [
         {
           name: "presenter",
@@ -173,8 +167,7 @@ export namespace AutoMovieMotionHumanMeeting {
       source:
         "the presented hand held back up at chest height; the kisser bows from the hips to bring the lips onto it",
     },
-    {
-      kind: "toast",
+    toast: {
       roles: [
         {
           name: "initiator",
@@ -196,8 +189,7 @@ export namespace AutoMovieMotionHumanMeeting {
       source:
         "held glasses touched together at chest height between the bodies; the clink rebounds",
     },
-    {
-      kind: "handover",
+    handover: {
       roles: [
         {
           name: "giver",
@@ -219,8 +211,7 @@ export namespace AutoMovieMotionHumanMeeting {
       source:
         "the object passed at waist height between the bodies, the receiver's palm up beneath the giver's grip; equal share of both reaches (Basili et al. 2009, handovers meet near the middle)",
     },
-    {
-      kind: "relayPass",
+    relayPass: {
       roles: [
         {
           name: "incoming",
@@ -242,8 +233,7 @@ export namespace AutoMovieMotionHumanMeeting {
       source:
         "the baton passed from the incoming runner's grip down onto the outgoing runner's palm, held up behind and below its shoulder, at hip height on the line between the runners (the upsweep and downsweep passes of relay coaching; provisional: the exchange's height and hold, from video of relay changeovers)",
     },
-    {
-      kind: "backToBack",
+    backToBack: {
       roles: [
         { name: "first", contact: { type: "site", region: "upperBack" } },
         { name: "second", contact: { type: "site", region: "upperBack" } },
@@ -259,8 +249,7 @@ export namespace AutoMovieMotionHumanMeeting {
       source:
         "two seated bodies' upper backs on the upright plane halfway between them, each leaning its share of the load onto the other (provisional: the contact's height and hold)",
     },
-    {
-      kind: "armWrestle",
+    armWrestle: {
       roles: [
         { name: "first", contact: hand("grip", "relaxed", "chest", "partner") },
         { name: "second", contact: hand("grip", "relaxed", "chest", "partner") },
@@ -276,7 +265,7 @@ export namespace AutoMovieMotionHumanMeeting {
       source:
         "the clasped hands over the table point, the elbows planted on the table toward each wrestler's own side, the forearms rising to a clasp at 0.85 of the shorter forearm (provisional: the clasp's height and the bout's length)",
     },
-  ];
+  };
 
   /**
    * Give every performer of a contact made together (a hand-over, a handshake,
@@ -290,7 +279,7 @@ export namespace AutoMovieMotionHumanMeeting {
    * Inputs: `kind`, the kind's entry in `KINDS`; `roles`, each role's name (one
    * the entry declares), performer and contacting hand, one of them played by
    * this performer, the same list in every role's law; `prop`, the prop the
-   * contact passes or touches (absent: none); `at`, the film second the
+   * contact passes or touches (absent: none); `time`, the film second the
    * contact falls at (absent: the meeting's natural second from where the
    * roles stand); `hold`, the dwell's seconds (absent: the entry's dwell read
    * at the roles' skills).
@@ -308,7 +297,7 @@ export namespace AutoMovieMotionHumanMeeting {
    *
    * Result: a value, not a part. `meeting` is the shared record; `frames` gives
    * each role's contact frame, at the contact's point, facing the meeting's
-   * heading, its `+Y` turned onto that role's outward normal; `at` is the
+   * heading, its `+Y` turned onto that role's outward normal; `time` is the
    * contact's second since this action's start. Every role reads the same
    * record, whichever plans first. With the partner absent, the role's contact
    * is its own band's place ahead of it.
@@ -342,7 +331,7 @@ export namespace AutoMovieMotionHumanMeeting {
    *     ],
    *   });
    *   const palm = shared.frames.initiator; // where this right palm meets
-   *   const second = shared.at; // when, since this action's start
+   *   const time = shared.time; // when, since this action's start
    *
    * @param context The occurrence's context.
    * @param props The kind, its roles, the prop, the given second and the hold.
@@ -388,7 +377,7 @@ export namespace AutoMovieMotionHumanMeeting {
       );
     const kind: IAutoMovieMotionMeetingKind = motionHumanMeetingKind(
       context,
-      KINDS.find((candidate): boolean => candidate.kind === props.kind)!,
+      KINDS[props.kind],
       props,
     );
     let meeting: IAutoMovieMotionMeeting;
@@ -436,17 +425,19 @@ export namespace AutoMovieMotionHumanMeeting {
         reason: `the ${props.kind}'s contact falls at ${meeting.instants.stroke.toFixed(3)} s, as its partner planned it, ${(context.offset - meeting.instants.stroke).toFixed(3)} s before ${context.subject}'s action starts at ${context.offset.toFixed(3)} s`,
         fix: "start this action earlier, or have the partner's action wait for it (sync it on this performer's preceding action)",
       });
-    const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
-      meeting.frame.yaw,
-    );
+    const heading: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+        meeting.frame.yaw,
+      );
     // The meeting keeps its contacts and normals in its own frame; each
     // role's frame is in the world.
+    const place: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+      prepareHumanFramePoint(meeting.frame);
     const frames: Record<string, IAutoMovieRigidTransform> = {};
     for (const [name, local] of Object.entries(meeting.contacts)) {
       const normal: IAutoMovieVector3 | undefined = meeting.normals?.[name];
       frames[name] = {
-        position: humanFramePoint(meeting.frame, local),
+        position: place(local),
         rotation:
           normal === undefined
             ? heading
@@ -736,7 +727,7 @@ export namespace AutoMovieMotionHumanMeeting {
     const adapted: [
       IAutoMovieMotionHumanMeeting.IMeshRole,
       IAutoMovieMotionHumanMeeting.IMeshRole,
-    ] = humanHoldMeshAdapt(keys, bodies, props.contacts);
+    ] = prepareHumanHoldMeshAdapt(bodies, props.contacts)(keys);
     const placed: (
       local: IAutoMovieMotionHumanMeeting.IMeshRole,
     ) => IAutoMovieMotionHumanMeeting.IMeshRole = preparePlaced(
@@ -893,13 +884,17 @@ function preparePlaced(
     origin: { x: 0, y: 0, z: 0 },
     yaw: frame.yaw,
   };
+  const place: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+    prepareHumanFramePoint(frame);
+  const shift: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+    prepareHumanFramePoint(turned);
   return (
     local: IAutoMovieMotionHumanMeeting.IMeshRole,
   ): IAutoMovieMotionHumanMeeting.IMeshRole => {
     const joints: readonly (IAutoMovieVector3 | undefined)[] =
       local.joints.map(
         (point: IAutoMovieVector3 | undefined): IAutoMovieVector3 | undefined =>
-          point === undefined ? undefined : humanFramePoint(frame, point),
+          point === undefined ? undefined : place(point),
       );
     const limbs: IAutoMovieMotionHumanPosture.LimbGoals = {};
     for (const [limb, goal] of Object.entries(local.limbs) as [
@@ -907,12 +902,12 @@ function preparePlaced(
       IAutoMovieHumanLimbGoal,
     ][])
       limbs[limb] = {
-        point: humanFramePoint(frame, goal.point),
-        bend: humanFramePoint(frame, goal.bend),
+        point: place(goal.point),
+        bend: place(goal.bend),
       };
     return {
       joints,
-      shift: humanFramePoint(turned, local.shift),
+      shift: shift(local.shift),
       limbs,
     };
   };
@@ -932,9 +927,8 @@ function arc(normal: IAutoMovieVector3): IAutoMovieQuaternion {
   if (sine === 0)
     return n.y > 0
       ? { x: 0, y: 0, z: 0, w: 1 }
-      : AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 180);
-  return AutoMovieEngineQuaternion.fromAxisAngle(
-    axis,
+      : AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180);
+  return AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
     (Math.atan2(sine, n.y) * 180) / Math.PI,
   );
 }

@@ -389,14 +389,16 @@ export namespace operateDrive {
     part: IAutoMovieMotionHumanOperateDrive.IPart,
     clock: IClock,
   ): IAutoMovieMotionPropDrive {
+    const ratio: (t: number) => number = clock.ratio(
+      "strokeStart",
+      "strokeEnd",
+    );
     return {
       prop: part.prop,
       articulation: part.articulation,
       start: clock.time("strokeStart") / clock.end,
       end: clock.time("strokeEnd") / clock.end,
-      travel: (seconds: number): number =>
-        part.base +
-        part.amount * clock.ratio("strokeStart", "strokeEnd", seconds),
+      travel: (t: number): number => part.base + part.amount * ratio(t),
     };
   }
 }

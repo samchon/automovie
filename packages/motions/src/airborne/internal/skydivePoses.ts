@@ -66,9 +66,9 @@ export namespace skydivePoses {
    */
   export interface IKey {
     /*
-     * Share of the landing fall.
+     * Ratio of the landing fall.
      */
-    at: number;
+    ratio: number;
 
     /*
      * The pose, its roll toward the left side; the right side mirrors it.
@@ -82,7 +82,7 @@ export namespace skydivePoses {
    */
   export const PLF: readonly IKey[] = [
     {
-      at: 0.2,
+      ratio: 0.2,
       pose: pose(10, -20, {
         leg: [50, 0, 0],
         knee: 70,
@@ -92,7 +92,7 @@ export namespace skydivePoses {
       }),
     },
     {
-      at: 0.4,
+      ratio: 0.4,
       pose: pose(5, -50, {
         leg: [70, 0, 0],
         knee: 90,
@@ -102,7 +102,7 @@ export namespace skydivePoses {
       }),
     },
     {
-      at: 0.6,
+      ratio: 0.6,
       pose: pose(-20, -70, {
         leg: [70, 0, 0],
         knee: 90,
@@ -112,7 +112,7 @@ export namespace skydivePoses {
       }),
     },
     {
-      at: 0.8,
+      ratio: 0.8,
       pose: pose(-40, -88, {
         leg: [50, 0, 0],
         knee: 70,

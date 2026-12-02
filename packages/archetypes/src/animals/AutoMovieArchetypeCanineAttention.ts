@@ -138,26 +138,25 @@ export namespace AutoMovieArchetypeCanineAttention {
       ),
     };
 
-    function at(seconds: number): AutoMovieArchetypeRide.ISample<Id, D> {
-      const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(seconds);
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+
+    function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
+      const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(t);
       const cue: IAttend | undefined = sorted.find(
-        (each: IAttend): boolean => seconds > each.from && seconds < each.to,
+        (each: IAttend): boolean => t > each.from && t < each.to,
       );
       if (cue === undefined) return base;
       const current: readonly (IAutoMovieTransform | undefined)[] =
         AutoMovieEngineKinematics.prepareArticulatedRig(
           AutoMovieArchetypeQuadrupedSkeleton.of(base.archetype),
         ).read();
-      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(
-          1,
-          (seconds - cue.from) / cue.ease,
-          (cue.to - seconds) / cue.ease,
-        ),
+      const ratio: number = share(
+        Math.min(1, (t - cue.from) / cue.ease, (cue.to - t) / cue.ease),
       );
       const goal: EquineHeadReach.ITurn = EquineHeadReach.face(
         bars(current),
-        EquineExpressionAdmission.local(base, target(cue, seconds)),
+        EquineExpressionAdmission.local(base, target(cue, t)),
       );
       const posed: AutoMovieArchetypeRide.IPose<Id, D> =
         EquineExpressionPose.pose(base, current, prepared, {
@@ -166,7 +165,7 @@ export namespace AutoMovieArchetypeCanineAttention {
               { direct: true, via: EquineHeadTrajectory.rest() },
               EquineHeadTrajectory.rest(),
               goal,
-              share,
+              ratio,
             ),
             share: 1,
           },
@@ -218,8 +217,8 @@ export namespace AutoMovieArchetypeCanineAttention {
       duration: ride.duration,
       instants,
       at,
-      frame: (id: Id, seconds: number): IAutoMovieTransform => {
-        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(seconds);
+      frame: (id: Id, t: number): IAutoMovieTransform => {
+        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(t);
         return AutoMovieArchetypeFrame.compose(
           sample.placement,
           sample.archetype.affordance(id).frame,
@@ -237,11 +236,9 @@ export namespace AutoMovieArchetypeCanineAttention {
 // A cue's world target at a film second.
 function target(
   cue: AutoMovieArchetypeCanineAttention.IAttend,
-  seconds: number,
+  t: number,
 ): IAutoMovieVector3 {
-  return cue.target.kind === "point"
-    ? cue.target.point
-    : cue.target.at(seconds);
+  return cue.target.kind === "point" ? cue.target.point : cue.target.at(t);
 }
 
 function refuse(

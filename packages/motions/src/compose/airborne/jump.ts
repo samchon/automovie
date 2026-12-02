@@ -20,19 +20,18 @@ import { jumpLanding } from "./jumpLanding";
 import { jumpLandingHeading } from "./jumpLandingHeading";
 import { jumpPhases } from "./jumpPhases";
 import { prepareJumpTakeoff } from "./jumpTakeoff";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { jumpPathUnwrap } from "./jumpPath";
 import { prepareJumpAirborneKnee } from "./jumpAirborne";
-import { readUpright } from "../locomotion/standUpright";
 import type { IJumpLandingLanding } from "./jumpLanding";
 import type { IJumpPushProps } from "./jumpPush";
 import type { IJumpEndpointsEnds } from "./jumpEndpoints";
 import type { IJumpStateState } from "./jumpState";
 import type { IJumpCaptureCapture } from "./jumpCapture";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { JUMP_BLEND } from "./JUMP_BLEND";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
@@ -182,25 +181,20 @@ export function planJump(
     body,
     takeoff,
     "heel",
-  )(support);
+  )()(support);
   const flat: IAutoMovieMotionHumanFoot.IPlacement =
     supportPitch > 0
-      ? humanFootPivot(
-          body,
-          takeoff,
-          { type: "socket", socket: "heel" },
-          heel,
-          supportHeading,
-          0,
-        )
+      ? prepareHumanFootPivotPlacement(body, takeoff, {
+          type: "socket",
+          socket: "heel",
+        })(heel, supportHeading, 0)
       : support;
   const ball: IAutoMovieVector3 = prepareHumanFootPoint(
     body,
     takeoff,
     "mtp",
-  )(flat);
-  const upright: IAutoMovieMotionHumanStandUpright.IAlignment =
-    readUpright(body);
+  )()(flat);
+  const upright: IAutoMovieMotionHumanStandUpright.IAlignment = body.upright;
   const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
   // Take-off and touchdown roots. The take-off foot rises about its toes'
   // joint, which carries its ankle toward the toes, so the root leads the
@@ -211,7 +205,9 @@ export function planJump(
     0,
     Math.cos(((heading - supportHeading) * Math.PI) / 180),
   );
-  const rootT: IAutoMovieVector3 = humanFramePoint(frame(ball), {
+  const rootT: IAutoMovieVector3 = prepareHumanFramePoint(
+    frame(ball),
+  )({
     x: 0,
     y: root0.y + TAKEOFF_RISE * l,
     z: TAKEOFF_AHEAD * l * along,
@@ -236,8 +232,8 @@ export function planJump(
     right: humanFootHeading(landing.right.rotation),
   };
   const landingContact: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: humanFootOffset(body, "left", "mtp"),
-    right: humanFootOffset(body, "right", "mtp"),
+    left: prepareHumanFootOffset(body, "left", "mtp")(),
+    right: prepareHumanFootOffset(body, "right", "mtp")(),
   };
   const rootL: IAutoMovieVector3 = landed.touched;
   const rootS: IAutoMovieVector3 = landed.stood;
@@ -366,17 +362,17 @@ function takeoffSupportRefusal(
 ): AutoMovieMotionHumanRefusal {
   const previous = entry.from;
   if (previous !== undefined) {
-    const t = previous.share * previous.plan.duration;
+    const t = previous.share * previous.motion.end;
     let nearest: IJumpTakeoffSupportRefusalNearest | undefined;
-    for (const window of previous.plan.contacts) {
+    for (const window of previous.motion.contacts) {
       if (
         (window.part !== "leftFoot" && window.part !== "rightFoot") ||
         (window.kind !== "plant" && window.kind !== "pivot") ||
         window.support.kind !== "ground"
       )
         continue;
-      const start = window.from * previous.plan.duration;
-      const end = window.to * previous.plan.duration;
+      const start = window.start * previous.motion.end;
+      const end = window.end * previous.motion.end;
       if (start >= end) continue;
       const distance = Math.max(start - t, t - end, 0);
       if (

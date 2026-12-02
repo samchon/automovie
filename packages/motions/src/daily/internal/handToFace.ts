@@ -27,19 +27,19 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmObservationReachingGoal } from "../../compose/internal/humanArmObservationReachingGoal";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmObservationReachingGoal } from "../../compose/internal/humanArmObservationReachingGoal";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { humanHeadShare } from "../../compose/internal/humanHeadShare";
+import { prepareHumanHeadShare } from "../../compose/internal/humanHeadShare";
 import { humanJointsAdd } from "../../compose/internal/humanJointsAdd";
 import { humanJointsChannels } from "../../compose/internal/humanJointsChannels";
 import { humanJointsPulse } from "../../compose/internal/humanJointsPulse";
-import { humanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
 import { humanTouchFormCurled } from "../../compose/internal/humanTouchFormCurled";
-import { humanTouchFormPeriod } from "../../compose/internal/humanTouchFormPeriod";
-import { humanVariationDrawUniforms } from "../../compose/internal/humanVariationDrawUniforms";
+import { prepareHumanTouchFormPeriod } from "../../compose/internal/humanTouchFormPeriod";
+import { prepareHumanVariationDrawUniforms } from "../../compose/internal/humanVariationDrawUniforms";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -50,7 +50,7 @@ import { HumanHeldUse } from "../../handling/internal/HumanHeldUse";
 import { planHumanHeldSupport } from "../../handling/internal/planHumanHeldSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHandToFaceArm } from "./handToFaceArm";
 import { handToFaceDrinkable } from "./handToFaceDrinkable";
 import { prepareHandToFaceHeldPhone } from "./handToFaceHeldPhone";
@@ -209,7 +209,7 @@ export namespace handToFace {
       hold =
         lower +
         (upper - lower) *
-          humanVariationDrawUniforms(context.series("seconds"), 1)[0]!;
+          prepareHumanVariationDrawUniforms(1)(context.series("seconds"))[0]!;
     } else
       hold = AutoMovieMotionHumanRefusal.Bound.least(
         "hold",
@@ -222,7 +222,9 @@ export namespace handToFace {
       p.manner,
     );
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const bones: IAutoMovieResolvedBones = poseBones(body, context.entry.pose);
+    const bones: IAutoMovieResolvedBones = preparePoseBones(body)(
+      context.entry.pose,
+    );
     const first: AutoMovieHumanSide = p.hand ?? "right";
 
     // The acting hand's effector: the row's implied tool, or the point of
@@ -264,8 +266,7 @@ export namespace handToFace {
       row.region === null
         ? handToFaceSheet.prepareHead(context, first)(entry)
         : row.head;
-    const turn: IAutoMovieMotionHumanJoints.Angles = humanHeadShare(
-      0,
+    const turn: IAutoMovieMotionHumanJoints.Angles = prepareHumanHeadShare(0)(
       head * modifiers.extent,
     );
     const rises: readonly [string, string] =

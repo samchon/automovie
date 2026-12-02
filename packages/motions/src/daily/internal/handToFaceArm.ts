@@ -8,11 +8,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanTouchDrinkDrinking } from "../../compose/internal/humanTouchDrinkDrinking";
-import { humanTouchDrinkHeld } from "../../compose/internal/humanTouchDrinkHeld";
-import { humanTouchLaidBend } from "../../compose/internal/humanTouchLaidBend";
-import { humanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
-import { humanTouchArmReference } from "../../compose/internal/humanTouchArmReference";
+import { prepareHumanDrinkingPool } from "../../compose/internal/motionHumanDrinkingPool";
+import { prepareHumanTouchDrinkDrinking } from "../../compose/internal/humanTouchDrinkDrinking";
+import { prepareHumanTouchDrinkHeld } from "../../compose/internal/humanTouchDrinkHeld";
+import { prepareHumanTouchLaidBend } from "../../compose/internal/humanTouchLaidBend";
+import { prepareHumanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
+import { prepareHumanTouchArmReference } from "../../compose/internal/humanTouchArmReference";
 
 /*
  * One hand's arm at the face.
@@ -47,32 +48,30 @@ export function prepareHandToFaceArm(
   const after: IAutoMovieMotionHumanTouchDrink.IAfter | undefined = drinks
     ? { posture: turned, place: place(turned, 0) }
     : undefined;
-  const vessel: IAutoMovieMotionHumanTouchDrink.IDrink | undefined =
-    props.drink ??
-    (props.upright && own === null
-      ? humanTouchDrinkDrinking(
-          body,
-          atFace,
-          side,
-          effector,
-          at,
-          AutoMovieMotionHumanBend.hang(body, atFace, side),
-          after!,
-        )
-      : undefined);
+  let vessel: IAutoMovieMotionHumanTouchDrink.IDrink | undefined = props.drink;
+  if (vessel === undefined && props.upright && own === null) {
+    const searched: ReturnType<
+      ReturnType<typeof prepareHumanTouchDrinkDrinking>
+    > = prepareHumanTouchDrinkDrinking(body, side, effector)(
+      atFace,
+      at,
+      AutoMovieMotionHumanBend.prepareHang(body, side)(atFace),
+      after,
+      prepareHumanDrinkingPool(body, side)(atFace),
+    );
+    if (searched.refused !== undefined) throw searched.refused;
+    vessel = searched.drink;
+  }
   const tipped: IAutoMovieMotionHumanTouchDrink.IHeld | undefined =
     own === null
       ? undefined
       : props.upright
-        ? humanTouchDrinkHeld(
-            body,
+        ? prepareHumanTouchDrinkHeld(body, side, effector)(
             atFace,
-            side,
-            effector,
             at,
             own.bend,
             own.wrist.rotation,
-            after!,
+            after,
           )
         : { lean: 0, goal: { ...own.wrist, bend: own.bend } };
   const lean: number | undefined = vessel?.lean ?? tipped?.lean;
@@ -82,36 +81,27 @@ export function prepareHandToFaceArm(
   const bend: IAutoMovieVector3 =
     own?.bend ??
     vessel?.bend ??
-    humanTouchLaidBend(
+    prepareHumanTouchLaidBend(
       body,
-      atFace,
       side,
       effector,
-      at,
       tangent,
       lay,
-      undefined,
       "natural",
-    );
+    )(atFace, at);
   const goal: IAutoMovieHumanLimbGoal =
     tipped === undefined
-      ? humanTouchLaidRest(
-          body,
+      ? prepareHumanTouchLaidRest(body, side, effector, tangent, lay)(
           atFace,
-          side,
-          effector,
           at,
-          tangent,
           bend,
-          lay,
           facing,
-          undefined,
           undefined,
           vessel?.lean,
         )
       : tipped.goal;
   const reference: IAutoMovieMotionHumanHandToFaceArm.IArm["reference"] =
-    humanTouchArmReference(body, atFace, side, goal);
+    prepareHumanTouchArmReference(body, side)(atFace, goal);
   return {
     lay,
     bend,

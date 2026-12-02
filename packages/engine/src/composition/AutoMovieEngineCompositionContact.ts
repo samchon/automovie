@@ -95,7 +95,7 @@ export namespace AutoMovieEngineCompositionContact {
 
   /** What a measure is fixed to: all but the displayed poses and the time. */
   export interface IMeasureFixed
-    extends Omit<IAutoMovieMeasureContact.IInput, "a" | "b" | "seconds"> {
+    extends Omit<IAutoMovieMeasureContact.IInput, "a" | "b" | "time"> {
     /** One body, without its displayed poses. */
     a: Omit<IAutoMovieMeasureContact.ISide, "segments">;
 
@@ -269,6 +269,11 @@ export namespace AutoMovieEngineCompositionContact {
       let best: IFound | undefined;
       const after: number = events.at(-1)?.time ?? start;
 
+      // The bodies as the stops so far leave them, prepared once here: this
+      // search's scans read them, and so does `carried` after it.
+      const bodies: readonly IAutoMovieResolveContactEvents.IBody[] =
+        firstContactImpact.stopBodies(input.bodies, events);
+
       // The moving weapons' scans of this search, read together a grid step at
       // a time: every scan reads the same seconds, a contact found at a step
       // lies in the bracket that step closes, and a scan still clear there can
@@ -283,6 +288,7 @@ export namespace AutoMovieEngineCompositionContact {
         if (resting(striking)) continue;
         if (best !== undefined && striking.start > best.time) break;
         const scan: firstContactImpact.IScan = striking.scan(
+          bodies,
           events,
           Math.max(start, after),
           end,
@@ -315,7 +321,7 @@ export namespace AutoMovieEngineCompositionContact {
       // touch and stops at the same second.
       const { weapon: striker, sample }: IStriking = best.striking;
       const body: IAutoMovieResolveContactEvents.IBody =
-        input.bodies[best.against]!;
+        bodies[best.against]!;
       const frame: IAutoMovieResolveContactEvents.IWeaponFrame | undefined =
         sample?.(best.time, events);
       const p: IAutoMovieVector3 =

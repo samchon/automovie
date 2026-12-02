@@ -16,7 +16,7 @@ import { prepareJumpPath } from "./jumpPath";
 import type { IJumpLandingLanding } from "./jumpLanding";
 import type { IJumpStateState } from "./jumpState";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
 /*
@@ -59,13 +59,17 @@ export function prepareFitJumpAbsorption(
     "rightFoot",
     "rightToes",
   ]);
+  const leftSockets: ReturnType<typeof prepareHumanFootSockets> =
+    prepareHumanFootSockets(body, "left");
+  const rightSockets: ReturnType<typeof prepareHumanFootSockets> =
+    prepareHumanFootSockets(body, "right");
   const leftTargets: IAutoMovieVector3[] = HUMAN_FOOT_SOCKETS.map(
     (point): IAutoMovieVector3 =>
-      prepareHumanFootPoint(body, "left", point)(landing.feet.left),
+      prepareHumanFootPoint(body, "left", point)()(landing.feet.left),
   );
   const rightTargets: IAutoMovieVector3[] = HUMAN_FOOT_SOCKETS.map(
     (point): IAutoMovieVector3 =>
-      prepareHumanFootPoint(body, "right", point)(landing.feet.right),
+      prepareHumanFootPoint(body, "right", point)()(landing.feet.right),
   );
   const times: number[] = AutoMovieMotionHumanSignature.times(0, end).filter(
     (t: number): boolean => t < end,
@@ -97,10 +101,10 @@ export function prepareFitJumpAbsorption(
           ground(demands[k]!(path(times[k]!))),
         );
         const placed: ReturnType<typeof bones> = bones(posed.pose);
-        miss = missed(miss, humanFootSockets(body, placed, "left"), leftTargets);
+        miss = missed(miss, leftSockets(placed), leftTargets);
         miss = missed(
           miss,
-          humanFootSockets(body, placed, "right"),
+          rightSockets(placed),
           rightTargets,
         );
       }

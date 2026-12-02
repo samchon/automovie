@@ -59,7 +59,12 @@ export function prepareFirstContactImpact(
     end: number,
     horizon: number,
   ): firstContactImpact.IScanHit | undefined => {
-    const search: firstContactImpact.IScan = scan(stops, start, end);
+    const search: firstContactImpact.IScan = scan(
+      firstContactImpact.stopBodies(input.bodies, stops),
+      stops,
+      start,
+      end,
+    );
     let step: firstContactImpact.IScanStep = search.start();
     while (step.hit === undefined && step.state.next !== Infinity) {
       if (step.state.previous >= horizon) return undefined;
@@ -75,18 +80,34 @@ export function prepareFirstContactImpact(
  */
 export namespace firstContactImpact {
   /*
-   * What every search of a weapon is fixed to: the bodies and the grid's step.
+   * What every search of a weapon is fixed to: the grid's step.
    */
-  export type IScanInput = Pick<
-    IAutoMovieResolveContactEvents.IInput,
-    "bodies" | "step"
-  >;
+  export type IScanInput = Pick<IAutoMovieResolveContactEvents.IInput, "step">;
 
   /*
-   * The scan of one search from the stops so far, unchanged during the scan, and
-   * the search's start and end.
+   * The bodies as the stops of one search leave them, each in its place: the
+   * body itself where it states no change.
+   */
+  export function stopBodies(
+    bodies: readonly IAutoMovieResolveContactEvents.IBody[],
+    stops: IAutoMovieResolveContactEvents.IStops,
+  ): readonly IAutoMovieResolveContactEvents.IBody[] {
+    return bodies.map(
+      (
+        body: IAutoMovieResolveContactEvents.IBody,
+      ): IAutoMovieResolveContactEvents.IBody => ({
+        ...body,
+        ...body.stopped?.(stops),
+      }),
+    );
+  }
+
+  /*
+   * The scan of one search from the bodies and the stops so far, unchanged
+   * during the scan, and the search's start and end.
    */
   export type IScanReader = (
+    bodies: readonly IAutoMovieResolveContactEvents.IBody[],
     stops: IAutoMovieResolveContactEvents.IStops,
     start: number,
     end: number,
@@ -182,8 +203,9 @@ export namespace firstContactImpact {
   /*
    * Prepare one weapon's scans.
    * Parameter weapon: The weapon.
-   * Parameter input: The bodies and the grid's step.
-   * Returns: The reader of one search's scan.
+   * Parameter input: The grid's step.
+   * Returns: The reader of one search's scan, of the bodies the search's stops
+   * leave.
    * When the step is not positive or the grid's step count from the
    * start to the end exceeds the safe-integer range.
    */
@@ -194,23 +216,24 @@ export namespace firstContactImpact {
     const live: number = weapon.start ?? -Infinity;
     const gone: number = weapon.end ?? Infinity;
     const sample: IContactWeaponReader = prepareSampleContactWeapon(weapon);
-    const others: readonly IOther[] = input.bodies.flatMap(
-      (body: IAutoMovieResolveContactEvents.IBody, place: number): IOther[] =>
-        body.id === weapon.owner
-          ? []
-          : [
-              {
-                body,
-                place,
-                distance: prepareDistance(weapon, body),
-              },
-            ],
-    );
     return (
+      bodies: readonly IAutoMovieResolveContactEvents.IBody[],
       stops: IAutoMovieResolveContactEvents.IStops,
       start: number,
       end: number,
     ): IScan => {
+      const others: readonly IOther[] = bodies.flatMap(
+        (body: IAutoMovieResolveContactEvents.IBody, place: number): IOther[] =>
+          body.id === weapon.owner
+            ? []
+            : [
+                {
+                  body,
+                  place,
+                  distance: prepareDistance(weapon, body),
+                },
+              ],
+      );
       // The grid's steps are counted by a whole-number index `next`: a count past
       // 2^53, where `next + 1` stops moving, gives a scan that never reaches the
       // span's end.
