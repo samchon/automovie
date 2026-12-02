@@ -38,10 +38,6 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  * 4. In each, no bone moves faster than 15 m/s between samples, read at 30 fps and
  *    in eighths of any frame where a bone moves more than 0.15 m, so no sample
  *    jumps (a running foot's swing peaks near 9 m/s).
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the run-to-walk regression and the toward, fixed-yaw and path-facing cases, with sampled world-bone speed and final heading checks.
- * @evidence contracts/development/testing.md#behavioral-verification Places public `AutoMovieMotionHumanGait.run` and `walk` templates in a single performer chain. Reads displayed world `bones` in film seconds over each take and reads the hips separately at `performance.end`. Segment lookup labels the fastest sampled interval's ending second in the failure message.
- * @evidence contracts/development/testing.md#independent-expectations The specified target and endpoint give `atan2(-4, 8)` for the toward yaw. The authored fixed yaw is 0 degrees, and the +X travel direction gives 90 degrees. The final hips' rotated +Z axis must match within 10 wrapped degrees. World-bone displacement divided by elapsed seconds must stay within the test's 15 m/s limit in the sampled intervals. A 1/30 s interval with displacement above 0.15 m is checked in eighths at 1/240 s.
  */
 export async function test_motions_actions_walk_facing_sideways(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

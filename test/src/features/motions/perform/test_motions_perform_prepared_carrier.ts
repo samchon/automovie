@@ -51,10 +51,6 @@ import { vclose } from "../../internal/vclose";
  *    through the remainder of the film.
  * 3. A path that reads its own carrier root and two simultaneously placed paths
  *    both refuse.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the two-handle drive, the film cut that settles the prop, and the two refused root-track configurations.
- * @evidence contracts/development/testing.md#behavioral-verification Places a timed `AutoMovieMotionHumanCustody.push` through `AutoMovieMotionHumanPerformance`. Reads the carrier with `prop` and reconstructs both grip points from displayed `bones`. A second composition cuts the same push, and two malformed tracks exercise constructor admission.
- * @evidence contracts/development/testing.md#independent-expectations Contact and relax start at 0.4 and 1.4 action seconds, which are also film seconds at this entry. The stopped two-key curve gives shares 0, 0.5 and 1 at the opening, halfway and after the last key. World translation and yaw come from the authored keys. Each transform is checked within 1e-9 per position component and in absolute quaternion dot error. Transforming the authored handle offsets gives the 5 mm grip targets. The midpoint grip replay uses 1e-9 m per component. Cutting at 0.9/1.6 of the action gives the same half-share transform at the later 1.5 s read. A self-root input and an overlapping writer must report `parameter` and `channel`, respectively, on `props.carrier.track`.
  */
 export async function test_motions_perform_prepared_carrier(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

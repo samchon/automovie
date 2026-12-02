@@ -23,10 +23,6 @@ import { nclose } from "../../internal/nclose";
  * 2. Exact cues preserve their instants. Regularized cues spread between the
  *    original first and last instants. Beat phase reads repeatably.
  * 3. Invalid tempo, meter, accents or cue spacing refuse at their input axes.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names tempo, cue selection, regularization and the invalid inputs.
- * @evidence contracts/development/testing.md#behavioral-verification Builds tempo and cue clocks with public phases and reads their beats, spans, accents and progress, including out-of-order samples and typed refusals.
- * @evidence contracts/development/testing.md#independent-expectations 120 BPM yields half-second beats. The selected cue offsets come from subtracting the action offset, and regularization divides the two-second span into thirds.
  */
 export async function test_motions_authoring_phases_beats(): Promise<void> {
   await testTempo();

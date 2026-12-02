@@ -26,10 +26,6 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  * 1. Over the middle half of every swing of a stock backward walk, each thigh's
  *    flexion in the pelvis's frame stays within its flexion at the swing's
  *    toe-off.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names backward swing, toe-off, and pelvis-relative thigh flexion.
- * @evidence contracts/development/testing.md#behavioral-verification Plays a fixed-facing backward gait and reads displayed thighs at toe-off and throughout each swing.
- * @evidence contracts/development/testing.md#independent-expectations The measured toe-off flexion bounds the middle of each swing. The 1.5 degree allowance covers the rig-specific difference between its leg plane and pelvis plane.
  */
 export async function test_motions_actions_walk_backward_swing(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

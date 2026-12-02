@@ -24,10 +24,6 @@ import { nclose } from "../../internal/nclose";
  *    hold. The fixed leg-scaled phase uses the sum of thigh and shank.
  * 3. A zero duration keeps its boundary even at the smallest positive reference.
  * 4. A negative duration and a nonpositive reference refuse on their own fields.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names body measures, fixed and paced phases, the zero boundary and refusal axes.
- * @evidence contracts/development/testing.md#behavioral-verification Builds public reach and sequence phases from typed measure and pace inputs, then reads named times and the invalid duration and reference results.
- * @evidence contracts/development/testing.md#independent-expectations Fourfold hip height doubles duration by the square-root rule. Thigh plus shank determines the leg scale and the explicit pace halves the moving and still durations.
  */
 export async function test_motions_authoring_phases_scaled(): Promise<void> {
   const fixture: IAutoMovieMotionHumanActionContext = motionActionContext(
