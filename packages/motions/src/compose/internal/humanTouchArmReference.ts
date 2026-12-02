@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
 import { prepareHumanTouchArmReferenceBoundedReference } from "./humanTouchArmReferenceBoundedReference";
 
 /*
@@ -51,17 +51,20 @@ export function prepareHumanTouchArmReference(
   const bounded: ReturnType<
     typeof prepareHumanTouchArmReferenceBoundedReference
   > = prepareHumanTouchArmReferenceBoundedReference(body, side);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const reference: ReturnType<typeof prepareHumanLimbReference> =
+    prepareHumanLimbReference(limb);
   return (
     posture: IAutoMovieMotionHumanPosture,
     goal: IAutoMovieHumanLimbGoal,
     fitted?: (goal: IAutoMovieHumanLimbGoal) => IAutoMoviePose,
   ): NonNullable<IAutoMovieHumanLimbGoal["reference"]> =>
     bounded(
-      humanLimbReference(
+      reference(
         fitted !== undefined
           ? fitted(goal)
-          : resolveHumanPosture(body, reached(posture, goal)).pose,
-        limb,
+          : resolve(reached(posture, goal)).pose,
       ),
     );
 }

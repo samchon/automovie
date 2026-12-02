@@ -11,7 +11,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
 import {
@@ -158,10 +158,12 @@ function prepareAngles(
   const carry: ReturnType<typeof prepareHumanArmJointCarry> =
     prepareHumanArmJointCarry(body);
   const arms: readonly IArm[] = sides.map(prepareArm);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   return (input: IHumanArmJointTrajectoryInput): number[] => {
     const weight: number = Math.min(1, Math.max(0, input.weight));
     if (weight >= 1) {
-      const pose: IAutoMoviePose = resolveHumanPosture(body, input.posture).pose;
+      const pose: IAutoMoviePose = resolve(input.posture).pose;
       return arms.flatMap(({ angles }: IArm): number[] => {
         const arm: IAutoMovieMotionHumanArmAngles.IAngles = angles(pose);
         return [...arm.upper, ...arm.lower, ...arm.hand];

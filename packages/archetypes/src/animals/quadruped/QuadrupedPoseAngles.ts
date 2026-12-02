@@ -46,6 +46,8 @@ export function QuadrupedPoseAngles(
       >)
     | undefined
   )[] = [];
+  // The distinct bone names the rig holds outside the skeleton's vocabulary.
+  const strangers: string[] = [];
   let count: number = 0;
   for (const input of rig.bones) {
     const node: typeof input = structuredClone(input);
@@ -64,7 +66,10 @@ export function QuadrupedPoseAngles(
         `${rig.id}/${node.bone}.axes`,
       );
     // A bone outside the vocabulary has no place, and a repeated one adds none.
-    if (place === undefined) continue;
+    if (place === undefined) {
+      if (!strangers.includes(node.bone)) strangers.push(node.bone);
+      continue;
+    }
     if (nodes[place] === undefined) ++count;
     decomposers[place] =
       AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
@@ -76,7 +81,7 @@ export function QuadrupedPoseAngles(
     ...reader.bones,
   ];
   if (
-    count !== order.length ||
+    count + strangers.length !== order.length ||
     order.some(
       (bone: AutoMovieArchetypeQuadrupedBody.Bone): boolean =>
         nodes[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] === undefined,
@@ -106,7 +111,17 @@ export function QuadrupedPoseAngles(
     for (const bone of Object.keys(axial ?? {})) {
       const goal: QuadrupedPosePlan.Goal | undefined =
         axial![bone as QuadrupedPosePlan.Axial];
-      if (!AXIAL.includes(bone))
+      if (
+        !(
+          bone === "trunk" ||
+          bone === "hindquarters" ||
+          bone === "neck" ||
+          bone === "head" ||
+          bone === "tail" ||
+          bone === QuadrupedScapula.BONES.leftFore ||
+          bone === QuadrupedScapula.BONES.rightFore
+        )
+      )
         throw new RangeError(`Unknown quadruped axial goal ${bone}`);
       if (goal === undefined) continue;
       const place: number =
@@ -216,14 +231,3 @@ export function QuadrupedPoseAngles(
   }
 }
 
-/*
- * The axial bones whose carriage is independent of the solved limbs.
- */
-const AXIAL: readonly string[] = [
-  "trunk",
-  "hindquarters",
-  "neck",
-  "head",
-  "tail",
-  ...Object.values(QuadrupedScapula.BONES),
-];

@@ -58,7 +58,7 @@ export function prepareHumanTrajectory(
   last: number = props.end,
 ): (t: number) => number {
   const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, props.yaw),
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(props.yaw),
     { x: 0, y: 0, z: 1 },
   );
   const start: number = props.start;

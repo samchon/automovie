@@ -7,10 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { solveHumanLeanInto } from "./solveHumanLeanInto";
 import { humanRangeDegrees } from "./humanRangeDegrees";
-import { checkHumanReach } from "./checkHumanReach";
+import { prepareCheckHumanReach } from "./checkHumanReach";
 import { motionHumanTouchStanceMoves } from "./motionHumanTouchStanceMoves";
 import { motionHumanTouchStancePrimitives } from "./motionHumanTouchStancePrimitives";
 import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
@@ -87,16 +87,13 @@ export function solveHumanTouchStance(
   // The worst of the stroke's start, middle and end on a posture: how far
   // the wrist lies beyond the kept share, and how far above the shoulder.
   const probes: readonly number[] = props.fixed === true ? [0] : [0, 0.5, 1];
+  const checked: ReturnType<typeof prepareCheckHumanReach> =
+    prepareCheckHumanReach(body, limb);
   function reach(posture: IAutoMovieMotionHumanPosture): IReach {
     let worst: IReach = { beyond: -Infinity, above: 0 };
     for (const ratio of probes) {
       const wrist: IAutoMovieVector3 = props.wrist(posture, ratio);
-      const check: IAutoMovieMotionHumanReach.ICheck = checkHumanReach(
-        body,
-        posture,
-        limb,
-        wrist,
-      );
+      const check: IAutoMovieMotionHumanReach.ICheck = checked(posture, wrist);
       const beyond: number = check.distance - props.share * check.length;
       if (beyond > worst.beyond)
         worst = { beyond, above: wrist.y - check.root.y };
@@ -192,7 +189,7 @@ export function solveHumanTouchStance(
     feet !== undefined && raise > 0
       ? planted(tipped, feet, raise)
       : leaning
-        ? { ...tipped, root: lowerHumanPosture(body, tipped).root }
+        ? { ...tipped, root: prepareLowerHumanPosture(body)()(tipped).root }
         : risen;
   return {
     girdle,

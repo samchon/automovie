@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A posture tipped forward about the hips.
@@ -36,7 +36,7 @@ export function prepareHumanTrunkPoseTip(
       origin: posture.root,
       yaw: posture.yaw,
     };
-    const target: IAutoMovieVector3 = humanFramePoint(frame, {
+    const target: IAutoMovieVector3 = prepareHumanFramePoint(frame)({
       x: hips.x,
       y: hips.y,
       z: hips.z - back,

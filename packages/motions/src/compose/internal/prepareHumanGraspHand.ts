@@ -18,7 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanGraspFrame } from "./HumanGrasp";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
@@ -61,7 +61,7 @@ export function prepareHumanGraspHand(
     // The alignment turned by the tilt about the approach.
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(target.approach, tilt),
+        AutoMovieEngineQuaternion.prepareAxisAngle(target.approach)(tilt),
         align({ normal: target.approach, forward: target.axis }),
       ),
     );
@@ -133,18 +133,18 @@ function humanGraspHandGeometry(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): IHumanGraspHandGeometry {
-  const grip: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+  const grip: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
     body,
     side,
     "grip",
     "flat",
-  );
-  const palm: IAutoMovieVector3 = HumanHand.offset(
+  )();
+  const palm: IAutoMovieVector3 = HumanHand.prepareOffset(
     body,
     side,
     "palm",
     "flat",
-  ).point;
+  )().point;
   return {
     palm,
     align: prepareHumanHandAlignment(grip),
@@ -171,11 +171,10 @@ function humanGraspHandPhalanges(
   );
   const wrist: AutoMovieHumanoidBone =
     side === "left" ? "leftHand" : "rightHand";
-  const rest: IAutoMovieResolvedBones = poseBones(
-    body,
-    { skeleton: body.skeleton.id, root: null, joints: [] },
-    [wrist, ...bones],
-  );
+  const rest: IAutoMovieResolvedBones = preparePoseBones(body, [
+    wrist,
+    ...bones,
+  ])({ skeleton: body.skeleton.id, root: null, joints: [] });
   const origin: IAutoMovieVector3 =
     rest[AutoMovieEngineBoneIndex[wrist]]!.worldPosition;
   const out: IHumanGraspHandPhalanx[] = [];

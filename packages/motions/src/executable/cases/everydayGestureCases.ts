@@ -162,12 +162,11 @@ export function everydayGestureCases(
       );
     }
     if (kind === "bow") {
-      const margin: number = everydayVerdicts.stability(
+      const margin: number = everydayVerdicts.prepareStability(
         performance,
         "a",
         body,
-        (s + e) / 2,
-      );
+      )((s + e) / 2);
       verdicts.push({
         name: "bowed body balanced over the feet",
         passed: margin >= 0,

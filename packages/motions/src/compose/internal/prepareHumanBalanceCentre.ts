@@ -5,7 +5,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
@@ -26,6 +26,8 @@ export function prepareHumanBalanceCentre(
     AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
       body.massModel,
     );
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    centre(bones(resolveHumanPosture(body, posture).pose));
+    centre(bones(resolve(posture).pose));
 }

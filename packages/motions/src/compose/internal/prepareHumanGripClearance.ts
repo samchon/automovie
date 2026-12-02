@@ -16,7 +16,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HUMAN_GRIP_CLOSING } from "./HUMAN_GRIP_CLOSING";
 import { humanGripBones } from "./humanGripBones";
 import type { IHumanGripPressed } from "./IHumanGripPressed";
@@ -55,11 +55,11 @@ export function prepareHumanGripClearance(
   );
   const wrist: AutoMovieHumanoidBone =
     side === "left" ? "leftHand" : "rightHand";
-  const rest: IAutoMovieResolvedBone = poseBones(
-    body,
-    { skeleton: body.skeleton.id, root: null, joints: [] },
-    [wrist],
-  )[AutoMovieEngineBoneIndex[wrist]]!;
+  const rest: IAutoMovieResolvedBone = preparePoseBones(body, [wrist])({
+    skeleton: body.skeleton.id,
+    root: null,
+    joints: [],
+  })[AutoMovieEngineBoneIndex[wrist]]!;
   const groups: readonly IGroup[] =
     pressed === undefined
       ? [{ phalanges: prepareHumanGripPhalanges(body, names), by: 0 }]
@@ -116,12 +116,10 @@ export function prepareHumanGripClearance(
           least = Math.min(
             least,
             by +
-              AutoMovieEnginePhysics.physicalShapePairDistance(
-                phalanx.frame,
+              AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
                 phalanx.shape,
-                solid.frame,
                 solid.shape,
-              ),
+              )(phalanx.frame, solid.frame),
           );
           if (least < stop) return least;
         }

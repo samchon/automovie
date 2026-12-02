@@ -19,7 +19,7 @@ import { humanQuinticSegmentPosition } from "../../posture/internal/humanQuintic
 import { humanQuinticSegmentPrepare } from "../../posture/internal/humanQuinticSegmentPrepare";
 import type { IHumanMinimumJerkSplineDerivatives } from "../../posture/internal/IHumanMinimumJerkSplineDerivatives";
 import type { IHumanQuinticSegmentSegment } from "../../posture/internal/IHumanQuinticSegmentSegment";
-import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
+import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import type { IHumanSettle } from "./IHumanSettle";
 
 /*
@@ -101,7 +101,7 @@ export function prepareHumanSettle(
     const leaving: IAutoMovieMotionHumanPosture = before(t);
     const fade: number = 1 - weight;
     return {
-      ...mixHumanPosture(leaving, now, weight),
+      ...prepareMixHumanPosture(leaving, now)(weight),
       root: {
         x:
           along[0]! +

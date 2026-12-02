@@ -49,13 +49,12 @@ export function prepareGestureTransport(
     );
     let farthest: number = 0;
     for (const { side, hand } of goals) {
-      const from: IAutoMovieVector3 = HumanHand.frame(
+      const from: IAutoMovieVector3 = HumanHand.prepareFrame(
         body,
-        reference,
         side,
         hand.surface,
         "relaxed",
-      ).point;
+      )(reference).point;
       farthest = Math.max(
         farthest,
         AutoMovieEngineVector3.length(

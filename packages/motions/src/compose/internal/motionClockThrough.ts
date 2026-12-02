@@ -23,12 +23,14 @@ export function prepareMotionClockThrough(
   if (b - a < 1e-12) return (t: number): number => (t >= b ? 1 : 0);
   const arrested: boolean = c - b < 1e-9;
   const k: number = arrested ? 0.5 : (b - a) / (c - a);
-  const passed: number = AutoMovieEngineMotionSampling.minimumJerkShare(k);
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const passed: number = share(k);
   const before: (t: number) => number = clock.linear(window[0], window[1]);
   const after: (t: number) => number = clock.linear(window[1], window[2]);
   return (t: number): number => {
     const u: number =
       t <= b || arrested ? k * before(t) : k + (1 - k) * after(t);
-    return AutoMovieEngineMotionSampling.minimumJerkShare(u) / passed;
+    return share(u) / passed;
   };
 }

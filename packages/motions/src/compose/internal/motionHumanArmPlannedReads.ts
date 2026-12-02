@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { prepareHumanArmObservationLongest } from "./humanArmObservationLongest";
 import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
@@ -26,7 +26,7 @@ import {
   type IMotionHumanArmBaseArm,
   motionHumanArmBase,
 } from "./motionHumanArmBase";
-import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
+import { prepareFitHumanLimb } from "../../posture/internal/fitHumanLimb";
 import type { IHumanArmPlannedAtResult } from "./IHumanArmPlannedAtResult";
 import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
 import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
@@ -53,6 +53,8 @@ export function motionHumanArmPlannedReads(
     before,
     projection,
   }: IHumanArmPlannedReadsScope = scope;
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   // A posture with the planned arms left out.
   const without: (
     p: IAutoMovieMotionHumanPosture,
@@ -106,7 +108,7 @@ export function motionHumanArmPlannedReads(
           ? continuing(latest.seeds)
           : {};
       const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture(body, without(posture), { near });
+        resolve(without(posture), { near });
       found = {
         seconds: t,
         posture,
@@ -176,35 +178,20 @@ export function motionHumanArmPlannedReads(
       );
     const both: readonly AutoMovieHumanSide[] = ["left", "right"];
     const other: readonly AutoMovieHumanSide[] = [left ? "right" : "left"];
+    const fitLimb: ReturnType<typeof prepareFitHumanLimb> =
+      prepareFitHumanLimb(body, limb);
     function fit(t: number): IAutoMoviePose {
       const p: IAutoMovieMotionHumanPosture = at(t).posture;
-      if (only)
-        return fitHumanLimb(
-          body,
-          at(t).pose,
-          limb,
-          goal(t),
-          both,
-          undefined,
-          undefined,
-        ).pose;
+      if (only) return fitLimb(at(t).pose, goal(t), both).pose;
       if (
         apart &&
         others.every(
           (o: "leftArm" | "rightArm"): boolean => p.limbs[o] === undefined,
         )
       )
-        return fitHumanLimb(
-          body,
-          at(t).pose,
-          limb,
-          goal(t),
-          other,
-          undefined,
-          undefined,
-        ).pose;
+        return fitLimb(at(t).pose, goal(t), other).pose;
       const laid: IAutoMovieHumanLimbGoal = goal(t);
-      return resolveHumanPosture(body, {
+      return resolve({
         ...p,
         limbs: left
           ? { ...p.limbs, leftArm: laid }
@@ -261,7 +248,7 @@ export function motionHumanArmPlannedReads(
         // arm: the planner's own where it plans one arm, solved here for two.
         const base: IAutoMoviePose = only
           ? at(t).pose
-          : resolveHumanPosture(body, arm.alone(p)).pose;
+          : resolve(arm.alone(p)).pose;
         return Math.max(longest, arm.longest(base, ends[a]!, fit));
       }, 0);
     };

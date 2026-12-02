@@ -177,7 +177,7 @@ function timed(
   params: { hold?: number } & IAutoMovieMotionHumanCarriedLift.IParams,
   take: number,
 ): IAutoMovieMotionHumanPhases<Instant> {
-  const seconds: number = AutoMovieMotionHumanRefusal.Bound.above("hold", params.hold ?? 2, 0, "s");
+  const duration: number = AutoMovieMotionHumanRefusal.Bound.above("hold", params.hold ?? 2, 0, "s");
   const lift: number = AutoMovieMotionHumanRefusal.Bound.least("lift", params.lift ?? take, 0, "s");
   const setDown: number = AutoMovieMotionHumanRefusal.Bound.least(
     "setDown",
@@ -185,7 +185,7 @@ function timed(
     0,
     "s",
   );
-  if (!(lift + setDown < seconds))
+  if (!(lift + setDown < duration))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "lift",
@@ -193,17 +193,17 @@ function timed(
       feasible: {
         kind: "range",
         minimum: 0,
-        maximum: Math.max(0, seconds - setDown),
+        maximum: Math.max(0, duration - setDown),
         unit: "s",
         open: "maximum",
       },
-      reason: `the lift (${lift} s) and the set-down (${setDown} s) leave nothing of the carry's ${seconds} s to hold`,
+      reason: `the lift (${lift} s) and the set-down (${setDown} s) leave nothing of the carry's ${duration} s to hold`,
       fix: "shorten the lift or the set-down, or lengthen the carry",
     });
   return AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "lift", length: lift, fixed: true },
-      { name: "held", length: seconds - lift - setDown, fixed: true },
+      { name: "held", length: duration - lift - setDown, fixed: true },
       { name: "setDown", length: setDown, fixed: true },
     ],
   });

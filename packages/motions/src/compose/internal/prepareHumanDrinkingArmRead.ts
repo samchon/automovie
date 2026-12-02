@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareIsHumanArmAlone } from "../../posture/internal/isHumanArmAlone";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanDrinkingArmSelectReference } from "./HumanDrinkingArmSelectReference";
 import type { IHumanDrinkingArmObservation } from "./IHumanDrinkingArmObservation";
 import { prepareHumanDrinkingArm } from "./readHumanDrinkingArm";
@@ -38,10 +38,12 @@ export function prepareHumanDrinkingArmRead(
     prepareHumanDrinkingArm(body, side);
   const alone: (limbs: IAutoMovieMotionHumanPosture["limbs"]) => boolean =
     prepareIsHumanArmAlone(side);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   // Read only where the other arm has no goal.
   function base(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
     const { leftArm, rightArm, ...limbs } = posture.limbs;
-    return resolveHumanPosture(body, { ...posture, limbs }).pose;
+    return resolve({ ...posture, limbs }).pose;
   }
   return (
     posture: IAutoMovieMotionHumanPosture,

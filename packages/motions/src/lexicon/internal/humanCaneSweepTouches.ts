@@ -17,7 +17,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * When the walk lands no foot within the sweep.
  */
 export function humanCaneSweepTouches(
-  planted: (seconds: number) => Record<AutoMovieHumanSide, boolean>,
+  planted: (t: number) => Record<AutoMovieHumanSide, boolean>,
   duration: number,
 ): humanCaneSweepTouches.ITouch[] {
   const ready: number = Math.min(humanCaneSweepTouches.REACH, duration / 2);
@@ -35,7 +35,7 @@ export function humanCaneSweepTouches(
     if (before !== undefined)
       for (const foot of ["left", "right"] as const)
         if (now[foot] && !before[foot])
-          touches.push({ at: t, side: foot === "left" ? "right" : "left" });
+          touches.push({ time: t, side: foot === "left" ? "right" : "left" });
     before = now;
   }
   if (touches.length === 0)
@@ -83,7 +83,7 @@ export namespace humanCaneSweepTouches {
     /*
      * Seconds since the sweep's start.
      */
-    at: number;
+    time: number;
 
     /*
      * The walker's side the tip touches: opposite the foot that lands.
@@ -124,16 +124,18 @@ export namespace humanCaneSweepTouches {
   ): (t: number) => ITip {
     const marks: readonly IMark[] = touches.map(
       (touch: ITouch): IMark => ({
-        at: touch.at,
+        time: touch.time,
         sign: touch.side === "left" ? 1 : -1,
       }),
     );
     const first: number = marks[0]!.sign * wide;
     const last: number = marks.at(-1)!.sign * wide;
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const next: (t: number) => number =
       AutoMovieEngineKeyframeSearch.prepareFirstAfter(
         marks.length,
-        (index: number): number => marks[index]!.at,
+        (index: number): number => marks[index]!.time,
       );
     return (t: number): ITip => {
       const i: number = next(t);
@@ -141,13 +143,9 @@ export namespace humanCaneSweepTouches {
       if (i === marks.length) return { lateral: last, height: 0 };
       const a: IMark = marks[i - 1]!;
       const b: IMark = marks[i]!;
-      const s: number = (t - a.at) / (b.at - a.at);
+      const s: number = (t - a.time) / (b.time - a.time);
       return {
-        lateral:
-          (a.sign +
-            (b.sign - a.sign) *
-              AutoMovieEngineMotionSampling.minimumJerkShare(s)) *
-          wide,
+        lateral: (a.sign + (b.sign - a.sign) * share(s)) * wide,
         height: twoPoint ? LIFT * Math.sin(Math.PI * s) : 0,
       };
     };
@@ -157,7 +155,7 @@ export namespace humanCaneSweepTouches {
    * A touch's second and the sign of its side, 1 for the left.
    */
   interface IMark {
-    at: number;
+    time: number;
     sign: number;
   }
 }

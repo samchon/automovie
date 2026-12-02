@@ -77,7 +77,7 @@ export namespace IMotionCaptureCase {
     /*
      * Film seconds.
      */
-    seconds: number;
+    time: number;
 
     /*
      * Cell caption.

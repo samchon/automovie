@@ -68,6 +68,8 @@ export function terrainWoods(
 ): Required<
   Pick<IAutoMovieEnvironmentContribution, "instanceSets" | "models">
 > {
+  const heightAt: (x: number, z: number) => number =
+    AutoMovieEngineSpace.prepareSurfaceHeightAt({ height: ground });
   const instanceSets: IAutoMovieInstanceSetDesign[] = [];
   const models: IAutoMovieModel[] = [];
   const origin: IAutoMovieVector3 = context.frame.translation;
@@ -241,11 +243,7 @@ export function terrainWoods(
             id: `cell-${column}-${row}`,
             translation: {
               x,
-              y: AutoMovieEngineSpace.surfaceHeightAt(
-                { height: ground },
-                wx,
-                wz,
-              ),
+              y: heightAt(wx, wz),
               z,
             },
             rotation: { x: 0, y: 0, z: 0, w: 1 },

@@ -35,24 +35,25 @@ export function humanRegripRolled(
       reason: `${prop.subject}'s ${id} has no radius to roll on`,
       fix: "roll the prop on a round site that states its radius",
     });
-  const from: IAutoMovieVector3 = HumanHand.offset(
+  const from: IAutoMovieVector3 = HumanHand.prepareOffset(
     context.body,
     side,
     "indexPad",
     "relaxed",
-  ).point;
-  const to: IAutoMovieVector3 = HumanHand.offset(
+  )().point;
+  const to: IAutoMovieVector3 = HumanHand.prepareOffset(
     context.body,
     side,
     "littlePad",
     "relaxed",
-  ).point;
+  )().point;
   const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
   const { palmLeft, palmRight } = context.body.surfaces.sockets;
   const palm: IAutoMovieVector3 = (side === "left" ? palmLeft : palmRight)
     .normal;
-  const roll: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+  const roll: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
     palm,
+  )(
     (AutoMovieEngineVector3.length(across) / affordance.radius) *
       (180 / Math.PI),
   );

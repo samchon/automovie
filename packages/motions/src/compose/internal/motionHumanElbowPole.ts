@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HUMAN_ELBOW_POLE_FLEX } from "./HUMAN_ELBOW_POLE_FLEX";
 import { HUMAN_ELBOW_POLE_POLE } from "./HUMAN_ELBOW_POLE_POLE";
 
@@ -37,6 +37,8 @@ export function prepareHumanElbowPole(
   const index: number = left
     ? AutoMovieEngineBoneIndex.leftHand
     : AutoMovieEngineBoneIndex.rightHand;
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
     hand: IAutoMovieVector3,
@@ -51,7 +53,7 @@ export function prepareHumanElbowPole(
       joint[2],
     ];
     const flexed: IAutoMovieVector3 = frames(
-      resolveHumanPosture(body, {
+      resolve({
         ...posture,
         joints: left
           ? { ...posture.joints, leftLowerArm: bent }

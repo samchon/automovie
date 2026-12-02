@@ -53,12 +53,13 @@ export function floorCases(
           AutoMovieMotionHumanChain.subject("a").act("lieDown", params).node,
         );
       const settled: number = FamilyCaseKit.event(performance, "settled");
+      const lowestAll: ReturnType<typeof FamilyCaseKit.prepareLowest> =
+        FamilyCaseKit.prepareLowest(performance, who.body, "a", () => true);
+      const lowestTrunk: ReturnType<typeof FamilyCaseKit.prepareLowest> =
+        FamilyCaseKit.prepareLowest(performance, who.body, "a", TRUNK);
       let deepest: number = Infinity;
       for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
-        deepest = Math.min(
-          deepest,
-          FamilyCaseKit.lowest(performance, who.body, "a", t, () => true),
-        );
+        deepest = Math.min(deepest, lowestAll(t));
       out.push({
         name: `floor-lie-${position}${suffix}`,
         times: FamilyCaseKit.times(performance, 0.3, [[settled, "settled"]]),
@@ -78,7 +79,7 @@ export function floorCases(
           ),
           FamilyCaseKit.band(
             "trunk on the floor at settled",
-            FamilyCaseKit.lowest(performance, who.body, "a", settled, TRUNK),
+            lowestTrunk(settled),
             -0.01,
             0.015,
             "mm",
@@ -96,29 +97,62 @@ export function floorCases(
           AutoMovieMotionHumanChain.subject("a").act("crawl", params).node,
         );
       const segment = performance.segments("a")[0]!;
-      function at(share: number): number {
-        return segment.offset + share * segment.plan.duration;
+      function timeOf(ratio: number): number {
+        return segment.offset + ratio * segment.motion.end;
       }
-      function palm(side: AutoMovieHumanSide, t: number): IAutoMovieVector3 {
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
+      // Each palm's socket place and its bone, prepared once.
+      function preparePalm(
+        side: AutoMovieHumanSide,
+      ): (t: number) => IAutoMovieVector3 {
         const frame =
           who.body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"];
-        return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-          frame,
-        )(performance.bones("a")(t)[AutoMovieEngineBoneIndex[frame.bone]]!)
-          .point;
+        const place: ReturnType<
+          typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+        > =
+          AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+            frame,
+          );
+        const bone: number = AutoMovieEngineBoneIndex[frame.bone];
+        return (t: number): IAutoMovieVector3 =>
+          place(bonesOf(t)[bone]!).point;
       }
+      const palms: Record<AutoMovieHumanSide, (t: number) => IAutoMovieVector3> =
+        { left: preparePalm("left"), right: preparePalm("right") };
+      const shanks: Record<
+        AutoMovieHumanSide,
+        ReturnType<typeof FamilyCaseKit.prepareLowest>
+      > = {
+        left: FamilyCaseKit.prepareLowest(
+          performance,
+          who.body,
+          "a",
+          (b) => b === "leftLowerLeg",
+        ),
+        right: FamilyCaseKit.prepareLowest(
+          performance,
+          who.body,
+          "a",
+          (b) => b === "rightLowerLeg",
+        ),
+      };
       let slip: IFloorCasesSlip = { value: 0, where: "none" };
       const height: IFloorCasesKnee = {
         low: Infinity,
         high: -Infinity,
       };
-      for (const c of segment.plan.contacts) {
+      for (const c of segment.motion.contacts) {
         if (c.part !== "leftHand" && c.part !== "rightHand") continue;
         const side: AutoMovieHumanSide =
           c.part === "leftHand" ? "left" : "right";
-        const anchor: IAutoMovieVector3 = palm(side, at(c.from));
-        for (let t: number = at(c.from); t <= at(c.to) + 1e-9; t += 1 / 24) {
-          const p: IAutoMovieVector3 = palm(side, t);
+        const anchor: IAutoMovieVector3 = palms[side](timeOf(c.start));
+        for (
+          let t: number = timeOf(c.start);
+          t <= timeOf(c.end) + 1e-9;
+          t += 1 / 24
+        ) {
+          const p: IAutoMovieVector3 = palms[side](t);
           const drift: number = Math.hypot(p.x - anchor.x, p.z - anchor.z);
           if (drift > slip.value)
             slip = { value: drift, where: `${side} at ${t.toFixed(2)} s` };
@@ -142,13 +176,7 @@ export function floorCases(
                     `${side}KneeLiftoff${k + 1}`,
                   )) /
                 2;
-          const low: number = FamilyCaseKit.lowest(
-            performance,
-            who.body,
-            "a",
-            t,
-            (b) => b === `${side}LowerLeg`,
-          );
+          const low: number = shanks[side](t);
           knee.low = Math.min(knee.low, low);
           knee.high = Math.max(knee.high, low);
         }
@@ -171,14 +199,8 @@ export function floorCases(
           t += 1 / 120
         ) {
           const y: number = limb.endsWith("Hand")
-            ? palm(side, t).y
-            : FamilyCaseKit.lowest(
-                performance,
-                who.body,
-                "a",
-                t,
-                (b) => b === `${side}LowerLeg`,
-              );
+            ? palms[side](t).y
+            : shanks[side](t);
           if (y > 0.01) return t;
         }
         return Infinity;

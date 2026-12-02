@@ -16,20 +16,23 @@ import type {
  * Parameter body: The body's surfaces.
  * Parameter performance: The performance's bones.
  * Parameter subject: The performer.
- * Parameter seconds: Film seconds.
  * Parameter name: The socket.
- * Returns: World metres.
+ * Returns: The reader of the point at a film second, world metres.
  */
-export function motionCaseSocket(
+export function prepareMotionCaseSocket(
   body: Pick<IAutoMovieMotionHumanBody, "surfaces">,
   performance: Pick<IAutoMovieMotionHumanPerformance.IView, "bones">,
   subject: string,
-  seconds: number,
   name: AutoMovieHumanoidSocket,
-): IAutoMovieVector3 {
+): (t: number) => IAutoMovieVector3 {
   const frame: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets[name];
-  return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+  const place: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
     frame,
-    performance.bones(subject)(seconds)[AutoMovieEngineBoneIndex[frame.bone]]!,
-  ).point;
+  );
+  const bone: number = AutoMovieEngineBoneIndex[frame.bone];
+  const bonesOf: ReturnType<typeof performance.bones> =
+    performance.bones(subject);
+  return (t: number): IAutoMovieVector3 => place(bonesOf(t)[bone]!).point;
 }

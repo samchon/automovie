@@ -6,8 +6,8 @@ import type { QuadrupedPosePlan } from "./QuadrupedPosePlan";
 /*
  * Prepare one animal for shared solved-world-chain pose emission.
  * Parameter animal: Source geometry and original contact identities; never changed.
- * Parameter parts: Carrier of every non-bone part.
- * Parameter contacts: Carrier of every source affordance.
+ * Parameter parts: Carrier of every part, at the part's place; a bone part has none.
+ * Parameter contacts: Carrier of every source affordance, at its place.
  * Returns: Reusable root/axial preview, exact non-limb floor support and
  * complete-limb sampling.
  * For invalid models, non-rigid frames, incomplete
@@ -16,8 +16,8 @@ import type { QuadrupedPosePlan } from "./QuadrupedPosePlan";
  */
 export function QuadrupedPose<Id extends string, Dimension extends string>(
   animal: AutoMovieArchetype<Id, Dimension>,
-  parts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>,
-  contacts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>,
+  parts: readonly (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[],
+  contacts: readonly AutoMovieArchetypeQuadrupedBody.Bone[],
 ): QuadrupedPosePlan.IPrepared<Id, Dimension> {
   return PrepareQuadrupedPose.ordinary(animal, parts, contacts);
 }

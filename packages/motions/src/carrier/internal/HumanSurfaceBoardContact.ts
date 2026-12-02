@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 
 export namespace HumanSurfaceBoardContact {
   /*
@@ -58,7 +58,7 @@ export namespace HumanSurfaceBoardContact {
     /*
      * The action's start, film seconds.
      */
-    start: number;
+    offset: number;
 
     /*
      * The board's affordances and its frame at a film second.
@@ -105,7 +105,7 @@ export namespace HumanSurfaceBoardContact {
       );
     return {
       at: (t: number): IAutoMovieRigidTransform =>
-        prop.frame(context.start + t),
+        prop.frame(context.offset + t),
       site: (
         id: string,
         kind: IAutoMovieAffordance["kind"],
@@ -182,7 +182,11 @@ export namespace HumanSurfaceBoardContact {
     rotation: IAutoMovieQuaternion,
     planted: boolean,
   ) => Omit<IAutoMovieHumanLimbGoal, "bend"> {
-    const contact: IAutoMovieVector3 = humanFootOffset(body, side, "sole");
+    const contact: IAutoMovieVector3 = prepareHumanFootOffset(
+      body,
+      side,
+      "sole",
+    )();
     return (
       sole: IAutoMovieVector3,
       rotation: IAutoMovieQuaternion,
@@ -224,10 +228,11 @@ export namespace HumanSurfaceBoardContact {
     end: number,
   ): (ratio: number) => number {
     const length: number = end - start;
+    const { profile }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (ratio: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerk(
-        Math.max(0, Math.min(1, (ratio - start) / length)),
-      ).s;
+      profile(Math.max(0, Math.min(1, (ratio - start) / length))).s;
   }
 
   /*
@@ -235,12 +240,12 @@ export namespace HumanSurfaceBoardContact {
    */
   export function plant(
     part: IAutoMovieMotionHumanContactWindow["part"],
-    from: number,
-    to: number,
+    start: number,
+    end: number,
     support: IAutoMovieMotionHumanContactWindow.ISupport,
     kind: IAutoMovieMotionHumanContactWindow["kind"] = "plant",
   ): IAutoMovieMotionHumanContactWindow {
-    return { part, start: from, end: to, support, kind };
+    return { part, start, end, support, kind };
   }
 
   /** The result of `IDeckContext.prop`. */

@@ -64,7 +64,7 @@ export function galleryCases(): IMotionCaptureCase[] {
     name: "gallery",
     times: poses.map(
       (p: IGalleryCasesGalleryP, i: number): IMotionCaptureCase.ITime => ({
-        seconds: i,
+        time: i,
         label: p.label,
       }),
     ),
@@ -86,7 +86,7 @@ export function galleryCases(): IMotionCaptureCase[] {
   };
   const bodies: IMotionCaptureCase = {
     name: "bodies",
-    times: [{ seconds: 0, label: "neutral" }],
+    times: [{ time: 0, label: "neutral" }],
     performers: (["f-small", "m-average", "m-tall"] as const).map(
       (id: string, i: number): IMotionCaptureCase.IPerformer => {
         const b: IAutoMovieHumanCanonicalBody.IBody =

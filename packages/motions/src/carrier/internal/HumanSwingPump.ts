@@ -19,7 +19,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanRide } from "../../lexicon/internal/HumanRide";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSwingPumpData } from "./HumanSwingPumpData";
 
 /*
@@ -71,8 +71,7 @@ export function HumanSwingPump(
     params: { on, duration: end, seat, hands },
   });
   const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.fromAxisAngle(
-      HumanSwingPumpData.UP,
+    AutoMovieEngineQuaternion.prepareAxisAngle(HumanSwingPumpData.UP)(
       context.entry.posture.yaw,
     ),
     { x: 0, y: 0, z: 1 },
@@ -113,15 +112,15 @@ export function HumanSwingPump(
     turns,
   );
   const tuck: number = HumanSwingPumpData.EXTENDED - HumanSwingPumpData.TUCKED;
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const pumping = (t: number): IAutoMovieMotionHumanPosture => {
     const posture: IAutoMovieMotionHumanPosture = ride.posture(t);
     // The pumping posture grows from the seated entry while the hands take
     // the chains, so the ride begins where the sit ended.
     const weight: number =
-      pumped(t) *
-      AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, t / HumanRide.TAKE),
-      );
+      pumped(t) * share(Math.min(1, t / HumanRide.TAKE));
     const spine: readonly [number, number, number] = posture.joints.spine ?? [
       0, 0, 0,
     ];
@@ -158,7 +157,7 @@ export function HumanSwingPump(
     const leaning: IAutoMovieMotionHumanPosture = pumping(full);
     const bones: IAutoMovieResolvedBones =
       context.body.poseResolution.resolveMap(
-        resolveHumanPosture(context.body, leaning).pose,
+        prepareResolveHumanPosture(context.body)(leaning).pose,
       );
     const arms: readonly IGrip[] = [
       {
@@ -209,12 +208,13 @@ function preparePumped(
   const starts: number[] = turns.map(
     (turn: number): number => turn - HumanSwingPumpData.TURN / 2,
   );
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (t: number): number => {
     let weight: number = opening;
     for (const start of starts) {
-      const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        (t - start) / HumanSwingPumpData.TURN,
-      );
+      const u: number = share((t - start) / HumanSwingPumpData.TURN);
       if (u <= 0) break;
       weight = weight + (1 - 2 * weight) * u;
       if (u < 1) break;

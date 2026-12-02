@@ -229,7 +229,7 @@ function build(name: string, who: string): IMotionCaptureCase {
     if (kind === "wave") {
       drawn = novice.performance;
       for (let i: number = 0; i < 4; i++)
-        times.push({ seconds: novice.middles[i]!, label: `wave ${i + 1}` });
+        times.push({ time: novice.middles[i]!, label: `wave ${i + 1}` });
     }
   }
 

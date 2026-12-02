@@ -18,9 +18,8 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSurface,
   IAutoMovieQuaternion,
-  IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanMountRider } from "../../lexicon/internal/HumanMountRider";
@@ -28,7 +27,7 @@ import { HumanSupportCarry } from "./HumanSupportCarry";
 import { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
 import { prepareSkateboardPhrase } from "./prepareSkateboardPhrase";
 import { prepareSurfboardPhrase } from "./prepareSurfboardPhrase";
-import { standingLegs } from "../../compose/locomotion/standingLegs";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import type { ITrajectoryArmGoalArm } from "../../compose/internal/ITrajectoryArmGoalArm";
 
 /*
@@ -131,12 +130,12 @@ export function HumanSurfaceBoard(
   );
 
   const placed: IAutoMovieMotionHumanPosture = entry.posture;
-  const knee: IAutoMovieMotionHumanPosture["limbs"] = standingLegs(
-    body,
-    placed.root,
+  const knee: IAutoMovieMotionHumanPosture["limbs"] = prepareStandingLegs(body)(
     placed.yaw,
-    { left: entry.feet.left.ankle, right: entry.feet.right.ankle },
-  );
+  )(placed.root, {
+    left: entry.feet.left.ankle,
+    right: entry.feet.right.ankle,
+  });
   const posture: IAutoMovieMotionHumanPosture = {
     ...placed,
     limbs: {
@@ -195,11 +194,12 @@ export function HumanSurfaceBoard(
     holds.push({ key, arm: arm.arm, fingers });
     taken = { ...taken, limbs: { ...taken.limbs, [key]: arm.arm } };
   }
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   function holding(t: number): IAutoMovieMotionHumanPosture {
     if (grips.length === 0) return posture;
-    const weight: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      t / reach,
-    );
+    const weight: number = share(t / reach);
     let held: IAutoMovieMotionHumanPosture = posture;
     for (const hold of holds) {
       const fingers: Record<
@@ -243,12 +243,12 @@ export function HumanSurfaceBoard(
     context,
     plan: carried,
     side: first.side,
-    rest: humanArmAnglesAngles(entry.pose, first.side),
+    rest: prepareHumanArmAnglesAngles(first.side)(entry.pose),
     span,
     with: others.map(
       ({ side }: IRideGrip): ITrajectoryArmGoalArm => ({
         side,
-        rest: humanArmAnglesAngles(entry.pose, side),
+        rest: prepareHumanArmAnglesAngles(side)(entry.pose),
       }),
     ),
   });

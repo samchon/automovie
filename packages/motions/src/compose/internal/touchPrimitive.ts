@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmCarryCarried } from "./humanArmCarryCarried";
-import { humanDrinkingArmCarried } from "./humanDrinkingArmCarried";
+import { prepareHumanDrinkingArmCarried } from "./humanDrinkingArmCarried";
 import { humanHandForm } from "./humanHandForm";
 import { humanTouchContactsWindows } from "./humanTouchContactsWindows";
 import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
@@ -39,6 +39,8 @@ export function touchPrimitive(
   const { body, clock, side } = props;
   const form: IAutoMovieMotionHumanTouchForm.IForm =
     HUMAN_TOUCH_FORM_FORMS[props.kind];
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const arm: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried({
     body,
     side,
@@ -72,13 +74,11 @@ export function touchPrimitive(
     ...(props.lay !== "upright"
       ? {}
       : {
-          attitude: humanDrinkingArmCarried(
+          attitude: prepareHumanDrinkingArmCarried(
             props,
             // The lean's share shown at a weight: none until the last `TIP`.
             (weight: number): number =>
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                Math.max(0, (weight - (1 - TOUCH_TIP)) / TOUCH_TIP),
-              ),
+              share(Math.max(0, (weight - (1 - TOUCH_TIP)) / TOUCH_TIP)),
           ),
         }),
   });

@@ -124,9 +124,9 @@ export function standCases(
     {
       name: label,
       times: [
-        { seconds: 0, label: "start" },
-        { seconds: 0.5, label: "settled" },
-        { seconds: end, label: "end" },
+        { time: 0, label: "start" },
+        { time: 0.5, label: "settled" },
+        { time: end, label: "end" },
       ],
       performers: names.map(
         (_, i: number): IMotionCaptureCase.IPerformer => ({

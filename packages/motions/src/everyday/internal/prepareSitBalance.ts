@@ -86,8 +86,12 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
         "sitting adjusts the hips over the planted feet before seat contact",
       fix: "give hips for balance.by",
     });
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const weightAt: (t: number) => number = HumanPhysics.prepareWeightAt(window);
   function freeTravel(t: number): number {
-    return AutoMovieEngineMotionSampling.minimumJerkShare(t / across);
+    return share(t / across);
   }
   if (window === null || window.start >= prefix + contact || window.end <= prefix)
     return { clock, window, travel: freeTravel };
@@ -110,15 +114,10 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
       y: 0,
       z: Math.cos((yaw0 * Math.PI) / 180),
     };
-    const project: IAutoMovieMotionHumanPosture.Projection =
-      body.projection;
     const centre: ReturnType<typeof prepareHumanBalanceCentre> =
       prepareHumanBalanceCentre(body);
     function ahead(t: number, back: number): number {
-      return AutoMovieEngineVector3.dot(
-        centre(lowered(t, back), project),
-        heading,
-      );
+      return AutoMovieEngineVector3.dot(centre(lowered(t, back)), heading);
     }
     const stood: number = ahead(0, 0);
 
@@ -126,9 +125,7 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
     // only this synchronous table construction borrows the shared readers.
     const way: number = Math.hypot(goal.x - start.x, goal.z - start.z);
     function balanced(t: number): number {
-      const free: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        t / across,
-      );
+      const free: number = share(t / across);
       function behind(back: number): number {
         return ahead(t, back) - stood;
       }
@@ -163,23 +160,13 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
   }
   // Where the seat socket stands as the weight leaves the feet: the same at
   // every moment.
-  const from: number = Math.min(
-    AutoMovieEngineMotionSampling.minimumJerkShare(held / across),
-    kept(held),
-  );
+  const from: number = Math.min(share(held / across), kept(held));
   function travel(t: number): number {
-    const free: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      t / across,
-    );
-    const weight: number = HumanPhysics.weightAt(window, prefix + t);
+    const free: number = share(t / across);
+    const weight: number = weightAt(prefix + t);
     if (weight === 0 || t >= contact) return free;
     if (t <= held) return free + weight * (Math.min(free, kept(t)) - free);
-    return (
-      free +
-      weight *
-        (from - free) *
-        (1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - held) / fall))
-    );
+    return free + weight * (from - free) * (1 - share((t - held) / fall));
   }
   return { clock, window, travel };
 }

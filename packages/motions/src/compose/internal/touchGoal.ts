@@ -10,16 +10,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTouchEffectorGoal } from "./humanTouchEffectorGoal";
-import { humanTouchEffectorPad } from "./humanTouchEffectorPad";
+import { prepareHumanTouchEffectorGoal } from "./humanTouchEffectorGoal";
+import { prepareHumanTouchEffectorPad } from "./humanTouchEffectorPad";
 import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
-import { humanTouchFormTangent } from "./humanTouchFormTangent";
-import { humanTouchLaidLie } from "./humanTouchLaidLie";
-import { humanTouchUprightTip } from "./humanTouchUprightTip";
+import { prepareHumanTouchFormTangent } from "./humanTouchFormTangent";
+import { prepareHumanTouchLaidLie } from "./humanTouchLaidLie";
+import { prepareHumanTouchUprightTip } from "./humanTouchUprightTip";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareMotionClockWave } from "./prepareMotionClockWave";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
-import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * The goal a touch's arm is carried toward at each second: the effector laid on
@@ -46,14 +46,29 @@ export function touchGoal(
   const hand: number = body.measure.hand * (props.extent ?? 1);
   const standoff: number =
     (props.standoff ?? 0) +
-    humanTouchEffectorPad(body, side, props.effector);
+    prepareHumanTouchEffectorPad(body, side)(props.effector);
   const held: IAutoMovieMotionHumanFrame = {
     origin: props.entry.root,
     yaw: props.entry.yaw,
   };
-  const hint: IAutoMovieVector3 = humanFrameLocal(held, props.bend);
+  const entered: ReturnType<typeof prepareHumanFrameLocal> =
+    prepareHumanFrameLocal(held);
+  const hint: IAutoMovieVector3 = entered(props.bend);
   const from: IAutoMovieVector3 | undefined =
-    props.from === undefined ? undefined : humanFrameLocal(held, props.from);
+    props.from === undefined ? undefined : entered(props.from);
+  const tangentOf: ReturnType<typeof prepareHumanTouchFormTangent> =
+    prepareHumanTouchFormTangent(props.tangent ?? "up", side);
+  const effectorGoal: ReturnType<typeof prepareHumanTouchEffectorGoal> =
+    prepareHumanTouchEffectorGoal(
+      body,
+      side,
+      props.effector,
+      props.lay === "reach",
+    );
+  const lie: ReturnType<typeof prepareHumanTouchLaidLie> =
+    prepareHumanTouchLaidLie(body, side, props.lay, props.elbow);
+  const about: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const oscillation: (t: number) => number =
     prepareMotionClockWave(
       clock,
@@ -72,8 +87,6 @@ export function touchGoal(
   const travelled: number = form.travel * hand;
   const still: boolean = form.travel === 0;
   const cycles: number = Math.PI * props.count;
-  const direction: IAutoMovieMotionHumanTouchForm.Tangent =
-    props.tangent ?? "up";
   const kept: IAutoMovieQuaternion | undefined = props.held;
   const reference: Pick<IAutoMovieHumanLimbGoal, "reference"> =
     props.reference === undefined ? {} : { reference: props.reference };
@@ -90,12 +103,7 @@ export function touchGoal(
     const place: ReturnType<IAutoMovieMotionHumanTouch.ITouch["region"]> =
       props.region(posture, t, projection);
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(place.normal);
-    const tangent: IAutoMovieVector3 = humanTouchFormTangent(
-      normal,
-      posture.yaw,
-      direction,
-      side,
-    );
+    const tangent: IAutoMovieVector3 = tangentOf(normal, posture.yaw);
     const u: number = strokeLinear(t);
     const lift: number = lifted * Math.sin(cycles * u) ** 2;
     const travel: number = still ? 0 : travelled * oscillation(t);
@@ -107,18 +115,17 @@ export function touchGoal(
       origin: posture.root,
       yaw: posture.yaw,
     };
+    const carried: ReturnType<typeof prepareHumanFramePoint> =
+      prepareHumanFramePoint(frame);
     // A held rotation turns with the heading and leans with the vessel.
     const rotation: IAutoMovieQuaternion | undefined =
       kept === undefined
         ? undefined
         : AutoMovieEngineQuaternion.normalize(
             AutoMovieEngineQuaternion.multiply(
-              humanTouchUprightTip(normal, lean),
+              prepareHumanTouchUprightTip(normal)(lean),
               AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.fromAxisAngle(
-                  { x: 0, y: 1, z: 0 },
-                  posture.yaw - held.yaw,
-                ),
+                about(posture.yaw - held.yaw),
                 kept,
               ),
             ),
@@ -147,31 +154,22 @@ export function touchGoal(
         degrees === 0
           ? tangent
           : AutoMovieEngineQuaternion.rotateVector(
-              AutoMovieEngineQuaternion.fromAxisAngle(normal, degrees),
+              AutoMovieEngineQuaternion.prepareAxisAngle(normal)(degrees),
               tangent,
             );
-      const laid: IAutoMovieHumanLimbGoal =
-        humanTouchEffectorGoal(
-          body,
-          side,
-          props.effector,
-          point,
-          ...humanTouchLaidLie(
-            body,
-            posture,
-            side,
-            props.lay,
-            place.point,
-            normal,
-            along,
-            props.facing,
-            props.elbow,
-            from === undefined ? undefined : humanFramePoint(frame, from),
-            lean,
-          ),
-          humanFramePoint(frame, hint),
-          props.lay === "reach",
-        );
+      const laid: IAutoMovieHumanLimbGoal = effectorGoal(
+        point,
+        ...lie(
+          posture,
+          place.point,
+          normal,
+          along,
+          props.facing,
+          from === undefined ? undefined : carried(from),
+          lean,
+        ),
+        carried(hint),
+      );
       return {
         ...laid,
         ...(rotation === undefined

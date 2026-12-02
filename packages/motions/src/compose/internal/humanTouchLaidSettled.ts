@@ -18,7 +18,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanTouchLaidRest } from "./humanTouchLaidRest";
 
@@ -51,10 +51,15 @@ export function prepareHumanTouchLaidSettled(
 ) => IAutoMovieVector3 {
   const rest: ReturnType<typeof prepareHumanTouchLaidRest> =
     prepareHumanTouchLaidRest(body, side, effector, tangent, "reach", elbow);
-  const bend: typeof AutoMovieMotionHumanBend.solve =
+  const bend: ReturnType<typeof AutoMovieMotionHumanBend.prepareSolve> = (
     elbow === "level"
-      ? AutoMovieMotionHumanBend.level
-      : AutoMovieMotionHumanBend.solve;
+      ? AutoMovieMotionHumanBend.prepareLevel
+      : AutoMovieMotionHumanBend.prepareSolve
+  )({ body, side, fallback: "hang" });
+  const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(body, side);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   const posed: IHumanPoseBones = preparePoseBones(body, [
     side === "left" ? "leftLowerArm" : "rightLowerArm",
   ]);
@@ -93,11 +98,7 @@ export function prepareHumanTouchLaidSettled(
     place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
   ): IAutoMovieVector3 => {
     let from: IAutoMovieVector3 | undefined;
-    let hint: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-      body,
-      posture,
-      side,
-    );
+    let hint: IAutoMovieVector3 = hang(posture);
     let moved: number = Infinity;
     for (let round: number = 0; round < rounds && moved > tolerance; ++round) {
       const goal: IAutoMovieHumanLimbGoal = rest(
@@ -108,18 +109,14 @@ export function prepareHumanTouchLaidSettled(
         from,
       );
       const next: IAutoMovieVector3 = bend({
-        body,
         posture,
-        side,
         point: goal.point,
         rotation: goal.rotation!,
-        fallback: "hang",
       });
       // The line into the place runs from the elbow the arm takes for that
       // hand on this bend, so the hand laid on it continues the forearm.
       const taken: IAutoMovieVector3 = posed(
-        resolveHumanPosture(body, reached(posture, { ...goal, bend: next }))
-          .pose,
+        resolve(reached(posture, { ...goal, bend: next })).pose,
       )[lower]!.worldPosition;
       moved = Math.max(
         AutoMovieEngineVector3.distance(next, hint),

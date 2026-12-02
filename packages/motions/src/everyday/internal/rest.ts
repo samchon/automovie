@@ -193,13 +193,12 @@ function act(
     0,
     ...moving.map(
       ({ side, goal }: IMove): number =>
-        AutoMovieMotionHumanReach.measure(context, {
+        AutoMovieMotionHumanReach.prepareMeasure(context, {
           limb: `${side}Arm`,
           side,
           target: goal.target,
-          seconds: 0,
           effector: goal.effector,
-        }).travel,
+        })(0).travel,
     ),
   );
   // Crossed hands land on the arms at `placed` and wrap them as the hold

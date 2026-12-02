@@ -477,9 +477,9 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
   ]
     .sort((x: number, y: number): number => x - y)
     .map(
-      (seconds: number): IMotionCaptureCase.ITime => ({
-        seconds,
-        label: `${seconds.toFixed(3)} s`,
+      (time: number): IMotionCaptureCase.ITime => ({
+        time,
+        label: `${time.toFixed(3)} s`,
       }),
     );
   function actual(

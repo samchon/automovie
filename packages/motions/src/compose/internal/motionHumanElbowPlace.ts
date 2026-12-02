@@ -13,7 +13,7 @@ import type {
 
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
  * The goal with its elbow placed toward a pole.
@@ -36,6 +36,8 @@ export function prepareHumanElbowPlace(
     side === "left" ? "leftUpperArm" : "rightUpperArm";
   const index: number = AutoMovieEngineBoneIndex[bone];
   const frames: IHumanPoseBones = preparePoseBones(body, [bone]);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   const upper: number = body.measure.upperArm;
   const fore: number = body.measure.forearm;
   return (
@@ -44,7 +46,7 @@ export function prepareHumanElbowPlace(
     pole: (along: IAutoMovieVector3) => IAutoMovieVector3,
   ): IAutoMovieHumanLimbGoal => {
     const shoulder: IAutoMovieVector3 = frames(
-      resolveHumanPosture(body, { ...posture, limbs: {} }).pose,
+      resolve({ ...posture, limbs: {} }).pose,
     )[index]!.worldPosition;
     const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       goal.point,

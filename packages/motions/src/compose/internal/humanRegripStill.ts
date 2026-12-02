@@ -11,7 +11,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanRegripStill } from "./IHumanRegripStill";
 
 /*
@@ -36,10 +36,8 @@ export function humanRegripStill(
 ): IHumanRegripStill {
   const bone: "leftHand" | "rightHand" =
     side === "left" ? "leftHand" : "rightHand";
-  const placed: IAutoMovieResolvedBone = poseBones(
-    context.body,
+  const placed: IAutoMovieResolvedBone = preparePoseBones(context.body, [bone])(
     context.entry.pose,
-    [bone],
   )[AutoMovieEngineBoneIndex[bone]]!;
   const hand: IAutoMovieRigidTransform = {
     position: placed.worldPosition,

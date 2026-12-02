@@ -3,10 +3,20 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanToolWork,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { toolCaseContact } from "./toolCaseContact";
+
+/*
+ * The tool's lay, a quarter turn about x that brings its handle level.
+ */
+const LAID: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({
+  x: 1,
+  y: 0,
+  z: 0,
+})(90);
 
 /*
  * A one-hand tool shaped as `createTool` shapes it, lying level on a bench with
@@ -43,7 +53,7 @@ export function toolCaseHeld(
     subject: "tool",
     frame: {
       position: at,
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 90),
+      rotation: LAID,
     },
     points: {},
     shapes: [

@@ -10,17 +10,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { hipJoints } from "../../posture/internal/hipJoints";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { prepareHumanLegGoal } from "./humanLegGoal";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import type { IHumanTrunkPoseKneeScope } from "./IHumanTrunkPoseKneeScope";
 import type { IHumanTrunkPoseKneeShares } from "./IHumanTrunkPoseKneeShares";
 import type { HumanTrunkPoseKneeAtShare } from "./HumanTrunkPoseKneeAtShare";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 import { HUMAN_TRUNK_POSE_RHYTHM } from "./HUMAN_TRUNK_POSE_RHYTHM";
 import { prepareHumanTrunkPoseIncline } from "./humanTrunkPoseIncline";
 import { prepareHumanTrunkPosePelvisLimit } from "./humanTrunkPosePelvisLimit";
@@ -139,20 +139,23 @@ export function prepareHumanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): 
         : { ankle: goal.point, rotation: goal.rotation ?? heading };
     }
     if (heel === 0) return flat;
-    const socket: IAutoMovieVector3 = humanFootOffset(body, side, "mtp");
+    const socket: IAutoMovieVector3 = prepareHumanFootOffset(
+      body,
+      side,
+      "mtp",
+    )();
     const pivot: IAutoMovieMotionHumanFoot.IPivotPoint = {
       type: "offset",
       offset: socket,
     };
+    const pivoted: ReturnType<typeof prepareHumanFootPivotPlacement> =
+      prepareHumanFootPivotPlacement(body, side, pivot);
     return (
       goal: IAutoMovieHumanLimbGoal | undefined,
       ankle: number,
     ): IAutoMovieMotionHumanFoot.IPlacement => {
       const standingFoot: IAutoMovieMotionHumanFoot.IPlacement = flat(goal);
-      return humanFootPivot(
-        body,
-        side,
-        pivot,
+      return pivoted(
         AutoMovieEngineVector3.add(
           standingFoot.ankle,
           AutoMovieEngineQuaternion.rotateVector(standingFoot.rotation, socket),
@@ -207,6 +210,8 @@ export function prepareHumanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): 
     prepareHumanTrunkPosePelvisLimit(body);
   const tip: ReturnType<typeof prepareHumanTrunkPoseTip> =
     prepareHumanTrunkPoseTip(body);
+  const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+    prepareLowerHumanPosture(body)();
 
   // The hip joints over each ankle at the shares, from the leg's two
   // lengths at their tilts, averaged over the two legs: the shank's by the
@@ -215,18 +220,16 @@ export function prepareHumanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): 
   // leg this places at the start; that difference is carried in by the
   // knee's share, so the root starts where the standing posture puts it and
   // ends where the leg's geometry does.
-  const forward: IAutoMovieVector3 = humanFramePoint(
-    { origin: { x: 0, y: 0, z: 0 }, yaw },
-    { x: 0, y: 0, z: 1 },
-  );
+  const forward: IAutoMovieVector3 = prepareHumanFramePoint({
+    origin: { x: 0, y: 0, z: 0 },
+    yaw,
+  })({ x: 0, y: 0, z: 1 });
   function rad(deg: number): number {
     return (deg * Math.PI) / 180;
   }
-  const joints: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
+  const joints: Record<AutoMovieHumanSide, IAutoMovieVector3> = prepareHipJoints(
     body,
-    standing.root,
-    heading,
-  );
+  )(standing.root, heading);
   function over(
     ratios: IHumanTrunkPoseKneeShares,
     placed: Record<
@@ -328,18 +331,14 @@ export function prepareHumanTrunkPoseKneeLegs(scope: IHumanTrunkPoseKneeScope): 
         inclined.pitch,
         0,
       );
-      return lowerHumanPosture(
-        body,
-        {
-          ...tipped,
-          joints:
-            heel === 0
-              ? tipped.joints
-              : { ...tipped.joints, leftToes: toes, rightToes: toes },
-          limbs: feet(tipped, placed),
-        },
-        undefined,
-      );
+      return lower({
+        ...tipped,
+        joints:
+          heel === 0
+            ? tipped.joints
+            : { ...tipped.joints, leftToes: toes, rightToes: toes },
+        limbs: feet(tipped, placed),
+      });
     };
   };
 }

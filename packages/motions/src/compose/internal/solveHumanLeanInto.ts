@@ -9,13 +9,13 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BALANCE_RANGE } from "./HUMAN_BALANCE_RANGE";
-import { humanBalanceOffset } from "./humanBalanceOffset";
-import { humanBalanceShift } from "./humanBalanceShift";
+import { prepareHumanBalanceOffset } from "./humanBalanceOffset";
+import { prepareHumanBalanceShift } from "./humanBalanceShift";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { HUMAN_REACH_LEAN_LIMIT } from "./HUMAN_REACH_LEAN_LIMIT";
-import { humanTrunkPoseTip } from "./humanTrunkPoseTip";
-import { checkHumanReach } from "./checkHumanReach";
+import { prepareHumanTrunkPoseTip } from "./humanTrunkPoseTip";
+import { prepareCheckHumanReach } from "./checkHumanReach";
 
 /*
  * The lean of a standing body into a hand's work that lies beyond its standing
@@ -54,6 +54,12 @@ export function solveHumanLeanInto(
   const { body, share, refuse } = props;
   const left: boolean = props.side === "left";
   const limb: "leftArm" | "rightArm" = left ? "leftArm" : "rightArm";
+  const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+    prepareLowerHumanPosture(body)();
+  const tipped: ReturnType<typeof prepareHumanTrunkPoseTip> =
+    prepareHumanTrunkPoseTip(body);
+  const check: ReturnType<typeof prepareCheckHumanReach> =
+    prepareCheckHumanReach(body, limb);
 
   // The standing posture as the balance weighs it: lowered onto the
   // planted legs, the working arm on its goal.
@@ -62,7 +68,7 @@ export function solveHumanLeanInto(
   ): IAutoMovieMotionHumanPosture {
     const lowered: IAutoMovieMotionHumanPosture = {
       ...posture,
-      root: lowerHumanPosture(body, posture).root,
+      root: lower(posture).root,
     };
     if (props.arm === undefined) return lowered;
     const goal: IAutoMovieHumanLimbGoal = props.arm(lowered);
@@ -80,19 +86,19 @@ export function solveHumanLeanInto(
   // Every knot the pitch can reach, 0 to the limit, solved here.
   const held: number | undefined =
     props.balance === true
-      ? humanBalanceOffset(body, weighed(props.standing))
+      ? prepareHumanBalanceOffset(body)(weighed(props.standing))
       : undefined;
+  const shifted: ReturnType<typeof prepareHumanBalanceShift> | undefined =
+    held === undefined ? undefined : prepareHumanBalanceShift(props.body);
   const steps: readonly number[] = Array.from(
     { length: Math.ceil(limit / KNOT) + 1 },
     (_: unknown, index: number): number =>
-      index === 0 || held === undefined
+      index === 0 || held === undefined || shifted === undefined
         ? 0
-        : humanBalanceShift(
-            props.body,
+        : shifted(
             (shift: number): IAutoMovieMotionHumanPosture =>
               weighed(
-                humanTrunkPoseTip(
-                  props.body,
+                tipped(
                   props.standing,
                   Math.min(limit, index * KNOT),
                   shift,
@@ -116,20 +122,18 @@ export function solveHumanLeanInto(
     posture: IAutoMovieMotionHumanPosture,
     pitch: number,
   ): IAutoMovieMotionHumanPosture =>
-    humanTrunkPoseTip(body, posture, pitch, back(pitch));
+    tipped(posture, pitch, back(pitch));
   const pitch: IAutoMovieMotionHumanLeanInto.ILean["pitch"] = (
     posture: IAutoMovieMotionHumanPosture,
     ratio: number,
   ): number => {
     const wrist: IAutoMovieVector3 = props.wrist(posture, ratio);
     function beyond(degrees: number): number {
-      const check: IAutoMovieMotionHumanReach.ICheck = checkHumanReach(
-        body,
+      const reach: IAutoMovieMotionHumanReach.ICheck = check(
         tip(posture, degrees),
-        limb,
         wrist,
       );
-      return check.distance - share * check.length;
+      return reach.distance - share * reach.length;
     }
     const upright: number = beyond(0);
     if (upright <= 0) return 0;
@@ -201,7 +205,7 @@ export function solveHumanLeanInto(
           );
           return {
             ...leaned,
-            root: lowerHumanPosture(body, leaned, undefined).root,
+            root: lower(leaned).root,
           };
         },
       };

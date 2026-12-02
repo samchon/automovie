@@ -14,6 +14,7 @@ export function prepareMotionIntervalProgress(
   end: number,
 ): (t: number) => number {
   const ratio: (t: number) => number = prepareMotionIntervalLinear(start, end);
-  return (t: number): number =>
-    AutoMovieEngineMotionSampling.minimumJerkShare(ratio(t));
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  return (t: number): number => share(ratio(t));
 }

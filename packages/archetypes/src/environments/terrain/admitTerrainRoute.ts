@@ -5,6 +5,7 @@ import {
   AutoMovieEngineSpace,
 } from "@automovie/engine";
 import type {
+  AutoMovieRingPlacement,
   IAutoMovieFootprint,
   IAutoMovieFootprintRing,
   IAutoMovieHeightRule,
@@ -32,16 +33,22 @@ export function admitTerrainRoute(
     (outer: IAutoMovieFootprintRing): IAutoMovieVector3[][] =>
       AutoMovieEngineSpace.footprintConvexPieces({ outer, holes: [] }),
   );
+  const contains: (x: number, z: number) => boolean =
+    AutoMovieEngineSpace.prepareFootprintContains(footprint);
+  const height: (x: number, z: number) => number =
+    AutoMovieEngineSpace.prepareSurfaceHeightAt({ height: rule });
+  const outerRim: (point: IAutoMovieVector3) => number =
+    prepareDistanceToRim(footprint.outer);
+  const holeRims: ((point: IAutoMovieVector3) => number)[] =
+    footprint.holes.map(prepareDistanceToRim);
+  const outerPlacement: (x: number, z: number) => AutoMovieRingPlacement =
+    AutoMovieEngineSpace.prepareFootprintRingPlacement(footprint.outer);
   for (const [index, point] of path.points.entries()) {
-    if (!AutoMovieEngineSpace.footprintContains(footprint, point.x, point.z))
+    if (!contains(point.x, point.z))
       throw new Error(
         `Terrain path "${path.id}" waypoint ${index} is outside parcel land.`,
       );
-    const value: number = AutoMovieEngineSpace.surfaceHeightAt(
-      { height: rule },
-      point.x,
-      point.z,
-    );
+    const value: number = height(point.x, point.z);
     if (
       path.fixed[index] &&
       Math.abs(value - point.y) >
@@ -52,10 +59,10 @@ export function admitTerrainRoute(
       );
     if (index > 0 && index + 1 < path.points.length) {
       if (
-        distanceToRim(footprint.outer, point) < path.radius ||
-        footprint.holes.some(
-          (hole: IAutoMovieFootprintRing): boolean =>
-            distanceToRim(hole, point) < path.radius,
+        outerRim(point) < path.radius ||
+        holeRims.some(
+          (rim: (point: IAutoMovieVector3) => number): boolean =>
+            rim(point) < path.radius,
         )
       )
         throw new Error(
@@ -64,12 +71,12 @@ export function admitTerrainRoute(
     }
   }
   for (const [index, segment] of path.segments.entries()) {
-    if (!stripFits(segment, path.radius, footprint.outer, obstructions))
+    if (!stripFits(segment, path.radius, outerPlacement, obstructions))
       throw new Error(
         `Terrain path "${path.id}" segment ${index} cannot fit its ${path.radius * 2} m width on parcel land.`,
       );
     if (path.maxSlope !== undefined) {
-      const grade: number = routeGrade(segment, rule);
+      const grade: number = routeGrade(segment, rule, height);
       if (grade - path.maxSlope > 32 * Number.EPSILON * Math.max(1, grade))
         throw new Error(
           `Terrain path "${path.id}" segment ${index} grades to ${grade}, above its limit ${path.maxSlope}.`,
@@ -89,7 +96,7 @@ type IPath = ReturnType<typeof prepareTerrainGrades>["paths"][number];
 function stripFits(
   segment: IPath["segments"][number],
   radius: number,
-  outer: IAutoMovieFootprintRing,
+  placement: (x: number, z: number) => AutoMovieRingPlacement,
   obstructions: readonly IAutoMovieVector3[][],
 ): boolean {
   const { from, to, length }: IPath["segments"][number] = segment;
@@ -100,11 +107,7 @@ function stripFits(
   for (const end of [from, to])
     for (const side of [-radius, radius])
       if (
-        AutoMovieEngineSpace.footprintRingPlacement(
-          outer,
-          end.x + acrossX * side,
-          end.z + acrossZ * side,
-        ) === "outside"
+        placement(end.x + acrossX * side, end.z + acrossZ * side) === "outside"
       )
         return false;
 
@@ -142,24 +145,31 @@ function stripFits(
 /*
  * Radius of the largest clearance disk before meeting this closed ring's rim.
  */
-function distanceToRim(
+function prepareDistanceToRim(
   ring: IAutoMovieFootprintRing,
-  point: IAutoMovieVector3,
-): number {
-  let distance: number = Infinity;
-  for (let edge: number = 0; edge < ring.points.length; edge += 1) {
-    const closest: IAutoMovieVector3 =
-      AutoMovieEngineMath.closestPointOnSegmentXZ(
-        point,
-        ring.points[edge]!,
-        ring.points[(edge + 1) % ring.points.length]!,
-      );
-    distance = Math.min(
-      distance,
-      Math.hypot(point.x - closest.x, point.z - closest.z),
+): (point: IAutoMovieVector3) => number {
+  const edges: ((point: IAutoMovieVector3) => IAutoMovieVector3)[] =
+    ring.points.map(
+      (
+        start: IAutoMovieVector3,
+        edge: number,
+      ): ((point: IAutoMovieVector3) => IAutoMovieVector3) =>
+        AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(
+          start,
+          ring.points[(edge + 1) % ring.points.length]!,
+        ),
     );
-  }
-  return distance;
+  return (point: IAutoMovieVector3): number => {
+    let distance: number = Infinity;
+    for (const closestTo of edges) {
+      const closest: IAutoMovieVector3 = closestTo(point);
+      distance = Math.min(
+        distance,
+        Math.hypot(point.x - closest.x, point.z - closest.z),
+      );
+    }
+    return distance;
+  };
 }
 
 /*
@@ -169,6 +179,7 @@ function distanceToRim(
 function routeGrade(
   segment: IPath["segments"][number],
   rule: IAutoMovieHeightRule,
+  height: (x: number, z: number) => number,
 ): number {
   const { from, to, length }: IPath["segments"][number] = segment;
   const dx: number = to.x - from.x;
@@ -182,11 +193,7 @@ function routeGrade(
     (a: number, b: number): number => a - b,
   );
   function evaluate(t: number): number {
-    return AutoMovieEngineSpace.surfaceHeightAt(
-      { height: rule },
-      from.x + dx * t,
-      from.z + dz * t,
-    );
+    return height(from.x + dx * t, from.z + dz * t);
   }
   let max: number = 0;
   for (let index: number = 0; index + 1 < times.length; index += 1) {

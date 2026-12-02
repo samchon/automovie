@@ -44,23 +44,17 @@ export function checkSupportTransferDock(
 ): void {
   const admission: AutoMovieEngineViolationCollector =
     new AutoMovieEngineViolationCollector();
-  const frameFrom: ReturnType<typeof prepareCheckFrame> = prepareCheckFrame(
-    admission,
-    from,
-  );
-  const frameTo: ReturnType<typeof prepareCheckFrame> = prepareCheckFrame(
-    admission,
-    to,
-  );
   const levelFrom: ReturnType<typeof prepareCheckLevel> =
     prepareCheckLevel(from);
   const levelTo: ReturnType<typeof prepareCheckLevel> = prepareCheckLevel(to);
-  for (const [endpoint, checkFrame, checkLevel] of [
-    [from, frameFrom, levelFrom],
-    [to, frameTo, levelTo],
+  for (const [endpoint, checkLevel] of [
+    [from, levelFrom],
+    [to, levelTo],
   ] as const) {
-    checkFrame(endpoint.propFrame, start);
+    checkFrame(admission, endpoint, endpoint.propFrame, start);
     checkFrame(
+      admission,
+      endpoint,
       { position: endpoint.origin, rotation: endpoint.rotation },
       start,
     );
@@ -76,17 +70,19 @@ export function checkSupportTransferDock(
   const deck: IAutoMovieRigidTransform = to.rests
     ? to.propFrame
     : to.frame(time);
-  frameFrom(platform, time);
-  frameTo(deck, time);
+  checkFrame(admission, from, platform, time);
+  checkFrame(admission, to, deck, time);
   const carriedFrom: ReturnType<typeof prepareCarried> = prepareCarried(
     from,
     from,
   );
   const carriedTo: ReturnType<typeof prepareCarried> = prepareCarried(to, to);
+  const nearTo: ReturnType<typeof prepareNear> = prepareNear(to);
   if (!coMoving) {
+    const nearFrom: ReturnType<typeof prepareNear> = prepareNear(from);
     for (const [endpoint, frame, carry, level, near] of [
-      [from, platform, carriedFrom, levelFrom, prepareNear(from)],
-      [to, deck, carriedTo, levelTo, prepareNear(to)],
+      [from, platform, carriedFrom, levelFrom, nearFrom],
+      [to, deck, carriedTo, levelTo, nearTo],
     ] as const) {
       const now: IRectangle = carry(frame);
       level(now.rotation, time);
@@ -109,7 +105,7 @@ export function checkSupportTransferDock(
   const actual: IRectangle = carriedTo(deck);
   levelFrom(carriedFrom(platform).rotation, time);
   levelTo(actual.rotation, time);
-  if (!prepareNear(to)(expected, actual))
+  if (!nearTo(expected, actual))
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
       axis: "to",
@@ -250,22 +246,22 @@ function prepareNear(
 /*
  * Require a unit rotation before quaternion products.
  */
-function prepareCheckFrame(
+function checkFrame(
   admission: AutoMovieEngineViolationCollector,
   endpoint: Endpoint,
-): (frame: IAutoMovieRigidTransform, t: number) => void {
-  return (frame: IAutoMovieRigidTransform, t: number): void => {
-    admission.unitQuaternion("rotation", frame.rotation, "Support rotation");
-    if (admission.items.length !== 0)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "base",
-        axis: endpoint.axis,
-        value: t,
-        feasible: null,
-        reason: "A support frame has a non-unit rotation",
-        fix: "Provide unit quaternions on the film clock",
-      });
-  };
+  frame: IAutoMovieRigidTransform,
+  t: number,
+): void {
+  admission.unitQuaternion("rotation", frame.rotation, "Support rotation");
+  if (admission.items.length !== 0)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "base",
+      axis: endpoint.axis,
+      value: t,
+      feasible: null,
+      reason: "A support frame has a non-unit rotation",
+      fix: "Provide unit quaternions on the film clock",
+    });
 }
 
 /*

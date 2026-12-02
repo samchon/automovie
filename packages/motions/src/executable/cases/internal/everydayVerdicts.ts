@@ -192,15 +192,13 @@ export namespace everydayVerdicts {
    * Parameter performance: The performance.
    * Parameter subject: The person.
    * Parameter body: The person's body.
-   * Parameter t: Film seconds.
-   * Returns: Metres.
+   * Returns: The reader of the margin at a film second, metres.
    */
-  export function stability(
+  export function prepareStability(
     performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
-    t: number,
-  ): number {
+  ): (t: number) => number {
     const model: IAutoMovieResolveCenterOfMass.IModel =
       AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
         body.skeleton,
@@ -211,26 +209,31 @@ export namespace everydayVerdicts {
     const place: ReturnType<
       typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
     > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
+    const extrapolate: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate(
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+        body.measure.hipHeight,
+      ),
+    );
+    const readFoot: ReturnType<typeof prepareReadHumanFoot> =
+      prepareReadHumanFoot(body);
     function com(at: number): IAutoMovieVector3 {
       return place(bonesOf(at));
     }
     const h: number = 1 / 240;
-    const a: IAutoMovieVector3 = com(t - h);
-    const b: IAutoMovieVector3 = com(t + h);
-    const velocity: IAutoMovieVector3 = {
-      x: (b.x - a.x) / (2 * h),
-      y: (b.y - a.y) / (2 * h),
-      z: (b.z - a.z) / (2 * h),
+    return (t: number): number => {
+      const a: IAutoMovieVector3 = com(t - h);
+      const b: IAutoMovieVector3 = com(t + h);
+      const velocity: IAutoMovieVector3 = {
+        x: (b.x - a.x) / (2 * h),
+        y: (b.y - a.y) / (2 * h),
+        z: (b.z - a.z) / (2 * h),
+      };
+      return AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
+        readFoot(bonesOf(t)).base(),
+      )(extrapolate(com(t), velocity));
     };
-    const xcom: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate(
-        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
-          body.measure.hipHeight,
-        ),
-      )(com(t), velocity);
-    return AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
-      prepareReadHumanFoot(body)(bonesOf(t)).base(),
-    )(xcom);
   }
 
   /*

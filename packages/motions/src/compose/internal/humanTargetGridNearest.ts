@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 import { HUMAN_TARGET_GRID_HEIGHTS } from "./HUMAN_TARGET_GRID_HEIGHTS";
 import { HUMAN_TARGET_GRID_LATERALS } from "./HUMAN_TARGET_GRID_LATERALS";
 import { HUMAN_TARGET_GRID_DISTANCES } from "./HUMAN_TARGET_GRID_DISTANCES";
@@ -62,13 +62,10 @@ export function prepareHumanTargetGridNearest(
     posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
     point: IAutoMovieVector3,
   ) => {
-    const local: IAutoMovieVector3 = humanFrameLocal(
-      {
-        origin: { x: posture.root.x, y: 0, z: posture.root.z },
-        yaw: posture.yaw,
-      },
-      point,
-    );
+    const local: IAutoMovieVector3 = prepareHumanFrameLocal({
+      origin: { x: posture.root.x, y: 0, z: posture.root.z },
+      yaw: posture.yaw,
+    })(point);
     return {
       height: closest(heights, local.y),
       lateral: closest(laterals, outward * local.x),

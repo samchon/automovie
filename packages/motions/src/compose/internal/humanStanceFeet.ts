@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The fighting stance (`AutoMovieMotionHumanGuard.take`), measured on the
@@ -43,30 +43,53 @@ const HUMAN_STANCE_REAR_TOE: number = 45;
  * behind, the lead toe turned toward the body's turn and the rear toe out.
  * Parameter body: The body.
  * Parameter lead: The leading side.
- * Parameter line: The line's heading, degrees.
- * Parameter centre: The stance's middle on the floor, world metres.
- * Returns: Each foot's placement, flat on the floor.
+ * Returns: The reader of each foot's placement, flat on the floor, from the
+ * line's heading, degrees, and the stance's middle on the floor, world metres.
  */
-export function humanStanceFeet(
+export function prepareHumanStanceFeet(
   body: IAutoMovieMotionHumanBody,
   lead: AutoMovieHumanSide,
+): (
   line: number,
   centre: IAutoMovieVector3,
-): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> {
+) => Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> {
   const half: number = HUMAN_STANCE_LENGTH * body.measure.shoulderHalfWidth;
-  function place(side: AutoMovieHumanSide): IAutoMovieMotionHumanFoot.IPlacement {
+  function prepare(
+    side: AutoMovieHumanSide,
+  ): (
+    line: number,
+    centre: IAutoMovieVector3,
+  ) => IAutoMovieMotionHumanFoot.IPlacement {
     const leading: boolean = side === lead;
     const outward: number = side === "left" ? 1 : -1;
-    return {
-      ankle: humanFramePoint(
-        { origin: { x: centre.x, y: 0, z: centre.z }, yaw: line },
-        { x: outward * body.measure.hipHalfWidth, y: body.measure.ankleHeight, z: leading ? half : -half },
-      ),
-      rotation: HumanFootRotation(
-        line + (leading ? (lead === "left" ? -HUMAN_STANCE_LEAD_TOE : HUMAN_STANCE_LEAD_TOE) : outward * HUMAN_STANCE_REAR_TOE),
-        0,
-      ),
+    const local: IAutoMovieVector3 = {
+      x: outward * body.measure.hipHalfWidth,
+      y: body.measure.ankleHeight,
+      z: leading ? half : -half,
     };
+    const toe: number = leading
+      ? lead === "left"
+        ? -HUMAN_STANCE_LEAD_TOE
+        : HUMAN_STANCE_LEAD_TOE
+      : outward * HUMAN_STANCE_REAR_TOE;
+    return (
+      line: number,
+      centre: IAutoMovieVector3,
+    ): IAutoMovieMotionHumanFoot.IPlacement => ({
+      ankle: prepareHumanFramePoint({
+        origin: { x: centre.x, y: 0, z: centre.z },
+        yaw: line,
+      })(local),
+      rotation: prepareHumanFootRotation(line + toe, 0)(0),
+    });
   }
-  return { left: place("left"), right: place("right") };
+  const left: ReturnType<typeof prepare> = prepare("left");
+  const right: ReturnType<typeof prepare> = prepare("right");
+  return (
+    line: number,
+    centre: IAutoMovieVector3,
+  ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> => ({
+    left: left(line, centre),
+    right: right(line, centre),
+  });
 }

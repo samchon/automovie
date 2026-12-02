@@ -39,7 +39,8 @@ export function prepareHumanRegripLine(
       rotation: inverse,
     };
     for (const shape of prop.shapes) {
-      const bounds: IAutoMoviePhysicalShapeBounds.IResult = AutoMovieEnginePhysics.physicalShapeBounds(relative, shape);
+      const bounds: IAutoMoviePhysicalShapeBounds.IResult =
+        AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(relative);
       low = Math.min(low, bounds.min.x);
       high = Math.max(high, bounds.max.x);
     }

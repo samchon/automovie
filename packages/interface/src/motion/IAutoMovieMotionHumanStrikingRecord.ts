@@ -40,8 +40,8 @@ export namespace IAutoMovieMotionHumanStrikingRecord {
      * The second the weapon met a surface, as the performance committed it, if
      * it is no later than `seconds`.
      *
-     * @param seconds An action second.
-     * @returns The action second of the contact, or none when there is none by
+     * @param seconds A film second.
+     * @returns The film second of the contact, or none when there is none by
      *   then.
      */
     stop(seconds: number): number | undefined;

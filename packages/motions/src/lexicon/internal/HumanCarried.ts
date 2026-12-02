@@ -13,7 +13,7 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
+import { prepareCarryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { HumanCarriedAct } from "./HumanCarriedAct";
 import { HumanCarriedData } from "./HumanCarriedData";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
@@ -88,6 +88,10 @@ export namespace HumanCarried {
         // The carrier's frame at the start, read once as the plan is made: the
         // read places the carrier first in the schedule's demand order.
         const origin: IAutoMovieMotionHumanCarryHumanPosture.IFrame = frame(0);
+        const carried: (
+          now: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
+        ) => IAutoMovieMotionHumanPosture =
+          prepareCarryHumanPosture(origin)(held);
         return {
           end: duration,
           events: [],
@@ -100,13 +104,8 @@ export namespace HumanCarried {
               support: { kind: "person", subject: by, region: "upperBack" },
             },
           ],
-          posture: (t: number): IAutoMovieMotionHumanPosture => {
-            return carryHumanPosture(
-              held,
-              origin,
-              frame(Math.min(duration, Math.max(0, t))),
-            );
-          },
+          posture: (t: number): IAutoMovieMotionHumanPosture =>
+            carried(frame(Math.min(duration, Math.max(0, t)))),
         };
       },
     };

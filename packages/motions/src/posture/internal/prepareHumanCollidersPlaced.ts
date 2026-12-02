@@ -17,7 +17,10 @@ import { prepareHumanColliderPlacementPlace } from "./humanColliderPlacementPlac
 export function prepareHumanCollidersPlaced<Prepared = undefined>(
   body: IAutoMovieMotionHumanBody,
   requested: readonly AutoMovieHumanoidBone[],
-  prepare?: (segment: IAutoMovieMotionHumanColliders.ISegment) => Prepared,
+  prepare?: (
+    segment: IAutoMovieMotionHumanColliders.ISegment,
+    place: number,
+  ) => Prepared,
 ): (
   bones: IAutoMovieResolvedBones,
 ) => IHumanColliderPlacementPlaced<Prepared>[] {

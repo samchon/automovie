@@ -37,7 +37,7 @@ import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 import type { TrajectoryArmGoalLimb } from "../../compose/internal/TrajectoryArmGoalLimb";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Sweep a long cane while walking, performed over the walk. The cane hand is
@@ -198,6 +198,8 @@ function planHumanCaneSweep(
   const forearm: number = HumanCaneSweepData.AHEAD * m.forearm;
   const twoPoint: boolean = (p.technique ?? "twoPoint") === "twoPoint";
   const reach: number = length * length;
+  const tipAt: ReturnType<typeof humanCaneSweepTouches.prepareTip> =
+    humanCaneSweepTouches.prepareTip(touches, wide, twoPoint);
   function frameAt(
     t: number,
     posture: IAutoMovieMotionHumanPosture,
@@ -208,15 +210,14 @@ function planHumanCaneSweep(
     };
     const forward: IAutoMovieVector3 = humanFrameForward(posture.yaw);
     const hand: IAutoMovieVector3 = {
-      ...humanFramePoint(frame, {
+      ...prepareHumanFramePoint(frame)({
         x: 0,
         y: 0,
         z: forearm,
       }),
       y: m.waistHeight,
     };
-    const { lateral, height }: humanCaneSweepTouches.ITip =
-      humanCaneSweepTouches.tip(touches, t, wide, twoPoint);
+    const { lateral, height }: humanCaneSweepTouches.ITip = tipAt(t);
     const drop: number = hand.y - height;
     const ahead2: number = reach - drop * drop - lateral * lateral;
     if (ahead2 <= 0)
@@ -268,7 +269,9 @@ function planHumanCaneSweep(
     );
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(line, (roll * 180) / Math.PI),
+        AutoMovieEngineQuaternion.prepareAxisAngle(line)(
+          (roll * 180) / Math.PI,
+        ),
         swung,
       ),
     );
@@ -305,6 +308,8 @@ function planHumanCaneSweep(
     HumanWornItem.prepareHolding(body, side, held);
   const elbow: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
     AutoMovieMotionHumanBend.prepareHang(body, side, 0.2);
+  const place: ReturnType<typeof HumanHand.preparePlace> =
+    HumanHand.preparePlace(body, side, "grip");
   // The held hand is driven only under a grip on its prop, which keeps
   // the cane in it through the sweep and leaves it held after.
   const goals: IAutoMovieMotionHumanActionPlan = {
@@ -315,7 +320,7 @@ function planHumanCaneSweep(
         n: number,
       ): IAutoMovieMotionEvent => ({
         name: `touch${n + 1}`,
-        ratio: touch.at / duration,
+        ratio: touch.time / duration,
       }),
     ),
     contacts: [...under.contacts, humanHeldGrip(held)],
@@ -342,7 +347,7 @@ function planHumanCaneSweep(
         elbow(base),
       )(frameAt(t, base));
       const arm: IAutoMovieHumanLimbGoal = {
-        ...HumanHand.place(body, side, "grip", target.point, target.rotation),
+        ...place(target.point, target.rotation),
         bend: target.bend,
       };
       return {

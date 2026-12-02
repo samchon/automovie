@@ -42,11 +42,11 @@ export function prepareHumanRegripInHand(
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     hand.rotation,
   );
-  const socket: IAutoMovieVector3 = HumanHand.offset(
+  const socket: IAutoMovieVector3 = HumanHand.prepareOffset(
     context.body,
     side,
     "grip",
-  ).point;
+  )().point;
   // Held props ride the grip socket with the wrist's rotation: both ends are
   // expressed in that frame, so the displacement turns about the same origin
   // as the hold.
@@ -75,6 +75,8 @@ export function prepareHumanRegripInHand(
       AutoMovieEngineQuaternion.identity(),
       arc,
     );
+  const along: (u: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(start.position, end.position);
   const shape: (ratio: number) => number = prepareHumanRegripShape();
   return (
     ratio: number,
@@ -83,7 +85,7 @@ export function prepareHumanRegripInHand(
     const rotation: IAutoMovieQuaternion = turning(s);
     return {
       position: AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.lerp(start.position, end.position, s),
+        along(s),
         AutoMovieEngineQuaternion.rotateVector(rotation, start.position),
       ),
       rotation,

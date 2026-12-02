@@ -1429,11 +1429,9 @@ export namespace AutoMovieEngineMotionKinematics {
       const range: AutoMovieEngineDistalTwistSwivelRange.IRange | null =
         twisting(posed);
       if (range === null || endReadings === null) return null;
-      const read: AutoMovieEngineDistalEndSwivelReadings.IReadings =
-        endReadings(pointing(posed));
       return range.miss(
-        read.abduction ?? [-90, 90],
-        read.sense === forward ? 1 : -1,
+        endReadings.abduction ?? [-90, 90],
+        endReadings.sense === forward ? 1 : -1,
       );
     }
 
@@ -2639,9 +2637,6 @@ function overlappingArcs(
   return b.from + shift <= a.to && a.from <= b.to + shift;
 }
 
-/*
- * The hint side's full-weight distance (`hingedChainSide.SIDED`), metres.
- */
 /*
  * What a candidate reads of its mid rotation alone, read once per rotation
  * record.

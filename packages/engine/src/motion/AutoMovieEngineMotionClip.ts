@@ -38,6 +38,7 @@ import {
 
 import { AutoMovieEngineEntity } from "../entity/AutoMovieEngineEntity";
 import { pendingKernel } from "../internal/pendingKernel";
+import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import type { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieEngineKinematicsJointRotation";
@@ -132,12 +133,17 @@ export namespace AutoMovieEngineMotionClip {
     const entries: IClipBone[] = skeleton.bones.map(
       (bone: IAutoMovieBone): IClipBone => ({ bone, articulated: false }),
     );
+    // The first entry of each bone, by the bone's index.
+    const entryOf: (IClipBone | undefined)[] = [];
+    for (const each of entries) {
+      const index: number = AutoMovieEngineBoneIndex[each.bone.bone];
+      if (entryOf[index] === undefined) entryOf[index] = each;
+    }
     let hasRoot: boolean = false;
     for (const frame of motion.keyframes) {
       for (const joint of frame.pose.joints) {
-        const entry: IClipBone | undefined = entries.find(
-          (each: IClipBone): boolean => each.bone.bone === joint.bone,
-        );
+        const entry: IClipBone | undefined =
+          entryOf[AutoMovieEngineBoneIndex[joint.bone]];
         if (entry === undefined)
           throw new Error(
             `motionToClip motion "${motion.id}" articulates bone "${joint.bone}" that skeleton "${skeleton.id}" does not have`,
@@ -175,15 +181,20 @@ export namespace AutoMovieEngineMotionClip {
     );
     // Each sample's first record of every tracked bone, in the tracked order:
     // a sampled pose's bones resolve where the sample enters.
+    const trackedAt: number[] = tracked.map(
+      (bone: IAutoMovieBone): number => AutoMovieEngineBoneIndex[bone.bone],
+    );
     const posed: readonly (IAutoMovieJointPose | undefined)[][] = samples.map(
-      ({ joints }: IAutoMoviePose): (IAutoMovieJointPose | undefined)[] =>
-        tracked.map(
-          (bone: IAutoMovieBone): IAutoMovieJointPose | undefined =>
-            joints.find(
-              (candidate: IAutoMovieJointPose): boolean =>
-                candidate.bone === bone.bone,
-            ),
-        ),
+      ({ joints }: IAutoMoviePose): (IAutoMovieJointPose | undefined)[] => {
+        const first: (IAutoMovieJointPose | undefined)[] = [];
+        for (const joint of joints) {
+          const index: number = AutoMovieEngineBoneIndex[joint.bone];
+          if (first[index] === undefined) first[index] = joint;
+        }
+        return trackedAt.map(
+          (index: number): IAutoMovieJointPose | undefined => first[index],
+        );
+      },
     );
 
     const tracks: IAutoMovieTrack[] = [];

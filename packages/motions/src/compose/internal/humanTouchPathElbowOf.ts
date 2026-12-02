@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Where the elbow is read for a hand's lay: hanging under the shoulder, or out
@@ -34,5 +34,5 @@ export function prepareHumanTouchPathElbowOf(
   return (
     posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   ): IAutoMovieVector3 =>
-    humanFramePoint({ origin: posture.root, yaw: posture.yaw }, local);
+    prepareHumanFramePoint({ origin: posture.root, yaw: posture.yaw })(local);
 }

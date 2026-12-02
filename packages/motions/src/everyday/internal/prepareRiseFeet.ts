@@ -20,6 +20,9 @@ export function prepareRiseFeet(
   root: IAutoMovieVector3,
   t: number,
 ) => IAutoMovieMotionHumanPosture["limbs"] {
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   /*
    * Prepare one original foot swing together with its planted endpoint rule.
    */
@@ -34,9 +37,7 @@ export function prepareRiseFeet(
         return { ankle: entry, planted: true };
       if (t >= swing[1]) return { ankle: drawn, planted: true };
       const u: number = (t - swing[0]) / props.draw;
-      const ankle: IAutoMovieVector3 = line(
-        AutoMovieEngineMotionSampling.minimumJerkShare(u),
-      );
+      const ankle: IAutoMovieVector3 = line(share(u));
 
       // This interpolation vector belongs only to this foot read.
       ankle.y = ankle.y + props.lift * Math.sin(Math.PI * u);

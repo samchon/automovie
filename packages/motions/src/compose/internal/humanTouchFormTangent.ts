@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The unit tangent of a region: its upward direction across the normal, or,
@@ -32,7 +32,7 @@ export function prepareHumanTouchFormTangent(
     tangent === "up"
       ? (): IAutoMovieVector3 => ({ x: 0, y: 1, z: 0 })
       : (frame: IAutoMovieMotionHumanFrame): IAutoMovieVector3 =>
-          humanFramePoint(frame, outward);
+          prepareHumanFramePoint(frame)(outward);
   return (normal: IAutoMovieVector3, yaw: number): IAutoMovieVector3 => {
     const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(normal);
     const frame: IAutoMovieMotionHumanFrame = {
@@ -45,7 +45,7 @@ export function prepareHumanTouchFormTangent(
     return AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.length(first) > 0.3
         ? first
-        : across(humanFramePoint(frame, { x: 0, y: 0, z: 1 }), n),
+        : across(prepareHumanFramePoint(frame)({ x: 0, y: 0, z: 1 }), n),
     );
   };
 }

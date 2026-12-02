@@ -176,6 +176,11 @@ export namespace AutoMovieEngineMotionRetargeting {
 
     // Per-frame contact pins, already mapped into target space.
     const pins: IFramePin[][] = frames.map((): IFramePin[] => []);
+    // Where each effector's pin stands in its frame's list, by the effector's
+    // place.
+    const pinAt: (number | undefined)[][] = frames.map(
+      (): (number | undefined)[] => [],
+    );
     for (const [index, { chain, window }] of windows.entries()) {
       const place: number = places[index]!;
       const { bone } = effectors[place]!;
@@ -200,16 +205,17 @@ export namespace AutoMovieEngineMotionRetargeting {
             props.rootScale,
           ),
         };
-        const at: number = pinned.findIndex(
-          (earlier: IFramePin): boolean => earlier.place === place,
-        );
-        if (at < 0) pinned.push(pin);
-        else pinned[at] = pin;
+        const at: number | undefined = pinAt[index]![place];
+        if (at === undefined) {
+          pinAt[index]![place] = pinned.length;
+          pinned.push(pin);
+        } else pinned[at] = pin;
       });
     }
 
     // Each effector's worst frame, in the order the effectors are first solved.
     const worst: IWorstFrame[] = [];
+    const worstAt: (number | undefined)[] = [];
     const keyframes: IAutoMovieKeyframe[] = [];
     for (const [index, keyframe] of frames.entries()) {
       const corrected: ICorrectedFrame = correctFrame({
@@ -219,11 +225,11 @@ export namespace AutoMovieEngineMotionRetargeting {
       });
       keyframes.push(corrected.keyframe);
       for (const { place, residual } of corrected.residuals) {
-        const at: number = worst.findIndex(
-          (entry: IWorstFrame): boolean => entry.place === place,
-        );
-        if (at < 0) worst.push({ place, residual, index });
-        else if (residual > worst[at]!.residual)
+        const at: number | undefined = worstAt[place];
+        if (at === undefined) {
+          worstAt[place] = worst.length;
+          worst.push({ place, residual, index });
+        } else if (residual > worst[at]!.residual)
           worst[at] = { place, residual, index };
       }
     }
@@ -672,13 +678,16 @@ function prepareEffectors(
       frames,
       topology,
     );
+  // The requested bones, by their indices.
+  const wanted: boolean[] = [];
+  for (const bone of requested) wanted[AutoMovieEngineBoneIndex[bone]] = true;
   return (pose: IAutoMoviePose): (IContactPoint | undefined)[] => {
     const points: (IContactPoint | undefined)[] = [];
-    for (const bone of resolvePose(pose))
-      if (requested.includes(bone.bone))
-        points[AutoMovieEngineBoneIndex[bone.bone]] = {
-          worldPosition: bone.worldPosition,
-        };
+    for (const bone of resolvePose(pose)) {
+      const index: number = AutoMovieEngineBoneIndex[bone.bone];
+      if (wanted[index] === true)
+        points[index] = { worldPosition: bone.worldPosition };
+    }
     return points;
   };
 }

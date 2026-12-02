@@ -44,8 +44,8 @@ export namespace PrepareQuadrupedPose {
    */
   export function ordinary<Id extends string, D extends string>(
     animal: AutoMovieArchetype<Id, D>,
-    parts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>,
-    contacts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>,
+    parts: readonly (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[],
+    contacts: readonly AutoMovieArchetypeQuadrupedBody.Bone[],
   ): QuadrupedPosePlan.IPrepared<Id, D> {
     return prepare(animal, parts, contacts);
   }
@@ -55,8 +55,8 @@ export namespace PrepareQuadrupedPose {
    */
   export function ride<Id extends string, D extends string>(
     animal: AutoMovieArchetype<Id, D>,
-    parts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>,
-    contacts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>,
+    parts: readonly (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[],
+    contacts: readonly AutoMovieArchetypeQuadrupedBody.Bone[],
   ): IPrepared<Id, D> {
     return prepare(animal, parts, contacts, true);
   }
@@ -102,19 +102,19 @@ export namespace PrepareQuadrupedPose {
  */
 function prepare<Id extends string, Dimension extends string>(
   animal: AutoMovieArchetype<Id, Dimension>,
-  parts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>,
-  contacts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>,
+  parts: readonly (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[],
+  contacts: readonly AutoMovieArchetypeQuadrupedBody.Bone[],
 ): QuadrupedPosePlan.IPrepared<Id, Dimension>;
 function prepare<Id extends string, Dimension extends string>(
   animal: AutoMovieArchetype<Id, Dimension>,
-  parts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>,
-  contacts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>,
+  parts: readonly (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[],
+  contacts: readonly AutoMovieArchetypeQuadrupedBody.Bone[],
   ride: true,
 ): PrepareQuadrupedPose.IPrepared<Id, Dimension>;
 function prepare<Id extends string, Dimension extends string>(
   animal: AutoMovieArchetype<Id, Dimension>,
-  parts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>,
-  contacts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>,
+  parts: readonly (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[],
+  contacts: readonly AutoMovieArchetypeQuadrupedBody.Bone[],
   ride?: true,
 ):
   | QuadrupedPosePlan.IPrepared<Id, Dimension>
@@ -139,16 +139,13 @@ function prepare<Id extends string, Dimension extends string>(
     AutoMovieEngineKinematics.prepareArticulatedRig(rig);
   const whole: IAutoMovieArticulatedRigReader.IDemand = reader.demand();
   const neutral: readonly (IAutoMovieTransform | undefined)[] = whole.read();
-  const partCarriers: Readonly<
-    Record<string, AutoMovieArchetypeQuadrupedBody.Bone>
-  > = {
-    ...parts,
-  };
-  const contactCarriers: Readonly<
-    Record<string, AutoMovieArchetypeQuadrupedBody.Bone>
-  > = {
+  const partCarriers: readonly (
+    | AutoMovieArchetypeQuadrupedBody.Bone
+    | undefined
+  )[] = [...parts];
+  const contactCarriers: readonly AutoMovieArchetypeQuadrupedBody.Bone[] = [
     ...contacts,
-  };
+  ];
 
   // Neutral emission admits all carrier bindings and makes a private
   // source geometry/frame snapshot before any caller-owned data can change.
@@ -161,12 +158,12 @@ function prepare<Id extends string, Dimension extends string>(
       contactCarriers,
     );
   const bindings: readonly IBinding[] = source.parts.map(
-    (part: IAutoMovieModelPart): IBinding => {
+    (part: IAutoMovieModelPart, place: number): IBinding => {
       const bone: AutoMovieArchetypeQuadrupedBody.Bone | undefined =
         reader.bones.find(
           (each: AutoMovieArchetypeQuadrupedBody.Bone): boolean =>
             each === part.id,
-        ) ?? partCarriers[part.id];
+        ) ?? partCarriers[place];
       if (bone === undefined)
         throw new RangeError(`Missing quadruped carrier for ${part.id}`);
       return { part, bone };
@@ -272,11 +269,11 @@ function prepare<Id extends string, Dimension extends string>(
     );
     if (spans.length !== 0) {
       const affordances: IAutoMovieAffordance[] = source.affordances.map(
-        (contact: IAutoMovieAffordance): IAutoMovieAffordance => ({
+        (contact: IAutoMovieAffordance, place: number): IAutoMovieAffordance => ({
           ...contact,
           frame: QuadrupedRigDelta.move(
             contact.frame,
-            contactCarriers[contact.id],
+            contactCarriers[place]!,
             deltas,
             contact.id,
           ),

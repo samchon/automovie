@@ -589,12 +589,16 @@ export namespace AutoMovieMotionHumanWeapon {
       AutoMovieMotionHumanFrame.prepareAt(context, { target: aimed });
     const targetAt: (t: number) => IAutoMovieRigidTransform =
       AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target });
-    // The contact the performance committed for this limb's capsules, if any.
-    const met: number | undefined = context.stops?.find(
-      (stop: IAutoMovieMotionWeaponContact): boolean =>
-        stop.weapon.startsWith(`${limb}.`),
-    )?.time;
+    // The contact the performance committed for the capsules this offer
+    // names, if any: the first of the committed contacts on one of them.
     const record = (): IAutoMovieMotionHumanStrikingRecord.IRecord => {
+      const met: number | undefined = context.stops?.find(
+        (stop: IAutoMovieMotionWeaponContact): boolean =>
+          offered.weapons.some(
+            (weapon: IAutoMovieMotionHumanPreparedWeapon): boolean =>
+              weapon.id === stop.weapon,
+          ),
+      )?.time;
       const planned: IAutoMovieVector3 = aimedAt(time).position;
       return {
         limb: ENDS[limb],
@@ -608,22 +612,17 @@ export namespace AutoMovieMotionHumanWeapon {
         reached: planned,
         status: "reached",
         stop: (seconds: number): number | undefined =>
-          met !== undefined && met - context.offset <= seconds
-            ? met - context.offset
-            : undefined,
+          met !== undefined && met <= seconds ? met : undefined,
       };
     };
-    return joinHumanParts([
-      shown,
-      own,
-      offer(context, {
-        phases: props.phases,
-        weapon: { type: "limb", limb },
-        start: props.start,
-        end: props.time,
-        record,
-      }),
-    ]);
+    const offered: IAutoMovieMotionHumanPreparedPart = offer(context, {
+      phases: props.phases,
+      weapon: { type: "limb", limb },
+      start: props.start,
+      end: props.time,
+      record,
+    });
+    return joinHumanParts([shown, own, offered]);
   }
 
   /**

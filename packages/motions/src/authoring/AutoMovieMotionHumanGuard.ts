@@ -33,7 +33,7 @@ import { HUMAN_STANCE_RATE } from "../compose/internal/HUMAN_STANCE_RATE";
 import { HUMAN_STANCE_STAY } from "../compose/internal/HUMAN_STANCE_STAY";
 import { HUMAN_STANCE_TUCK } from "../compose/internal/HUMAN_STANCE_TUCK";
 import { HUMAN_STANCE_TURN } from "../compose/internal/HUMAN_STANCE_TURN";
-import { humanStanceFeet } from "../compose/internal/humanStanceFeet";
+import { prepareHumanStanceFeet } from "../compose/internal/humanStanceFeet";
 import { prepareHumanStanceSink } from "../compose/internal/humanStanceSink";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
@@ -156,7 +156,7 @@ export namespace AutoMovieMotionHumanGuard {
       0.5,
     );
     const placed: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> =
-      humanStanceFeet(context.body, lead, line, centre);
+      prepareHumanStanceFeet(context.body, lead)(line, centre);
     const turned: number =
       line + (lead === "left" ? -HUMAN_STANCE_TURN : HUMAN_STANCE_TURN);
     const stood: IStood = {

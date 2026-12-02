@@ -12,8 +12,8 @@ export function prepareHumanStanceProgress({
 }): (t: number) => number {
   if (!(end > start)) return (t: number): number => (t >= end ? 1 : 0);
   const duration: number = end - start;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (t: number): number =>
-    AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, Math.max(0, (t - start) / duration)),
-    );
+    share(Math.min(1, Math.max(0, (t - start) / duration)));
 }

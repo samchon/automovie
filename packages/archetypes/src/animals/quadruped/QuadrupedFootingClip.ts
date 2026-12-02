@@ -47,19 +47,17 @@ export namespace QuadrupedFootingClip {
           z,
         }),
       );
-    const read: ReturnType<
-      typeof AutoMovieEnginePhysics.physicalShapeFaceContactPrepare
-    > = AutoMovieEnginePhysics.physicalShapeFaceContactPrepare(
+    const face: IAutoMovieRigidTransform = {
+      position: plane.origin,
+      rotation: AutoMovieEngineQuaternion.inverse(frame.rotation),
+    };
+    const column: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
       {
-        position: plane.origin,
-        rotation: AutoMovieEngineQuaternion.inverse(frame.rotation),
-      },
-      outline,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
         x: 0,
         y: 1,
         z: 0,
-      }),
+      },
     );
     return (
       part: IAutoMovieModelPart,
@@ -67,12 +65,16 @@ export namespace QuadrupedFootingClip {
     ): number => {
       if (solid === undefined) return Infinity;
       return (
-        read(
+        AutoMovieEnginePhysics.preparePhysicalShapeFaceContact(
+          solid,
+          outline,
+          column,
+        )(
           {
             position: part.transform!.translation,
             rotation: part.transform!.rotation,
           },
-          solid,
+          face,
         )?.clearance ?? Infinity
       );
     };

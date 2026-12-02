@@ -12,7 +12,7 @@ import type {
 
 import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
 import { HUMAN_CARRIED_STRADDLE_KNEES } from "./HUMAN_CARRIED_STRADDLE_KNEES";
-import { humanCollidersReading } from "../../posture/internal/HumanColliders";
+import { prepareHumanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
  * The exact collision check for the straddling key pose.
@@ -27,14 +27,16 @@ export function prepareHumanCarriedStraddleClear(
   const knees: readonly number[] = HUMAN_CARRIED_STRADDLE_KNEES.map(
     (knee: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[knee],
   );
+  const collide: ReturnType<typeof prepareHumanCollidersReading> =
+    prepareHumanCollidersReading(bearer);
   return (reading: IHumanCarriedCouplingFitRead): boolean => {
     const shapes: IAutoMovieResolvedBones = listResolvedBones([
       reading.theirs[AutoMovieEngineBoneIndex.hips]!,
       reading.theirs[AutoMovieEngineBoneIndex.leftUpperLeg]!,
       reading.theirs[AutoMovieEngineBoneIndex.rightUpperLeg]!,
     ]);
-    const distance: ReturnType<typeof humanCollidersReading>["segment"] =
-      humanCollidersReading(bearer, shapes).segment;
+    const distance: ReturnType<typeof collide>["segment"] =
+      collide(shapes).segment;
     return knees.every((knee: number): boolean => {
       const point: IAutoMovieVector3 = reading.fit.place(
         reading.mine[knee]!.worldPosition,

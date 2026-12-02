@@ -274,8 +274,8 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
   export function pose<Id extends string, Dimension extends string>(
     animal: AutoMovieArchetype<Id, Dimension>,
     joints: readonly (Rotation | undefined)[],
-    parts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>,
-    contacts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>,
+    parts: readonly (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[],
+    contacts: readonly AutoMovieArchetypeQuadrupedBody.Bone[],
     root?: IAutoMovieTransform,
   ): AutoMovieArchetype<Id, Dimension> {
     const rig: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> =
@@ -312,8 +312,8 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
     animal: AutoMovieArchetype<Id, Dimension>,
     rest: readonly (IAutoMovieTransform | undefined)[],
     posed: readonly (IAutoMovieTransform | undefined)[],
-    parts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>,
-    contacts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>,
+    parts: readonly (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[],
+    contacts: readonly AutoMovieArchetypeQuadrupedBody.Bone[],
   ): AutoMovieArchetype<Id, Dimension> {
     return ApplyQuadrupedCarrierPose.emit(animal, rest, posed, parts, contacts);
   }

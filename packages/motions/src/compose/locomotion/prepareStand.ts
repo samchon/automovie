@@ -70,8 +70,8 @@ export function prepareStand(
       prop === undefined
         ? undefined
         : HumanSupportCarry.prepareOf(
+            prop.frame(context.offset),
             (t: number): IAutoMovieRigidTransform => prop.frame(t),
-            context.offset,
           );
     function write(t: number): IAutoMovieMotionHumanPosture {
       const inside: number = Math.min(duration, Math.max(0, t));

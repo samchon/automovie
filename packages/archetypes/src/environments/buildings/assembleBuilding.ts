@@ -101,7 +101,7 @@ export function assembleBuilding(
         );
       const walls: buildingWalls.IWall[] = buildingWalls(level);
       const joints: IWallJoints = planWallJoints(walls, plan.wall);
-      for (const wall of walls)
+      for (const [place, wall] of walls.entries())
         addWall(
           assembly,
           level,
@@ -109,7 +109,7 @@ export function assembleBuilding(
           plan.wall,
           plan.color,
           context,
-          joints.trims.get(wall.key) ?? { from: 0, to: 0 },
+          joints.trims[place] ?? { from: 0, to: 0 },
         );
       addWallJoints(assembly, level, joints, plan.color);
     }
@@ -497,8 +497,8 @@ interface IWallTrim {
  * outline in plan.
  */
 interface IWallJoints {
-  trims: Map<string, IWallTrim>;
-  hulls: Map<string, IAutoMovieVector3[]>;
+  trims: (IWallTrim | undefined)[];
+  hulls: { key: string; hull: IAutoMovieVector3[] }[];
 }
 
 /*
@@ -518,8 +518,9 @@ function planWallJoints(
   thickness: number,
 ): IWallJoints {
   const half: number = thickness / 2;
-  const ends: Map<string, IWallEnd[]> = new Map();
-  for (const wall of walls) {
+  // The ends at each junction, found by the junction's point.
+  const ends: { key: string; list: IWallEnd[] }[] = [];
+  for (const [place, wall] of walls.entries()) {
     const length: number = Math.hypot(
       wall.to.x - wall.from.x,
       wall.to.y - wall.from.y,
@@ -529,9 +530,16 @@ function planWallJoints(
       ["to", wall.to, -1],
     ] as const) {
       const key: string = `${at.x},${at.y}`;
-      const list: IWallEnd[] = ends.get(key) ?? [];
+      let junction: { key: string; list: IWallEnd[] } | undefined = ends.find(
+        (each: { key: string }): boolean => each.key === key,
+      );
+      if (junction === undefined) {
+        junction = { key, list: [] };
+        ends.push(junction);
+      }
+      const list: IWallEnd[] = junction.list;
       list.push({
-        wall: wall.key,
+        wall: place,
         side,
         point: AutoMovieEngineVector3.create(at.x, 0, at.y),
         along: AutoMovieEngineVector3.create(
@@ -540,12 +548,11 @@ function planWallJoints(
           (sign * (wall.to.y - wall.from.y)) / length,
         ),
       });
-      ends.set(key, list);
     }
   }
-  const trims: Map<string, IWallTrim> = new Map();
-  const hulls: Map<string, IAutoMovieVector3[]> = new Map();
-  for (const [key, list] of ends) {
+  const trims: (IWallTrim | undefined)[] = [];
+  const hulls: { key: string; hull: IAutoMovieVector3[] }[] = [];
+  for (const { key, list } of ends) {
     const sides = (end: IWallEnd, from: number): IAutoMovieVector3[] => {
       const center: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
         end.point,
@@ -579,12 +586,15 @@ function planWallJoints(
         if (!(sine > 0)) continue;
         stop = Math.max(stop, half * Math.max((1 + cosine) / sine, sine));
       }
-      const trim: IWallTrim = trims.get(end.wall) ?? { from: 0, to: 0 };
+      const trim: IWallTrim = trims[end.wall] ?? { from: 0, to: 0 };
       trim[end.side] = stop;
-      trims.set(end.wall, trim);
+      trims[end.wall] = trim;
       caps.push(...sides(end, stop));
     }
-    hulls.set(key, AutoMovieEngineMath.convexHull2D([...faces, ...caps]));
+    hulls.push({
+      key,
+      hull: AutoMovieEngineMath.convexHull2D([...faces, ...caps]),
+    });
   }
   return { trims, hulls };
 }
@@ -594,7 +604,7 @@ function planWallJoints(
  * it in plan.
  */
 interface IWallEnd {
-  wall: string;
+  wall: number;
   side: "from" | "to";
   point: IAutoMovieVector3;
   along: IAutoMovieVector3;
@@ -609,7 +619,7 @@ function addWallJoints(
   joints: IWallJoints,
   color: string,
 ): void {
-  for (const [key, hull] of joints.hulls) {
+  for (const { key, hull } of joints.hulls) {
     const id: string = `${level.id}/joint/${key}`;
     addElement(
       assembly,

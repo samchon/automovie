@@ -49,9 +49,11 @@ export function prepareHumanFootSwing(
     prepareHumanFootLowest(body, side);
   const low: number = lowest(from);
   const fall: number = lowest(to) - low;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => {
     const u: number = Math.min(1, Math.max(0, ratio));
-    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(u);
+    const s: number = share(u);
     const ankle: IAutoMovieVector3 = place(s);
     const rotation: IAutoMovieQuaternion = turn(s);
     // How far the turn carries the sole's lowest point below its line between

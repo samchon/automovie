@@ -145,7 +145,7 @@ export async function motionCapture(): Promise<void> {
               props.instants
                 .map(
                   (instant: IMotionCaptureRequestInstant): number =>
-                    instant.seconds,
+                    instant.time,
                 )
                 .join(","),
             ],
@@ -252,7 +252,7 @@ type IMotionCaptureRecord = { state: "complete" };
 /*
  * The record of `IMotionCaptureRequestInstant`'s site.
  */
-type IMotionCaptureRequestInstant = { seconds: number };
+type IMotionCaptureRequestInstant = { time: number };
 
 /*
  * Print one case's verdicts; returns the number that failed.

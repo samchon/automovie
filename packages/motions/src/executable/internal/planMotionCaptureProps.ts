@@ -21,7 +21,7 @@ export function planMotionCaptureProps(
 ): IMotionCaptureProps {
   // The case's own instants, then every frame of the grid up to the last of them that is not one already.
   const instants: number[] = capture.times.map(
-    (time: IMotionCaptureCase.ITime): number => time.seconds,
+    (item: IMotionCaptureCase.ITime): number => item.time,
   );
   const frames: number = Math.floor(Math.max(...instants) * FPS) + 1;
   const known: number[] = instants;

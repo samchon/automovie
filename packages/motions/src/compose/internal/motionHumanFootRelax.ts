@@ -11,11 +11,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareWalkLegLean } from "../locomotion/prepareWalkLegLean";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HUMAN_FOOT_RELAX_ROLL_LEAST } from "./HUMAN_FOOT_RELAX_ROLL_LEAST";
 import { HUMAN_FOOT_RELAX_ROLL_MOST } from "./HUMAN_FOOT_RELAX_ROLL_MOST";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { walkLegDorsal } from "../locomotion/walkLeg";
 import { WALK_LEG_ANKLE } from "../locomotion/walkLeg";
@@ -61,7 +61,7 @@ export function prepareHumanFootRelax(
     placement: IAutoMovieMotionHumanFoot.IPlacement,
   ) => IAutoMovieVector3 =
     edge === undefined
-      ? prepareHumanFootPoint(body, side, pivot)
+      ? prepareHumanFootPoint(body, side, pivot)()
       : (
           placement: IAutoMovieMotionHumanFoot.IPlacement,
         ): IAutoMovieVector3 =>
@@ -77,14 +77,14 @@ export function prepareHumanFootRelax(
         ? { type: "socket", socket: pivot }
         : { type: "offset", offset: edge },
     );
+  const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
     placement: IAutoMovieMotionHumanFoot.IPlacement,
     weight: number = 0,
     grounded: boolean = true,
   ): IAutoMovieMotionHumanFoot.IPlacement => {
-    const hips: ReturnType<typeof hipJoints> = hipJoints(
-      body,
+    const hips: ReturnType<ReturnType<typeof prepareHipJoints>> = hipsOf(
       posture.root,
       humanPostureHeading(posture),
       posture.joints.hips,
@@ -106,7 +106,7 @@ export function prepareHumanFootRelax(
         ? placement
         : {
             ankle: placement.ankle,
-            rotation: HumanFootRotation(direction.heading, most),
+            rotation: prepareHumanFootRotation(direction.heading, 0)(most),
           };
     }
     const bearing: IAutoMovieVector3 = point(placement);

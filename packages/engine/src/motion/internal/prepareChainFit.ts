@@ -73,7 +73,11 @@ export function prepareChainFit(
   // otherwise the articulation-free pose is read by forward kinematics.
   const prepared: IAutoMoviePreparedChainPlant | null =
     fixed === undefined
-      ? (plant?.() ?? AutoMovieEngineMotionPlanting.prepareChainPlant(props, poseResolution))
+      ? (plant?.() ??
+        AutoMovieEngineMotionPlanting.prepareChainPlant(
+          props,
+          poseResolution,
+        )(props.pose))
       : fixed.prepared;
   const rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig =
     prepareChainFitRig(props, prepared, fixed?.rig);
@@ -99,16 +103,19 @@ export function prepareChainFit(
    */
   const prepareBones = (
     requested: readonly AutoMovieHumanoidBone[],
-  ): ((resolved: IAutoMoviePose) => IAutoMovieResolvedBones) =>
-    poseResolution === undefined
-      ? prepareBoneMap(
-          props.skeleton,
-          props.topology,
-          props.jointAxes,
-          props.restFrames,
-        )
-      : (resolved: IAutoMoviePose): IAutoMovieResolvedBones =>
-          poseResolution.resolveMap(resolved, requested);
+  ): ((resolved: IAutoMoviePose) => IAutoMovieResolvedBones) => {
+    if (poseResolution === undefined)
+      return prepareBoneMap(
+        props.skeleton,
+        props.topology,
+        props.jointAxes,
+        props.restFrames,
+      );
+    const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand =
+      poseResolution.prepareBones(requested);
+    return (resolved: IAutoMoviePose): IAutoMovieResolvedBones =>
+      demand.map(resolved);
+  };
   const effectorIndex: number = AutoMovieEngineBoneIndex[props.chain.effector];
   const lowerIndex: number = AutoMovieEngineBoneIndex[props.chain.lower];
   const readSource: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =

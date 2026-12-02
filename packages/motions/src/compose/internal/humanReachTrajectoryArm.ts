@@ -25,7 +25,8 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanArmTargetGoal } from "./humanArmTargetGoal";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
@@ -83,12 +84,12 @@ export function prepareHumanReachTrajectoryArm(
     );
     const surface: IAutoMovieMotionHumanHand.Surface =
       effector.surface ?? "palm";
-    const rest: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+    const rest: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
       context.body,
       props.side,
       surface,
       props.shape,
-    );
+    )();
     // Like Godot's TwoBoneIK3D::_init_joints, bind the fixed rig geometry
     // separately from the current target frame.
     const align: (
@@ -226,10 +227,11 @@ function prepareArmGoal(
   const rule: IAutoMovieMotionHumanReach.IElbow["type"] | undefined =
     props.bend?.type;
   if (rule === "level" || rule === "forearmLevel") {
-    const bend: typeof AutoMovieMotionHumanBend.level =
+    const bend: ReturnType<typeof AutoMovieMotionHumanBend.prepareLevel> = (
       rule === "level"
-        ? AutoMovieMotionHumanBend.level
-        : AutoMovieMotionHumanBend.forearmLevel;
+        ? AutoMovieMotionHumanBend.prepareLevel
+        : AutoMovieMotionHumanBend.prepareForearmLevel
+    )({ body: context.body, side: props.side });
     return (
       posture: IAutoMovieMotionHumanPosture,
       t: number,
@@ -239,9 +241,7 @@ function prepareArmGoal(
       return {
         ...goal,
         bend: bend({
-          body: context.body,
           posture,
-          side: props.side,
           point: goal.point,
           ...(goal.rotation === undefined ? {} : { rotation: goal.rotation }),
         }),
@@ -291,25 +291,23 @@ function prepareHint(
 ): (posture: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieVector3 {
   const bend: IAutoMovieMotionHumanReach.IElbow | undefined = props.bend;
   if (bend?.type === "preset")
-    return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-      AutoMovieMotionHumanBend.arm(
-        context.body,
-        posture,
-        props.side,
-        bend.preset,
-      );
-  if (bend?.type === "pole")
+    return AutoMovieMotionHumanBend.prepareArm(
+      context.body,
+      props.side,
+      bend.preset,
+    );
+  if (bend?.type === "pole") {
+    const pole: ReturnType<typeof prepareHumanFrame> = prepareHumanFrame(
+      context,
+      bend.target,
+    );
     return (
       posture: IAutoMovieMotionHumanPosture,
       t: number,
     ): IAutoMovieVector3 =>
-      AutoMovieMotionHumanFrame.at(context, {
-        target: bend.target,
-        seconds: t,
-        before: (): IAutoMovieMotionHumanPosture => posture,
-      }).position;
-  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    AutoMovieMotionHumanBend.hang(context.body, posture, props.side);
+      pole((): IAutoMovieMotionHumanPosture => posture).at(t).position;
+  }
+  return AutoMovieMotionHumanBend.prepareHang(context.body, props.side);
 }
 
 /*
@@ -351,25 +349,22 @@ function held(
   // was carried on: the entry posture leaves out arms a custody displays.
   const bone: AutoMovieHumanoidBone =
     side === "left" ? "leftHand" : "rightHand";
-  const shown: IAutoMovieResolvedBone = poseBones(
-    context.body,
+  const shown: IAutoMovieResolvedBone = preparePoseBones(context.body, [bone])(
     context.entry.pose,
-    [bone],
   )[AutoMovieEngineBoneIndex[bone]]!;
   const hand: IAutoMovieRigidTransform = {
     position: shown.worldPosition,
     rotation: shown.worldRotation,
   };
-  const point: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+  const point: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
     context,
     {
       target:
         effector.site === undefined
           ? { type: "root", entity: effector.prop }
           : { type: "site", entity: effector.prop, site: effector.site },
-      seconds: 0,
     },
-  );
+  )(0);
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     hand.rotation,
   );
@@ -395,15 +390,19 @@ function heldLine(
   axis: IAutoMovieMotionHumanEffector.IAxis,
 ): IAutoMovieVector3 {
   function site(id: string): IAutoMovieVector3 {
-    return AutoMovieMotionHumanFrame.at(context, {
+    return AutoMovieMotionHumanFrame.prepareAt(context, {
       target: { type: "site", entity: prop, site: id },
-      seconds: 0,
-    }).position;
+    })(0).position;
   }
-  const hand: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
-    target: { type: "link", link: side === "left" ? "leftHand" : "rightHand" },
-    seconds: 0,
-  });
+  const hand: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
+    context,
+    {
+      target: {
+        type: "link",
+        link: side === "left" ? "leftHand" : "rightHand",
+      },
+    },
+  )(0);
   return AutoMovieEngineVector3.normalize(
     AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(hand.rotation),
@@ -427,11 +426,10 @@ function onto(
   if (sine <= 1e-12)
     return cosine > 0
       ? AutoMovieEngineQuaternion.identity()
-      : AutoMovieEngineQuaternion.fromAxisAngle(perpendicular, 180);
-  return AutoMovieEngineQuaternion.fromAxisAngle(
+      : AutoMovieEngineQuaternion.prepareAxisAngle(perpendicular)(180);
+  return AutoMovieEngineQuaternion.prepareAxisAngle(
     AutoMovieEngineVector3.scale(cross, 1 / sine),
-    (Math.atan2(sine, cosine) * 180) / Math.PI,
-  );
+  )((Math.atan2(sine, cosine) * 180) / Math.PI);
 }
 
 /*

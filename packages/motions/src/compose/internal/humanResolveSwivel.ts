@@ -44,24 +44,26 @@ export function humanResolveSwivel(
     const posture = { root: { x: 0, y: 0, z: 0 }, yaw: 0 };
     const shoulder: IAutoMovieVector3 =
       body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!;
-    const props: IAutoMovieMotionHumanBend.ISolve = {
+    const fixed: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "side"> = {
       body,
-      posture,
       side: "left",
-      point: prepareHumanTargetFallback(
-        body,
-        placeHumanTargetGrid(body, "left", place),
-      )(posture).point,
     };
-    const preset: IAutoMovieVector3 = AutoMovieMotionHumanBend.arm(
+    const moment: Pick<IAutoMovieMotionHumanBend.ISolve, "posture" | "point"> =
+      {
+        posture,
+        point: prepareHumanTargetFallback(
+          body,
+          placeHumanTargetGrid(body, "left", place),
+        )(posture).point,
+      };
+    const preset: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareArm(
       body,
-      posture,
       "left",
       "hang",
-    );
+    )(posture);
     let solved: IAutoMovieVector3;
     try {
-      solved = AutoMovieMotionHumanBend.solve(props);
+      solved = AutoMovieMotionHumanBend.prepareSolve(fixed)(moment);
     } catch (error) {
       // The solver refuses a wrist it cannot reach; anything else is a
       // defect and propagates.
@@ -69,7 +71,7 @@ export function humanResolveSwivel(
       throw error;
     }
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(props.point, shoulder),
+      AutoMovieEngineVector3.subtract(moment.point, shoulder),
     );
     const across: (p: IAutoMovieVector3) => IAutoMovieVector3 = prepareAcross(
       shoulder,
@@ -87,12 +89,11 @@ export function humanResolveSwivel(
       ) *
         180) /
       Math.PI;
-    return `${angle.toFixed(0)} deg, ${AutoMovieMotionHumanBend.strain(
-      props,
-      solved,
-    ).toFixed(
+    const strain: ReturnType<typeof AutoMovieMotionHumanBend.prepareStrain> =
+      AutoMovieMotionHumanBend.prepareStrain(fixed);
+    return `${angle.toFixed(0)} deg, ${strain(moment, solved).toFixed(
       3,
-    )} / ${AutoMovieMotionHumanBend.strain(props, preset).toFixed(3)}`;
+    )} / ${strain(moment, preset).toFixed(3)}`;
   }
   return [
     [

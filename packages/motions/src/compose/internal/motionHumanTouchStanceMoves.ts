@@ -140,11 +140,10 @@ export function prepareMotionHumanTouchStanceMoves(
     const bones: IAutoMovieResolvedBones = shoulderBones(
       resolve(posture).pose,
     );
-    return AutoMovieEngineVector3.lerp(
+    return AutoMovieEngineVector3.prepareLerp(
       bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
       bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
-      0.5,
-    );
+    )(0.5);
   }
 
   /*

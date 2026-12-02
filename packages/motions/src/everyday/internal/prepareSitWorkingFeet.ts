@@ -13,17 +13,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { unloadedFoot } from "../../carrier/internal/unloadedFoot";
+import { prepareUnloadedFoot } from "../../carrier/internal/unloadedFoot";
 import { walkLongestStep } from "../../compose/locomotion/walkLongestStep";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { seated } from "./seated";
 import { sitPlace } from "./sitPlace";
 import { prepareWalkFootSwing } from "../../compose/locomotion/walkFoot";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
-import { standRoot } from "../../compose/locomotion/standRoot";
+import { prepareStandRoot } from "../../compose/locomotion/standRoot";
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
@@ -47,8 +47,8 @@ export function prepareSitWorkingFeet(
   } = context;
   if (seat.workingSeat !== true) return undefined;
   const angles = { yaw: seat.yaw, pitch, roll: 0 };
-  const hips: Feet = hipJoints(
-    body,
+  const hipsAt: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
+  const hips: Feet = hipsAt(
     seated.prepareRoot(body)(goal, angles),
     humanPostureHeading(angles),
   );
@@ -151,8 +151,9 @@ export function prepareSitWorkingFeet(
     body,
     yaw,
   );
-  const fromRoot: IAutoMovieVector3 = standRoot(body, initial, yaw);
-  const toRoot: IAutoMovieVector3 = standRoot(body, feet, yaw);
+  const rootOf: ReturnType<typeof prepareStandRoot> = prepareStandRoot(body);
+  const fromRoot: IAutoMovieVector3 = rootOf(initial, yaw);
+  const toRoot: IAutoMovieVector3 = rootOf(feet, yaw);
   const next: IAutoMovieMotionHumanPosture = {
     root: toRoot,
     yaw,
@@ -200,15 +201,17 @@ export function prepareSitWorkingFeet(
           rotation: legOf(next.limbs, side).rotation!,
           toes: 0,
         },
-        seconds: step,
+        end: step,
         velocity: { x: 0, y: 0, z: 0 },
         lift: gait.lift,
       }),
     };
   }
   const steps: readonly IStep[] = order.map(prepareStep);
-  const lower: ReturnType<typeof prepareLowerHumanPosture> =
-    prepareLowerHumanPosture(body);
+  const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+    prepareLowerHumanPosture(body)();
+  const unload: ReturnType<typeof prepareUnloadedFoot> =
+    prepareUnloadedFoot(body);
   const heading: ReturnType<typeof humanPostureHeading> = humanPostureHeading({
     yaw,
     pitch: 0,
@@ -239,20 +242,17 @@ export function prepareSitWorkingFeet(
         // The pelvis progresses over the ankle midpoint. A lifted ankle
         // must not raise the pelvis above the stance ankle's floor.
         const root: IAutoMovieVector3 = {
-          ...standRoot(body, ankles, yaw),
+          ...rootOf(ankles, yaw),
           y: fromRoot.y + ((toRoot.y - fromRoot.y) * t) / duration,
         };
         const limbs: IAutoMovieMotionHumanPosture["limbs"] = legs(root, ankles);
         const leg: IAutoMovieHumanLimbGoal = legOf(limbs, side);
         // The stepping foot bears nothing: its ankle stays within what a
         // weightless ankle reaches.
-        const hip: IAutoMovieVector3 = hipJoints(
-          body,
-          root,
-          heading,
-          joints.hips,
-        )[side];
-        const unloaded: IAutoMovieHumanLimbGoal = unloadedFoot(body, hip, {
+        const hip: IAutoMovieVector3 = hipsAt(root, heading, joints.hips)[
+          side
+        ];
+        const unloaded: IAutoMovieHumanLimbGoal = unload(hip, {
           ...leg,
           rotation: swing.placement.rotation,
           planted: false,
@@ -314,18 +314,18 @@ export namespace prepareSitWorkingFeet {
           : lowering.contact + prefix.end,
       events: lowering.events.map((event) => ({
         ...event,
-        share: ratio(event.ratio),
+        ratio: ratio(event.ratio),
       })),
       contacts: [
         ...prefix.contacts.map((contact) => ({
           ...contact,
-          from: (contact.start * prefix.end) / duration,
-          to: (contact.end * prefix.end) / duration,
+          start: (contact.start * prefix.end) / duration,
+          end: (contact.end * prefix.end) / duration,
         })),
         ...lowering.contacts.map((contact) => ({
           ...contact,
-          from: ratio(contact.start),
-          to: ratio(contact.end),
+          start: ratio(contact.start),
+          end: ratio(contact.end),
         })),
       ],
       posture: (t, ...loan) =>

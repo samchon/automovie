@@ -56,6 +56,11 @@ export namespace QuadrupedRidePoseTypes {
    */
   export interface ICarried {
     /*
+     * The contact's id.
+     */
+    id: string;
+
+    /*
      * The carrying bone.
      */
     bone: AutoMovieArchetypeQuadrupedBody.Bone;

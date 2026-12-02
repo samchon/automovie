@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { prepareHumanTrunkPoseIncline } from "./humanTrunkPoseIncline";
 import { prepareHumanTrunkPosePelvisLimit } from "./humanTrunkPosePelvisLimit";
 
@@ -59,14 +59,17 @@ export function prepareHumanTrunkPoseSunk(
           hips,
         ),
       ),
-      humanFramePoint(
-        { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-        { x: 0, y: -depth, z: -back },
-      ),
+      prepareHumanFramePoint({
+        origin: { x: 0, y: 0, z: 0 },
+        yaw: posture.yaw,
+      })({ x: 0, y: -depth, z: -back }),
     );
     const levelled: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       goal,
-      humanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw }, hips),
+      prepareHumanFramePoint({
+        origin: { x: 0, y: 0, z: 0 },
+        yaw: posture.yaw,
+      })(hips),
     );
     const left: IAutoMovieHumanLimbGoal | undefined = posture.limbs.leftLeg;
     const right: IAutoMovieHumanLimbGoal | undefined = posture.limbs.rightLeg;

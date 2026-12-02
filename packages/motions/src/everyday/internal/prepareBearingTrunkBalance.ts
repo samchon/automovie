@@ -4,11 +4,13 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HumanSupportPatch } from "../../posture/internal/HumanSupportPatch";
+import { prepareHumanSupportPatch } from "../../posture/internal/HumanSupportPatch";
 import { prepareHumanTrunkBalance } from "./prepareHumanTrunkBalance";
 import { humanSupportPatchFrame } from "../../posture/internal/humanSupportPatchFrame";
 
@@ -44,19 +46,27 @@ export function prepareBearingTrunkBalance(
     (contact: IAutoMovieMotionHumanContactWindow): AutoMovieHumanoidBone =>
       humanSupportPatchFrame(body, contact).bone,
   );
+  // Each bearing contact's patch reader, prepared once.
+  const patches: ReturnType<typeof prepareHumanSupportPatch>[] = bearing.map(
+    (
+      contact: IAutoMovieMotionHumanContactWindow,
+    ): ReturnType<typeof prepareHumanSupportPatch> =>
+      prepareHumanSupportPatch(body, contact),
+  );
   const trunk: ReturnType<typeof prepareHumanTrunkBalance> =
     prepareHumanTrunkBalance(body, {
       bones,
       points: (
-        frames: Parameters<typeof HumanSupportPatch>[1],
-        share: number,
-      ): ReturnType<typeof HumanSupportPatch> =>
+        frames: IAutoMovieResolvedBones,
+        ratio: number,
+      ): IAutoMovieVector3[] =>
         bearing.flatMap(
           (
             contact: IAutoMovieMotionHumanContactWindow,
-          ): ReturnType<typeof HumanSupportPatch> =>
-            contact.start <= share && (share < contact.end || contact.end >= 1)
-              ? HumanSupportPatch(body, frames, contact)
+            k: number,
+          ): IAutoMovieVector3[] =>
+            contact.start <= ratio && (ratio < contact.end || contact.end >= 1)
+              ? patches[k]!(frames)
               : [],
         ),
     });
@@ -67,6 +77,5 @@ export function prepareBearingTrunkBalance(
     const [posture, t, , projection] = args;
     const weight: number = weightAt(t);
     if (weight === 0) return posture;
-    return trunk(posture, weight, projection, undefined, t / duration);
-  };
+    return trunk(posture, weight, projection, undefined, t / duration);  };
 }

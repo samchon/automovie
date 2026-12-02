@@ -254,17 +254,17 @@ function build(
         contact,
       );
       const chamber: number | undefined = StrikingVerdicts.at(g, "chamber");
-      times.push({ seconds: g.entryTime, label: `${p.id} ${g.id} launch` });
+      times.push({ time: g.entryTime, label: `${p.id} ${g.id} launch` });
       times.push(
         chamber !== undefined && chamber > g.entryTime
-          ? { seconds: chamber, label: `${p.id} chamber` }
-          : { seconds: (g.entryTime + contact) / 2, label: `${p.id} mid` },
+          ? { time: chamber, label: `${p.id} chamber` }
+          : { time: (g.entryTime + contact) / 2, label: `${p.id} mid` },
       );
       times.push({
-        seconds: contact,
+        time: contact,
         label: `${p.id} ${stop === undefined ? "contact" : "stop"}`,
       });
-      times.push({ seconds: g.end, label: `${p.id} end` });
+      times.push({ time: g.end, label: `${p.id} end` });
 
       // The striking end joint's trail and the planned contact point.
       const points: IAutoMovieVector3[] = [];
@@ -344,7 +344,7 @@ function build(
   }
   times.sort(
     (x: IMotionCaptureCase.ITime, y: IMotionCaptureCase.ITime): number =>
-      x.seconds - y.seconds,
+      x.time - y.time,
   );
   const ghosts: IMotionCaptureCase.IGhost[] = [];
   if (s.ghost !== undefined) {
@@ -433,10 +433,10 @@ function observeCover(
     detail: `contact at ${stop.toFixed(3)} s, cover starts at ${read.toFixed(3)} s and sets at ${set.toFixed(3)} s; timing ${planned}, physical ${observed}`,
   });
   times.push(
-    { seconds: 0.5, label: "Initial guard" },
-    { seconds: read, label: "Cover starts" },
-    { seconds: set, label: "Cover set" },
-    { seconds: performance.end, label: "End" },
+    { time: 0.5, label: "Initial guard" },
+    { time: read, label: "Cover starts" },
+    { time: set, label: "Cover set" },
+    { time: performance.end, label: "End" },
   );
   return { firstContact: stop, plannedContact, read, set, planned, observed };
 }

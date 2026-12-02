@@ -427,7 +427,7 @@ interface IStrokeTime {
  * A joint stroke: its angles added over the posture beneath, one track per
  * bone, keyed at 0 at each cycle's ends and at the cycle's amplitude at its
  * turn; each half between two of these stop keys is the minimum-jerk quintic
- * the clock's swing is (`humanStrokeSwing`).
+ * the clock's swing is (`prepareHumanStrokeSwing`).
  */
 function joint<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,

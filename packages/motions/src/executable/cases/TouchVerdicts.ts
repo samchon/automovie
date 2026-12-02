@@ -345,35 +345,35 @@ export namespace TouchVerdicts {
     index: number = 0,
   ): number {
     const segment = performance.segments(subject)[index]!;
-    const found = segment.plan.events.find((e) => e.name === name);
+    const found = segment.motion.events.find((e) => e.name === name);
     if (found === undefined)
       throw new Error(`The action ${segment.name} has no event ${name}`);
-    return segment.start + found.share * segment.plan.duration;
+    return segment.offset + found.ratio * segment.motion.end;
   }
 
   /*
    * The whole performance at a fixed step, with named instants in their order.
-   * Parameter duration: Seconds.
+   * Parameter end: Seconds.
    * Parameter step: Seconds.
    * Parameter named: Instants with their captions.
    * Returns: The drawn instants.
    */
   export function times(
-    duration: number,
+    end: number,
     step: number,
     named: [number, string][],
   ): IMotionCaptureCase.ITime[] {
-    const out: IMotionCaptureCase.ITime[] = named.map(([seconds, label]) => ({
-      seconds,
+    const out: IMotionCaptureCase.ITime[] = named.map(([time, label]) => ({
+      time,
       label,
     }));
-    const count: number = Math.ceil(duration / step - 1e-9);
+    const count: number = Math.ceil(end / step - 1e-9);
     for (let i: number = 0; i <= count; i++) {
-      const seconds: number = Math.min(duration, i * step);
-      if (out.every((t) => Math.abs(t.seconds - seconds) > step / 4))
-        out.push({ seconds, label: `${seconds.toFixed(2)} s` });
+      const time: number = Math.min(end, i * step);
+      if (out.every((item) => Math.abs(item.time - time) > step / 4))
+        out.push({ time, label: `${time.toFixed(2)} s` });
     }
-    return out.sort((a, b) => a.seconds - b.seconds);
+    return out.sort((a, b) => a.time - b.time);
   }
 }
 
@@ -389,12 +389,12 @@ interface IEventSegment {
   /*
    * Film seconds it starts.
    */
-  start: IAutoMovieMotionHumanSegment["offset"];
+  offset: IAutoMovieMotionHumanSegment["offset"];
 
   /*
-   * Its plan's events and duration.
+   * Its prepared motion's events and end.
    */
-  plan: Pick<IAutoMovieMotionHumanSegment["plan"], "events" | "duration">;
+  motion: Pick<IAutoMovieMotionHumanSegment["motion"], "events" | "end">;
 }
 /*
  * A performance's segments, all an event reader reads.

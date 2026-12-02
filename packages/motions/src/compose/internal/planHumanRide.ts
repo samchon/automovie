@@ -112,15 +112,14 @@ export function planHumanRide(
       const tilt: IAutoMovieQuaternion =
         attitude === 0
           ? IDENTITY_TURN
-          : AutoMovieEngineQuaternion.slerp(
+          : AutoMovieEngineQuaternion.prepareSlerp(
               IDENTITY_TURN,
               AutoMovieEngineQuaternion.inverse(
                 upTilt(
                   AutoMovieEngineQuaternion.multiply(now.rotation, inverse),
                 ),
               ),
-              attitude,
-            );
+            )(attitude);
       const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         tilt,
         carried.lean,
@@ -262,8 +261,7 @@ function upTilt(turn: IAutoMovieQuaternion): IAutoMovieQuaternion {
   );
   const sine: number = AutoMovieEngineVector3.length(axis);
   if (sine === 0) return IDENTITY_TURN;
-  return AutoMovieEngineQuaternion.fromAxisAngle(
-    axis,
+  return AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
     (Math.atan2(sine, up.y) * 180) / Math.PI,
   );
 }

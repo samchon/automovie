@@ -21,13 +21,12 @@ export function prepareMotionClockWave(
   const linear: (t: number) => number = clock.linear(window[0], window[1]);
   const half: number = 1 / (2 * cycles);
   const turn: number = 2 * Math.PI * cycles;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (t: number): number => {
     const u: number = linear(t);
     const grown: number =
-      AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, u / half)) *
-      AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, (1 - u) / half),
-      );
+      share(Math.min(1, u / half)) * share(Math.min(1, (1 - u) / half));
     return grown * Math.sin(turn * u);
   };
 }

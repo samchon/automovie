@@ -17,12 +17,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanFootBones } from "../../posture/internal/humanFootBones";
-import { readHumanFoot } from "../../posture/internal/readHumanFoot";
+import { prepareReadHumanFoot } from "../../posture/internal/readHumanFoot";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { readHumanJacobian } from "../../posture/internal/readHumanJacobian";
+import { prepareReadHumanJacobian } from "../../posture/internal/readHumanJacobian";
 
 /*
  * Tilt a supported trunk only enough to put its centre over its actual foot
@@ -69,6 +69,15 @@ export function prepareHumanTrunkBalance(
         segment,
       ),
   );
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, names);
+  const readFoot: ReturnType<typeof prepareReadHumanFoot> =
+    prepareReadHumanFoot(body);
+  const jacobian: ReturnType<typeof prepareReadHumanJacobian> =
+    prepareReadHumanJacobian(body, [FLEXION], body.projection.joints);
+  // The bones the flexion moves, by bone; none when it moves every bone.
+  const moved: Partial<Record<AutoMovieHumanoidBone, true>> = {};
+  for (const bone of jacobian.moves[0] ?? []) moved[bone] = true;
   return (
     posture: IAutoMovieMotionHumanPosture,
     weight: number,
@@ -77,24 +86,21 @@ export function prepareHumanTrunkBalance(
     ratio: number = 0,
   ): IAutoMovieMotionHumanPosture => {
     if (weight <= 0) return posture;
-    const bones: IAutoMovieResolvedBones = readPose(
-      resolveHumanPosture(body, posture, { requested: names }).pose,
-    );
+    const bones: IAutoMovieResolvedBones = readPose(resolve(posture).pose);
     const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
       support === undefined
-        ? readHumanFoot(body, bones).base(sides)
+        ? readFoot(bones).base(sides)
         : support.points(bones, ratio),
     );
     if (hull.length < 3) return posture;
     const pivot: IAutoMovieVector3 =
       bones[AutoMovieEngineBoneIndex.spine]!.worldPosition;
-    const joint: ReturnType<typeof readHumanJacobian> = readHumanJacobian(
-      body,
+    const joint: ReturnType<typeof jacobian.read> = jacobian.read(
       posture,
       bones,
-      [FLEXION],
-      body.projection.joints,
     );
+    const inHull: ReturnType<typeof AutoMovieEngineMath.preparePointInHull> =
+      AutoMovieEngineMath.preparePointInHull(hull);
     const motion: IAutoMovieMotionHumanJacobian.IMotion = joint.motions[0]!;
     const placed: IAutoMovieVector3[] = pointsOf.map(
       (
@@ -113,7 +119,7 @@ export function prepareHumanTrunkBalance(
     let spunZ: number = 0;
     model.segments.forEach(
       (segment: IAutoMovieResolveCenterOfMass.ISegment, at: number): void => {
-        if (motion.moves?.includes(segment.bone) !== true) return;
+        if (moved[segment.bone] !== true) return;
         const point: IAutoMovieVector3 = placed[at]!;
         const portion: number = segment.mass / model.mass;
         spunX += portion * (point.x - pivot.x);
@@ -122,7 +128,7 @@ export function prepareHumanTrunkBalance(
       },
     );
     const spun: IAutoMovieVector3 = { x: spunX, y: spunY, z: spunZ };
-    if (AutoMovieEngineMath.pointInHull(centre, hull)) return posture;
+    if (inHull(centre)) return posture;
     const angular: number = AutoMovieEngineVector3.length(motion.angular);
     if (angular === 0) return posture;
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -167,7 +173,7 @@ export function prepareHumanTrunkBalance(
         arc.tangent,
         Math.sin(radians),
       );
-      if (AutoMovieEngineMath.pointInHull(place, hull)) nearest = degrees;
+      if (inHull(place)) nearest = degrees;
     }
     if (nearest === Infinity) return posture;
     return {

@@ -4,8 +4,8 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { poseBones } from "../../posture/internal/poseBones";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { humanBendChainTrunkPose } from "./humanBendChainTrunkPose";
 
 /*
@@ -18,13 +18,16 @@ export function prepareHumanBendTrunk(
 ): (
   posture: IAutoMovieMotionHumanBend.ISolve["posture"],
 ) => IAutoMovieMotionHumanBend.ITrunk {
+  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const place: ReturnType<typeof prepareHumanColliderPlacement> =
+    prepareHumanColliderPlacement(body);
   return (
     posture: IAutoMovieMotionHumanBend.ISolve["posture"],
   ): IAutoMovieMotionHumanBend.ITrunk => {
     const pose: IAutoMoviePose = humanBendChainTrunkPose(body, posture);
     return {
       pose,
-      profile: HumanColliderPlacement(body, poseBones(body, pose)),
+      profile: place(posed(pose)),
     };
   };
 }

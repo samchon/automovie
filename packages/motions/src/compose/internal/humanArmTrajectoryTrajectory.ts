@@ -13,8 +13,8 @@ import { HumanArmTrajectoryContactContinuation } from "../../posture/internal/Hu
 import { HumanLimbVanishedRefusal } from "../../posture/internal/HumanLimbVanishedRefusal";
 import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
-import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
-import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import { prepareFitHumanLimb } from "../../posture/internal/fitHumanLimb";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 import type { IHumanArmTrajectoryProps } from "./IHumanArmTrajectoryProps";
 import { humanArmTrajectoryGrid } from "./humanArmTrajectoryGrid";
 
@@ -209,6 +209,7 @@ interface IFitted {
   place: number;
   left: boolean;
   angles: ReturnType<typeof prepareHumanArmAnglesAngles>;
+  fit: ReturnType<typeof prepareFitHumanLimb>;
 }
 
 /*
@@ -230,6 +231,10 @@ function prepareSolver(
       place,
       left: arm.side === "left",
       angles: prepareHumanArmAnglesAngles(arm.side),
+      fit: prepareFitHumanLimb(
+        props.body,
+        arm.side === "left" ? "leftArm" : "rightArm",
+      ),
     }),
   );
   // An arm that rides another is fitted after it, on the pose it placed.
@@ -267,10 +272,8 @@ function prepareSolver(
       // The fit itself, not `fitHumanLimb`'s independent
       // copy of it: the trajectory only reads the pose it returns and spreads its
       // seed, and a fit leaves its input pose's records as they are.
-      const fitted: IAutoMovieSeededChainFit = fitHumanLimb(
-        props.body,
+      const fitted: IAutoMovieSeededChainFit = arm.fit(
         pose,
-        arm.left ? "leftArm" : "rightArm",
         knot.goals[arm.place]!,
         ["left", "right"],
         undefined,
@@ -361,23 +364,27 @@ function prepareEntered(
       arm: IHumanArmTrajectoryProps["arms"][number],
     ): IAutoMovieMotionHumanArmClearance.IArm => arm.rest,
   );
+  const seeds: ReturnType<typeof prepareReadHumanLimbSeed>[] = reached
+    ? []
+    : props.arms.map(
+        (
+          arm: IHumanArmTrajectoryProps["arms"][number],
+        ): ReturnType<typeof prepareReadHumanLimbSeed> =>
+          prepareReadHumanLimbSeed(
+            props.body,
+            arm.side === "left" ? "leftArm" : "rightArm",
+          ),
+      );
   return (base: IAutoMoviePose): IEntered => {
     let pose: IAutoMoviePose = base;
     if (!reached)
       for (const arm of props.arms)
         pose = HumanArmClearance.posed(pose, arm.side, arm.rest);
     let near: IAutoMovieMotionHumanResolveHumanPosture.INear = {};
-    for (const arm of props.arms) {
+    for (const [a, arm] of props.arms.entries()) {
       const left: boolean = arm.side === "left";
       const seed: IAutoMovieSwivelSeed | null =
-        arm.hold ??
-        (reached
-          ? null
-          : readHumanLimbSeed(
-              props.body,
-              pose,
-              left ? "leftArm" : "rightArm",
-            ));
+        arm.hold ?? (reached ? null : seeds[a]!(pose));
       if (seed !== null) {
         const refined: Near = {
           ...seed,

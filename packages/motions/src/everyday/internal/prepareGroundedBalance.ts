@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { humanBalanceSupport } from "../../compose/internal/humanBalanceSupport";
+import { prepareHumanBalanceSupport } from "../../compose/internal/humanBalanceSupport";
 import { prepareHumanTrunkBalance } from "./prepareHumanTrunkBalance";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 
@@ -24,36 +24,33 @@ export function prepareGroundedBalance(
 ): IAutoMovieMotionHumanPrimitive["write"] {
   const trunk: ReturnType<typeof prepareHumanTrunkBalance> | undefined =
     window?.by === "trunk" ? prepareHumanTrunkBalance(body) : undefined;
+  const weightAt: (t: number) => number = HumanPhysics.prepareWeightAt(window);
   return (posture, t, _before, projection): IAutoMovieMotionHumanPosture => {
-    const weight: number = HumanPhysics.weightAt(window, t);
+    const weight: number = weightAt(t);
     if (weight === 0 || window === null) return posture;
     const sides: readonly AutoMovieHumanSide[] | undefined = bearing?.(t);
     if (trunk !== undefined)
       return trunk(posture, weight, projection, sides);
 
-    const support: IAutoMovieMotionHumanBalance.ISupport = humanBalanceSupport(
-      body,
-      posture,
-      projection,
-      sides,
-    );
+    const support: IAutoMovieMotionHumanBalance.ISupport =
+      prepareHumanBalanceSupport(body, sides)(posture);
     if (sides !== undefined) {
       const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
         support.points,
       );
       if (
         hull.length < 3 ||
-        AutoMovieEngineMath.pointInHull(support.centre, hull)
+        AutoMovieEngineMath.preparePointInHull(hull)(support.centre)
       )
         return posture;
-      const edge: ReturnType<typeof AutoMovieEngineMath.nearestHullEdge> =
-        AutoMovieEngineMath.nearestHullEdge(support.centre, hull);
+      const edge: ReturnType<
+        ReturnType<typeof AutoMovieEngineMath.prepareNearestHullEdge>
+      > = AutoMovieEngineMath.prepareNearestHullEdge(hull)(support.centre);
       const nearest: IAutoMovieVector3 =
-        AutoMovieEngineMath.closestPointOnSegmentXZ(
-          support.centre,
+        AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(
           edge.start,
           edge.end,
-        );
+        )(support.centre);
       return {
         ...posture,
         root: {

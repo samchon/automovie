@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanRoot } from "@automovie/interface";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Root primitives: the whole body moved and turned on the floor, in the
@@ -25,8 +25,7 @@ export function placeHumanRoot(
 ): IAutoMovieMotionHumanPosture {
   return {
     ...posture,
-    root: humanFramePoint(
-      { origin: posture.root, yaw: posture.yaw },
+    root: prepareHumanFramePoint({ origin: posture.root, yaw: posture.yaw })(
       offset.point,
     ),
     yaw: posture.yaw + offset.yaw,

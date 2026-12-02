@@ -357,17 +357,17 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
   if (drawn === undefined)
     throw new Error(`The middle cut of E1 failed: ${illegal.join("; ")}`);
   const leap = drawn.segments("a")[1]!;
-  const named = leap.plan.events.map((e) => ({
-    seconds: leap.offset + e.share * leap.plan.duration,
+  const named = leap.motion.events.map((e) => ({
+    time: leap.offset + e.ratio * leap.motion.end,
     label: e.name,
   }));
   const grid = Array.from(
     { length: Math.floor(drawn.end / 0.1) + 1 },
     (_, n: number) => ({
-      seconds: n * 0.1,
+      time: n * 0.1,
       label: `${(n * 0.1).toFixed(1)} s`,
     }),
-  ).filter((g) => g.seconds >= leap.entryTime - 0.6);
+  ).filter((g) => g.time >= leap.entryTime - 0.6);
   const performance: IAutoMovieMotionHumanPerformance.IView = drawn;
   return [
     {
@@ -375,8 +375,8 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
       times: [
         ...grid,
         ...named,
-        { seconds: leap.entryTime, label: "cut" },
-      ].sort((a, b) => a.seconds - b.seconds),
+        { time: leap.entryTime, label: "cut" },
+      ].sort((a, b) => a.time - b.time),
       performers: [
         {
           id: "a",

@@ -86,19 +86,24 @@ export function prepareHumanFrame(
   ): IHumanFrameReader => {
     const scope: IAutoMovieMotionEntityReader.IScope = scoped(before);
     const read: IEntityReader = entity(before);
-    if (read.fixed === undefined)
+    if (read.fixed === undefined) {
+      // The target's values change by the second, its shape does not: the
+      // scope's part is prepared once, and a read gives the second's values.
+      const transformOf: (
+        values: IAutoMovieMotionFrameTarget.IEntity,
+      ) => (film: number) => IAutoMovieRigidTransform =
+        AutoMovieEngineMotionFrame.prepareTransformOf(scope, read.shape);
+      const sampleOf: (
+        values: IAutoMovieMotionFrameTarget.IEntity,
+      ) => (film: number) => IAutoMovieMotionFrameSample =
+        AutoMovieEngineMotionFrame.prepareSampleOf(scope, read.shape);
       return {
         at: (t: number): IAutoMovieRigidTransform =>
-          AutoMovieEngineMotionFrame.prepareTransform(
-            scope,
-            read.at(offset + t),
-          )(offset + t),
+          transformOf(read.at(offset + t))(offset + t),
         sample: (t: number): IAutoMovieMotionFrameSample =>
-          AutoMovieEngineMotionFrame.prepareSample(
-            scope,
-            read.at(offset + t),
-          )(offset + t),
+          sampleOf(read.at(offset + t))(offset + t),
       };
+    }
     const at: (film: number) => IAutoMovieRigidTransform =
       AutoMovieEngineMotionFrame.prepareTransform(scope, read.fixed);
     const sample: (film: number) => IAutoMovieMotionFrameSample =
@@ -120,6 +125,13 @@ interface IEntityReader {
   /* The target where no second changes it. */
   fixed?: IAutoMovieMotionFrameTarget.IEntity;
 
+  /*
+   * The target's shape, which no second changes: what each node is and what
+   * its leaves name; its offsets' transforms, planes and turns hold any
+   * values, which `at` gives.
+   */
+  shape: IAutoMovieMotionFrameTarget.IEntity;
+
   /* The target at a film second. */
   at: (film: number) => IAutoMovieMotionFrameTarget.IEntity;
 }
@@ -128,10 +140,17 @@ interface IEntityReader {
 function still(fixed: IAutoMovieMotionFrameTarget.IEntity): IEntityStage {
   const reader: IEntityReader = {
     fixed,
+    shape: fixed,
     at: (): IAutoMovieMotionFrameTarget.IEntity => fixed,
   };
   return (): IEntityReader => reader;
 }
+
+/* A frame that holds no value yet: the offset of a shape to be read. */
+const NOWHERE: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
 
 /*
  * A target with each point along a link taken as an offset of the link.
@@ -330,6 +349,7 @@ function prepareEntity(
           ...(base.fixed === undefined
             ? {}
             : { fixed: { ...target, of: base.fixed } }),
+          shape: { ...target, of: base.shape },
           at: (film: number): IAutoMovieMotionFrameTarget.IEntity => ({
             ...target,
             of: base.at(film),
@@ -353,6 +373,7 @@ function prepareEntity(
           ...(base.fixed === undefined || glass.fixed === undefined
             ? {}
             : { fixed: { ...target, of: base.fixed, plane: glass.fixed } }),
+          shape: { ...target, of: base.shape, plane: glass.shape },
           at: (film: number): IAutoMovieMotionFrameTarget.IEntity => ({
             ...target,
             of: base.at(film),
@@ -388,6 +409,12 @@ function prepareEntity(
                   to: head.fixed,
                 },
               }),
+          shape: {
+            ...target,
+            of: base.shape,
+            from: tail.shape,
+            to: head.shape,
+          },
           at: (film: number): IAutoMovieMotionFrameTarget.IEntity => ({
             ...target,
             of: base.at(film),
@@ -448,6 +475,7 @@ function prepareWorn(
     });
   if (wear === undefined) {
     const read: IEntityReader = {
+      shape: { type: "world", transform: NOWHERE },
       at: (film: number): never => {
         throw refuse(film);
       },
@@ -466,6 +494,10 @@ function prepareWorn(
     };
   const site: string | undefined = target.site;
   const read: IEntityReader = {
+    shape:
+      site === undefined
+        ? bone
+        : { type: "offset", of: bone, transform: NOWHERE },
     at: (film: number): IAutoMovieMotionFrameTarget.IEntity => {
       if (
         reader.holderAt?.(film) !== undefined ||
@@ -563,6 +595,7 @@ function preparePlace(
       const read: (t: number) => IAutoMovieMotionHumanPosture =
         before ?? prepareReadHumanCarrier(context);
       return {
+        shape: { type: "offset", of: { type: "root" }, transform: NOWHERE },
         at: (film: number): IAutoMovieMotionFrameTarget.IEntity => {
           const posture: IAutoMovieMotionHumanPosture = read(film - offset);
           return {

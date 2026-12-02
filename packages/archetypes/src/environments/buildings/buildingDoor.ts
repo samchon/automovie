@@ -70,33 +70,33 @@ export function buildingDoor(
       : AutoMovieEngineQuaternion.identity(),
     scale: AutoMovieEngineVector3.create(1, 1, 1),
   };
-  const moving: Set<string> = new Set(hinge.parts);
-  const parents: Map<string, string | undefined> = new Map(
-    door.affordances.map(
-      (affordance: IAutoMovieAffordance): [string, string | undefined] => [
-        affordance.id,
-        affordance.rides,
-      ],
-    ),
-  );
+  const moving: string[] = [...hinge.parts];
+  // What an affordance rides, the latest where an id is declared twice.
+  const ridden = (carrier: string): string | undefined => {
+    for (let k: number = door.affordances.length - 1; k >= 0; --k)
+      if (door.affordances[k]!.id === carrier)
+        return door.affordances[k]!.rides;
+    return undefined;
+  };
   const mobileAffordances: IAutoMovieAffordance[] = door.affordances.filter(
     (affordance: IAutoMovieAffordance): boolean => {
       // The door producer already supplies an acyclic carrier chain.
       let carrier: string | undefined = affordance.rides;
       while (carrier !== undefined && carrier !== hinge.id)
-        carrier = parents.get(carrier);
+        carrier = ridden(carrier);
       return carrier === hinge.id;
     },
   );
   for (const affordance of mobileAffordances)
-    for (const part of affordance.parts ?? []) moving.add(part);
+    for (const part of affordance.parts ?? [])
+      if (!moving.includes(part)) moving.push(part);
   const fixed: IAutoMovieModel = {
     id: `${id}/frame`,
     name: "door frame",
     origin: "generated",
     acoustic: door.acoustic,
     parts: door.parts.filter(
-      (part: IAutoMovieModelPart): boolean => !moving.has(part.id),
+      (part: IAutoMovieModelPart): boolean => !moving.includes(part.id),
     ),
     skeleton: null,
     body: null,
@@ -104,7 +104,7 @@ export function buildingDoor(
     asset: null,
   };
   const leafParts: IAutoMovieModelPart[] = door.parts
-    .filter((part: IAutoMovieModelPart): boolean => moving.has(part.id))
+    .filter((part: IAutoMovieModelPart): boolean => moving.includes(part.id))
     .map(
       (part: IAutoMovieModelPart): IAutoMovieModelPart => ({
         ...part,

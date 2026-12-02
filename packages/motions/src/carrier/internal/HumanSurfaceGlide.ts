@@ -16,11 +16,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { standingLegs } from "../../compose/locomotion/standingLegs";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareCarryHumanPosture } from "../../posture/internal/carryHumanPosture";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareGlideSlope } from "./prepareGlideSlope";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
 /*
  * One continuous bilateral glide for ice and snow. An authored arc travels in a
@@ -231,20 +231,21 @@ export namespace HumanSurfaceGlide {
       });
 
     const start: IAutoMovieMotionHumanPosture = entry.posture;
+    const yawed: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+      AutoMovieEngineQuaternion.prepareAxisAngle(UP);
     const desired: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle(UP, start.yaw),
-      AutoMovieEngineQuaternion.fromAxisAngle(RIGHT, grade),
+      yawed(start.yaw),
+      AutoMovieEngineQuaternion.prepareAxisAngle(RIGHT)(grade),
     );
     const deck: prepareGlideSlope.ISlope | undefined =
       slope === undefined
         ? undefined
         : prepareGlideSlope(context, slope, desired);
     const origin: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.lerp(
+      position: AutoMovieEngineVector3.prepareLerp(
         entry.feet.left.ankle,
         entry.feet.right.ankle,
-        0.5,
-      ),
+      )(0.5),
       rotation: deck?.rotation ?? desired,
     };
     const carry: ReturnType<ReturnType<typeof prepareCarryHumanPosture>> =
@@ -263,12 +264,16 @@ export namespace HumanSurfaceGlide {
     const trajectory: ITrajectory = motionClock.prepare(enteredSpeed);
     const curvature: number =
       (turn * AutoMovieEngineQuaternion.DEG2RAD) / trajectory.travel;
-    const leftOffset: IAutoMovieVector3 = humanFootOffset(body, "left", "sole");
-    const rightOffset: IAutoMovieVector3 = humanFootOffset(
+    const leftOffset: IAutoMovieVector3 = prepareHumanFootOffset(
+      body,
+      "left",
+      "sole",
+    )();
+    const rightOffset: IAutoMovieVector3 = prepareHumanFootOffset(
       body,
       "right",
       "sole",
-    );
+    )();
     // A foot's sole in the glide's frame, on the deck when there is one.
     function foot(
       entered: IAutoMovieMotionHumanEntryState.IFoot,
@@ -312,21 +317,20 @@ export namespace HumanSurfaceGlide {
     }
 
     function tangent(local: IAutoMovieVector3): IAutoMovieQuaternion {
-      return AutoMovieEngineQuaternion.fromAxisAngle(
-        UP,
+      return yawed(
         Math.atan2(curvature * local.z, 1 - curvature * local.x) /
           AutoMovieEngineQuaternion.DEG2RAD,
       );
     }
     const leftToe: IAutoMovieQuaternion = tangent(leftLocal);
     const rightToe: IAutoMovieQuaternion = tangent(rightLocal);
-    const knees: IAutoMovieMotionHumanPosture["limbs"] = standingLegs(
+    const knees: IAutoMovieMotionHumanPosture["limbs"] = prepareStandingLegs(
       body,
-      start.root,
-      start.yaw,
-      { left: entry.feet.left.ankle, right: entry.feet.right.ankle },
       0,
-    );
+    )(start.yaw)(start.root, {
+      left: entry.feet.left.ankle,
+      right: entry.feet.right.ankle,
+    });
     const legs: ILeg[] = [
       {
         limb: "leftLeg",
@@ -372,6 +376,9 @@ export namespace HumanSurfaceGlide {
       Math.max(-7, speed * speed * curvature * 3),
     );
     const crouch: number = 0.09 * (body.measure.thigh + body.measure.shank);
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return {
       end: end,
       events: [
@@ -379,8 +386,8 @@ export namespace HumanSurfaceGlide {
         ...(braking === 0
           ? []
           : [
-              { name: "brake", share: 1 - BRAKE },
-              { name: "stop", share: 1 },
+              { name: "brake", ratio: 1 - BRAKE },
+              { name: "stop", ratio: 1 },
             ]),
       ],
       contacts,
@@ -402,16 +409,11 @@ export namespace HumanSurfaceGlide {
           ),
           rotation: AutoMovieEngineQuaternion.multiply(
             origin.rotation,
-            AutoMovieEngineQuaternion.fromAxisAngle(
-              UP,
-              angle / AutoMovieEngineQuaternion.DEG2RAD,
-            ),
+            yawed(angle / AutoMovieEngineQuaternion.DEG2RAD),
           ),
         };
-        const set: number =
-          AutoMovieEngineMotionSampling.minimumJerkShare(acquired);
-        const finish: number =
-          AutoMovieEngineMotionSampling.minimumJerkShare(braked);
+        const set: number = share(acquired);
+        const finish: number = share(braked);
         const drop: number = crouch * set * (1 - finish);
         const carried: IAutoMovieMotionHumanPosture = carry({
           ...frame,
@@ -433,11 +435,10 @@ export namespace HumanSurfaceGlide {
           const before: IAutoMovieQuaternion =
             AutoMovieEngineQuaternion.multiply(delta, leg.entered);
           const rotation: IAutoMovieQuaternion =
-            AutoMovieEngineQuaternion.slerp(
+            AutoMovieEngineQuaternion.prepareSlerp(
               before,
               AutoMovieEngineQuaternion.multiply(frame.rotation, leg.toe),
-              set,
-            );
+            )(set);
           const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
             frame.position,
             AutoMovieEngineQuaternion.rotateVector(frame.rotation, leg.local),

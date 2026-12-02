@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import { kneelKeys } from "./kneelKeys";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
-import { humanLegArc } from "../../compose/internal/humanLegArc";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
 /*
  * Prepare one foot's trajectory between fixed kneeling keys. A stationary toe joint
@@ -42,32 +42,36 @@ export function prepareKneelFoot(
     linear: number,
   ) => IAutoMovieMotionHumanFoot.IPlacement) => {
     if (!moves) {
-      const pivot: ReturnType<typeof prepareHumanFootPivot> =
-        prepareHumanFootPivot(body, side, "mtp", from.at, from.heading);
+      const pivot: ReturnType<ReturnType<typeof prepareHumanFootPivot>> =
+        prepareHumanFootPivot(body, side, "mtp")(from.at, from.heading);
       return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement =>
         pivot(from.pitch + (to.pitch - from.pitch) * ratio);
     }
-    const start: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
-      body,
-      side,
-      { type: "socket", socket: "mtp" },
+    const pivotAt: ReturnType<typeof prepareHumanFootPivotPlacement> =
+      prepareHumanFootPivotPlacement(body, side, {
+        type: "socket",
+        socket: "mtp",
+      });
+    const start: IAutoMovieMotionHumanFoot.IPlacement = pivotAt(
       from.at,
       from.heading,
       from.pitch,
     );
-    const end: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
-      body,
-      side,
-      { type: "socket", socket: "mtp" },
+    const end: IAutoMovieMotionHumanFoot.IPlacement = pivotAt(
       to.at,
       to.heading,
       to.pitch,
+    );
+    const arc: ReturnType<typeof prepareHumanLegArc> = prepareHumanLegArc(
+      start,
+      end,
+      0,
     );
     return (
       ratio: number,
       linear: number,
     ): IAutoMovieMotionHumanFoot.IPlacement => {
-      const placed: IAutoMovieMotionHumanFoot.IPlacement = humanLegArc(start, end, 0, ratio);
+      const placed: IAutoMovieMotionHumanFoot.IPlacement = arc(ratio);
       const l: number = Math.min(1, Math.max(0, linear));
       return {
         ...placed,
@@ -84,14 +88,15 @@ export function prepareKneelFoot(
   // until the knee has risen as long, then lifts.
   const strike: number = prepareKneelFoot.arrival(from, to);
   const lift: number = prepareKneelFoot.departure(from, to);
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (ratio: number, linear: number): IPrepareKneelFootResult2 => {
     const timed: boolean = strike < 1 || lift > 0;
     const l: number = timed
       ? Math.min(1, Math.max(0, (linear - lift) / (strike - lift)))
       : linear;
-    const s: number = timed
-      ? AutoMovieEngineMotionSampling.minimumJerkShare(l)
-      : ratio;
+    const s: number = timed ? share(l) : ratio;
     return {
       placement: place(s, l),
       planted: !moves || s <= 0 || s >= 1,

@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { preparePutDownTargetSocketFrame } from "./putDownTargetSocketFrame";
 import { preparePutDownTargetWorldSocket } from "./putDownTargetWorldSocket";
@@ -54,12 +54,15 @@ export function preparePutDownTargetCheckContact(
       : preparePutDownTargetSocketFrame(context.prop(params.prop), onto.via);
   const socket: (t: number) => IAutoMovieRigidTransform =
     preparePutDownTargetWorldSocket(context.prop(onto.prop), onto.point);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   return (posture: IAutoMovieMotionHumanPosture, t: number): void => {
     rigid(offset, context.offset);
     const prop: IAutoMovieRigidTransform =
       AutoMovieEngineRigidTransform.compose(
         AutoMovieEngineRigidTransform.bone(
-          poseBones(body, resolveHumanPosture(body, posture).pose)[hand]!,
+          posed(resolve(posture).pose)[hand]!,
         ),
         offset,
       );

@@ -22,9 +22,9 @@ import type {
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
-import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
+import { prepareFitHumanLimb } from "../../posture/internal/fitHumanLimb";
 import { prepareHumanTouchArmReference } from "./humanTouchArmReference";
 import { prepareHumanTouchArmReferenceBoundedReference } from "./humanTouchArmReferenceBoundedReference";
 import type { HumanDrinkingArmSelectReference } from "./HumanDrinkingArmSelectReference";
@@ -68,6 +68,12 @@ export function prepareHumanDrinkingArm(
     ? ["leftUpperArm", "leftLowerArm", "leftHand", "leftUpperLeg"]
     : ["rightUpperArm", "rightLowerArm", "rightHand", "rightUpperLeg"];
   const frames: IHumanPoseBones = preparePoseBones(body, requested);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, requested);
+  const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(
+    body,
+    limb,
+  );
   const measured: ReturnType<typeof prepareDrinkingShoulder> =
     prepareDrinkingShoulder(side);
   const referenced: ReturnType<typeof prepareHumanTouchArmReference> =
@@ -99,15 +105,7 @@ export function prepareHumanDrinkingArm(
       base === undefined
         ? undefined
         : (fitted: IAutoMovieHumanLimbGoal): IAutoMoviePose =>
-            fitHumanLimb(
-              body,
-              base,
-              limb,
-              fitted,
-              ["left", "right"],
-              undefined,
-              undefined,
-            ).pose;
+            fit(base, fitted, ["left", "right"]).pose;
     return (
       goal: IAutoMovieHumanLimbGoal,
       referred: boolean,
@@ -123,16 +121,12 @@ export function prepareHumanDrinkingArm(
       const pose: IAutoMoviePose =
         only !== undefined
           ? only(attached)
-          : resolveHumanPosture(
-              body,
-              {
-                ...posture,
-                limbs: left
-                  ? { ...posture.limbs, leftArm: attached }
-                  : { ...posture.limbs, rightArm: attached },
-              },
-              { requested },
-            ).pose;
+          : resolve({
+              ...posture,
+              limbs: left
+                ? { ...posture.limbs, leftArm: attached }
+                : { ...posture.limbs, rightArm: attached },
+            }).pose;
       const bones: IAutoMovieResolvedBones = frames(pose);
       const shoulder: IAutoMovieMotionHumanDrinkingArm.IMeasuredResult =
         measured(bones, posture.yaw);

@@ -58,7 +58,7 @@ export function prepareClimbStairsCarry(
     t: number,
     down: number,
   ): IAutoMovieMotionHumanSupportCarry.ICarry {
-    return carry(context.start + Math.max(t, down));
+    return carry(context.offset + Math.max(t, down));
   }
   function prepareBorne(
     part: IAutoMovieMotionHumanContactWindow["part"],
@@ -314,7 +314,7 @@ export interface IClimbStairsCarryContext {
   /*
    * The action's film start, seconds.
    */
-  start: number;
+  offset: number;
 
   /*
    * A prop's frame reader by subject.

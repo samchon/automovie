@@ -60,10 +60,13 @@ export function prepareHumanTouchLaidBend(
     prepareHumanTouchEffectorGoal(body, side, effector, along === "reach");
   const lie: ReturnType<typeof prepareHumanTouchLaidLie> =
     prepareHumanTouchLaidLie(body, side, along, elbow);
-  const bend: typeof AutoMovieMotionHumanBend.solve =
+  const bend: ReturnType<typeof AutoMovieMotionHumanBend.prepareSolve> = (
     elbow === "level"
-      ? AutoMovieMotionHumanBend.level
-      : AutoMovieMotionHumanBend.solve;
+      ? AutoMovieMotionHumanBend.prepareLevel
+      : AutoMovieMotionHumanBend.prepareSolve
+  )({ body, side, fallback: "hang" });
+  const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(body, side);
   return (
     posture: IAutoMovieMotionHumanPosture,
     place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
@@ -86,15 +89,8 @@ export function prepareHumanTouchLaidBend(
       place.point,
       faced,
       lying,
-      AutoMovieMotionHumanBend.hang(body, posture, side),
+      hang(posture),
     );
-    return bend({
-      body,
-      posture,
-      side,
-      point: g.point,
-      rotation: g.rotation!,
-      fallback: "hang",
-    });
+    return bend({ posture, point: g.point, rotation: g.rotation! });
   };
 }

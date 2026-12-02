@@ -78,7 +78,7 @@ export function crouchCases(
           {
             name: "margin of stability through the crouch",
             passed: margin.value >= 0,
-            detail: `${(margin.value * 1000).toFixed(1)} mm at ${margin.at.toFixed(2)} s`,
+            detail: `${(margin.value * 1000).toFixed(1)} mm at ${margin.time.toFixed(2)} s`,
           },
         ],
       });
@@ -105,12 +105,11 @@ export function crouchCases(
       function shank(b: string): boolean {
         return b === "rightLowerLeg";
       }
+      const lowestShank: ReturnType<typeof FamilyCaseKit.prepareLowest> =
+        FamilyCaseKit.prepareLowest(performance, who.body, "a", shank);
       let deepest: number = Infinity;
       for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
-        deepest = Math.min(
-          deepest,
-          FamilyCaseKit.lowest(performance, who.body, "a", t, shank),
-        );
+        deepest = Math.min(deepest, lowestShank(t));
       const margin = FamilyCaseKit.stability(
         performance,
         "a",
@@ -126,7 +125,7 @@ export function crouchCases(
         ...common(performance, who),
         FamilyCaseKit.band(
           "kneeling shank's lowest point at kneeContact",
-          FamilyCaseKit.lowest(performance, who.body, "a", contact, shank),
+          lowestShank(contact),
           -0.01,
           0.015,
           "mm",
@@ -146,7 +145,7 @@ export function crouchCases(
         {
           name: "margin of stability through the step back",
           passed: margin.value >= 0,
-          detail: `${(margin.value * 1000).toFixed(1)} mm at ${margin.at.toFixed(2)} s`,
+          detail: `${(margin.value * 1000).toFixed(1)} mm at ${margin.time.toFixed(2)} s`,
         },
       ];
       if (kind === "sitBack") {

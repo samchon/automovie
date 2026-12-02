@@ -42,6 +42,9 @@ export function prepareKneelClock<T extends IPrepareKneelClock>(
       starts.length,
       (index: number): number => starts[index]!,
     );
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (t: number): { phase: T; index: number; u: number; linear: number } => {
     const index: number = Math.max(0, after(t) - 1);
     const entry: (typeof entries)[number] = entries[index]!;
@@ -49,7 +52,7 @@ export function prepareKneelClock<T extends IPrepareKneelClock>(
     return {
       phase: entry.phase,
       index,
-      u: AutoMovieEngineMotionSampling.minimumJerkShare(linear),
+      u: share(linear),
       linear,
     };
   };

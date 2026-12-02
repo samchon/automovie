@@ -133,13 +133,13 @@ export function everydayCases(
       out.push({
         name: `everyday-approach${suffix}`,
         times: [
-          { seconds: 0, label: "start" },
-          { seconds: walking.end / 2, label: "walking" },
+          { time: 0, label: "start" },
+          { time: walking.end / 2, label: "walking" },
           {
-            seconds: event(performance, "a", 0, "lastFootfall"),
+            time: event(performance, "a", 0, "lastFootfall"),
             label: "last footfall",
           },
-          { seconds: walking.end, label: "arrive" },
+          { time: walking.end, label: "arrive" },
         ],
         performers: [
           figure(performance, "a", man),
@@ -176,13 +176,11 @@ export function everydayCases(
           .look({ target: targets[1]!, duration: 1.2 }),
       );
       const verdicts: IMotionCaptureCase.IVerdict[] = [];
-      const times: IMotionCaptureCase.ITime[] = [
-        { seconds: 0, label: "start" },
-      ];
+      const times: IMotionCaptureCase.ITime[] = [{ time: 0, label: "start" }];
       points.forEach((point: IAutoMovieVector3, i: number): void => {
         const t: number = event(performance, "a", i, "settled");
         times.push({
-          seconds: t,
+          time: t,
           label: i === 0 ? "side settled" : "floor settled",
         });
         const bones = performance.bones("a")(t);
@@ -248,7 +246,7 @@ export function everydayCases(
       );
       const times: IMotionCaptureCase.ITime[] = [];
       performance.segments("a").forEach((segment, i: number): void => {
-        times.push({ seconds: segment.end - 0.05, label: places[i]![1] });
+        times.push({ time: segment.end - 0.05, label: places[i]![1] });
       });
       out.push({
         name: `everyday-rest${suffix}`,
@@ -287,10 +285,10 @@ export function everydayCases(
       out.push({
         name: `everyday-brace${suffix}`,
         times: [
-          { seconds: 0, label: "start" },
-          { seconds: set / 2, label: "stepping" },
-          { seconds: set, label: "set" },
-          { seconds: performance.segments("a")[0]!.end, label: "end" },
+          { time: 0, label: "start" },
+          { time: set / 2, label: "stepping" },
+          { time: set, label: "set" },
+          { time: performance.segments("a")[0]!.end, label: "end" },
         ],
         performers: [figure(performance, "a", man)],
         verdicts: [

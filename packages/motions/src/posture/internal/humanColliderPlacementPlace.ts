@@ -19,15 +19,21 @@ import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPla
  */
 export function prepareHumanColliderPlacementPlace<Prepared = undefined>(
   segments: readonly IAutoMovieMotionHumanColliders.ISegment[],
-  prepare?: (segment: IAutoMovieMotionHumanColliders.ISegment) => Prepared,
+  prepare?: (
+    segment: IAutoMovieMotionHumanColliders.ISegment,
+    place: number,
+  ) => Prepared,
 ): (
   bones: IAutoMovieResolvedBones,
 ) => IHumanColliderPlacementPlaced<Prepared>[] {
   const indexed: readonly IIndexed<Prepared>[] = segments.map(
-    (segment: IAutoMovieMotionHumanColliders.ISegment): IIndexed<Prepared> => ({
+    (
+      segment: IAutoMovieMotionHumanColliders.ISegment,
+      place: number,
+    ): IIndexed<Prepared> => ({
       segment,
       index: AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone],
-      prepared: prepare?.(segment) as Prepared,
+      prepared: prepare?.(segment, place) as Prepared,
     }),
   );
   return (

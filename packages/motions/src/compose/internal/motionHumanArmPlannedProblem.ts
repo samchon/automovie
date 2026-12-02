@@ -19,7 +19,7 @@ import { prepareHumanArmObservationSite } from "./humanArmObservationSite";
 import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
 import { humanArmRideGripped } from "./humanArmRideGripped";
 import { prepareHumanArmRideRiding } from "./humanArmRideRiding";
-import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
+import { prepareFitHumanLimb } from "../../posture/internal/fitHumanLimb";
 import type { IHumanArmPlannedProblemScope } from "./IHumanArmPlannedProblemScope";
 import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemReaders";
 
@@ -173,7 +173,11 @@ export function motionHumanArmPlannedProblem(
     const limb: "leftArm" | "rightArm" =
       c.side === "left" ? "leftArm" : "rightArm";
     const sides: readonly AutoMovieHumanSide[] = ["left", "right"];
-    const near: Parameters<typeof fitHumanLimb>[6] = {
+    const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(
+      body,
+      limb,
+    );
+    const near: Parameters<ReturnType<typeof prepareFitHumanLimb>>[4] = {
       ...hold,
       tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
       prescribed: true,
@@ -183,10 +187,7 @@ export function motionHumanArmPlannedProblem(
     ): IAutoMovieMotionHumanArmAngles.IAngles | undefined => {
       if (Math.abs(t - span.end) > 1e-9 || !held(t) || ready < t - 1e-9)
         return undefined;
-      return angles(
-        fitHumanLimb(body, at(t).pose, limb, goal(t), sides, undefined, near)
-          .pose,
-      );
+      return angles(fit(at(t).pose, goal(t), sides, undefined, near).pose);
     };
   }
 

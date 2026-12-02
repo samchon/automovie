@@ -150,8 +150,8 @@ export function everydayTypeCases(
     out.push({
       name: `everyday-type-${label}${suffix}`,
       times: [0, 2, 4, 6, 8].map((i: number) => ({
-        seconds:
-          segment.offset + segment.plan.events[i]!.share * segment.plan.duration,
+        time:
+          segment.offset + segment.motion.events[i]!.ratio * segment.motion.end,
         label: `press ${text[i]}`,
       })),
       performers: [figure(performance, "a", man)],

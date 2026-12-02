@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { seated } from "./seated";
-import { seatedLumbarTransfer } from "./seatedLumbarTransfer";
+import { prepareSeatedLumbarTransfer } from "./seatedLumbarTransfer";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
-import { humanTrunkPosePelvisLimit } from "../../compose/internal/humanTrunkPosePelvisLimit";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
+import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/humanTrunkPosePelvisLimit";
 
 /*
  * Prepare a sit's descent: the seat socket travels back on the caller's
@@ -69,8 +69,17 @@ export function prepareSitLowering(
   };
   const downDuration: number = contact - down;
   const settleDuration: number = descent - contact;
-  const lower: ReturnType<typeof prepareLowerHumanPosture> =
-    prepareLowerHumanPosture(body);
+  const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+    prepareLowerHumanPosture(body)();
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const incline: ReturnType<typeof prepareHumanTrunkPoseIncline> =
+    prepareHumanTrunkPoseIncline();
+  const pelvisLimit: ReturnType<typeof prepareHumanTrunkPosePelvisLimit> =
+    prepareHumanTrunkPosePelvisLimit(body);
+  const lumbar: ReturnType<typeof prepareSeatedLumbarTransfer> =
+    prepareSeatedLumbarTransfer(body);
   const rootOf: ReturnType<typeof seated.prepareRoot> =
     seated.prepareRoot(body);
   // The posture at a time and a back share, the chest giving `transfer` of
@@ -80,12 +89,8 @@ export function prepareSitLowering(
     back: number,
     transfer: number,
   ): IAutoMovieMotionHumanPosture {
-    const turned: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      t / across,
-    );
-    const lowered: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      (t - down) / downDuration,
-    );
+    const turned: number = share(t / across);
+    const lowered: number = share((t - down) / downDuration);
     const socket: IAutoMovieVector3 = {
       x: start.x + delta.x * back,
       y: start.y + delta.y * lowered,
@@ -94,12 +99,10 @@ export function prepareSitLowering(
 
     // The trunk flexes to its peak and holds it until the seat takes the
     // weight, then settles into the seated back (Kralj, Jaeger and Munih 1990).
-    const settle: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      (t - contact) / settleDuration,
-    );
+    const settle: number = share((t - contact) / settleDuration);
     const pitch: number =
       t < contact
-        ? peak * AutoMovieEngineMotionSampling.minimumJerkShare(t / flexed)
+        ? peak * share(t / flexed)
         : peak + (final.pitch - peak) * settle;
     const yaw: number = props.yaw + props.turn * turned;
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...props.joints };
@@ -109,16 +112,12 @@ export function prepareSitLowering(
         was[1] + added[1] * settle,
         was[2] + added[2] * settle,
       ];
-    const tilt: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
-      joints,
-      pitch,
-      humanTrunkPosePelvisLimit(
-        body,
-        rootOf(socket, { yaw, pitch: 0, roll: 0 }),
-        yaw,
-        feet,
-      ),
-    );
+    const tilt: ReturnType<ReturnType<typeof prepareHumanTrunkPoseIncline>> =
+      incline(
+        joints,
+        pitch,
+        pelvisLimit(rootOf(socket, { yaw, pitch: 0, roll: 0 }), yaw, feet),
+      );
     const root: IAutoMovieVector3 = rootOf(socket, {
       yaw,
       pitch: tilt.pitch,
@@ -150,7 +149,7 @@ export function prepareSitLowering(
     );
   }
   // The transfer is read off the posture at contact, before any is given.
-  const transfer: number = seatedLumbarTransfer(body, posed(contact, 1, 0));
+  const transfer: number = lumbar(posed(contact, 1, 0));
   return (t: number, back: number): IAutoMovieMotionHumanPosture =>
     posed(t, back, transfer);
 }

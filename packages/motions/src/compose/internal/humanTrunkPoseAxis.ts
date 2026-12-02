@@ -24,11 +24,10 @@ export function prepareHumanTrunkPoseAxis(
     body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!;
   const right: IAutoMovieVector3 =
     body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!;
-  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
     left,
     right,
-    0.5,
-  );
+  )(0.5);
   const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(left, right),
   );

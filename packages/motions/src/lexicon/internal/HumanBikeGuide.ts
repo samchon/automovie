@@ -532,19 +532,38 @@ function planHumanBikeGuide(
   }
   const omitNear: ReturnType<typeof prepareOmitHumanLimbs> =
     prepareOmitHumanLimbs([side === "left" ? "leftArm" : "rightArm"]);
+  // What the plan solves once the performance shows the bicycle (the plan's
+  // prepare stage): the hips' sink and the near hand's hold. While the
+  // schedule is resolved, a read solves them on the bicycle as placed so far.
+  interface ISolved {
+    sink: number;
+    arm: IAutoMovieHumanLimbGoal;
+  }
+  function solve(): ISolved {
+    const sink: number = sunk();
+    return { sink, arm: taken(sink) };
+  }
+  let solved: ISolved | undefined;
+  function read(
+    t: number,
+    { sink, arm }: ISolved,
+  ): IAutoMovieMotionHumanPosture {
+    const posture: IAutoMovieMotionHumanPosture = bodyAt(t, sink);
+    posture.limbs = omitNear(posture.limbs);
+    if (other === "left") posture.limbs.leftArm = arm;
+    else posture.limbs.rightArm = arm;
+    posture.joints = { ...posture.joints, ...kept };
+    return posture;
+  }
   const plan: IAutoMovieMotionHumanActionPlan = {
     end: duration,
     events,
     contacts,
     defaults: [margin.use],
-    posture: (t: number): IAutoMovieMotionHumanPosture => {
-      const sink: number = sunk();
-      const posture: IAutoMovieMotionHumanPosture = bodyAt(t, sink);
-      posture.limbs = omitNear(posture.limbs);
-      if (other === "left") posture.limbs.leftArm = taken(sink);
-      else posture.limbs.rightArm = taken(sink);
-      posture.joints = { ...posture.joints, ...kept };
-      return posture;
+    posture: (t: number): IAutoMovieMotionHumanPosture =>
+      read(t, solved ?? solve()),
+    prepare: (): void => {
+      solved = solve();
     },
   };
   function pelvisAt(

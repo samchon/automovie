@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { PrepareSeatedMaterialData } from "./PrepareSeatedMaterialData";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -32,7 +32,7 @@ export function prepareSeatedMaterial(
   if (seat.carrier === undefined || seat.point === undefined) return undefined;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(seat.carrier);
   const site: IHumanMaterialContactSite | undefined =
-    humanMaterialContactPrepare(reader, seat.point, context.offset);
+    humanMaterialContactPrepare(reader, seat.point)(context.offset);
   if (site === undefined) return undefined;
   const back: IHumanMaterialContactSite | undefined =
     seat.back === undefined
@@ -40,8 +40,9 @@ export function prepareSeatedMaterial(
       : humanMaterialContactPrepare(
           reader,
           seat.backrest ?? "back",
-          context.offset,
-        );
+        )(context.offset);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(context.body);
   const placed: IHumanPoseBones = preparePoseBones(
     context.body,
     PrepareSeatedMaterialData.SEATED,
@@ -76,9 +77,7 @@ export function prepareSeatedMaterial(
       posture: IAutoMovieMotionHumanPosture,
       t: number = context.offset,
     ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined => {
-      const bones: IAutoMovieResolvedBones = placed(
-        resolveHumanPosture(context.body, posture).pose,
-      );
+      const bones: IAutoMovieResolvedBones = placed(resolve(posture).pose);
       const face: IHumanMaterialContactFace =
         t === context.offset ? first : site.at(t);
       const a: IAutoMovieMotionHumanContactWindow.IMaterial | undefined = left(

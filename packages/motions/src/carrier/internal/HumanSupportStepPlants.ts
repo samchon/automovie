@@ -423,11 +423,8 @@ export namespace HumanSupportStepPlants {
                 ankle: goal.point,
                 rotation: goal.rotation ?? turnUp(middle.yaw),
               });
-              const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-                sole[0]!,
-                sole[2]!,
-                0.5,
-              );
+              const centre: IAutoMovieVector3 =
+                AutoMovieEngineVector3.prepareLerp(sole[0]!, sole[2]!)(0.5);
               if (window.start > 0) {
                 if (onto === undefined)
                   plant.arrived =

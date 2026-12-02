@@ -17,7 +17,7 @@ import type {
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * Read the prop a hand holds at an action's entry.
@@ -75,11 +75,10 @@ export function motionHumanHeld(
     throw handless();
   const read: IAutoMovieMotionHumanPropReader = context.prop(prop);
   const world: IAutoMovieRigidTransform = read.frame(context.entry.time);
-  const bones: IAutoMovieResolvedBones = poseBones(
+  const bones: IAutoMovieResolvedBones = preparePoseBones(
     context.body,
-    context.entry.pose,
     HumanHand.frameBones(context.body, side, "grip"),
-  );
+  )(context.entry.pose);
   const rotation: IAutoMovieQuaternion | undefined =
     bones[AutoMovieEngineBoneIndex[hand]]?.worldRotation;
   if (rotation === undefined) throw handless();
@@ -93,7 +92,7 @@ export function motionHumanHeld(
         inverse,
         AutoMovieEngineVector3.subtract(
           world.position,
-          HumanHand.frame(context.body, bones, side, "grip").point,
+          HumanHand.prepareFrame(context.body, side, "grip")(bones).point,
         ),
       ),
       rotation: AutoMovieEngineQuaternion.normalize(

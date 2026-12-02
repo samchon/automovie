@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
@@ -24,14 +24,16 @@ export function prepareHumanTrunkPoseFooting(
 ): (
   posture: IAutoMovieMotionHumanPosture,
 ) => Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> {
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    HUMAN_BONES_FEET,
+  );
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> => {
-    const bones: IAutoMovieResolvedBones = poseBones(
-      body,
-      resolveHumanPosture(body, posture).pose,
-      HUMAN_BONES_FEET,
-    );
+    const bones: IAutoMovieResolvedBones = posed(resolve(posture).pose);
     const left: IAutoMovieResolvedBone =
       bones[AutoMovieEngineBoneIndex.leftFoot]!;
     const right: IAutoMovieResolvedBone =

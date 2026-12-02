@@ -19,7 +19,7 @@ import type { IHumanWeaponRideProps } from "./IHumanWeaponRideProps";
 import type { IHumanWeaponRide } from "./IHumanWeaponRide";
 import type { IHumanWeaponRideContact } from "./IHumanWeaponRideContact";
 import type { IHumanWeaponRideFrame } from "./IHumanWeaponRideFrame";
-import { humanCollidersReading } from "../../posture/internal/HumanColliders";
+import { prepareHumanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
  * A stopped weapon riding the body it met: after a strike's limb has stopped on
@@ -240,9 +240,11 @@ function contact(props: IHumanWeaponRideProps): IHumanWeaponRideContact | null {
     props.stop,
     other.body.colliders.bones,
   );
-  const geometry: ReturnType<typeof humanCollidersReading> =
-    humanCollidersReading(other.body, bones);
+  const geometry: ReturnType<ReturnType<typeof prepareHumanCollidersReading>> =
+    prepareHumanCollidersReading(other.body)(bones);
   const [a, b] = props.axis(props.stop);
+  const along: (u: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(a, b);
   function gap(shift: IAutoMovieVector3): number {
     return geometry.segment(
       AutoMovieEngineVector3.add(a, shift),
@@ -268,11 +270,7 @@ function contact(props: IHumanWeaponRideProps): IHumanWeaponRideContact | null {
   let point: IAutoMovieVector3 = a;
   let least: number = Number.POSITIVE_INFINITY;
   for (let i: number = 0; i <= AXIS_SAMPLES; i++) {
-    const at: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-      a,
-      b,
-      i / AXIS_SAMPLES,
-    );
+    const at: IAutoMovieVector3 = along(i / AXIS_SAMPLES);
     const d: number = geometry.segment(at, at).distance;
     if (d < least) {
       least = d;

@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A posture with its hips carried over the floor and its root lowered until
@@ -26,24 +26,25 @@ export function prepareHumanTrunkPoseSettle(
   shift?: IAutoMovieVector3,
   legs?: Pick<IAutoMovieMotionHumanPosture["limbs"], "leftLeg" | "rightLeg">,
 ) => IAutoMovieMotionHumanPosture {
+  const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+    prepareLowerHumanPosture(body)();
   return (
     posture: IAutoMovieMotionHumanPosture,
     shift?: IAutoMovieVector3,
     legs?: Pick<IAutoMovieMotionHumanPosture["limbs"], "leftLeg" | "rightLeg">,
   ): IAutoMovieMotionHumanPosture => {
-    const travel: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-      { ...(shift ?? { x: 0, y: 0, z: 0 }), y: 0 },
-    );
+    const travel: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw: posture.yaw,
+    })({ ...(shift ?? { x: 0, y: 0, z: 0 }), y: 0 });
     const moved: IAutoMovieMotionHumanPosture = {
       ...posture,
       root: AutoMovieEngineVector3.add(posture.root, travel),
     };
-    const lowered: IAutoMovieMotionHumanPosture = lowerHumanPosture(
-      body,
-      { ...moved, limbs: { ...moved.limbs, ...legs } },
-      undefined,
-    );
+    const lowered: IAutoMovieMotionHumanPosture = lower({
+      ...moved,
+      limbs: { ...moved.limbs, ...legs },
+    });
     return { ...moved, root: lowered.root };
   };
 }

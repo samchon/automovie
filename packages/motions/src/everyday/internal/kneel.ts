@@ -215,7 +215,7 @@ export namespace kneel {
         phases.map(
           (p: kneelPhaseTable.IPhase): IPlanDisplayResult => ({
             name: p.name,
-            seconds: p.seconds,
+            duration: p.duration,
           }),
         ),
       ),
@@ -495,7 +495,7 @@ export namespace kneel {
 /*
  * The record of `IPlanDisplayResult`'s site.
  */
-type IPlanDisplayResult = { name: string; seconds: number };
+type IPlanDisplayResult = { name: string; duration: number };
 
 /*
  * The alternatives of `PHASESEntryItem`'s site.

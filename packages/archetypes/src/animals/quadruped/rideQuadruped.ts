@@ -270,6 +270,8 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     EquineRideTerrain.prepare(animal, species, trajectory, plan, gait, rig);
   const footwork: EquineFootwork.IPlan = terrain.footwork;
   const sit: (t: number) => number = EquineFootwork.prepareSit(footwork);
+  const tuckWeight: ReturnType<typeof EquineTuck.prepareWeight> =
+    EquineTuck.prepareWeight();
   const heading: (t: number) => number = EquineLateral.prepareHeading(
     footwork.lateral,
   );
@@ -649,7 +651,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
           carried
             ? tucks[limb](
                 goal,
-                EquineTuck.prepareWeight(off, takeoff, landing, on, fore)(seconds),
+                tuckWeight(seconds, off, takeoff, landing, on, fore),
               )
             : terrain.goal[limb](seconds, goal, placement),
         );

@@ -15,10 +15,10 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSeatedPairDepth } from "./seatedPairDepth";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * At seat-off, let a loaded palm turn in its tangent plane where its forearm
@@ -35,23 +35,21 @@ export function prepareRisePalmRoll(
 ) => IAutoMovieMotionHumanPosture {
   const rolls: IRoll[] = [];
   if (sides.length > 0) {
-    const bones: IAutoMovieResolvedBones = poseBones(
-      body,
-      resolveHumanPosture(body, peak).pose,
+    const bones: IAutoMovieResolvedBones = preparePoseBones(body)(
+      prepareResolveHumanPosture(body)(peak).pose,
     );
-    const placed: ReturnType<typeof HumanColliderPlacement> =
-      HumanColliderPlacement(body, bones);
+    const placed: ReturnType<ReturnType<typeof prepareHumanColliderPlacement>> =
+      prepareHumanColliderPlacement(body)(bones);
     for (const side of sides) {
       const depth: ReturnType<typeof prepareSeatedPairDepth> =
         prepareSeatedPairDepth(body, `${side}LowerArm`, "spine");
       if (depth(placed) <= 0) continue;
-      const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.frame(
+      const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareFrame(
         body,
-        bones,
         side,
         "palm",
         "flat",
-      );
+      )(bones);
       const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition,
         bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,
@@ -68,12 +66,8 @@ export function prepareRisePalmRoll(
         ) *
           180) /
         Math.PI;
-      const palmFrame: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
-        body,
-        side,
-        "palm",
-        "flat",
-      );
+      const palmFrame: IAutoMovieMotionHumanHand.IFrame =
+        HumanHand.prepareOffset(body, side, "palm", "flat")();
       rolls.push({
         limb: `${side}Arm`,
         angle,

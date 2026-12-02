@@ -8,7 +8,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import { HUMAN_REACH_IDENTITY } from "./HUMAN_REACH_IDENTITY";
@@ -73,20 +73,20 @@ export function prepareHumanReachEffectorFrame(
       ? AutoMovieEngineQuaternion.multiply(turn, HUMAN_REACH_OPPOSED)
       : turn,
   };
+  const plain: ReturnType<typeof prepareHumanFrame> = prepareHumanFrame(
+    context,
+    goal.target,
+  );
+  const delayed: ReturnType<typeof prepareHumanFrame> | undefined =
+    delay > 0 ? prepareHumanFrame(context, goal.target, delay) : undefined;
   return (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
   ): IAutoMovieRigidTransform => {
     const read: number = live ? t : props.opening;
-    const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-      context,
-      {
-        target: goal.target,
-        seconds: read,
-        before: (): IAutoMovieMotionHumanPosture => posture,
-        ...(delay > 0 && read < props.contact ? { delay } : {}),
-      },
-    );
+    const frame: IAutoMovieRigidTransform = (
+      delayed !== undefined && read < props.contact ? delayed : plain
+    )((): IAutoMovieMotionHumanPosture => posture).at(read);
     return {
       position: AutoMovieEngineVector3.add(
         frame.position,

@@ -44,14 +44,14 @@ export function prepareKneelPhaseTable(
   for (let i: number = 0; i + 1 < keys; i++)
     down.push({
       name: downNames[i]![0],
-      seconds: downNames[i]![1] * scale,
+      duration: downNames[i]![1] * scale,
       from: i,
       to: i + 1,
     });
   const marked: kneelPhaseTable.IPhase[] = marks.map(
     (mark: string): kneelPhaseTable.IPhase => ({
       name: mark,
-      seconds: 0,
+      duration: 0,
       from: bottom,
       to: bottom,
     }),
@@ -61,15 +61,15 @@ export function prepareKneelPhaseTable(
   for (let i: number = bottom; i > 0; i--)
     up.push({
       name: upNames[bottom - i]!,
-      seconds: down[i - 1]!.seconds,
+      duration: down[i - 1]!.duration,
       from: i,
       to: i - 1,
     });
-  up.push({ name: "stood", seconds: 0, from: 0, to: 0 });
+  up.push({ name: "stood", duration: 0, from: 0, to: 0 });
   return (hold: number, rise: boolean): kneelPhaseTable.IPhase[] => [
     ...down,
     ...marked,
-    { name: "settled", seconds: hold, from: bottom, to: bottom },
+    { name: "settled", duration: hold, from: bottom, to: bottom },
     ...(rise ? up : []),
   ];
 }
@@ -90,7 +90,7 @@ export namespace kneelPhaseTable {
     /*
      * The phase's length, seconds.
      */
-    seconds: number;
+    duration: number;
 
     /*
      * The key state it starts from.

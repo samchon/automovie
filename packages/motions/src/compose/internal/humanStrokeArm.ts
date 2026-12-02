@@ -38,7 +38,7 @@ import { humanStrokeMeetingFrame } from "./humanStrokeMeetingFrame";
 import { humanStrokeNeeded } from "./humanStrokeNeeded";
 import { humanStrokeShared } from "./humanStrokeShared";
 import { humanStrokeSideOf } from "./humanStrokeSideOf";
-import { humanStrokeSwing } from "./humanStrokeSwing";
+import { prepareHumanStrokeSwing } from "./humanStrokeSwing";
 import { humanStrokeTraceLoop } from "./humanStrokeTraceLoop";
 import {
   type IHumanStrokeTraceTimed,
@@ -242,6 +242,7 @@ function prepareStrokeRead(
         const up: (degrees: number) => IAutoMovieQuaternion =
           AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
         const half: number = stroke.span / 2;
+        const swing: (ratio: number) => number = prepareHumanStrokeSwing();
         return still((posture, t) => {
           const center: IAutoMovieHumanLimbGoal = centred(posture, t);
           const { ratio, amplitude }: IHumanStrokeAt = cycle(t);
@@ -249,8 +250,8 @@ function prepareStrokeRead(
           // periods settle there so the adjacent cycles join without a jump.
           const yaw: number = stroke.vary
             ? ratio < 0.5
-              ? humanStrokeSwing(2 * ratio)
-              : -humanStrokeSwing(2 * ratio - 1)
+              ? swing(2 * ratio)
+              : -swing(2 * ratio - 1)
             : Math.sin(2 * Math.PI * ratio);
           return turned(center, center.point, up(half * amplitude * yaw));
         });

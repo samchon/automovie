@@ -10,10 +10,10 @@ export function locomotionCaseInstants(
   end: number,
 ): IMotionCaptureCase.ITime[] {
   const segment = performance.segments("w0")[0]!;
-  const events: IMotionCaptureCase.ITime[] = segment.plan.events
+  const events: IMotionCaptureCase.ITime[] = segment.motion.events
     .filter((e) => /HeelStrike|ToeOff/.test(e.name))
     .map((e) => ({
-      seconds: segment.start + e.share * segment.plan.duration,
+      time: segment.offset + e.ratio * segment.motion.end,
       label: e.name.replace(/^(left|right)/, (m: string): string =>
         m === "left" ? "L " : "R ",
       ),
@@ -21,12 +21,12 @@ export function locomotionCaseInstants(
   const grid: IMotionCaptureCase.ITime[] = Array.from(
     { length: Math.floor(end / 0.2) + 1 },
     (_, k: number) => ({
-      seconds: k * 0.2,
+      time: k * 0.2,
       label: `${(k * 0.2).toFixed(1)} s`,
     }),
   );
-  return [...grid, ...events, { seconds: end, label: "end" }].sort(
-    (a, b): number => a.seconds - b.seconds,
+  return [...grid, ...events, { time: end, label: "end" }].sort(
+    (a, b): number => a.time - b.time,
   );
 }
 
@@ -37,12 +37,12 @@ interface ILocomotionSegment {
   /*
    * Film seconds the segment starts.
    */
-  start: IAutoMovieMotionHumanSegment["offset"];
+  offset: IAutoMovieMotionHumanSegment["offset"];
 
   /*
-   * Its plan's events and duration.
+   * Its prepared motion's events and end.
    */
-  plan: Pick<IAutoMovieMotionHumanSegment["plan"], "events" | "duration">;
+  motion: Pick<IAutoMovieMotionHumanSegment["motion"], "events" | "end">;
 }
 
 /*

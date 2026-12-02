@@ -107,6 +107,11 @@ export namespace QuadrupedRidePose {
           ...AutoMovieArchetypeQuadrupedBody.BONES[limb],
         ],
       );
+    // The limb bars' places among the parts, which every emitted model keeps in order.
+    const limbPlaces: readonly number[] = animal.parts.flatMap(
+      (part: IAutoMovieModelPart, index: number): number[] =>
+        limbBones.includes(part.id) ? [index] : [],
+    );
 
     // The contacts a body bone carries, which the root, the pelvis and the
     // axial goals place alone: not one a limb or a shoulder blade carries,
@@ -122,19 +127,16 @@ export namespace QuadrupedRidePose {
         ),
       ),
     );
-    const carried: ReadonlyMap<string, ICarried> = new Map(
-      animal.affordances.flatMap(
-        (contact: IAutoMovieAffordance): [string, ICarried][] => {
-          const bone: AutoMovieArchetypeQuadrupedBody.Bone | undefined =
-            bindings.contacts[contact.id];
-          return bone === undefined ||
-            limbBones.includes(bone) ||
-            blades.includes(bone) ||
-            held.includes(contact.id)
-            ? []
-            : [[contact.id, { bone, frame: contact.frame }]];
-        },
-      ),
+    const carried: readonly ICarried[] = animal.affordances.flatMap(
+      (contact: IAutoMovieAffordance, place: number): ICarried[] => {
+        const bone: AutoMovieArchetypeQuadrupedBody.Bone =
+          bindings.contacts[place]!;
+        return limbBones.includes(bone) ||
+          blades.includes(bone) ||
+          held.includes(contact.id)
+          ? []
+          : [{ id: contact.id, bone, frame: contact.frame }];
+      },
     );
     return { sample, frame, quarters };
 
@@ -452,8 +454,9 @@ export namespace QuadrupedRidePose {
       // Terminal support alone cannot admit an elbow or folded lower bar
       // below the same floor. Verify those solids after exact FK.
       const roundoff: number = 256 * Number.EPSILON * coordinateScale;
-      for (const part of result.parts)
-        if (goals.leftFore.surface === undefined && limbBones.includes(part.id)) {
+      if (goals.leftFore.surface === undefined)
+        for (const place of limbPlaces) {
+          const part: IAutoMovieModelPart = result.parts[place]!;
           const lowest: number = QuadrupedRestFloor(part);
           if (lowest < -roundoff)
             throw new RangeError(
@@ -501,7 +504,10 @@ export namespace QuadrupedRidePose {
       preferredRoot: number,
       id: string,
     ): IAutoMovieTransform | undefined {
-      const contact: ICarried | undefined = carried.get(id);
+      // The id enters here, resolved by one scan of the carried contacts.
+      const contact: ICarried | undefined = carried.find(
+        (each: ICarried): boolean => each.id === id,
+      );
       if (contact === undefined) return undefined;
       return QuadrupedRigDelta.move(
         contact.frame,

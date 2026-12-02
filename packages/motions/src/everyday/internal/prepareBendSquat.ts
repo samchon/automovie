@@ -19,22 +19,22 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { BEND_LOWER_ANKLE } from "../../compose/internal/BEND_LOWER_ANKLE";
 import { BEND_LOWER_HEEL } from "../../compose/internal/BEND_LOWER_HEEL";
 import { BEND_LOWER_KNEE } from "../../compose/internal/BEND_LOWER_KNEE";
 import { braceOnThigh } from "./braceOnThigh";
 import { prepareSeatedPairDepth } from "./seatedPairDepth";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";
-import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
-import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareFitHumanPosture } from "../../posture/internal/fitHumanPosture";
+import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Recover a supported, unilateral squat when the nominal sagittal trajectory folds
@@ -52,8 +52,25 @@ export function prepareBendSquat(
   wrist: Wrist,
 ): Trajectory | undefined {
   const body: IAutoMovieMotionHumanBody = context.body;
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const place: ReturnType<typeof prepareHumanColliderPlacement> =
+    prepareHumanColliderPlacement(body);
+  const sockets: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof prepareHumanFootSockets>
+  > = {
+    left: prepareHumanFootSockets(body, "left"),
+    right: prepareHumanFootSockets(body, "right"),
+  };
+  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
+    prepareAssembleHumanPosture(body);
+  const fit: ReturnType<typeof prepareFitHumanPosture> =
+    prepareFitHumanPosture(body);
+  const hipsAt: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
   function native(p: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones {
-    return poseBones(body, resolveHumanPosture(body, p).pose);
+    return posed(resolve(p).pose);
   }
   // Each leg's collisions to refuse.
   const pairs: IPair[] = SIDES.map(
@@ -67,7 +84,7 @@ export function prepareBendSquat(
       ),
     }),
   );
-  const original = HumanColliderPlacement(body, native(nominal));
+  const original = place(native(nominal));
   if (pairs.every((pair) => pair.depth(original) === 0)) return undefined;
   const upright = native(standing);
   // Each foot with its collisions to refuse, the floor it stands on and the
@@ -77,16 +94,16 @@ export function prepareBendSquat(
     const g = nominal.limbs[`${s}Leg`]!;
     return {
       ...pair,
-      ground: Math.min(
-        ...humanFootSockets(body, upright, s).map((f) => f.point.y),
-      ),
-      targets: humanFootSockets(body, upright, s).map(({ socket }) =>
+      ground: Math.min(...sockets[s](upright).map((f) => f.point.y)),
+      targets: sockets[s](upright).map(({ socket }) =>
         prepareHumanFootPoint(
           body,
           s,
           socket,
-          nominal.joints[`${s}Toes`]?.[0] ?? 0,
-        )({ ankle: g.point, rotation: g.rotation! }),
+        )(nominal.joints[`${s}Toes`]?.[0] ?? 0)({
+          ankle: g.point,
+          rotation: g.rotation!,
+        }),
       ),
     };
   });
@@ -99,7 +116,7 @@ export function prepareBendSquat(
   );
   const kneePlanes: ReturnType<typeof prepareKneePlanes> =
     prepareKneePlanes(body);
-  const palm = HumanHand.offset(body, other, "palm", "flat");
+  const palm = HumanHand.prepareOffset(body, other, "palm", "flat")();
   const span: number = body.measure.upperArm + body.measure.forearm;
   function clinical(bone: AutoMovieHumanoidBone): IAutoMovieJointConstraint {
     return AutoMovieEngineKinematics.getConstraint(
@@ -125,10 +142,10 @@ export function prepareBendSquat(
     lateralLimit,
     twistLimit,
   ];
-  const local = humanFrameLocal(
-    { origin: standing.root, yaw: standing.yaw },
-    wrist(nominal),
-  );
+  const local = prepareHumanFrameLocal({
+    origin: standing.root,
+    yaw: standing.yaw,
+  })(wrist(nominal));
   const lean: number = Math.atan2(-local.x, -local.y) / RAD;
   const turn: number =
     (Math.atan2(local.z, Math.abs(local.x)) / RAD) * (side === "left" ? -1 : 1);
@@ -142,27 +159,27 @@ export function prepareBendSquat(
     lean,
     turn,
   ];
-  const ankle = AutoMovieEngineVector3.lerp(
+  const ankle = AutoMovieEngineVector3.prepareLerp(
     nominal.limbs.leftLeg!.point,
     nominal.limbs.rightLeg!.point,
-    0.5,
-  );
+  )(0.5);
   function meanStanding(
     a: AutoMovieHumanoidBone,
     b: AutoMovieHumanoidBone,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.lerp(
+    return AutoMovieEngineVector3.prepareLerp(
       upright[AutoMovieEngineBoneIndex[a]]!.worldPosition,
       upright[AutoMovieEngineBoneIndex[b]]!.worldPosition,
-      0.5,
-    );
+    )(0.5);
   }
   const startAnkle = meanStanding("leftFoot", "rightFoot");
   const startKnee = meanStanding("leftLowerLeg", "rightLowerLeg");
   const startHip = meanStanding("leftUpperLeg", "rightUpperLeg");
   const legFrame = { origin: startAnkle, yaw: standing.yaw };
-  const lower = humanFrameLocal(legFrame, startKnee);
-  const upper = humanFrameLocal({ ...legFrame, origin: startKnee }, startHip);
+  const lower = prepareHumanFrameLocal(legFrame)(startKnee);
+  const upper = prepareHumanFrameLocal({ ...legFrame, origin: startKnee })(
+    startHip,
+  );
   const startShank: number = Math.atan2(lower.z, lower.y);
   const startThigh: number = Math.atan2(-upper.z, upper.y);
   /*
@@ -172,30 +189,30 @@ export function prepareBendSquat(
   function lowerBody(q: readonly number[]): IAutoMovieMotionHumanPosture {
     const shank: number = (q[1]! + BEND_LOWER_HEEL[strategy]) * RAD,
       thigh: number = q[0]! * RAD - shank;
-    const centre = humanFramePoint(
-      { origin: ankle, yaw: standing.yaw },
-      {
-        x: 0,
-        y:
-          body.measure.shank * Math.cos(shank) +
-          body.measure.thigh * Math.cos(thigh),
-        z:
-          body.measure.shank * Math.sin(shank) -
-          body.measure.thigh * Math.sin(thigh),
-      },
-    );
+    const centre = prepareHumanFramePoint({
+      origin: ankle,
+      yaw: standing.yaw,
+    })({
+      x: 0,
+      y:
+        body.measure.shank * Math.cos(shank) +
+        body.measure.thigh * Math.cos(thigh),
+      z:
+        body.measure.shank * Math.sin(shank) -
+        body.measure.thigh * Math.sin(thigh),
+    });
     const p: IAutoMovieMotionHumanPosture = {
       ...nominal,
       root: { x: 0, y: 0, z: 0 },
       pitch: q[2]!,
       roll: q[3]!,
     };
-    const hips = hipJoints(body, p.root, humanPostureHeading(p), p.joints.hips);
+    const hips = hipsAt(p.root, humanPostureHeading(p), p.joints.hips);
     return kneePlanes({
       ...p,
       root: AutoMovieEngineVector3.subtract(
         centre,
-        AutoMovieEngineVector3.lerp(hips.left, hips.right, 0.5),
+        AutoMovieEngineVector3.prepareLerp(hips.left, hips.right)(0.5),
       ),
     });
   }
@@ -221,10 +238,12 @@ export function prepareBendSquat(
   function residual(q: readonly number[]): ITrial {
     const legs: IAutoMovieMotionHumanPosture = lowerBody(q);
     const p: IAutoMovieMotionHumanPosture = trunk(legs, q);
-    const seeded: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      fitHumanPosture(body, assembleHumanPosture(body, p), undefined);
-    const bones: IAutoMovieResolvedBones = poseBones(body, seeded.pose);
-    const placed = HumanColliderPlacement(body, bones);
+    const seeded: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = fit(
+      assemble(p),
+      undefined,
+    );
+    const bones: IAutoMovieResolvedBones = posed(seeded.pose);
+    const placed = place(bones);
     const site: braceOnThigh.IBrace = braced(p, 0);
     const braceWrist = AutoMovieEngineVector3.subtract(
       site.point,
@@ -252,16 +271,16 @@ export function prepareBendSquat(
       const foot = bones[AutoMovieEngineBoneIndex[`${s}Foot`]]!,
         g = p.limbs[`${s}Leg`]!,
         c = g.contact ?? { x: 0, y: 0, z: 0 };
-      const sockets = humanFootSockets(body, bones, s);
-      for (let j = 0; j < sockets.length; ++j) {
+      const read = sockets[s](bones);
+      for (let j = 0; j < read.length; ++j) {
         const error = AutoMovieEngineVector3.subtract(
-          sockets[j]!.point,
+          read[j]!.point,
           targets[j]!,
         );
         rows.push(error.x, error.y, error.z);
       }
       rows.push(
-        Math.min(...sockets.map((f) => f.point.y)) - ground,
+        Math.min(...read.map((f) => f.point.y)) - ground,
         AutoMovieEngineVector3.distance(
           AutoMovieEngineVector3.add(
             g.point,
@@ -343,59 +362,54 @@ export function prepareBendSquat(
       roll: p.roll + ratio * (peak.roll - nominal.roll),
       joints,
     };
-    const currentAnkle = AutoMovieEngineVector3.lerp(
+    const currentAnkle = AutoMovieEngineVector3.prepareLerp(
       p.limbs.leftLeg!.point,
       p.limbs.rightLeg!.point,
-      0.5,
-    );
-    const standingHips = hipJoints(
-      body,
+    )(0.5);
+    const standingHips = hipsAt(
       standing.root,
       humanPostureHeading(standing),
       standing.joints.hips,
     );
-    const start = AutoMovieEngineVector3.lerp(
+    const start = AutoMovieEngineVector3.prepareLerp(
       standingHips.left,
       standingHips.right,
-      0.5,
-    );
-    const startAnkle = AutoMovieEngineVector3.lerp(
+    )(0.5);
+    const startAnkle = AutoMovieEngineVector3.prepareLerp(
       standing.limbs.leftLeg!.point,
       standing.limbs.rightLeg!.point,
-      0.5,
-    );
-    const local = humanFrameLocal(
-      { origin: startAnkle, yaw: standing.yaw },
-      start,
-    );
+    )(0.5);
+    const local = prepareHumanFrameLocal({
+      origin: startAnkle,
+      yaw: standing.yaw,
+    })(start);
     const flex =
       startShank +
       ((q[1]! + BEND_LOWER_HEEL[strategy]) * RAD - startShank) * ratio;
     const thigh =
       startThigh +
       ((q[0]! - q[1]! - BEND_LOWER_HEEL[strategy]) * RAD - startThigh) * ratio;
-    const aim = humanFramePoint(
-      { origin: currentAnkle, yaw: p.yaw },
-      {
-        x: local.x * (1 - ratio),
-        y:
-          body.measure.shank * Math.cos(flex) +
-          body.measure.thigh * Math.cos(thigh) +
-          (local.y -
-            body.measure.shank * Math.cos(startShank) -
-            body.measure.thigh * Math.cos(startThigh)) *
-            (1 - ratio),
-        z:
-          body.measure.shank * Math.sin(flex) -
-          body.measure.thigh * Math.sin(thigh) +
-          (local.z -
-            body.measure.shank * Math.sin(startShank) +
-            body.measure.thigh * Math.sin(startThigh)) *
-            (1 - ratio),
-      },
-    );
-    const hips = hipJoints(
-      body,
+    const aim = prepareHumanFramePoint({
+      origin: currentAnkle,
+      yaw: p.yaw,
+    })({
+      x: local.x * (1 - ratio),
+      y:
+        body.measure.shank * Math.cos(flex) +
+        body.measure.thigh * Math.cos(thigh) +
+        (local.y -
+          body.measure.shank * Math.cos(startShank) -
+          body.measure.thigh * Math.cos(startThigh)) *
+          (1 - ratio),
+      z:
+        body.measure.shank * Math.sin(flex) -
+        body.measure.thigh * Math.sin(thigh) +
+        (local.z -
+          body.measure.shank * Math.sin(startShank) +
+          body.measure.thigh * Math.sin(startThigh)) *
+          (1 - ratio),
+    });
+    const hips = hipsAt(
       { x: 0, y: 0, z: 0 },
       humanPostureHeading(result),
       result.joints.hips,
@@ -404,7 +418,7 @@ export function prepareBendSquat(
       ...result,
       root: AutoMovieEngineVector3.subtract(
         aim,
-        AutoMovieEngineVector3.lerp(hips.left, hips.right, 0.5),
+        AutoMovieEngineVector3.prepareLerp(hips.left, hips.right)(0.5),
       ),
     });
   };
@@ -480,11 +494,11 @@ function prepareKneePlanes(
 ): (original: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
   const leg: number = body.measure.shank,
     thigh: number = body.measure.thigh;
+  const hipsAt: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
   return (
     original: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanPosture => {
-    const hips = hipJoints(
-      body,
+    const hips = hipsAt(
       original.root,
       humanPostureHeading(original),
       original.joints.hips,
@@ -493,14 +507,14 @@ function prepareKneePlanes(
     for (const side of SIDES) {
       const goal = limbs[`${side}Leg`]!;
       const frame = { origin: goal.point, yaw: original.yaw };
-      const hip = humanFrameLocal(frame, hips[side]),
+      const hip = prepareHumanFrameLocal(frame)(hips[side]),
         length = Math.hypot(hip.y, hip.z);
       if (length === 0) continue;
       const along =
         (leg * leg - thigh * thigh + hip.x * hip.x + length * length) /
         (2 * length);
       const across = Math.sqrt(Math.max(0, leg * leg - along * along));
-      const knee = humanFramePoint(frame, {
+      const knee = prepareHumanFramePoint(frame)({
         x: 0,
         y: (along * hip.y - across * hip.z) / length,
         z: (along * hip.z + across * hip.y) / length,

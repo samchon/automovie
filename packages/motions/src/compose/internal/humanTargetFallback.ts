@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A default place on a posture.
@@ -30,20 +30,18 @@ export function prepareHumanTargetFallback(
     place.facing === "up"
       ? (): IAutoMovieVector3 => ({ x: 0, y: 1, z: 0 })
       : (yaw: number): IAutoMovieVector3 =>
-          humanFramePoint(
-            { origin: { x: 0, y: 0, z: 0 }, yaw },
-            { x: 0, y: 0, z: -1 },
-          );
+          prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw })({
+            x: 0,
+            y: 0,
+            z: -1,
+          });
   return (
     posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   ): IAutoMovieMotionHumanTarget.IPlace => ({
-    point: humanFramePoint(
-      {
-        origin: { x: posture.root.x, y: 0, z: posture.root.z },
-        yaw: posture.yaw,
-      },
-      local,
-    ),
+    point: prepareHumanFramePoint({
+      origin: { x: posture.root.x, y: 0, z: posture.root.z },
+      yaw: posture.yaw,
+    })(local),
     normal: normal(posture.yaw),
     solid: false,
   });

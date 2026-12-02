@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanArmCarryTrajectoryArms } from "./AutoMovieMotionHumanArmCarryTrajectory";
 
 /*
@@ -57,6 +57,8 @@ export function prepareHumanArmJointCarry(
     prepareHumanArmCarryTrajectoryArms(body, ["left"]);
   const right: ReturnType<typeof prepareHumanArmCarryTrajectoryArms> =
     prepareHumanArmCarryTrajectoryArms(body, ["right"]);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
     from: Held,
@@ -67,11 +69,9 @@ export function prepareHumanArmJointCarry(
     if (w >= 1 || (from.left === undefined && from.right === undefined))
       return posture;
     if (w <= 0) return writeHumanArms(posture, from.left, from.right);
-    const solved: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
+    const solved: IAutoMoviePose = resolve(posture).pose;
     const planning: IAutoMoviePose =
-      planned === undefined
-        ? solved
-        : resolveHumanPosture(body, planned).pose;
+      planned === undefined ? solved : resolve(planned).pose;
     const trajectories: ReturnType<typeof both> = (
       from.right === undefined ? left : from.left === undefined ? right : both
     )(from, solved, planning, posture.limbs);

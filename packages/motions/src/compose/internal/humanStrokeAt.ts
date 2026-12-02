@@ -1,7 +1,7 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 import type { IHumanStrokeAt } from "./IHumanStrokeAt";
-import { humanStrokeSwing } from "./humanStrokeSwing";
+import { prepareHumanStrokeSwing } from "./humanStrokeSwing";
 
 /*
  * Where a second falls on the clock: the first cycle's start before the
@@ -39,6 +39,7 @@ export function prepareHumanStrokeAt(
       cycles.length,
       (cycle: number): number => clock.bounds[cycle + 1]!,
     );
+  const swing: (ratio: number) => number = prepareHumanStrokeSwing();
   return (t: number): IHumanStrokeAt => {
     if (t <= start) return before;
     if (t >= end) return after;
@@ -47,7 +48,7 @@ export function prepareHumanStrokeAt(
     return {
       amplitude: cycle.amplitude,
       ratio,
-      swing: cycle.amplitude * humanStrokeSwing(ratio),
+      swing: cycle.amplitude * swing(ratio),
     };
   };
 }

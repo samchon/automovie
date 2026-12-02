@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 const HUMAN_STANCE_KNEE: number = 32;
@@ -64,10 +64,10 @@ function prepareLeg(
     yaw: number,
     ankle: IAutoMovieVector3,
   ): number => {
-    const hip: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: root.x, y: 0, z: root.z }, yaw },
-      rest,
-    );
+    const hip: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: { x: root.x, y: 0, z: root.z },
+      yaw,
+    })(rest);
     const dx: number = hip.x - ankle.x;
     const dz: number = hip.z - ankle.z;
     const vertical: number = Math.sqrt(

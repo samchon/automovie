@@ -737,10 +737,14 @@ export namespace AutoMovieArchetypeEnvironment {
           };
         },
       );
+      const contains: (x: number, z: number) => boolean =
+        AutoMovieEngineSpace.prepareFootprintContains(land);
+      const heightAt: (x: number, z: number) => number =
+        AutoMovieEngineSpace.prepareSurfaceHeightAt({ height: rule });
       for (const [name, { x, z }] of Object.entries(recipe.amenities ?? {})) {
         const wx: number = origin.x + x;
         const wz: number = origin.z + z;
-        if (!AutoMovieEngineSpace.footprintContains(land, wx, wz))
+        if (!contains(wx, wz))
           throw new Error(
             `Terrain amenity "${context.id}/amenities/${name}" must rest on parcel land.`,
           );
@@ -748,7 +752,7 @@ export namespace AutoMovieArchetypeEnvironment {
           ...context.frame,
           translation: {
             x: wx,
-            y: AutoMovieEngineSpace.surfaceHeightAt({ height: rule }, wx, wz),
+            y: heightAt(wx, wz),
             z: wz,
           },
         };
@@ -926,11 +930,13 @@ function terrainBase(
           slopeX: relief.slope.risePerX,
           slopeZ: relief.slope.risePerZ,
         };
+  const height: (x: number, z: number) => number =
+    AutoMovieEngineSpace.prepareSurfaceHeightAt({ height: rule });
   return {
     rule,
     pitch: Infinity,
     sample: ({ x, z }: ITerrainBaseSamplePropsShape): number =>
-      AutoMovieEngineSpace.surfaceHeightAt({ height: rule }, x, z),
+      height(x, z),
   };
 }
 
@@ -1032,8 +1038,7 @@ function routeEnd(
   return {
     translation: {
       ...point,
-      y: AutoMovieEngineSpace.surfaceHeightAt(
-        { height: rule },
+      y: AutoMovieEngineSpace.prepareSurfaceHeightAt({ height: rule })(
         point.x,
         point.z,
       ),

@@ -9,7 +9,7 @@ import { ArchetypeMassArithmetic } from "./ArchetypeMassArithmetic";
  * Parameter archetype: The refusal name.
  * Parameter from: Initial finite travel.
  * Parameter to: Final finite travel.
- * Parameter seconds: Admitted positive duration.
+ * Parameter duration: Admitted positive duration.
  * Returns: Scalar playback and a monotone crossing computation.
  * For an unrepresentable span, unsupported
  * crossing or rate/offset.
@@ -18,7 +18,7 @@ export function ArchetypeTrackProfile(
   archetype: string,
   from: number,
   to: number,
-  seconds: number,
+  duration: number,
 ): IProfile {
   const span: number = to - from;
   const magnitude: number = Math.abs(span);
@@ -87,8 +87,8 @@ export function ArchetypeTrackProfile(
       }
       root = Math.exp(high);
     }
-    const offset: number = ArchetypeMassArithmetic.product(seconds, root);
-    if (offset <= 0 || offset >= seconds)
+    const offset: number = ArchetypeMassArithmetic.product(duration, root);
+    if (offset <= 0 || offset >= duration)
       refuse(
         "launch",
         requested,
@@ -99,7 +99,7 @@ export function ArchetypeTrackProfile(
       ArchetypeMassArithmetic.ratio(
         distance,
         30 * (1 - root) * (1 - root),
-        seconds,
+        duration,
         root * remainder(root),
       );
     if (Math.abs(rate) === Infinity)

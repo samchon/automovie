@@ -89,12 +89,11 @@ export function everydayPostureCases(
       }
       return low;
     }
-    const margin: number = everydayVerdicts.stability(
+    const margin: number = everydayVerdicts.prepareStability(
       performance,
       "a",
       body,
-      seatOff,
-    );
+    )(seatOff);
     out.push({
       name: `everyday-seat${suffix}`,
       times: [
@@ -187,6 +186,8 @@ export function everydayPostureCases(
       HumanHand.prepareFrame(body, "right", "palm", "flat");
     const bonesOf: ReturnType<typeof performance.bones> =
       performance.bones("a");
+    const stability: ReturnType<typeof everydayVerdicts.prepareStability> =
+      everydayVerdicts.prepareStability(performance, "a", body);
     strategies.forEach((strategy, i: number): void => {
       const t: number = event(performance, "a", i, "deepest");
       verdicts.push(
@@ -202,12 +203,7 @@ export function everydayPostureCases(
           "mm",
         ),
       );
-      const margin: number = everydayVerdicts.stability(
-        performance,
-        "a",
-        body,
-        t,
-      );
+      const margin: number = stability(t);
       verdicts.push({
         name: `${strategy} balanced over the feet`,
         passed: margin >= 0,

@@ -365,20 +365,20 @@ export function handlingCases(
       out.push({
         name: `handling-grasp-${name}`,
         times: [
-          { seconds: up.entryTime, label: "start" },
+          { time: up.entryTime, label: "start" },
           {
-            seconds: up.entryTime + 0.6 * (closed - up.entryTime),
+            time: up.entryTime + 0.6 * (closed - up.entryTime),
             label: "reach 60 %",
           },
           {
-            seconds: up.entryTime + 0.7 * (closed - up.entryTime),
+            time: up.entryTime + 0.7 * (closed - up.entryTime),
             label: "reach 70 %",
           },
-          { seconds: closed, label: "gripClosed" },
-          { seconds: at(up, "lifted"), label: "lifted" },
-          { seconds: (up.end + down.entryTime) / 2, label: "carry" },
-          { seconds: placed, label: "placed" },
-          { seconds: performance.end, label: "end" },
+          { time: closed, label: "gripClosed" },
+          { time: at(up, "lifted"), label: "lifted" },
+          { time: (up.end + down.entryTime) / 2, label: "carry" },
+          { time: placed, label: "placed" },
+          { time: performance.end, label: "end" },
         ],
         performers: [
           {

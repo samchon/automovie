@@ -119,4 +119,4 @@ type IMotionCapturePropsRaster = { width: number; height: number };
 /*
  * The record of `IMotionCapturePropsInstantsItem`'s site.
  */
-type IMotionCapturePropsInstantsItem = { seconds: number; label: string };
+type IMotionCapturePropsInstantsItem = { time: number; label: string };

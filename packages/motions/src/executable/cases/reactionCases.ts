@@ -19,7 +19,7 @@ import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { humanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
+import { prepareHumanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
 
 /*
  * Capture cases of the reaction laws on the polygon man, each performed alone
@@ -59,6 +59,11 @@ export function reactionCases(
     );
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
     const head: number = body.measure.stature * 0.93;
+    // The body's face region and lowest collider readers, prepared once.
+    const faceOf: ReturnType<typeof StrikingBody.prepareRegion> =
+      StrikingBody.prepareRegion(body, "face");
+    const lowestOf: ReturnType<typeof prepareHumanCollidersLowest> =
+      prepareHumanCollidersLowest(body);
     const threats: [string, IAutoMovieVector3][] = [
       ["ahead", { x: 0, y: head, z: 1 }],
       ["side", { x: 1, y: head, z: 0 }],
@@ -75,22 +80,23 @@ export function reactionCases(
         AutoMovieMotionHumanChain.subject("a").flinch({ target: from }),
       );
       const peak: number = FamilyCaseKit.event(performance, "stroke");
-      function gap(seconds: number): number {
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
+      function gap(t: number): number {
         return AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(
-            performance.bones("a")(seconds)[AutoMovieEngineBoneIndex.head]!
-              .worldPosition,
+            bonesOf(t)[AutoMovieEngineBoneIndex.head]!.worldPosition,
             at,
           ),
         );
       }
-      const bones = performance.bones("a")(peak);
-      const face = StrikingBody.region(body, bones, "face");
+      const bones = bonesOf(peak);
+      const face = faceOf(bones);
       const reach: number =
         body.measure.forearmRadius +
         2 * StrikingQuality.fist(body.measure.hand) +
         body.measure.hand;
-      const start = performance.bones("a")(0);
+      const start = bonesOf(0);
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", body),
         planted(performance, body),
@@ -145,12 +151,11 @@ export function reactionCases(
         }),
       );
       const end: number = performance.end;
-      const margin: number = everydayVerdicts.stability(
+      const margin: number = everydayVerdicts.prepareStability(
         performance,
         "a",
         body,
-        end - 1 / 120,
-      );
+      )(end - 1 / 120);
       out.push({
         name: `reaction-stagger-${label === "ahead" ? "back" : "side"}${suffix}`,
         times: FamilyCaseKit.times(performance, 0.05, [
@@ -180,29 +185,20 @@ export function reactionCases(
         }),
       );
       const end: number = performance.end;
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
       let deepest: number = Infinity;
       for (let t: number = 0; t <= end + 1e-9; t += 1 / 120)
-        deepest = Math.min(
-          deepest,
-          humanCollidersLowest(body, performance.bones("a")(t)),
-        );
-      const lying: number = humanCollidersLowest(
-        body,
-        performance.bones("a")(end),
-      );
+        deepest = Math.min(deepest, lowestOf(bonesOf(t)));
+      const lying: number = lowestOf(bonesOf(end));
+      const seated: number = FamilyCaseKit.event(performance, "seated");
       function low(of: (bone: string) => boolean): number {
-        return FamilyCaseKit.lowest(
-          performance,
-          body,
-          "a",
-          FamilyCaseKit.event(performance, "seated"),
-          of,
-        );
+        return FamilyCaseKit.prepareLowest(performance, body, "a", of)(seated);
       }
       out.push({
         name: `reaction-knockdown${suffix}`,
         times: FamilyCaseKit.times(performance, 0.1, [
-          [FamilyCaseKit.event(performance, "seated"), "seated"],
+          [seated, "seated"],
         ]),
         performers: [FamilyCaseKit.figure(performance, man)],
         targets: [{ at, radius: 0.04, color: 0xd04040 }],

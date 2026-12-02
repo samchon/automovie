@@ -7,7 +7,6 @@ import type {
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadrupedSkeleton";
 import { QuadrupedRigDelta } from "./QuadrupedRigDelta";
 
 /*
@@ -35,26 +34,25 @@ export namespace ApplyQuadrupedCarrierPose {
    * Parameter rest: Each bone's rest frame, at its place in
    * AutoMovieArchetypeQuadrupedSkeleton.BONES.
    * Parameter posed: Each bone's posed frame, placed alike.
-   * Parameter parts: The carrier bone of each non-bone part.
-   * Parameter contacts: The carrier bone of each contact.
+   * Parameter parts: The carrier bone of each part, at the part's place; a bone
+   * part has none and carries itself.
+   * Parameter contacts: The carrier bone of each contact, at its place.
    * Returns: A fresh model with the moved parts and contact frames.
    */
   export function emit<Id extends string, D extends string>(
     animal: AutoMovieArchetype<Id, D>,
     rest: readonly (IAutoMovieTransform | undefined)[],
     posed: readonly (IAutoMovieTransform | undefined)[],
-    parts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>,
-    contacts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>,
+    parts: readonly (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[],
+    contacts: readonly AutoMovieArchetypeQuadrupedBody.Bone[],
   ): AutoMovieArchetype<Id, D> {
     const deltas: readonly (AutoMovieArchetypeFrame.IMotion | undefined)[] =
       QuadrupedRigDelta.between(rest, posed);
     const moved: IAutoMovieModelPart[] = animal.parts.map(
-      (part: IAutoMovieModelPart): IAutoMovieModelPart => {
+      (part: IAutoMovieModelPart, place: number): IAutoMovieModelPart => {
+        // A bone part carries itself.
         const bone: AutoMovieArchetypeQuadrupedBody.Bone | undefined =
-          AutoMovieArchetypeQuadrupedSkeleton.BONES.find(
-            (each: AutoMovieArchetypeQuadrupedBody.Bone): boolean =>
-              each === part.id,
-          ) ?? parts[part.id];
+          parts[place] ?? (part.id as AutoMovieArchetypeQuadrupedBody.Bone);
         const frame: IAutoMovieTransform =
           part.transform ??
           AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 });
@@ -65,10 +63,10 @@ export namespace ApplyQuadrupedCarrierPose {
       },
     );
     const frames: IAutoMovieTransform[] = animal.affordances.map(
-      (contact: IAutoMovieAffordance): IAutoMovieTransform =>
+      (contact: IAutoMovieAffordance, place: number): IAutoMovieTransform =>
         QuadrupedRigDelta.move(
           contact.frame,
-          contacts[contact.id],
+          contacts[place],
           deltas,
           contact.id,
         ),

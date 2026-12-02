@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
@@ -34,7 +34,7 @@ import { prepareHumanReachEffectorFrame } from "./humanReachEffectorFrame";
 /*
  * A leg goal's read: the ankle goal that lays the foot's named sole point on
  * the effector frame, the knee bent toward its hint ahead of the knee along
- * the posture's heading (`AutoMovieMotionHumanBend.knee`) or toward the
+ * the posture's heading (`AutoMovieMotionHumanBend.prepareKnee`) or toward the
  * named pole.
  * Parameter context: The occurrence's context.
  * Parameter props: The goal and its reading.
@@ -136,18 +136,17 @@ function prepareKnee(
   side: AutoMovieHumanSide,
   pole: IAutoMovieMotionFrameTarget | undefined,
 ): (posture: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieVector3 {
-  return pole === undefined
-    ? (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-        AutoMovieMotionHumanBend.knee(context.body, posture, side)
-    : (
-        posture: IAutoMovieMotionHumanPosture,
-        t: number,
-      ): IAutoMovieVector3 =>
-        AutoMovieMotionHumanFrame.at(context, {
-          target: pole,
-          seconds: t,
-          before: (): IAutoMovieMotionHumanPosture => posture,
-        }).position;
+  if (pole === undefined)
+    return AutoMovieMotionHumanBend.prepareKnee(context.body, side);
+  const framed: ReturnType<typeof prepareHumanFrame> = prepareHumanFrame(
+    context,
+    pole,
+  );
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ): IAutoMovieVector3 =>
+    framed((): IAutoMovieMotionHumanPosture => posture).at(t).position;
 }
 
 /*

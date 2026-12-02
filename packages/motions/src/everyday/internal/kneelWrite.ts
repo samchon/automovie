@@ -11,9 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanLegGoal } from "../../compose/internal/humanLegGoal";
+import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { kneelKeys } from "./kneelKeys";
 import type { kneelLiftedFoot } from "./kneelLiftedFoot";
 import { prepareKneelLiftedFoot } from "./kneelLiftedFoot";
@@ -21,7 +21,7 @@ import type { kneelPhaseTable } from "./kneelPhaseTable";
 import type { prepareKneelClock } from "./prepareKneelClock";
 import { prepareKneelFoot } from "./prepareKneelFoot";
 import type { prepareKneelPhases } from "./prepareKneelPhases";
-import { humanTrunkPoseTip } from "../../compose/internal/humanTrunkPoseTip";
+import { prepareHumanTrunkPoseTip } from "../../compose/internal/humanTrunkPoseTip";
 
 /*
  * A kneel's body at a second (`kneel.plan`): while it stands on its feet the
@@ -68,6 +68,20 @@ export function prepareKneelWrite(
     left: prepareKneelLiftedFoot(body, "left"),
     right: prepareKneelLiftedFoot(body, "right"),
   };
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const legGoal: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof prepareHumanLegGoal>
+  > = {
+    left: prepareHumanLegGoal(body, "left"),
+    right: prepareHumanLegGoal(body, "right"),
+  };
+  const tip: ReturnType<typeof prepareHumanTrunkPoseTip> =
+    prepareHumanTrunkPoseTip(body);
+  const lowerOnto: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+    prepareLowerHumanPosture(body)();
   // Each phase's feet between its two keys: whether a foot stays, and where in
   // the phase it lifts off and strikes.
   const transitions: Record<AutoMovieHumanSide, ITransition>[] = phases.map(
@@ -130,10 +144,7 @@ export function prepareKneelWrite(
           standing.root,
           AutoMovieEngineVector3.scale(solved.forward, s),
         ),
-        AutoMovieEngineVector3.scale(
-          aside,
-          AutoMovieEngineMotionSampling.minimumJerkShare(step),
-        ),
+        AutoMovieEngineVector3.scale(aside, share(step)),
       );
       const reach: number =
         (solved.extension + (REACH - solved.extension) * step) * length;
@@ -180,8 +191,7 @@ export function prepareKneelWrite(
         },
       );
     } else root = fixed(u);
-    const placed: IAutoMovieMotionHumanPosture = humanTrunkPoseTip(
-      body,
+    const placed: IAutoMovieMotionHumanPosture = tip(
       { ...posture, root, yaw },
       pitch,
       0,
@@ -200,27 +210,22 @@ export function prepareKneelWrite(
       // eases its turn in and out over `EASE` at its plants.
       const { still, lift, strike }: ITransition = transitions[index]![side];
       function ease(span: number): number {
-        return Math.max(0, Math.min(1, (span * phase.seconds) / EASE));
+        return Math.max(0, Math.min(1, (span * phase.duration) / EASE));
       }
       const weight: number = still
         ? 0
         : linear < lift
-          ? AutoMovieEngineMotionSampling.minimumJerkShare(linear / lift)
+          ? share(linear / lift)
           : linear > strike
-            ? 1 -
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                (linear - strike) / (1 - strike),
-              )
+            ? 1 - share((linear - strike) / (1 - strike))
             : Math.min(
                 lift > 0 ? 1 : ease(linear),
                 strike < 1 ? 1 : ease(1 - linear),
               );
       // A foot rolling on its toe pads bears, but its goal is free to turn
       // over them; it is held as planted once it rests at its key.
-      const goal: IAutoMovieHumanLimbGoal = humanLegGoal(
-        body,
+      const goal: IAutoMovieHumanLimbGoal = legGoal[side](
         placed,
-        side,
         feet[side].placement,
         feet[side].planted && weight === 0,
       );
@@ -238,11 +243,7 @@ export function prepareKneelWrite(
       limbs[`${side}Leg`] = turned.goal;
       joints[`${side}Toes`] = [turned.toes, 0, 0];
     }
-    return lowerHumanPosture(
-      body,
-      { ...placed, joints, limbs },
-      undefined,
-    );
+    return lowerOnto({ ...placed, joints, limbs });
   };
 
   return write;

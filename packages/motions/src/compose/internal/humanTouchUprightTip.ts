@@ -21,8 +21,8 @@ export function prepareHumanTouchUprightTip(
       { x: 0, y: 1, z: 0 },
     ),
   );
+  const turn: (lean: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
   return (lean: number): IAutoMovieQuaternion =>
-    lean === 0
-      ? AutoMovieEngineQuaternion.identity()
-      : AutoMovieEngineQuaternion.fromAxisAngle(axis, lean);
+    lean === 0 ? AutoMovieEngineQuaternion.identity() : turn(lean);
 }

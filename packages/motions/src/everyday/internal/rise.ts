@@ -26,10 +26,10 @@ import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
-import { standFeet } from "../../compose/locomotion/standFeet";
+import { prepareStandFeet } from "../../compose/locomotion/standFeet";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanMountOff } from "../../lexicon/internal/HumanMountOff";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
 import { prepareBearingTrunkBalance } from "./prepareBearingTrunkBalance";
@@ -41,9 +41,8 @@ import { riseSeatOff } from "./riseSeatOff";
 import { seated } from "./seated";
 import { seatedTrajectory } from "./seatedTrajectory";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
-import { readUpright } from "../../compose/locomotion/standUpright";
-import { standRoot } from "../../compose/locomotion/standRoot";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareStandRoot } from "../../compose/locomotion/standRoot";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Standing up from a seat, in the four phases of sit-to-stand (Schenkman,
@@ -207,24 +206,25 @@ export namespace rise {
       body,
       entryHeading,
     );
-    const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = standFeet(
-      body,
-      context.entry,
-      yaw,
-    ).flat;
+    const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> =
+      prepareStandFeet(body)(context.entry, yaw).flat;
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = {
       ...body.relaxed,
-      ...readUpright(body).joints,
+      ...body.upright.joints,
     };
+    const turned: ReturnType<typeof prepareHumanFramePoint> =
+      prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw });
+    const hipsAt: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const rootOf: ReturnType<typeof prepareStandRoot> = prepareStandRoot(body);
 
     // Shallow sitting first: the pelvis edges forward on the seat until the
     // hip joints stand at most one thigh length behind the ankles, staying
     // 0.6 thigh lengths inside the front edge when the entered sit names its
     // seat.
-    const forwardDir: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw },
-      { x: 0, y: 0, z: 1 },
-    );
+    const forwardDir: IAutoMovieVector3 = turned({ x: 0, y: 0, z: 1 });
     function along(p: IAutoMovieVector3): number {
       return p.x * forwardDir.x + p.z * forwardDir.z;
     }
@@ -233,8 +233,7 @@ export namespace rise {
     const entryTurn: ReturnType<typeof humanPostureHeading> =
       humanPostureHeading(entryHeading);
     function hipJointAt(socket: IAutoMovieVector3): number {
-      const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
-        body,
+      const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipsAt(
         entryRoot(socket),
         entryTurn,
       );
@@ -268,10 +267,7 @@ export namespace rise {
     // Then the feet are drawn back, one at a time, until each ankle stands
     // behind its knee with the shank at an angle forward of vertical, and
     // across, until their middle stands under the pelvis again.
-    const leftDir: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw },
-      { x: 1, y: 0, z: 0 },
-    );
+    const leftDir: IAutoMovieVector3 = turned({ x: 1, y: 0, z: 0 });
     function across(p: IAutoMovieVector3): number {
       return p.x * leftDir.x + p.z * leftDir.z;
     }
@@ -307,11 +303,7 @@ export namespace rise {
     // The seat height sets peak flexion. Release fixes the start of foot-supported hip balance.
     const flex: number = 0.5 * rising;
     function pitchAt(t: number, peak: number): number {
-      return (
-        pitch0 +
-        (peak - pitch0) *
-          AutoMovieEngineMotionSampling.minimumJerkShare(t / flex)
-      );
+      return pitch0 + (peak - pitch0) * share(t / flex);
     }
     const drawn: ReturnType<typeof drawAt> = drawAt(SHANK[0]!);
     const peak: number = seatedTrajectory.flexion(r);
@@ -346,7 +338,7 @@ export namespace rise {
     });
 
     // The standing posture the rise ends in: the stand law's pelvis over the drawn feet.
-    const standing: IAutoMovieVector3 = standRoot(body, drawn, yaw);
+    const standing: IAutoMovieVector3 = rootOf(drawn, yaw);
     const goal: IAutoMovieVector3 = socketOf({
       root: standing,
       yaw,
@@ -422,7 +414,7 @@ export namespace rise {
       },
       ...(backSupport === undefined
         ? []
-        : [{ ...backSupport, from: 0, to: 0 }]),
+        : [{ ...backSupport, start: 0, end: 0 }]),
     ];
     for (const { side, swing, rest, settled } of [
       {
@@ -459,12 +451,12 @@ export namespace rise {
           settled === true ? ratio(prepared) : 0,
           ratio(seatOff),
         ]);
-      for (const [part, from, to] of windows)
+      for (const [part, start, end] of windows)
         contacts.push({
           part,
           kind: "plant",
-          start: from,
-          end: to,
+          start,
+          end,
           support: HumanSupportFrame.contact(context, part),
         });
     }
@@ -482,7 +474,7 @@ export namespace rise {
     );
     const window: IAutoMovieMotionHumanBalance.Window =
       requested?.by === "hips"
-        ? HumanPhysics.during(requested, seatOff, duration)
+        ? HumanPhysics.prepareDuring(requested)(seatOff, duration)
         : requested;
     const adjust: ReturnType<typeof prepareGroundedBalance> =
       window?.by === "trunk"

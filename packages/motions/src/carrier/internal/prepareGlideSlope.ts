@@ -16,7 +16,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
 import { humanMaterialContactPerimeter } from "../../posture/internal/humanMaterialContactPerimeter";
-import { humanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
+import { prepareHumanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
 
 /*
  * Resolve a fixed finite ski deck and its actual tangent at the entry. The
@@ -53,7 +53,7 @@ export function prepareGlideSlope(
   )
     return refuse(`${subject} needs one fixed bearing surface`);
   const face: IHumanMaterialContactFace | undefined =
-    humanMaterialContactPrepare(read, named.id, context.offset)?.at(
+    humanMaterialContactPrepare(read, named.id)(context.offset)?.at(
       context.offset,
     );
   if (face === undefined)
@@ -85,6 +85,8 @@ export function prepareGlideSlope(
   const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.cross(right, normal);
   const rotation: IAutoMovieQuaternion =
     AutoMovieEngineMath.quaternionFromBasis(right, normal, ahead);
+  const world: ReturnType<typeof prepareHumanMaterialContactWorld> =
+    prepareHumanMaterialContactWorld(face);
   const bounds: prepareGlideSlope.IEdge[] = face.outline.map(
     (a: IAutoMovieVector3, index: number): prepareGlideSlope.IEdge => {
       const b: IAutoMovieVector3 =
@@ -118,7 +120,7 @@ export function prepareGlideSlope(
         positive ? local : AutoMovieEngineVector3.scale(local, -1),
       );
       return {
-        point: humanMaterialContactWorld(face, a),
+        point: world(a),
         normal,
         across: AutoMovieEngineVector3.dot(normal, right),
         along: AutoMovieEngineVector3.dot(normal, ahead),

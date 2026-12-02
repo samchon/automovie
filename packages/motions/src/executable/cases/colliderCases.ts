@@ -207,7 +207,7 @@ export function* colliderCases(
     }
     yield {
       name: `colliders-${name}`,
-      times: [{ seconds: 0, label: "rest" }],
+      times: [{ time: 0, label: "rest" }],
       performers: [
         {
           id: "a",

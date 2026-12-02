@@ -28,7 +28,8 @@ import { prepareHumanGraspSearch } from "./HumanGraspSearch";
 import { HumanGraspUse } from "../../handling/internal/HumanGraspUse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanBendSearchStrainOf } from "./humanBendSearchStrainOf";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { humanContactFreedom } from "./humanContactFreedom";
 import { prepareHumanGripCandidatesOf } from "./humanGripCandidatesOf";
@@ -254,6 +255,10 @@ export function motionHumanGripChoice(
       ? ["leftUpperArm", "leftLowerArm"]
       : ["rightUpperArm", "rightLowerArm"];
     const readArm: IHumanPoseBones = preparePoseBones(body, requested);
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body, requested);
+    const strainOf: ReturnType<typeof prepareHumanBendSearchStrainOf> =
+      prepareHumanBendSearchStrainOf(body, side);
     const upper: number = left
       ? AutoMovieEngineBoneIndex.leftUpperArm
       : AutoMovieEngineBoneIndex.rightUpperArm;
@@ -274,11 +279,7 @@ export function motionHumanGripChoice(
               lower: IAutoMovieQuaternion,
               lowerWorld: IAutoMovieQuaternion,
             ) => number)
-          | null = AutoMovieMotionHumanBend.strainOf({
-          body,
-          side,
-          rotation: placed.rotation,
-        });
+          | null = strainOf === null ? null : strainOf(placed.rotation);
         if (strain === null) return 0;
         const goal: IAutoMovieMotionHumanPosture["limbs"]["leftArm"] = {
           point: placed.position,
@@ -287,16 +288,12 @@ export function motionHumanGripChoice(
           elbow: "strain",
         };
         const bones: IAutoMovieResolvedBones = readArm(
-          resolveHumanPosture(
-            body,
-            {
-              ...posture,
-              limbs: left
-                ? { ...posture.limbs, leftArm: goal }
-                : { ...posture.limbs, rightArm: goal },
-            },
-            { requested },
-          ).pose,
+          resolve({
+            ...posture,
+            limbs: left
+              ? { ...posture.limbs, leftArm: goal }
+              : { ...posture.limbs, rightArm: goal },
+          }).pose,
         );
         const below: IAutoMovieResolvedBone = bones[lower]!;
         sum += strain(

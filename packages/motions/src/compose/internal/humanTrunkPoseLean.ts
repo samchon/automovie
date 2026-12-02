@@ -53,7 +53,7 @@ export function prepareHumanTrunkPoseLean(
     // A free arm hangs plumb from the shoulder the hinge carries: the arm
     // moves by the shoulder's displacement and keeps its world attitude.
     const rotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.fromAxisAngle(hip.axis, degrees);
+      AutoMovieEngineQuaternion.prepareAxisAngle(hip.axis)(degrees);
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...hinged.limbs };
     for (const arm of hanging) {
       const shift: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(

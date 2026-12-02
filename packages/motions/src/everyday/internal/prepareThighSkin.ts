@@ -6,14 +6,16 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePhysicalShape,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/humanColliderPlacementPlace";
 import { HumanColliderBound } from "../../posture/internal/HumanColliderBound";
-import { humanCollidersCast } from "../../posture/internal/humanCollidersCast";
+import { prepareHumanCollidersCast } from "../../posture/internal/humanCollidersCast";
 
 /*
  * Prepare the seated palm's fixed ray against its own thigh in bone metres. The
@@ -43,8 +45,7 @@ export function prepareThighSkin(
       worldRotation: identity,
     },
   ]);
-  const skin: IAutoMovieVector3 = prepareThighSkin.prepareCast(body)(
-    neutral,
+  const skin: IAutoMovieVector3 = prepareThighSkin.prepareCast(body)(neutral)(
     frame.point,
     frame.normal,
   );
@@ -62,34 +63,47 @@ export namespace prepareThighSkin {
   /*
    * Place this thigh's collider and trace the support ray in its current frame.
    * Parameter body: The body.
-   * Returns: For the bones and the point and normal of the ray, the point the
+   * Returns: For the bones, and the point and normal of the ray, the point the
    * ray hits.
    */
   export function prepareCast(
     body: IAutoMovieMotionHumanBody,
   ): (
     bones: IAutoMovieResolvedBones,
-    point: IAutoMovieVector3,
-    normal: IAutoMovieVector3,
-  ) => IAutoMovieVector3 {
-    return (
-      bones: IAutoMovieResolvedBones,
-      point: IAutoMovieVector3,
-      normal: IAutoMovieVector3,
-    ): IAutoMovieVector3 => {
+  ) => (point: IAutoMovieVector3, normal: IAutoMovieVector3) => IAutoMovieVector3 {
+    // Each segment's largest bounding radius, prepared with the placement.
+    const place: ReturnType<
+      typeof prepareHumanColliderPlacementPlace<number>
+    > = prepareHumanColliderPlacementPlace(
+      body.colliders.segments,
+      (segment: IAutoMovieMotionHumanColliders.ISegment): number =>
+        Math.max(
+          0,
+          ...segment.shapes.map(
+            (shape: IAutoMoviePhysicalShape): number =>
+              HumanColliderBound(shape).radius,
+          ),
+        ),
+    );
+    const castOf: ReturnType<typeof prepareHumanCollidersCast> =
+      prepareHumanCollidersCast(body);
+    return (bones: IAutoMovieResolvedBones) => {
       let ball: number = 0;
-      for (const segment of HumanColliderPlacement(body, bones))
-        for (const shape of segment.shapes)
-          ball = Math.max(ball, HumanColliderBound(shape).radius);
-      return ball === 0
-        ? point
-        : (humanCollidersCast(
-            body,
-            bones,
-            AutoMovieEngineVector3.addScaled(point, normal, 2 * ball),
-            AutoMovieEngineVector3.scale(normal, -1),
-            4 * ball,
-          )?.point ?? point);
+      for (const segment of place(bones))
+        ball = Math.max(ball, segment.prepared);
+      const cast: ReturnType<ReturnType<typeof prepareHumanCollidersCast>> | undefined =
+        ball === 0 ? undefined : castOf(bones);
+      return (
+        point: IAutoMovieVector3,
+        normal: IAutoMovieVector3,
+      ): IAutoMovieVector3 =>
+        cast === undefined
+          ? point
+          : (cast(
+              AutoMovieEngineVector3.addScaled(point, normal, 2 * ball),
+              AutoMovieEngineVector3.scale(normal, -1),
+              4 * ball,
+            )?.point ?? point);
     };
   }
 }

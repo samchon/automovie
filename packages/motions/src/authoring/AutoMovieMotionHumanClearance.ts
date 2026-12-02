@@ -127,8 +127,9 @@ export namespace AutoMovieMotionHumanClearance {
         );
       return parts.flatMap(
         (measured: IMeasuredPart): IAutoMovieMotionHumanClearance.IDistance[] => {
-          const segments: readonly IHumanColliderPlacementPlaced<number>[] =
-            measured.segments(bones);
+          const segments: readonly IHumanColliderPlacementPlaced<
+            readonly (IAgainst | undefined)[]
+          >[] = measured.segments(bones);
           if (segments.length === 0)
             throw new AutoMovieMotionHumanRefusal({
               kind: "parameter",
@@ -147,7 +148,7 @@ export namespace AutoMovieMotionHumanClearance {
               distance: least(
                 segments,
                 measured.own[i]?.(bones) ?? subjects[i]!,
-                measured.pairs[i],
+                measured.own[i] === undefined ? undefined : i,
               ),
             }),
           );
@@ -453,24 +454,22 @@ interface IMeasuredPart {
   part: AutoMovieHumanoidBone;
   segments: (
     bones: IAutoMovieResolvedBones,
-  ) => IHumanColliderPlacementPlaced<number>[];
+  ) => IHumanColliderPlacementPlaced<readonly (IAgainst | undefined)[]>[];
   own: readonly (
     | ((bones: IAutoMovieResolvedBones) => IHumanColliderPlacementPlaced<number>[])
     | undefined
   )[];
-  /* For each own subject, its prepared pair distances. */
-  pairs: readonly (IPairs | undefined)[];
 }
 
 /*
- * The distance readers of a part's shapes against an own subject's, fixed with
- * the body: by the part's selected segment, the subject's selected segment and
- * each of their shapes. A placed segment carries its selected segment's place.
+ * The distance readers of one of a part's segments against an own subject's
+ * segments, fixed with the body: by the subject's selected segment (the place
+ * its placed segment carries) and each of their shapes.
  */
-type IPairs = readonly (readonly (readonly (readonly ((
+type IAgainst = readonly (readonly (readonly ((
   poseA: IAutoMovieRigidTransform,
   poseB: IAutoMovieRigidTransform,
-) => number)[])[])[])[];
+) => number)[])[])[];
 
 /*
  * A kept part: its chain of free joints and, for a leg, whether a posture's
@@ -533,10 +532,6 @@ function prepareMeasuredPart(
   part: AutoMovieHumanoidBone,
   subjects: readonly IAutoMovieMotionHumanClearance.ISubject[],
 ): IMeasuredPart {
-  const mine: readonly IAutoMovieMotionHumanColliders.ISegment[] = selectedOf(
-    context.body,
-    [part],
-  );
   const others: readonly (
     | readonly IAutoMovieMotionHumanColliders.ISegment[]
     | undefined
@@ -555,42 +550,49 @@ function prepareMeasuredPart(
   );
   return {
     part,
+    // Each of the part's segments carries its distance readers against every
+    // own subject's segments.
     segments: prepareHumanCollidersPlaced(
       context.body,
       [part],
-      (segment: IAutoMovieMotionHumanColliders.ISegment): number =>
-        mine.indexOf(segment),
+      (
+        segment: IAutoMovieMotionHumanColliders.ISegment,
+      ): readonly (IAgainst | undefined)[] =>
+        others.map(
+          (
+            against:
+              | readonly IAutoMovieMotionHumanColliders.ISegment[]
+              | undefined,
+          ): IAgainst | undefined =>
+            against === undefined
+              ? undefined
+              : against.map((b: IAutoMovieMotionHumanColliders.ISegment) =>
+                  segment.shapes.map((shape: IAutoMoviePhysicalShape) =>
+                    b.shapes.map((other: IAutoMoviePhysicalShape) =>
+                      AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+                        shape,
+                        other,
+                      ),
+                    ),
+                  ),
+                ),
+        ),
     ),
-    own: subjects.map((subject: IAutoMovieMotionHumanClearance.ISubject, i: number) =>
+    // Each of a subject's segments carries its place in the subject's
+    // selection.
+    own: subjects.map((subject: IAutoMovieMotionHumanClearance.ISubject) =>
       subject.type === "own"
         ? prepareHumanCollidersPlaced(
             context.body,
             subject.bones.filter(
               (bone: AutoMovieHumanoidBone): boolean => bone !== part,
             ),
-            (segment: IAutoMovieMotionHumanColliders.ISegment): number =>
-              others[i]!.indexOf(segment),
+            (
+              _segment: IAutoMovieMotionHumanColliders.ISegment,
+              place: number,
+            ): number => place,
           )
         : undefined,
-    ),
-    pairs: others.map(
-      (
-        against: readonly IAutoMovieMotionHumanColliders.ISegment[] | undefined,
-      ): IPairs | undefined =>
-        against === undefined
-          ? undefined
-          : mine.map((a: IAutoMovieMotionHumanColliders.ISegment) =>
-              against.map((b: IAutoMovieMotionHumanColliders.ISegment) =>
-                a.shapes.map((shape: IAutoMoviePhysicalShape) =>
-                  b.shapes.map((other: IAutoMoviePhysicalShape) =>
-                    AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
-                      shape,
-                      other,
-                    ),
-                  ),
-                ),
-              ),
-            ),
     ),
   };
 }
@@ -722,26 +724,31 @@ function prepareRestore(
       let worst:
         | {
             chain: IKeptChain;
-            segments: readonly IHumanColliderPlacementPlaced<number>[];
+            segments: readonly IHumanColliderPlacementPlaced<
+              readonly (IAgainst | undefined)[]
+            >[];
             against: readonly IAutoMovieMotionHumanColliders.IFramed[];
-            pairs: IPairs | undefined;
+            subject: number | undefined;
             short: number;
           }
         | undefined;
       for (const chain of chains) {
-        const segments: readonly IHumanColliderPlacementPlaced<number>[] =
-          chain.segments(bones);
+        const segments: readonly IHumanColliderPlacementPlaced<
+          readonly (IAgainst | undefined)[]
+        >[] = chain.segments(bones);
         for (let j: number = 0; j < others.length; ++j) {
           const against: readonly IAutoMovieMotionHumanColliders.IFramed[] =
             others[j] ?? chain.own[j]!(bones);
-          const distance: number = least(segments, against, chain.pairs[j]);
+          const subject: number | undefined =
+            others[j] === null ? j : undefined;
+          const distance: number = least(segments, against, subject);
           const short: number = margins[j]! - distance;
           if (short > SHIFT && (worst === undefined || short > worst.short))
             worst = {
               chain,
               segments,
               against,
-              pairs: chain.pairs[j],
+              subject,
               short,
             };
         }
@@ -760,7 +767,13 @@ function prepareRestore(
       function shifted(axis: IAutoMovieVector3, sign: number): number {
         return least(
           worst!.segments.map(
-            (placed: IHumanColliderPlacementPlaced<number>): IHumanColliderPlacementPlaced<number> => ({
+            (
+              placed: IHumanColliderPlacementPlaced<
+                readonly (IAgainst | undefined)[]
+              >,
+            ): IHumanColliderPlacementPlaced<
+              readonly (IAgainst | undefined)[]
+            > => ({
               ...placed,
               pose: {
                 ...placed.pose,
@@ -772,7 +785,7 @@ function prepareRestore(
             }),
           ),
           worst!.against,
-          worst!.pairs,
+          worst!.subject,
         );
       }
       const gradient: IAutoMovieVector3 = {
@@ -821,29 +834,32 @@ const Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
  * Infinity when either holds none.
  */
 function least(
-  a: readonly IHumanColliderPlacementPlaced<number>[],
+  a: readonly IHumanColliderPlacementPlaced<
+    readonly (IAgainst | undefined)[]
+  >[],
   b: readonly (IAutoMovieMotionHumanColliders.IFramed & {
     prepared?: number;
   })[],
-  pairs: IPairs | undefined,
+  subject: number | undefined,
 ): number {
   let best: number = Infinity;
   for (const p of a)
     p.shapes.forEach((shape: IAutoMoviePhysicalShape, k: number): void => {
       for (const q of b)
         q.shapes.forEach((other: IAutoMoviePhysicalShape, l: number): void => {
-          // An own subject's pairs are prepared with the body; another
-          // entity's shapes are first known at the second they are read.
+          // An own subject's pairs are prepared with the body and read from
+          // the part's segment; another entity's shapes are first known at the
+          // second they are read (a prop's change from second to second).
           const distance: (
             poseA: IAutoMovieRigidTransform,
             poseB: IAutoMovieRigidTransform,
           ) => number =
-            pairs === undefined
+            subject === undefined
               ? AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
                   shape,
                   other,
                 )
-              : pairs[p.prepared]![q.prepared!]![k]![l]!;
+              : p.prepared[subject]![q.prepared!]![k]![l]!;
           best = Math.min(best, distance(p.pose, q.pose));
         });
     });

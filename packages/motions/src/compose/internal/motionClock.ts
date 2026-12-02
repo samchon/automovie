@@ -62,10 +62,11 @@ export function motionClock(
   function linear(start: string, end: string): (t: number) => number {
     return prepareMotionIntervalLinear(at(start), at(end));
   }
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   function progress(start: string, end: string): (t: number) => number {
     const ratio: (t: number) => number = linear(start, end);
-    return (t: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare(ratio(t));
+    return (t: number): number => share(ratio(t));
   }
   function envelope(
     rise: readonly [string, string],

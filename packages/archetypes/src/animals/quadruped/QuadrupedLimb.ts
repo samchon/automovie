@@ -234,11 +234,10 @@ export namespace QuadrupedLimb {
         );
       let triangle: IAutoMovieTwoBoneIK;
       try {
-        triangle = AutoMovieEngineKinematics.solveTwoBoneIK(
+        triangle = AutoMovieEngineKinematics.prepareSolveTwoBoneIK(
           a,
           lower.lower,
-          distance,
-        );
+        )(distance);
       } catch (error) {
         throw new RangeError(
           error instanceof Error

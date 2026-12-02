@@ -23,8 +23,8 @@ import type {
 } from "../locomotion/hangBraced";
 import { planSupport } from "../locomotion/support";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 
@@ -439,6 +439,11 @@ function frictional(
       ),
   );
   if (rubbing.length === 0) return plan;
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(context.body);
+  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    context.body,
+  );
   // Once a grip holds the body, the line to the hips is no longer the bearing
   // effector's force.
   const gripped: number = plan.contacts.reduce(
@@ -465,9 +470,8 @@ function frictional(
     );
     // A seat bears the pelvis itself: no limb leans off its normal.
     if (own === undefined || own.bone === undefined) continue;
-    const bones: IAutoMovieResolvedBones = poseBones(
-      context.body,
-      resolveHumanPosture(context.body, plan.posture(middle)).pose,
+    const bones: IAutoMovieResolvedBones = posed(
+      resolve(plan.posture(middle)).pose,
     );
     const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
