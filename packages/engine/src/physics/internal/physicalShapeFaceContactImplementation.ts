@@ -394,14 +394,14 @@ function preparePolytope(
     }
     if (best === undefined) return undefined;
     const tolerance: number = 64 * Number.EPSILON * Math.max(1, Math.abs(best.y));
+    const coincident = preparePatchCoincidence(tolerance);
     const patch: IAutoMovieVector3[] = [];
     for (const candidate of candidates)
       if (candidate.y - best.y <= tolerance) {
         const point: IAutoMovieVector3 = project(candidate);
         if (
           !patch.some(
-            (other: IAutoMovieVector3): boolean =>
-              AutoMovieEngineVector3.distance(point, other) <= tolerance,
+            (other: IAutoMovieVector3): boolean => coincident(point, other),
           )
         )
           patch.push(point);
@@ -420,6 +420,27 @@ function preparePolytope(
       clearance: best.y,
       patch,
     };
+  };
+}
+
+/** Skip the norm unless the squared comparison reaches the rounding band. */
+function preparePatchCoincidence(
+  radius: number,
+): (a: IAutoMovieVector3, b: IAutoMovieVector3) => boolean {
+  const bound: number = radius * radius;
+  if (bound > 2 ** 1000)
+    return (a, b): boolean => AutoMovieEngineVector3.distance(a, b) <= radius;
+  const error: number = 4 * Number.EPSILON * bound;
+  const low: number = bound - error;
+  const high: number = bound + error;
+  return (a, b): boolean => {
+    const x: number = a.x - b.x;
+    const y: number = a.y - b.y;
+    const z: number = a.z - b.z;
+    const squared: number = x * x + y * y + z * z;
+    if (squared < low) return true;
+    if (squared > high) return false;
+    return AutoMovieEngineVector3.distance(a, b) <= radius;
   };
 }
 

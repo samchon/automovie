@@ -25,6 +25,10 @@ import type { IAutoMovieProjectileFirstContactContinuousPose } from "@automovie/
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import type { IAutoMovieProjectileFirstContactCertifiedShapePose } from "@automovie/interface";
 import { prepareProjectileShapeDeparture } from "./internal/projectileShapeDeparture";
+import {
+  type IProjectileContactRound,
+  prepareProjectileRoundContact,
+} from "./internal/prepareProjectileRoundContact";
 import { physicalShapeQueryImplementation } from "./internal/physicalShapeQueryImplementation";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { IAutoMoviePhysicalShapeNearest } from "@automovie/interface";
@@ -34,6 +38,19 @@ import {
   MotionKeyFraction as Fraction,
   type IMotionKeyFraction,
 } from "../math/internal/motionKeyFraction";
+
+const PROJECTILE_FIXED_ROUND: unique symbol = Symbol("fixed projectile round");
+
+interface IFixedRoundCollider {
+  readonly geometry: IProjectileContactRound;
+  readonly distance: IAutoMovieProjectileFirstContact.ICollider["distance"];
+  readonly nearest: IAutoMovieProjectileFirstContact.ICollider["nearest"];
+}
+
+interface IPreparedProjectileCollider
+  extends IAutoMovieProjectileFirstContact.ICollider {
+  readonly [PROJECTILE_FIXED_ROUND]?: IFixedRoundCollider;
+}
 
 /** Samples projectile flight and resolves its continuation and contacts. */
 export namespace AutoMovieEnginePhysicalProjectile {
@@ -461,6 +478,12 @@ export namespace AutoMovieEnginePhysicalProjectile {
    * separation and can defer the surface witness when the collider supplies an
    * equivalent scalar reader.
    *
+   * A drag-free point or sphere against fixed planes, spheres and capsules
+   * uses quadratic or quartic roots without a scan. A fixed-attitude tail
+   * additionally admits the same query against fixed planes and spheres.
+   * Every collider must have such a fixed representation; otherwise the
+   * entire search retains the ordinary sweep.
+   *
    * Initial touch or penetration is reported by default. After resolving that
    * episode, `departing` names its collider. A fixed plane can then classify
    * departure for a sphere or fixed-attitude tail from the normal motion of
@@ -576,6 +599,11 @@ export namespace AutoMovieEnginePhysicalProjectile {
           planes,
           options.radius,
         )(span);
+    }
+    if (projectile.drag === undefined && options.departing === undefined) {
+      const round: IAutoMovieHit | null | undefined =
+        firstFixedRoundContact(projectile, colliders, span, options);
+      if (round !== undefined) return round;
     }
 
     // The flight is solved once and read at every second of the scan.
@@ -912,7 +940,7 @@ export namespace AutoMovieEnginePhysicalProjectile {
     const fixed = still === undefined ? undefined : queryAt(still);
     const nearest: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest> =
       (pose, a, b) => (fixed ?? queryAt(pose)).nearest(a, b);
-    return {
+    const collider: IPreparedProjectileCollider = {
       id,
       ...(motion !== undefined
         ? {
@@ -981,6 +1009,21 @@ export namespace AutoMovieEnginePhysicalProjectile {
         };
       },
     };
+    if (
+      fixed?.roundEnds !== undefined &&
+      (geometry.kind === "sphere" || geometry.kind === "capsule")
+    ) {
+      const [a, b] = fixed.roundEnds;
+      const fixedRound: IFixedRoundCollider = {
+        geometry: { a, b, radius: geometry.radius },
+        distance: collider.distance,
+        nearest: collider.nearest,
+      };
+      Object.defineProperty(collider, PROJECTILE_FIXED_ROUND, {
+        value: fixedRound,
+      });
+    }
+    return collider;
   }
 
   /**
@@ -1091,6 +1134,108 @@ function prepareSegmentSphere(
 interface IPlaneCollider {
   collider: IAutoMovieProjectileFirstContact.ICollider;
   plane: IAutoMovieProjectileFirstContact.IPlane;
+}
+
+interface IRoundCollider {
+  readonly collider: IAutoMovieProjectileFirstContact.ICollider;
+  readonly round: IProjectileContactRound;
+}
+
+function firstFixedRoundContact(
+  projectile: IAutoMovieProjectile,
+  colliders: readonly IAutoMovieProjectileFirstContact.ICollider[],
+  span: IAutoMovieProjectileFirstContact.ISpan,
+  options: IAutoMovieProjectileFirstContact.IOptions,
+): IAutoMovieHit | null | undefined {
+  if (
+    !Number.isFinite(span.start) ||
+    !Number.isFinite(span.end) ||
+    !Number.isFinite(options.radius)
+  ) return undefined;
+
+  let tail: IAutoMovieVector3 | undefined;
+  if (options.tail !== undefined) {
+    if (projectile.attitude?.kind !== "fixed") return undefined;
+    tail = AutoMovieEngineQuaternion.rotateVector(
+      projectile.attitude.rotation ?? AutoMovieEngineQuaternion.identity(),
+      options.tail,
+    );
+    if (!finiteProjectileVector(tail)) return undefined;
+  }
+
+  const fixed: (IPlaneCollider | IRoundCollider)[] = [];
+  for (const collider of colliders) {
+    if (collider.plane !== undefined) {
+      fixed.push({ collider, plane: collider.plane });
+      continue;
+    }
+    const admission: IFixedRoundCollider | undefined =
+      (collider as IPreparedProjectileCollider)[PROJECTILE_FIXED_ROUND];
+    if (
+      admission === undefined ||
+      collider.distance !== admission.distance ||
+      collider.nearest !== admission.nearest ||
+      !Number.isFinite(admission.geometry.radius) ||
+      !finiteProjectileVector(admission.geometry.a) ||
+      !finiteProjectileVector(admission.geometry.b)
+    ) return undefined;
+    fixed.push({ collider, round: admission.geometry });
+  }
+  if (
+    !finiteProjectileVector(projectile.origin) ||
+    !finiteProjectileVector(projectile.velocity) ||
+    !finiteProjectileVector(projectile.gravity)
+  ) return undefined;
+
+  const round = prepareProjectileRoundContact(
+    projectile,
+    span,
+    options.radius,
+    tail,
+  );
+  const doubleAbove: (x: number) => number = prepareAdjacent(1);
+  const doubleBelow: (x: number) => number = prepareAdjacent(-1);
+  let time: number = Infinity;
+  let which: IAutoMovieProjectileFirstContact.ICollider | undefined;
+  for (const entry of fixed) {
+    const candidate: number | undefined =
+      "plane" in entry
+        ? preparePlaneCrossing(
+            projectile,
+            entry.plane,
+            options.radius,
+            doubleAbove,
+            doubleBelow,
+            tail,
+          )(span.start, span.end)
+        : round(entry.round);
+    if (candidate === undefined) return undefined;
+    if (candidate < time) {
+      time = candidate;
+      which = entry.collider;
+    }
+  }
+  if (which === undefined) return null;
+
+  const centre: IAutoMovieVector3 =
+    AutoMovieEngineAir.prepareProjectile(projectile)(time).position;
+  const nearest: IAutoMovieProjectileFirstContact.INearest = which.nearest(
+    centre,
+    tail === undefined ? centre : AutoMovieEngineVector3.add(centre, tail),
+    time,
+  );
+  return {
+    time,
+    point: nearest.point,
+    normal: nearest.normal,
+    collider: which.id,
+  };
+}
+
+function finiteProjectileVector(vector: IAutoMovieVector3): boolean {
+  return Number.isFinite(vector.x) &&
+    Number.isFinite(vector.y) &&
+    Number.isFinite(vector.z);
 }
 
 /** Signed distance polynomial to the plane, offset by the sphere radius. */
@@ -1407,19 +1552,8 @@ function preparePlaneFirstContact(
   const doubleAbove: (x: number) => number = prepareAdjacent(1);
   const doubleBelow: (x: number) => number = prepareAdjacent(-1);
   const crossings: ((start: number, end: number) => number)[] = planes.map(
-    ({ plane }: IPlaneCollider): ((start: number, end: number) => number) => {
-      const n: IAutoMovieVector3 = plane.normal;
-      return prepareFirstNonPositive(
-        0.5 * AutoMovieEngineVector3.dot(projectile.gravity, n),
-        AutoMovieEngineVector3.dot(projectile.velocity, n),
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(projectile.origin, plane.point),
-          n,
-        ) - radius,
-        doubleAbove,
-        doubleBelow,
-      );
-    },
+    ({ plane }: IPlaneCollider): ((start: number, end: number) => number) =>
+      preparePlaneCrossing(projectile, plane, radius, doubleAbove, doubleBelow),
   );
   const at: (t: number) => IAutoMovieProjectileState =
     AutoMovieEngineAir.prepareProjectile(projectile);
@@ -1451,6 +1585,30 @@ function preparePlaneFirstContact(
       collider: collider.id,
     };
   };
+}
+
+function preparePlaneCrossing(
+  projectile: IAutoMovieProjectile,
+  plane: IAutoMovieProjectileFirstContact.IPlane,
+  radius: number,
+  doubleAbove: (x: number) => number,
+  doubleBelow: (x: number) => number,
+  tail?: IAutoMovieVector3,
+): (start: number, end: number) => number {
+  const n: IAutoMovieVector3 = plane.normal;
+  const extent: number = tail === undefined
+    ? radius
+    : radius - Math.min(0, AutoMovieEngineVector3.dot(tail, n));
+  return prepareFirstNonPositive(
+    0.5 * AutoMovieEngineVector3.dot(projectile.gravity, n),
+    AutoMovieEngineVector3.dot(projectile.velocity, n),
+    AutoMovieEngineVector3.dot(
+      AutoMovieEngineVector3.subtract(projectile.origin, plane.point),
+      n,
+    ) - extent,
+    doubleAbove,
+    doubleBelow,
+  );
 }
 
 /*

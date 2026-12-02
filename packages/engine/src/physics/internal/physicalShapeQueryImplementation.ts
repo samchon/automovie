@@ -235,6 +235,7 @@ function prepareQuery(
       };
     }
     return {
+      roundEnds: ends,
       distance: (a, b, taper) => {
         if (taper === undefined && ends !== undefined)
           return (
@@ -544,6 +545,9 @@ interface ILocated {
  * The readings of one placed shape.
  */
 interface IQuery {
+  readonly roundEnds:
+    | readonly [IAutoMovieVector3, IAutoMovieVector3]
+    | undefined;
   distance: AutoMovieEnginePhysics.ISegmentDistance;
   nearest(
     a: IAutoMovieVector3,
