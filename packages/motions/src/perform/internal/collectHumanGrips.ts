@@ -87,6 +87,7 @@ export function collectHumanGrips(
         const grip: IAutoMovieMotionHumanPerformanceState.IGrip = {
           subject: person.performer.subject,
           side: held.side,
+          retained: true,
           start: held.start,
           end: held.end,
           ...(held.caught === undefined ? {} : { caught: held.caught }),

@@ -37,18 +37,22 @@ export function prepareHumanHoldCarrier(
   if (w.mount !== undefined) return prepareSocket(self, w.mount);
   const { subject, side, bone } = w;
   if (bone === undefined) {
-    if (w.hand !== undefined) return w.hand;
+    const prepared: typeof w.hand = w.hand;
+    if (prepared !== undefined)
+      return (t, _own, _path, carrierBones): IAutoMovieRigidTransform =>
+        prepared(t, carrierBones);
     const handOf: ReturnType<typeof HumanPerformanceRead.prepareHand> =
       HumanPerformanceRead.prepareHand(self, subject, side);
-    return (t: number): IAutoMovieRigidTransform =>
-      w.hand?.(t) ?? handOf(t);
+    return (t, _own, _path, carrierBones): IAutoMovieRigidTransform =>
+      (w.hand ?? handOf)(t, carrierBones);
   }
   const requested: readonly AutoMovieHumanoidBone[] = [bone];
   const index: number = AutoMovieEngineBoneIndex[bone];
   const shown: ReturnType<typeof HumanPerformanceRead.prepareBones> =
     HumanPerformanceRead.prepareBones(self, subject, requested);
-  return (t: number): IAutoMovieRigidTransform => {
-    const worn: IAutoMovieResolvedBone = shown(t)[index]!;
+  return (t, _own, _path, carrierBones): IAutoMovieRigidTransform => {
+    const worn: IAutoMovieResolvedBone =
+      carrierBones?.(t, subject, index)?.[index] ?? shown(t)[index]!;
     return { position: worn.worldPosition, rotation: worn.worldRotation };
   };
 }

@@ -40,6 +40,7 @@ import { sourceHumanLayers } from "./sourceHumanLayers";
 import { anchorHumanPerformanceLayers } from "./anchorHumanPerformanceLayers";
 import { createHumanPerformancePerson } from "./createHumanPerformancePerson";
 import { prepareHumanPerformance } from "./prepareHumanPerformance";
+import { prepareHumanDrivenProp } from "./prepareHumanDrivenProp";
 import { prepareFindSettledHumanSegment } from "./findEnteredHumanSegment";
 import { findHumanPerson } from "./findHumanPerson";
 import { validateInitialPropMounts } from "./validateInitialPropMounts";
@@ -233,6 +234,7 @@ export class HumanPerformanceState {
         const state: IAutoMovieMotionHumanPerformanceState.IPropState = {
           prop,
           sharedCarry: [],
+          driven: prepareHumanDrivenProp(prop.subject),
           tethered: HumanPerformanceTether.lines(prop, props),
           writers: (): readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =>
             HumanPerformanceObject.collect(this, prop),
@@ -359,13 +361,7 @@ export class HumanPerformanceState {
         ({
           source,
         }: IAutoMovieMotionHumanPerformanceState.ILayerState): IAutoMovieMotionHumanSegment.ILayered =>
-          HumanPerformanceLayers.window(
-            this,
-            person,
-            source.type === "wholeFilm"
-              ? { type: "value", layer: source.layer, fade: 0 }
-              : source,
-          ),
+          HumanPerformanceLayers.window(this, person, source),
       );
       composeHumanPerson(person);
     }
@@ -386,6 +382,7 @@ export class HumanPerformanceState {
     }
     for (const person of this.people)
       person.entered = prepareFindSettledHumanSegment(person.segments);
+    for (const state of this.props) state.driven?.admit();
     // Every action ends where it is placed, so the props' drives are known.
     const settleWriters: () => void = HumanPerformanceObject.prepareSettlement(this);
     this.end = this.schedule.end;

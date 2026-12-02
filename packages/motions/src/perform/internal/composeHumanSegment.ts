@@ -31,6 +31,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
@@ -62,7 +63,10 @@ import { prepareRefitHumanPosture } from "../../posture/internal/refitHumanPostu
 import { AutoMovieMotionHumanEvaluator } from "../AutoMovieMotionHumanEvaluator";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import type { IPreparedPostureClosed } from "./IPreparedPostureClosed";
-import { prepareBearPreparedToes } from "./bearPreparedToes";
+import {
+  prepareBearingFootPlants,
+  prepareBearPreparedToes,
+} from "./bearPreparedToes";
 import { humanMotionDrives } from "./humanMotionChannels";
 import { preparePlantPreparedPosture } from "./plantPreparedPosture";
 import { prepareHumanCarry } from "./prepareHumanCarry";
@@ -375,6 +379,10 @@ function prepareDisplay(
   const { transition }: composeHumanSegment.ISegment = segment;
   const offset: IAutoMovieMotionHumanSegment.ITransition["offset"] =
     transition?.kind === "redirect" ? undefined : transition?.offset;
+  const readFootPlant: ReturnType<typeof prepareBearingFootPlants> =
+    offset === undefined
+      ? undefined
+      : prepareBearingFootPlants(body, segment.motion, segment.offset);
 
   // The pose under the overlays and the carried holds, its open contacts
   // placed.
@@ -492,6 +500,26 @@ function prepareDisplay(
         ...extra,
       };
       if (moved) {
+        const before: IAutoMoviePose = posed(posture);
+        if (readFootPlant !== undefined)
+          for (const side of ["left", "right"] as const) {
+            const limb = `${side}Leg` as const;
+            if (
+              plants[limb] !== undefined ||
+              overlays.some(
+                ({ overlay, runs }: IDisplayOverlay): boolean =>
+                  overlay.channels.includes(limb) && runs(t, entering),
+              )
+            )
+              continue;
+            const goal: IAutoMovieHumanLimbGoal | undefined = readFootPlant(
+              side,
+              t,
+              before,
+              posture,
+            );
+            if (goal !== undefined) plants[limb] = extra[limb] = goal;
+          }
         // The offset pose is clamped first and the planted limbs placed last,
         // so no later step moves a plant.
         posture = plant(
@@ -500,7 +528,7 @@ function prepareDisplay(
             posture,
             written(
               posture,
-              offset!(Math.max(0, t - transition!.cut), posed(posture)),
+              offset!(Math.max(0, t - transition!.cut), before),
             ),
           ),
           [],
@@ -824,6 +852,11 @@ function prepareLeaf(props: IDisplay, used: readonly number[]): Build {
  * The evaluation of an action's motion with overlays written over it. A live
  * frame of the body itself is read on what the tracks that read no such frame
  * make of it, so it forms no cycle.
+ *
+ * These tracks use only the transform at their requested second. Sampling a
+ * frame's rates reads neighboring seconds across a custody change: a hand
+ * reaching a driven prop near its stop would also read the later frame that
+ * depends on that very hand.
  */
 function prepareEvaluation(
   person: composeHumanSegment.IPerson,
@@ -850,7 +883,7 @@ function prepareEvaluation(
       const spans: IInput["spans"] = motion.tracks
         .filter(
           (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
-            track.source === i,
+            track.type !== "prop" && track.source === i,
         )
         .map(
           (
@@ -860,12 +893,15 @@ function prepareEvaluation(
             end: track.end,
           }),
         );
-      if (!own)
+      if (!own) {
+        const frame: ReturnType<typeof prepareExternalHumanFrame> =
+          prepareExternalHumanFrame(segment.context, target, delay);
         return {
           own,
           spans,
-          sample: prepareExternalHumanFrame(segment.context, target, delay).sample,
+          sample: (t: number): IAutoMovieMotionFrameSample => poseInput(frame.at(t)),
         };
+      }
       const frame: ReturnType<typeof prepareLiveHumanFrame> = prepareLiveHumanFrame(
         segment.context,
         target,
@@ -874,7 +910,8 @@ function prepareEvaluation(
       return {
         own,
         spans,
-        sample: (t, before): IAutoMovieMotionFrameSample => frame.sample(before!, t),
+        sample: (t, before): IAutoMovieMotionFrameSample =>
+          poseInput(frame.at(before!, t)),
       };
     },
   );
@@ -930,6 +967,20 @@ function prepareEvaluation(
     );
   };
 }
+
+/* The evaluator's frame record for a track that reads a pose only. */
+function poseInput(
+  transform: IAutoMovieRigidTransform,
+): IAutoMovieMotionFrameSample {
+  return {
+    transform,
+    velocity: FRAME_ZERO,
+    angularVelocity: FRAME_ZERO,
+    acceleration: FRAME_ZERO,
+  };
+}
+
+const FRAME_ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /*
  * Whether a track reads an input at a film second.

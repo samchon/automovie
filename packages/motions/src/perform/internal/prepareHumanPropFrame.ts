@@ -14,6 +14,10 @@ import type { IHumanCustody } from "./IHumanCustody";
 import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
 import { findHumanPerson } from "./findHumanPerson";
 import { prepareMoveHumanHold } from "./moveHumanHold";
+import {
+  continuesHumanDrive,
+  seatHumanDrivenGrip,
+} from "./prepareHumanDrivenProp";
 import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
 import { prepareRefuseHumanMountCycle } from "./refuseHumanMountCycle";
 import { prepareSelectHumanCustody } from "./selectHumanCustody";
@@ -24,26 +28,27 @@ import { prepareSelectHumanFlight } from "./selectHumanFlight";
  *
  * The film fixes its grips with the offset each keeps and arrives at, its
  * flights and its shared carries (`prepareHumanPerformance`). Each grip fixes
- * its carrier and its offset, and each flight its reader. A film second selects
- * who has the prop and places it on its carrier, its flight or its shared path
- * there.
+ * its carrier and its offset, and each flight its reader. An active root path
+ * is independent of the hands on its handles. After its cut or stop, it leaves
+ * the prop at that endpoint until a later holder, flight or shared path takes
+ * over.
  * Parameter self: The performance, every action placed.
  * Parameter state: The prop, its grips solved.
  * Parameter grips: Its grips in film order.
  * Parameter flights: Its flights in film order.
- * Returns: The reader.
+ * Returns: The placement reader and, for retained drives, its final stage.
  */
 export function prepareHumanPropFrame(
   self: IAutoMovieMotionHumanPerformanceState,
   state: IAutoMovieMotionHumanPerformanceState.IPropState,
   grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
   flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[],
-): IAutoMovieMotionHumanPerformanceState.IPropFrame {
-  const { prop, sharedCarry } = state;
+): IPreparedPropFrame {
+  const { prop, sharedCarry, driven } = state;
   const subject: string = prop.subject;
   if (prop.motion !== undefined) {
     const motion: (t: number) => IAutoMovieRigidTransform = prop.motion;
-    return (t: number): IAutoMovieRigidTransform => motion(t);
+    return { frame: (t: number): IAutoMovieRigidTransform => motion(t) };
   }
   const holds: readonly IHold[] = grips.map(
     (grip: IAutoMovieMotionHumanPerformanceState.IGrip): IHold =>
@@ -134,35 +139,170 @@ export function prepareHumanPropFrame(
     );
   const flying: ReturnType<typeof prepareSelectHumanFlight<IFlown>> =
     state.activeFlight ?? prepareSelectHumanFlight<IFlown>(flights);
-  return (
-    t: number,
-    own?: IAutoMovieMotionHumanPerformanceHold.IPropOwn,
-    path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[] = [],
-  ): IAutoMovieRigidTransform => {
-    refuse(t, path);
-    // A socket closing exactly at the second takes the prop only for a supplied
-    // pose used for aiming, a hand only from the flight it ends there.
-    const has: IHumanCustody = custody(t, own !== undefined, ends[ending(t)] === t);
+  function seated(
+    drive: Drive,
+    index: number,
+    path: readonly Visit[],
+  ): IHold {
+    const hand: Place = holds[index]!.hand;
+    const endpoint: IAutoMovieRigidTransform = hand(
+      drive.end,
+      undefined,
+      path,
+      false,
+    );
+    return prepareHoldOffset(
+      seatHumanDrivenGrip(grips[index]!, drive, endpoint),
+      hand,
+    );
+  }
 
-    // A launch after the latest grip's start sets the prop flying, and it
-    // flies until a later grip takes it (a grip, then a worn bone,
-    // then a flight or its rest).
-    const flight: IFlown | undefined = flying(t, has.since);
-    if (flight !== undefined) return flight.frame(t);
-    const episode:
-      | IAutoMovieMotionHumanSharedCarry.IPreparedEpisode
-      | undefined = guided(t, has);
-    if (episode !== undefined) return episode.frame(t);
-    const at: IStage | undefined = placed(has);
-    return at === undefined
-      ? prop.frame
-      : at.place(
-          Math.min(t, at.end),
-          own,
-          [...path, { subject, time: t }],
-          at.carried,
+  // During placement the writer and the hand can both still change.
+  function provisional(
+    drive: Drive,
+    index: number,
+    steady: number,
+    path: readonly Visit[],
+  ): Place {
+    const first: IHold = seated(drive, index, path);
+    return steady === -1
+      ? first.place
+      : preparePair(first, seated(drive, steady, path));
+  }
+
+  const frame: Frame = prepareRead(provisional);
+  if (
+    driven === undefined ||
+    !grips.some((grip): boolean => grip.retained === true)
+  )
+    return { frame };
+  return {
+    frame,
+    settle(): Frame {
+      const spans: readonly Drive[] = driven.spans();
+      if (spans.length === 0) return frame;
+      const continued: Map<Drive, Retained> = new Map();
+      for (const [k, drive] of spans.entries()) {
+        // A path that meets the next writer has no interval of custody.
+        if (drive.end === spans[k + 1]?.start) continue;
+        const kept: readonly (IHold | undefined)[] = grips.map(
+          (grip, index): IHold | undefined =>
+            continuesHumanDrive(grip, drive)
+              ? seated(drive, index, [])
+              : undefined,
         );
+        const pairs: readonly (readonly (Place | undefined)[])[] = paired.map(
+          (row, index): readonly (Place | undefined)[] => {
+            const first: IHold | undefined = kept[index];
+            if (first === undefined) return [];
+            return row.map((place, offset): Place | undefined => {
+              const second: IHold | undefined = kept[index + offset + 1];
+              return place === undefined || second === undefined
+                ? undefined
+                : preparePair(first, second);
+            });
+          },
+        );
+        continued.set(
+          drive,
+          (index, steady): Place =>
+            (steady === -1 ? undefined : pairs[index]?.[steady - index - 1]) ??
+            kept[index]!.place,
+        );
+      }
+      return prepareRead((drive, index, steady): Place =>
+        continued.get(drive)!(index, steady),
+      );
+    },
   };
+
+  function afterDrive(
+    continued: Continued,
+    drive: Drive,
+    has: IHumanCustody,
+    grip: Grip,
+    t: number,
+    own: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
+    path: readonly Visit[],
+    carrierBones: CarrierBones | undefined,
+  ): IAutoMovieRigidTransform {
+    const active: boolean = has.active !== undefined;
+    const time: number = Math.min(t, grip.end);
+    const index: number = active ? has.places.active : has.places.released;
+    const ending: IHumanCustody = active ? has : custody(time, false);
+    const steady: Grip | undefined = ending.steady;
+    const second: number =
+      steady !== undefined &&
+      ending.active === grip &&
+      (active || steady.end === time) &&
+      pair(ending) !== undefined &&
+      continuesHumanDrive(steady, drive)
+        ? ending.places.steady
+        : -1;
+    return continued(drive, index, second, path)(
+      time,
+      own,
+      path,
+      active,
+      carrierBones,
+    );
+  }
+
+  function prepareRead(continued: Continued): Frame {
+    return (
+      t: number,
+      own?: IAutoMovieMotionHumanPerformanceHold.IPropOwn,
+      path: readonly Visit[] = [],
+      carrierBones?: CarrierBones,
+    ): IAutoMovieRigidTransform => {
+      refuse(t, path);
+      const drive: Drive | undefined = driven?.at(t);
+      if (drive !== undefined && t < drive.end) return drive.frame(t);
+      // A socket closing exactly at the second takes the prop only for a supplied
+      // pose used for aiming, a hand only from the flight it ends there.
+      const has: IHumanCustody = custody(
+        t,
+        own !== undefined,
+        ends[ending(t)] === t,
+      );
+
+      // A launch after the latest grip's start sets the prop flying, and it
+      // flies until a later grip takes it (a grip, then a worn bone,
+      // then a flight or its rest).
+      const settled: number = drive?.end ?? -Infinity;
+      const flight: IFlown | undefined = flying(t, Math.max(settled, has.since));
+      if (flight !== undefined) return flight.frame(t);
+      const episode:
+        | IAutoMovieMotionHumanSharedCarry.IPreparedEpisode
+        | undefined = guided(t, has);
+      if (episode !== undefined && episode.start >= settled)
+        return episode.frame(t);
+      const grip: Grip | undefined = has.active ?? has.released;
+      const visited: readonly Visit[] = [...path, { subject, time: t }];
+      if (drive !== undefined && (grip === undefined || grip.start < settled)) {
+        if (
+          grip === undefined ||
+          t === settled ||
+          !continuesHumanDrive(grip, drive)
+        )
+          return drive.frame(settled);
+        return afterDrive(
+          continued,
+          drive,
+          has,
+          grip,
+          t,
+          own,
+          visited,
+          carrierBones,
+        );
+      }
+      const at: IStage | undefined = placed(has);
+      return at === undefined
+        ? prop.frame
+        : at.place(Math.min(t, at.end), own, visited, at.carried, carrierBones);
+    };
+  }
 }
 
 /*
@@ -186,6 +326,15 @@ function prepareHold(
         : body === undefined
           ? undefined
           : HumanPropHold.bindFrame(body, grip);
+  const hand: Place = (t, own, path, carried, carrierBones) =>
+    carried && read !== undefined && subject === own?.subject
+      ? read.frame(own.bones(read.index))
+      : carrier(t, own, path, carried ? carrierBones : undefined);
+  return prepareHoldOffset(grip, hand);
+}
+
+/** Bind the offset to a carrier that is already prepared. */
+function prepareHoldOffset(grip: Grip, hand: Place): IHold {
   const kept: IAutoMovieRigidTransform = grip.offset!;
   const fixed: boolean = grip.inHand === undefined && grip.arrives === undefined;
   const moved: ReturnType<typeof prepareMoveHumanHold> = prepareMoveHumanHold(
@@ -193,17 +342,19 @@ function prepareHold(
     kept,
     grip.arrives,
   );
-  const hand: Place = (t, own, path, carried): IAutoMovieRigidTransform =>
-    carried && read !== undefined && subject === own?.subject
-      ? read.frame(own.bones(read.index))
-      : carrier(t, own, path);
   return {
     hand,
     contact: HumanPropHold.prepareOffset<[t: number]>(
       fixed ? kept : (shown, t): IAutoMovieRigidTransform => moved(t, shown),
     ),
-    place: (t, own, path, carried): IAutoMovieRigidTransform => {
-      const shown: IAutoMovieRigidTransform = hand(t, own, path, carried);
+    place: (t, own, path, carried, carrierBones): IAutoMovieRigidTransform => {
+      const shown: IAutoMovieRigidTransform = hand(
+        t,
+        own,
+        path,
+        carried,
+        carrierBones,
+      );
       return HumanPropHold.place(shown, moved(t, shown));
     },
   };
@@ -213,16 +364,43 @@ function prepareHold(
 function preparePair(a: IHold, b: IHold): Place {
   const fit: ReturnType<typeof HumanPropHold.prepareFit<[t: number]>> =
     HumanPropHold.prepareFit(a.contact, b.contact);
-  return (t, own, path, carried): IAutoMovieRigidTransform =>
-    fit(a.hand(t, own, path, carried), b.hand(t, own, path, carried), t);
+  return (t, own, path, carried, carrierBones): IAutoMovieRigidTransform =>
+    fit(
+      a.hand(t, own, path, carried, carrierBones),
+      b.hand(t, own, path, carried, carrierBones),
+      t,
+    );
 }
+
+type CarrierBones = IAutoMovieMotionHumanPerformanceState.ICarrierBones;
 
 type Place = (
   t: number,
   own: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
   path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[],
   carried: boolean,
+  carrierBones?: CarrierBones,
 ) => IAutoMovieRigidTransform;
+
+type Visit = IAutoMovieMotionHumanPerformanceState.IMountVisit;
+type Frame = IAutoMovieMotionHumanPerformanceState.IPropFrame;
+type Drive = IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan;
+type Grip = IAutoMovieMotionHumanPerformanceState.IGrip;
+
+type Retained = (index: number, steady: number) => Place;
+
+type Continued = (
+  drive: Drive,
+  index: number,
+  steady: number,
+  path: readonly Visit[],
+) => Place;
+
+/** The placement frame and the retained grips' stage after hands settle. */
+interface IPreparedPropFrame {
+  frame: Frame;
+  settle?: () => Frame;
+}
 
 /** One prepared grip occurrence. */
 interface IHold {

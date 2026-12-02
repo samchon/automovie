@@ -31,10 +31,10 @@ import { prepareFindEnteredHumanSegment } from "./findEnteredHumanSegment";
 import { prepareHumanPlacedTiming } from "./humanPlacedTiming";
 import { preparePaceHumanMotion } from "./paceHumanMotion";
 import { prepareHumanContext } from "./prepareHumanContext";
+import { placeHumanDrivenProps } from "./prepareHumanDrivenProp";
 import { prepareHumanTransition } from "./prepareHumanTransition";
 import { prepareReadHumanEntry } from "./readHumanEntry";
 import { readHumanPlaying } from "./readHumanPlaying";
-import { prepareReadHumanShare } from "./readHumanShare";
 
 /*
  * The schedule's timing of one intent: its template prepared from the state its
@@ -145,20 +145,24 @@ export function preparePlaceHumanIntent(
     }
     const first: IPreparedPlacement =
       blend === asked ? guess : again();
-    const ratio: number =
-      cut === undefined ? 0 : prepareReadHumanShare(first.motion)(cut.entry);
+    const firstEntry: number =
+      cut === undefined ? 0 : HumanSegmentCut.entry(first.motion, cut);
     // A cut that enters within the action puts its time zero before the cut, and
     // the action is prepared again there.
     const { context, motion, arms }: preparePaceHumanMotion.IPaced =
-      ratio > 0
+      firstEntry > 0
         ? pace(
-            first.rebase(first.context, start - ratio * first.motion.end),
+            first.rebase(first.context, start - firstEntry),
             first.arms,
           )
         : first;
     admitHumanEvents(name, motion);
+    const entrySecond: number =
+      motion === first.motion || cut === undefined
+        ? firstEntry
+        : HumanSegmentCut.entry(motion, cut);
     const timing: IAutoMovieIntentTiming =
-      prepareHumanPlacedTiming(motion)(ratio);
+      prepareHumanPlacedTiming(motion)(entrySecond);
     if (trial) return timing;
 
     // An action aligned into its performer's previous one ends that one where
@@ -169,7 +173,7 @@ export function preparePlaceHumanIntent(
       HumanPerformanceContacts.cutHolds(person, previous.entry, start);
     }
     const located: ReturnType<typeof locate> = locate();
-    const origin: number = start - ratio * motion.end;
+    const origin: number = start - entrySecond;
     const placedContext: IAutoMovieMotionHumanActionContext = first.rebase(context, origin);
     const bare: Omit<IAutoMovieMotionHumanSegment, "composed"> = {
       index: over ? person.overlays.length : person.segments.length,
@@ -185,10 +189,10 @@ export function preparePlaceHumanIntent(
       stops: [],
       prepare: prepareAgain(first.settle, playing, placedContext, motion, located, arms),
     };
-    const segment: IAutoMovieMotionHumanSegment = {
-      ...bare,
+    placeHumanDrivenProps(self, bare);
+    const segment: IAutoMovieMotionHumanSegment = Object.assign(bare, {
       composed: composeHumanSegment(person, bare),
-    };
+    });
     if (over && previous !== undefined)
       HumanPerformanceOverlays.place(self, person, previous, segment);
     else {

@@ -30,6 +30,7 @@ import {
   prepareTrajectoryLimbSwivelKnotsBetween,
   trajectoryLimbSwivelKnotsRates,
 } from "../../compose/internal/trajectoryLimbSwivelKnots";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { haltHumanMotion } from "./arrestHumanStrikes";
 import { carryHumanHolds } from "./carryHumanHolds";
 import { composeHumanPerson } from "./composeHumanPerson";
@@ -37,6 +38,7 @@ import { composeHumanSegment, humanCarriedGoal } from "./composeHumanSegment";
 import { prepareFindEnteredHumanSegment } from "./findEnteredHumanSegment";
 import { fitHumanSegment } from "./fitHumanSegment";
 import { prepareHumanCarry } from "./prepareHumanCarry";
+import { placeHumanDrivenProps } from "./prepareHumanDrivenProp";
 import { prepareHumanTransition } from "./prepareHumanTransition";
 import { preparePosedHumanFrame } from "./readHumanFrame";
 
@@ -46,36 +48,44 @@ import { preparePosedHumanFrame } from "./readHumanFrame";
  * told the contacts that stopped it. An action that reads another person is
  * solved after the action it reads, found by the reads themselves
  * (`IPerson.ready`); two that read each other read the first one's motion as it
- * was placed, without its fits.
+ * was placed, without its fits. Seed these reads in film order, with the
+ * schedule's walk order breaking ties, so a cycle's first action does not
+ * depend on the cast array.
  */
 export function prepareHumanSegments(
-  self: Pick<IAutoMovieMotionHumanPerformanceState, "people" | "strikes">,
+  self: Pick<IAutoMovieMotionHumanPerformanceState, "people" | "props" | "strikes">,
 ): void {
   const { people } = self;
-  const begun: boolean[][] = people.map((): boolean[] => []);
-  people.forEach(
-    (person: IAutoMovieMotionHumanSegment.IPerson, p: number): void => {
-      const entered: (
-        t: number,
-      ) => IAutoMovieMotionHumanSegment | undefined =
-        person.entered ?? prepareFindEnteredHumanSegment(person.segments);
-      person.ready = (t: number): void => {
-        const shown: IAutoMovieMotionHumanSegment | undefined = entered(t);
-        if (shown !== undefined) solve(self, person, begun[p]!, shown.index);
-      };
-    },
+  const placed: IPlacedAction[] = [];
+  for (const person of people) {
+    const begun: boolean[] = [];
+    const entered: (t: number) => IAutoMovieMotionHumanSegment | undefined =
+      person.entered ?? prepareFindEnteredHumanSegment(person.segments);
+    person.ready = (t: number): void => {
+      const shown: IAutoMovieMotionHumanSegment | undefined = entered(t);
+      if (shown !== undefined) solve(self, person, begun, shown.index);
+    };
+    for (const segment of person.segments) placed.push({ person, segment, begun });
+  }
+  placed.sort(
+    (a: IPlacedAction, b: IPlacedAction): number =>
+      a.segment.entryTime - b.segment.entryTime ||
+      a.segment.entry - b.segment.entry,
   );
-  people.forEach(
-    (person: IAutoMovieMotionHumanSegment.IPerson, p: number): void =>
-      person.segments.forEach(
-        (_segment: IAutoMovieMotionHumanSegment, i: number): void =>
-          solve(self, person, begun[p]!, i),
-      ),
-  );
+  for (const { person, segment, begun } of placed)
+    solve(self, person, begun, segment.index);
   for (const person of people) {
     person.ready = undefined;
     composeHumanPerson(person);
   }
+  for (const state of self.props) state.driven?.settle();
+}
+
+/* A scheduled action and the preparation state shared with its predecessors. */
+interface IPlacedAction {
+  person: IAutoMovieMotionHumanSegment.IPerson;
+  segment: IAutoMovieMotionHumanSegment;
+  begun: boolean[];
 }
 
 /*
@@ -86,7 +96,7 @@ export function prepareHumanSegments(
  * composed without it, carries and overlays included.
  */
 function solve(
-  self: Pick<IAutoMovieMotionHumanPerformanceState, "strikes">,
+  self: Pick<IAutoMovieMotionHumanPerformanceState, "props" | "strikes">,
   person: IAutoMovieMotionHumanSegment.IPerson,
   begun: boolean[],
   index: number,
@@ -96,12 +106,10 @@ function solve(
   if (index > 0) solve(self, person, begun, index - 1);
   const segment: IAutoMovieMotionHumanSegment = person.segments[index]!;
   const end: number = person.segments[index + 1]?.entryTime ?? Infinity;
-  segment.motion = prepareAgain(self, segment);
-  segment.motion = fitHumanSegment(person, segment);
+  prepareWriter(segment);
   for (const overlay of person.overlays)
     if (overlay.entryTime >= segment.entryTime && overlay.entryTime < end) {
-      overlay.motion = prepareAgain(self, overlay);
-      overlay.motion = fitHumanSegment(person, overlay);
+      prepareWriter(overlay);
     }
   segment.composed = composeHumanSegment(person, segment);
   segment.anchors = anchored(person, segment);
@@ -136,6 +144,27 @@ function solve(
     segment.composed = composeHumanSegment(person, segment);
   }
   person.holds = carryHumanHolds(person, segment);
+
+  function prepareWriter(action: IAutoMovieMotionHumanSegment): void {
+    try {
+      const previous: readonly IAutoMovieMotionHumanPreparedTrack[] = action.motion.tracks;
+      action.motion = prepareAgain(self, action);
+      placeHumanDrivenProps(self, action, previous);
+      action.motion = fitHumanSegment(person, action);
+    } catch (error) {
+      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      let instance: number = 1;
+      for (const earlier of person.segments)
+        if (earlier.entry < action.entry && earlier.id === action.id) ++instance;
+      for (const earlier of person.overlays)
+        if (earlier.entry < action.entry && earlier.id === action.id) ++instance;
+      throw error.locate({
+        performer: person.performer.subject,
+        act: action.name,
+        instance,
+      });
+    }
+  }
 }
 
 /*
@@ -250,7 +279,7 @@ function anchored(
       times,
       instants: events.map(
         (event: IAutoMovieMotionEvent): number =>
-          start + event.ratio * end,
+          start + event.time,
       ),
       posture: goals,
       first: (): IAutoMovieMotionHumanComposed.IShown =>

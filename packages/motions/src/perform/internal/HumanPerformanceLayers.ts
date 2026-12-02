@@ -2,6 +2,7 @@ import type {
   AutoMovieMotionHumanChannel,
   AutoMovieMotionHumanScheduledInstant,
   IAutoMovieMotionHumanLayer,
+  IAutoMovieMotionHumanLayerWholeFilm,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanScheduledInstantSource,
@@ -178,14 +179,18 @@ export namespace HumanPerformanceLayers {
   }
 
   /*
-   * A scheduled layer's window in film seconds, refused where one of the
-   * person's actions holds a channel it writes.
+   * A layer's window in film seconds, refused where one of the person's
+   * actions holds a channel it writes. Whole-film tracks that reach the end
+   * of the film hold through its final display.
    */
   export function window(
     self: IAutoMovieMotionHumanPerformanceState,
     person: IAutoMovieMotionHumanSegment.IPerson,
-    scheduled: IAutoMovieMotionHumanLayer.IScheduled,
+    scheduled:
+      | IAutoMovieMotionHumanLayer.IScheduled
+      | IAutoMovieMotionHumanLayerWholeFilm,
   ): IAutoMovieMotionHumanSegment.ILayered {
+    const wholeFilm: boolean = scheduled.type === "wholeFilm";
     const start: number =
       scheduled.start === undefined
         ? 0
@@ -217,7 +222,7 @@ export namespace HumanPerformanceLayers {
         fix: "end the layer after it starts",
       });
     const fade: number = Math.min(
-      scheduled.fade ?? HumanSegmentClock.FADE,
+      scheduled.fade ?? (wholeFilm ? 0 : HumanSegmentClock.FADE),
       (end - start) / 2,
     );
     for (const segment of person.segments) {
@@ -290,6 +295,12 @@ export namespace HumanPerformanceLayers {
       },
       { start: start, end: end },
     );
+    if (part.tracks.length === 0) return { layer, start, end, fade, part };
+    const mask: ReturnType<typeof prepareHumanRamp> = prepareHumanRamp(
+      start,
+      end,
+      fade,
+    );
     return {
       layer,
       start: start,
@@ -300,12 +311,20 @@ export namespace HumanPerformanceLayers {
         tracks: part.tracks.map(
           (
             track: IAutoMovieMotionHumanPreparedTrack,
-          ): IAutoMovieMotionHumanPreparedTrack => ({
-            ...track,
-            start: Math.max(track.start, start),
-            end: Math.min(track.end, end),
-            mask: prepareHumanRamp(start, end, fade),
-          }),
+          ): IAutoMovieMotionHumanPreparedTrack => {
+            const first: number = Math.max(track.start, start);
+            // As with placed action tracks, an open end keeps the terminal
+            // sample in the evaluator's half-open interval.
+            return {
+              ...track,
+              start: first,
+              end:
+                wholeFilm && first < end && track.end >= end
+                  ? Infinity
+                  : Math.min(track.end, end),
+              mask,
+            };
+          },
         ),
       },
     };

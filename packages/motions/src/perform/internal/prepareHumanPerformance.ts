@@ -88,8 +88,13 @@ export function prepareHumanPerformance(
     );
   for (const [i, { prop }] of self.props.entries())
     prepareArrivals(self, prop.subject, held[i]!);
-  for (const [i, state] of self.props.entries())
-    state.frame = prepareHumanPropFrame(self, state, held[i]!, flown[i]!);
+  const frames: ReturnType<typeof prepareHumanPropFrame>[] = [];
+  for (const [i, state] of self.props.entries()) {
+    const prepared: ReturnType<typeof prepareHumanPropFrame> =
+      prepareHumanPropFrame(self, state, held[i]!, flown[i]!);
+    frames.push(prepared);
+    state.frame = prepared.frame;
+  }
 
   prepareHumanSegments(self);
   for (const { rebind } of seats)
@@ -116,7 +121,15 @@ export function prepareHumanPerformance(
     for (const grip of unseated)
       grip.offset = HumanPerformanceHold.seat(self, subject, grips, grip);
     prepareArrivals(self, subject, grips);
-    state.frame = prepareHumanPropFrame(self, state, grips, flown[index]!);
+    const prepared: ReturnType<typeof prepareHumanPropFrame> =
+      prepareHumanPropFrame(self, state, grips, flown[index]!);
+    frames[index] = prepared;
+    state.frame = prepared.frame;
+  }
+  for (const [i, state] of self.props.entries()) {
+    const settle: (() => IAutoMovieMotionHumanPerformanceState.IPropFrame) | undefined =
+      frames[i]!.settle;
+    if (settle !== undefined) state.frame = settle();
   }
   const hits: readonly IAutoMovieInteractionEvent[] =
     HumanPerformanceHits.solve(self);
@@ -215,12 +228,7 @@ function prepareHands(
     const person: IAutoMovieMotionHumanSegment.IPerson =
       HumanPerformanceRead.person(self, span.subject);
     const displayed: boolean = followsDisplayedHand(self, person, span);
-    const hand: (t: number) => IAutoMovieRigidTransform = prepareHand(
-      self,
-      person,
-      span,
-      displayed,
-    );
+    const hand: Hand = prepareHand(self, person, span, displayed);
     for (const grip of span.grips) grip.hand = hand;
     if (displayed) exact[span.props[0]!] = true;
   }
@@ -253,7 +261,6 @@ function followsDisplayedHand(
     ) ||
     person.overlays.length !== 0 ||
     person.layers.length !== 0 ||
-    person.holds.some((hold) => hold.source !== segment) ||
     props.length !== 1 ||
     grips.some((grip) => grip.arrives !== undefined || grip.inHand !== undefined)
   )
@@ -261,6 +268,22 @@ function followsDisplayedHand(
   const hand: "leftHand" | "rightHand" =
     side === "left" ? "leftHand" : "rightHand";
   const subject: string = self.props[props[0]!]!.prop.subject;
+  // The incoming hold this action took over has already stopped carrying the
+  // hand. A riding hold can still influence the displayed pose after its end.
+  if (
+    person.holds.some(
+      (hold) =>
+        hold.source !== segment &&
+        !(
+          hold.side === side &&
+          hold.prop === subject &&
+          hold.takenBy === segment.entry &&
+          hold.end <= start &&
+          hold.riding !== true
+        ),
+    )
+  )
+    return false;
   const { offset, entryTime, motion }: IAutoMovieMotionHumanSegment = segment;
   return motion.contacts.some(
     ({ kind, part, support, start: from, end: to }): boolean =>
@@ -292,7 +315,7 @@ function prepareHand(
   person: IAutoMovieMotionHumanSegment.IPerson,
   span: IHandSpan,
   displayed: boolean,
-): (t: number) => IAutoMovieRigidTransform {
+): Hand {
   // A hand that holds its prop from before the film is shown from the film's
   // first second.
   const start: number = Math.max(0, span.start);
@@ -309,8 +332,8 @@ function prepareHand(
   // MoveIt 5399d299, attached_body.cpp::computeTransform, composes the
   // fixed link-local pose with the actual parent link transform.
   if (displayed)
-    return (t: number): IAutoMovieRigidTransform =>
-      read(Math.min(end, Math.max(start, t)));
+    return (t, carrierBones): IAutoMovieRigidTransform =>
+      read(Math.min(end, Math.max(start, t)), carrierBones);
   const length: number = person.performer.body.measure.hand;
   const handoffs: readonly number[] = span.props
     .flatMap((prop: number) =>
@@ -465,6 +488,8 @@ function prepareCoordinates(
   return (t: number): readonly number[] =>
     trajectories[after(t)]!.position(t);
 }
+
+type Hand = NonNullable<IAutoMovieMotionHumanPerformanceState.IGrip["hand"]>;
 
 /*
  * A span of one hand, with the grips that read it.

@@ -1,6 +1,7 @@
 import type { IAutoMovieInteractionEvent } from "../cinematics/IAutoMovieInteractionEvent";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReader";
 import type { IAutoMovieMotionHumanBlast } from "./IAutoMovieMotionHumanBlast";
@@ -200,6 +201,9 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     /** Read the writers' travel, absent only for a prop with no writers. */
     travel: (t: number) => Record<string, number> | undefined;
 
+    /** Independent prepared root tracks of this prop, bound as actions place. */
+    readonly driven?: IAutoMovieMotionHumanPerformanceState.IDrivenProp;
+
     /**
      * The spans in which it is held or worn: who holds it in which hand or
      * wears it on which bone, from when to when and at which offset; solved
@@ -246,6 +250,39 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     soft?: IAutoMovieMotionHumanPerformanceSoft.ISolved;
   }
 
+  /** The prepared root writers of one prop. */
+  export interface IDrivenProp {
+    /** Replace an action's writers before its motion reads the prop. */
+    replace(
+      source: Pick<IAutoMovieMotionHumanSegment, "end">,
+      spans: readonly IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan[],
+    ): void;
+
+    /** Refuse simultaneous root writers once the schedule has cut their spans. */
+    admit(): void;
+
+    /** Bind the final film spans and their settled endpoints. */
+    settle(): void;
+
+    /** The settled spans in film order, empty until settlement. */
+    spans(): readonly IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan[];
+
+    /** The latest writer that has begun, if any, at a film second. */
+    at(t: number): IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan | undefined;
+  }
+
+  /** An independent transform path on the film clock. */
+  export interface IDrivenPropSpan {
+    /** The film second at which the path opens. */
+    start: number;
+
+    /** The film second at which the path ends. */
+    end: number;
+
+    /** Sample the path at a film second. */
+    frame(t: number): IAutoMovieRigidTransform;
+  }
+
   /** The display of a prop, prepared after every prop is declared. */
   export interface IPropDisplay {
     /** The frame after any active lines pull it. */
@@ -262,13 +299,30 @@ export namespace IAutoMovieMotionHumanPerformanceState {
      * @param own The performer reading the prop and their own bones, for a prop
      *   they may carry.
      * @param path The prop dependencies the read is inside.
+     * @param carrierBones Authored carrier bones available in the same display sample.
      * @returns Its frame.
      */
     (
       t: number,
       own?: IAutoMovieMotionHumanPerformanceHold.IPropOwn,
       path?: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[],
+      carrierBones?: ICarrierBones,
     ): IAutoMovieRigidTransform;
+  }
+
+  /** Read a carrier bone from the current authored sample when available. */
+  export interface ICarrierBones {
+    /**
+     * @param time Film seconds. Only the batch's current second is available.
+     * @param subject The carrier performer.
+     * @param bone The canonical bone index.
+     * @returns The resolved bone by index, or undefined for an independent read.
+     */
+    (
+      time: number,
+      subject: string,
+      bone: number,
+    ): IAutoMovieResolvedBones | undefined;
   }
 
   /** One prop sample a mounted or tethered carrier's read is inside. */
@@ -360,6 +414,9 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     /** The holding hand; for a worn span, the side of nothing and unread. */
     side: "left" | "right";
 
+    /** A hand hold that can remain after an authored contact or root path ends. */
+    retained?: true;
+
     /** The bone it is worn on; held in the hand when absent. */
     bone?: AutoMovieHumanoidBone;
 
@@ -404,9 +461,13 @@ export namespace IAutoMovieMotionHumanPerformanceState {
      * actions are prepared; read on the holder's displayed hand when absent.
      *
      * @param seconds Film seconds.
+     * @param carrierBones Authored carrier bones when the grip follows the exact hand.
      * @returns The hand's frame.
      */
-    hand?: (seconds: number) => IAutoMovieRigidTransform;
+    hand?: (
+      seconds: number,
+      carrierBones?: ICarrierBones,
+    ) => IAutoMovieRigidTransform;
   }
 
   /** The mount object of {@link IGrip}. */

@@ -15,11 +15,13 @@ export interface IHumanHoldCarrier {
    * Parameter supplied: The performer reading the prop and their own bones,
    * for a socket on a prop they carry.
    * Parameter path: The socket samples the read is inside, its own included.
+   * Parameter carrierBones: The current authored display sample, when available.
    * Returns: The carrier's world frame.
    */
   (
     t: number,
     supplied: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
     path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[],
+    carrierBones?: IAutoMovieMotionHumanPerformanceState.ICarrierBones,
   ): IAutoMovieRigidTransform;
 }

@@ -14,6 +14,10 @@ import { prepareSelectHumanCustody } from "./selectHumanCustody";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { prepareReadHumanGrips } from "./readHumanGrips";
 import { prepareGuideHumanSharedCarry } from "./guideHumanSharedCarry";
+import {
+  continuesHumanDrive,
+  seatHumanDrivenGrip,
+} from "./prepareHumanDrivenProp";
 import { refuseHumanMissing } from "./refuseHumanMissing";
 import { prepareRefuseHumanMountCycle } from "./refuseHumanMountCycle";
 import { HumanPropFlight } from "./HumanPropFlight";
@@ -85,9 +89,12 @@ export namespace HumanPerformanceHold {
     ): Pick<IAutoMovieMotionHumanProp.IMounted, MountResult> | undefined => {
       const custody: IHumanCustody = prepareSelectHumanCustody(grips())(t, false);
       const { active, since } = custody;
-      return active?.mount !== undefined &&
-        guided(t, custody) === undefined &&
-        flying(t, since) === undefined
+      const settled: number = state?.driven?.at(t)?.end ?? -Infinity;
+      if (active?.mount === undefined || active.start < settled) return undefined;
+      const episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode | undefined =
+        guided(t, custody);
+      return (episode === undefined || episode.start < settled) &&
+        flying(t, Math.max(settled, since)) === undefined
         ? active.mount
         : undefined;
     };
@@ -253,8 +260,9 @@ export namespace HumanPerformanceHold {
 
   /*
    * A prop's frame on the actions placed so far, while the schedule is resolved
-   * and until the performance prepares it (`prepareHumanPropFrame`): its grips
-   * are collected, and a grip's seat solved, for this read.
+   * and until the performance prepares it (`prepareHumanPropFrame`). A root
+   * path owns the prop through its cut or stop. Later custody starts from
+   * that endpoint. Pending grip seats are solved only if the path has yielded.
    * Parameter self: The performance's state.
    * Parameter subject: The prop.
    * Returns: The reader of its frame at a film second, with the performer
@@ -288,8 +296,11 @@ export namespace HumanPerformanceHold {
     ): IAutoMovieRigidTransform => {
       refuse(t, path);
 
-      const prop: IAutoMovieMotionHumanProp = declared().prop;
+      const { prop, driven }: IAutoMovieMotionHumanPerformanceState.IPropState = declared();
       if (prop.motion !== undefined) return prop.motion(t);
+      const drive: IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan | undefined =
+        driven?.at(t);
+      if (drive !== undefined && t < drive.end) return drive.frame(t);
       const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
         collected();
       const select: ReturnType<typeof prepareSelectHumanCustody> =
@@ -300,14 +311,25 @@ export namespace HumanPerformanceHold {
       // A launch after the latest grip's start sets the prop flying, and it
       // flies until a later grip takes it (a grip, then a worn bone,
       // then a flight or its rest).
-      const flown: IAutoMovieRigidTransform | undefined = flying(t, since);
+      const settled: number = drive?.end ?? -Infinity;
+      const flown: IAutoMovieRigidTransform | undefined = flying(t, Math.max(settled, since));
       if (flown !== undefined) return flown;
       const episode:
         | IAutoMovieMotionHumanSharedCarry.IPreparedEpisode
         | undefined = guided(t, custody);
-      if (episode !== undefined) return episode.frame(t);
+      if (episode !== undefined && episode.start >= settled) return episode.frame(t);
       const window: IAutoMovieMotionHumanPerformanceState.IGrip | undefined =
         active ?? released;
+      const resumed: boolean =
+        drive !== undefined &&
+        window !== undefined &&
+        t > settled &&
+        continuesHumanDrive(window, drive);
+      if (
+        drive !== undefined &&
+        (window === undefined || (window.start < settled && !resumed))
+      )
+        return drive.frame(settled);
       if (window === undefined) return prop.frame;
       const time: number = Math.min(t, window.end);
       const visited: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[] =
@@ -316,11 +338,19 @@ export namespace HumanPerformanceHold {
         w: IAutoMovieMotionHumanPerformanceState.IGrip,
         hand: IAutoMovieRigidTransform,
       ): IAutoMovieRigidTransform {
+        const grip: IAutoMovieMotionHumanPerformanceState.IGrip =
+          drive !== undefined && resumed && continuesHumanDrive(w, drive)
+            ? seatHumanDrivenGrip(
+                w,
+                drive,
+                prepareHumanHoldCarrier(self, w)(settled, undefined, visited),
+              )
+            : w;
         return prepareSolveHumanHoldMoved({
           state: self,
           prop: subject,
           grips,
-          grip: w,
+          grip,
           time: t,
           path,
         })(time, hand);
@@ -367,7 +397,8 @@ export namespace HumanPerformanceHold {
       if (
         steady !== undefined &&
         window === active &&
-        Math.abs(steady.start - active.start) <= 1e-6
+        Math.abs(steady.start - active.start) <= 1e-6 &&
+        (!resumed || continuesHumanDrive(steady, drive!))
       )
         return fit(window, steady);
 
@@ -382,7 +413,10 @@ export namespace HumanPerformanceHold {
         if (
           ending.active?.end === time &&
           ending.steady?.end === time &&
-          Math.abs(ending.active.start - ending.steady.start) <= 1e-6
+          Math.abs(ending.active.start - ending.steady.start) <= 1e-6 &&
+          (!resumed ||
+            (continuesHumanDrive(ending.active, drive!) &&
+              continuesHumanDrive(ending.steady, drive!)))
         )
           return fit(ending.active, ending.steady);
       }
