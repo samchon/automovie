@@ -94,10 +94,12 @@ export interface IAutoMovieSoftBodyDomain {
   wind: IAutoMovieSoftWind | null;
 
   /**
-   * Wind read per triangle, by its own direction and speed. Absent or null
-   * reads none.
-   *
-   * @todo Not implemented: the solve does not read it yet.
+   * Aerodynamic drag and lift from the air velocity at each sheet triangle's
+   * centroid at the start of a fixed step. The triangle's current area,
+   * winding and mean vertex velocity determine the load, shared equally
+   * among its three particles. One-sided air acts on the face whose normal
+   * points upstream. Applies alongside the uniform draught and gas pressure.
+   * Requires at least two rows and columns. Absent or null applies no load.
    */
   aerodynamics?: IAutoMovieSoftAerodynamics | null;
 

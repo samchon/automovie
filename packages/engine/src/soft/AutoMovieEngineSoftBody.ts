@@ -43,8 +43,11 @@ import {
   type IAutoMovieSoftTethers,
   type IAutoMovieSoftNamedState,
   type IAutoMovieSoftPressure,
+  type IAutoMovieSoftAerodynamics,
 } from "@automovie/interface";
 
+import { AutoMovieEngineWind } from "../physics/AutoMovieEngineWind";
+import { prepareSoftBodyAerodynamics } from "./internal/prepareSoftBodyAerodynamics";
 import { prepareSoftBodyPressure } from "./internal/prepareSoftBodyPressure";
 import { prepareSoftClothSelfContact } from "./internal/prepareSoftClothSelfContact";
 import { prepareSoftBodyClosedVolume } from "./internal/softBodyClosedVolume";
@@ -77,6 +80,18 @@ const EMPTY: readonly (IAutoMovieVector3 | undefined)[] = [];
 
 function onEndRow(row: number, rows: number): boolean {
   return row === 0 || row === rows - 1;
+}
+
+/** The two oriented surface triangles of every lattice quad, in row order. */
+function softBodyTriangleIndices(columns: number, rows: number): number[] {
+  const indices: number[] = [];
+  for (let row: number = 0; row + 1 < rows; ++row)
+    for (let column: number = 0; column + 1 < columns; ++column) {
+      const here: number = row * columns + column;
+      const ahead: number = here + columns;
+      indices.push(here, ahead, here + 1, here + 1, ahead, ahead + 1);
+    }
+  return indices;
 }
 
 /** Public operations for Auto Movie Engine Soft Body. */
@@ -925,13 +940,7 @@ export namespace AutoMovieEngineSoftBody {
           rows > 1 ? row / (rows - 1) : 0,
         );
 
-    const indices: number[] = [];
-    for (let row: number = 0; row + 1 < rows; ++row)
-      for (let column: number = 0; column + 1 < columns; ++column) {
-        const here: number = row * columns + column;
-        const ahead: number = here + columns;
-        indices.push(here, ahead, here + 1, here + 1, ahead, ahead + 1);
-      }
+    const indices: number[] = softBodyTriangleIndices(columns, rows);
     const triangles: [number, number, number][] = [];
     for (let at = 0; at < indices.length; at += 3)
       triangles.push([
@@ -1285,6 +1294,7 @@ export namespace AutoMovieEngineSoftBody {
 
     validateSoftCompliance(out, root, domain);
     validatePressure(out, root, domain);
+    validateAerodynamics(out, root, domain);
     const travel: number = softBodyTravelNumber(domain);
     if (travel > 1)
       out.push(
@@ -1588,6 +1598,41 @@ export namespace AutoMovieEngineSoftBody {
     }
   }
 
+  function validateAerodynamics(
+    out: IAutoMovieViolationAppendSink,
+    root: string,
+    domain: IAutoMovieSoftBodyDomain,
+  ): void {
+    const aero: IAutoMovieSoftAerodynamics | null = domain.aerodynamics ?? null;
+    if (aero === null) return;
+    if (domain.lattice.columns < 2 || domain.lattice.rows < 2)
+      out.push(
+        "range",
+        `${root}.lattice`,
+        "aerodynamics needs a sheet with at least two columns and two rows",
+        domain.lattice,
+      );
+    for (const coefficient of ["drag", "lift"] as const)
+      validateSoftNumeric(
+        out,
+        `${root}.aerodynamics.${coefficient}`,
+        `aerodynamic ${coefficient} coefficient`,
+        aero[coefficient],
+        0,
+        false,
+        Infinity,
+      );
+    const wind: ReturnType<typeof AutoMovieEngineWind.prepare> =
+      AutoMovieEngineWind.prepare(aero.wind);
+    if (!wind.success)
+      out.push(
+        "range",
+        `${root}.aerodynamics.wind.${wind.axis}`,
+        wind.fix,
+        wind.value,
+      );
+  }
+
   /** Report an identity that repeats one of its earlier siblings'. */
   export function validateSoftIdentity(
     out: IAutoMovieViolationAppendSink,
@@ -1800,7 +1845,8 @@ export namespace AutoMovieEngineSoftBody {
    * constraints with their own multipliers
    * (`prepareSolveSoftBodyCompliantSweep`); with contact, a collider's push is
    * followed by Coulomb friction (`prepareApplySoftBodyFriction`). A body with
-   * pressure receives its gas and ambient impulses before position prediction.
+   * aerodynamics or pressure receives the corresponding impulses before
+   * position prediction.
    * A released moving anchor regains its mass and leaves at its last target
    * velocity. Each position and rate must be representable at the step
    * boundary. An observer reads completed steps and the held particles' loads
@@ -1823,6 +1869,18 @@ export namespace AutoMovieEngineSoftBody {
     const rows: number = domain.lattice.rows;
     const count: number = columns * rows;
     const dt: number = domain.solver.fixedStepDuration;
+    const aero: IAutoMovieSoftAerodynamics | null = domain.aerodynamics ?? null;
+    const prepareAerodynamics: ReturnType<
+      typeof prepareSoftBodyAerodynamics
+    > | null =
+      aero === null || (aero.drag === 0 && aero.lift === 0)
+        ? null
+        : prepareSoftBodyAerodynamics(
+            softBodyTriangleIndices(columns, rows),
+            count,
+            aero,
+            dt,
+          );
     const pressure: IAutoMovieSoftPressure | null = domain.pressure ?? null;
     const preparePressure: ReturnType<typeof prepareSoftBodyPressure> | null =
       pressure === null || (pressure.amount === 0 && pressure.ambient === 0)
@@ -2078,6 +2136,9 @@ export namespace AutoMovieEngineSoftBody {
     const velocity: Float64Array<ArrayBuffer> = new Float64Array(count * 3);
     const predicted: Float64Array<ArrayBuffer> = new Float64Array(count * 3);
     const inverseMass: Float64Array<ArrayBuffer> = Float64Array.from(anchoredMass);
+    const applyAerodynamics: ReturnType<
+      ReturnType<typeof prepareSoftBodyAerodynamics>
+    > | undefined = prepareAerodynamics?.();
     const applyPressure:
       | ReturnType<ReturnType<typeof prepareSoftBodyPressure>>
       | undefined = preparePressure?.();
@@ -2149,6 +2210,14 @@ export namespace AutoMovieEngineSoftBody {
       const impulseY = (gravity.y + draught.y * gust) * dt;
       const impulseZ = (gravity.z + draught.z * gust) * dt;
       contacts = 0;
+      applyAerodynamics?.(
+        index * dt,
+        position,
+        velocity,
+        inverseMass,
+        anchors,
+        carried,
+      );
       applyPressure?.(position, inverseMass, velocity);
 
       for (let particle: number = 0; particle < count; ++particle) {
