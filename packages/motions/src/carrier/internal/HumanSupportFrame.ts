@@ -27,7 +27,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { personContactSupport } from "../../law/internal/personContactSupport";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * The one reader of the frame a body's base rests on: the ground, a prop it
@@ -163,7 +163,7 @@ export namespace HumanSupportFrame {
     );
     return Math.min(
       ...planted.flatMap((side: AutoMovieHumanSide): number[] =>
-        humanFootSockets(body, bones, side).map(
+        prepareHumanFootSockets(body, side)(bones).map(
           (socket: IAutoMovieMotionHumanFoot.ISocket): number => socket.point.y,
         ),
       ),

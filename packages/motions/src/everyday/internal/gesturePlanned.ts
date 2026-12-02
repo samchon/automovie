@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { motionHumanArmJointCarry } from "../../compose/internal/motionHumanArmJointCarry";
+import { prepareHumanArmJointCarry } from "../../compose/internal/motionHumanArmJointCarry";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import type { gesture } from "./gesture";
@@ -187,6 +187,8 @@ export function gesturePlanned(
     {},
   );
 
+  const carry: ReturnType<typeof prepareHumanArmJointCarry> =
+    prepareHumanArmJointCarry(body);
   const planned: IAutoMovieMotionHumanActionPlan = {
     end: duration,
     events,
@@ -222,8 +224,7 @@ export function gesturePlanned(
       );
       return arms === undefined
         ? posture
-        : motionHumanArmJointCarry(
-            body,
+        : carry(
             goals(posture, requests),
             clamped < prepare ? entered : rested,
             envelope,

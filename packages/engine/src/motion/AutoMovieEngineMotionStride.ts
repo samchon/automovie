@@ -360,7 +360,8 @@ function prepareStance(
         ? (start + Math.max(start, props.end)) / 2
         : (start + end) / 2;
     const carrier: IAutoMovieTransform = props.carrier(middle);
-    const point: IAutoMovieVector3 = spatialFrame.point(carrier, mount);
+    const point: IAutoMovieVector3 =
+      spatialFrame.preparePoint(carrier)(mount);
     const support: IAutoMovieWorldGroundSample | undefined = ground.sample?.(
       point.x,
       point.z,

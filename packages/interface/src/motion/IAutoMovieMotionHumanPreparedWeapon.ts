@@ -42,8 +42,10 @@ export interface IAutoMovieMotionHumanPreparedWeapon {
   rides?: readonly string[];
 
   /**
-   * The strike's decisions, when the weapon is a strike. One weapon of a
-   * motion at most carries one. None when absent.
+   * The strike's decisions, when the weapon is a strike, read when asked. One
+   * weapon of a motion at most carries one. None when absent.
+   *
+   * @returns The record.
    */
-  record?: IAutoMovieMotionHumanStrikingRecord.IRecord;
+  record?(): IAutoMovieMotionHumanStrikingRecord.IRecord;
 }

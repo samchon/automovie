@@ -192,10 +192,9 @@ function addWall(
   const width: number = Math.hypot(dx, dz);
   const local: IAutoMovieTransform = frame(
     AutoMovieEngineVector3.create(wall.from.x, level.elevation, wall.from.y),
-    AutoMovieEngineQuaternion.fromAxisAngle(
+    AutoMovieEngineQuaternion.prepareAxisAngle(
       AutoMovieEngineVector3.create(0, 1, 0),
-      Math.atan2(-dz, dx) / AutoMovieEngineQuaternion.DEG2RAD,
-    ),
+    )(Math.atan2(-dz, dx) / AutoMovieEngineQuaternion.DEG2RAD),
   );
   const world: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
     context.frame,
@@ -308,10 +307,9 @@ function addOpening(
       `opening "${id}" does not fit its wall's width, clear height or end joints`,
     );
   const facing: IAutoMovieQuaternion = turn
-    ? AutoMovieEngineQuaternion.fromAxisAngle(
+    ? AutoMovieEngineQuaternion.prepareAxisAngle(
         AutoMovieEngineVector3.create(0, 1, 0),
-        180,
-      )
+      )(180)
     : AutoMovieEngineQuaternion.identity();
   const datum: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
     local,
@@ -682,10 +680,9 @@ function rectangle(
 function horizontalPlate(y: number): IAutoMovieTransform {
   return frame(
     AutoMovieEngineVector3.create(0, y, 0),
-    AutoMovieEngineQuaternion.fromAxisAngle(
+    AutoMovieEngineQuaternion.prepareAxisAngle(
       AutoMovieEngineVector3.create(1, 0, 0),
-      90,
-    ),
+    )(90),
   );
 }
 

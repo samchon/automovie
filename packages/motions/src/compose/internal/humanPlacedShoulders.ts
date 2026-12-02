@@ -24,10 +24,9 @@ export function prepareHumanPlacedShoulders(
     prepareResolveHumanTrunk(body, HUMAN_BONES_SHOULDERS);
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
     const bones: IAutoMovieResolvedBones = trunk(posture);
-    return AutoMovieEngineVector3.lerp(
+    return AutoMovieEngineVector3.prepareLerp(
       bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
       bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
-      0.5,
-    );
+    )(0.5);
   };
 }

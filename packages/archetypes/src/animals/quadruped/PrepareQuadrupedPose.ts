@@ -74,12 +74,14 @@ export namespace PrepareQuadrupedPose {
      * operation.
      */
     position(
-      limbs: ReadonlyMap<
-        AutoMovieArchetypeQuadrupedBody.Limb,
-        readonly IAutoMovieVector3[]
+      limbs: Readonly<
+        Record<
+          AutoMovieArchetypeQuadrupedBody.Limb,
+          readonly IAutoMovieVector3[]
+        >
       >,
       root?: IAutoMovieTransform,
-      axial?: ReadonlyMap<QuadrupedPosePlan.Axial, QuadrupedPosePlan.Goal>,
+      axial?: QuadrupedPosePlan.Goals,
     ): IPosition<Id, Dimension>;
   }
 
@@ -158,14 +160,6 @@ function prepare<Id extends string, Dimension extends string>(
       partCarriers,
       contactCarriers,
     );
-  const sourceParts: Map<string, IAutoMovieModelPart> = new Map(
-    source.parts.map(
-      (part: IAutoMovieModelPart): [string, IAutoMovieModelPart] => [
-        part.id,
-        part,
-      ],
-    ),
-  );
   const bindings: readonly IBinding[] = source.parts.map(
     (part: IAutoMovieModelPart): IBinding => {
       const bone: AutoMovieArchetypeQuadrupedBody.Bone | undefined =
@@ -178,17 +172,16 @@ function prepare<Id extends string, Dimension extends string>(
       return { part, bone };
     },
   );
-  const limbParts: ReadonlySet<string> = new Set(
+  const limbParts: readonly string[] =
     AutoMovieArchetypeQuadrupedBody.LIMBS.flatMap(
       (
         limb: AutoMovieArchetypeQuadrupedBody.Limb,
       ): AutoMovieArchetypeQuadrupedBody.Bone[] => [
         ...AutoMovieArchetypeQuadrupedBody.BONES[limb],
       ],
-    ),
-  );
+    );
   const bodyBindings: readonly IBinding[] = bindings.filter(
-    (binding: IBinding): boolean => !limbParts.has(binding.part.id),
+    (binding: IBinding): boolean => !limbParts.includes(binding.part.id),
   );
   const spans: readonly AutoMovieArchetypeSpan.ISpan[] = source.spans;
   const cells: AutoMovieArchetypeConvexCell.Table = source.convexCells;
@@ -202,7 +195,9 @@ function prepare<Id extends string, Dimension extends string>(
       lengths[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] = barrel.length;
       continue;
     }
-    const part: IAutoMovieModelPart | undefined = sourceParts.get(bone);
+    const part: IAutoMovieModelPart | undefined = source.parts.find(
+      (each: IAutoMovieModelPart): boolean => each.id === bone,
+    );
     if (
       part?.geometry.type !== "primitive" ||
       (part.geometry.shape.type !== "cylinder" &&
@@ -247,7 +242,7 @@ function prepare<Id extends string, Dimension extends string>(
    */
   function read(
     root?: IAutoMovieTransform,
-    axial?: ReadonlyMap<QuadrupedPosePlan.Axial, QuadrupedPosePlan.Goal>,
+    axial?: QuadrupedPosePlan.Goals,
   ): QuadrupedPosePlan.IState {
     return lower(root, undefined, axial);
   }
@@ -296,7 +291,7 @@ function prepare<Id extends string, Dimension extends string>(
     }
     let lowest: number = Infinity;
     for (const part of current) {
-      if (limbParts.has(part.id)) continue;
+      if (limbParts.includes(part.id)) continue;
       const floor: number = QuadrupedRestFloor(part, cells);
       if (
         floor === Infinity &&
@@ -317,12 +312,11 @@ function prepare<Id extends string, Dimension extends string>(
    * Emit the admitted limbs and root as a fresh archetype.
    */
   function sample(
-    limbs: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Limb,
-      readonly IAutoMovieVector3[]
+    limbs: Readonly<
+      Record<AutoMovieArchetypeQuadrupedBody.Limb, readonly IAutoMovieVector3[]>
     >,
     root?: IAutoMovieTransform,
-    axial?: ReadonlyMap<QuadrupedPosePlan.Axial, QuadrupedPosePlan.Goal>,
+    axial?: QuadrupedPosePlan.Goals,
   ): QuadrupedPosePlan.ISample<Id, Dimension> {
     const posed: ReturnType<typeof position> = position(limbs, root, axial);
     return { animal: posed.emit(), joints: posed.joints, frames: posed.frames };
@@ -332,12 +326,11 @@ function prepare<Id extends string, Dimension extends string>(
    * Complete FK must realize every supplied chain before model emission.
    */
   function position(
-    limbs: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Limb,
-      readonly IAutoMovieVector3[]
+    limbs: Readonly<
+      Record<AutoMovieArchetypeQuadrupedBody.Limb, readonly IAutoMovieVector3[]>
     >,
     root?: IAutoMovieTransform,
-    axial?: ReadonlyMap<QuadrupedPosePlan.Axial, QuadrupedPosePlan.Goal>,
+    axial?: QuadrupedPosePlan.Goals,
   ): PrepareQuadrupedPose.IPosition<Id, Dimension> {
     const state: QuadrupedPosePlan.IState = lower(root, limbs, axial);
     const scale: number = Math.max(
@@ -346,9 +339,11 @@ function prepare<Id extends string, Dimension extends string>(
         (frame: IAutoMovieTransform | undefined): number =>
           magnitude(frame!.translation),
       ),
-      ...[...limbs.values()].flatMap(
-        (points: readonly IAutoMovieVector3[]): number[] =>
-          points.map((point: IAutoMovieVector3): number => magnitude(point)),
+      ...AutoMovieArchetypeQuadrupedBody.LIMBS.flatMap(
+        (limb: AutoMovieArchetypeQuadrupedBody.Limb): number[] =>
+          limbs[limb].map((point: IAutoMovieVector3): number =>
+            magnitude(point),
+          ),
       ),
     );
 
@@ -357,7 +352,7 @@ function prepare<Id extends string, Dimension extends string>(
     // physical gap, changed source length or relocated root is not a tolerance.
     const roundoff: number = 256 * Number.EPSILON * scale;
     for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
-      const points: readonly IAutoMovieVector3[] = limbs.get(limb)!;
+      const points: readonly IAutoMovieVector3[] = limbs[limb];
       const chain: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
         AutoMovieArchetypeQuadrupedBody.BONES[limb];
       for (let index: number = 0; index < chain.length; index++) {

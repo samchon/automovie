@@ -232,13 +232,13 @@ export namespace AutoMovieArchetypeQuadrupedRest {
       };
       const placed: readonly (IAutoMovieTransform | undefined)[] =
         prepared.read(root).frames;
-      const feet: Partial<
-        Record<AutoMovieArchetypeQuadrupedBody.Limb, IAutoMovieVector3>
-      > = {};
-      const limbs: Map<
-        AutoMovieArchetypeQuadrupedBody.Limb,
-        readonly IAutoMovieVector3[]
-      > = new Map();
+      // Each limb's foot, at the limb's place in LIMBS.
+      const feet: IAutoMovieVector3[] = [];
+      const limbs: {
+        -readonly [K in AutoMovieArchetypeQuadrupedBody.Limb]: readonly IAutoMovieVector3[];
+      } = {} as {
+        -readonly [K in AutoMovieArchetypeQuadrupedBody.Limb]: readonly IAutoMovieVector3[];
+      };
       for (const [place, limb] of AutoMovieArchetypeQuadrupedBody.LIMBS.entries()) {
         const chain: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
           AutoMovieArchetypeQuadrupedBody.BONES[limb];
@@ -276,28 +276,23 @@ export namespace AutoMovieArchetypeQuadrupedRest {
           y: floorY + clearance,
           z: points[4]!.z,
         };
-        feet[limb] = foot;
-        limbs.set(
-          limb,
-          QuadrupedRestLimb(
-            points,
-            placed[AutoMovieArchetypeQuadrupedSkeleton.INDEX[chain[0]!]]!.translation,
-            foot,
-            distal,
-            end === "fore" ? -1 : 1,
-          ),
+        feet[place] = foot;
+        limbs[limb] = QuadrupedRestLimb(
+          points,
+          placed[AutoMovieArchetypeQuadrupedSkeleton.INDEX[chain[0]!]]!
+            .translation,
+          foot,
+          distal,
+          end === "fore" ? -1 : 1,
         );
       }
       const tail: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         tailBlend(body),
         neutralTail,
       );
-      const axial: ReadonlyMap<
-        QuadrupedPosePlan.Axial,
-        QuadrupedPosePlan.Goal
-      > = new Map<QuadrupedPosePlan.Axial, QuadrupedPosePlan.Goal>([
-        ["tail", { kind: "direction", direction: tail }],
-      ]);
+      const axial: QuadrupedPosePlan.Goals = {
+        tail: { kind: "direction", direction: tail },
+      };
       const samplePose: QuadrupedPosePlan.ISample<Id, Dimension> =
         prepared.sample(limbs, root, axial);
       const joints: readonly (
@@ -307,7 +302,7 @@ export namespace AutoMovieArchetypeQuadrupedRest {
       const posed: AutoMovieArchetype<Id, Dimension> = samplePose.animal;
       const currentFrames: readonly (IAutoMovieTransform | undefined)[] =
         samplePose.frames;
-      for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
+      for (const [place, limb] of AutoMovieArchetypeQuadrupedBody.LIMBS.entries()) {
         const chain: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
           AutoMovieArchetypeQuadrupedBody.BONES[limb];
         const frame: IAutoMovieTransform = currentFrames[AutoMovieArchetypeQuadrupedSkeleton.INDEX[chain[3]!]]!;
@@ -324,7 +319,7 @@ export namespace AutoMovieArchetypeQuadrupedRest {
           }),
         );
         const error: number = AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(actual, feet[limb]!),
+          AutoMovieEngineVector3.subtract(actual, feet[place]!),
         );
         if (error > roundoff)
           throw new RangeError(

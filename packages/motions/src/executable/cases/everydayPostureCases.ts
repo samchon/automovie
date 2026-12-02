@@ -17,7 +17,7 @@ import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { everydayCaseKit } from "./internal/everydayCaseKit";
 import { everydayPostureCaseObstacle } from "./internal/everydayPostureCaseObstacle";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { readHumanFoot } from "../../posture/internal/readHumanFoot";
+import { prepareReadHumanFoot } from "../../posture/internal/readHumanFoot";
 
 /*
  * The seat, bend and step cases of `everydayCases` (`everyday-seat`,
@@ -59,44 +59,56 @@ export function everydayPostureCases(
     );
     const [sit, shift, rise] = performance.segments("a");
     const contact: number = event(performance, "a", 0, "seatContact");
+    const seatOff: number = event(performance, "a", 2, "seatOff");
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones("a");
+    const seatPlace: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      body.surfaces.sockets.seat,
+    );
+    const seatBone: number =
+      AutoMovieEngineBoneIndex[body.surfaces.sockets.seat.bone];
     function socket(t: number): IAutoMovieVector3 {
-      return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-        body.surfaces.sockets.seat,
-      )(
-        performance.bones("a")(t)[
-          AutoMovieEngineBoneIndex[body.surfaces.sockets.seat.bone]
-        ]!,
-      ).point;
+      return seatPlace(bonesOf(t)[seatBone]!).point;
     }
     function thighs(t: number): number {
-      const b = performance.bones("a")(t);
+      const b = bonesOf(t);
       let low: number = Infinity;
-      for (const side of ["left", "right"] as const)
-        for (let k: number = 0; k <= 20; k++) {
-          const p: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      for (const side of ["left", "right"] as const) {
+        const along: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+          AutoMovieEngineVector3.prepareLerp(
             b[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition,
             b[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition,
-            k / 20,
           );
+        for (let k: number = 0; k <= 20; k++) {
+          const p: IAutoMovieVector3 = along(k / 20);
           if (p.z <= seat.at.z && p.z >= seat.at.z - seat.depth!)
             low = Math.min(low, p.y - body.measure.thighRadius - seat.at.y);
         }
+      }
       return low;
     }
+    const margin: number = everydayVerdicts.stability(
+      performance,
+      "a",
+      body,
+      seatOff,
+    );
     out.push({
       name: `everyday-seat${suffix}`,
       times: [
-        { seconds: 0, label: "standing" },
-        { seconds: contact / 2, label: "lowering" },
-        { seconds: contact, label: "seat contact" },
-        { seconds: sit!.end, label: "seated" },
-        { seconds: (shift!.entryTime + shift!.end) / 2, label: "shifting" },
-        { seconds: event(performance, "a", 2, "seatOff"), label: "seat off" },
+        { time: 0, label: "standing" },
+        { time: contact / 2, label: "lowering" },
+        { time: contact, label: "seat contact" },
+        { time: sit!.end, label: "seated" },
+        { time: (shift!.entryTime + shift!.end) / 2, label: "shifting" },
+        { time: seatOff, label: "seat off" },
         {
-          seconds: event(performance, "a", 2, "standing"),
+          time: event(performance, "a", 2, "standing"),
           label: "standing",
         },
-        { seconds: rise!.end, label: "end" },
+        { time: rise!.end, label: "end" },
       ],
       performers: [figure(performance, "a", man)],
       boxes: [
@@ -135,14 +147,8 @@ export function everydayPostureCases(
         ),
         {
           name: "extrapolated centre of mass over the feet at seat-off",
-          passed:
-            everydayVerdicts.stability(
-              performance,
-              "a",
-              body,
-              event(performance, "a", 2, "seatOff"),
-            ) >= 0,
-          detail: `${(everydayVerdicts.stability(performance, "a", body, event(performance, "a", 2, "seatOff")) * 1000).toFixed(1)} mm margin`,
+          passed: margin >= 0,
+          detail: `${(margin * 1000).toFixed(1)} mm margin`,
         },
         ...everydayVerdicts.standard(performance, "a", body),
       ],
@@ -177,6 +183,10 @@ export function everydayPostureCases(
       "a",
       body,
     );
+    const palm: ReturnType<typeof HumanHand.prepareFrame> =
+      HumanHand.prepareFrame(body, "right", "palm", "flat");
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones("a");
     strategies.forEach((strategy, i: number): void => {
       const t: number = event(performance, "a", i, "deepest");
       verdicts.push(
@@ -184,13 +194,7 @@ export function everydayPostureCases(
           `${strategy} palm at the point`,
           AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(
-              HumanHand.frame(
-                body,
-                performance.bones("a")(t),
-                "right",
-                "palm",
-                "flat",
-              ).point,
+              palm(bonesOf(t)).point,
               points[strategy],
             ),
           ),
@@ -213,7 +217,7 @@ export function everydayPostureCases(
     out.push({
       name: `everyday-bend${suffix}`,
       times: strategies.map((strategy, i: number) => ({
-        seconds: event(performance, "a", i, "deepest"),
+        time: event(performance, "a", i, "deepest"),
         label: strategy,
       })),
       performers: [figure(performance, "a", man)],
@@ -233,16 +237,19 @@ export function everydayPostureCases(
       [everydayPostureCaseObstacle(box)],
     );
     const crossing = performance.segments("a")[0]!;
-    const span: number = crossing.end - crossing.offset;
+    const readFoot: ReturnType<typeof prepareReadHumanFoot> =
+      prepareReadHumanFoot(body);
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones("a");
     let clearance: number = Infinity;
     for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 96)
-      for (const p of readHumanFoot(body, performance.bones("a")(t)).base())
+      for (const p of readFoot(bonesOf(t)).base())
         if (p.z > box.at.z && p.z < box.at.z + box.depth)
           clearance = Math.min(clearance, p.y - box.height);
     out.push({
       name: `everyday-step${suffix}`,
       times: [0, 0.2, 0.3, 0.4, 0.5, 0.7, 0.8, 0.9, 1].map((u: number) => ({
-        seconds: crossing.offset + u * span,
+        time: crossing.offset + u * (crossing.end - crossing.offset),
         label: `${Math.round(u * 100)} %`,
       })),
       performers: [figure(performance, "a", man)],

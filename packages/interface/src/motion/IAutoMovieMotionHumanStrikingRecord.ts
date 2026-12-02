@@ -1,5 +1,4 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
-import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanStrikingReach } from "./IAutoMovieMotionHumanStrikingReach";
 
 /**
@@ -36,18 +35,15 @@ export namespace IAutoMovieMotionHumanStrikingRecord {
 
     /** The reach solve's status at the planned contact. */
     status: IAutoMovieMotionHumanStrikingReach.ISolution["status"];
-  }
 
-  /**
-   * A strike's plan: the plan itself carries its record, built on demand from
-   * its current geometry and committed stop.
-   */
-  export interface IPlan extends IAutoMovieMotionHumanActionPlan {
     /**
-     * What the strike decided, read from its current geometry.
+     * The second the weapon met a surface, as the performance committed it, if
+     * it is no later than `seconds`.
      *
-     * @returns The record.
+     * @param seconds An action second.
+     * @returns The action second of the contact, or none when there is none by
+     *   then.
      */
-    record(): IAutoMovieMotionHumanStrikingRecord.IRecord;
+    stop(seconds: number): number | undefined;
   }
 }

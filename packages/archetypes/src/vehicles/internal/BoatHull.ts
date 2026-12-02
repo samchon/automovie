@@ -63,8 +63,9 @@ export namespace BoatHull {
       ),
       {
         color: PAINT,
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+        rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
           { x: 0, y: 1, z: 0 },
+)(
           yaw,
         ),
       },

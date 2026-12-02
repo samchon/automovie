@@ -76,8 +76,9 @@ export function createLaptop<Extra extends string = never>(
     AutoMovieEngineVector3.add(face, inward),
     {
       color: "#8a8d91",
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+      rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
         AutoMovieEngineVector3.create(1, 0, 0),
+)(
         90 - KeyboardHardware.LID,
       ),
     },

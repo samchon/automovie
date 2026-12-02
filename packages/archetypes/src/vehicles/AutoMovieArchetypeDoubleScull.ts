@@ -299,8 +299,9 @@ function station(
     width: SEAT.width,
     rides: slide,
   });
-  const footRotation = AutoMovieEngineQuaternion.fromAxisAngle(
+  const footRotation = AutoMovieEngineQuaternion.prepareAxisAngle(
     AutoMovieArchetypeDoubleScullData.v(1, 0, 0),
+)(
     PLATE.tilt,
   );
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

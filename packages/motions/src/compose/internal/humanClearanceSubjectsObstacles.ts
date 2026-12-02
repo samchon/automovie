@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_CLEARANCE_SUBJECTS_ORIGIN } from "./HUMAN_CLEARANCE_SUBJECTS_ORIGIN";
-import { humanClearanceSubjectsYawed } from "./humanClearanceSubjectsYawed";
+import { prepareHumanClearanceSubjectsYawed } from "./humanClearanceSubjectsYawed";
 
 /*
  * The scene's obstacles as convex prisms in the world at a film second: each
@@ -17,6 +17,8 @@ import { humanClearanceSubjectsYawed } from "./humanClearanceSubjectsYawed";
 export function prepareHumanClearanceSubjectsObstacles(
   scene: readonly IAutoMovieMotionHumanObstacle[],
 ): (t: number) => readonly IAutoMovieMotionHumanColliders.IExternal[] {
+  const yawed: ReturnType<typeof prepareHumanClearanceSubjectsYawed> =
+    prepareHumanClearanceSubjectsYawed();
   const prisms: readonly ((
     t: number,
   ) => IAutoMovieMotionHumanColliders.IExternal)[] = scene.map(
@@ -64,7 +66,7 @@ export function prepareHumanClearanceSubjectsObstacles(
               ? still
               : {
                   position: moved.position,
-                  rotation: humanClearanceSubjectsYawed(moved.yaw),
+                  rotation: yawed(moved.yaw),
                 },
           shapes,
           rigid: true,

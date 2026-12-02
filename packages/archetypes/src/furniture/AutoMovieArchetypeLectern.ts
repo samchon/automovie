@@ -79,8 +79,9 @@ export namespace AutoMovieArchetypeLectern {
       AutoMovieEngineVector3.create(0, middle.y, middle.z),
       {
         color: "#7d5a3c",
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+        rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
           AutoMovieEngineVector3.create(1, 0, 0),
+)(
           d.slope,
         ),
       },

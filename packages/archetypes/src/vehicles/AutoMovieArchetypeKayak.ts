@@ -81,8 +81,9 @@ export namespace AutoMovieArchetypeKayak {
       ),
       {
         color: POLYMER,
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+        rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
           AutoMovieArchetypeKayakData.v(1, 0, 0),
+)(
           -9,
         ),
       },
@@ -303,8 +304,9 @@ function brace(
     0.53,
   );
   const rotation: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.fromAxisAngle(
+    AutoMovieEngineQuaternion.prepareAxisAngle(
       AutoMovieArchetypeKayakData.v(1, 0, 0),
+)(
       -70,
     );
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

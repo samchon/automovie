@@ -19,12 +19,13 @@ export function prepareHumanCarriedCouplingSeatStand(): (
   seats: readonly IPlacedSeat[],
   yaw: number,
 ) => { rotation: IAutoMovieQuaternion; position: IAutoMovieVector3 } {
+  const about: (angle: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   return (
     seats: readonly IPlacedSeat[],
     yaw: number,
   ): { rotation: IAutoMovieQuaternion; position: IAutoMovieVector3 } => {
-    const rotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw);
+    const rotation: IAutoMovieQuaternion = about(yaw);
     return {
       rotation,
       position: humanCarriedCouplingSeatMean(

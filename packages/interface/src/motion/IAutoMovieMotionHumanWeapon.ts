@@ -60,10 +60,12 @@ export namespace IAutoMovieMotionHumanWeapon {
     end: Instant;
 
     /**
-     * What the strike planned, for an audit to compare against. Absent when the
-     * weapon is not a strike.
+     * What the strike planned, for an audit to compare against, read when
+     * asked. Absent when the weapon is not a strike.
+     *
+     * @returns The record.
      */
-    record?: IAutoMovieMotionHumanStrikingRecord.IRecord;
+    record?(): IAutoMovieMotionHumanStrikingRecord.IRecord;
   }
 
   /** A strike's delivery re-timed as a feint. */

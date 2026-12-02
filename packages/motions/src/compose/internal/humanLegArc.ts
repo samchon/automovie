@@ -1,5 +1,9 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { prepareRaiseHumanLegAnkle } from "./raiseHumanLegAnkle";
 
 /*
@@ -32,11 +36,15 @@ export function prepareHumanLegArc(
 ): (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement {
   const raise: (ankle: IAutoMovieVector3, ratio: number) => IAutoMovieVector3 =
     prepareRaiseHumanLegAnkle(clearance);
+  const ankleAt: (u: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(from.ankle, to.ankle);
+  const rotationAt: (u: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareSlerp(from.rotation, to.rotation);
   return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => {
     const s: number = Math.min(1, Math.max(0, ratio));
     return {
-      ankle: raise(AutoMovieEngineVector3.lerp(from.ankle, to.ankle, s), s),
-      rotation: AutoMovieEngineQuaternion.slerp(from.rotation, to.rotation, s),
+      ankle: raise(ankleAt(s), s),
+      rotation: rotationAt(s),
     };
   };
 }

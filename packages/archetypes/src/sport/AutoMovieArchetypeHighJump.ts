@@ -381,8 +381,9 @@ function box(
       ),
       {
         color: "#4a4d52",
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+        rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
           AutoMovieEngineVector3.create(1, 0, 0),
+)(
           tilt,
         ),
       },

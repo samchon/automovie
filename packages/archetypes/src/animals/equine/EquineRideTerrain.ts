@@ -135,6 +135,13 @@ export namespace EquineRideTerrain {
     const banked: boolean =
       ground !== undefined &&
       footwork.bank.length + footwork.scramble.length > 0;
+    const carry:
+      | ((
+          model: AutoMovieArchetype<Id, D>,
+          placement: IAutoMovieTransform,
+        ) => AutoMovieArchetype<Id, D>)
+      | undefined =
+      banked ? QuadrupedTail.prepareCarry(animal, species, ground!) : undefined;
     return {
       footwork,
       ground,
@@ -155,7 +162,7 @@ export namespace EquineRideTerrain {
         placement: IAutoMovieTransform,
       ): AutoMovieArchetype<Id, D> =>
         banked
-          ? QuadrupedTail.carry(animal, species, model, placement, ground!)
+          ? carry!(model, placement)
           : model,
     };
   }

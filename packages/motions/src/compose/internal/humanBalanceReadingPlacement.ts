@@ -5,11 +5,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { readHumanFoot } from "../../posture/internal/readHumanFoot";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareReadHumanFoot } from "../../posture/internal/readHumanFoot";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
 
@@ -28,23 +29,25 @@ export function prepareHumanBalanceReadingPlacement(
   mass?: AutoMovieEngineKinematics.IPreparedMassModel,
   sides?: readonly AutoMovieHumanSide[],
 ): (posture: IAutoMovieMotionHumanPosture) => IHumanBalanceReadingPlaced {
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const read: IHumanPoseBones = frames ?? preparePoseBones(body);
+  const readFoot: ReturnType<typeof prepareReadHumanFoot> =
+    prepareReadHumanFoot(body);
+  const place: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 =
+    mass === undefined
+      ? AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+          body.massModel,
+        )
+      : mass.place;
   return (posture: IAutoMovieMotionHumanPosture): IHumanBalanceReadingPlaced => {
-    const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
-    const bones: IAutoMovieResolvedBones =
-      frames === undefined ? poseBones(body, pose) : frames(pose);
-    const feet: ReturnType<typeof readHumanFoot> = readHumanFoot(body, bones);
+    const pose: IAutoMoviePose = resolve(posture).pose;
+    const bones: IAutoMovieResolvedBones = read(pose);
+    const feet: ReturnType<ReturnType<typeof prepareReadHumanFoot>> =
+      readFoot(bones);
     return {
       feet,
-      centre:
-        mass === undefined
-          ? AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-              body.massModel,
-              bones,
-            )
-          : AutoMovieEngineKinematics.prepareAutoMovieMassModelPlace(
-              mass,
-              bones,
-            ),
+      centre: place(bones),
       base: feet.base(sides),
     };
   };

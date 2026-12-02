@@ -22,7 +22,9 @@ import type {
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanWeapon,
   IAutoMovieMotionHumanWeaponIncoming,
+  IAutoMovieMotionWeaponContact,
   IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -583,23 +585,33 @@ export namespace AutoMovieMotionHumanWeapon {
     // records the strike: the point it planned at the contact and how far the
     // aim lay from the target there. The contact the performance commits
     // reaches this act as `context.stops`.
-    const planned: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(
-      context,
-      { target: aimed },
-    )(time).position;
-    const record: IAutoMovieMotionHumanStrikingRecord.IRecord = {
-      limb: ENDS[limb],
-      offset: AutoMovieEngineVector3.subtract(
+    const aimedAt: (t: number) => IAutoMovieRigidTransform =
+      AutoMovieMotionHumanFrame.prepareAt(context, { target: aimed });
+    const targetAt: (t: number) => IAutoMovieRigidTransform =
+      AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target });
+    // The contact the performance committed for this limb's capsules, if any.
+    const met: number | undefined = context.stops?.find(
+      (stop: IAutoMovieMotionWeaponContact): boolean =>
+        stop.weapon.startsWith(`${limb}.`),
+    )?.time;
+    const record = (): IAutoMovieMotionHumanStrikingRecord.IRecord => {
+      const planned: IAutoMovieVector3 = aimedAt(time).position;
+      return {
+        limb: ENDS[limb],
+        offset: AutoMovieEngineVector3.subtract(
+          planned,
+          targetAt(time).position,
+        ),
         planned,
-        AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(
-          time,
-        ).position,
-      ),
-      planned,
-      // `Reach.strike` refuses a goal beyond the limb, so the planned contact
-      // is reached.
-      reached: planned,
-      status: "reached",
+        // `Reach.strike` refuses a goal beyond the limb, so the planned
+        // contact is reached.
+        reached: planned,
+        status: "reached",
+        stop: (seconds: number): number | undefined =>
+          met !== undefined && met - context.offset <= seconds
+            ? met - context.offset
+            : undefined,
+      };
     };
     return joinHumanParts([
       shown,

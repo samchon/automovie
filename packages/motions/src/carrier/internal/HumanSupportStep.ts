@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanMountPush } from "../../lexicon/internal/HumanMountPush";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 import { HumanSupportCarry } from "./HumanSupportCarry";
@@ -230,11 +230,10 @@ export function HumanSupportStep(
 
   // How far the entry's soles sit from the declared surface they stand on,
   // which the feet keep when they arrive on a fixed landing.
-  const feet: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+  const feet: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
     context.entry.feet.left.ankle,
     context.entry.feet.right.ankle,
-    0.5,
-  );
+  )(0.5);
   const fromSurfaces: ((t: number) => HumanSupportStepPlants.ISurface[]) | undefined =
     from === undefined
       ? undefined
@@ -375,6 +374,9 @@ export function HumanSupportStep(
       prepareBore(plant, plants.right[k - 1]),
   );
 
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   // One foot's carry at a second: its plant's, or between two plants a
   // minimum-jerk blend from the one it leaves to the one it lands on.
   function carry(
@@ -389,14 +391,13 @@ export function HumanSupportStep(
       if (ratio < bore.plant.window.start) {
         if (k === 0) return bore.borne(t, point);
         const before: IBore = list[k - 1]!;
-        const weight: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+        const weight: number = share(
           (ratio - before.plant.window.end) / bore.gap,
         );
-        return AutoMovieEngineVector3.lerp(
+        return AutoMovieEngineVector3.prepareLerp(
           before.borne(t, point),
           bore.borne(t, point),
-          weight,
-        );
+        )(weight);
       }
       if (ratio < bore.plant.window.end) return bore.borne(t, point);
     }
@@ -422,11 +423,10 @@ export function HumanSupportStep(
   function body(t: number, point: IAutoMovieVector3): IAutoMovieVector3 {
     const left: number = bearing(leftBores, t);
     const right: number = bearing(rightBores, t);
-    return AutoMovieEngineVector3.lerp(
+    return AutoMovieEngineVector3.prepareLerp(
       carry(leftBores, t, point),
       carry(rightBores, t, point),
-      left + right === 0 ? 0.5 : right / (left + right),
-    );
+    )(left + right === 0 ? 0.5 : right / (left + right));
   }
 
   // How far a plant's support has turned the foot by a second, and one
@@ -439,7 +439,7 @@ export function HumanSupportStep(
       if (ratio < bore.plant.window.start) {
         if (k === 0) return bore.turned(t);
         const before: IBore = list[k - 1]!;
-        const weight: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+        const weight: number = share(
           (ratio - before.plant.window.end) / bore.gap,
         );
         return (
@@ -453,6 +453,16 @@ export function HumanSupportStep(
 
   const turnUp: (degrees: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle(HumanSupportStepData.UP);
+  const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(
+    context.body,
+  );
+  const tips: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof HumanMountPush.prepareTip>
+  > = {
+    left: HumanMountPush.prepareTip(context.body, "left"),
+    right: HumanMountPush.prepareTip(context.body, "right"),
+  };
   return {
     ...walked,
     contacts: plants.contacts,
@@ -518,30 +528,17 @@ export function HumanSupportStep(
       // A swinging foot, carried onto a support at another height or slid
       // along it, turns its toes down rather than bend its ankle past what
       // a weightless ankle reaches, easing in and out with its plants.
-      const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
-        context.body,
+      const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipsOf(
         out.root,
         humanPostureHeading(out),
         out.joints.hips,
       );
       const leftFree: number = 1 - bearing(leftBores, t);
       if (leftLeg !== undefined && leftFree > 0)
-        limbs.leftLeg = HumanMountPush.tip(
-          context.body,
-          "left",
-          hips.left,
-          leftLeg,
-          leftFree,
-        );
+        limbs.leftLeg = tips.left(hips.left, leftLeg, leftFree);
       const rightFree: number = 1 - bearing(rightBores, t);
       if (rightLeg !== undefined && rightFree > 0)
-        limbs.rightLeg = HumanMountPush.tip(
-          context.body,
-          "right",
-          hips.right,
-          rightLeg,
-          rightFree,
-        );
+        limbs.rightLeg = tips.right(hips.right, rightLeg, rightFree);
       return out;
     },
   };

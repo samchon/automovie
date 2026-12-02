@@ -7,9 +7,9 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 import { isHumanArmAlone } from "../../posture/internal/isHumanArmAlone";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
-import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
+import { prepareFitHumanLimb } from "../../posture/internal/fitHumanLimb";
 import { prepareHumanArmObservationLimbs } from "./humanArmObservationReaching";
 import { prepareHumanArmObservationReachingPose } from "./humanArmObservationReachingPose";
 
@@ -44,26 +44,24 @@ export function prepareHumanArmObservationReachingGoal(
     prepareHumanArmAnglesAngles(side);
   const reaching: ReturnType<typeof prepareHumanArmObservationReachingPose> =
     prepareHumanArmObservationReachingPose(body, side, maximumSpeed);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(
+    body,
+    limb,
+  );
   return (
     posture: IAutoMovieMotionHumanPosture,
     from: IAutoMovieMotionHumanArmClearance.IArm,
     goal: IAutoMovieHumanLimbGoal,
   ): number => {
-    const base: IAutoMoviePose = resolveHumanPosture(body, {
+    const base: IAutoMoviePose = resolve({
       ...posture,
       limbs: without(posture.limbs),
     }).pose;
     const fitted: IAutoMoviePose = isHumanArmAlone(posture.limbs, side)
-      ? fitHumanLimb(
-          body,
-          base,
-          limb,
-          goal,
-          ["left", "right"],
-          undefined,
-          undefined,
-        ).pose
-      : resolveHumanPosture(body, {
+      ? fit(base, goal, ["left", "right"]).pose
+      : resolve({
           ...posture,
           limbs: left
             ? { ...posture.limbs, leftArm: goal }

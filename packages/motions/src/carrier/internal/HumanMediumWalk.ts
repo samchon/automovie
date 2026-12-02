@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanMedium,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
@@ -157,6 +158,8 @@ export function HumanMediumWalk(
   const wade: number = Math.tan(
     HumanMediumWalkData.WADE_LEAN * AutoMovieEngineQuaternion.DEG2RAD,
   );
+  const turnUp: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(HumanMediumWalkData.UP);
   function prepareSide(
     leg: `${AutoMovieHumanSide}Leg`,
     arm: `${AutoMovieHumanSide}Arm`,
@@ -213,10 +216,7 @@ export function HumanMediumWalk(
       const ratio: number = walkT / walked.end;
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
       const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          HumanMediumWalkData.UP,
-          posture.yaw,
-        ),
+        turnUp(posture.yaw),
         { x: 0, y: 0, z: 1 },
       );
       const left: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
@@ -263,7 +263,7 @@ export function HumanMediumWalk(
             ? {}
             : {
                 rotation: AutoMovieEngineQuaternion.multiply(
-                  AutoMovieEngineQuaternion.fromAxisAngle(left, tilt),
+                  AutoMovieEngineQuaternion.prepareAxisAngle(left)(tilt),
                   goal.rotation,
                 ),
               }),
@@ -411,7 +411,7 @@ function wading(
   const unit: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   function drag(level: number): number {
     return AutoMovieEngineVector3.length(
-      HumanWater.sum(body, bones, unit, { surface: ground + level }).drag,
+      HumanWater.prepareSum(body, { surface: ground + level })(bones, unit).drag,
     );
   }
   const here: number = drag(depth);

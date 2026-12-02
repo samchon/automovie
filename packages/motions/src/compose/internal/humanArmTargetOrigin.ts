@@ -11,7 +11,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
@@ -45,6 +45,8 @@ export function prepareHumanArmTargetOrigin(
     side === "left"
       ? AutoMovieEngineBoneIndex.leftHand
       : AutoMovieEngineBoneIndex.rightHand;
+  const handFrame: ReturnType<typeof HumanHand.prepareFrame> =
+    HumanHand.prepareFrame(body, side, surface, "relaxed");
   return (
     bones: readonly (
       | Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
@@ -52,10 +54,7 @@ export function prepareHumanArmTargetOrigin(
     )[],
     frame: IAutoMovieMotionHumanFrame,
   ): IAutoMovieMotionHumanArmTarget.IOrigin => ({
-    point: humanFrameLocal(
-      frame,
-      HumanHand.frame(body, bones, side, surface, "relaxed").point,
-    ),
+    point: prepareHumanFrameLocal(frame)(handFrame(bones).point),
     rotation: AutoMovieEngineQuaternion.multiply(
       humanFrameTurn(-frame.yaw),
       bones[hand]!.worldRotation,

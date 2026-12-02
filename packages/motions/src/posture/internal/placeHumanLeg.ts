@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -13,7 +12,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanLegGeometry } from "./prepareHumanLegGeometry";
+import {
+  prepareHumanLegGeometry,
+  prepareHumanLegSwivel,
+} from "./prepareHumanLegGeometry";
 
 /*
  * The leg posed from a held branch and swivel, its ankle at a target.
@@ -33,6 +35,7 @@ export function preparePlaceHumanLeg(
   held: IAutoMovieMotionHumanLegChain.ISwivel,
 ) => IAutoMovieMotionHumanLegChain.IPosed | null {
   const geometry = prepareHumanLegGeometry(body, side);
+  const { prepared } = prepareHumanLegSwivel(body, side);
   return (
     pelvis: IAutoMovieQuaternion,
     hip: IAutoMovieVector3,
@@ -40,11 +43,13 @@ export function preparePlaceHumanLeg(
     held: IAutoMovieMotionHumanLegChain.ISwivel,
   ): IAutoMovieMotionHumanLegChain.IPosed | null => {
     const chain: IAutoMovieHingedChainGeometry = geometry(pelvis, hip, target);
-    const stops: IAutoMovieHingedArmSwivel.IStop[] | null =
-      AutoMovieEngineHingedArmSwivel.branches(chain);
+    const reach: IAutoMovieHingedArmSwivel.IPreparedTarget = prepared(
+      chain.upper,
+    ).target(chain.target);
+    const stops: IAutoMovieHingedArmSwivel.IStop[] | null = reach.branches();
     if (stops === null) return null;
     const theta: number = stops[Math.min(held.branch, stops.length - 1)]!.theta;
-    const { upper, lower } = AutoMovieEngineHingedArmSwivel.pose(chain, theta)(held.swivel);
+    const { upper, lower } = reach.pose(theta)(held.swivel);
     return placed(chain, upper, lower);
   };
 }

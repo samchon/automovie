@@ -93,8 +93,9 @@ export namespace AutoMovieArchetypeStartingBlock {
     // Turned about -X, the plate's top leans back toward -Z and its face
     // (+Z) looks forward and up.
     const rotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.fromAxisAngle(
+      AutoMovieEngineQuaternion.prepareAxisAngle(
         AutoMovieEngineVector3.create(1, 0, 0),
+)(
         -d.angle,
       );
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.create(

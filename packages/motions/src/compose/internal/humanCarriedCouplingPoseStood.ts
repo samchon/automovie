@@ -4,8 +4,8 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanCarriedCouplingPoseStance } from "./humanCarriedCouplingPoseStance";
 
 /*
@@ -21,8 +21,10 @@ export function prepareHumanCarriedCouplingPoseStood(
 ) => IAutoMovieResolvedBones {
   const stance: ReturnType<typeof prepareHumanCarriedCouplingPoseStance> =
     prepareHumanCarriedCouplingPoseStance(body);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const read: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   return (
     bent: IAutoMovieMotionHumanCarriedCouplingPose.IStoodBent,
-  ): IAutoMovieResolvedBones =>
-    poseBones(body, resolveHumanPosture(body, stance(bent)).pose);
+  ): IAutoMovieResolvedBones => read(resolve(stance(bent)).pose);
 }

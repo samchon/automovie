@@ -19,13 +19,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
-import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
+import { prepareHumanRangeLimit } from "../../compose/internal/humanRangeLimit";
+import { prepareHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
 import { HumanSurfaceGlide } from "./HumanSurfaceGlide";
 import { preparePivotSurfaceFoot } from "./pivotSurfaceFoot";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFootRelaxLoad } from "../../compose/internal/humanFootRelaxLoad";
+import { prepareHumanFootRelaxLoad } from "../../compose/internal/humanFootRelaxLoad";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 
@@ -109,6 +109,18 @@ export namespace HumanIceGlide {
     const stopped: boolean = context.params.stop === true;
     const turnUp: (degrees: number) => IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    // A stepping foot's load, 1 before its window opens and after it closes.
+    const releasing: ((t: number) => number) | undefined =
+      step === undefined
+        ? undefined
+        : prepareHumanFootRelaxLoad(step.window.start);
+    const acquiring: ((t: number) => number) | undefined =
+      step === undefined
+        ? undefined
+        : prepareHumanFootRelaxLoad(Infinity, step.window.end);
     const stepFoot: string | undefined =
       step === undefined ? undefined : `${step.side}Foot`;
     const span: number =
@@ -134,8 +146,8 @@ export namespace HumanIceGlide {
           ? base.events
           : [
               ...base.events,
-              { name: "bladeRelease", share: released },
-              { name: "bladeAcquire", share: acquired },
+              { name: "bladeRelease", ratio: released },
+              { name: "bladeAcquire", ratio: acquired },
             ].sort(
               (
                 left: IAutoMovieMotionEvent,
@@ -163,12 +175,10 @@ export namespace HumanIceGlide {
           edge === undefined
             ? 0
             : edge.degrees *
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                ratio / HumanSurfaceGlide.ACQUIRE,
-              ) *
+              share(ratio / HumanSurfaceGlide.ACQUIRE) *
               (stopped
                 ? 1 -
-                  AutoMovieEngineMotionSampling.minimumJerkShare(
+                  share(
                     (ratio - 1 + HumanSurfaceGlide.BRAKE) /
                       HumanSurfaceGlide.BRAKE,
                   )
@@ -191,8 +201,7 @@ export namespace HumanIceGlide {
             1,
             Math.max(0, (t - step.window.start) / span),
           );
-          const eased: number =
-            AutoMovieEngineMotionSampling.minimumJerkShare(u);
+          const eased: number = share(u);
           const rotation: IAutoMovieQuaternion = turnUp(posture.yaw);
           const shift: IAutoMovieVector3 =
             AutoMovieEngineQuaternion.rotateVector(rotation, {
@@ -205,9 +214,9 @@ export namespace HumanIceGlide {
             posture,
             moved,
             t < step.window.start
-              ? humanFootRelaxLoad(t, step.window.start)
+              ? releasing!(t)
               : t >= step.window.end
-                ? humanFootRelaxLoad(t, Infinity, step.window.end)
+                ? acquiring!(t)
                 : 0,
           );
           // The toes extend by the heel's rise, so they stay on the ice
@@ -251,15 +260,18 @@ export namespace HumanIceGlide {
       "heel",
       params.heel,
       0,
-      humanRangeLimit(
-        params.lead === "left" ? "rightToes" : "leftToes",
+      prepareHumanRangeLimit(params.lead === "left" ? "rightToes" : "leftToes")(
         "flexion",
       ) ?? 90,
       "deg",
       "minimum",
     );
     const side: AutoMovieHumanSide = params.lead === "left" ? "right" : "left";
-    const ball: IAutoMovieVector3 = humanFootOffset(body, side, "ball");
+    const ball: IAutoMovieVector3 = prepareHumanFootOffset(
+      body,
+      side,
+      "ball",
+    )();
     const pivot: (
       goal: IAutoMovieHumanLimbGoal,
       degrees: number,
@@ -268,9 +280,12 @@ export namespace HumanIceGlide {
     const stopped: boolean = params.stop === true;
     const turnUp: (degrees: number) => IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return {
       ...base,
-      events: [...base.events, { name: "delivery", share: CURL_DELIVERY }].sort(
+      events: [...base.events, { name: "delivery", ratio: CURL_DELIVERY }].sort(
         (left: IAutoMovieMotionEvent, right: IAutoMovieMotionEvent): number =>
           left.ratio - right.ratio,
       ),
@@ -278,10 +293,10 @@ export namespace HumanIceGlide {
         const posture: IAutoMovieMotionHumanPosture = base.posture(t);
         const ratio: number = t / base.end;
         const set: number =
-          AutoMovieEngineMotionSampling.minimumJerkShare(ratio / CURL_SET) *
+          share(ratio / CURL_SET) *
           (stopped
             ? 1 -
-              AutoMovieEngineMotionSampling.minimumJerkShare(
+              share(
                 (ratio - 1 + HumanSurfaceGlide.BRAKE) / HumanSurfaceGlide.BRAKE,
               )
             : 1);
@@ -370,16 +385,16 @@ function prepareSheds(
   goal: IAutoMovieHumanLimbGoal,
   weight: number,
 ) => IAutoMovieHumanLimbGoal {
+  const relax: ReturnType<typeof prepareHumanFootRelax> =
+    prepareHumanFootRelax(body, side);
   return (
     posture: IAutoMovieMotionHumanPosture,
     goal: IAutoMovieHumanLimbGoal,
     weight: number,
   ): IAutoMovieHumanLimbGoal => {
     if (goal.rotation === undefined) return goal;
-    const placed: IAutoMovieMotionHumanFoot.IPlacement = motionHumanFootRelax(
-      body,
+    const placed: IAutoMovieMotionHumanFoot.IPlacement = relax(
       posture,
-      side,
       { ankle: goal.point, rotation: goal.rotation },
       weight,
     );

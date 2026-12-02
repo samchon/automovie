@@ -73,7 +73,9 @@ export namespace HumanBoardHandover {
 
   /*
    * Plan the hand-over of a hold on a partner, or none when the first hand
-   * holds through the whole flight.
+   * holds through the whole flight. It asks `stands` with the first hand alone
+   * or with both, the other on the opposite side, so no two holds share a
+   * hand.
    * Parameter hand: The first hold.
    * Parameter partner: The partner held.
    * Parameter flight: The flight's seconds.
@@ -101,10 +103,12 @@ export namespace HumanBoardHandover {
     function sample(k: number): number {
       return (flight * k) / 16;
     }
+    const firstAt: (t: number) => IAutoMovieVector3 =
+      HumanMountedFrame.preparePartnerHold(partner, bone);
     function first(t: number): IHold {
       return {
         side: hand.side,
-        point: HumanMountedFrame.partnerHold(partner, bone, start + t),
+        point: firstAt(start + t),
       };
     }
     const waist: (t: number) => IAutoMovieVector3 = prepareWaist(
@@ -159,10 +163,13 @@ export namespace HumanBoardHandover {
     const frame: IAutoMovieHumanoidSurfaces.IFrame =
       partner.body.surfaces.regions[region];
     const bone: number = AutoMovieEngineBoneIndex[frame.bone];
+    const wanted: readonly AutoMovieHumanoidBone[] = [frame.bone];
+    const place: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      frame,
+    );
     return (t: number): IAutoMovieVector3 =>
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-        frame,
-        partner.bones(t, [frame.bone])[bone]!,
-      ).point;
+      place(partner.bones(t, wanted)[bone]!).point;
   }
 }

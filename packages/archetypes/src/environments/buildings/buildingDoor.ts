@@ -64,10 +64,9 @@ export function buildingDoor(
       hinge.frame.translation.z,
     ),
     rotation: right
-      ? AutoMovieEngineQuaternion.fromAxisAngle(
+      ? AutoMovieEngineQuaternion.prepareAxisAngle(
           AutoMovieEngineVector3.create(0, 1, 0),
-          180,
-        )
+        )(180)
       : AutoMovieEngineQuaternion.identity(),
     scale: AutoMovieEngineVector3.create(1, 1, 1),
   };
@@ -187,7 +186,7 @@ export function buildingDoor(
         );
       const last: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         rotation,
-        AutoMovieEngineQuaternion.fromAxisAngle(axis, degrees),
+        AutoMovieEngineQuaternion.prepareAxisAngle(axis)(degrees),
       );
       return {
         id: `${id}/swing`,

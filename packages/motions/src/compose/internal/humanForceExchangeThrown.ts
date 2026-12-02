@@ -23,8 +23,8 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanForceExchangeSwing } from "./humanForceExchangeSwing";
 import { prepareHumanForceExchangeSite } from "./humanForceExchangeSite";
 import type { IHumanForceExchangeSwingState } from "./IHumanForceExchangeSwingState";
@@ -39,10 +39,12 @@ import type { IHumanForceExchangeThrow } from "./IHumanForceExchangeThrow";
 function prepareHumanForceExchangeFrozen(
   body: IAutoMovieMotionHumanBody,
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanPosture => {
-    const pose = resolveHumanPosture(body, posture).pose;
+    const pose = resolve(posture).pose;
     const joints: IAutoMovieMotionHumanPosture["joints"] = {};
     for (const joint of pose.joints as readonly IAutoMovieJointPose[])
       // A joint the pose leaves unset stands at clinical zero, as the
@@ -87,12 +89,14 @@ export function prepareHumanForceExchangeThrown(
   // vertical toward the pull.
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(up, direction);
-  const shape: IAutoMovieResolvedBones = poseBones(
-    body,
-    resolveHumanPosture(body, frozen).pose,
-  );
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const read: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const shape: IAutoMovieResolvedBones = read(resolve(frozen).pose);
   const centre: IAutoMovieVector3 =
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, shape);
+    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model)(
+      shape,
+    );
   const r: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(centre, point);
   const radius: number = Math.hypot(
     AutoMovieEngineVector3.dot(r, direction),
@@ -107,7 +111,9 @@ export function prepareHumanForceExchangeThrown(
     AutoMovieEngineVector3.scale(up, -Math.sin(start)),
   );
   const tensor: number[][] =
-    AutoMovieEngineKinematics.resolveAutoMovieMomentumInertia(model, shape);
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumInertia(model)(
+      shape,
+    );
   const about: number = [0, 1, 2].reduce(
     (s: number, i: number): number =>
       s +
@@ -170,9 +176,8 @@ export function prepareHumanForceExchangeThrown(
   const heading: IAutoMovieQuaternion = humanPostureHeading(frozen);
   const inverse: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.inverse(heading);
-  const local: IAutoMovieResolvedBones = poseBones(
-    body,
-    resolveHumanPosture(body, {
+  const local: IAutoMovieResolvedBones = read(
+    resolve({
       ...frozen,
       root: { x: 0, y: 0, z: 0 },
       yaw: 0,
@@ -191,44 +196,33 @@ export function prepareHumanForceExchangeThrown(
     fall,
     AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep(),
   );
-  // A history the engine cannot cache over the window is read once at its
+  // A history the engine cannot hold fixed over the window is read once at its
   // start, the body being rigid.
-  const fixed:
-    | AutoMovieEngineMotionAirborneRotation.ICachedHistory
-    | undefined = AutoMovieEngineMotionAirborneRotation.fixed(
-    model,
-    body.skeleton,
-    local,
-    {
-      from: 0,
-      to: end,
-    },
-  );
-  let rigid: IAutoMovieIntegrateAirborneRotation.IInstant | undefined;
-  if (fixed === undefined) {
-    const history: AutoMovieEngineMotionAirborneRotation.ICachedHistory =
-      AutoMovieEngineMotionAirborneRotation.history(model, () => local);
-    try {
-      rigid = history(0);
-    } finally {
-      history.clear();
-    }
-  }
-  let flight: IAutoMovieIntegrateAirborneRotation.IFlight;
-  try {
-    flight = AutoMovieEngineMotionAirborneRotation.integrate({
+  const fixed: IAutoMovieIntegrateAirborneRotation.IHistory | undefined =
+    AutoMovieEngineMotionAirborneRotation.prepareFixed(
+      model,
+      body.skeleton,
+      local,
+      { start: 0, end },
+    );
+  const rigid: IAutoMovieIntegrateAirborneRotation.IInstant | undefined =
+    fixed === undefined
+      ? AutoMovieEngineMotionAirborneRotation.prepareHistory(
+          model,
+          (): IAutoMovieResolvedBones => local,
+        )(0)
+      : undefined;
+  const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
+    AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
       history:
         fixed ?? ((): IAutoMovieIntegrateAirborneRotation.IInstant => rigid!),
-      t0: 0,
-      t1: end,
+      start: 0,
+      end,
       q0: AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(turned, heading),
       ),
       momentum,
     });
-  } finally {
-    fixed?.clear();
-  }
   const turnIn: (flown: number) => IAutoMovieQuaternion = prepareTurnIn(
     flight,
     inverse,
@@ -291,11 +285,10 @@ function prepareTurnAt(
   axis: IAutoMovieVector3,
   start: number,
 ): (angle: number) => IAutoMovieQuaternion {
+  const about: (angle: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
   return (angle: number): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.fromAxisAngle(
-      axis,
-      ((angle - start) * 180) / Math.PI,
-    );
+    about(((angle - start) * 180) / Math.PI);
 }
 
 /*

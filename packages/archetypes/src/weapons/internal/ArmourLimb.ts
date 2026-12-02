@@ -54,8 +54,9 @@ export function ArmourLimb(
   for (let index: number = 0; index < count; index++) {
     const canonical: number = profile.fitted ? 0 : index % (count / 2);
     const rotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.fromAxisAngle(
+      AutoMovieEngineQuaternion.prepareAxisAngle(
         { x: 0, y: 1, z: 0 },
+)(
         (-360 * (index - canonical)) / count,
       );
     if (!prepared.has(canonical)) {

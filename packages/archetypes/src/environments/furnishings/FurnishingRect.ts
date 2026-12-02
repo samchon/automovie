@@ -105,8 +105,7 @@ export namespace FurnishingRect {
     heading: number,
   ): IPlacement {
     const rotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 1, z: 0 },
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
         heading % 360,
       );
     return {

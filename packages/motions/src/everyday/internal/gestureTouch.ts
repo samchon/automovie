@@ -8,19 +8,19 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGestureStroke,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
+import { prepareHumanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
-import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import type { IHumanTrunkSurface } from "../../compose/internal/IHumanTrunkSurface";
 import { gestureSignal } from "./gestureSignal";
 import type { gestureStroke } from "./gestureStroke";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The hand goals of a gesture that need the posed trunk: pointing along the
@@ -54,8 +54,10 @@ export namespace gestureTouch {
     const reach: number = pointingReach(body, side);
     const resolve: ReturnType<typeof prepareHumanTrunkResolve> =
       prepareHumanTrunkResolve(body, POINT_FRAMES[side]);
-    const eyeAt: number = AutoMovieEngineBoneIndex[`${side}Eye`];
-    const shoulderAt: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
+    const eyeAt: number = EYE[side];
+    const shoulderAt: number = SHOULDER[side];
+    const rotation: ReturnType<typeof HumanHand.prepareRotation> =
+      HumanHand.prepareRotation(side);
     return (
       input: gestureStroke.IInput,
     ): IAutoMovieMotionHumanGestureStroke.IHand => {
@@ -67,7 +69,7 @@ export namespace gestureTouch {
           reason: "Pointing needs a target",
           fix: "give the point gesture a target",
         });
-      const bones: ReturnType<typeof resolveHumanTrunk> = resolve(input.base);
+      const bones: IAutoMovieResolvedBones = resolve(input.base);
       const eye: IAutoMovieVector3 = bones[eyeAt]!.worldPosition;
       const shoulder: IAutoMovieVector3 = bones[shoulderAt]!.worldPosition;
       const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
@@ -88,16 +90,16 @@ export namespace gestureTouch {
       );
       const palm: IAutoMovieVector3 =
         Math.abs(line.y) > STEEP
-          ? humanFramePoint(
-              { origin: { x: 0, y: 0, z: 0 }, yaw: input.base.yaw },
-              { x: 0, y: 0, z: -Math.sign(line.y) },
-            )
+          ? prepareHumanFramePoint({
+              origin: { x: 0, y: 0, z: 0 },
+              yaw: input.base.yaw,
+            })({ x: 0, y: 0, z: -Math.sign(line.y) })
           : { x: 0, y: -1, z: 0 };
       return {
         surface: "indexTip",
         shape: "point",
         point: AutoMovieEngineVector3.addScaled(eye, line, distance),
-        rotation: HumanHand.rotation(side, { fingers: line, palm }),
+        rotation: rotation({ fingers: line, palm }),
         out: 0,
       };
     };
@@ -125,6 +127,10 @@ export namespace gestureTouch {
     const pad: number = padding(body, side);
     const rubbing: ReturnType<typeof gestureSignal.prepareOscillation> =
       gestureSignal.prepareOscillation(cycles);
+    const rising: ReturnType<typeof gestureSignal.prepareRise> =
+      gestureSignal.prepareRise();
+    const rotation: ReturnType<typeof HumanHand.prepareRotation> =
+      HumanHand.prepareRotation(side);
     return (
       input: gestureStroke.IInput,
       u: number,
@@ -134,11 +140,10 @@ export namespace gestureTouch {
         side,
         input.region,
       );
-      const surface: IHumanTrunkSurface = solveHumanTrunkRegion({
+      const surface: IHumanTrunkSurface = prepareHumanTrunkRegion({
         body,
-        posture: input.base,
         region,
-      });
+      })(input.base);
       const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(
           { x: 0, y: 1, z: 0 },
@@ -147,7 +152,7 @@ export namespace gestureTouch {
       );
       const slide: number =
         kind === "pushGlasses"
-          ? 0.012 * gestureSignal.rise(u)
+          ? 0.012 * rising(u)
           : kind === "scratchHead"
             ? 0.015 * rubbing(u)
             : 0;
@@ -159,7 +164,7 @@ export namespace gestureTouch {
           up,
           slide,
         ),
-        rotation: HumanHand.rotation(side, {
+        rotation: rotation({
           fingers: up,
           palm: AutoMovieEngineVector3.scale(surface.normal, -1),
         }),
@@ -178,7 +183,7 @@ export namespace gestureTouch {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
   ): number {
-    return humanTouchEffectorPad(body, side, {
+    return prepareHumanTouchEffectorPad(body, side)({
       surface: "indexTip",
       shape: "flat",
     });
@@ -201,6 +206,22 @@ const POINT_FRAMES: Readonly<
 };
 
 /*
+ * A hand's eye bone, by the side.
+ */
+const EYE: Readonly<Record<AutoMovieHumanSide, number>> = {
+  left: AutoMovieEngineBoneIndex.leftEye,
+  right: AutoMovieEngineBoneIndex.rightEye,
+};
+
+/*
+ * A hand's shoulder bone, by the side.
+ */
+const SHOULDER: Readonly<Record<AutoMovieHumanSide, number>> = {
+  left: AutoMovieEngineBoneIndex.leftUpperArm,
+  right: AutoMovieEngineBoneIndex.rightUpperArm,
+};
+
+/*
  * The pointing reach from the shoulder to the fingertip: `POINT_REACH` of the
  * arm plus the point shape's index-tip offset from the wrist.
  */
@@ -209,7 +230,7 @@ function pointingReach(
   side: AutoMovieHumanSide,
 ): number {
   const tip: number = AutoMovieEngineVector3.length(
-    HumanHand.offset(body, side, "indexTip", "point").point,
+    HumanHand.prepareOffset(body, side, "indexTip", "point")().point,
   );
   return POINT_REACH * (body.measure.upperArm + body.measure.forearm) + tip;
 }

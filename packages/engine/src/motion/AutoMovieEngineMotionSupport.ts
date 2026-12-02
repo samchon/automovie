@@ -62,7 +62,7 @@ export namespace AutoMovieEngineMotionSupport {
       const value: IAutoMovieMotionSupport.IMass[] = placed.map(
         ({ link, mass, centre }): IAutoMovieMotionSupport.IMass => ({
           mass,
-          centre: spatialFrame.point(frame(link), centre),
+          centre: spatialFrame.preparePoint(frame(link))(centre),
         }),
       );
       return refused ?? { success: true, value };

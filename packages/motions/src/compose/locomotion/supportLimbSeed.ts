@@ -24,7 +24,7 @@ import { humanLimbChain } from "../../posture/internal/humanLimbChain";
  * The swivel runs from the key before's to the key after's the shorter way
  * round, and the mid bone's distal twist likewise. A limb the keys bend on
  * opposite branches passes through straight between them, where the two
- * branches meet (`AutoMovieEngineHingedArmSwivel.branches`): it keeps the key
+ * branches meet (`IAutoMovieHingedArmSwivel.IPreparedTarget.branches`): it keeps the key
  * before's branch until the share at which its mid joint, bending from the one
  * key's bend to the other's at an even rate through straight, is straight, and
  * the key after's from there.

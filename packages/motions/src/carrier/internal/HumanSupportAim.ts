@@ -189,10 +189,9 @@ export namespace HumanSupportAim {
         const raised: IAutoMovieQuaternion =
           AutoMovieEngineVector3.length(across) === 0
             ? AutoMovieEngineQuaternion.identity()
-            : AutoMovieEngineQuaternion.fromAxisAngle(
+            : AutoMovieEngineQuaternion.prepareAxisAngle(
                 AutoMovieEngineVector3.normalize(across),
-                c.pitch,
-              );
+              )(c.pitch);
         function move(p: IAutoMovieVector3): IAutoMovieVector3 {
           return about(raised, pivot, about(yawed, posture.root, p));
         }

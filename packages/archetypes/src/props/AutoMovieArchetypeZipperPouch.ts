@@ -138,8 +138,9 @@ export namespace AutoMovieArchetypeZipperPouch {
         rides: "zipper",
         frame: {
           ...AutoMovieArchetypeFrame.upright(point),
-          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
             AutoMovieEngineVector3.create(1, 0, 0),
+)(
             facing > 0 ? 0 : 180,
           ),
         },
@@ -189,8 +190,9 @@ export namespace AutoMovieArchetypeZipperPouch {
                 (side * depth) / 2,
               ),
             ),
-            rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+            rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
               AutoMovieEngineVector3.create(0, 0, 1),
+)(
               -side * 90,
             ),
           },

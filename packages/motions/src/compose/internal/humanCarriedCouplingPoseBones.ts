@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareResolveHumanTrunk } from "./resolveHumanTrunk";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
  * The borne body of a coupled carry placed on its bearer: the carry's key
@@ -46,8 +46,14 @@ export function prepareHumanCarriedCouplingPoseBones(
   anchor: AutoMovieHumanoidBone,
   requested?: readonly AutoMovieHumanoidBone[],
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieResolvedBones {
-  return HUMAN_CARRIED_COUPLING_POSE_TRUNK.includes(anchor)
-    ? prepareResolveHumanTrunk(body, requested)
-    : (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
-        poseBones(body, resolveHumanPosture(body, posture).pose, requested);
+  if (HUMAN_CARRIED_COUPLING_POSE_TRUNK.includes(anchor))
+    return prepareResolveHumanTrunk(body, requested);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const read: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    requested,
+  );
+  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
+    read(resolve(posture).pose);
 }

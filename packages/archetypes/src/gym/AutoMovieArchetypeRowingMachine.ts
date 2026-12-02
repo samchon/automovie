@@ -198,8 +198,9 @@ export namespace AutoMovieArchetypeRowingMachine {
         centre,
         {
           color: "#55595f",
-          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
             AutoMovieEngineVector3.create(1, 0, 0),
+)(
             AutoMovieArchetypeRowingMachine.TILT,
           ),
         },

@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { createHumanSequentialConvexProblem } from "../../posture/internal/createHumanSequentialConvexProblem";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanArmReachJointsAliased } from "./humanArmReachJointsAliased";
 import { prepareHumanArmReachJointsBeyond } from "./humanArmReachJointsBeyond";
 import { humanArmReachJointsClampsOf } from "./humanArmReachJointsClampsOf";
@@ -25,7 +25,7 @@ import type { IHumanArmReachJointsDisplaced } from "./IHumanArmReachJointsDispla
 import type { IHumanArmReachJointsFreeAngles } from "./IHumanArmReachJointsFreeAngles";
 import type { IHumanArmReachJointsPast } from "./IHumanArmReachJointsPast";
 import type { IHumanArmReachJointsRanges } from "./IHumanArmReachJointsRanges";
-import { readHumanLimbFreeAngles } from "../../posture/internal/readHumanLimbFreeAngles";
+import { prepareReadHumanLimbFreeAngles } from "../../posture/internal/readHumanLimbFreeAngles";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import { humanSequentialConvexMinimise } from "../../posture/internal/HumanSequentialConvex";
 import type { IHumanArmReachRequest } from "./IHumanArmReachRequest";
@@ -91,16 +91,19 @@ function prepareResolve({
     prepareHumanArmReachJointsDisplaced(humanArmReachJointsClampsOf(body));
   const beyond: ReturnType<typeof prepareHumanArmReachJointsBeyond> =
     prepareHumanArmReachJointsBeyond(side);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const readFree: ReturnType<typeof prepareReadHumanLimbFreeAngles> =
+    prepareReadHumanLimbFreeAngles(body, limb);
   return (request: IHumanArmReachRequest): IResolved => {
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       request.axis,
     );
+    const about: (angle: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(axis);
     function turned(turn: number): IAutoMovieQuaternion {
       return AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.fromAxisAngle(axis, turn),
-          request.requested,
-        ),
+        AutoMovieEngineQuaternion.multiply(about(turn), request.requested),
       );
     }
     function goal(turn: number): IAutoMovieHumanLimbGoal {
@@ -112,7 +115,7 @@ function prepareResolve({
     // feasible one nearest the hint's (sections 3.2.2 and 3.2.4), and its
     // bend branch, which the search keeps.
     const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolveHumanPosture(body, {
+      resolve({
         ...request.posture,
         limbs: left
           ? { ...request.posture.limbs, leftArm: goal(0) }
@@ -134,14 +137,7 @@ function prepareResolve({
       family: IFamily,
     ): IHumanArmReachJointsFreeAngles {
       const free: AutoMovieEngineMotionKinematics.IHingedChainFreeFit | null =
-        readHumanLimbFreeAngles(
-          body,
-          fitted.pose,
-          limb,
-          goal(x[1]!),
-          x[0]!,
-          branch,
-        );
+        readFree(fitted.pose, goal(x[1]!), x[0]!, branch);
       if (free === null || free.charts.effector === null)
         throw new Error(`The ${limb} has no wrist to turn`);
       return {

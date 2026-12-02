@@ -290,7 +290,7 @@ export function prepareSkateboardPhrase(
   const toeClearance: number =
     PrepareSkateboardPhraseData.TOE_CLEARANCE * footLength;
   const carry: ReturnType<typeof HumanSupportCarry.prepareOf> =
-    HumanSupportCarry.prepareOf(frame, 0);
+    HumanSupportCarry.prepareOf(frame(0), frame);
   const ankleLeft: ReturnType<typeof HumanSurfaceBoardContact.prepareAnkle> =
     HumanSurfaceBoardContact.prepareAnkle(body, "left");
   const ankleRight: ReturnType<typeof HumanSurfaceBoardContact.prepareAnkle> =

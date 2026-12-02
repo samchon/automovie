@@ -244,7 +244,7 @@ function build(
         g.motion.weapons.find(
           (weapon: IAutoMovieMotionHumanPreparedWeapon): boolean =>
             weapon.record !== undefined,
-        )?.record;
+        )?.record?.();
       const stop: number | undefined = record?.stop(g.end);
       const contact: number = stop ?? StrikingVerdicts.peak(g);
       const limb: StrikingLimb.End = StrikingLimb.end(

@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { formHumanLegGoal } from "./formHumanLegGoal";
 
@@ -25,7 +25,11 @@ export function prepareHumanLegGoalAt(
   planted: boolean,
   heading?: number,
 ) => IAutoMovieHumanLimbGoal {
-  const joint: IAutoMovieVector3 = humanFootOffset(body, side, "mtp");
+  const joint: IAutoMovieVector3 = prepareHumanFootOffset(
+    body,
+    side,
+    "mtp",
+  )();
   return (
     posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
     point: IAutoMovieVector3,

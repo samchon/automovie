@@ -27,16 +27,18 @@ export function prepareHumanReachTrajectoryBlend(): (
     const rotation: IAutoMovieQuaternion | undefined =
       a.rotation === undefined || b.rotation === undefined
         ? (b.rotation ?? a.rotation)
-        : AutoMovieEngineQuaternion.slerp(a.rotation, b.rotation, weight);
+        : AutoMovieEngineQuaternion.prepareSlerp(a.rotation, b.rotation)(
+            weight,
+          );
     const contact: IAutoMovieVector3 | undefined =
       a.contact === undefined || b.contact === undefined
         ? weight < 0.5
           ? a.contact
           : b.contact
-        : AutoMovieEngineVector3.lerp(a.contact, b.contact, weight);
+        : AutoMovieEngineVector3.prepareLerp(a.contact, b.contact)(weight);
     return {
-      point: AutoMovieEngineVector3.lerp(a.point, b.point, weight),
-      bend: AutoMovieEngineVector3.lerp(a.bend, b.bend, weight),
+      point: AutoMovieEngineVector3.prepareLerp(a.point, b.point)(weight),
+      bend: AutoMovieEngineVector3.prepareLerp(a.bend, b.bend)(weight),
       ...(rotation === undefined ? {} : { rotation }),
       ...(contact === undefined ? {} : { contact }),
       ...(a.elbow !== undefined && a.elbow === b.elbow

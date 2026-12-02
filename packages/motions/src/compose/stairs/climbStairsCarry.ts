@@ -49,8 +49,8 @@ export function prepareClimbStairsCarry(
     prepareStillStairsCarry();
   const carry: ReturnType<typeof HumanSupportCarry.prepareOf> =
     HumanSupportCarry.prepareOf(
+      reader.frame(context.offset),
       (t: number): IAutoMovieRigidTransform => reader.frame(t),
-      context.start,
     );
   // The prop's carry of a plan-start point to a second, from the later of
   // that second and a touchdown.

@@ -278,8 +278,9 @@ export namespace AutoMovieArchetypePoolEdge {
       AutoMovieEngineVector3.create(0, centre.y, centre.z),
       {
         color: "#3a6ea5",
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+        rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
           AutoMovieEngineVector3.create(1, 0, 0),
+)(
           d.slope!,
         ),
       },

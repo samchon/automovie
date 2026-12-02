@@ -14,7 +14,7 @@ import type {
 
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HUMAN_DRINKING_ARM_ABDUCTION } from "./HUMAN_DRINKING_ARM_ABDUCTION";
 import { HUMAN_DRINKING_ARM_FLEXION } from "./HUMAN_DRINKING_ARM_FLEXION";
 import { prepareHumanSwivelBoundAdmits } from "./humanSwivelBoundAdmits";
@@ -41,6 +41,8 @@ export function prepareHumanDrinkingSwivelRanged(
     (bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone],
   ) as [number, number, number, number];
   const posed: IHumanPoseBones = preparePoseBones(body, requested);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, requested);
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const flexed: ReturnType<typeof prepareNormals> = prepareNormals(
     HUMAN_DRINKING_ARM_FLEXION,
@@ -52,7 +54,7 @@ export function prepareHumanDrinkingSwivelRanged(
   );
   return (posture: IAutoMovieMotionHumanPosture): IHumanDrinkingSwivelRanged => {
     const bones: IAutoMovieResolvedBones = posed(
-      resolveHumanPosture(body, { ...posture, limbs: {} }, { requested }).pose,
+      resolve({ ...posture, limbs: {} }).pose,
     );
     const shoulder: IAutoMovieVector3 = bones[upperArm]!.worldPosition;
     const hip: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(

@@ -9,10 +9,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
+import { prepareHumanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import type { kneelKeys } from "./kneelKeys";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
 /*
  * A planted foot left behind its hip as the other knee comes down ahead of it,
@@ -39,15 +39,20 @@ export function prepareKneelTrailingFoot(
 ) => kneelKeys.IFoot {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const range: number =
-    humanRangeLimit(`${side}Foot`, "flexion") ?? 20;
+    prepareHumanRangeLimit(`${side}Foot`)("flexion") ?? 20;
   const extension: number =
-    humanRangeLimit(`${side}Toes`, "flexion") ?? 60;
+    prepareHumanRangeLimit(`${side}Toes`)("flexion") ?? 60;
   const toe: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(
-      humanFootOffset(body, side, "toe"),
-      humanFootOffset(body, side, "mtp"),
+      prepareHumanFootOffset(body, side, "toe")(),
+      prepareHumanFootOffset(body, side, "mtp")(),
     ),
   );
+  const pivotAt: ReturnType<typeof prepareHumanFootPivotPlacement> =
+    prepareHumanFootPivotPlacement(body, side, {
+      type: "socket",
+      socket: "mtp",
+    });
   return (
     hip: IAutoMovieVector3,
     foot: kneelKeys.IFoot,
@@ -70,10 +75,7 @@ export function prepareKneelTrailingFoot(
     // the knee, leaning forward over the foot's up axis.
     function flexion(rise: number): number {
       const placed: kneelKeys.IFoot = raised(rise);
-      const pose: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
-        body,
-        side,
-        { type: "socket", socket: "mtp" },
+      const pose: IAutoMovieMotionHumanFoot.IPlacement = pivotAt(
         placed.at,
         placed.heading,
         placed.pitch,

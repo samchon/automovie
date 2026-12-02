@@ -82,10 +82,9 @@ export function emitBuildingRoom(
       color,
     ],
   ];
-  const rotation: IAutoMovieTransform["rotation"] = AutoMovieEngineQuaternion.fromAxisAngle(
+  const rotation: IAutoMovieTransform["rotation"] = AutoMovieEngineQuaternion.prepareAxisAngle(
     AutoMovieEngineVector3.create(1, 0, 0),
-    90,
-  );
+  )(90);
   for (const [kind, y, plate, swatch] of slabs) {
     const id: string = `${name}/${kind}`;
     const model: IAutoMovieModel = buildingRegionModel(

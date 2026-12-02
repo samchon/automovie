@@ -15,7 +15,7 @@ import type {
 
 import { HUMAN_BONES_CHEST } from "../../posture/internal/HUMAN_BONES_CHEST";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { gestureJoints } from "./gestureJoints";
 import { gestureStrokeTables } from "./gestureStrokeTables";
 import { prepareGestureStrokeUpright } from "./gestureStrokeUpright";
@@ -260,21 +260,19 @@ export namespace gestureStroke {
       reference.spine ?? STRAIGHT.spine;
     const chest: IAutoMovieMotionHumanPosture["joints"]["chest"] =
       reference.chest ?? STRAIGHT.chest;
+    const trunk: ReturnType<typeof prepareResolveHumanTrunk> =
+      prepareResolveHumanTrunk(body, HUMAN_BONES_CHEST);
     return (
       posture: IAutoMovieMotionHumanPosture,
     ): gestureStroke.IBend | undefined => {
-      const posed: IAutoMovieResolvedBone = resolveHumanTrunk(
-        body,
-        posture,
-        undefined,
-        HUMAN_BONES_CHEST,
-      )[AutoMovieEngineBoneIndex.chest]!;
-      const straight: IAutoMovieResolvedBone = resolveHumanTrunk(
-        body,
-        posture,
-        { ...posture.joints, hips, spine, chest },
-        HUMAN_BONES_CHEST,
-      )[AutoMovieEngineBoneIndex.chest]!;
+      const posed: IAutoMovieResolvedBone =
+        trunk(posture)[AutoMovieEngineBoneIndex.chest]!;
+      const straight: IAutoMovieResolvedBone = trunk(posture, {
+        ...posture.joints,
+        hips,
+        spine,
+        chest,
+      })[AutoMovieEngineBoneIndex.chest]!;
       const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         posed.worldRotation,
         AutoMovieEngineQuaternion.inverse(straight.worldRotation),

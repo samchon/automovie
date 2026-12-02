@@ -51,6 +51,23 @@ export namespace QuadrupedPosePlan {
   export type Goal = IRotationGoal | IDirectionGoal;
 
   /*
+   * The authored axial goals, each axial bar's own or none.
+   */
+  export type Goals = Readonly<Partial<Record<Axial, Goal>>>;
+
+  /*
+   * The axial goals a caller builds up before handing them on.
+   */
+  export type MutableGoals = { -readonly [K in Axial]?: Goal };
+
+  /*
+   * Each limb's solved world joint points, the hoof endpoint last.
+   */
+  export type Limbs = Readonly<
+    Record<AutoMovieArchetypeQuadrupedBody.Limb, readonly IAutoMovieVector3[]>
+  >;
+
+  /*
    * The current local coordinates and independently computed FK frames.
    */
   export interface IState {
@@ -86,11 +103,8 @@ export namespace QuadrupedPosePlan {
    */
   export type Lowering = (
     root?: IAutoMovieTransform,
-    limbs?: ReadonlyMap<
-      AutoMovieArchetypeQuadrupedBody.Limb,
-      readonly IAutoMovieVector3[]
-    >,
-    axial?: ReadonlyMap<Axial, Goal>,
+    limbs?: Limbs,
+    axial?: Goals,
   ) => IState;
 
   /*
@@ -100,7 +114,7 @@ export namespace QuadrupedPosePlan {
     /*
      * Preview current parent frames before limb IK; omitted inputs are neutral.
      */
-    read(root?: IAutoMovieTransform, axial?: ReadonlyMap<Axial, Goal>): IState;
+    read(root?: IAutoMovieTransform, axial?: Goals): IState;
 
     /*
      * Measure exact lowest Y of all current parts except the sixteen limb bars.
@@ -116,12 +130,9 @@ export namespace QuadrupedPosePlan {
      * Lower complete solved world chains and emit the model and contacts.
      */
     sample(
-      limbs: ReadonlyMap<
-        AutoMovieArchetypeQuadrupedBody.Limb,
-        readonly IAutoMovieVector3[]
-      >,
+      limbs: Limbs,
       root?: IAutoMovieTransform,
-      axial?: ReadonlyMap<Axial, Goal>,
+      axial?: Goals,
     ): ISample<Id, Dimension>;
   }
 }

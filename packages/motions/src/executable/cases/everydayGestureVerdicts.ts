@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanGestureStroke,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanTargetGridGrid,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -52,8 +53,8 @@ import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
  * Parameter kind: The gesture.
  * Parameter performance: The performance.
  * Parameter body: The body.
- * Parameter from: Stroke start, film seconds.
- * Parameter to: Stroke end, film seconds.
+ * Parameter start: Stroke start, film seconds.
+ * Parameter end: Stroke end, film seconds.
  * Parameter cycles: The stroke's declared repetitions.
  * Returns: The verdicts; empty for gestures the capture already checks (point,
  * clap, touches, bow).
@@ -62,13 +63,24 @@ export function everydayGestureVerdicts(
   kind: IAutoMovieMotionHumanGestureStroke.Kind,
   performance: IAutoMovieMotionHumanPerformance.IView,
   body: IAutoMovieMotionHumanBody,
-  from: number,
-  to: number,
+  start: number,
+  end: number,
   cycles: number,
 ): IMotionCaptureCase.IVerdict[] {
   const times: number[] = [];
-  for (let t: number = from; t <= to + 1e-9; t += 1 / 48) times.push(t);
-  const mid: number = (from + to) / 2;
+  for (let t: number = start; t <= end + 1e-9; t += 1 / 48) times.push(t);
+  const mid: number = (start + end) / 2;
+  // The subject's readers and the body's palm frames, held for every verdict.
+  const bonesOf: ReturnType<typeof performance.bones> =
+    performance.bones("a");
+  const poseOf: ReturnType<typeof performance.pose> = performance.pose("a");
+  const palms: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof HumanHand.prepareFrame>
+  > = {
+    left: HumanHand.prepareFrame(body, "left", "palm"),
+    right: HumanHand.prepareFrame(body, "right", "palm"),
+  };
   function deg(r: number): number {
     return (r * 180) / Math.PI;
   }
@@ -77,7 +89,7 @@ export function everydayGestureVerdicts(
     bone: AutoMovieHumanoidBone,
   ): IAutoMovieVector3 {
     return AutoMovieEngineQuaternion.rotateVector(
-      performance.bones("a")(t)[AutoMovieEngineBoneIndex[bone]]!.worldRotation,
+      bonesOf(t)[AutoMovieEngineBoneIndex[bone]]!.worldRotation,
       { x: 0, y: 0, z: 1 },
     );
   }
@@ -85,16 +97,16 @@ export function everydayGestureVerdicts(
     return deg(Math.asin(Math.max(-1, Math.min(1, -forwardOf(t, bone).y))));
   }
   function yaw(t: number, bone: AutoMovieHumanoidBone): number {
-    return deg(Math.atan2(forwardOf(t, bone).x, forwardOf(t, bone).z));
+    const forward: IAutoMovieVector3 = forwardOf(t, bone);
+    return deg(Math.atan2(forward.x, forward.z));
   }
   function palm(t: number, side: AutoMovieHumanSide) {
-    return HumanHand.frame(body, performance.bones("a")(t), side, "palm");
+    return palms[side](bonesOf(t));
   }
   function joint(t: number, bone: AutoMovieHumanoidBone): number {
     return (
-      (performance.pose("a")(t).joints as IAutoMovieJointPose[]).find(
-        (j) => j.bone === bone,
-      )?.flexion ?? 0
+      (poseOf(t).joints as IAutoMovieJointPose[]).find((j) => j.bone === bone)
+        ?.flexion ?? 0
     );
   }
   function verdict(
@@ -125,7 +137,7 @@ export function everydayGestureVerdicts(
     expected: IAutoMovieMotionHumanTargetGridGrid,
   ): IMotionCaptureCase.IVerdict {
     // The law places the hand from the rig origin, not from the hips bone.
-    const root = performance.pose("a")(mid).root;
+    const root = poseOf(mid).root;
     if (root === null) throw new Error("A performed pose has a root");
     return MotionPlaceVerdicts.at(
       name,
@@ -146,7 +158,7 @@ export function everydayGestureVerdicts(
         kind === "nod"
           ? (t: number): number => pitch(t, "head")
           : (t: number): number => yaw(t, "head");
-      const base: number = read(from);
+      const base: number = read(start);
       const signal: number[] = times.map((t: number): number =>
         kind === "nod" ? read(t) - base : Math.abs(read(t) - base),
       );
@@ -256,10 +268,8 @@ export function everydayGestureVerdicts(
     }
     case "shrug": {
       const rise: number =
-        performance.bones("a")(mid)[AutoMovieEngineBoneIndex.rightUpperArm]!
-          .worldPosition.y -
-        performance.bones("a")(0)[AutoMovieEngineBoneIndex.rightUpperArm]!
-          .worldPosition.y;
+        bonesOf(mid)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.y -
+        bonesOf(0)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.y;
       return [
         verdict(
           "shoulders rise at least 1 cm",
@@ -270,10 +280,8 @@ export function everydayGestureVerdicts(
     }
     case "squareShoulders": {
       const back: number =
-        performance.bones("a")(0)[AutoMovieEngineBoneIndex.rightUpperArm]!
-          .worldPosition.z -
-        performance.bones("a")(mid)[AutoMovieEngineBoneIndex.rightUpperArm]!
-          .worldPosition.z;
+        bonesOf(0)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.z -
+        bonesOf(mid)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.z;
       return [
         verdict(
           "shoulders move back at least 5 mm",
@@ -305,14 +313,13 @@ export function everydayGestureVerdicts(
     case "raiseHand":
     case "cheer": {
       const crown = body.surfaces.regions.crown;
+      const bones: IAutoMovieResolvedBones = bonesOf(mid);
       const top: number =
         AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           crown,
-        )(performance.bones("a")(mid)[AutoMovieEngineBoneIndex[crown.bone]]!)
-          .point.y;
-      const hand: number = performance.bones("a")(mid)[
-        AutoMovieEngineBoneIndex.rightHand
-      ]!.worldPosition.y;
+        )(bones[AutoMovieEngineBoneIndex[crown.bone]]!).point.y;
+      const hand: number =
+        bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y;
       return [
         verdict(
           "hand above the head",
@@ -325,8 +332,8 @@ export function everydayGestureVerdicts(
       const p = palm(mid, "right");
       const height: number = Math.abs(
         p.point.y -
-          performance.bones("a")(mid)[AutoMovieEngineBoneIndex.rightUpperArm]!
-            .worldPosition.y,
+          bonesOf(mid)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition
+            .y,
       );
       const facingDeg: number = facing(p.normal, { x: 0, y: 0, z: 1 });
       return [
@@ -358,18 +365,17 @@ export function everydayGestureVerdicts(
       });
     case "scratchHead": {
       const temple = body.surfaces.regions.templeRight;
+      const bones: IAutoMovieResolvedBones = bonesOf(mid);
       const at: IAutoMovieVector3 =
         AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           temple,
-        )(performance.bones("a")(mid)[AutoMovieEngineBoneIndex[temple.bone]]!)
-          .point;
-      const tip: IAutoMovieVector3 = HumanHand.frame(
+        )(bones[AutoMovieEngineBoneIndex[temple.bone]]!).point;
+      const tip: IAutoMovieVector3 = HumanHand.prepareFrame(
         body,
-        performance.bones("a")(mid),
         "right",
         "indexTip",
         "flat",
-      ).point;
+      )(bones).point;
       return [
         verdict(
           "fingertip at the temple",

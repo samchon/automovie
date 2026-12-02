@@ -7,7 +7,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { putDownRestingDemand } from "./putDownRestingDemand";
 import { preparePutDownTarget } from "./putDownTarget";
@@ -39,7 +39,7 @@ export function humanCustodyDemands(
     return [];
   const destination: IAutoMovieRigidTransform = preparePutDownTarget(ahead)(
     (): IAutoMoviePose =>
-      resolveHumanPosture(ahead.body, ahead.grip.posture).pose,
+      prepareResolveHumanPosture(ahead.body)(ahead.grip.posture).pose,
   )!;
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool = ahead.grip.tool({
     tip: via,

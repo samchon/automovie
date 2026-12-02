@@ -87,20 +87,20 @@ export function QuadrupedRestFloor(
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   };
   if (shape.type === "sphere")
-    return AutoMovieEnginePhysics.physicalShapeBounds(placement, {
+    return AutoMovieEnginePhysics.preparePhysicalShapeBounds({
       ...base,
       kind: "sphere",
       radius: shape.radius,
-    }).min.y;
+    })(placement).min.y;
   if (shape.type === "capsule")
-    return AutoMovieEnginePhysics.physicalShapeBounds(placement, {
+    return AutoMovieEnginePhysics.preparePhysicalShapeBounds({
       ...base,
       kind: "capsule",
       radius: shape.radius,
       halfLength: shape.height / 2,
-    }).min.y;
+    })(placement).min.y;
   if (shape.type === "box")
-    return AutoMovieEnginePhysics.physicalShapeBounds(placement, {
+    return AutoMovieEnginePhysics.preparePhysicalShapeBounds({
       ...base,
       kind: "box",
       halfExtents: {
@@ -108,7 +108,7 @@ export function QuadrupedRestFloor(
         y: shape.height / 2,
         z: shape.depth / 2,
       },
-    }).min.y;
+    })(placement).min.y;
   const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     base.transform.rotation,
     { x: 0, y: 1, z: 0 },

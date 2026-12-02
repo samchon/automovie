@@ -165,8 +165,9 @@ export function buildFieldGun(
     stockCentre,
     {
       color: wood,
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+      rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
         AutoMovieEngineVector3.create(1, 0, 0),
+)(
         (-slope * 180) / Math.PI,
       ),
       share: (wooden * vStock) / vWood / total,

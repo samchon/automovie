@@ -8,17 +8,19 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
@@ -49,21 +51,10 @@ export function prepareHandReach(
   const requested: readonly AutoMovieHumanoidBone[] = [
     ...body.colliders.bones,
   ].filter(
-    (bone: AutoMovieHumanoidBone): boolean =>
-      bone === `${side}Hand` ||
-      (bone.startsWith(side) && /(Thumb|Index|Middle|Ring|Little)/.test(bone)),
+    (bone: AutoMovieHumanoidBone): boolean => HAND[side][bone] === true,
   );
-  const bones: IAutoMovieResolvedBones = poseBones(
+  const bones: IAutoMovieResolvedBones = preparePoseBones(
     body,
-    resolveHumanPosture(
-      body,
-      shape === undefined
-        ? posture
-        : {
-            ...posture,
-            joints: { ...posture.joints, ...HumanHandShape(side, shape) },
-          },
-    ).pose,
     [...requested, ...HumanHand.frameBones(body, side, surface)].filter(
       (
         value: AutoMovieHumanoidBone,
@@ -71,21 +62,43 @@ export function prepareHandReach(
         list: readonly AutoMovieHumanoidBone[],
       ): boolean => list.indexOf(value) === at,
     ),
+  )(
+    prepareResolveHumanPosture(body)(
+      shape === undefined
+        ? posture
+        : {
+            ...posture,
+            joints: { ...posture.joints, ...HumanHandShape(side, shape) },
+          },
+    ).pose,
   );
-  const placed: ReturnType<typeof HumanColliderPlacement> =
-    HumanColliderPlacement(body, bones).filter(
-      (segment: ReturnType<typeof HumanColliderPlacement>[number]): boolean =>
-        requested.includes(segment.bone),
-    );
-  const point: IAutoMovieVector3 = HumanHand.frame(
+  // The placement carries the span of each shape of the hand's colliders.
+  const placed: ReturnType<
+    ReturnType<
+      typeof prepareHumanCollidersPlaced<
+        ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>[]
+      >
+    >
+  > = prepareHumanCollidersPlaced(
     body,
-    bones,
+    requested,
+    (
+      segment: IAutoMovieMotionHumanColliders.ISegment,
+    ): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>[] =>
+      segment.shapes.map(
+        (s: IAutoMoviePhysicalShape): ReturnType<
+          typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan
+        > => AutoMovieEnginePhysics.preparePhysicalShapeSpan(s),
+      ),
+  )(bones);
+  const point: IAutoMovieVector3 = HumanHand.prepareFrame(
+    body,
     side,
     surface,
     shape,
-  ).point;
+  )(bones).point;
   const hand: IAutoMovieQuaternion =
-    bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation;
+    bones[HAND_BONE[side]]!.worldRotation;
   return (
     rotation: IAutoMovieQuaternion,
     direction: IAutoMovieVector3,
@@ -99,11 +112,64 @@ export function prepareHandReach(
     );
     let high: number = -Infinity;
     for (const segment of placed)
-      for (const s of segment.shapes)
-        high = Math.max(
-          high,
-          AutoMovieEnginePhysics.physicalShapeSpan(segment.pose, s, axis)[1],
-        );
+      for (const span of segment.prepared)
+        high = Math.max(high, span(segment.pose, axis)[1]);
     return high - AutoMovieEngineVector3.dot(point, axis);
   };
 }
+
+/*
+ * A hand's wrist bone, by the side.
+ */
+const HAND_BONE: Readonly<Record<AutoMovieHumanSide, number>> = {
+  left: AutoMovieEngineBoneIndex.leftHand,
+  right: AutoMovieEngineBoneIndex.rightHand,
+};
+
+/*
+ * The bones of a hand: the wrist and the fifteen bones of the digits, by the
+ * side.
+ */
+const HAND: Readonly<
+  Record<
+    AutoMovieHumanSide,
+    Readonly<Partial<Record<AutoMovieHumanoidBone, true>>>
+  >
+> = {
+  left: {
+    leftHand: true,
+    leftThumbMetacarpal: true,
+    leftThumbProximal: true,
+    leftThumbDistal: true,
+    leftIndexProximal: true,
+    leftIndexIntermediate: true,
+    leftIndexDistal: true,
+    leftMiddleProximal: true,
+    leftMiddleIntermediate: true,
+    leftMiddleDistal: true,
+    leftRingProximal: true,
+    leftRingIntermediate: true,
+    leftRingDistal: true,
+    leftLittleProximal: true,
+    leftLittleIntermediate: true,
+    leftLittleDistal: true,
+  },
+  right: {
+    rightHand: true,
+    rightThumbMetacarpal: true,
+    rightThumbProximal: true,
+    rightThumbDistal: true,
+    rightIndexProximal: true,
+    rightIndexIntermediate: true,
+    rightIndexDistal: true,
+    rightMiddleProximal: true,
+    rightMiddleIntermediate: true,
+    rightMiddleDistal: true,
+    rightRingProximal: true,
+    rightRingIntermediate: true,
+    rightRingDistal: true,
+    rightLittleProximal: true,
+    rightLittleIntermediate: true,
+    rightLittleDistal: true,
+  },
+};

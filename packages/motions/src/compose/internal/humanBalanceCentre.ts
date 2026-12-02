@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
   IAutoMoviePose,
 } from "@automovie/interface";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
  * Whole-body mass centre of the actual solved posture, without foot-support
@@ -22,15 +22,16 @@ export function prepareHumanBalanceCentre(
   posture: IAutoMovieMotionHumanPosture,
   resolved?: IAutoMoviePose,
 ) => IAutoMovieVector3 {
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const place: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+    body.massModel,
+  );
   return (
     posture: IAutoMovieMotionHumanPosture,
     resolved?: IAutoMoviePose,
   ): IAutoMovieVector3 =>
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-      body.massModel,
-      body.colliderBones.map(
-        resolved ??
-          resolveHumanPosture(body, posture).pose,
-      ),
-    );
+    place(body.colliderBones.map(resolved ?? resolve(posture).pose));
 }

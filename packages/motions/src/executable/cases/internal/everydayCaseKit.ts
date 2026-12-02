@@ -4,14 +4,13 @@ import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
-  IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBody } from "../../../body/AutoMovieMotionHumanBody";
 import type { AutoMovieMotionHumanChain } from "../../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../../perform/AutoMovieMotionHumanPerformance";
-import { poseBones } from "../../../posture/internal/poseBones";
+import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import type { humanPolygonMan } from "../../internal/humanPolygonMan";
 
@@ -101,8 +100,7 @@ export namespace everydayCaseKit {
     return {
       id: subject,
       body: man.body,
-      pose: (seconds: number): IAutoMoviePose =>
-        performance.pose(subject)(seconds),
+      pose: performance.pose(subject),
       ...(color === undefined ? {} : { color }),
     };
   }
@@ -118,9 +116,9 @@ export namespace everydayCaseKit {
   ): number {
     const segment = performance.segments(subject)[index]!;
     return (
-      segment.start +
-      segment.plan.events.find((e) => e.name === name)!.share *
-        segment.plan.duration
+      segment.offset +
+      segment.motion.events.find((e) => e.name === name)!.ratio *
+        segment.motion.end
     );
   }
 
@@ -155,6 +153,7 @@ export namespace everydayCaseKit {
   ): Parameters<
     ReturnType<IAutoMovieMotionHumanPerformance.IView["prepareAim"]>
   >[1] {
+    const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
     return {
       root: { x: 0, y: 0, z: 0 },
       yaw: 0,
@@ -162,7 +161,7 @@ export namespace everydayCaseKit {
       range: 1,
       body,
       bones: () =>
-        poseBones(body, { skeleton: body.skeleton.id, root: null, joints: [] }),
+        bones({ skeleton: body.skeleton.id, root: null, joints: [] }),
     };
   }
 }
@@ -179,12 +178,12 @@ interface IEventSegment {
   /*
    * Film seconds it starts.
    */
-  start: IAutoMovieMotionHumanSegment["offset"];
+  offset: IAutoMovieMotionHumanSegment["offset"];
 
   /*
-   * Its plan's events and duration.
+   * Its prepared motion's events and end.
    */
-  plan: Pick<IAutoMovieMotionHumanSegment["plan"], "events" | "duration">;
+  motion: Pick<IAutoMovieMotionHumanSegment["motion"], "events" | "end">;
 }
 /*
  * A performance's segments, all an event reader reads.

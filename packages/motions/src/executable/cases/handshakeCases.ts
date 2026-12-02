@@ -1,18 +1,21 @@
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineDefaultHumanoidRom,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { handshake } from "../../handling/internal/handshake";
+import { handshakeStance } from "../../handling/internal/handshakeStance";
+import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -62,8 +65,8 @@ export function handshakeCases(): IMotionCaptureCase[] {
     // The partners stand where their offering arms meet.
     const D: number =
       handshake.gap(a, b) +
-      handshake.stance(a).sternum +
-      handshake.stance(b).sternum;
+      handshakeStance(a, "right").sternum +
+      handshakeStance(b, "right").sternum;
     const performance: IAutoMovieMotionHumanPerformance.IView =
       new AutoMovieMotionHumanPerformance({
         seed: `handling-handshake-${first}-${second}`,
@@ -94,30 +97,21 @@ export function handshakeCases(): IMotionCaptureCase[] {
     function at(event: string): number {
       return (
         segment.offset +
-        segment.plan.events.find((e) => e.name === event)!.share *
-          segment.plan.duration
+        segment.motion.events.find((e) => e.name === event)!.ratio *
+          segment.motion.end
       );
     }
     const clasp: number = at("clasp");
     const release: number = at("release");
     const pump: number = 1 / handshake.FREQUENCY;
-    function palm(
-      subject: string,
-      body: IAutoMovieMotionHumanBody,
-      t: number,
-    ): IAutoMovieVector3 {
-      return HumanHand.frame(
-        body,
-        performance.bones(subject)(t),
-        "right",
-        "palm",
-        "flat",
-      ).point;
-    }
-    function wrist(subject: string, t: number): IAutoMovieVector3 {
-      return performance.bones(subject)(t)[AutoMovieEngineBoneIndex.rightHand]!
-        .worldPosition;
-    }
+    // Each partner's readers, held where the person is first known.
+    const holdA: IHold = prepareHold(performance, "a", a);
+    const holdB: IHold = prepareHold(performance, "b", b);
+    const holds: readonly IHold[] = [holdA, holdB];
+    const deepestBetween: ReturnType<typeof HandOverlap.prepareDeepest> =
+      HandOverlap.prepareDeepest(a, b);
+    const overshootOf: ReturnType<typeof everydayVerdicts.prepareOvershoot> =
+      everydayVerdicts.prepareOvershoot();
     const samples: number[] = [];
     for (
       let t: number = segment.entryTime;
@@ -130,15 +124,13 @@ export function handshakeCases(): IMotionCaptureCase[] {
     let overshoot: number = 0;
     let raised: number = 0;
     for (const t of samples) {
-      if (t >= clasp && t <= release) {
-        for (const subject of ["a", "b"]) {
-          const shoulder: IAutoMovieVector3 = performance.bones(subject)(t)[
-            AutoMovieEngineBoneIndex.rightUpperArm
-          ]!.worldPosition;
+      if (t >= clasp && t < release) {
+        for (const hold of holds) {
+          const bones: IAutoMovieResolvedBones = hold.bones(t);
+          const shoulder: IAutoMovieVector3 =
+            bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
           const upper: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-            performance.bones(subject)(t)[
-              AutoMovieEngineBoneIndex.rightLowerArm
-            ]!.worldPosition,
+            bones[AutoMovieEngineBoneIndex.rightLowerArm]!.worldPosition,
             shoulder,
           );
           raised = Math.max(
@@ -153,83 +145,73 @@ export function handshakeCases(): IMotionCaptureCase[] {
               Math.PI,
           );
         }
+        const bonesA: IAutoMovieResolvedBones = holdA.bones(t);
+        const bonesB: IAutoMovieResolvedBones = holdB.bones(t);
         drift = Math.max(
           drift,
-          AutoMovieEngineVector3.distance(palm("a", a, t), palm("b", b, t)),
-        );
-        deepest = Math.min(
-          deepest,
-          HandOverlap.deepest(
-            a,
-            performance.bones("a")(t),
-            b,
-            performance.bones("b")(t),
+          AutoMovieEngineVector3.distance(
+            holdA.palm(bonesA).point,
+            holdB.palm(bonesB).point,
           ),
         );
+        deepest = Math.min(deepest, deepestBetween(bonesA, bonesB));
       }
-      for (const subject of ["a", "b"])
-        for (const j of performance.pose(subject)(t).joints) {
-          const c = AutoMovieEngineDefaultHumanoidRom[j.bone];
-          if (c !== undefined)
-            overshoot = Math.max(
-              overshoot,
-              AutoMovieEngineKinematics.jointRomOvershoot(j, c),
-            );
-        }
+      for (const hold of holds)
+        for (const j of hold.pose(t).joints)
+          overshoot = Math.max(overshoot, overshootOf(j));
     }
-    const meet: number = AutoMovieEngineVector3.distance(
-      palm("a", a, clasp),
-      palm("b", b, clasp),
+    const atClasp: readonly IAutoMovieResolvedBones[] = holds.map(
+      (hold: IHold): IAutoMovieResolvedBones => hold.bones(clasp),
     );
-    function sternum(
-      subject: string,
-      body: IAutoMovieMotionHumanBody,
-    ): IAutoMovieVector3 {
-      return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-        body.surfaces.regions.sternum,
-      )(
-        performance.bones(subject)(clasp)[
-          AutoMovieEngineBoneIndex[body.surfaces.regions.sternum.bone]
-        ]!,
-      ).point;
-    }
+    const meet: number = AutoMovieEngineVector3.distance(
+      holdA.palm(atClasp[0]!).point,
+      holdB.palm(atClasp[1]!).point,
+    );
+    const sternumA: IAutoMovieVector3 = holdA.sternum(atClasp[0]!);
+    const sternumB: IAutoMovieVector3 = holdB.sternum(atClasp[1]!);
     const chest: number = Math.hypot(
-      sternum("a", a).x - sternum("b", b).x,
-      sternum("a", a).z - sternum("b", b).z,
+      sternumA.x - sternumB.x,
+      sternumA.z - sternumB.z,
     );
     let slip: number = 0;
-    for (const subject of ["a", "b"])
+    for (const hold of holds)
       for (const foot of ["leftFoot", "rightFoot"] as const) {
-        const from: IAutoMovieVector3 = performance.bones(subject)(
-          segment.entryTime,
-        )[AutoMovieEngineBoneIndex[foot]]!.worldPosition;
+        const index: number = AutoMovieEngineBoneIndex[foot];
+        const from: IAutoMovieVector3 = hold.bones(segment.entryTime)[index]!
+          .worldPosition;
         for (const t of samples)
           slip = Math.max(
             slip,
             AutoMovieEngineVector3.distance(
-              performance.bones(subject)(t)[AutoMovieEngineBoneIndex[foot]]!
-                .worldPosition,
+              hold.bones(t)[index]!.worldPosition,
               from,
             ),
           );
       }
+    const wrists: readonly IAutoMovieVector3[][] = holds.map(
+      (hold: IHold): IAutoMovieVector3[] =>
+        samples.map(
+          (t: number): IAutoMovieVector3 =>
+            hold.bones(t)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+        ),
+    );
     return {
       name: `handling-handshake-${first}-${second}`,
       times: [
-        { seconds: segment.entryTime, label: "start" },
+        { time: segment.entryTime, label: "start" },
         {
-          seconds: segment.entryTime + 0.6 * (clasp - segment.entryTime),
+          time: segment.entryTime + 0.6 * (clasp - segment.entryTime),
           label: "reach 60 %",
         },
         {
-          seconds: segment.entryTime + 0.7 * (clasp - segment.entryTime),
+          time: segment.entryTime + 0.7 * (clasp - segment.entryTime),
           label: "reach 70 %",
         },
-        { seconds: clasp, label: "clasp" },
-        { seconds: clasp + 0.25 * pump, label: "pump top" },
-        { seconds: clasp + 0.75 * pump, label: "pump bottom" },
-        { seconds: release, label: "release" },
-        { seconds: segment.end, label: "end" },
+        { time: clasp, label: "clasp" },
+        { time: clasp + 0.25 * pump, label: "pump top" },
+        { time: clasp + 0.75 * pump, label: "pump bottom" },
+        { time: release, label: "release" },
+        { time: segment.end, label: "end" },
       ],
       performers: [
         {
@@ -245,16 +227,16 @@ export function handshakeCases(): IMotionCaptureCase[] {
         },
       ],
       trails: [
+        { color: 0xd04040, points: wrists[0]! },
+        { color: 0x3a6ea5, points: wrists[1]! },
+      ],
+      targets: [
         {
-          color: 0xd04040,
-          points: samples.map((t: number): IAutoMovieVector3 => wrist("a", t)),
-        },
-        {
-          color: 0x3a6ea5,
-          points: samples.map((t: number): IAutoMovieVector3 => wrist("b", t)),
+          at: holdA.palm(atClasp[0]!).point,
+          radius: 0.015,
+          color: 0x40a040,
         },
       ],
-      targets: [{ at: palm("a", a, clasp), radius: 0.015, color: 0x40a040 }],
       verdicts: [
         {
           name: "palms meet within 15 mm at the clasp",
@@ -294,6 +276,46 @@ export function handshakeCases(): IMotionCaptureCase[] {
       ],
     };
   });
+}
+
+/*
+ * One partner's readers: bones and pose by film second, the right palm's
+ * frame and the sternum's place by bones.
+ */
+interface IHold {
+  bones: ReturnType<IAutoMovieMotionHumanPerformance.IView["bones"]>;
+  pose: ReturnType<IAutoMovieMotionHumanPerformance.IView["pose"]>;
+  palm: ReturnType<typeof HumanHand.prepareFrame>;
+  sternum: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3;
+}
+
+/*
+ * Prepare one partner's readers.
+ * Parameter performance: The performance.
+ * Parameter subject: The person.
+ * Parameter body: The person's body.
+ * Returns: The readers.
+ */
+function prepareHold(
+  performance: IAutoMovieMotionHumanPerformance.IView,
+  subject: string,
+  body: IAutoMovieMotionHumanBody,
+): IHold {
+  const frame: IAutoMovieHumanoidSurfaces.IFrame =
+    body.surfaces.regions.sternum;
+  const place: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    frame,
+  );
+  const index: number = AutoMovieEngineBoneIndex[frame.bone];
+  return {
+    bones: performance.bones(subject),
+    pose: performance.pose(subject),
+    palm: HumanHand.prepareFrame(body, "right", "palm", "flat"),
+    sternum: (bones: IAutoMovieResolvedBones): IAutoMovieVector3 =>
+      place(bones[index]!).point,
+  };
 }
 
 /*

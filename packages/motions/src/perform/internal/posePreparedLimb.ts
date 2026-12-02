@@ -16,8 +16,13 @@ export function posePreparedLimb(
   chain: IAutoMovieHingedChainGeometry,
   swivel: number,
 ): IAutoMovieHingedArmSwivel.IPoseResultShape {
+  const target: IAutoMovieHingedArmSwivel.IPreparedTarget =
+    AutoMovieEngineHingedArmSwivel.prepare(chain)(chain.upper).target(
+      chain.target,
+      chain.range,
+    );
   const stops: readonly IAutoMovieHingedArmSwivel.IStop[] | null =
-    AutoMovieEngineHingedArmSwivel.branches(chain);
+    target.branches();
   if (stops === null)
     return {
       upper: AutoMovieEngineQuaternion.identity(),
@@ -25,8 +30,7 @@ export function posePreparedLimb(
     };
   const first: IAutoMovieHingedArmSwivel.IStop = stops[0]!;
   const second: IAutoMovieHingedArmSwivel.IStop = stops[stops.length - 1]!;
-  return AutoMovieEngineHingedArmSwivel.pose(
-    chain,
+  return target.pose(
     second.shortfall < first.shortfall ? second.theta : first.theta,
   )(swivel);
 }

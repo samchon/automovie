@@ -194,15 +194,17 @@ export namespace AutoMovieMotionHumanCut {
  * The named windows: from the source's start or one of its phrase instants to
  * its end.
  */
-const WINDOWS: readonly {
-  name: IAutoMovieMotionHumanCut.Window;
-  window: IAutoMovieMotionHumanInterruptRow.IWindow;
-}[] = [
-  { name: "anytime", window: { start: 0, end: 1 } },
-  { name: "fromStroke", window: { start: "stroke", end: 1 } },
-  { name: "fromStrokeEnd", window: { start: "strokeEnd", end: 1 } },
-  { name: "fromRelax", window: { start: "relax", end: 1 } },
-];
+const WINDOWS: Readonly<
+  Record<
+    IAutoMovieMotionHumanCut.Window,
+    IAutoMovieMotionHumanInterruptRow.IWindow
+  >
+> = {
+  anytime: { start: 0, end: 1 },
+  fromStroke: { start: "stroke", end: 1 },
+  fromStrokeEnd: { start: "strokeEnd", end: 1 },
+  fromRelax: { start: "relax", end: 1 },
+};
 
 /*
  * The window of an authored name.
@@ -210,7 +212,7 @@ const WINDOWS: readonly {
 function named(
   name: IAutoMovieMotionHumanCut.Window,
 ): IAutoMovieMotionHumanInterruptRow.IWindow {
-  return WINDOWS.find((candidate): boolean => candidate.name === name)!.window;
+  return WINDOWS[name];
 }
 
 /*

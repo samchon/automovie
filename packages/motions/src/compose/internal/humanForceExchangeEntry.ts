@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanForceExchangeSite } from "./humanForceExchangeSite";
 import { prepareHumanForceExchangeStance } from "./humanForceExchangeStance";
 
@@ -44,6 +44,11 @@ export function prepareHumanForceExchangeEntry(
       type: "region",
       region: props.fulcrum,
     });
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(context.body);
+  const read: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    context.body,
+  );
   return (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
@@ -51,9 +56,7 @@ export function prepareHumanForceExchangeEntry(
     const theirs: IAutoMovieResolvedBones = reader.bones(t);
     const region: IAutoMovieVector3 = regionOn(theirs);
     const centre: IAutoMovieVector3 = stance(theirs).centre;
-    const fulcrum: IAutoMovieVector3 = fulcrumOn(
-      poseBones(context.body, resolveHumanPosture(context.body, posture).pose),
-    );
+    const fulcrum: IAutoMovieVector3 = fulcrumOn(read(resolve(posture).pose));
     return {
       x: region.x - fulcrum.x,
       y: Math.min(0, centre.y - fulcrum.y),

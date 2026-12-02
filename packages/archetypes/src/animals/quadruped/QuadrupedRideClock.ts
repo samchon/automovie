@@ -30,24 +30,24 @@ export namespace QuadrupedRideClock {
     /*
      * Remove elapsed stopped time from the film second.
      */
-    movingAt: (second: number) => number;
+    movingAt: (t: number) => number;
     /*
      * Read the first film second at which the moving clock reaches a value.
      */
-    filmAt: (second: number) => number;
+    filmAt: (t: number) => number;
     /*
      * Read timing context at a film second, holding the nearest trajectory
      * boundary. Spatial placement still reads the original plan at its original
      * second.
      */
-    at: (seconds: number) => AutoMovieArchetypeTrajectory.IState;
+    at: (t: number) => AutoMovieArchetypeTrajectory.IState;
     /*
      * Read an already committed gait's clock at a film second. Unsupported gaps
      * and speed-availability handover gaps remain refusals.
      */
     timing: (
       gait: AutoMovieArchetypeQuadrupedGait.Gait,
-      seconds: number,
+      t: number,
     ) => AutoMovieArchetypeQuadrupedGait.ITiming;
   }
 
@@ -95,21 +95,18 @@ export namespace QuadrupedRideClock {
         (leg: AutoMovieArchetypeTrajectory.Leg): boolean => leg.pause !== undefined,
       )
     ) {
-      const markers: ReadonlyMap<string, number> = new Map(
-        plan.instants.map(
-          (event: { label: string; seconds: number }): [string, number] => [
-            event.label,
-            event.seconds,
-          ],
-        ),
-      );
+      // The second a plan names, the latest where it names one twice.
+      const marked = (label: string): number | undefined => {
+        for (let k: number = plan.instants.length - 1; k >= 0; --k)
+          if (plan.instants[k]!.label === label)
+            return plan.instants[k]!.seconds;
+        return undefined;
+      };
       trajectory.legs.forEach(
         (leg: AutoMovieArchetypeTrajectory.Leg, index: number): void => {
           if (leg.pause === undefined) return;
-          const arrival: number | undefined = markers.get(`stop${index + 1}`);
-          const departure: number | undefined = markers.get(
-            `depart${index + 1}`,
-          );
+          const arrival: number | undefined = marked(`stop${index + 1}`);
+          const departure: number | undefined = marked(`depart${index + 1}`);
           if (
             arrival === undefined ||
             departure === undefined ||
@@ -172,44 +169,44 @@ export namespace QuadrupedRideClock {
     }
     const departures: number[] = boundaries(/^depart\d*$/);
     const arrivals: number[] = boundaries(/^stop\d*$/);
-    function at(seconds: number): AutoMovieArchetypeTrajectory.IState {
-      return plan.at(Math.max(start, Math.min(end, seconds)));
+    function at(t: number): AutoMovieArchetypeTrajectory.IState {
+      return plan.at(Math.max(start, Math.min(end, t)));
     }
     return {
       start,
       end,
       movingEnd: end - held,
-      movingAt: (second: number): number => {
+      movingAt: (t: number): number => {
         let elapsed: number = 0;
         for (const pause of paused) {
-          if (second <= pause.start) break;
+          if (t <= pause.start) break;
           elapsed +=
-            pause.duration * Math.min(1, (second - pause.start) / pause.over);
+            pause.duration * Math.min(1, (t - pause.start) / pause.over);
         }
-        return second - elapsed;
+        return t - elapsed;
       },
-      filmAt: (second: number): number => {
+      filmAt: (t: number): number => {
         let elapsed: number = 0;
         for (const pause of paused) {
-          if (second <= pause.moving) break;
+          if (t <= pause.moving) break;
           // Inside a spread hold the hoof clock still runs, at (over ??duration) / over of the film's rate.
           const running: number = pause.over - pause.duration;
-          if (second < pause.moving + running)
+          if (t < pause.moving + running)
             return (
-              second +
+              t +
               elapsed +
-              ((second - pause.moving) * pause.duration) / running
+              ((t - pause.moving) * pause.duration) / running
             );
           elapsed += pause.duration;
         }
-        return second + elapsed;
+        return t + elapsed;
       },
       at,
       timing: (
         gait: AutoMovieArchetypeQuadrupedGait.Gait,
-        seconds: number,
+        t: number,
       ): AutoMovieArchetypeQuadrupedGait.ITiming => {
-        const state: AutoMovieArchetypeTrajectory.IState = at(seconds);
+        const state: AutoMovieArchetypeTrajectory.IState = at(t);
         const index: number = order.indexOf(gait);
 
         // Keep unsupported-gait refusals owned by the strict table reader.

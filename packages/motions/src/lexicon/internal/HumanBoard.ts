@@ -20,10 +20,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
+import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { HumanBoardAdmit } from "./HumanBoardAdmit";
 import { HumanBoardData } from "./HumanBoardData";
 import { HumanBoardHandover } from "./HumanBoardHandover";
@@ -88,29 +88,36 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
 
   const duration: number = flight + HumanBoardData.SETTLE;
   const hand: IAutoMovieMotionHumanBoard.IHand | undefined = params.hand;
+  // A partner's bone is held on the body's surface, not at its joint inside
+  // the body.
+  const heldAt: ((t: number) => IAutoMovieVector3) | undefined =
+    hand === undefined
+      ? undefined
+      : hand.contact !== undefined
+        ? HumanMountedFrame.prepareContact(support, hand.contact)
+        : hand.partner !== undefined && hand.bone !== undefined
+          ? HumanMountedFrame.preparePartnerHold(
+              context.performer(hand.partner),
+              hand.bone,
+            )
+          : undefined;
   function held(t: number): IAutoMovieVector3 | undefined {
-    if (hand === undefined) return undefined;
-    if (hand.contact !== undefined)
-      return HumanMountedFrame.contact(support, hand.contact, t);
-    // A partner's bone is held on the body's surface, not at its joint inside the body.
-    if (hand.partner !== undefined && hand.bone !== undefined)
-      return HumanMountedFrame.partnerHold(
-        context.performer(hand.partner),
-        hand.bone,
-        t,
-      );
-    return undefined;
+    return heldAt?.(t);
   }
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const mix: ReturnType<typeof prepareMixHumanPosture> =
+    prepareMixHumanPosture(from, key);
+  const rootAt: (ratio: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(from.root, key.root);
   // The body without its holding hand: the boarding root and shape in the
   // world at a local second.
   function boarding(t: number): IAutoMovieMotionHumanPosture {
     const clamped: number = Math.max(0, Math.min(duration, t));
-    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, clamped / flight),
-    );
-    const shown: IAutoMovieMotionHumanPosture = mixHumanPosture(from, key, s);
+    const s: number = share(Math.min(1, clamped / flight));
+    const shown: IAutoMovieMotionHumanPosture = mix(s);
     shown.root = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.lerp(from.root, key.root, s),
+      rootAt(s),
       {
         x: 0,
         y: 4 * height * s * (1 - s),
@@ -189,8 +196,8 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
                 {
                   part: `${handover.side}Hand` as const,
                   kind: "grip" as const,
-                  from: takes / duration,
-                  to: (HumanBoardData.LET_GO * flight) / duration,
+                  start: takes / duration,
+                  end: (HumanBoardData.LET_GO * flight) / duration,
                   support: {
                     kind: "person" as const,
                     subject: hand.partner!,
@@ -213,6 +220,16 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
     handover === undefined || holding === undefined
       ? undefined
       : HumanBoardHandover.prepareWaist(holding, handover.region);
+  const reachHand: ReturnType<typeof HumanUnseatPose.prepareReach> | undefined =
+    hand === undefined ? undefined : HumanUnseatPose.prepareReach(hand.side);
+  const hangHand: ReturnType<typeof HumanUnseatPose.prepareHang> | undefined =
+    hand === undefined ? undefined : HumanUnseatPose.prepareHang(hand.side);
+  const reachOther:
+    | ReturnType<typeof HumanUnseatPose.prepareReach>
+    | undefined =
+    handover === undefined
+      ? undefined
+      : HumanUnseatPose.prepareReach(handover.side);
   const goals: IAutoMovieMotionHumanActionPlan = {
     end: duration,
     events: [
@@ -256,16 +273,11 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
       // partner's back.
       const released: boolean =
         handover !== undefined && takes !== undefined && clamped > lets;
-      let reached: IAutoMovieMotionHumanPosture = HumanUnseatPose.reach(
+      let reached: IAutoMovieMotionHumanPosture = reachHand!(
         world,
-        hand.side,
         released
-          ? AutoMovieEngineVector3.lerp(
-              point,
-              HumanUnseatPose.hang(world, hand.side),
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                (clamped - lets) / (duration - lets),
-              ),
+          ? AutoMovieEngineVector3.prepareLerp(point, hangHand!(world))(
+              share((clamped - lets) / (duration - lets)),
             )
           : point,
         1,
@@ -293,9 +305,8 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
       if (handover === undefined || takes === undefined || waist === undefined)
         return reached;
       const landing: number = HumanBoardData.LET_GO * flight;
-      reached = HumanUnseatPose.reach(
+      reached = reachOther!(
         reached,
-        handover.side,
         waist(context.offset + Math.min(Math.max(clamped, takes), landing)),
         1,
       );
@@ -361,7 +372,9 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
               with: [
                 {
                   side: handover.side,
-                  rest: humanArmAnglesAngles(context.entry.pose, handover.side),
+                  rest: prepareHumanArmAnglesAngles(handover.side)(
+                    context.entry.pose,
+                  ),
                   span: {
                     start: 0,
                     ready: takes,

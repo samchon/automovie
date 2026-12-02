@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanArmObservationReachingPose } from "./humanArmObservationReachingPose";
 
 /*
@@ -37,14 +37,15 @@ export function prepareHumanArmObservationReaching(
     prepareHumanArmObservationLimbs(side);
   const reaching: ReturnType<typeof prepareHumanArmObservationReachingPose> =
     prepareHumanArmObservationReachingPose(body, side);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
     from: IAutoMovieMotionHumanArmClearance.IArm,
     to: IAutoMovieMotionHumanArmClearance.IArm,
   ): number =>
     reaching(
-      resolveHumanPosture(body, { ...posture, limbs: without(posture.limbs) })
-        .pose,
+      resolve({ ...posture, limbs: without(posture.limbs) }).pose,
       from,
       to,
     );

@@ -92,15 +92,16 @@ export namespace AutoMovieEngineMotionCycle {
         phases.length,
         (phase: number): number => prepared.before[phase + 1]!,
       );
+    const turned: (t: number) => number =
+      motionCycleDistance.prepareTurns(prepared);
+    const length: (speed: number) => number =
+      motionCycleDistance.prepareLength(strides);
     return prepareCycle(props.name, offset, props.footfalls ?? [], {
-      turns: (t: number): number =>
-        offset + motionCycleDistance.turns(prepared, t),
+      turns: (t: number): number => offset + turned(t),
       period: (t: number): number => {
         if (t < profile.start) return Infinity;
         const speed: number = profile.at(t).speed;
-        return speed === 0
-          ? Infinity
-          : motionCycleDistance.length(strides, speed) / speed;
+        return speed === 0 ? Infinity : length(speed) / speed;
       },
       when: (turns: number): number => {
         if (turns <= offset || phases.length === 0) return profile.start;
@@ -109,7 +110,7 @@ export namespace AutoMovieEngineMotionCycle {
         // The first phase whose accumulated turns reach the goal, then the second inside it by bisection on the monotone turns.
         const phase: IAutoMovieSpeedProfile.IPhase = phases[phaseOf(goal)]!;
         return AutoMovieEngineMath.bracketedBisection(
-          (t: number): boolean => motionCycleDistance.turns(prepared, t) < goal,
+          (t: number): boolean => turned(t) < goal,
           phase.start,
           phase.end,
           Number.MIN_VALUE,

@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { clearHumanLimbGoal } from "../../posture/internal/humanLimbGoalClear";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IHumanArmObservationMoved } from "./IHumanArmObservationMoved";
 import { prepareHumanArmObservationAim } from "./humanArmObservationAim";
 import { prepareHumanArmObservationLimbs } from "./humanArmObservationReaching";
@@ -40,12 +40,14 @@ export function prepareHumanArmObservationMoved(
     prepareHumanArmObservationSite(body, carry);
   const aim: ReturnType<typeof prepareHumanArmObservationAim> =
     prepareHumanArmObservationAim(carry);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
     projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IHumanArmObservationMoved => {
-    const pose: IAutoMoviePose = resolveHumanPosture(body, {
+    const pose: IAutoMoviePose = resolve({
       ...posture,
       limbs: without(posture.limbs),
     }).pose;

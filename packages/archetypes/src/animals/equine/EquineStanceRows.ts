@@ -387,25 +387,16 @@ export namespace EquineStanceRows {
     const released: readonly AutoMovieArchetypeQuadrupedBody.Limb[] = rear
       ? ["leftFore", "rightFore"]
       : ["leftHind", "rightHind"];
-    const chains: Map<
-      AutoMovieArchetypeQuadrupedBody.Limb,
-      readonly IAutoMovieVector3[]
-    > = new Map(
-      released.map(
-        (
-          limb: AutoMovieArchetypeQuadrupedBody.Limb,
-        ): [
-          AutoMovieArchetypeQuadrupedBody.Limb,
-          readonly IAutoMovieVector3[],
-        ] => [
-          limb,
-          body.chain(limb, gathered, {
-            kind: "placed",
-            anchor: start.anchors[limb],
-            fold: 0,
-          }),
-        ],
-      ),
+    // Each released limb's chain, at the limb's place among the released.
+    const chains: readonly (readonly IAutoMovieVector3[])[] = released.map(
+      (
+        limb: AutoMovieArchetypeQuadrupedBody.Limb,
+      ): readonly IAutoMovieVector3[] =>
+        body.chain(limb, gathered, {
+          kind: "placed",
+          anchor: start.anchors[limb],
+          fold: 0,
+        }),
     );
     const pivot: IAutoMovieVector3 = EquineBodyPose.point(
       gathered,
@@ -445,9 +436,9 @@ export namespace EquineStanceRows {
           AutoMovieArchetypeQuadrupedBody.Limb,
           EquineBodyPose.Limb
         > = EquineStanceSupport.placed(start.anchors);
-        for (const limb of released)
+        for (const [place, limb] of released.entries())
           limbs[limb] = EquineStanceSupport.folded(
-            chains.get(limb)!,
+            chains[place]!,
             rear ? FOLDS.rear : FOLDS.kick,
             lift,
           );

@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { dampedOscillator } from "./internal/secondary/dampedOscillator";
+import { prepareDampedOscillator } from "./internal/secondary/dampedOscillator";
 
 /**
  * A free damped harmonic oscillator in closed form, for any entity: a hand
@@ -33,8 +33,7 @@ export namespace AutoMovieEngineMotionOscillator {
   ): (t: number) => IAutoMovieMotionOscillator.IState {
     const w: number = omega(props);
     const { state, damping } = props;
-    return (t: number): IAutoMovieMotionOscillator.IState =>
-      dampedOscillator(state, ZERO, ZERO, w, damping, t);
+    return prepareDampedOscillator(w, damping)(state, ZERO, ZERO);
   }
 
   /**
@@ -102,7 +101,7 @@ export namespace AutoMovieEngineMotionOscillator {
           : turning(w, zeta);
     return {
       time: t,
-      reach: dampedOscillator(UNIT, ZERO, ZERO, w, zeta, t).value.x,
+      reach: prepareDampedOscillator(w, zeta)(UNIT, ZERO, ZERO)(t).value.x,
     };
   }
 }

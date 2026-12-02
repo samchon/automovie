@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
+import { prepareHumanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 
 /*
@@ -48,7 +48,9 @@ export function prepareKneelLiftedFoot(
   const thigh: number = body.measure.thigh;
   const shank: number = body.measure.shank;
   // The toes' range of extension, the same at every call.
-  const limit: number | null = humanRangeLimit(`${side}Toes`, "flexion");
+  const limit: number | null = prepareHumanRangeLimit(`${side}Toes`)(
+    "flexion",
+  );
   return (
     hip: IAutoMovieVector3,
     goal: IAutoMovieHumanLimbGoal,
@@ -135,6 +137,8 @@ export function prepareKneelLiftedFoot(
     const turn: number = excess * weight;
     const extend: number = Math.min(turn, Math.max(0, range - toes));
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(up, forward);
+    const turning: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+      AutoMovieEngineQuaternion.prepareAxisAngle(axis);
     function about(
       foot: IAutoMovieHumanLimbGoal,
       pivot: kneelLiftedFoot.Pivot,
@@ -143,11 +147,11 @@ export function prepareKneelLiftedFoot(
     ): IAutoMovieHumanLimbGoal {
       if (angle <= 0) return foot;
       const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(axis, angle),
+        turning(angle),
         foot.rotation!,
       );
-      const point: ReturnType<typeof prepareHumanFootPoint> =
-        prepareHumanFootPoint(body, side, pivot, bent);
+      const point: ReturnType<ReturnType<typeof prepareHumanFootPoint>> =
+        prepareHumanFootPoint(body, side, pivot)(bent);
       const held: IAutoMovieVector3 = point({
         ankle: foot.point,
         rotation: foot.rotation!,

@@ -254,8 +254,9 @@ export namespace BoatOars {
         at(g.outboard - d.bladeLength! / 2),
         {
           color: BLADE,
-          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
             { x: 0, y: 0, z: 1 },
+)(
             -sign * g.rest,
           ),
         },

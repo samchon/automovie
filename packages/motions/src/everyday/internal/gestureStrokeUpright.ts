@@ -10,12 +10,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { placeHumanTargetGrid } from "../../compose/internal/placeHumanTargetGrid";
+import { preparePlaceHumanTargetGrid } from "../../compose/internal/placeHumanTargetGrid";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { gestureSignal } from "./gestureSignal";
 import { gestureStroke } from "./gestureStroke";
 import { gestureTouch } from "./gestureTouch";
-import { solveHumanHandDirection } from "../../posture/internal/solveHumanHandDirection";
+import { prepareSolveHumanHandDirection } from "../../posture/internal/solveHumanHandDirection";
 import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
@@ -54,6 +54,12 @@ export function prepareGestureStrokeUpright(
     kind === "touchFace" || kind === "pushGlasses" || kind === "scratchHead"
       ? gestureTouch.prepareTouch(kind, body, side, cycles)
       : undefined;
+  const grid: ReturnType<typeof preparePlaceHumanTargetGrid> =
+    preparePlaceHumanTargetGrid(body, side);
+  const rotation: ReturnType<typeof HumanHand.prepareRotation> =
+    HumanHand.prepareRotation(side);
+  const forwardAt: ReturnType<typeof prepareSolveHumanHandDirection> =
+    prepareSolveHumanHandDirection(side, "forward");
   return (
     u: number,
     input: gestureStroke.IInput,
@@ -83,12 +89,11 @@ export function prepareGestureStrokeUpright(
     reach: number = 1,
     named?: IAutoMovieMotionHumanTargetGrid.Place,
   ): IAutoMovieVector3 {
-    const shares: IAutoMovieMotionHumanTarget.IDefault =
-      placeHumanTargetGrid(body, side, place);
+    const shares: IAutoMovieMotionHumanTarget.IDefault = grid(place);
     const base: IAutoMovieMotionHumanTarget.IDefault | undefined =
       named === undefined || input.vary === undefined
         ? undefined
-        : placeHumanTargetGrid(body, side, named);
+        : grid(named);
     const varied: IAutoMovieMotionHumanTarget.IDefault | undefined =
       base === undefined ? undefined : input.vary!(base);
     function offset(key: PutOffsetKey): number {
@@ -106,7 +111,7 @@ export function prepareGestureStrokeUpright(
     fingers: IAutoMovieMotionHumanHand.Direction,
     palm: IAutoMovieMotionHumanHand.Direction,
   ): IAutoMovieQuaternion {
-    return HumanHand.facing(side, frame.yaw, { fingers, palm });
+    return HumanHand.prepareFacing(side, { fingers, palm })(frame.yaw);
   }
   const wave: number = oscillation(u);
   const e: number = input.extent;
@@ -125,9 +130,9 @@ export function prepareGestureStrokeUpright(
           1,
           WAVE_PLACE,
         ),
-        rotation: HumanHand.rotation(side, {
+        rotation: rotation({
           fingers: dir(-sign * Math.sin(tilt), Math.cos(tilt), 0),
-          palm: solveHumanHandDirection(side, frame.yaw, "forward"),
+          palm: forwardAt(frame.yaw),
         }),
         out: 0.3,
       };
@@ -176,7 +181,7 @@ export function prepareGestureStrokeUpright(
           { height: "chest", lateral: "shoulder", distance: "mid" },
           Math.min(1, e),
         ),
-        rotation: HumanHand.rotation(side, {
+        rotation: rotation({
           fingers: dir(0, -Math.SQRT1_2, Math.SQRT1_2),
           palm: dir(sign, 0, 0),
         }),

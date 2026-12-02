@@ -17,8 +17,8 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanForce } from "../../perform/internal/HumanForce";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanTrunkPoseAbout } from "./humanTrunkPoseAbout";
 import { prepareHumanForceExchangeEdge } from "./humanForceExchangeEdge";
 import { prepareHumanForceExchangeDrawn } from "./humanForceExchangeDrawn";
@@ -90,7 +90,8 @@ export function prepareHumanForceExchangeAnswer(
 
   // The centre, the planted base and the pivot at the ankles, on the entry.
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const bones: IAutoMovieResolvedBones = poseBones(body, context.entry.pose);
+  const read: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const bones: IAutoMovieResolvedBones = read(context.entry.pose);
   const stance: IHumanForceExchangeStance = prepareHumanForceExchangeStance(
     body,
   )(bones);
@@ -125,11 +126,15 @@ export function prepareHumanForceExchangeAnswer(
   // difference takes a step of sqrt(tolerance / height) of the centre's
   // height (Nocedal and Wright, Numerical Optimization, 2nd ed., 8.1).
   function acrossShare(): number {
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
+    const place: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+      stance.model,
+    );
     function shown(root: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-        stance.model,
-        poseBones(body, resolveHumanPosture(body, { ...entry, root }).pose),
-      );
+      return place(read(resolve({ ...entry, root }).pose));
     }
     const h: number = Math.sqrt(
       (HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000) * height,
@@ -223,6 +228,9 @@ export function prepareHumanForceExchangeAnswer(
       posture: IAutoMovieMotionHumanPosture,
       offset: number,
     ) => IAutoMovieMotionHumanPosture = prepareShifted(back, shift !== 0);
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return {
       outcome,
       onset: opened,
@@ -237,10 +245,7 @@ export function prepareHumanForceExchangeAnswer(
       move: (posture, t) =>
         lean(
           posture,
-          shift *
-            AutoMovieEngineMotionSampling.minimumJerkShare(
-              Math.min(1, Math.max(0, (t - opened) * w)),
-            ),
+          shift * share(Math.min(1, Math.max(0, (t - opened) * w))),
         ),
     };
   }

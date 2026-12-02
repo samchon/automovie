@@ -12,8 +12,8 @@ import type { IHumanArmReachJointsClamps } from "./IHumanArmReachJointsClamps";
  */
 export function humanArmReachJointsClampsOf(body: IAutoMovieMotionHumanBody): IHumanArmReachJointsClamps {
   return {
-    upper: AutoMovieEngineKinematics.clampJointToSkeletonOf(HUMAN_ARM_REACH_JOINTS_UPPER, body.skeleton),
-    lower: AutoMovieEngineKinematics.clampJointToSkeletonOf(HUMAN_ARM_REACH_JOINTS_LOWER, body.skeleton),
-    hand: AutoMovieEngineKinematics.clampJointToSkeletonOf(HUMAN_ARM_REACH_JOINTS_HAND, body.skeleton),
+    upper: AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(HUMAN_ARM_REACH_JOINTS_UPPER, body.skeleton),
+    lower: AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(HUMAN_ARM_REACH_JOINTS_LOWER, body.skeleton),
+    hand: AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(HUMAN_ARM_REACH_JOINTS_HAND, body.skeleton),
   };
 }

@@ -352,27 +352,8 @@ export namespace kneel {
     function balancing(
       window: NonNullable<IAutoMovieMotionHumanBalance.Window>,
     ): kneelWrite.Write {
-      const landedBalance: number | undefined =
-        window.end > landing
-          ? stepWrite(
-              standing,
-              landing,
-              prepareKneelBalance({
-                body,
-                standing,
-                forward: solved.forward,
-                feet: keys[1]!.feet,
-                yaw,
-                at,
-                write: stepWrite,
-              })(0, landing, 0, landing)(landing),
-            ).root.y
-          : undefined;
-      const landed: kneelWrite.ILanding = {
-        key: landedKey,
-        balanced: landedBalance,
-      };
-      const trajectory: ReturnType<typeof prepareKneelBalance> =
+      // The fixed centre and the soles' middle, once for both writers.
+      const balance: ReturnType<typeof prepareKneelBalance> =
         prepareKneelBalance({
           body,
           standing,
@@ -380,8 +361,21 @@ export namespace kneel {
           feet: keys[1]!.feet,
           yaw,
           at,
-          write: writeFor(landed, stepTrajectories),
         });
+      const landedBalance: number | undefined =
+        window.end > landing
+          ? stepWrite(
+              standing,
+              landing,
+              balance(stepWrite)(0, landing, 0, landing)(landing),
+            ).root.y
+          : undefined;
+      const landed: kneelWrite.ILanding = {
+        key: landedKey,
+        balanced: landedBalance,
+      };
+      const trajectory: ReturnType<ReturnType<typeof prepareKneelBalance>> =
+        balance(writeFor(landed, stepTrajectories));
       const blend =
         (keyed: Trajectory, balanced: Trajectory): Trajectory =>
         (t: number): number => {

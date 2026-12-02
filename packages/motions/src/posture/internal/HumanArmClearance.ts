@@ -173,6 +173,12 @@ export namespace HumanArmClearance {
       Partial<Record<AutoMovieHumanoidBone, readonly [number, number, number]>>
     >,
   ) => IAutoMoviePose {
+    // The side's digit bones, named once.
+    const mine: Partial<Record<AutoMovieHumanoidBone, true>> = {};
+    for (const bone of Object.keys(
+      AutoMovieEngineBoneIndex,
+    ) as AutoMovieHumanoidBone[])
+      if (bone.startsWith(side) && DIGITS.test(bone)) mine[bone] = true;
     return (
       pose: IAutoMoviePose,
       fingers: Readonly<
@@ -185,9 +191,7 @@ export namespace HumanArmClearance {
       joints: pose.joints.map(
         (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
           const angles: readonly [number, number, number] | undefined =
-            joint.bone.startsWith(side) && DIGITS.test(joint.bone)
-              ? fingers[joint.bone]
-              : undefined;
+            mine[joint.bone] === true ? fingers[joint.bone] : undefined;
           return angles === undefined
             ? joint
             : {

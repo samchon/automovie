@@ -349,7 +349,7 @@ function defended(
       punch.motion.weapons.find(
         (weapon: IAutoMovieMotionHumanPreparedWeapon): boolean =>
           weapon.record !== undefined,
-      )?.record;
+      )?.record?.();
     if (record === undefined || punch.plan.contact === undefined)
       throw new Error("A punch records its aim and has a contact");
     return {

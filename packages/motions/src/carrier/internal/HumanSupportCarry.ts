@@ -44,19 +44,19 @@ export namespace HumanSupportCarry {
    * gives. A carried rider's travel is the support's, so a ride takes no pace or
    * skill of its own: the vehicle or animal owns the clock, and only the rider's
    * own free limbs and stance follow the laws that perform them.
+   * Parameter origin: The support's world frame at the film second the posture
+   * was planned at.
    * Parameter frame: The support's world frame at a film second.
-   * Parameter start: The film second the posture was planned at.
    * Returns: A reader of the carry to a film second, taking the frame already
    * read at that second when its caller holds it.
    */
   export function prepareOf(
+    origin: IAutoMovieRigidTransform,
     frame: (t: number) => IAutoMovieRigidTransform,
-    start: number,
   ): (
     t: number,
     read?: IAutoMovieRigidTransform,
   ) => IAutoMovieMotionHumanSupportCarry.ICarry {
-    const origin: IAutoMovieRigidTransform = frame(start);
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       origin.rotation,
     );
@@ -101,16 +101,14 @@ export namespace HumanSupportCarry {
   ): IAutoMovieMotionHumanSupportCarry.ICarry {
     if (weight === 0) return from;
     if (weight === 1) return to;
-    const carriedAnchor: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const carriedAnchor: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       from.point(anchor),
       to.point(anchor),
-      weight,
-    );
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
+    )(weight);
+    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(
       from.turn,
       to.turn,
-      weight,
-    );
+    )(weight);
     return {
       point: (p: IAutoMovieVector3): IAutoMovieVector3 =>
         AutoMovieEngineVector3.add(
@@ -257,7 +255,7 @@ export namespace HumanSupportCarry {
         ? reader.frame(t)
         : (reader.site?.(site, t) ?? reader.frame(t));
     const carry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
-      prepareOf(frame, context.offset);
+      prepareOf(frame(context.offset), frame);
     const { still: _still, legsStill: _legsStill, ...moving } = plan;
     return {
       ...moving,
@@ -311,9 +309,11 @@ export namespace HumanSupportCarry {
       return { ...plan, channels };
     const carryFilm: (
       t: number,
-    ) => IAutoMovieMotionHumanSupportCarry.ICarry = prepareOf(
+    ) => IAutoMovieMotionHumanSupportCarry.ICarry = ((
+      placement: (t: number) => IAutoMovieRigidTransform,
+    ): ReturnType<typeof prepareOf> =>
+      prepareOf(placement(context.offset), placement))(
       HumanSupportFrame.preparePlacement(context),
-      context.offset,
     );
     const carryAt = (t: number): IAutoMovieMotionHumanSupportCarry.ICarry =>
       carryFilm(context.offset + t);
@@ -423,19 +423,19 @@ function yawOf(turn: IAutoMovieQuaternion): number {
 /*
  * The alternatives of `LaunchContext`'s site.
  */
-type LaunchContext = "entry" | "prop" | "performer" | "start";
+type LaunchContext = "entry" | "prop" | "performer" | "offset";
 
 /*
  * The alternatives of `PlanContext`'s site.
  */
-type PlanContext = "entry" | "prop" | "performer" | "start";
+type PlanContext = "entry" | "prop" | "performer" | "offset";
 
 /*
  * The alternatives of `OnContext`'s site.
  */
-type OnContext = "prop" | "start";
+type OnContext = "prop" | "offset";
 
 /*
  * The alternatives of `EntryContext`'s site.
  */
-type EntryContext = "entry" | "prop" | "performer" | "start";
+type EntryContext = "entry" | "prop" | "performer" | "offset";

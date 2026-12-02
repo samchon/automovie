@@ -1816,6 +1816,17 @@ function digitTracks(
     context.work?.({ kind: "fit", operation: "fitHumanDigits", command });
     return fit(context.entry.pose, key.digits);
   });
+  // Each fitted pose's joints by their bones, read once where the fit gives
+  // them.
+  const jointsOf: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointPose>>[] =
+    fitted.map((pose: IAutoMoviePose) => {
+      const byBone: Partial<
+        Record<AutoMovieHumanoidBone, IAutoMovieJointPose>
+      > = {};
+      for (const joint of pose.joints)
+        if (byBone[joint.bone] === undefined) byBone[joint.bone] = joint;
+      return byBone;
+    });
   const named: AutoMovieHumanDigit[] = keys.flatMap(
     (key: IDigitKey): AutoMovieHumanDigit[] =>
       Object.keys(key.digits) as AutoMovieHumanDigit[],
@@ -1840,9 +1851,7 @@ function digitTracks(
             key: IDigitKey,
             i: number,
           ): AutoMovieEngineMotionKeyCurve.IVectorKey => {
-            const joint: IAutoMovieJointPose | undefined = fitted[
-              i
-            ]!.joints.find((j: IAutoMovieJointPose): boolean => j.bone === bone);
+            const joint: IAutoMovieJointPose | undefined = jointsOf[i]![bone];
             return {
               type: "stop",
               time: key.time,
@@ -2211,24 +2220,24 @@ interface IDigitSurface {
   surface: "tip" | "pad";
 }
 
-const DIGIT_SURFACES: readonly IDigitSurface[] = [
-  { name: "thumbTip", digit: "Thumb", surface: "tip" },
-  { name: "thumbPad", digit: "Thumb", surface: "pad" },
-  { name: "indexTip", digit: "Index", surface: "tip" },
-  { name: "indexPad", digit: "Index", surface: "pad" },
-  { name: "middleTip", digit: "Middle", surface: "tip" },
-  { name: "middlePad", digit: "Middle", surface: "pad" },
-  { name: "ringTip", digit: "Ring", surface: "tip" },
-  { name: "ringPad", digit: "Ring", surface: "pad" },
-  { name: "littleTip", digit: "Little", surface: "tip" },
-  { name: "littlePad", digit: "Little", surface: "pad" },
-];
+const DIGIT_SURFACES: Readonly<
+  Record<IAutoMovieMotionHumanHand.DigitSurface, IDigitSurface>
+> = {
+  thumbTip: { name: "thumbTip", digit: "Thumb", surface: "tip" },
+  thumbPad: { name: "thumbPad", digit: "Thumb", surface: "pad" },
+  indexTip: { name: "indexTip", digit: "Index", surface: "tip" },
+  indexPad: { name: "indexPad", digit: "Index", surface: "pad" },
+  middleTip: { name: "middleTip", digit: "Middle", surface: "tip" },
+  middlePad: { name: "middlePad", digit: "Middle", surface: "pad" },
+  ringTip: { name: "ringTip", digit: "Ring", surface: "tip" },
+  ringPad: { name: "ringPad", digit: "Ring", surface: "pad" },
+  littleTip: { name: "littleTip", digit: "Little", surface: "tip" },
+  littlePad: { name: "littlePad", digit: "Little", surface: "pad" },
+};
 
 /* The record of an authored digit surface. */
 function surfaceOf(
   name: IAutoMovieMotionHumanHand.DigitSurface,
 ): IDigitSurface {
-  return DIGIT_SURFACES.find(
-    (candidate: IDigitSurface): boolean => candidate.name === name,
-  )!;
+  return DIGIT_SURFACES[name];
 }

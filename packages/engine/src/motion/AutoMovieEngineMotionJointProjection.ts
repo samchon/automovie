@@ -20,13 +20,13 @@ import type { IAutoMovieEngineMotionWristChord } from "./IAutoMovieEngineMotionW
 import type { IJointProjectionClamp } from "./internal/IJointProjectionClamp";
 import type { IJointProjectionEvaluation } from "./internal/IJointProjectionEvaluation";
 import type { IJointProjectionScorer } from "./internal/IJointProjectionScorer";
-import { clampKeepsJointReading } from "./internal/clampKeepsJointReading";
-import { pairJointProjection } from "./internal/pairJointProjection";
+import { prepareClampKeepsJointReading } from "./internal/clampKeepsJointReading";
+import { preparePairJointProjection } from "./internal/pairJointProjection";
 import { prepareCardinalWristChord } from "./internal/prepareCardinalWristChord";
 import { prepareJointProjectionClamp } from "./internal/prepareJointProjectionClamp";
 import { prepareJointProjectionScores } from "./internal/prepareJointProjectionScores";
 import { prepareJointRotationCoefficientDots } from "./internal/prepareJointRotationCoefficientDots";
-import { solveJointByCoordinateSweep } from "./internal/solveJointByCoordinateSweep";
+import { prepareSolveJointByCoordinateSweep } from "./internal/solveJointByCoordinateSweep";
 
 /** Same-query access to the selected joint's already completed composition. */
 export namespace AutoMovieEngineMotionJointProjection {
@@ -212,6 +212,19 @@ export namespace AutoMovieEngineMotionJointProjection {
 
     const first: ICoordinate | undefined = moving[0];
     const second: ICoordinate | undefined = moving[1];
+    const readClamp: (raw: IAutoMovieJointPose) => IJointProjectionClamp =
+      prepareJointProjectionClamp(props);
+    const pair: (
+      joint: IAutoMovieJointPose,
+      requested: boolean,
+      quaternion?: IAutoMovieQuaternion,
+    ) => IJointProjectionEvaluation = preparePairJointProjection(compose);
+    const keeps: (
+      shown: IAutoMovieJointPose,
+      raw: IAutoMovieJointPose,
+    ) => boolean = prepareClampKeepsJointReading(props.frame);
+    const sweep: ReturnType<typeof prepareSolveJointByCoordinateSweep> =
+      prepareSolveJointByCoordinateSweep({ frame: props.frame, compose });
 
     /*
      * Every target owns its references, candidates and completed compositions.
@@ -226,46 +239,21 @@ export namespace AutoMovieEngineMotionJointProjection {
           bone: props.domain.bone,
           ...readJointRotation(local),
         };
-        const clamp: IJointProjectionClamp = prepareJointProjectionClamp(
-          props,
-          raw,
-        );
+        const clamp: IJointProjectionClamp = readClamp(raw);
         const reference: IAutoMovieJointPose = clamp.reference;
         if (
           first === undefined ||
           coefficientDots === null ||
           candidateBox === null
         ) {
-          if (box && first === undefined)
-            return pairJointProjection(
-              props.basis,
-              props.frame,
-              reference,
-              requested,
-            );
-          return solveJointByCoordinateSweep({
-            props,
-            basis: props.basis,
-            frame: props.frame,
-            compose,
-            local,
-            raw,
-            reference,
-            clamp,
-            requested,
-          });
+          if (box && first === undefined) return pair(reference, requested);
+          return sweep({ local, raw, clamp, requested });
         }
 
         // A reading its clamp leaves as it is lies inside the box already: it
         // composes the asked rotation itself, no admitted articulation is
         // nearer than none away, and it is the reference every tie keeps.
-        if (clampKeepsJointReading(props.frame, reference, raw))
-          return pairJointProjection(
-            props.basis,
-            props.frame,
-            reference,
-            requested,
-          );
+        if (keeps(reference, raw)) return pair(reference, requested);
         const dots: readonly IAutoMoviePrepareJointRotationCoefficientDots.IDot[] =
           coefficientDots(reference);
         const pairs: number[] | null = candidateBox.fromScalarsFlat(
@@ -278,18 +266,7 @@ export namespace AutoMovieEngineMotionJointProjection {
             ? 0
             : (second.toRig(second.read(reference)) ?? 0),
         );
-        if (pairs === null)
-          return solveJointByCoordinateSweep({
-            props,
-            basis: props.basis,
-            frame: props.frame,
-            compose,
-            local,
-            raw,
-            reference,
-            clamp,
-            requested,
-          });
+        if (pairs === null) return sweep({ local, raw, clamp, requested });
         return scoreBox!(local, reference, pairs, clamp, requested);
       };
     }

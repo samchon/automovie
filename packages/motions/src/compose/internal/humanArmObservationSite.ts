@@ -11,8 +11,8 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { poseBones } from "../../posture/internal/poseBones";
-import { humanLimbGoalWorld } from "../../posture/internal/humanLimbGoalWorld";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareHumanLimbGoalWorld } from "../../posture/internal/humanLimbGoalWorld";
 
 /*
  * Convert an arm goal to its physical contact site on the actual pose.
@@ -34,18 +34,19 @@ export function prepareHumanArmObservationSite(
       ? {}
       : { skinDistance: carry.skinDistance };
   const disc: number = carry.disc ?? AutoMovieEngineFilmTolerance.SELF;
+  const toWorld: ReturnType<typeof prepareHumanLimbGoalWorld> =
+    prepareHumanLimbGoalWorld(body, limb);
   return (
     pose: IAutoMoviePose,
     goal: IAutoMovieHumanLimbGoal,
   ): HumanArmTrajectoryModel.ISite => {
-    const world: IAutoMovieHumanLimbGoal = humanLimbGoalWorld(
-      body,
+    const world: IAutoMovieHumanLimbGoal = toWorld(
       pose,
-      limb,
       goal,
       goal.on === undefined
         ? undefined
-        : (): IAutoMovieResolvedBones => poseBones(body, pose, [goal.on!]),
+        : (): IAutoMovieResolvedBones =>
+            preparePoseBones(body, [goal.on!])(pose),
     );
     return {
       point:

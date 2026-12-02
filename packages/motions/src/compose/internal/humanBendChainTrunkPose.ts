@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
  * The trunk an arm chain stands on: the posture's root and heading, and the
@@ -19,13 +19,15 @@ export function prepareHumanBendChainTrunkPose(
   body: IAutoMovieMotionHumanBody,
 ): (posture: IAutoMovieMotionHumanBend.ISolve["posture"]) => IAutoMoviePose {
   const skeleton: string = body.skeleton.id;
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   return (
     posture: IAutoMovieMotionHumanBend.ISolve["posture"],
   ): IAutoMoviePose => {
     const pitch: number = posture.pitch ?? 0;
     const roll: number = posture.roll ?? 0;
     if (posture.joints !== undefined)
-      return resolveHumanPosture(body, {
+      return resolve({
         root: { ...posture.root },
         yaw: posture.yaw,
         pitch,

@@ -42,28 +42,40 @@ export namespace QuadrupedTail {
   export const REST: number = 0.001;
 
   /*
-   * Carry a posed model's tail over the footing beneath it.
+   * Prepare the carry of a posed model's tail over the footing beneath it.
    * Parameter animal: The source animal in its neutral pose.
    * Parameter species: The animal's species, which names its carriers.
-   * Parameter model: The posed model.
-   * Parameter placement: Its world placement.
    * Parameter footing: The prepared footing.
-   * Returns: The model, its tail turned when it would enter the footing, else
-   * unchanged.
+   * Returns: The reader of a posed model and its world placement: the model,
+   * its tail turned when it would enter the footing, else unchanged.
    */
-  export function carry<Id extends string, D extends string>(
+  export function prepareCarry<Id extends string, D extends string>(
     animal: AutoMovieArchetype<Id, D>,
     species: AutoMovieArchetypeQuadruped.ISpecies,
+    footing: AutoMovieArchetypeQuadrupedFooting.IPlan,
+  ): (
     model: AutoMovieArchetype<Id, D>,
     placement: IAutoMovieTransform,
-    footing: AutoMovieArchetypeQuadrupedFooting.IPlan,
-  ): AutoMovieArchetype<Id, D> {
-    const bar: IAutoMovieModelPart | undefined = model.parts.find(
+  ) => AutoMovieArchetype<Id, D> {
+    // The tail and the hindquarters, found once; every posed model keeps the parts in order.
+    const tailAt: number = animal.parts.findIndex(
       (part: IAutoMovieModelPart): boolean => part.id === "tail",
     );
-    const quarters: IAutoMovieModelPart | undefined = model.parts.find(
+    const quartersAt: number = animal.parts.findIndex(
       (part: IAutoMovieModelPart): boolean => part.id === "hindquarters",
     );
+    const prepared: QuadrupedWorldPose.IPrepared<Id, D> = QuadrupedWorldPose(
+      animal,
+      QuadrupedCarriage.of(animal, species),
+    );
+    return carry;
+
+    function carry(
+      model: AutoMovieArchetype<Id, D>,
+      placement: IAutoMovieTransform,
+    ): AutoMovieArchetype<Id, D> {
+    const bar: IAutoMovieModelPart | undefined = model.parts[tailAt];
+    const quarters: IAutoMovieModelPart | undefined = model.parts[quartersAt];
     const geometry: IAutoMovieModelPart["geometry"] | undefined = bar?.geometry;
     if (
       bar?.transform === undefined ||
@@ -157,10 +169,6 @@ export namespace QuadrupedTail {
     const bounded: number = Math.max(-limit, Math.min(limit, turn));
 
     // Applied as the tail bone's parent-local rotation, so the rig turns it about its own joint.
-    const prepared: QuadrupedWorldPose.IPrepared<Id, D> = QuadrupedWorldPose(
-      animal,
-      QuadrupedCarriage.of(animal, species),
-    );
     const pose: QuadrupedWorldPose.IPose = prepared.read(model, placement);
     const parent: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       pose.root.rotation,
@@ -182,6 +190,7 @@ export namespace QuadrupedTail {
       pose.local[AutoMovieArchetypeQuadrupedSkeleton.INDEX.tail]!,
     );
     return prepared.emit({ root: pose.root, local }, placement);
+    }
   }
 
   /*
@@ -233,7 +242,7 @@ export namespace QuadrupedTail {
   export function follow<Id extends string, D extends string>(
     animal: AutoMovieArchetype<Id, D>,
     species: AutoMovieArchetypeQuadruped.ISpecies,
-    quarters: (seconds: number) => IAutoMovieTransform,
+    quarters: (t: number) => IAutoMovieTransform,
     duration: number,
   ): Follow<Id, D> | undefined {
     const bar: IAutoMovieModelPart | undefined = animal.parts.find(
@@ -287,9 +296,9 @@ export namespace QuadrupedTail {
         ],
         anchor: quarters,
         colliders: (
-          seconds: number,
+          t: number,
         ): readonly IAutoMovieSecondaryChain.ICollider[] => {
-          const at: IAutoMovieTransform = quarters(seconds);
+          const at: IAutoMovieTransform = quarters(t);
           return [
             {
               type: "plane",
@@ -314,10 +323,10 @@ export namespace QuadrupedTail {
     return (
       model: AutoMovieArchetype<Id, D>,
       at: IAutoMovieTransform,
-      seconds: number,
+      t: number,
     ): AutoMovieArchetype<Id, D> => {
       const swing: IAutoMovieQuaternion =
-        chain.sample(seconds).segments[0]!.swing;
+        chain.sample(t).segments[0]!.swing;
       const current: QuadrupedWorldPose.IPose = pose.read(model, at);
       const parent: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         current.root.rotation,
@@ -346,7 +355,7 @@ export namespace QuadrupedTail {
   export type Follow<Id extends string, D extends string> = (
     model: AutoMovieArchetype<Id, D>,
     placement: IAutoMovieTransform,
-    seconds: number,
+    t: number,
   ) => AutoMovieArchetype<Id, D>;
 }
 

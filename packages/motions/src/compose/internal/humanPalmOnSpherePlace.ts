@@ -40,8 +40,8 @@ export function prepareHumanPalmOnSpherePlace(
     );
     const turns: IHumanPalmOnSphereAxes = named ?? defaults(outward, at.forward);
     const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle(turns.second, second),
-      AutoMovieEngineQuaternion.fromAxisAngle(turns.first, first),
+      AutoMovieEngineQuaternion.prepareAxisAngle(turns.second)(second),
+      AutoMovieEngineQuaternion.prepareAxisAngle(turns.first)(first),
     );
     const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       turn,

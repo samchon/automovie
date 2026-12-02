@@ -67,6 +67,11 @@ export namespace QuadrupedRidePoseTypes {
   }
 
   /*
+   * Each limb's target, at the limb's name.
+   */
+  export type Targets = Record<AutoMovieArchetypeQuadrupedBody.Limb, Target>;
+
+  /*
    * What four goals settle under one nod before any chain is solved
    * (`QuadrupedRidePose.prepare`'s `settle`).
    */
@@ -74,7 +79,7 @@ export namespace QuadrupedRidePoseTypes {
     /*
      * The axial goals: the neck's nod.
      */
-    axial: Map<QuadrupedPosePlan.Axial, QuadrupedPosePlan.Goal>;
+    axial: QuadrupedPosePlan.Goals;
 
     /*
      * The body's frames at the nod, before the root is chosen.
@@ -84,7 +89,7 @@ export namespace QuadrupedRidePoseTypes {
     /*
      * Each limb's target, its constraint relaxed.
      */
-    targets: Map<AutoMovieArchetypeQuadrupedBody.Limb, Target>;
+    targets: Targets;
 
     /*
      * The body floor's lowest root translation, metres.

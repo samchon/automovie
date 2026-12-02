@@ -254,10 +254,12 @@ export namespace AutoMovieArchetypeLariat {
     const sag: number =
       taut || chord === 0 ? 0 : Math.sqrt((3 * chord * (length - chord)) / 8);
     const points: IAutoMovieVector3[] = [];
+    const line: (ratio: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(from, to);
     for (let k: number = 0; k <= segments; ++k) {
       const u: number = k / segments;
       points.push(
-        AutoMovieEngineVector3.add(AutoMovieEngineVector3.lerp(from, to, u), {
+        AutoMovieEngineVector3.add(line(u), {
           x: 0,
           y: -4 * sag * u * (1 - u),
           z: 0,

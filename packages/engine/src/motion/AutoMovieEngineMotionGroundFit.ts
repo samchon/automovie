@@ -40,10 +40,9 @@ export namespace AutoMovieEngineMotionGroundFit {
     const y: number = normal.y / scale;
     const z: number = normal.z / scale;
     const length: number = Math.hypot(x, y, z);
-    const rotation: IAutoMovieQuaternion = spatialFrame.onPlane(
+    const rotation: IAutoMovieQuaternion = spatialFrame.prepareOnPlane(
       (heading / 180) * Math.PI,
-      { x: x / length, y: y / length, z: z / length },
-    );
+    )({ x: x / length, y: y / length, z: z / length });
     if (!Number.isFinite(rotation.w))
       throw new RangeError("The normal is too steep to set the surface frame");
     return rotation;
@@ -173,9 +172,11 @@ export namespace AutoMovieEngineMotionGroundFit {
         rotation: spatialFrame.yaw(heading),
         scale: given.scale,
       };
+      const levelPoint: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+        spatialFrame.preparePoint(level);
       const under: IAutoMovieVector3[] = contacts.map(
         (contact: IAutoMovieVector3): IAutoMovieVector3 => {
-          const p: IAutoMovieVector3 = spatialFrame.point(level, contact);
+          const p: IAutoMovieVector3 = levelPoint(contact);
           return { x: p.x, y: ground.height(p.x, p.z), z: p.z };
         },
       );
@@ -195,10 +196,9 @@ export namespace AutoMovieEngineMotionGroundFit {
         ly += contact.y * given.scale.y;
         lz += contact.z * given.scale.z;
       }
-      const rotation: IAutoMovieQuaternion = spatialFrame.onPlane(
+      const rotation: IAutoMovieQuaternion = spatialFrame.prepareOnPlane(
         heading,
-        surface.normal,
-      );
+      )(surface.normal);
       const carried: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         rotation,
         { x: lx / count, y: ly / count, z: lz / count },
@@ -212,16 +212,15 @@ export namespace AutoMovieEngineMotionGroundFit {
         rotation,
         scale: { ...given.scale },
       };
+      const settled: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+        spatialFrame.preparePoint(placement);
       return {
         success: true,
         value: {
           placement,
           plane: surface,
           residuals: contacts.map((contact: IAutoMovieVector3): number => {
-            const placed: IAutoMovieVector3 = spatialFrame.point(
-              placement,
-              contact,
-            );
+            const placed: IAutoMovieVector3 = settled(contact);
             return ground.height(placed.x, placed.z) - placed.y;
           }),
         },

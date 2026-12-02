@@ -1,6 +1,5 @@
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineHingedArmSwivel,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -16,7 +15,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanLegGeometry } from "./prepareHumanLegGeometry";
+import {
+  prepareHumanLegGeometry,
+  prepareHumanLegSwivel,
+} from "./prepareHumanLegGeometry";
 
 /*
  * The branch and swivel of a leg as shown.
@@ -34,6 +36,7 @@ export function prepareReadHumanLegSwivel(
   const knee: number = AutoMovieEngineBoneIndex[`${side}LowerLeg`];
   const ankle: number = AutoMovieEngineBoneIndex[`${side}Foot`];
   const geometry = prepareHumanLegGeometry(body, side);
+  const { prepared, read } = prepareHumanLegSwivel(body, side);
   return (
     bones: IAutoMovieResolvedBones,
   ): IAutoMovieMotionHumanLegChain.ISwivel => {
@@ -64,7 +67,7 @@ export function prepareReadHumanLegSwivel(
         lower.w,
       );
     const stops: IAutoMovieHingedArmSwivel.IStop[] =
-      AutoMovieEngineHingedArmSwivel.branches(chain) ?? [
+      prepared(chain.upper).target(chain.target).branches() ?? [
         { theta, shortfall: 0 },
       ];
     const apart: number[] = stops.map((stop): number =>
@@ -78,7 +81,7 @@ export function prepareReadHumanLegSwivel(
           d < apart[best]! ? i : best,
         0,
       ),
-      swivel: AutoMovieEngineHingedArmSwivel.read(chain, upper, theta),
+      swivel: read(chain.upper, chain.target, upper, theta),
     };
   };
 }

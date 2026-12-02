@@ -8,17 +8,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHumanRangeLimit } from "../../compose/internal/humanRangeLimit";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { kneelPlace } from "./kneelPlace";
 import { prepareKneelTrailingFoot } from "./kneelTrailingFoot";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
 /*
  * The key states of a kneel, solved from the body: standing, the kneeling leg
@@ -162,10 +162,15 @@ export namespace kneelKeys {
     const extension: number = required(`${side}Toes`, "flexion");
     const toe: number = AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
-        humanFootOffset(body, side, "toe"),
-        humanFootOffset(body, side, "mtp"),
+        prepareHumanFootOffset(body, side, "toe")(),
+        prepareHumanFootOffset(body, side, "mtp")(),
       ),
     );
+    const pivotAt: ReturnType<typeof prepareHumanFootPivotPlacement> =
+      prepareHumanFootPivotPlacement(body, side, {
+        type: "socket",
+        socket: "mtp",
+      });
     return (
       kneeAt: IAutoMovieVector3,
       yaw: number,
@@ -194,19 +199,12 @@ export namespace kneelKeys {
         };
       }
       function ankle(at: IFoot): IAutoMovieVector3 {
-        return humanFootPivot(
-          body,
-          side,
-          { type: "socket", socket: "mtp" },
-          at.at,
-          at.heading,
-          at.pitch,
-        ).ankle;
+        return pivotAt(at.at, at.heading, at.pitch).ankle;
       }
       function back(pitch: number): number {
         const at: (d: number) => IAutoMovieVector3 = atPitch(pitch);
-        const pivot: ReturnType<typeof prepareHumanFootAt> =
-          prepareHumanFootAt(body, side, "mtp", yaw, -pitch);
+        const pivot: ReturnType<ReturnType<typeof prepareHumanFootAt>> =
+          prepareHumanFootAt(body, side, "mtp")(yaw, -pitch);
         // Forty halvings narrow a bracket under a metre to below a picometre,
         // past a double's resolution of a coordinate of a metre.
         let lo: number = 0;
@@ -390,8 +388,8 @@ export namespace kneelKeys {
       right: flat("right"),
     };
     function stood(side: AutoMovieHumanSide): IFoot {
-      const mtp: ReturnType<typeof prepareHumanFootPoint> =
-        prepareHumanFootPoint(body, side, "mtp");
+      const mtp: ReturnType<ReturnType<typeof prepareHumanFootPoint>> =
+        prepareHumanFootPoint(body, side, "mtp")();
       return {
         at: mtp(standingFeet[side]),
         heading: humanFootHeading(standingFeet[side].rotation),
@@ -405,14 +403,10 @@ export namespace kneelKeys {
       right: stood("right"),
     };
     function ankleOf(side: AutoMovieHumanSide, foot: IFoot): IAutoMovieVector3 {
-      return humanFootPivot(
-        body,
-        side,
-        { type: "socket", socket: "mtp" },
-        foot.at,
-        foot.heading,
-        foot.pitch,
-      ).ankle;
+      return prepareHumanFootPivotPlacement(body, side, {
+        type: "socket",
+        socket: "mtp",
+      })(foot.at, foot.heading, foot.pitch).ankle;
     }
 
     // The kneeling height: the knee joint a shank radius over the floor, the
@@ -424,13 +418,13 @@ export namespace kneelKeys {
     const behind: number = Math.sqrt(
       Math.max(0, m.thigh * m.thigh - above * above),
     );
-    const rest: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
-      body,
+    const hipsAt: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
+    const rest: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipsAt(
       { x: 0, y: 0, z: 0 },
       humanFrameTurn(yaw),
     );
     const standingHips: Record<AutoMovieHumanSide, IAutoMovieVector3> =
-      hipJoints(body, standing.root, humanFrameTurn(yaw));
+      hipsAt(standing.root, humanFrameTurn(yaw));
     const hipK: IAutoMovieVector3 = kneelPlace({
       body,
       hip: standingHips[k],
@@ -529,10 +523,10 @@ export namespace kneelKeys {
    * has none.
    */
   function required(
-    bone: Parameters<typeof humanRangeLimit>[0],
-    motion: Parameters<typeof humanRangeLimit>[1],
+    bone: Parameters<typeof prepareHumanRangeLimit>[0],
+    motion: Parameters<ReturnType<typeof prepareHumanRangeLimit>>[0],
   ): number {
-    const end: number | null = humanRangeLimit(bone, motion);
+    const end: number | null = prepareHumanRangeLimit(bone)(motion);
     if (end === null) throw new Error(`${bone} has no ${motion} limit`);
     return end;
   }

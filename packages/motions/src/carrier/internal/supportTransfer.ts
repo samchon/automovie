@@ -237,11 +237,11 @@ export function supportTransfer(
     trailOn,
   );
   const sourceCarry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
-    HumanSupportCarry.prepareOf(from.frame, start);
+    HumanSupportCarry.prepareOf(from.frame(start), from.frame);
   const deckCarry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
-    HumanSupportCarry.prepareOf(to.frame, start);
+    HumanSupportCarry.prepareOf(to.frame(start), to.frame);
   const dockedCarry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
-    HumanSupportCarry.prepareOf(to.frame, start + dockEnd);
+    HumanSupportCarry.prepareOf(to.frame(start + dockEnd), to.frame);
   const lowerPosture: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(body)();

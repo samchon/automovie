@@ -16,10 +16,10 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmPlannedStands } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmPlannedStands } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanBoardHandover } from "./HumanBoardHandover";
 import { HumanUnseatPose } from "./HumanUnseatPose";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
@@ -41,7 +41,7 @@ export function prepareHumanBoardHandoverStill(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBoard>,
   hand: IAutoMovieMotionHumanBoard.IHand,
   boarding: (t: number) => IAutoMovieMotionHumanPosture,
-): (time: number, holds: readonly HumanBoardHandover.IHold[]) => boolean {
+): (t: number, holds: readonly HumanBoardHandover.IHold[]) => boolean {
   const other: IAutoMovieMotionHumanPerformerReader = context.performer(
     hand.partner!,
   );
@@ -52,11 +52,32 @@ export function prepareHumanBoardHandoverStill(
     prepareHumanCollidersPlaced(other.body, segments);
   const rests: Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles> =
     {
-      left: humanArmAnglesAngles(context.entry.pose, "left"),
-      right: humanArmAnglesAngles(context.entry.pose, "right"),
+      left: prepareHumanArmAnglesAngles("left")(context.entry.pose),
+      right: prepareHumanArmAnglesAngles("right")(context.entry.pose),
     };
+  const reaches: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof HumanUnseatPose.prepareReach>
+  > = {
+    left: HumanUnseatPose.prepareReach("left"),
+    right: HumanUnseatPose.prepareReach("right"),
+  };
+  // The hand-over asks with the first hand alone or with both, the other on
+  // the opposite side (`HumanBoardHandover.plan`), so no two holds share a
+  // hand: the bones its holds fit are the first hand's, or the first hand's
+  // and the other's.
+  const first: AutoMovieHumanoidBone =
+    hand.side === "left" ? "leftHand" : "rightHand";
+  const second: AutoMovieHumanoidBone =
+    hand.side === "left" ? "rightHand" : "leftHand";
+  const posed: readonly ReturnType<typeof preparePoseBones>[] = [
+    preparePoseBones(context.body, [first]),
+    preparePoseBones(context.body, [first, second]),
+  ];
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(context.body);
   return (
-    time: number,
+    t: number,
     holds: readonly HumanBoardHandover.IHold[],
   ): boolean => {
     // A hand the boarding's own arm fit cannot lay on its point is
@@ -64,26 +85,17 @@ export function prepareHumanBoardHandoverStill(
     // fails slowly through all its starts, is not asked (a necessary
     // condition tested first, as the planner tests its hold before
     // its trajectory).
-    const fitted: IAutoMovieResolvedBones = poseBones(
-      context.body,
-      resolveHumanPosture(
-        context.body,
+    const fitted: IAutoMovieResolvedBones = posed[holds.length - 1]!(
+      resolve(
         holds.reduce(
           (
             posture: IAutoMovieMotionHumanPosture,
             held: HumanBoardHandover.IHold,
           ): IAutoMovieMotionHumanPosture =>
-            HumanUnseatPose.reach(posture, held.side, held.point, 1),
-          boarding(time),
+            reaches[held.side](posture, held.point, 1),
+          boarding(t),
         ),
       ).pose,
-      // The hand-over asks with the first hand alone or with both, the other
-      // on the opposite side (`HumanBoardHandover.plan`), so no two holds
-      // share a hand.
-      holds.map(
-        (held: HumanBoardHandover.IHold): AutoMovieHumanoidBone =>
-          held.side === "left" ? "leftHand" : "rightHand",
-      ),
     );
     if (
       holds.some(
@@ -100,11 +112,11 @@ export function prepareHumanBoardHandoverStill(
     )
       return false;
     const resting: ReturnType<ReturnType<typeof prepareHumanCollidersPlaced>> =
-      colliders(other.bones(context.offset + time, segments));
-    return humanArmPlannedStands(
+      colliders(other.bones(context.offset + t, segments));
+    return prepareHumanArmPlannedStands(
       context.body,
       {
-        seconds: time,
+        time: t,
         carries: holds.map(
           (
             held: HumanBoardHandover.IHold,
@@ -114,15 +126,13 @@ export function prepareHumanBoardHandoverStill(
             weight: (): number => 1,
             goal: (
               _posture: IAutoMovieMotionHumanPosture,
-              t: number,
+              at: number,
             ): IAutoMovieHumanLimbGoal => {
-              const reached: IAutoMovieMotionHumanPosture =
-                HumanUnseatPose.reach(
-                  boarding(t),
-                  held.side,
-                  held.point,
-                  1,
-                );
+              const reached: IAutoMovieMotionHumanPosture = reaches[held.side](
+                boarding(at),
+                held.point,
+                1,
+              );
               return {
                 ...(held.side === "left"
                   ? reached.limbs.leftArm!
@@ -134,6 +144,6 @@ export function prepareHumanBoardHandoverStill(
         ),
       },
       boarding,
-    );
+    )(boarding);
   };
 }

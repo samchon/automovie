@@ -7,7 +7,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/humanColliderPlacementPlace";
 
 /*
  * How deep two people's right hands enter each other, the rule the handshake
@@ -20,68 +21,83 @@ export namespace HandOverlap {
    * The deepest overlap between two people's right-hand phalanx, palm and
    * forearm colliders, by the engine's shape pair distance.
    * Parameter a: One person.
-   * Parameter aBones: Their posed bones, world frame.
    * Parameter b: The other person.
-   * Parameter bBones: Their posed bones, world frame.
-   * Returns: Metres, negative when overlapping; positive when apart.
+   * Returns: The reader of their posed bones, world frame, giving metres,
+   * negative when overlapping; positive when apart.
    */
-  export function deepest(
+  export function prepareDeepest(
     a: IAutoMovieMotionHumanBody,
-    aBones: IAutoMovieResolvedBones,
     b: IAutoMovieMotionHumanBody,
+  ): (
+    aBones: IAutoMovieResolvedBones,
     bBones: IAutoMovieResolvedBones,
-  ): number {
-    let least: number = Infinity;
-    const others: IPlaced[] = colliders(b, bBones);
-    for (const u of colliders(a, aBones))
-      for (const v of others)
-        least = Math.min(
-          least,
-          AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
-            u.shape,
-            v.shape,
-          )(u.pose, v.pose),
-        );
-    return least;
+  ) => number {
+    const hands: IHands = prepareHands(a);
+    const others: IHands = prepareHands(b);
+    // The distance reader of every pair of shapes, by the places of their
+    // segments in the two lists and of the shapes in the segments.
+    const pairs: ((
+      poseA: IAutoMovieRigidTransform,
+      poseB: IAutoMovieRigidTransform,
+    ) => number)[][][][] = hands.segments.map(
+      (u: IAutoMovieMotionHumanColliders.ISegment) =>
+        others.segments.map((v: IAutoMovieMotionHumanColliders.ISegment) =>
+          u.shapes.map((shapeA: IAutoMoviePhysicalShape) =>
+            v.shapes.map((shapeB: IAutoMoviePhysicalShape) =>
+              AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+                shapeA,
+                shapeB,
+              ),
+            ),
+          ),
+        ),
+    );
+    return (
+      aBones: IAutoMovieResolvedBones,
+      bBones: IAutoMovieResolvedBones,
+    ): number => {
+      let least: number = Infinity;
+      const placedB: IHumanColliderPlacementPlaced<number>[] =
+        others.place(bBones);
+      for (const u of hands.place(aBones))
+        for (const v of placedB)
+          for (let i: number = 0; i < u.shapes.length; i++)
+            for (let j: number = 0; j < v.shapes.length; j++)
+              least = Math.min(
+                least,
+                pairs[u.prepared]![v.prepared]![i]![j]!(u.pose, v.pose),
+              );
+      return least;
+    };
   }
 }
 
 /*
- * One collider with the posed frame of the segment that carries it.
+ * A person's right-hand phalanx, palm and forearm collider segments, and the
+ * reader that places them, each carrying its place in the list.
  */
-interface IPlaced {
-  /*
-   * The segment's posed frame, world metres.
-   */
-  pose: IAutoMovieRigidTransform;
-
-  /*
-   * The shape, placed by `pose` composed with its own transform.
-   */
-  shape: IAutoMoviePhysicalShape;
+interface IHands {
+  segments: IAutoMovieMotionHumanColliders.ISegment[];
+  place: (
+    bones: IAutoMovieResolvedBones,
+  ) => IHumanColliderPlacementPlaced<number>[];
 }
 
 /*
- * A person's right-hand phalanx, palm and forearm colliders, placed.
+ * Prepare a person's right-hand phalanx, palm and forearm colliders.
  */
-function colliders(
-  body: IAutoMovieMotionHumanBody,
-  bones: IAutoMovieResolvedBones,
-): IPlaced[] {
+function prepareHands(body: IAutoMovieMotionHumanBody): IHands {
   const digit: RegExp = /^right(Thumb|Index|Middle|Ring|Little)/;
-  return prepareHumanColliderPlacement(body)(bones)
-    .filter(
-      (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
+  const segments: IAutoMovieMotionHumanColliders.ISegment[] =
+    body.colliders.segments.filter(
+      (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
         digit.test(segment.bone) ||
         segment.bone === "rightHand" ||
         segment.bone === "rightLowerArm",
-    )
-    .flatMap((segment: IAutoMovieMotionHumanColliders.IPlaced): IPlaced[] =>
-      segment.shapes.map(
-        (shape: IAutoMoviePhysicalShape): IPlaced => ({
-          pose: segment.pose,
-          shape,
-        }),
-      ),
     );
+  let next: number = 0;
+  return {
+    segments,
+    place: prepareHumanColliderPlacementPlace(segments, (): number => next++),
+  };
 }

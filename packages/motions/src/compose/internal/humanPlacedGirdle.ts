@@ -16,9 +16,8 @@ import type {
 export function humanPlacedGirdle(
   body: Pick<IAutoMovieMotionHumanBody, "rest">,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.lerp(
+  return AutoMovieEngineVector3.prepareLerp(
     body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!,
     body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!,
-    0.5,
-  );
+  )(0.5);
 }

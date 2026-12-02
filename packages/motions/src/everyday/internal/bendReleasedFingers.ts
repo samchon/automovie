@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
@@ -26,6 +26,10 @@ export function prepareBendReleasedFingers(
 ): IAutoMovieMotionHumanPrimitive {
   const handOnly: readonly AutoMovieHumanoidBone[] = [`${side}Hand`];
   const readWrist = preparePoseBones(body, handOnly);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, handOnly);
+  const frame: ReturnType<typeof HumanHand.prepareFrame> =
+    HumanHand.prepareFrame(body, side, "palm", "flat");
   // Each finger's knuckle with its least flexion, where the rig gives one.
   const fingers: { bone: AutoMovieHumanoidBone; minimum: number | undefined }[] =
     (
@@ -51,17 +55,8 @@ export function prepareBendReleasedFingers(
       const w = weight(t);
       const joints = { ...shown.joints };
       if (travel * (1 - w) <= body.measure.hand) {
-        const pose = resolveHumanPosture(
-          body,
-          shown, { requested: handOnly },
-        ).pose;
-        const hand = HumanHand.frame(
-          body,
-          readWrist(pose),
-          side,
-          "palm",
-          "flat",
-        );
+        const pose = resolve(shown).pose;
+        const hand = frame(readWrist(pose));
         const tilt: number = Math.atan2(
           -hand.forward.y,
           Math.hypot(hand.forward.x, hand.forward.z),

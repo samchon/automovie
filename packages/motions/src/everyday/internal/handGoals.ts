@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 
 /*
  * Arm goals that put hand surfaces on their points, the contact first and the
@@ -33,6 +33,11 @@ export function prepareHandGoals(
   const arms: readonly `${AutoMovieHumanSide}Arm`[] = sides.map(
     (side: AutoMovieHumanSide): `${AutoMovieHumanSide}Arm` => `${side}Arm`,
   );
+  const goals: readonly ReturnType<typeof prepareHumanArmTargetGoal>[] =
+    sides.map(
+      (side: AutoMovieHumanSide): ReturnType<typeof prepareHumanArmTargetGoal> =>
+        prepareHumanArmTargetGoal(body, side),
+    );
   return (
     posture: IAutoMovieMotionHumanPosture,
     requests: readonly IAutoMovieMotionHumanArmTarget.ISided[],
@@ -40,7 +45,7 @@ export function prepareHandGoals(
     if (requests.length === 0) return posture;
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
     for (const [k, r] of requests.entries())
-      limbs[arms[k]!] = humanArmTargetGoal(body, r.side, r);
+      limbs[arms[k]!] = goals[k]!(r);
     return { ...posture, limbs };
   };
 }

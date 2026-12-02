@@ -25,6 +25,8 @@ export function ArchetypeTrackProfile(
   if (magnitude === Infinity)
     refuse("travel", span, "the endpoint difference is not representable");
 
+  const remainder: (u: number) => number =
+    AutoMovieEngineMotionSampling.prepareMinimumJerkRemainder();
   return { value, crossing };
 
   /*
@@ -39,7 +41,7 @@ export function ArchetypeTrackProfile(
       span,
       r,
       r,
-      r * AutoMovieEngineMotionSampling.minimumJerkRemainder(r),
+      r * remainder(r),
     );
     const result: number = fromEnd ? to - offset : from + offset;
     return result;
@@ -77,7 +79,7 @@ export function ArchetypeTrackProfile(
         const r: number = Math.exp(middle);
         if (
           3 * middle +
-            Math.log(AutoMovieEngineMotionSampling.minimumJerkRemainder(r)) <
+            Math.log(remainder(r)) <
           target
         )
           low = middle;
@@ -98,7 +100,7 @@ export function ArchetypeTrackProfile(
         distance,
         30 * (1 - root) * (1 - root),
         seconds,
-        root * AutoMovieEngineMotionSampling.minimumJerkRemainder(root),
+        root * remainder(root),
       );
     if (Math.abs(rate) === Infinity)
       refuse("launch", requested, "the crossing rate is not representable");

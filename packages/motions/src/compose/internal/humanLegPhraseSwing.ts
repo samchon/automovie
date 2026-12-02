@@ -28,11 +28,11 @@ export function humanLegPhraseSwing(
 ): IAutoMovieMotionHumanPrimitive {
   const { clock } = props;
   const heel: (foot: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3 =
-    prepareHumanFootPoint(props.body, props.side, "heel");
+    prepareHumanFootPoint(props.body, props.side, "heel")();
   const ball: (foot: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3 =
-    prepareHumanFootPoint(props.body, props.side, "ball");
+    prepareHumanFootPoint(props.body, props.side, "ball")();
   const toe: (foot: IAutoMovieMotionHumanFoot.IPlacement) => IAutoMovieVector3 =
-    prepareHumanFootPoint(props.body, props.side, "toe");
+    prepareHumanFootPoint(props.body, props.side, "toe")();
   const lowest: (foot: IAutoMovieMotionHumanFoot.IPlacement) => number =
     prepareLowest(heel, ball, toe);
   const through: (t: number) => number = prepareMotionClockThrough(clock, [
@@ -130,9 +130,8 @@ const TOE_CLEARANCE: number = 0.0129;
  * the foot is already over its landing place and comes down onto it. On
  * leaving, the same third lifts it before it travels.
  */
-const TERMINAL: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-  1 / 3,
-);
+const TERMINAL: number =
+  AutoMovieEngineMotionSampling.prepareMinimumJerk().share(1 / 3);
 
 /*
  * A foot in transit between its stance and a moving placement at a weight of
@@ -151,12 +150,15 @@ function prepareCleared(
   weight: number,
 ) => IAutoMovieMotionHumanFoot.IPlacement {
   const ground: number = lowest(stance);
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (
     moving: IAutoMovieMotionHumanFoot.IPlacement,
     weight: number,
   ): IAutoMovieMotionHumanFoot.IPlacement => {
     const lifted: number = Math.min(1, Math.max(0, weight));
-    const across: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+    const across: number = share(
       Math.min(1, Math.max(0, (lifted - TERMINAL) / (1 - TERMINAL))),
     );
     const placement: IAutoMovieMotionHumanFoot.IPlacement = {
@@ -165,11 +167,10 @@ function prepareCleared(
         y: stance.ankle.y + (moving.ankle.y - stance.ankle.y) * weight,
         z: stance.ankle.z + (moving.ankle.z - stance.ankle.z) * across,
       },
-      rotation: AutoMovieEngineQuaternion.slerp(
+      rotation: AutoMovieEngineQuaternion.prepareSlerp(
         stance.rotation,
         moving.rotation,
-        lifted,
-      ),
+      )(lifted),
     };
     const clearance: number =
       TOE_CLEARANCE * Math.min(1, lifted / TERMINAL, (1 - lifted) / TERMINAL);

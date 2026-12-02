@@ -8,9 +8,9 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
-import { bendFloorHand } from "./bendFloorHand";
+import { prepareBendFloorHand } from "./bendFloorHand";
 import { braceOnThigh } from "./braceOnThigh";
 import type { kneelPhaseTable } from "./kneelPhaseTable";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
@@ -64,7 +64,7 @@ export function kneelHands(scope: kneelHands.IScope): kneelHands.IHands {
     return braceOnThigh(
       context,
       side,
-      humanArmAnglesAngles(context.entry.pose, side),
+      prepareHumanArmAnglesAngles(side)(context.entry.pose),
       duration,
       lowered,
       armSpan,
@@ -81,7 +81,13 @@ export function kneelHands(scope: kneelHands.IScope): kneelHands.IHands {
   // its metacarpal until it clears the palm's plane, as a palm laid on the
   // floor's is (`bendFloorHand`).
   function open(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
-    return bendFloorHand(body, context.entry.posture, side, duration, lowered);
+    return prepareBendFloorHand(
+      body,
+      context.entry.posture,
+      side,
+      duration,
+      lowered,
+    );
   }
 
   return { hand, open };

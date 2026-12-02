@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * An origin's surface point in the world on a posture.
@@ -20,5 +20,5 @@ export function prepareHumanArmTargetPoint(
   return (
     posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
   ): IAutoMovieVector3 =>
-    humanFramePoint({ origin: posture.root, yaw: posture.yaw }, point);
+    prepareHumanFramePoint({ origin: posture.root, yaw: posture.yaw })(point);
 }

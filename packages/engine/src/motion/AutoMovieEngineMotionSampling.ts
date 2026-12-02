@@ -35,7 +35,7 @@ import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { prepareNormalizeClipTime } from "../math/internal/normalizeClipTime";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
-import { carriedClockShare } from "./internal/carriedClockShare";
+import { prepareCarriedClockShare } from "./internal/carriedClockShare";
 import { SeededSmoothNoiseInternal } from "./internal/SeededSmoothNoiseInternal";
 
 /** Public operations for Auto Movie Engine Motion Sampling. */
@@ -47,8 +47,12 @@ export namespace AutoMovieEngineMotionSampling {
    * one.
    */
   export function prepareCarriedRate(duration: number): (t: number) => number {
+    const clock: (t: number) => number = prepareCarriedClockShare(
+      duration,
+      "rate",
+    );
     return (t: number): number => {
-      const u: number = carriedClockShare(duration, t, "rate");
+      const u: number = clock(t);
       const u3: number = u * u * u;
       return duration * (u - 6 * u3 + 8 * u3 * u - 3 * u3 * u * u);
     };
@@ -67,8 +71,12 @@ export namespace AutoMovieEngineMotionSampling {
     duration: number,
   ): (t: number) => number {
     const square: number = duration * duration;
+    const clock: (t: number) => number = prepareCarriedClockShare(
+      duration,
+      "acceleration",
+    );
     return (t: number): number => {
-      const u: number = carriedClockShare(duration, t, "acceleration");
+      const u: number = clock(t);
       const rest: number = 1 - u;
       return (square * u * u * rest * rest * rest) / 2;
     };
@@ -99,18 +107,17 @@ export namespace AutoMovieEngineMotionSampling {
       rates.push(2 * Math.PI * frequency);
       phases.push(2 * Math.PI * random.float(2 * k + 1));
     }
-    const normalizer: number = Math.sqrt(terms);
+    const oscillations: ((u: number) => number)[] = rates.map(
+      (rate: number, k: number): ((u: number) => number) =>
+        SeededSmoothNoiseInternal.prepareOscillation(rate, phases[k]!, duration),
+    );
+    const windowed: (sum: number, u: number) => number =
+      SeededSmoothNoiseInternal.prepareWindowed(Math.sqrt(terms));
     return (ratio: number): number => {
       if (ratio <= 0 || ratio >= 1) return 0;
       let sum: number = 0;
-      for (let k: number = 0; k < terms; ++k)
-        sum += SeededSmoothNoiseInternal.oscillation(
-          rates[k]!,
-          phases[k]!,
-          ratio,
-          duration,
-        );
-      return SeededSmoothNoiseInternal.windowed(sum, ratio, normalizer);
+      for (let k: number = 0; k < terms; ++k) sum += oscillations[k]!(ratio);
+      return windowed(sum, ratio);
     };
   }
 

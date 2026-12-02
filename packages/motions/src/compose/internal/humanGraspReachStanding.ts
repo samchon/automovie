@@ -4,9 +4,9 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { standPosture } from "../locomotion/stand";
+import { prepareStandPosture } from "../locomotion/stand";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
@@ -41,6 +41,8 @@ export function prepareHumanGraspReachStanding(
     y: 0,
     z: (restL.z + restR.z) / 2,
   };
+  const stand: ReturnType<typeof prepareStandPosture> =
+    prepareStandPosture(body);
   return (
     bones: readonly (
       | Pick<IAutoMovieResolvedBone, StandingBonesEntry>
@@ -54,12 +56,11 @@ export function prepareHumanGraspReachStanding(
       bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
     const r: IAutoMovieVector3 =
       bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
-    const centre: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw },
-      middle,
-    );
-    return standPosture(
-      body,
+    const centre: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw,
+    })(middle);
+    return stand(
       { x: (l.x + r.x) / 2 - centre.x, y: 0, z: (l.z + r.z) / 2 - centre.z },
       yaw,
     );

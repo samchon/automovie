@@ -21,12 +21,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanRide } from "../../lexicon/internal/HumanRide";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 import type { IHumanMaterialContactInterval } from "../../posture/internal/IHumanMaterialContactInterval";
-import { humanMaterialContactIntervals } from "../../posture/internal/humanMaterialContactIntervals";
+import { prepareHumanMaterialContactIntervals } from "../../posture/internal/humanMaterialContactIntervals";
 
 /*
  * Ride a seesaw seat: the seated ride with the hands on the handles
@@ -57,16 +57,18 @@ export function HumanSeesawRide(
   });
   const posed: IAutoMovieSkeletonPoseResolution.IBoneDemand =
     body.poseResolution.prepareBones(SOLES);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   const bonesAt = (t: number): IAutoMovieResolvedBones =>
-    posed.map(resolveHumanPosture(body, ride.posture(t)).pose);
+    posed.map(resolve(ride.posture(t)).pose);
   // The lower of a foot's soles at a second, in the ride's own world.
   function prepareSole(
     side: AutoMovieHumanSide,
   ): (t: number) => IAutoMovieMotionHumanFoot.ISocket {
+    const sockets: ReturnType<typeof prepareHumanFootSockets> =
+      prepareHumanFootSockets(body, side);
     return (t: number): IAutoMovieMotionHumanFoot.ISocket =>
-      humanFootSockets(body, bonesAt(t), side).reduce((a, b) =>
-        a.point.y <= b.point.y ? a : b,
-      );
+      sockets(bonesAt(t)).reduce((a, b) => (a.point.y <= b.point.y ? a : b));
   }
   function prepareSide(
     side: AutoMovieHumanSide,
@@ -76,12 +78,12 @@ export function HumanSeesawRide(
   ): ISide {
     const sole: (t: number) => IAutoMovieMotionHumanFoot.ISocket =
       prepareSole(side);
-    const lows: ILow[] = humanMaterialContactIntervals(
+    const lows: ILow[] = prepareHumanMaterialContactIntervals(
       0,
       ride.end,
-      (t: number): number => sole(t).point.y - ground,
-    ).map(({ from, to }: IHumanMaterialContactInterval): ILow => {
-      const shown: IAutoMovieMotionHumanFoot.ISocket = sole(from);
+    )((t: number): number => sole(t).point.y - ground).map(
+      ({ start, end }: IHumanMaterialContactInterval): ILow => {
+      const shown: IAutoMovieMotionHumanFoot.ISocket = sole(start);
       const planted: IAutoMovieMotionHumanFoot.ISocket = {
         ...shown,
         point: { ...shown.point, y: ground },
@@ -90,7 +92,7 @@ export function HumanSeesawRide(
         body,
         side,
         planted.socket,
-        ride.posture(from).yaw,
+        ride.posture(start).yaw,
         0,
       )(planted.point);
       const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -102,15 +104,16 @@ export function HumanSeesawRide(
         },
       );
       return {
-        start: from,
-        end: to,
+        start,
+        end,
         socket: planted,
         planted: placed,
-        offset: humanFootOffset(body, side, planted.socket),
+        offset: prepareHumanFootOffset(body, side, planted.socket)(),
         knee: AutoMovieEngineVector3.add(placed.ankle, ahead),
         bottom: placed.ankle.y + body.measure.shank,
       };
-    });
+      },
+    );
     const held: (t: number) => ILow | undefined =
       AutoMovieEngineKeyframeSearch.prepareFirstContaining(lows);
     const nearby = AutoMovieEngineKeyframeSearch.prepareFirstContaining(
@@ -154,6 +157,9 @@ export function HumanSeesawRide(
           clearance: 0,
         },
       });
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return {
     ...ride,
     contacts,
@@ -168,13 +174,8 @@ export function HumanSeesawRide(
           held !== undefined
             ? 1
             : t < interval.start
-              ? AutoMovieEngineMotionSampling.minimumJerkShare(
-                  1 - (interval.start - t) / PLACE,
-                )
-              : 1 -
-                AutoMovieEngineMotionSampling.minimumJerkShare(
-                  (t - interval.end) / PLACE,
-                );
+              ? share(1 - (interval.start - t) / PLACE)
+              : 1 - share((t - interval.end) / PLACE);
         const goal: IAutoMovieVector3 = interval.planted.ankle;
         const carried: IAutoMovieHumanLimbGoal | undefined =
           posture.limbs[side.leg];
@@ -196,22 +197,24 @@ export function HumanSeesawRide(
                 // The foot comes down onto the ground and lifts off it on
                 // an arc, never dragging across it.
                 point: AutoMovieEngineVector3.add(
-                  AutoMovieEngineVector3.lerp(carried.point, goal, weight),
+                  AutoMovieEngineVector3.prepareLerp(carried.point, goal)(weight),
                   {
                     x: 0,
                     y: LIFT * Math.sin(Math.PI * weight),
                     z: 0,
                   },
                 ),
-                bend: AutoMovieEngineVector3.lerp(carried.bend, knee, weight),
+                bend: AutoMovieEngineVector3.prepareLerp(
+                  carried.bend,
+                  knee,
+                )(weight),
                 rotation:
                   carried.rotation === undefined
                     ? interval.planted.rotation
-                    : AutoMovieEngineQuaternion.slerp(
+                    : AutoMovieEngineQuaternion.prepareSlerp(
                         carried.rotation,
                         interval.planted.rotation,
-                        weight,
-                      ),
+                      )(weight),
                 planted: held !== undefined,
                 contact: interval.offset,
               };

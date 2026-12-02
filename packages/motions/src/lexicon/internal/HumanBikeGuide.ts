@@ -34,7 +34,6 @@ import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMot
 import { prepareCheckHumanReach } from "../../compose/internal/checkHumanReach";
 import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_HIPS } from "../../posture/internal/HUMAN_BONES_HIPS";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -49,7 +48,6 @@ import { HumanBikeGuidePrint } from "./HumanBikeGuidePrint";
 import type { IHumanBikeGuidePrint } from "./IHumanBikeGuidePrint";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanTrunkReachLower } from "../../compose/internal/HumanTrunkReach";
-import type { IMotionPreparedValue } from "../../compose/internal/IMotionPreparedValue";
 import { prepareHumanCollidersCast } from "../../posture/internal/humanCollidersCast";
 
 /*
@@ -383,37 +381,38 @@ function planHumanBikeGuide(
   // The near hand's hold rides the athlete's own pelvis: its place on the
   // bicycle is read once, where the hand takes it, and kept in the pelvis
   // frame, so the hand goes with the walk without reading the bicycle at a
-  // later second. It is solved when the plan is prepared, on the bicycle as
-  // the placed performance shows it: the hand nearer the bicycle on the
-  // walking side's grip.
+  // later second. It is solved on the bicycle as the performance shows it, at
+  // the hips' sink of the read: the hand nearer the bicycle on the walking
+  // side's grip.
   const handleGrip: AquaticProp.IGrip = AquaticProp.prepareGrip(body, other);
-  const taken: IMotionPreparedValue<IAutoMovieHumanLimbGoal> = motionPrepared(
-    (): IAutoMovieHumanLimbGoal => {
-      const at: IAutoMovieMotionHumanPosture = bodyAt(HumanBikeGuideData.REACH);
-      const goal: IAutoMovieHumanLimbGoal = handleGrip.hold(
-        at,
-        handleAt(start + HumanBikeGuideData.REACH)[0]!.world,
+  function taken(sink: number): IAutoMovieHumanLimbGoal {
+    const at: IAutoMovieMotionHumanPosture = bodyAt(
+      HumanBikeGuideData.REACH,
+      sink,
+    );
+    const goal: IAutoMovieHumanLimbGoal = handleGrip.hold(
+      at,
+      handleAt(start + HumanBikeGuideData.REACH)[0]!.world,
+    );
+    const pelvis: IAutoMovieResolvedBone =
+      pelvisAt(at)[AutoMovieEngineBoneIndex.hips]!;
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      pelvis.worldRotation,
+    );
+    function local(point: IAutoMovieVector3): IAutoMovieVector3 {
+      return AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(point, pelvis.worldPosition),
       );
-      const pelvis: IAutoMovieResolvedBone =
-        pelvisAt(at)[AutoMovieEngineBoneIndex.hips]!;
-      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-        pelvis.worldRotation,
-      );
-      function local(point: IAutoMovieVector3): IAutoMovieVector3 {
-        return AutoMovieEngineQuaternion.rotateVector(
-          inverse,
-          AutoMovieEngineVector3.subtract(point, pelvis.worldPosition),
-        );
-      }
-      return {
-        ...goal,
-        on: "hips",
-        point: local(goal.point),
-        bend: local(goal.bend),
-        rotation: AutoMovieEngineQuaternion.multiply(inverse, goal.rotation!),
-      };
-    },
-  );
+    }
+    return {
+      ...goal,
+      on: "hips",
+      point: local(goal.point),
+      bend: local(goal.bend),
+      rotation: AutoMovieEngineQuaternion.multiply(inverse, goal.rotation!),
+    };
+  }
   // The outer hand is free: its arm keeps the angles it entered with, in
   // joint space, so it goes with the body.
   const free: IAutoMovieMotionHumanArmAngles.IAngles =
@@ -449,7 +448,7 @@ function planHumanBikeGuide(
     prepareHumanTrunkReachLower(armReach);
   const checkReach: ReturnType<typeof prepareCheckHumanReach> =
     prepareCheckHumanReach(body, `${other}Arm`);
-  const sunk: IMotionPreparedValue<number> = motionPrepared((): number => {
+  function sunk(): number {
     const at: IAutoMovieMotionHumanPosture = upright(
       HumanBikeGuideData.REACH,
       0,
@@ -464,14 +463,13 @@ function planHumanBikeGuide(
         target,
       }) ?? 0
     );
-  });
+  }
   // The body at a second, without the near arm's goal: sunk as the athlete
-  // comes to the station.
-  function bodyAt(t: number): IAutoMovieMotionHumanPosture {
+  // comes to the station by `sink` metres in all.
+  function bodyAt(t: number, sink: number): IAutoMovieMotionHumanPosture {
     return upright(
       t,
-      sunk.read() *
-        share(Math.min(1, Math.max(0, t) / HumanBikeGuideData.ADJUST)),
+      sink * share(Math.min(1, Math.max(0, t) / HumanBikeGuideData.ADJUST)),
     );
   }
   // The body at a second with the hips sunk `sink` metres below where the
@@ -540,16 +538,13 @@ function planHumanBikeGuide(
     contacts,
     defaults: [margin.use],
     posture: (t: number): IAutoMovieMotionHumanPosture => {
-      const posture: IAutoMovieMotionHumanPosture = bodyAt(t);
+      const sink: number = sunk();
+      const posture: IAutoMovieMotionHumanPosture = bodyAt(t, sink);
       posture.limbs = omitNear(posture.limbs);
-      if (other === "left") posture.limbs.leftArm = taken.read();
-      else posture.limbs.rightArm = taken.read();
+      if (other === "left") posture.limbs.leftArm = taken(sink);
+      else posture.limbs.rightArm = taken(sink);
       posture.joints = { ...posture.joints, ...kept };
       return posture;
-    },
-    prepare: (): void => {
-      sunk.prepare();
-      taken.prepare();
     },
   };
   function pelvisAt(

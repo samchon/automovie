@@ -77,7 +77,7 @@ export function prepareHumanFrame(
     before?: (t: number) => IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionEntityReader.IScope = prepareScoped(
     context,
-    readsActor(context, taken),
+    taken,
     delay ?? 0,
   );
   const offset: number = context.offset;
@@ -131,20 +131,6 @@ function still(fixed: IAutoMovieMotionFrameTarget.IEntity): IEntityStage {
     at: (): IAutoMovieMotionFrameTarget.IEntity => fixed,
   };
   return (): IEntityReader => reader;
-}
-
-/* What a target's preparation refuses, refused by each read of it. */
-function refusing(prepare: () => IEntityStage): IEntityStage {
-  try {
-    return prepare();
-  } catch (refusal) {
-    const reader: IEntityReader = {
-      at: (): never => {
-        throw refusal;
-      },
-    };
-    return (): IEntityReader => reader;
-  }
 }
 
 /*
@@ -227,11 +213,7 @@ function readsActor(
     case "held":
       return true;
     case "worn":
-      try {
-        return context.prop(target.prop).prop.worn?.subject === context.subject;
-      } catch {
-        return false;
-      }
+      return context.prop(target.prop).prop.worn?.subject === context.subject;
     default:
       return false;
   }
@@ -240,11 +222,12 @@ function readsActor(
 /*
  * The engine's scope of the context's entities, the acting performer's reader
  * prepared once where the target reads it, another performer read a reaction
- * delay earlier. A subject the context refuses is refused by each read of it.
+ * delay earlier. A subject the context refuses is refused as the engine asks
+ * for its reader.
  */
 function prepareScoped(
   context: IAutoMovieMotionHumanActionContext,
-  acts: boolean,
+  target: IAutoMovieMotionFrameTarget,
   delay: number,
 ): (
   before?: (t: number) => IAutoMovieMotionHumanPosture,
@@ -256,16 +239,17 @@ function prepareScoped(
     before?: (t: number) => IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionEntityReader.IScope => {
     const scope: IAutoMovieMotionEntityReader.IScope = prepare(before);
-    const actor: IAutoMovieMotionEntityReader | undefined = acts
+    const actor: IAutoMovieMotionEntityReader | undefined = readsActor(
+      context,
+      target,
+    )
       ? scope.reader(scope.actor)
       : undefined;
     return {
       actor: scope.actor,
       reader: (subject: string): IAutoMovieMotionEntityReader => {
         if (subject === scope.actor && actor !== undefined) return actor;
-        const reader: IAutoMovieMotionEntityReader = refused(subject, () =>
-          scope.reader(subject),
-        );
+        const reader: IAutoMovieMotionEntityReader = scope.reader(subject);
         if (
           delay === 0 ||
           subject === scope.actor ||
@@ -302,32 +286,6 @@ function prepareScoped(
       },
     };
   };
-}
-
-/* A subject's reader; one the context refuses refuses at each read. */
-function refused(
-  entity: string,
-  prepare: () => IAutoMovieMotionEntityReader,
-): IAutoMovieMotionEntityReader {
-  try {
-    return prepare();
-  } catch (refusal) {
-    function refuse(): never {
-      throw refusal;
-    }
-    return {
-      entity,
-      root: refuse,
-      link: refuse,
-      site: refuse,
-      segment: refuse,
-      rate: refuse,
-      cycle: refuse,
-      instant: refuse,
-      claims: refuse,
-      restsThrough: refuse,
-    };
-  }
 }
 
 /*
@@ -442,14 +400,13 @@ function prepareEntity(
     case "between":
     case "aimed":
     case "ring":
-      return refusing(() =>
+      return (): IEntityReader =>
         pendingAuthoringMember(`AutoMovieMotionHumanFrame.at (${target.type})`, [
           context,
           target,
-        ]),
-      );
+        ]);
     case "place":
-      return refusing(() => preparePlace(context, target, solves));
+      return preparePlace(context, target, solves);
     case "surface":
       // The ground plane under the point, its +Y up. A deck or terrain a
       // support declares joins with the support reader.
@@ -461,9 +418,11 @@ function prepareEntity(
         },
       });
     case "held":
-      return refusing(() => still(held(context, target.prop)));
+      return (): IEntityReader => still(held(context, target.prop))();
     case "worn":
-      return refusing(() => prepareWorn(context, target));
+      return (
+        before?: (t: number) => IAutoMovieMotionHumanPosture,
+      ): IEntityReader => prepareWorn(context, target)(before);
   }
 }
 
@@ -556,10 +515,11 @@ function preparePlace(
     target.name === "hipSeat" ||
     target.name === "boxCarry"
   )
-    return pendingAuthoringMember(
-      `AutoMovieMotionHumanFrame.at (place ${target.name})`,
-      [context, target, solves],
-    );
+    return (): IEntityReader =>
+      pendingAuthoringMember(
+        `AutoMovieMotionHumanFrame.at (place ${target.name})`,
+        [context, target, solves],
+      );
   if (
     target.name === "carry" ||
     target.name === "hang" ||
@@ -571,7 +531,13 @@ function preparePlace(
     // A place on the performer's own body rides it: read on the posture so
     // far at the second, and returned on the root, so the frame's motion is
     // the body's.
-    const side: AutoMovieHumanSide = sided(target);
+    const refusal: AutoMovieMotionHumanRefusal | undefined =
+      refuseSide(target);
+    if (refusal !== undefined)
+      return (): IEntityReader => {
+        throw refusal;
+      };
+    const side: AutoMovieHumanSide = target.side!;
     const frame: (
       posture: IAutoMovieMotionHumanPosture,
     ) => IAutoMovieRigidTransform =
@@ -654,12 +620,15 @@ function preparePlace(
 }
 
 /*
- * The side of a place on the performer's own body, each of which is one
- * limb's: refused without a side, and for a leg anywhere but a hang.
+ * What refuses a place on the performer's own body, each of which is one
+ * limb's: no side, and a leg anywhere but a hang; the refusal for its read
+ * to throw.
  */
-function sided(target: IAutoMovieMotionFrameTargetPlace): AutoMovieHumanSide {
+function refuseSide(
+  target: IAutoMovieMotionFrameTargetPlace,
+): AutoMovieMotionHumanRefusal | undefined {
   if (target.side === undefined)
-    throw new AutoMovieMotionHumanRefusal({
+    return new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "target.side",
       value: target.name,
@@ -667,14 +636,14 @@ function sided(target: IAutoMovieMotionFrameTargetPlace): AutoMovieHumanSide {
       fix: "name the side of the hand or foot it is taken for",
     });
   if (target.limb === "leg" && target.name !== "hang")
-    throw new AutoMovieMotionHumanRefusal({
+    return new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "target.limb",
       value: target.limb,
       reason: `a ${target.name} place is a hand's; only a hang places a foot`,
       fix: "take the place for an arm, or a hang for the leg",
     });
-  return target.side;
+  return undefined;
 }
 
 /*

@@ -161,8 +161,9 @@ export namespace AutoMovieArchetypeStillRings {
         const id: string = `${side}-ring-${i}`;
         builder.convex(id, cell, centre, {
           color: "#b58755",
-          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
             AutoMovieEngineVector3.create(0, 0, 1),
+)(
             (i * 360) / sections - 90,
           ),
         });

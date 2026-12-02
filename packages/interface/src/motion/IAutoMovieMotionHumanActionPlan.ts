@@ -20,7 +20,6 @@ import type { IAutoMovieMotionHumanForceSustainedInput } from "./IAutoMovieMotio
 import type { IAutoMovieMotionHumanPerformerReader } from "./IAutoMovieMotionHumanPerformerReader";
 import type { IAutoMovieMotionHumanPlayback } from "./IAutoMovieMotionHumanPlayback";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanStrikingRecord } from "./IAutoMovieMotionHumanStrikingRecord";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 import type { IAutoMovieMotionPropDrive } from "./IAutoMovieMotionPropDrive";
 import type { IAutoMovieMotionPropHold } from "./IAutoMovieMotionPropHold";
@@ -151,15 +150,6 @@ export interface IAutoMovieMotionHumanActionPlan {
    * instant it never reaches, so it never accompanies `contact`.
    */
   feigned?: number;
-
-  /**
-   * What a strike decided, for audits and captures, read from its current
-   * geometry and committed stop (`IAutoMovieMotionHumanStrikingRecord.IPlan`);
-   * absent on a plan that is not a strike.
-   *
-   * @returns The record.
-   */
-  record?(): IAutoMovieMotionHumanStrikingRecord.IRecord;
 
   /**
    * What this plan offers a reader that knows its family, discriminated by the

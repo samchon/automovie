@@ -63,11 +63,10 @@ export function prepareHumanDrinkingArmCarried(
     ratio: number,
   ): IAutoMovieVector3 {
     return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.slerp(
+      AutoMovieEngineQuaternion.prepareSlerp(
         none,
         AutoMovieEngineMath.rotationBetween(a, b),
-        ratio,
-      ),
+      )(ratio),
       a,
     );
   }

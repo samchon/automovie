@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { bendLowerLower } from "./bendLowerLower";
-import { standPosture } from "../locomotion/stand";
+import { prepareBendLowerLower } from "./bendLowerLower";
+import { prepareStandPosture } from "../locomotion/stand";
 
 /*
  * A bearer at the origin in the performer's actual standing posture
@@ -22,13 +22,14 @@ export function prepareHumanCarriedCouplingPoseStance(
 ): (
   bent: IAutoMovieMotionHumanCarriedCouplingPose.IStanceBent,
 ) => IAutoMovieMotionHumanPosture {
-  const standing: IAutoMovieMotionHumanPosture = standPosture(
-    body,
+  const standing: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
     { x: 0, y: 0, z: 0 },
     0,
   );
+  const lower: ReturnType<typeof prepareBendLowerLower> =
+    prepareBendLowerLower(body, "squat");
   return (
     bent: IAutoMovieMotionHumanCarriedCouplingPose.IStanceBent,
   ): IAutoMovieMotionHumanPosture =>
-    bendLowerLower(body, standing, "squat", bent.incline, bent.depth, 0);
+    lower(standing, bent.incline, bent.depth, 0);
 }

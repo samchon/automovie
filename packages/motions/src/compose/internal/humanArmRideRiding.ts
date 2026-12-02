@@ -16,8 +16,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { poseBones } from "../../posture/internal/poseBones";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 
 /*
  * A site on a segment of another arm of the group, in that segment's own
@@ -47,21 +47,24 @@ export function prepareHumanArmRideRiding(
   const carried: AutoMovieHumanoidBone = `${side}${owner === "upper" ? "UpperArm" : owner === "lower" ? "LowerArm" : "Hand"}`;
   const place: number = AutoMovieEngineBoneIndex[carried];
   const requested: readonly AutoMovieHumanoidBone[] = [carried];
+  const read: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    requested,
+  );
+  const placement: ReturnType<typeof prepareHumanCollidersPlaced> =
+    prepareHumanCollidersPlaced(body, requested);
   return (
     pose: IAutoMoviePose,
     point: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion | undefined,
   ): Omit<NonNullable<HumanArmTrajectoryModel.ISite["on"]>, "arm"> => {
-    const bones: IAutoMovieResolvedBones = poseBones(body, pose, requested);
+    const bones: IAutoMovieResolvedBones = read(pose);
     const by: IAutoMovieResolvedBone = bones[place]!;
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       by.worldRotation,
     );
     const segment: IAutoMovieMotionHumanColliders.IPlaced | undefined =
-      HumanColliderPlacement(body, bones).find(
-        (s: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-          s.bone === carried,
-      );
+      placement(bones)[0];
     let normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(point, by.worldPosition),
     );

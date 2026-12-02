@@ -485,12 +485,10 @@ export namespace ArchetypeTowing {
           front === null ? theta + (forward < 0 ? Math.PI : 0) : phi;
         const rotation: IAutoMovieTransform["rotation"] =
           AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.fromAxisAngle(
-              { x: 0, y: 1, z: 0 },
+            AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
               yaw / AutoMovieArchetypeUnits.DEGREE,
             ),
-            AutoMovieEngineQuaternion.fromAxisAngle(
-              { x: 1, y: 0, z: 0 },
+            AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
               front === null
                 ? solved.pitch / AutoMovieArchetypeUnits.DEGREE
                 : 0,

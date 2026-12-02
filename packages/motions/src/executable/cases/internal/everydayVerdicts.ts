@@ -6,6 +6,7 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieJointConstraint,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
@@ -14,8 +15,8 @@ import type {
 } from "@automovie/interface";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import { FootSlip } from "../FootSlip";
-import { readHumanFoot } from "../../../posture/internal/readHumanFoot";
-import { humanFootSockets } from "../../../posture/internal/humanFootSockets";
+import { prepareReadHumanFoot } from "../../../posture/internal/readHumanFoot";
+import { prepareHumanFootSockets } from "../../../posture/internal/humanFootSockets";
 
 /*
  * The numeric checks the everyday capture cases report beside their sheets,
@@ -41,14 +42,21 @@ export namespace everydayVerdicts {
     body: IAutoMovieMotionHumanBody,
   ): IGroundedWorst {
     let worst: IGroundedWorst = { value: 0, where: "none" };
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones(subject);
+    const sockets: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof prepareHumanFootSockets>
+    > = {
+      left: prepareHumanFootSockets(body, "left"),
+      right: prepareHumanFootSockets(body, "right"),
+    };
     for (const plant of plants(performance, subject)) {
       const anchors: FootSlip.Anchors = {};
-      for (let t: number = plant.from; t <= plant.to + 1e-9; t += 1 / 24) {
+      for (let t: number = plant.start; t <= plant.end + 1e-9; t += 1 / 24) {
         const value: number = FootSlip.drift(
           anchors,
-          FootSlip.contact(
-            humanFootSockets(body, performance.bones(subject)(t), plant.side),
-          ),
+          FootSlip.contact(sockets[plant.side](bonesOf(t))),
         );
         if (value > worst.value)
           worst = {
@@ -77,13 +85,20 @@ export namespace everydayVerdicts {
     body: IAutoMovieMotionHumanBody,
   ): IGroundedWorst {
     let worst: IGroundedWorst = { value: 0, where: "none" };
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones(subject);
+    const sockets: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof prepareHumanFootSockets>
+    > = {
+      left: prepareHumanFootSockets(body, "left"),
+      right: prepareHumanFootSockets(body, "right"),
+    };
     for (const plant of plants(performance, subject)) {
       if (plant.ground === false) continue;
-      for (let t: number = plant.from; t <= plant.to + 1e-9; t += 1 / 24) {
+      for (let t: number = plant.start; t <= plant.end + 1e-9; t += 1 / 24) {
         const value: number = Math.abs(
-          FootSlip.contact(
-            humanFootSockets(body, performance.bones(subject)(t), plant.side),
-          ).point.y,
+          FootSlip.contact(sockets[plant.side](bonesOf(t))).point.y,
         );
         if (value > worst.value)
           worst = {
@@ -101,23 +116,25 @@ export namespace everydayVerdicts {
    * Parameter performance: The performance.
    * Parameter subject: The person.
    * Parameter bone: The bone.
-   * Parameter from: Film seconds.
-   * Parameter to: Film seconds.
+   * Parameter start: Film seconds.
+   * Parameter end: Film seconds.
    * Returns: Metres per 1/24 s.
    */
   export function travel(
     performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     bone: AutoMovieHumanoidBone,
-    from: number,
-    to: number,
+    start: number,
+    end: number,
   ): number {
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones(subject);
+    const index: number = AutoMovieEngineBoneIndex[bone];
     function at(t: number): IAutoMovieVector3 {
-      return performance.bones(subject)(t)[AutoMovieEngineBoneIndex[bone]]!
-        .worldPosition;
+      return bonesOf(t)[index]!.worldPosition;
     }
     let worst: number = 0;
-    for (let t: number = from; t + 1 / 24 <= to + 1e-9; t += 1 / 24) {
+    for (let t: number = start; t + 1 / 24 <= end + 1e-9; t += 1 / 24) {
       const a: IAutoMovieVector3 = at(t);
       const b: IAutoMovieVector3 = at(t + 1 / 24);
       worst = Math.max(worst, Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z));
@@ -137,17 +154,33 @@ export namespace everydayVerdicts {
     subject: string,
   ): number {
     let worst: number = 0;
+    const poseOf: ReturnType<typeof performance.pose> =
+      performance.pose(subject);
+    const score: (joint: IAutoMovieJointPose) => number = prepareOvershoot();
     for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
-      for (const joint of performance.pose(subject)(t)
-        .joints as IAutoMovieJointPose[])
-        worst = Math.max(
-          worst,
-          AutoMovieEngineKinematics.jointRomOvershoot(
-            joint,
-            AutoMovieEngineDefaultHumanoidRom[joint.bone] ?? null,
-          ),
-        );
+      for (const joint of poseOf(t).joints as IAutoMovieJointPose[])
+        worst = Math.max(worst, score(joint));
     return worst;
+  }
+
+  /*
+   * The range-of-motion overshoot of one joint, each bone's range prepared once.
+   * Returns: The reader of a joint's overshoot against its bone's default range,
+   * degrees; zero for a bone with no range.
+   */
+  export function prepareOvershoot(): (joint: IAutoMovieJointPose) => number {
+    const scores: Partial<
+      Record<AutoMovieHumanoidBone, (joint: IAutoMovieJointPose) => number>
+    > = {};
+    for (const [bone, constraint] of Object.entries(
+      AutoMovieEngineDefaultHumanoidRom,
+    ) as [AutoMovieHumanoidBone, IAutoMovieJointConstraint | undefined][])
+      scores[bone] = AutoMovieEngineKinematics.prepareJointRomOvershoot(
+        bone,
+        constraint ?? null,
+      );
+    return (joint: IAutoMovieJointPose): number =>
+      scores[joint.bone]?.(joint) ?? 0;
   }
 
   /*
@@ -159,46 +192,45 @@ export namespace everydayVerdicts {
    * Parameter performance: The performance.
    * Parameter subject: The person.
    * Parameter body: The person's body.
-   * Parameter seconds: Film seconds.
+   * Parameter t: Film seconds.
    * Returns: Metres.
    */
   export function stability(
     performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
-    seconds: number,
+    t: number,
   ): number {
     const model: IAutoMovieResolveCenterOfMass.IModel =
       AutoMovieEngineKinematics.resolveAutoMovieCenterOfMass(
         body.skeleton,
         body.profile,
       );
-    function com(t: number): IAutoMovieVector3 {
-      return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-        model,
-        performance.bones(subject)(t),
-      );
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones(subject);
+    const place: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
+    function com(at: number): IAutoMovieVector3 {
+      return place(bonesOf(at));
     }
     const h: number = 1 / 240;
-    const a: IAutoMovieVector3 = com(seconds - h);
-    const b: IAutoMovieVector3 = com(seconds + h);
+    const a: IAutoMovieVector3 = com(t - h);
+    const b: IAutoMovieVector3 = com(t + h);
     const velocity: IAutoMovieVector3 = {
       x: (b.x - a.x) / (2 * h),
       y: (b.y - a.y) / (2 * h),
       z: (b.z - a.z) / (2 * h),
     };
     const xcom: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassExtrapolate(
-        com(seconds),
-        velocity,
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate(
         AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
           body.measure.hipHeight,
         ),
-      );
-    return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
-      xcom,
-      readHumanFoot(body, performance.bones(subject)(seconds)).base(),
-    );
+      )(com(t), velocity);
+    return AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
+      prepareReadHumanFoot(body)(bonesOf(t)).base(),
+    )(xcom);
   }
 
   /*
@@ -281,8 +313,8 @@ interface IPlant {
   action: string;
   part: PlantPart;
   side: AutoMovieHumanSide;
-  from: number;
-  to: number;
+  start: number;
+  end: number;
   ground: boolean;
 }
 
@@ -295,7 +327,7 @@ function plants(
 ): IPlant[] {
   const out: IPlant[] = [];
   for (const segment of performance.segments(subject))
-    for (const contact of segment.plan.contacts) {
+    for (const contact of segment.motion.contacts) {
       if (
         contact.kind !== "plant" ||
         (contact.part !== "leftFoot" && contact.part !== "rightFoot")
@@ -305,13 +337,13 @@ function plants(
         action: segment.name,
         part: contact.part,
         side: contact.part === "leftFoot" ? "left" : "right",
-        from: Math.max(
+        start: Math.max(
           segment.entryTime,
-          segment.offset + contact.from * segment.plan.duration,
+          segment.offset + contact.start * segment.motion.end,
         ),
-        to: Math.min(
+        end: Math.min(
           segment.end,
-          segment.offset + contact.to * segment.plan.duration,
+          segment.offset + contact.end * segment.motion.end,
         ),
         ground: contact.support?.kind === "ground",
       });

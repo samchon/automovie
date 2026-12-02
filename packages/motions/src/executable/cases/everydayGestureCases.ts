@@ -4,8 +4,10 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanGestureStroke,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -58,6 +60,35 @@ export function everydayGestureCases(
     "squareShoulders",
     "slump",
   ];
+  // The body's surface readers, prepared once for every gesture.
+  const tipPoint: ReturnType<typeof HumanHand.prepareFrame> =
+    HumanHand.prepareFrame(body, "right", "indexTip", "point");
+  const tipFlat: ReturnType<typeof HumanHand.prepareFrame> =
+    HumanHand.prepareFrame(body, "right", "indexTip", "flat");
+  const palmLeft: ReturnType<typeof HumanHand.prepareFrame> =
+    HumanHand.prepareFrame(body, "left", "palm");
+  const palmRight: ReturnType<typeof HumanHand.prepareFrame> =
+    HumanHand.prepareFrame(body, "right", "palm");
+  function prepareRegion(
+    region: IAutoMovieHumanoidSurfaces.IFrame,
+  ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
+    const place: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+    > =
+      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+        region,
+      );
+    const index: number = AutoMovieEngineBoneIndex[region.bone];
+    return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 =>
+      place(bones[index]!).point;
+  }
+  const faces: Record<
+    "touchFace" | "pushGlasses",
+    (bones: IAutoMovieResolvedBones) => IAutoMovieVector3
+  > = {
+    touchFace: prepareRegion(body.surfaces.regions.forehead),
+    pushGlasses: prepareRegion(body.surfaces.regions.noseBridge),
+  };
   for (const kind of kinds) {
     const performance: IAutoMovieMotionHumanPerformance.IView = one(
       AutoMovieMotionHumanChain.subject("a").gesture({
@@ -71,7 +102,9 @@ export function everydayGestureCases(
     const e: number = event(performance, "a", 0, "strokeEnd");
     const r: number = event(performance, "a", 0, "retract");
     const end: number = performance.segments("a")[0]!.end;
-    const mid = performance.bones("a")((s + e) / 2);
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones("a");
+    const mid = bonesOf((s + e) / 2);
     const verdicts: IMotionCaptureCase.IVerdict[] = everydayVerdicts.standard(
       performance,
       "a",
@@ -105,7 +138,7 @@ export function everydayGestureCases(
           "fingertip on the eye-to-target line",
           angle(
             AutoMovieEngineVector3.subtract(
-              HumanHand.frame(body, mid, "right", "indexTip", "point").point,
+              tipPoint(mid).point,
               eye,
             ),
             AutoMovieEngineVector3.subtract(goal, eye),
@@ -116,22 +149,12 @@ export function everydayGestureCases(
       );
     }
     if (kind === "touchFace" || kind === "pushGlasses") {
-      const region =
-        kind === "touchFace"
-          ? body.surfaces.regions.forehead
-          : body.surfaces.regions.noseBridge;
-      const at: IAutoMovieVector3 =
-        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-          region,
-        )(mid[AutoMovieEngineBoneIndex[region.bone]]!).point;
+      const at: IAutoMovieVector3 = faces[kind](mid);
       verdicts.push(
         within(
           "fingertip at the face region",
           AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(
-              HumanHand.frame(body, mid, "right", "indexTip", "flat").point,
-              at,
-            ),
+            AutoMovieEngineVector3.subtract(tipFlat(mid).point, at),
           ),
           0.015 + 0.012,
           "mm",
@@ -163,14 +186,14 @@ export function everydayGestureCases(
     );
     if (kind === "clap")
       for (let k: number = 0; k < 4; k++) {
-        const b = performance.bones("a")(s + ((k + 0.5) / 4) * (e - s));
+        const b = bonesOf(s + ((k + 0.5) / 4) * (e - s));
         verdicts.push(
           within(
             `palms meet on beat ${k + 1}`,
             AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.subtract(
-                HumanHand.frame(body, b, "left", "palm").point,
-                HumanHand.frame(body, b, "right", "palm").point,
+                palmLeft(b).point,
+                palmRight(b).point,
               ),
             ),
             0.01,
@@ -181,13 +204,13 @@ export function everydayGestureCases(
     out.push({
       name: `everyday-gesture-${kind}${suffix}`,
       times: [
-        { seconds: 0, label: "rest" },
-        { seconds: s / 2, label: "prepare" },
-        { seconds: s, label: "stroke start" },
-        { seconds: (s + e) / 2, label: "stroke" },
-        { seconds: e, label: "stroke end" },
-        { seconds: (r + end) / 2, label: "retract" },
-        { seconds: end, label: "end" },
+        { time: 0, label: "rest" },
+        { time: s / 2, label: "prepare" },
+        { time: s, label: "stroke start" },
+        { time: (s + e) / 2, label: "stroke" },
+        { time: e, label: "stroke end" },
+        { time: (r + end) / 2, label: "retract" },
+        { time: end, label: "end" },
       ],
       performers: [figure(performance, "a", man)],
       ...(kind === "point"

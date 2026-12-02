@@ -124,8 +124,9 @@ export function createPassage(
       );
 
     const rotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.fromAxisAngle(
+      AutoMovieEngineQuaternion.prepareAxisAngle(
         AutoMovieEngineVector3.create(0, 1, 0),
+      )(
         Math.atan2(difference.x, difference.z) /
           AutoMovieEngineQuaternion.DEG2RAD,
       );

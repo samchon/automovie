@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
@@ -12,7 +13,7 @@ import type { IHumanBalanceReadingReading } from "./IHumanBalanceReadingReading"
 import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
 import { prepareHumanBalanceReadingPlacement } from "./humanBalanceReadingPlacement";
 import { humanBalanceReadingProjected } from "./humanBalanceReadingProjected";
-import { humanBalanceReadingHeading } from "./humanBalanceReadingHeading";
+import { prepareHumanBalanceReadingHeading } from "./humanBalanceReadingHeading";
 
 /*
  * A posture's balance, read on one solve of it.
@@ -38,10 +39,13 @@ export function prepareHumanBalanceReading(
     frames,
     mass,
   );
+  const heading: ReturnType<typeof prepareHumanBalanceReadingHeading> =
+    prepareHumanBalanceReadingHeading();
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): IHumanBalanceReadingReading => {
     const placed: IHumanBalanceReadingPlaced = placement(posture);
+    const forward: IAutoMovieVector3 = heading(posture.yaw);
     const margin: number =
       AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
         placed.base,
@@ -50,11 +54,11 @@ export function prepareHumanBalanceReading(
       propose && margin < 0
         ? HumanPhysics.supportOffset(
             { centre: placed.centre, points: placed.base },
-            humanBalanceReadingHeading(posture.yaw),
+            forward,
           )
         : null;
     return {
-      offset: humanBalanceReadingProjected(placed, posture.yaw),
+      offset: humanBalanceReadingProjected(placed, forward),
       margin,
       ...(candidate === null ? {} : { candidate: -candidate }),
 

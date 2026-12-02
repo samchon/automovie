@@ -17,8 +17,8 @@ import { AutoMovieEngineDefaultJointAxes } from "../kinematics/AutoMovieEngineDe
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { resolveChainEffectorBaseRotation } from "./internal/resolveChainEffectorBaseRotation";
-import { resolvePreparedChainFrames } from "./internal/resolvePreparedChainFrames";
+import { prepareResolveChainEffectorBaseRotation } from "./internal/resolveChainEffectorBaseRotation";
+import { prepareResolvePreparedChainFrames } from "./internal/resolvePreparedChainFrames";
 import { AutoMovieEngineMotionDistalTwist } from "./AutoMovieEngineMotionDistalTwist";
 import type { AutoMovieEngineMotionKinematics } from "./AutoMovieEngineMotionKinematics";
 
@@ -228,6 +228,9 @@ function prepareSplitPose(
       : rig.bone(chain.effector);
   const effectorRest: IAutoMovieQuaternion =
     effectorBone?.rest.rotation ?? AutoMovieEngineQuaternion.identity();
+  const effectorClamp:
+    | ((joint: IAutoMovieJointPose) => IAutoMovieJointPose)
+    | undefined = rig?.clamp(chain.effector);
   function prepareSolve(
     rest: IAutoMovieQuaternion,
     restInverse: IAutoMovieQuaternion,
@@ -248,7 +251,7 @@ function prepareSplitPose(
         : {
             clamps: {
               lower: clamp,
-              effector: rig.clamp(chain.effector),
+              effector: effectorClamp!,
             },
             projectEffector: rig.effectorProjection(),
             projectEffectorWithQuaternion:
@@ -366,14 +369,15 @@ function preparePreparedPlaced(
   rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig | undefined,
   solve: ISolve,
 ): (pose: IAutoMoviePose) => IPlaced {
-  return (pose: IAutoMoviePose): IPlaced => ({
-    world: resolvePreparedChainFrames.lower({
+  const frames: ReturnType<typeof prepareResolvePreparedChainFrames> =
+    prepareResolvePreparedChainFrames({
       prepared,
-      joints: pose.joints,
       jointAxes: axes,
       restFrames: props.restFrames,
       ...(rig === undefined ? {} : { rig }),
-    }),
+    });
+  return (pose: IAutoMoviePose): IPlaced => ({
+    world: frames.lower(pose.joints),
     solve,
   });
 }
@@ -401,6 +405,13 @@ function preparePlaced(
       props.restFrames,
       topology,
     );
+  const baseRotation: ReturnType<
+    typeof prepareResolveChainEffectorBaseRotation
+  > = prepareResolveChainEffectorBaseRotation({
+    ...props,
+    topology,
+    jointAxes: axes,
+  });
   return (pose: IAutoMoviePose): IPlaced => {
     let lower: IAutoMovieResolvedBone | undefined;
     let effector: IAutoMovieResolvedBone | undefined;
@@ -411,11 +422,7 @@ function preparePlaced(
     const rest: IAutoMovieQuaternion =
       effector === undefined
         ? effectorRest
-        : resolveChainEffectorBaseRotation(
-            { ...props, topology, pose, jointAxes: axes },
-            lower!,
-            effector,
-          );
+        : baseRotation(pose, lower!, effector);
     return {
       world: lower!,
       solve: prepareSolve(rest, AutoMovieEngineQuaternion.inverse(rest)),

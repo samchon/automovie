@@ -78,6 +78,27 @@ export function humanArmCarryCarried(
     prepareHumanArmPlayedWritten(props.side);
   const entering: ReturnType<typeof prepareHumanArmCarryHungEntering> =
     prepareHumanArmCarryHungEntering(props);
+  const jointCarry: ReturnType<typeof prepareHumanArmJointCarry> =
+    prepareHumanArmJointCarry(props.body);
+  // The hand held to an attitude, only where the carry states one.
+  const heldOnPlan:
+    | ReturnType<typeof HumanHandAttitude.prepareHeld>
+    | undefined =
+    props.attitude === undefined
+      ? undefined
+      : HumanHandAttitude.prepareHeld(props.body, props.side, true);
+  const heldOffPlan:
+    | ReturnType<typeof HumanHandAttitude.prepareHeld>
+    | undefined =
+    props.attitude === undefined
+      ? undefined
+      : HumanHandAttitude.prepareHeld(props.body, props.side);
+  const resolveHand: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(props.body, requested);
+  const handBones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    props.body,
+    requested,
+  );
 
   // The arm's whole action, solved once over its span, with the other
   // arms of its group, at its place among them.
@@ -100,14 +121,14 @@ export function humanArmCarryCarried(
       ? humanArmPlannedPlanned(
           props.body,
           // One problem over every member's span, each arm on its own hold.
-          motionHumanArmCarrySpan(group.carries, span!),
+          prepareHumanArmCarrySpan(group.carries)(span!),
           group.carries.map(
             (
               member: IAutoMovieMotionHumanArmCarry.ICarry,
             ): IAutoMovieMotionHumanArmCarry.ICarry =>
               motionHumanArmCarryHung(
                 member,
-                motionHumanArmCarrySpan([member], span!),
+                prepareHumanArmCarrySpan([member])(span!),
                 before,
               ),
           ),
@@ -197,6 +218,8 @@ export function humanArmCarryCarried(
     | ReturnType<typeof prepareHumanArmChainContinued>
     | undefined;
   let handed: HumanArmSwingEntered | undefined;
+  // The swing that lets the hanging arm out, prepared once the entry is read.
+  let swing: ReturnType<typeof prepareHumanArmSwing> | undefined;
   // The joint-space carry off the plan, solved at knots once the performance
   // is placed (`motionHumanArmJointTrajectory`).
   let trajectory: HumanArmJointTrajectoryReader | undefined;
@@ -226,7 +249,7 @@ export function humanArmCarryCarried(
       posture: chain !== undefined && weight > 0 ? chain(t, aimed) : aimed,
       sides,
       held,
-      share: weight,
+      weight,
     };
   }
   // Where the plan is the whole write: past its start, up to its end, or on
@@ -261,6 +284,7 @@ export function humanArmCarryCarried(
         }),
     ready: (before: IAutoMovieMotionHumanPrimitive.Reader): void => {
       handed = entering(before(props.start));
+      swing = prepareHumanArmSwing(props.body, sides, handed);
       if (span === undefined)
         chain = prepareHumanArmChainContinued(
           props.body,
@@ -291,7 +315,7 @@ export function humanArmCarryCarried(
       trajectory =
         stretches.length === 0
           ? undefined
-          : motionHumanArmJointTrajectory(
+          : prepareHumanArmJointTrajectory(
               props.body,
               stretches,
               (t: number): IHumanArmJointTrajectoryInput =>
@@ -315,12 +339,12 @@ export function humanArmCarryCarried(
       // The planned arm at an instant, its hand's fingers as the plan
       // plays them there (`prepareHumanArmPlayedWritten`). A followed arm
       // before the performance is placed shows its plan.
-      function placed(shown: number): IAutoMovieMotionHumanPosture {
+      function placed(time: number): IAutoMovieMotionHumanPosture {
         const played: IAutoMovieMotionHumanArmTrajectory.IPlayed =
-          planned(so)(shown);
+          planned(so)(time);
         return written(
           posture,
-          follow === undefined ? played : follow(shown),
+          follow === undefined ? played : follow(time),
           played.digits,
         );
       }
@@ -342,27 +366,22 @@ export function humanArmCarryCarried(
         );
         out =
           trajectory === undefined
-            ? motionHumanArmJointCarry(
-                props.body,
-                carried.posture,
-                carried.held,
-                carried.share,
-              )
-            : trajectory(t, carried.posture, carried.share);
+            ? jointCarry(carried.posture, carried.held, carried.weight)
+            : trajectory(t, carried.posture, carried.weight);
       }
       // Off its plan at weight 0 the arm hangs at its rest, which the legs
       // and trunk the action moves may come into: it is let out as any
       // hanging arm is (`HumanArmSwing.of`), the same arm a planned span
       // leaves and regains (`hung`).
       if (!onPlan && weight <= 0)
-        out = HumanArmSwing(
-          props.body,
-          out,
-          sides,
-          projection,
-          undefined,
-          handed ?? entering(so(props.start)),
-        );
+        out = (
+          swing ??
+          prepareHumanArmSwing(
+            props.body,
+            sides,
+            handed ?? entering(so(props.start)),
+          )
+        )(out);
       if (props.attitude === undefined || weight <= 0 || weight >= 1)
         return out;
 
@@ -373,29 +392,21 @@ export function humanArmCarryCarried(
       // A planned forearm keeps the twist its contact trajectory admitted.
       // Wrist attitude can then track only within the wrist's own range.
       function hand(shown: IAutoMovieMotionHumanPosture): IAutoMovieQuaternion {
-        return poseBones(
-          props.body,
-          resolveHumanPosture(props.body, shown, { requested }).pose,
-          requested,
-        )[handPlace]!.worldRotation;
+        return handBones(resolveHand(shown).pose)[handPlace]!.worldRotation;
       }
       const ended: IAutoMovieMotionHumanPosture = onPlan
         ? placed(t <= span!.ready ? span!.ready : span!.relax)
         : goaled(posture, t, projection);
-      return HumanHandAttitude.held(
-        props.body,
+      return (onPlan ? heldOnPlan! : heldOffPlan!)(
         out,
-        props.side,
         props.attitude(
           posture,
           t,
           hand(out),
-          hand(motionHumanArmJointCarry(props.body, posture, held, 0)),
+          hand(jointCarry(posture, held, 0)),
           hand(ended),
           weight,
         ),
-        projection,
-        onPlan,
       );
     },
   };

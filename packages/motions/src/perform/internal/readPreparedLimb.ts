@@ -68,9 +68,15 @@ export function prepareReadPreparedLimb(
       ),
       AutoMovieEngineQuaternion.rotateVector(mid, constants.effectorOffset),
     );
+    const closed: IAutoMovieHingedChainGeometry = geometry(
+      parent,
+      position,
+      twist,
+    );
     const swivel: number =
-      (AutoMovieEngineHingedArmSwivel.read(
-        geometry(parent, position, twist),
+      (AutoMovieEngineHingedArmSwivel.prepareRead(closed)(
+        closed.upper,
+        closed.target,
         upper,
         hinge(joints.lower.flexion ?? 0),
       ) *

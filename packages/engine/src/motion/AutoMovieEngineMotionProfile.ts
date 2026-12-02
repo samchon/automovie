@@ -273,6 +273,8 @@ function prepareRest(
       end,
       at: (): IAutoMovieMotionProfile.IState => rest(from),
     };
+  const sampled: (t: number) => IAutoMovieMotionProfile.IState =
+    motionProfileRest.prepareSample(layout, from, to);
   return {
     profile,
     start,
@@ -280,7 +282,7 @@ function prepareRest(
     at: (t: number): IAutoMovieMotionProfile.IState => {
       if (t < start) return rest(from);
       if (t >= end) return rest(to);
-      return motionProfileRest.sample(layout, from, to, t - start);
+      return sampled(t - start);
     },
   };
 }
@@ -353,6 +355,8 @@ function preparePendulum(
   const { release, start }: IAutoMovieMotionProfilePendulum = profile;
   const hanging: number = profile.pendulum.rest;
   const degree: number = 180 / Math.PI;
+  const sampled: (t: number) => IAutoMovieMotionProfile.IState =
+    motionProfilePendulum.prepareSample(prepared);
   return {
     profile,
     start,
@@ -360,8 +364,7 @@ function preparePendulum(
     period: (4 * prepared.quarter) / prepared.omega,
     at: (t: number): IAutoMovieMotionProfile.IState => {
       if (t < start) return rest(release);
-      const swing: IAutoMovieMotionProfile.IState =
-        motionProfilePendulum.sample(prepared, t - start);
+      const swing: IAutoMovieMotionProfile.IState = sampled(t - start);
       return {
         value: hanging + swing.value * degree,
         rate: swing.rate * degree,

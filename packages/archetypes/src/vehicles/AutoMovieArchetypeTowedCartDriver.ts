@@ -82,7 +82,7 @@ export namespace AutoMovieArchetypeTowedCartDriver {
                 ),
               );
               return AutoMovieArchetypeFrame.facing(
-                AutoMovieEngineVector3.lerp(from, to, share),
+                AutoMovieEngineVector3.prepareLerp(from, to)(share),
                 AutoMovieEngineVector3.addScaled(
                   { x: 0, y: 1, z: 0 },
                   along,

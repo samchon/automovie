@@ -1038,8 +1038,7 @@ function routeEnd(
         point.z,
       ),
     },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       yaw,
     ),
     scale: { x: 1, y: 1, z: 1 },

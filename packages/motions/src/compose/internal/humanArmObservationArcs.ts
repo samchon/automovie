@@ -15,7 +15,7 @@ import type {
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
 import type { IHumanArmObservationArcsRate } from "./IHumanArmObservationArcsRate";
 import { humanArmObservationArcSamples } from "./humanArmObservationArcSamples";
 
@@ -62,14 +62,23 @@ export function prepareHumanArmObservationArcs(
     body.rest[AutoMovieEngineBoneIndex[upperBone]]!,
     [body.rest[elbow]!, body.rest[wrist]!, body.rest[tip]!],
   );
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const upperOf: ReturnType<typeof prepareBlendHumanJointBetween> =
+    prepareBlendHumanJointBetween(body, upperBone);
+  const lowerOf: ReturnType<typeof prepareBlendHumanJointBetween> =
+    prepareBlendHumanJointBetween(body, lowerBone);
+  const handOf: ReturnType<typeof prepareBlendHumanJointBetween> =
+    prepareBlendHumanJointBetween(body, handBone);
+  const posed: ReturnType<typeof HumanArmClearance.preparePosed> =
+    HumanArmClearance.preparePosed(side);
   // Each chord's end, the blend's weight there.
   const weights: readonly number[] = Array.from(
     { length: samples },
     (_: unknown, i: number): number => {
       const ratio: number = (i + 1) / samples;
-      return timed
-        ? AutoMovieEngineMotionSampling.minimumJerkShare(ratio)
-        : ratio;
+      return timed ? share(ratio) : ratio;
     },
   );
   return (
@@ -78,14 +87,14 @@ export function prepareHumanArmObservationArcs(
     to: IAutoMovieMotionHumanArmClearance.IArm,
   ): IHumanArmObservationArcsRate => {
     const upper: (weight: number) => readonly [number, number, number] =
-      blendHumanJointBetween(body, upperBone, from.upper, to.upper);
+      upperOf(from.upper, to.upper);
     const lower: (weight: number) => readonly [number, number, number] =
-      blendHumanJointBetween(body, lowerBone, from.lower, to.lower);
+      lowerOf(from.lower, to.lower);
     const hand: (weight: number) => readonly [number, number, number] =
-      blendHumanJointBetween(body, handBone, from.hand, to.hand);
+      handOf(from.hand, to.hand);
     function points(weight: number): IPoints {
       const bones: IAutoMovieResolvedBones = read(
-        HumanArmClearance.posed(base, side, {
+        posed(base, {
           upper: upper(weight),
           lower: lower(weight),
           hand: hand(weight),

@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanArmSwingEntered } from "../../posture/internal/HumanArmSwingEntered";
 import { prepareHumanArmCarryHungRested } from "./humanArmCarryHungRested";
 
@@ -27,14 +27,15 @@ export function prepareHumanArmCarryHungEntering(
   const { body, side, rest }: IAutoMovieMotionHumanArmCarry.ICarry = member;
   const rested: ReturnType<typeof prepareHumanArmCarryHungRested> =
     prepareHumanArmCarryHungRested(member);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const baseline: ReturnType<typeof HumanArmClearance.prepareBaseline> =
+    HumanArmClearance.prepareBaseline(body, side);
   return (posture: IAutoMovieMotionHumanPosture): HumanArmSwingEntered => {
-    const room: IAutoMovieMotionHumanArmClearance.IBaseline =
-      HumanArmClearance.baseline(
-        body,
-        resolveHumanPosture(body, rested(posture)).pose,
-        side,
-        rest,
-      );
+    const room: IAutoMovieMotionHumanArmClearance.IBaseline = baseline(
+      resolve(rested(posture)).pose,
+      rest,
+    );
     return side === "left" ? { left: room } : { right: room };
   };
 }

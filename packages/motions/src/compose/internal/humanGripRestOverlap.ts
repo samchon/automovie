@@ -91,12 +91,10 @@ function prepareGap(
   otherTo: IAutoMovieVector3,
   radius: number,
 ): (along: number) => number {
+  const line: (along: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(from, to);
   return (along: number): number => {
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-      from,
-      to,
-      along,
-    );
+    const point: IAutoMovieVector3 = line(along);
     return (
       AutoMovieEngineMath.closestPointsBetweenSegments(
         point,

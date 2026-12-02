@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanGraspFrame } from "./HumanGrasp";
 import { prepareHumanGraspHand } from "./prepareHumanGraspHand";
 
@@ -39,7 +39,7 @@ export function humanGraspHandOblique(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): number {
-  const rest: IAutoMovieResolvedBones = poseBones(body, {
+  const rest: IAutoMovieResolvedBones = preparePoseBones(body)({
     skeleton: body.skeleton.id,
     root: null,
     joints: [],
@@ -59,12 +59,12 @@ export function humanGraspHandOblique(
       ),
     );
   }
-  const grip: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+  const grip: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
     body,
     side,
     "grip",
     "flat",
-  );
+  )();
   const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     grip.normal,
   );
@@ -75,11 +75,10 @@ export function humanGraspHandOblique(
     local(little),
     0.5,
   );
-  const web: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+  const web: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
     local(thumb),
     local(index),
-    0.5,
-  );
+  )(0.5);
   const line: IAutoMovieVector3 = onPalm(
     AutoMovieEngineVector3.subtract(web, hypothenar),
   );

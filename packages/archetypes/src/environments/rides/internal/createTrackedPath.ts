@@ -159,7 +159,7 @@ export function createTrackedPath(
         rotation: AutoMovieEngineQuaternion.normalize(
           AutoMovieEngineQuaternion.multiply(
             rotation,
-            AutoMovieEngineQuaternion.fromAxisAngle(FORWARD, bank),
+            AutoMovieEngineQuaternion.prepareAxisAngle(FORWARD)(bank),
           ),
         ),
         scale: { ...AutoMovieArchetypeFrame.UNIT },
