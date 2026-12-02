@@ -171,7 +171,7 @@ function checkRecovery(
     [rise.end, "risen"],
   ] as const) {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      performance.bones("dee", seconds);
+      performance.bones("dee")(seconds);
     for (const side of ["left", "right"] as const)
       assert(
         HumanFoot.sockets(stagger.context.body, bones, side).some(
@@ -202,7 +202,7 @@ function checkHipHold(
     frame++
   ) {
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      performance.bones("eve", frame / SCENE_FPS);
+      performance.bones("eve")(frame / SCENE_FPS);
 
     // The visible hip is a physical patch. Read its central skin point on
     // the posed pelvis independently of the aim used to bring the hand in.

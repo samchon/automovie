@@ -10,7 +10,6 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { humanClearanceSubjectsPerformerOf } from "./humanClearanceSubjectsPerformerOf";
 import { humanClearanceSubjectsPropOf } from "./humanClearanceSubjectsPropOf";
 
@@ -32,7 +31,7 @@ export function prepareHumanClearanceSubjectsEntity(
       return {
         clear: HumanColliderPlacement(
           performer.body,
-          performer.bones(t, humanColliderBones(performer.body)),
+          performer.bones(t, performer.body.colliders.bones),
         ),
         external: [],
       };

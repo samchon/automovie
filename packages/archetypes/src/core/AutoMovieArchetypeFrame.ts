@@ -230,7 +230,7 @@ export namespace AutoMovieArchetypeFrame {
     degrees: number,
   ): IMotion {
     const rotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.fromAxisAngle(direction, degrees);
+      AutoMovieEngineQuaternion.prepareAxisAngle(direction)(degrees);
     return {
       rotation,
       translation: AutoMovieEngineVector3.subtract(

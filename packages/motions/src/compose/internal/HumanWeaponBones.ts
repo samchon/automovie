@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { HumanWeaponTrajectory } from "./HumanWeaponTrajectory";
@@ -43,6 +43,8 @@ export function prepareHumanWeaponBones(
   t: number,
   near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
 ) => IHumanWeaponBonesRead {
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, requested);
   const projector: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const projection: () => IAutoMovieMotionHumanPosture.Projection =
     (): IAutoMovieMotionHumanPosture.Projection => projector;
@@ -51,10 +53,7 @@ export function prepareHumanWeaponBones(
     near: IAutoMovieMotionHumanResolveHumanPosture.INear = {},
   ): IHumanWeaponBonesRead => {
     const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolveHumanPosture(body, trajectory(t, channels, projection), {
-        near,
-        requested,
-      });
+      resolve(trajectory(t, channels, projection), { near });
     return { bones: frames(solved.pose), seeds: solved.seeds };
   };
 }

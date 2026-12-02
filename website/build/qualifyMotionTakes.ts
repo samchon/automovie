@@ -105,7 +105,7 @@ function seek(built: IAutoMovieMotionHumanPerformance.IView): number {
   function read(at: number): IAutoMovieResolvedBone[] {
     return built.performers.map(({ subject }): IAutoMovieResolvedBone => {
       const hips: IAutoMovieResolvedBone | undefined = built
-        .bones(subject, at)
+        .bones(subject)(at)
         .get("hips");
       assert(hips, `${subject} has no displayed hips at ${at} s`);
       return hips;
@@ -144,7 +144,7 @@ function joins(built: IAutoMovieMotionHumanPerformance.IView): number {
         continue;
       const hips = (at: number): IAutoMovieResolvedBone => {
         const bone: IAutoMovieResolvedBone | undefined = built
-          .bones(subject, at)
+          .bones(subject)(at)
           .get("hips");
         assert(bone, `${subject} has no displayed hips at ${at} s`);
         return bone;
@@ -185,7 +185,7 @@ function latency(
   );
   const spent: number[] = times.map((at: number): number => {
     const start: number = performance.now();
-    for (const { subject } of built.performers) built.bones(subject, at);
+    for (const { subject } of built.performers) built.bones(subject)(at);
     return performance.now() - start;
   });
   spent.sort((a: number, b: number): number => a - b);

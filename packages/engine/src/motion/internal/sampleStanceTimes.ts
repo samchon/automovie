@@ -8,7 +8,11 @@ export function sampleStanceTimes(
   sampleRate: number = 24,
   boundaries?: readonly number[],
 ): number[] {
-  const times: number[] = AutoMovieEngineMotionSampling.sampleTimes(duration, sampleRate);
+  const times: number[] = AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+    0,
+    duration,
+    sampleRate,
+  );
   if (boundaries === undefined || boundaries.length === 0) return times;
   for (const time of boundaries)
     if (time < 0 || time > duration)

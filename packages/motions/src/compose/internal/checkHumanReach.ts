@@ -7,10 +7,10 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { resolveHumanTrunk } from "./resolveHumanTrunk";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareResolveHumanTrunk } from "./resolveHumanTrunk";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { measureHumanReach } from "./measureHumanReach";
+import { prepareMeasureHumanReach } from "./measureHumanReach";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
@@ -31,17 +31,19 @@ export function prepareCheckHumanReach(
   const left: boolean = limb.startsWith("left");
   if (limb.endsWith("Leg")) {
     const leg: number = body.measure.thigh + body.measure.shank;
+    const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
+    const measure: ReturnType<typeof prepareMeasureHumanReach> =
+      prepareMeasureHumanReach(leg);
     return (
       posture: IAutoMovieMotionHumanPosture,
       point: IAutoMovieVector3,
     ): IAutoMovieMotionHumanReach.ICheck => {
-      const hips: ReturnType<typeof hipJoints> = hipJoints(
-        body,
+      const hips: ReturnType<ReturnType<typeof prepareHipJoints>> = hipsOf(
         posture.root,
         humanPostureHeading(posture),
         posture.joints.hips,
       );
-      return measureHumanReach(left ? hips.left : hips.right, leg, point);
+      return measure(left ? hips.left : hips.right, point);
     };
   }
   const arm: number = body.measure.upperArm + body.measure.forearm;
@@ -51,22 +53,21 @@ export function prepareCheckHumanReach(
   const upper: number = left
     ? AutoMovieEngineBoneIndex.leftUpperArm
     : AutoMovieEngineBoneIndex.rightUpperArm;
+  const trunk: ReturnType<typeof prepareResolveHumanTrunk> =
+    prepareResolveHumanTrunk(body, requested);
+  const measure: ReturnType<typeof prepareMeasureHumanReach> =
+    prepareMeasureHumanReach(arm);
   return (
     posture: IAutoMovieMotionHumanPosture,
     point: IAutoMovieVector3,
   ): IAutoMovieMotionHumanReach.ICheck => {
-    const bones: IAutoMovieResolvedBones = resolveHumanTrunk(
-      body,
-      posture,
-      undefined,
-      requested,
-    );
+    const bones: IAutoMovieResolvedBones = trunk(posture);
     const shoulder: IAutoMovieResolvedBone | undefined = bones[upper];
     if (shoulder === undefined)
       throw new Error(
         `The rig lacks ${left ? "left" : "right"}UpperArm, so it has no shoulder`,
       );
-    return measureHumanReach(shoulder.worldPosition, arm, point);
+    return measure(shoulder.worldPosition, point);
   };
 }
 

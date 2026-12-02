@@ -71,9 +71,9 @@ function checkGripAt(
   seconds: number,
 ): void {
   const camera = photo.context.prop("camera").prop;
-  const prop = performance.prop("camera", seconds);
+  const prop = performance.prop("camera")(seconds);
   const body = photo.context.body;
-  const bones = poseBones(body, performance.pose("fay", seconds));
+  const bones = poseBones(body, performance.pose("fay")(seconds));
   const nose = body.surfaces.regions.noseBridge;
   const head = bones.get(nose.bone)!;
   const screen = camera.affordances!.find(

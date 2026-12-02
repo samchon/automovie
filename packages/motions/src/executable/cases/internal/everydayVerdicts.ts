@@ -47,7 +47,7 @@ export namespace everydayVerdicts {
         const value: number = FootSlip.drift(
           anchors,
           FootSlip.contact(
-            humanFootSockets(body, performance.bones(subject, t), plant.side),
+            humanFootSockets(body, performance.bones(subject)(t), plant.side),
           ),
         );
         if (value > worst.value)
@@ -82,7 +82,7 @@ export namespace everydayVerdicts {
       for (let t: number = plant.from; t <= plant.to + 1e-9; t += 1 / 24) {
         const value: number = Math.abs(
           FootSlip.contact(
-            humanFootSockets(body, performance.bones(subject, t), plant.side),
+            humanFootSockets(body, performance.bones(subject)(t), plant.side),
           ).point.y,
         );
         if (value > worst.value)
@@ -113,7 +113,7 @@ export namespace everydayVerdicts {
     to: number,
   ): number {
     function at(t: number): IAutoMovieVector3 {
-      return performance.bones(subject, t)[AutoMovieEngineBoneIndex[bone]]!
+      return performance.bones(subject)(t)[AutoMovieEngineBoneIndex[bone]]!
         .worldPosition;
     }
     let worst: number = 0;
@@ -138,7 +138,7 @@ export namespace everydayVerdicts {
   ): number {
     let worst: number = 0;
     for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
-      for (const joint of performance.pose(subject, t)
+      for (const joint of performance.pose(subject)(t)
         .joints as IAutoMovieJointPose[])
         worst = Math.max(
           worst,
@@ -176,7 +176,7 @@ export namespace everydayVerdicts {
     function com(t: number): IAutoMovieVector3 {
       return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
         model,
-        performance.bones(subject, t),
+        performance.bones(subject)(t),
       );
     }
     const h: number = 1 / 240;
@@ -197,7 +197,7 @@ export namespace everydayVerdicts {
       );
     return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
       xcom,
-      readHumanFoot(body, performance.bones(subject, seconds)).base(),
+      readHumanFoot(body, performance.bones(subject)(seconds)).base(),
     );
   }
 

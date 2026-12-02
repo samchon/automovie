@@ -27,7 +27,6 @@ import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPropFlight } from "./HumanPropFlight";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { humanCollidersNearest } from "../../posture/internal/humanCollidersNearest";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
 
@@ -316,7 +315,7 @@ export namespace HumanPerformanceHits {
     );
     const contact: (t: number) => IAutoMovieResolvedBones =
       HumanPerformanceRead.prepareBones(self, subject, [
-        ...humanColliderBones(body),
+        ...body.colliders.bones,
         ...owners,
       ]);
     const regions: (t: number) => IAutoMovieResolvedBones =

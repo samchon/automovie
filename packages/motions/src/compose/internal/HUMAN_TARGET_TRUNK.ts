@@ -21,18 +21,21 @@ import type { AutoMovieHumanoidBone } from "@automovie/interface";
  * region of the performer's own body is read on the posture only on these;
  * one on any other bone rides a limb not solved yet.
  */
-export const HUMAN_TARGET_TRUNK: Readonly<
-  Partial<Record<AutoMovieHumanoidBone, true>>
-> = {
-  hips: true,
-  spine: true,
-  chest: true,
-  upperChest: true,
-  neck: true,
-  head: true,
-  leftEye: true,
-  rightEye: true,
-  jaw: true,
-  leftShoulder: true,
-  rightShoulder: true,
-};
+export function isHumanTargetTrunk(bone: AutoMovieHumanoidBone): boolean {
+  switch (bone) {
+    case "hips":
+    case "spine":
+    case "chest":
+    case "upperChest":
+    case "neck":
+    case "head":
+    case "leftEye":
+    case "rightEye":
+    case "jaw":
+    case "leftShoulder":
+    case "rightShoulder":
+      return true;
+    default:
+      return false;
+  }
+}

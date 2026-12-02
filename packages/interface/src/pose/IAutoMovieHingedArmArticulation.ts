@@ -49,7 +49,7 @@ export namespace IAutoMovieHingedArmArticulation {
      * `overshoot`. Omitted, every step is scored.
      *
      * Return only certainties, such as
-     * `AutoMovieEngineKinematics.boxExcludedSwivels`; the result then equals
+     * `AutoMovieEngineKinematics.prepareBoxExcludedSwivels`; the result then equals
      * the full sweep's. Both functions run synchronously and are not kept.
      * Never mutate the rotations `upper` returns.
      */

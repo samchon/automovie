@@ -1,5 +1,8 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareHumanBikeGuideStance } from "./HumanBikeGuideStance";
 import type { IHumanBikeGuidePrint } from "./IHumanBikeGuidePrint";
@@ -23,21 +26,39 @@ export function prepareHumanBikeGuidePlace(
     (print: IHumanBikeGuidePrint, i: number): IHumanBikeGuidePrint =>
       stances[i]!(print.lift),
   );
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  // The swing each print leaves by, to the next print, from the pose it
+  // leaves from.
+  const swings: {
+    ankle: (u: number) => IAutoMovieVector3;
+    rotation: (u: number) => IAutoMovieQuaternion;
+  }[] = prints.slice(0, -1).map(
+    (
+      _print: IHumanBikeGuidePrint,
+      i: number,
+    ): {
+      ankle: (u: number) => IAutoMovieVector3;
+      rotation: (u: number) => IAutoMovieQuaternion;
+    } => ({
+      ankle: AutoMovieEngineVector3.prepareLerp(
+        lifted[i]!.ankle,
+        prints[i + 1]!.ankle,
+      ),
+      rotation: AutoMovieEngineQuaternion.prepareSlerp(
+        lifted[i]!.rotation,
+        prints[i + 1]!.rotation,
+      ),
+    }),
+  );
   return (t: number): IHumanBikeGuidePrint => {
     for (let i: number = 0; i < prints.length; ++i) {
       const now: IHumanBikeGuidePrint = prints[i]!;
       const next: IHumanBikeGuidePrint | undefined = prints[i + 1];
       if (next === undefined || t < now.lift) return stances[i]!(t);
       if (t < next.land) {
-        const from: IHumanBikeGuidePrint = lifted[i]!;
-        const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-          (t - now.lift) / (next.land - now.lift),
-        );
-        const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-          from.ankle,
-          next.ankle,
-          u,
-        );
+        const u: number = share((t - now.lift) / (next.land - now.lift));
+        const ankle: IAutoMovieVector3 = swings[i]!.ankle(u);
         return {
           land: Infinity,
           lift: -Infinity,
@@ -45,11 +66,7 @@ export function prepareHumanBikeGuidePlace(
             ...ankle,
             y: ankle.y + CLEARANCE * Math.sin(Math.PI * u) ** 2,
           },
-          rotation: AutoMovieEngineQuaternion.slerp(
-            from.rotation,
-            next.rotation,
-            u,
-          ),
+          rotation: swings[i]!.rotation(u),
         };
       }
     }

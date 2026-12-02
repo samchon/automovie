@@ -102,10 +102,10 @@ export function floorCases(
       function palm(side: AutoMovieHumanSide, t: number): IAutoMovieVector3 {
         const frame =
           who.body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"];
-        return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+        return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           frame,
-          performance.bones("a")(t)[AutoMovieEngineBoneIndex[frame.bone]]!,
-        ).point;
+        )(performance.bones("a")(t)[AutoMovieEngineBoneIndex[frame.bone]]!)
+          .point;
       }
       let slip: IFloorCasesSlip = { value: 0, where: "none" };
       const height: IFloorCasesKnee = {

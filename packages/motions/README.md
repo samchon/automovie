@@ -50,7 +50,7 @@ const take = new AutoMovieMotionHumanPerformance({
     .walk({ to: { x: 0, y: 0, z: 2 } })
     .gesture({ ...AutoMovieMotionHumanGesture.WAVE, count: 3 }).node,
 });
-const pose: IAutoMoviePose = take.pose("a", 1.5);
+const pose: IAutoMoviePose = take.pose("a")(1.5);
 ```
 
 - The constructor plans every action or throws an `AutoMovieMotionHumanRefusal`.

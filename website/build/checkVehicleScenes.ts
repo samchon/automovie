@@ -144,7 +144,7 @@ function checkRide(
   for (const share of RIDE_SHARES) {
     const at: number = ride.start + share * ride.plan.duration;
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      performance.bones(actor.subject, at);
+      performance.bones(actor.subject)(at);
     const support: sceneAffordanceFrame.IPlaced = sceneAffordanceFrame(
       performance,
       model,
@@ -240,7 +240,7 @@ function checkPush(
     const share: number = window.from + (window.to - window.from) * fraction;
     const at: number = push.start + push.plan.duration * share;
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      performance.bones(actor.subject, at);
+      performance.bones(actor.subject)(at);
     for (const [id, key] of PUSH_HANDLES) {
       const hand: IAutoMovieHumanoidSurfaces.IFrame =
         actor.body.surfaces.sockets[key];
@@ -278,26 +278,22 @@ function checkTravel(
   subject: string,
   label: string,
 ): void {
-  const start: IAutoMovieRigidTransform = performance.prop(subject, 0);
-  const stopped: IAutoMovieRigidTransform = performance.prop(
-    subject,
-    performance.duration,
+  const start: IAutoMovieRigidTransform = performance.prop(subject)(0);
+  const stopped: IAutoMovieRigidTransform = performance.prop(subject)(
+    performance.end,
   );
   assert(
     AutoMovieEngineVector3.distance(start.position, stopped.position) > TRAVEL,
     label,
   );
   assert.deepEqual(
-    performance.prop(subject, performance.duration - STOPPED),
+    performance.prop(subject)(performance.end - STOPPED),
     stopped,
     label,
   );
   if (label === "car-trip") {
-    assert.equal(performance.state(subject, 4.6).driverDoor, 45);
-    assert.equal(
-      performance.state(subject, performance.duration).driverDoor,
-      0,
-    );
+    assert.equal(performance.state(subject)(4.6).driverDoor, 45);
+    assert.equal(performance.state(subject)(performance.end).driverDoor, 0);
   } else if (label === "a-bicycle-ride") {
     assert.equal(performance.segments("rider")[0]?.name, "bikeTransfer");
     assert.equal(performance.segments("rider").at(-1)?.name, "bikeTransfer");

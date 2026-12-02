@@ -7,11 +7,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTargetFallback } from "../../compose/internal/humanTargetFallback";
-import { humanTargetGridNearest } from "../../compose/internal/humanTargetGridNearest";
-import { placeHumanTargetGrid } from "../../compose/internal/placeHumanTargetGrid";
+import { prepareHumanTargetFallback } from "../../compose/internal/humanTargetFallback";
+import { prepareHumanTargetGridNearest } from "../../compose/internal/humanTargetGridNearest";
+import { preparePlaceHumanTargetGrid } from "../../compose/internal/placeHumanTargetGrid";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
-import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * Checks that a captured point is at the place a law names.
@@ -42,24 +42,19 @@ export namespace MotionPlaceVerdicts {
     point: IAutoMovieVector3,
     expected: IAutoMovieMotionHumanTargetGridGrid,
   ): IMotionCaptureCase.IVerdict {
-    const found = humanTargetGridNearest(
-      body,
-      posture,
-      side,
-      point,
-    );
+    const found = prepareHumanTargetGridNearest(body, side)(posture, point);
     const frame: IAutoMovieMotionHumanFrame = {
       origin: { x: posture.root.x, y: 0, z: posture.root.z },
       yaw: posture.yaw,
     };
-    const local: IAutoMovieVector3 = humanFrameLocal(frame, point);
-    const named: IAutoMovieVector3 = humanFrameLocal(
-      frame,
-      humanTargetFallback(
+    const toLocal: ReturnType<typeof prepareHumanFrameLocal> =
+      prepareHumanFrameLocal(frame);
+    const local: IAutoMovieVector3 = toLocal(point);
+    const named: IAutoMovieVector3 = toLocal(
+      prepareHumanTargetFallback(
         body,
-        posture,
-        placeHumanTargetGrid(body, side, expected),
-      ).point,
+        preparePlaceHumanTargetGrid(body, side)(expected),
+      )(posture).point,
     );
     const arm: number = body.measure.upperArm + body.measure.forearm;
     function share(value: number): string {

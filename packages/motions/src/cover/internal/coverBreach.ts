@@ -86,16 +86,16 @@ export function coverBreach(
     )?.ratio ?? 0.5;
   const travel: number = OPEN;
   const at: number = impact * struck.end;
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const drive: IAutoMovieMotionPropDrive = {
     prop: p.door,
     articulation: "hinge",
     start: impact,
     end: 1,
     travel: (t: number): number =>
-      travel *
-      AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.max(0, Math.min(1, (t - at) / SWING)),
-      ),
+      travel * share(Math.max(0, Math.min(1, (t - at) / SWING))),
   };
   return {
     ...struck,

@@ -19,7 +19,7 @@ import { AutoMovieEngineMotionProfile } from "./AutoMovieEngineMotionProfile";
  *
  * Use it for aircraft, drones, birds, spacecraft and any joint whose turning
  * speed is bounded. For a two-wheeler's lean use
- * `AutoMovieEngineMotionVehicle.lean`, and for a rotation between keys
+ * `AutoMovieEngineMotionVehicle.prepareLean`, and for a rotation between keys
  * `AutoMovieEngineMotionKeyCurve.prepareRotation`.
  *
  * Skill and seed change nothing here.

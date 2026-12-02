@@ -23,7 +23,6 @@ import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPo
 import { humanWeaponPosed } from "../../compose/internal/humanWeaponPosed";
 import { humanWeaponGirth } from "../../compose/internal/HumanWeaponGirth";
 import { humanWeaponGirthArmRadii } from "../../compose/internal/humanWeaponGirthArmRadii";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { humanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
@@ -256,8 +255,8 @@ export namespace StrikingRoom {
       line,
       limit: StrikingStance.length(context.body),
     });
-    const colliders: ReturnType<typeof humanColliderBones> =
-      humanColliderBones(other.body);
+    const colliders: readonly AutoMovieHumanoidBone[] =
+      other.body.colliders.bones;
     return (bones: IAutoMovieResolvedBones, launch: number): number =>
       along(bones, other.bones(launch - StrikingTarget.LOOK, colliders));
   }

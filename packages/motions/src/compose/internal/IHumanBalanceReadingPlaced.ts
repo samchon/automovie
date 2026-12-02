@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { readHumanFoot } from "../../posture/internal/readHumanFoot";
+import type { prepareReadHumanFoot } from "../../posture/internal/readHumanFoot";
 
 /*
  * Common solved geometry needed by all static balance measurements.
@@ -9,7 +9,7 @@ export interface IHumanBalanceReadingPlaced {
   /*
    * Borrowed sole geometry bound to this trial's complete displayed FK.
    */
-  feet: ReturnType<typeof readHumanFoot>;
+  feet: ReturnType<ReturnType<typeof prepareReadHumanFoot>>;
 
   /*
    * Actual whole-body mass centre in world metres.

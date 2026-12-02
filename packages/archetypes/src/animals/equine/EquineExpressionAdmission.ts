@@ -133,7 +133,16 @@ export namespace EquineExpressionAdmission {
       if (cue.ease <= 0 || 2 * cue.ease > cue.to - cue.from)
         refuse("ease", cue.ease, `a ${cue.kind} cue needs from + 2 ease <= to`);
       if (cue.kind === "reach") {
-        const touching: boolean = TOUCHING.includes(cue.act);
+        // Acts whose muzzle touches its target.
+        const touching: boolean =
+          cue.act === "greet" ||
+          cue.act === "graze" ||
+          cue.act === "hay" ||
+          cue.act === "drink" ||
+          cue.act === "rub" ||
+          cue.act === "groom" ||
+          cue.act === "bite" ||
+          cue.act === "suckle";
         if (touching ? cue.gap !== 0 : cue.gap <= 0)
           refuse(
             "gap",
@@ -157,34 +166,21 @@ export namespace EquineExpressionAdmission {
     const ordered: Held[] = [...held].sort(
       (p: Held, q: Held): number => p.from - q.from,
     );
-    const last: Partial<Record<Channel, Held>> = {};
-    for (const cue of ordered) {
-      const before: Held | undefined = last[channel(cue)];
+    ordered.forEach((cue: Held, index: number): void => {
+      // The latest earlier cue on the same channel.
+      let before: Held | undefined;
+      for (let k: number = index - 1; k >= 0 && before === undefined; --k)
+        if (channel(ordered[k]!) === channel(cue)) before = ordered[k];
       if (before !== undefined && cue.from < before.to)
         refuse(
           "cues",
           channel(cue),
           `two cues overlap on the ${channel(cue)} channel at ${cue.from} s`,
         );
-      last[channel(cue)] = cue;
-    }
+    });
     return held;
   }
 }
-
-/*
- * Acts whose muzzle touches its target.
- */
-const TOUCHING: readonly AutoMovieArchetypeEquineExpressionCue.Act[] = [
-    "greet",
-    "graze",
-    "hay",
-    "drink",
-    "rub",
-    "groom",
-    "bite",
-    "suckle",
-];
 
 /*
  * A cue that poses nothing and only marks an instant.

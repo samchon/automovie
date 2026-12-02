@@ -654,10 +654,9 @@ function prepareReacher(
     rotations: readonly IAutoMovieQuaternion[],
   ): number {
     return AutoMovieEngineVector3.distance(
-      AutoMovieEngineRigidTransform.point(
+      AutoMovieEngineRigidTransform.preparePoint(
         frames(goal, rotations)[last]!,
-        point,
-      ),
+      )(point),
       goal.target,
     );
   }
@@ -671,7 +670,7 @@ function prepareReacher(
       ...placed.map(
         (frame: IAutoMovieRigidTransform): IAutoMovieVector3 => frame.position,
       ),
-      AutoMovieEngineRigidTransform.point(placed[last]!, point),
+      AutoMovieEngineRigidTransform.preparePoint(placed[last]!)(point),
     ],
     miss,
     turn: (
@@ -791,7 +790,7 @@ function prepareSingle(reacher: IReacher): ISolve {
     const placed: IAutoMovieRigidTransform[] = reacher.frames(goal, rotations);
     const origin: IAutoMovieVector3 = placed[0]!.position;
     const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineRigidTransform.point(placed[0]!, reacher.point),
+      AutoMovieEngineRigidTransform.preparePoint(placed[0]!)(reacher.point),
       origin,
     );
     const to: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -941,7 +940,7 @@ function prepareTwoBone(reacher: IReacher): ISolve {
       // The second link onto the target from where the middle joint now is.
       placed = reacher.frames(goal, trial);
       const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        AutoMovieEngineRigidTransform.point(placed[1]!, reacher.point),
+        AutoMovieEngineRigidTransform.preparePoint(placed[1]!)(reacher.point),
         placed[1]!.position,
       );
       const to: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -1147,10 +1146,10 @@ function prepareFabrik(
             frame,
             rotations[i]!,
           );
-          const next: IAutoMovieVector3 = AutoMovieEngineRigidTransform.point(
-            placed,
-            i + 1 < n ? links[i + 1]!.rest.position : point,
-          );
+          const next: IAutoMovieVector3 =
+            AutoMovieEngineRigidTransform.preparePoint(placed)(
+              i + 1 < n ? links[i + 1]!.rest.position : point,
+            );
           const to: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
             laid[i + 1]!,
             placed.position,
@@ -1170,7 +1169,7 @@ function prepareFabrik(
       // The forward pass ends on the tip's frame: the residual is read from it
       // rather than from a second walk of the chain.
       residual = AutoMovieEngineVector3.distance(
-        AutoMovieEngineRigidTransform.point(frame, point),
+        AutoMovieEngineRigidTransform.preparePoint(frame)(point),
         goal.target,
       );
     }
@@ -1248,10 +1247,9 @@ function prepareCcd(
         goal,
         rotations,
       );
-      let point: IAutoMovieVector3 = AutoMovieEngineRigidTransform.point(
+      let point: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
         placed[n - 1]!,
-        reacher.point,
-      );
+      )(reacher.point);
       for (let i: number = n - 1; i >= 0; --i) {
         const parent: IAutoMovieRigidTransform =
           i > 0 ? placed[i - 1]! : goal.parent;
@@ -1314,7 +1312,9 @@ function prepareAimed(
       frame = links[i]!.child(frame, rotations[i]!);
     if (offset === undefined) return frame;
     return {
-      position: AutoMovieEngineRigidTransform.point(frame, offset.position),
+      position: AutoMovieEngineRigidTransform.preparePoint(frame)(
+        offset.position,
+      ),
       rotation: AutoMovieEngineQuaternion.multiply(
         frame.rotation,
         offset.rotation,

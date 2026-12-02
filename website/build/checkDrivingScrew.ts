@@ -80,7 +80,7 @@ function read(played: checkSceneTakes.IPlayed): void {
       take.label + " " + event.name,
     );
   }
-  performance.bones("w5", screw.end);
+  performance.bones("w5")(screw.end);
 }
 
 /** A placed prop's affordance origin in the world at a film second, metres. */

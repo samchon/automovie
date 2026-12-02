@@ -15,7 +15,7 @@ export namespace IAutoMovieMotionEntityVerdicts {
     /** The entity's motion. */
     plan: IAutoMovieMotionEntityPlan<Link>;
 
-    /** The model the entity draws, at rest (`AutoMovieEngineEntity.draw`). */
+    /** The model the entity draws, at rest (`AutoMovieEngineEntity.prepareDraw`). */
     model: IAutoMovieModel;
 
     /**

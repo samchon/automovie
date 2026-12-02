@@ -563,18 +563,17 @@ interface IClaim {
 }
 
 /*
- * Whether a primitive's window holds a second of an action: a window within
- * rounding of an end of its action is laid on that end, the last instant of the
- * action belongs to the windows that end with it, and a window of no length is
- * its instant.
+ * Whether a primitive's window holds a second of an action: the last instant of
+ * the action belongs to the windows that end with it, and a window of no length
+ * is its instant.
  */
 function prepareHolds(
   window: Pick<IAutoMovieMotionHumanPrimitive, "start" | "end">,
   duration: number,
 ): (t: number) => boolean {
-  const start: number = window.start <= 1e-9 ? 0 : window.start;
+  const start: number = window.start;
   const end: number = window.end;
-  if (end >= duration - 1e-9) return (t: number): boolean => start <= t;
+  if (end >= duration) return (t: number): boolean => start <= t;
   if (end <= start) return (t: number): boolean => t === start;
   return (t: number): boolean => start <= t && t < end;
 }
@@ -606,29 +605,10 @@ function maskOf(channels: readonly AutoMovieMotionHumanChannel[]): number {
 }
 
 /*
- * A channel's bit.
+ * A channel's bit, on its place in the order.
  */
 function bitOf(channel: AutoMovieMotionHumanChannel): number {
-  switch (channel) {
-    case "root":
-      return 1 << 0;
-    case "trunk":
-      return 1 << 1;
-    case "head":
-      return 1 << 2;
-    case "leftLeg":
-      return 1 << 3;
-    case "rightLeg":
-      return 1 << 4;
-    case "leftHand":
-      return 1 << 5;
-    case "rightHand":
-      return 1 << 6;
-    case "leftArm":
-      return 1 << 7;
-    case "rightArm":
-      return 1 << 8;
-  }
+  return 1 << HUMAN_CHANNEL_ORDER.indexOf(channel);
 }
 
 /*

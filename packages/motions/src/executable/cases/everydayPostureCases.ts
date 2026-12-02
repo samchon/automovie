@@ -60,8 +60,9 @@ export function everydayPostureCases(
     const [sit, shift, rise] = performance.segments("a");
     const contact: number = event(performance, "a", 0, "seatContact");
     function socket(t: number): IAutoMovieVector3 {
-      return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
         body.surfaces.sockets.seat,
+      )(
         performance.bones("a")(t)[
           AutoMovieEngineBoneIndex[body.surfaces.sockets.seat.bone]
         ]!,

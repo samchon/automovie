@@ -13,7 +13,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedB
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadrupedSkeleton";
 import { QuadrupedScapula } from "../quadruped/QuadrupedScapula";
 import type { QuadrupedWorldPose } from "../quadruped/QuadrupedWorldPose";
-import { EquineSwimStroke } from "./EquineSwimStroke";
+import { EquineSwimStroke, prepareEquineSwimStroke } from "./EquineSwimStroke";
 
 /*
  * A floating horse's world pose at one second: the trunk carried level under a
@@ -41,19 +41,33 @@ import { EquineSwimStroke } from "./EquineSwimStroke";
  * degrees, positive up.
  * Returns: The world pose.
  */
-export function EquineSwimPose(
+export function prepareEquineSwimPose(
   neutral: readonly (IAutoMovieTransform | undefined)[],
+): (
   placement: IAutoMovieTransform,
   phases: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, number>>,
   neck: number,
-): QuadrupedWorldPose.IPose {
+) => QuadrupedWorldPose.IPose {
+  const lateral: (angleDeg: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(LATERAL);
+  const foreStroke: (phase: number) => EquineSwimStroke.IAngles =
+    prepareEquineSwimStroke("fore");
+  const hindStroke: (phase: number) => EquineSwimStroke.IAngles =
+    prepareEquineSwimStroke("hind");
+  // Each bone's parent, at the bone's place in the skeleton's bones.
+  const parents: readonly (AutoMovieArchetypeQuadrupedBody.Bone | null)[] =
+    AutoMovieArchetypeQuadrupedSkeleton.BONES.map(PARENTS);
+  return pose;
+
+  function pose(
+    placement: IAutoMovieTransform,
+    phases: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, number>>,
+    neck: number,
+  ): QuadrupedWorldPose.IPose {
   const frames: (IAutoMovieTransform | undefined)[] = [...neutral];
 
   // The neck turns about its root and the head rides it.
-  const raise: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    LATERAL,
-    -neck,
-  );
+  const raise: IAutoMovieQuaternion = lateral(-neck);
   const root: IAutoMovieVector3 = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX.neck]!.translation;
   for (const bone of ["neck", "head"] as const) {
     const frame: IAutoMovieTransform = neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!;
@@ -72,8 +86,7 @@ export function EquineSwimPose(
 
   for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
     const fore: boolean = limb.endsWith("Fore");
-    const angles: EquineSwimStroke.IAngles = EquineSwimStroke(
-      fore ? "fore" : "hind",
+    const angles: EquineSwimStroke.IAngles = (fore ? foreStroke : hindStroke)(
       phases[limb],
     );
 
@@ -93,11 +106,9 @@ export function EquineSwimPose(
           y: 1,
           z: 0,
         });
-      const turn: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          LATERAL,
-          (Math.atan2(direction.y, direction.z) * 180) / Math.PI - polar,
-        );
+      const turn: IAutoMovieQuaternion = lateral(
+        (Math.atan2(direction.y, direction.z) * 180) / Math.PI - polar,
+      );
       frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX[chain[k]!]] = {
         translation: origin,
         rotation: AutoMovieEngineQuaternion.multiply(turn, frame.rotation),
@@ -124,9 +135,7 @@ export function EquineSwimPose(
   const local: IAutoMovieQuaternion[] = [];
   frames.forEach((frame: IAutoMovieTransform | undefined, k: number): void => {
     if (frame === undefined) return;
-    const parent: AutoMovieArchetypeQuadrupedBody.Bone | null = PARENTS(
-      AutoMovieArchetypeQuadrupedSkeleton.BONES[k]!,
-    );
+    const parent: AutoMovieArchetypeQuadrupedBody.Bone | null = parents[k]!;
     if (parent !== null)
       local[k] = AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.inverse(frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX[parent]]!.rotation),
@@ -137,6 +146,7 @@ export function EquineSwimPose(
     root: AutoMovieArchetypeFrame.compose(placement, frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX.trunk]!),
     local,
   };
+  }
 }
 
 /*
@@ -146,7 +156,7 @@ const LATERAL: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 
 /*
  * The shared quadruped tree's parent of a bone, as
- * `AutoMovieArchetypeQuadrupedSkeleton.of` builds it.
+ * `AutoMovieArchetypeQuadrupedSkeleton.prepareOf` builds it.
  */
 function PARENTS(
   bone: AutoMovieArchetypeQuadrupedBody.Bone,

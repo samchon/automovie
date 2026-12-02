@@ -322,7 +322,7 @@ function mix(from: number, to: number, fraction: number): number {
   const difference: number = to - from;
   return Math.abs(difference) < Infinity
     ? from + difference * fraction
-    : AutoMovieEngineEnvelope.lerp(from, to, fraction);
+    : AutoMovieEngineEnvelope.prepareLerp(from, to)(fraction);
 }
 
 interface ILatticeCellResult {

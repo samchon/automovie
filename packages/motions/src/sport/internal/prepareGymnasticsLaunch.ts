@@ -14,7 +14,6 @@ import { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 
 /*
  * Prepare the fixed mass-bone demand for launch readings of one unchanged
@@ -34,7 +33,7 @@ export function prepareGymnasticsLaunch(
   const readBones: IHumanPoseBones = preparePoseBones(
     body,
     model === body.massModel
-      ? humanColliderBones(body)
+      ? body.colliders.bones
       : prepareGymnasticsFrame.requested([], model),
   );
   const delta: number = 1e-3;

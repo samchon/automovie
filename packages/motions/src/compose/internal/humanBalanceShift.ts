@@ -12,7 +12,6 @@ import type { IHumanBalanceReadingReading } from "./IHumanBalanceReadingReading"
 import { humanFootBones } from "../../posture/internal/humanFootBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { HUMAN_BALANCE_RANGE } from "./HUMAN_BALANCE_RANGE";
 import { HUMAN_BALANCE_TOLERANCE } from "./HUMAN_BALANCE_TOLERANCE";
 
@@ -44,10 +43,10 @@ export function prepareHumanBalanceShift(
 ) => number {
   const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const frames: IHumanPoseBones = preparePoseBones(body, [
-    ...humanColliderBones(body),
+    ...body.colliders.bones,
     ...humanFootBones(body).filter(
       (bone: AutoMovieHumanoidBone): boolean =>
-        !humanColliderBones(body).includes(bone),
+        !body.colliders.bones.includes(bone),
     ),
   ]);
   const model: AutoMovieEngineKinematics.IPreparedMassModel =

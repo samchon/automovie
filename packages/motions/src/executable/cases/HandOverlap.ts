@@ -7,7 +7,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * How deep two people's right hands enter each other, the rule the handshake
@@ -37,12 +37,10 @@ export namespace HandOverlap {
       for (const v of others)
         least = Math.min(
           least,
-          AutoMovieEnginePhysics.physicalShapePairDistance(
-            u.pose,
+          AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
             u.shape,
-            v.pose,
             v.shape,
-          ),
+          )(u.pose, v.pose),
         );
     return least;
   }
@@ -71,7 +69,7 @@ function colliders(
   bones: IAutoMovieResolvedBones,
 ): IPlaced[] {
   const digit: RegExp = /^right(Thumb|Index|Middle|Ring|Little)/;
-  return HumanColliderPlacement(body, bones)
+  return prepareHumanColliderPlacement(body)(bones)
     .filter(
       (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
         digit.test(segment.bone) ||

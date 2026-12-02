@@ -40,8 +40,10 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D>,
   carriers: QuadrupedWorldPose.ICarriers,
 ): QuadrupedWorldPose.IPrepared<Id, D> {
+  const rigOf: ReturnType<typeof AutoMovieArchetypeQuadrupedSkeleton.prepareOf> =
+    AutoMovieArchetypeQuadrupedSkeleton.prepareOf(animal);
   const rig: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> =
-    AutoMovieArchetypeQuadrupedSkeleton.prepareOf(animal)(animal);
+    rigOf(animal);
   const neutral: readonly (IAutoMovieTransform | undefined)[] =
     AutoMovieEngineKinematics.prepareArticulatedRig(rig).demand().read();
   const bones: readonly QuadrupedWorldPose.ILink[] = rig.bones.map(
@@ -64,7 +66,7 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
   ): QuadrupedWorldPose.IPose {
     const local: IAutoMovieQuaternion[] = [];
     let root: IAutoMovieTransform | undefined;
-    for (const bone of AutoMovieArchetypeQuadrupedSkeleton.prepareOf(model)(model).bones)
+    for (const bone of rigOf(model).bones)
       if (bone.parent === null)
         root = AutoMovieArchetypeFrame.compose(placement, bone.rest);
       else local[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone.bone]] = { ...bone.rest.rotation };
@@ -244,27 +246,34 @@ export namespace QuadrupedWorldPose {
    * `from` at the cut's start to `to` at its end by minimum jerk, so the root
    * and its velocity stay continuous; a pose emitted in world space displays
    * the same under either.
-   * Parameter from: The placement the cut leaves, at this second.
-   * Parameter to: The placement the cut reaches, at this second.
-   * Parameter share: The cut's elapsed share, clamped to [0, 1].
-   * Returns: The carried placement.
+   * Returns: The reader of the placement the cut leaves, at this second, the
+   * placement the cut reaches, at this second, and the cut's elapsed share,
+   * clamped to [0, 1]: the carried placement.
    */
-  export function bridge(
+  export function prepareBridge(): (
     from: IAutoMovieTransform,
     to: IAutoMovieTransform,
     share: number,
-  ): IAutoMovieTransform {
-    const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, Math.max(0, share)),
-    );
-    return {
-      translation: AutoMovieEngineVector3.lerp(
-        from.translation,
-        to.translation,
-        u,
-      ),
-      rotation: AutoMovieEngineQuaternion.slerp(from.rotation, to.rotation, u),
-      scale: { ...to.scale },
+  ) => IAutoMovieTransform {
+    const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (
+      from: IAutoMovieTransform,
+      to: IAutoMovieTransform,
+      share: number,
+    ): IAutoMovieTransform => {
+      const u: number = eased(Math.min(1, Math.max(0, share)));
+      return {
+        translation: AutoMovieEngineVector3.prepareLerp(
+          from.translation,
+          to.translation,
+        )(u),
+        rotation: AutoMovieEngineQuaternion.prepareSlerp(
+          from.rotation,
+          to.rotation,
+        )(u),
+        scale: { ...to.scale },
+      };
     };
   }
   /*

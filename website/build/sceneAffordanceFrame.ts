@@ -27,9 +27,9 @@ export function sceneAffordanceFrame(
   id: string,
   seconds: number,
 ): sceneAffordanceFrame.IPlaced {
-  const root: IAutoMovieRigidTransform = performance.prop(subject, seconds);
+  const root: IAutoMovieRigidTransform = performance.prop(subject)(seconds);
   const site: IAutoMovieAffordance = model
-    .articulate(performance.state(subject, seconds))
+    .articulate(performance.state(subject)(seconds))
     .affordance(id);
   return {
     site,

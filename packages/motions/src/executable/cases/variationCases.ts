@@ -272,7 +272,7 @@ function build(name: string, who: string): IMotionCaptureCase {
       {
         id: "a",
         body: man.body,
-        pose: (t: number) => performance.pose("a", t),
+        pose: performance.pose("a"),
       },
     ],
     targets,
@@ -336,11 +336,11 @@ function gestures(
       const to: number = at("strokeEnd");
       const mid: number = (from + to) / 2;
       middles.push(mid);
-      const root = performance.pose("a", mid).root;
+      const root = performance.pose("a")(mid).root;
       if (root === null) throw new Error("A performed pose has a root");
       const palm: IAutoMovieVector3 = HumanHand.frame(
         body,
-        performance.bones("a", mid),
+        performance.bones("a")(mid),
         "right",
         "palm",
       ).point;

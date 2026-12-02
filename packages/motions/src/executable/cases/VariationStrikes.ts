@@ -237,7 +237,7 @@ function strikes(
       body: struck,
       gap: range(body),
     });
-  const bones = performance.bones("b", 0.4);
+  const bones = performance.bones("b")(0.4);
   const placed = HumanColliderPlacement(struck, bones);
   const centre: IAutoMovieVector3 = StrikingBody.region(
     struck,
@@ -357,7 +357,7 @@ function defended(
       audit: AutoMovieEngineVector3.subtract(record.planned, record.offset),
       point: StrikingBody.region(
         struck,
-        standing.bones("b", punch.offset + humanContactSeconds(punch.plan)!),
+        standing.bones("b")(punch.offset + humanContactSeconds(punch.plan)!),
         "abdomen",
         punch.plan.aimed,
       ).point,

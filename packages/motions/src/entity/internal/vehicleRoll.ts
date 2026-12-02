@@ -165,7 +165,7 @@ export namespace vehicleRoll {
     return {
       at,
       rate: (t: number): number => {
-        if (t < start || t > end) return 0;
+        if (t < start || t >= end) return 0;
         const state: IAutoMovieMotionTrajectory.IState = trajectory.at(t);
         return sign(state) * state.speed * factor(state);
       },

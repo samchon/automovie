@@ -75,7 +75,7 @@ export namespace AutoMovieMotionHumanContinuation {
         Math.max(end, entry.end),
       0,
     );
-    if (sourceSeconds >= branchStart || branchStart >= source.duration)
+    if (sourceSeconds >= branchStart || branchStart >= source.end)
       refuse(
         "the replacement must start after the saved second and before the original take ends",
       );

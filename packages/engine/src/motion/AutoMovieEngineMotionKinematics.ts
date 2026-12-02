@@ -858,7 +858,7 @@ export namespace AutoMovieEngineMotionKinematics {
    * the tie toward the reference's side. The weights are provisional, as no
    * source fixes them. Under this continuous cost the cold fit starts in closed
    * form: without a requested rotation at the side term's peak, the pole of
-   * two-bone IK (`hingedChainSide.peak`), which alone answers when no reference
+   * two-bone IK (`hingedChainSide.preparePeak`), which alone answers when no reference
    * or obstruction is asked; with one, at the swivel needing the least end-joint
    * articulation (`prepareHingedRotationStart`, or `prepareHingedTwistStart` on a limb whose
    * mid segment twists distally). It searches locally and keeps a legal result
@@ -1466,7 +1466,7 @@ export namespace AutoMovieEngineMotionKinematics {
     // branch, in closed form: the swivel lies outside every arc the end joint's
     // box refuses, with `INSIDE` to spare (`prepareDistalEndSwivelArcs`), and the
     // twist the rotation leaves the mid segment exists and lies inside its range
-    // (`AutoMovieEngineDistalTwistSwivelRange.admits`). That twist is then one of
+    // (`AutoMovieEngineDistalTwistSwivelRange.IRange.admits`). That twist is then one of
     // the roots the distal twist's solve reads among its candidates, and the end
     // joint's demand at it lies inside its box, which its projection returns as
     // it is: the measured error is rounding, in the first bucket of any

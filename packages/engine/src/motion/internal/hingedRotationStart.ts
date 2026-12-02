@@ -12,7 +12,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
  *
  * On one bend branch the root's bone-local rotation is a first harmonic of the
  * half swivel, `upper(s) = cos(s/2) C + sin(s/2) S`
- * (`AutoMovieEngineHingedArmSwivel.IHarmonic`), and the mid rotation is fixed. A unit
+ * (`IAutoMovieHingedArmSwivel.IHarmonic`), and the mid rotation is fixed. A unit
  * quaternion's inverse is its conjugate, which is linear, so the end joint's
  * required bone-local articulation `restInv (W upper(s) Lr lower)^-1 R` is
  * `cos(s/2) X + sin(s/2) Y`, with `X` and `Y` its values at swivels 0 and 180

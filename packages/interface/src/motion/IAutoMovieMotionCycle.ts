@@ -65,7 +65,7 @@ export namespace IAutoMovieMotionCycle {
 
   /**
    * A cycle at a constant frequency over a window of film seconds, such as a
-   * flag's flap or a fan's turn: `AutoMovieEngineMotionCycle.fromTime` reads
+   * flag's flap or a fan's turn: `AutoMovieEngineMotionCycle.prepareFromTime` reads
    * it.
    */
   export interface ITime {
@@ -94,7 +94,7 @@ export namespace IAutoMovieMotionCycle {
   /**
    * A cycle that turns once per stride along a path, its stride length a
    * function of speed, such as a gait over a trajectory or a crank over a ride:
-   * `AutoMovieEngineMotionCycle.fromDistance` reads it. Its turns are the
+   * `AutoMovieEngineMotionCycle.prepareFromDistance` reads it. Its turns are the
    * integral of `ds / L(v)` along the speed profile.
    */
   export interface IDistance {
@@ -121,7 +121,7 @@ export namespace IAutoMovieMotionCycle {
   /**
    * A cycle whose turns another closed form already gives, such as a wheel's
    * spin from its own rolled length or a crank's from the driven wheel less its
-   * coasting: `AutoMovieEngineMotionCycle.fromTurns` publishes it with the same
+   * coasting: `AutoMovieEngineMotionCycle.prepareFromTurns` publishes it with the same
    * phase and count as every other cycle.
    */
   export interface ITurns {

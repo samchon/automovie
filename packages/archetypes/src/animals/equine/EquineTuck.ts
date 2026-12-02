@@ -84,17 +84,16 @@ export namespace EquineTuck {
         goal.surface === undefined
           ? undefined
           : {
-              point: AutoMovieEngineVector3.lerp(
-                goal.surface.point,
-                { ...goal.surface.point, y: 0 },
-                weight,
-              ),
+              point: AutoMovieEngineVector3.prepareLerp(goal.surface.point, {
+                ...goal.surface.point,
+                y: 0,
+              })(weight),
               normal: AutoMovieEngineVector3.normalize(
-                AutoMovieEngineVector3.lerp(
-                  goal.surface.normal,
-                  { x: 0, y: 1, z: 0 },
-                  weight,
-                ),
+                AutoMovieEngineVector3.prepareLerp(goal.surface.normal, {
+                  x: 0,
+                  y: 1,
+                  z: 0,
+                })(weight),
               ),
             };
       // The lift is measured from that plane along its normal, so the hang is reached from the plane's height under the hoof.
@@ -122,36 +121,32 @@ export namespace EquineTuck {
    * its landing. A hind's rises from final hind liftoff to first fore landing
    * and falls to its own landing: St George et al. 2021 put the hinds' greatest
    * shortening at 68.5 to 87 % of the jump stride, late in the flight.
-   * Parameter seconds: The film second.
    * Parameter lift: The swing's liftoff second.
    * Parameter takeoff: Final hind liftoff.
    * Parameter landing: First fore landing.
    * Parameter land: The swing's landing second.
    * Parameter fore: Whether the swing is a fore's.
-   * Returns: The weight, zero to one.
+   * Returns: The reader of the film second: the weight, zero to one.
    */
-  export function weight(
-    seconds: number,
+  export function prepareWeight(
     lift: number,
     takeoff: number,
     landing: number,
     land: number,
     fore: boolean = true,
-  ): number {
-    if (!fore) return weight(seconds, takeoff, landing, landing, land);
+  ): (t: number) => number {
+    if (!fore) return prepareWeight(takeoff, landing, landing, land);
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const middle: number = (takeoff + landing) / 2;
-    const rising: number =
-      takeoff > lift ? (seconds - lift) / (takeoff - lift) : 1;
-    const falling: number =
-      land > middle ? (land - seconds) / (land - middle) : 0;
-    return (
-      AutoMovieEngineMotionSampling.minimumJerk(
-        Math.max(0, Math.min(1, rising)),
-      ).s *
-      AutoMovieEngineMotionSampling.minimumJerk(
-        Math.max(0, Math.min(1, falling)),
-      ).s
-    );
+    return (t: number): number => {
+      const rising: number = takeoff > lift ? (t - lift) / (takeoff - lift) : 1;
+      const falling: number = land > middle ? (land - t) / (land - middle) : 0;
+      return (
+        share(Math.max(0, Math.min(1, rising))) *
+        share(Math.max(0, Math.min(1, falling)))
+      );
+    };
   }
 
   /*

@@ -123,10 +123,10 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
  * surface in each gives its horizontal extent.
  */
 const SIDES: readonly IAutoMovieQuaternion[] = [
-  AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 90),
-  AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, -90),
-  AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, -90),
-  AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 90),
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-90),
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
 ];
 
 /*
@@ -137,8 +137,7 @@ function turn(
   to: IAutoMovieVector3,
 ): IAutoMovieQuaternion {
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
-  return AutoMovieEngineQuaternion.fromAxisAngle(
-    axis,
+  return AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
     (Math.atan2(
       AutoMovieEngineVector3.length(axis),
       AutoMovieEngineVector3.dot(from, to),

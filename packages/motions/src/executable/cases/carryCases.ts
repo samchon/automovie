@@ -57,27 +57,29 @@ export function carryCases(
           AutoMovieMotionHumanChain.subject("a").act("carry", params).node,
         );
       const segment = performance.segments("a")[0]!;
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", who.body),
       ];
 
       // Step lengths between successive plants of alternate feet.
-      const plants = segment.plan.contacts
+      const plants = segment.motion.contacts
         .filter((c) => c.kind === "plant")
         .map((c) => {
           const t: number =
-            segment.offset + ((c.from + c.to) / 2) * segment.plan.duration;
+            segment.offset + ((c.start + c.end) / 2) * segment.motion.end;
           return {
             part: c.part,
-            from: c.from,
-            z: performance.bones("a")(t)[
+            start: c.start,
+            z: bonesOf(t)[
               AutoMovieEngineBoneIndex[
                 c.part === "leftFoot" ? "leftFoot" : "rightFoot"
               ]
             ]!.worldPosition.z,
           };
         })
-        .sort((a, b) => a.from - b.from);
+        .sort((a, b) => a.start - b.start);
       let longest: number = 0;
       for (let i: number = 1; i < plants.length; i++)
         if (plants[i]!.part !== plants[i - 1]!.part)
@@ -96,7 +98,7 @@ export function carryCases(
 
       // The trunk's lean against the start.
       function chest(t: number): IAutoMovieVector3 {
-        const bones = performance.bones("a")(t);
+        const bones = bonesOf(t);
         return AutoMovieEngineVector3.subtract(
           bones[AutoMovieEngineBoneIndex.upperChest]?.worldPosition ??
             bones[AutoMovieEngineBoneIndex.chest]!.worldPosition,
@@ -108,8 +110,8 @@ export function carryCases(
       const stride: [number, number] = ["rightToeOff2", "rightToeOff3"].map(
         (name: string): number =>
           segment.offset +
-          segment.plan.events.find((e) => e.name === name)!.share *
-            segment.plan.duration,
+          segment.motion.events.find((e) => e.name === name)!.ratio *
+            segment.motion.end,
       ) as [number, number];
       const SAMPLES: number = 48;
       let mean: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -148,15 +150,39 @@ export function carryCases(
               ? "palmLeft"
               : "palmRight";
         }
+        // Each hand's socket place, prepared once with the bone it rides.
+        const places: Record<
+          AutoMovieHumanSide,
+          {
+            bone: number;
+            place: ReturnType<
+              typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+            >;
+          }
+        > = {
+          left: socketPlace("left"),
+          right: socketPlace("right"),
+        };
+        function socketPlace(side: AutoMovieHumanSide): {
+          bone: number;
+          place: ReturnType<
+            typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+          >;
+        } {
+          const frame = who.body.surfaces.sockets[name(side)];
+          return {
+            bone: AutoMovieEngineBoneIndex[frame.bone],
+            place:
+              AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+                frame,
+              ),
+          };
+        }
         function surface(
           side: AutoMovieHumanSide,
           t: number,
         ): IAutoMovieVector3 {
-          const frame = who.body.surfaces.sockets[name(side)];
-          return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-            frame,
-            performance.bones("a")(t)[AutoMovieEngineBoneIndex[frame.bone]]!,
-          ).point;
+          return places[side].place(bonesOf(t)[places[side].bone]!).point;
         }
         let low: number = Infinity;
         let high: number = -Infinity;
@@ -164,8 +190,8 @@ export function carryCases(
         // its end, in film seconds.
         const held: number =
           segment.offset +
-          segment.plan.events.find((e) => e.name === "held")!.share *
-            segment.plan.duration;
+          segment.motion.events.find((e) => e.name === "held")!.ratio *
+            segment.motion.end;
         for (let t: number = held; t <= segment.end + 1e-9; t += 1 / 24) {
           const d: number = AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(

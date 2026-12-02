@@ -10,7 +10,6 @@ import { prepareWorkoutKeyFrames } from "../internal/prepareWorkoutKeyFrames";
 import { WorkoutKind } from "./WorkoutKind";
 import { WorkoutFloorData } from "./internal/WorkoutFloorData";
 import { standAbduction } from "../../compose/locomotion/stand";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
 
 /*
@@ -110,7 +109,7 @@ export namespace WorkoutFloor {
     // the collider floor minimum's one owner over the two groups.
     // The colliders once each, in the order they first stand.
     const colliders: AutoMovieHumanoidBone[] = [
-      ...humanColliderBones(body),
+      ...body.colliders.bones,
     ].filter(
       (
         value: AutoMovieHumanoidBone,

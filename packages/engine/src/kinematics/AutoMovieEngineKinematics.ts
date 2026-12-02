@@ -7703,7 +7703,7 @@ type IHingedArmSolve = (
 ) => IAutoMovieHingedArticulation | null;
 
 /*
- * A joint's three angles as the swivel reads them (`AutoMovieEngineSwivelJointReadings.of`).
+ * A joint's three angles as the swivel reads them (`AutoMovieEngineSwivelJointReadings.prepareOf`).
  */
 type ISwivelReading = Record<
   AutoMovieEngineSwivelJointReadings.Axis,

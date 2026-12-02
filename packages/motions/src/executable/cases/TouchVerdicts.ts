@@ -68,7 +68,7 @@ export namespace TouchVerdicts {
     const placed =
       AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
         frame,
-        performance.bones(region.subject, seconds)[
+        performance.bones(region.subject)(seconds)[
           AutoMovieEngineBoneIndex[frame.bone]
         ]!,
       );
@@ -110,7 +110,7 @@ export namespace TouchVerdicts {
       AutoMovieEngineVector3.subtract(
         humanTouchEffectorPoint(
           body,
-          performance.bones(subject, seconds),
+          performance.bones(subject)(seconds),
           side,
           effector,
         ),
@@ -149,7 +149,7 @@ export namespace TouchVerdicts {
         AutoMovieEngineVector3.subtract(
           humanTouchEffectorPoint(
             body,
-            performance.bones(subject, seconds),
+            performance.bones(subject)(seconds),
             side,
             effector,
           ),
@@ -230,13 +230,13 @@ export namespace TouchVerdicts {
     }
     let best: IEntryBest = { gap: Infinity, at: from };
     for (let t: number = from; t <= to + 1e-9; t += 1 / 24) {
-      const arm = performance.bones(subject, t);
+      const arm = performance.bones(subject)(t);
       const a: IAutoMovieVector3 =
         arm[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition;
       const b: IAutoMovieVector3 =
         arm[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition;
       const bones: (IAutoMovieResolvedBone | undefined)[] = [
-        ...performance.bones(other.subject, t),
+        ...performance.bones(other.subject)(t),
       ]
         .filter(
           ([bone]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): boolean =>
@@ -325,7 +325,7 @@ export namespace TouchVerdicts {
       id: subject,
       body: man.body,
       pose: (seconds: number): IAutoMoviePose =>
-        performance.pose(subject, seconds),
+        performance.pose(subject)(seconds),
       ...(color === undefined ? {} : { color }),
     };
   }

@@ -178,7 +178,7 @@ function checkTake(
   for (const { subject } of composition.performers) {
     for (const segment of film.segments(subject))
       continuous(film, subject, segment.start, segment.end);
-    assert(film.bones(subject, film.duration).has("head"));
+    assert(film.bones(subject)(film.end).has("head"));
   }
 }
 
@@ -190,7 +190,7 @@ function checkShoulder(
 ): void {
   assert(pat.start >= heart.end, "the shoulder approach follows hand release");
   const seconds: number = at(pat, "ready");
-  const bonesAtContact = film.bones("uli", seconds);
+  const bonesAtContact = film.bones("uli")(seconds);
   const palm: IAutoMovieVector3 = HumanHand.frame(
     body(film, "uli"),
     bonesAtContact,
@@ -203,7 +203,7 @@ function checkShoulder(
   assert(radius !== undefined, "Val's left shoulder supplies a contact radius");
   const site = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
     shoulder,
-    film.bones("val", seconds).get(shoulder.bone)!,
+    film.bones("val")(seconds).get(shoulder.bone)!,
   );
   const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     palm,
@@ -221,9 +221,9 @@ function checkShoulder(
     tangent <= radius,
     `the palm lies outside the shoulder by ${tangent - radius} m`,
   );
-  const entry = film.bones("uli", pat.start);
+  const entry = film.bones("uli")(pat.start);
   const observed = [
-    film.bones("uli", (pat.start + seconds) / 2),
+    film.bones("uli")((pat.start + seconds) / 2),
     bonesAtContact,
   ];
   for (const toe of ["leftToes", "rightToes"] as const)
@@ -319,7 +319,7 @@ function skin(
     .regions[region];
   return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
     frame,
-    film.bones(subject, seconds).get(frame.bone)!,
+    film.bones(subject)(seconds).get(frame.bone)!,
   ).point;
 }
 
@@ -331,7 +331,7 @@ function fist(
 ): IAutoMovieVector3 {
   return HumanHand.frame(
     body(film, subject),
-    film.bones(subject, seconds),
+    film.bones(subject)(seconds),
     "right",
     "fist",
     "fist",
@@ -346,13 +346,12 @@ function continuous(
   exit: number,
 ): void {
   for (const seconds of [entry, exit]) {
-    if (seconds <= 0 || seconds >= film.duration) continue;
+    if (seconds <= 0 || seconds >= film.end) continue;
     const prior: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      film.bones(subject, seconds - STEP);
+      film.bones(subject)(seconds - STEP);
     const next: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = film.bones(
       subject,
-      seconds + STEP,
-    );
+    )(seconds + STEP);
     for (const site of LANDMARKS) {
       const distance: number = AutoMovieEngineVector3.distance(
         prior.get(site)!.worldPosition,

@@ -25,14 +25,18 @@ export function prepareHumanBikeGuideStance(
     print.ankle,
     AutoMovieEngineQuaternion.rotateVector(print.rotation, ball),
   );
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const roll: (angle: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   return (t: number): IHumanBikeGuidePrint => {
-    const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+    const u: number = share(
       Math.min(1, Math.max(0, (t - mid) / (print.lift - mid))),
     );
     if (u <= 0) return print;
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       print.rotation,
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, ROCKER * u),
+      roll(ROCKER * u),
     );
     return {
       ...print,

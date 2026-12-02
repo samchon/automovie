@@ -24,7 +24,7 @@ import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { dressCaseWearable } from "./internal/dressCaseWearable";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
+import { prepareHumanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
 
 /*
  * Capture cases of the dressing family, from quiet standing, the item first
@@ -82,6 +82,8 @@ export function dressCases(
             }),
           ],
         );
+      const colliders: ReturnType<typeof prepareHumanCollidersDistance> =
+        prepareHumanCollidersDistance(who.body);
       const act: IAutoMovieMotionHumanSegment = performance
         .segments("a")
         .find(
@@ -89,42 +91,63 @@ export function dressCases(
         )!;
       const stroke: number =
         act.offset +
-        act.plan.events.find((e): boolean => e.name === "stroke")!.share *
-          act.plan.duration;
-      function surface(
-        bones: IAutoMovieResolvedBones,
+        act.motion.events.find((e): boolean => e.name === "stroke")!.ratio *
+          act.motion.end;
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
+      const propAt: ReturnType<typeof performance.prop> =
+        performance.prop("item");
+      // Each hand's surface point, prepared once for the item's use.
+      function prepareSurface(
         side: AutoMovieHumanSide,
-      ): IAutoMovieVector3 {
-        return item === "hat"
-          ? AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-              who.body.surfaces.sockets[
-                side === "left" ? "palmLeft" : "palmRight"
-              ],
-              bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!,
-            ).point
-          : HumanHand.frame(who.body, bones, side, "indexTip", "point").point;
+      ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
+        if (item !== "hat") {
+          const frame: ReturnType<typeof HumanHand.prepareFrame> =
+            HumanHand.prepareFrame(who.body, side, "indexTip", "point");
+          return (bones) => frame(bones).point;
+        }
+        const place: ReturnType<
+          typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+        > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+          who.body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"],
+        );
+        const bone: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+        return (bones) => place(bones[bone]!).point;
       }
-      function want(
-        bones: IAutoMovieResolvedBones,
+      const surface: Record<
+        AutoMovieHumanSide,
+        (bones: IAutoMovieResolvedBones) => IAutoMovieVector3
+      > = { left: prepareSurface("left"), right: prepareSurface("right") };
+      // The free left hand's place on the head, prepared once.
+      function prepareWant(
         side: AutoMovieHumanSide,
-      ): IAutoMovieVector3 {
+      ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
         const Side: "Left" | "Right" = side === "left" ? "Left" : "Right";
         const region: AutoMovieHumanoidRegion =
           item === "hat" ? `temple${Side}` : `ear${Side}`;
         const frame = who.body.surfaces.regions[region];
-        return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-          frame,
-          bones[AutoMovieEngineBoneIndex[frame.bone]]!,
-        ).point;
+        const place: ReturnType<
+          typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+        > =
+          AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+            frame,
+          );
+        const bone: number = AutoMovieEngineBoneIndex[frame.bone];
+        return (bones) => place(bones[bone]!).point;
       }
-      const bones = performance.bones("a")(stroke);
+      const want: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 =
+        prepareWant("left");
+      const bones: IAutoMovieResolvedBones = bonesOf(stroke);
       const region = who.body.surfaces.regions[WORN[item]];
-      const frame: IAutoMovieRigidTransform = performance.prop("item")(stroke);
+      const regionPlace: ReturnType<
+        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+      > =
+        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+          region,
+        );
+      const frame: IAutoMovieRigidTransform = propAt(stroke);
       const steadied: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
-          surface(bones, "left"),
-          want(bones, "left"),
-        ),
+        AutoMovieEngineVector3.subtract(surface.left(bones), want(bones)),
       );
       const placed: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
@@ -135,24 +158,19 @@ export function dressCases(
               dressCaseWearable.WEAR[item].translation,
             ),
           ),
-          AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-            region,
-            bones[AutoMovieEngineBoneIndex[region.bone]]!,
-          ).point,
+          regionPlace(bones[AutoMovieEngineBoneIndex[region.bone]]!).point,
         ),
       );
       let inside: number = Infinity;
       let elevation: number = 0;
       for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24) {
-        const all = performance.bones("a")(t);
+        const all = bonesOf(t);
         const head: (IAutoMovieResolvedBone | undefined)[] = [...all]
           .filter(([b]) => b === "head" || b === "neck")
           .slice();
+        const distance: ReturnType<typeof colliders> = colliders(head);
         for (const side of ["left", "right"] as const) {
-          inside = Math.min(
-            inside,
-            humanCollidersDistance(who.body, head, surface(all, side)).distance,
-          );
+          inside = Math.min(inside, distance(surface[side](all)).distance);
           const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
             AutoMovieEngineVector3.subtract(
               all[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition,

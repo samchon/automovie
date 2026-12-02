@@ -572,14 +572,12 @@ export namespace AutoMovieEngineMotionKeyCurve {
     from: IAutoMovieQuaternion,
     to: IAutoMovieQuaternion,
   ): (t: number) => IAutoMovieQuaternion {
+    const arc: (ratio: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareSlerp(from, to);
     return (t: number): IAutoMovieQuaternion => {
       const u: number = (t - start) / span;
       const u3: number = u * u * u;
-      return AutoMovieEngineQuaternion.slerp(
-        from,
-        to,
-        u3 * (10 + u * (-15 + 6 * u)),
-      );
+      return arc(u3 * (10 + u * (-15 + 6 * u)));
     };
   }
 
@@ -598,13 +596,11 @@ export namespace AutoMovieEngineMotionKeyCurve {
     post: IAutoMovieQuaternion,
   ): (t: number) => IAutoMovieQuaternion {
     const cubic: IBarryGoldman = prepareBarryGoldman(span, preT, postT);
+    const arc: (ratio: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareSlerp(from, to);
     return (t: number): IAutoMovieQuaternion => {
       const u: number = (t - start) / span;
-      const blend: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-        from,
-        to,
-        u,
-      );
+      const blend: IAutoMovieQuaternion = arc(u);
       const inverse: IAutoMovieQuaternion =
         AutoMovieEngineQuaternion.inverse(blend);
       const a: IAutoMovieVector3 = quaternionLog(

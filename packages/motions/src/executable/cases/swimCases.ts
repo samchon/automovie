@@ -80,7 +80,7 @@ export function swimCases(
         continue;
       }
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return performance.bones("a", t)[AutoMovieEngineBoneIndex[bone]]!
+        return performance.bones("a")(t)[AutoMovieEngineBoneIndex[bone]]!
           .worldPosition;
       }
       function mouth(t: number): number {

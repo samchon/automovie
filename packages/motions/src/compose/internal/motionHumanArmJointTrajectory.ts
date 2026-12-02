@@ -159,7 +159,7 @@ function prepareAngles(
     prepareHumanArmJointCarry(body);
   const arms: readonly IArm[] = sides.map(prepareArm);
   return (input: IHumanArmJointTrajectoryInput): number[] => {
-    const weight: number = Math.min(1, Math.max(0, input.share));
+    const weight: number = Math.min(1, Math.max(0, input.weight));
     if (weight >= 1) {
       const pose: IAutoMoviePose = resolveHumanPosture(body, input.posture).pose;
       return arms.flatMap(({ angles }: IArm): number[] => {

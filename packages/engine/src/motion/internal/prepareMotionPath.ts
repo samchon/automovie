@@ -221,6 +221,8 @@ function prepareLeafSample(
     tilt[leaf.segment]!,
     tilt[(leaf.segment + 1) % tilt.length]!,
   );
+  const rolled: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
   return (u: number, distance: number): AutoMovieEngineMotionPath.ISample => {
     const velocity: IAutoMovieVector3 = cubic.first(u);
     const bend: IAutoMovieVector3 = cubic.second(u);
@@ -236,7 +238,7 @@ function prepareLeafSample(
       rotation: AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(
           carry(leaf.frame, leaf.tangent, tangent),
-          AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, turn),
+          rolled(turn),
         ),
       ),
       curvature: AutoMovieEngineVector3.scale(

@@ -50,7 +50,7 @@ export function solveHumanCarryAbduction(
   flexion: number,
 ): number {
   // The trunk's bones, which a carrying forearm keeps clear of.
-  const trunk: readonly AutoMovieHumanoidBone[] = [
+  const trunk: readonly string[] = [
     "hips",
     "spine",
     "chest",
@@ -79,12 +79,10 @@ export function solveHumanCarryAbduction(
   const lowered: readonly [number, number, number] = [flexion, 0, 0];
   const straight: readonly [number, number, number] = [0, 0, 0];
   // The forearm's colliders and the trunk's, by their place in the placement's
-  // order, and the distance of each shape pair, taken once on the standing
-  // body: the placement lists the same colliders in the same order at every
-  // abduction.
-  const standing: IAutoMovieMotionHumanColliders.IPlaced[] = place(
-    posed(resolve(posture).pose),
-  );
+  // order, which is the body's segment order, and the distance of each shape
+  // pair, taken once from the segments' shapes.
+  const segments: readonly IAutoMovieMotionHumanColliders.ISegment[] =
+    body.colliders.segments;
   const pairs: {
     arm: number;
     other: number;
@@ -92,16 +90,16 @@ export function solveHumanCarryAbduction(
       poseA: IAutoMovieRigidTransform,
       poseB: IAutoMovieRigidTransform,
     ) => number;
-  }[] = standing.flatMap(
+  }[] = segments.flatMap(
     (
-      arm: IAutoMovieMotionHumanColliders.IPlaced,
+      arm: IAutoMovieMotionHumanColliders.ISegment,
       i: number,
     ): (typeof pairs)[number][] =>
       arm.bone !== forearm
         ? []
-        : standing.flatMap(
+        : segments.flatMap(
             (
-              other: IAutoMovieMotionHumanColliders.IPlaced,
+              other: IAutoMovieMotionHumanColliders.ISegment,
               j: number,
             ): (typeof pairs)[number][] =>
               !trunk.includes(other.bone)

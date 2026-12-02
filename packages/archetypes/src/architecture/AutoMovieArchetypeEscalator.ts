@@ -194,10 +194,11 @@ export namespace AutoMovieArchetypeEscalator {
         ),
         {
           color: "#4b5058",
-          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-            { x: 1, y: 0, z: 0 },
-            -slope,
-          ),
+          rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+            x: 1,
+            y: 0,
+            z: 0,
+          })(-slope),
         },
       );
       for (const side of [-1, 1] as const)

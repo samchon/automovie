@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_TARGET_TRUNK } from "../../compose/internal/HUMAN_TARGET_TRUNK";
+import { isHumanTargetTrunk } from "../../compose/internal/HUMAN_TARGET_TRUNK";
 import { prepareTouchRegionFrame } from "../../compose/internal/touchRegionFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -94,7 +94,7 @@ export namespace touchRegion {
       if (
         requested === undefined &&
         surface !== undefined &&
-        HUMAN_TARGET_TRUNK[surface.bone] === undefined
+        !isHumanTargetTrunk(surface.bone)
       ) {
         const at: IAutoMovieMotionHumanTouchSite.IFrame =
           AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(

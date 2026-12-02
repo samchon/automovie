@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
-import { HUMAN_TARGET_TRUNK } from "./HUMAN_TARGET_TRUNK";
+import { isHumanTargetTrunk } from "./HUMAN_TARGET_TRUNK";
 import { prepareResolveHumanTarget } from "./resolveHumanTarget";
 
 /*
@@ -38,7 +38,7 @@ export function prepareTouchRegionFrame(
   if (target.kind === "self") {
     const frame: IAutoMovieHumanoidSurfaces.IFrame =
       context.body.surfaces.regions[target.region];
-    if (HUMAN_TARGET_TRUNK[frame.bone] === undefined) {
+    if (!isHumanTargetTrunk(frame.bone)) {
       const bone: number = AutoMovieEngineBoneIndex[frame.bone];
       const place: (
         bone: IAutoMovieResolvedBone,

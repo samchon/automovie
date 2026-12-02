@@ -103,7 +103,9 @@ export namespace AutoMovieArchetypeSite {
       translation: frame.translation,
       rotation: AutoMovieEngineQuaternion.multiply(
         frame.rotation,
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 360 * u),
+        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+          360 * u,
+        ),
       ),
       scale: frame.scale,
     };

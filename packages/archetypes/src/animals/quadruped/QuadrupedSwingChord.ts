@@ -95,12 +95,12 @@ export namespace QuadrupedSwingChord {
       current.translation,
       AutoMovieEngineQuaternion.rotateVector(
         current.rotation,
-        AutoMovieEngineVector3.lerp(local(lifting, released), local(landing, touched), amount),
+        AutoMovieEngineVector3.prepareLerp(local(lifting, released), local(landing, touched))(amount),
       ),
     );
     // On the ground at both ends the hoof is at rest in the world: the world
     // chord's point gives way to the body-carried one by weight.
-    const ground: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(lifting, landing, amount);
+    const ground: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(lifting, landing)(amount);
     return {
       x: blend(ground.x, body.x, amount),
       y: lifting.y + (landing.y - lifting.y) * amount,

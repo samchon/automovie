@@ -34,19 +34,21 @@ export function rideRoundabout(
     });
   const released: number = ride.driven(ride.release);
   const speed: number = (released - ride.driven(ride.release - RATE)) / RATE;
-  function angle(seconds: number): number {
-    return seconds <= ride.release
-      ? ride.driven(Math.max(0, seconds))
-      : released + speed * (seconds - ride.release);
+  const spin: (angleDeg: number) => IAutoMovieTransform["rotation"] =
+    AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+  function angle(t: number): number {
+    return t <= ride.release
+      ? ride.driven(Math.max(0, t))
+      : released + speed * (t - ride.release);
   }
   return {
     speed,
     angle,
-    disc: (seconds: number): IAutoMovieTransform =>
+    disc: (t: number): IAutoMovieTransform =>
       AutoMovieArchetypeFrame.compose(placement, {
         scale: ONE,
         translation: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(UP, angle(seconds)),
+        rotation: spin(angle(t)),
       }),
   };
 }

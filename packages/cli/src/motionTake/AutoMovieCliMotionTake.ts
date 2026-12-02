@@ -42,11 +42,11 @@ export namespace AutoMovieCliMotionTake {
   /** The reusable reads a replay needs from the production's motion runtime. */
   export interface IPerformance {
     /** Total source seconds. */
-    readonly duration: number;
+    readonly end: number;
     /** People included in the prepared take. */
     readonly performers: readonly IAutoMovieMotionHumanPerformer[];
     /** Sample a named person at exact source seconds. */
-    pose(subject: string, seconds: number): IAutoMoviePose;
+    pose(subject: string): (t: number) => IAutoMoviePose;
     /** Return the named person's admitted actions in source order. */
     segments(subject: string): readonly IAutoMovieMotionHumanSegment[];
   }
@@ -267,7 +267,7 @@ export namespace AutoMovieCliMotionTake {
       poses: Object.fromEntries(
         performance.performers.map(({ subject }) => [
           subject,
-          performance.pose(subject, secondsAtAnchor),
+          performance.pose(subject)(secondsAtAnchor),
         ]),
       ),
     });

@@ -99,12 +99,11 @@ function read(played: checkSceneTakes.IPlayed): void {
     )!;
   assert(thumbs.start > runnerUp.time, label);
   const pose: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    performance.bones(
-      "w2",
+    performance.bones("w2")(
       (cue(thumbs, "strokeStart") + cue(thumbs, "strokeEnd")) / 2,
     );
   const home: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    performance.bones("w2", performance.duration);
+    performance.bones("w2")(performance.end);
   assert(
     pose.get("rightHand")!.worldPosition.y >
       home.get("rightHand")!.worldPosition.y + RAISED,
@@ -119,7 +118,7 @@ function read(played: checkSceneTakes.IPlayed): void {
       label,
     );
   assert.equal(performance.segments("w3").at(-1)!.name, "firmPress");
-  performance.bones("w3", performance.duration);
+  performance.bones("w3")(performance.end);
 }
 
 /** The film second of a segment's named event. */
@@ -149,7 +148,7 @@ function arrival(
     time,
     point: AutoMovieMotionHumanTouchEffector.point(
       lowFive.context.body,
-      performance.bones(subject, time),
+      performance.bones(subject)(time),
       "right",
       touchEffectors.TABLE.palm,
     ),

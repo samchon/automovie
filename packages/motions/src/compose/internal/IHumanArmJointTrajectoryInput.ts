@@ -28,7 +28,7 @@ export interface IHumanArmJointTrajectoryInput {
   /*
    * How far each arm is from its held angles to its goal.
    */
-  share: number;
+  weight: number;
 
   /*
    * The arrival's posture the clearing trajectory is planned against, if fixed.

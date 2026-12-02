@@ -14,7 +14,6 @@ import { HumanSegmentClock } from "./HumanSegmentClock";
 import { prepareSweepHumanWeapon } from "./sweepHumanWeapon";
 import { HumanPerformanceHits } from "./HumanPerformanceHits";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
 import { humanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
 import { findHumanPerson } from "./findHumanPerson";
@@ -103,9 +102,8 @@ export namespace HumanHitTrack {
   ): IAutoMovieInteractionEvent[] {
     const struck = findHumanPerson(self, on);
     if (struck === undefined) return [];
-    const requested: readonly AutoMovieHumanoidBone[] = humanColliderBones(
-      struck.performer.body,
-    );
+    const requested: readonly AutoMovieHumanoidBone[] =
+      struck.performer.body.colliders.bones;
     const bones: ReturnType<typeof HumanPerformanceRead.prepareBones> =
       HumanPerformanceRead.prepareBones(self, on, requested);
     const out: IAutoMovieInteractionEvent[] = [];

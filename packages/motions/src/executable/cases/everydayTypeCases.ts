@@ -53,7 +53,7 @@ export function everydayTypeCases(
   const sitting: IAutoMovieMotionHumanPerformance.IView = one(
     AutoMovieMotionHumanChain.subject("a").sit({ seat, hold: 0.2 }),
   );
-  const held = sitting.posture("a", sitting.end);
+  const held = sitting.posture("a")(sitting.end);
   const reach: number = body.measure.forearm + 0.5 * body.measure.hand;
   const setups: [string, AutoMovieMotionHumanChain, IAutoMovieVector3][] = [
     [

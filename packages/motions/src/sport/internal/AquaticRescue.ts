@@ -28,7 +28,6 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticRescueBounds } from "./AquaticRescueBounds";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
@@ -310,9 +309,8 @@ export namespace AquaticRescue {
     // as the victim reclines. The near elbow bends back toward the rescuer.
     const sternum: IAutoMovieHumanoidSurfaces.IFrame =
       victim.body.surfaces.regions.sternum;
-    const colliders: readonly AutoMovieHumanoidBone[] = humanColliderBones(
-      victim.body,
-    );
+    const colliders: readonly AutoMovieHumanoidBone[] =
+      victim.body.colliders.bones;
     const requested: readonly AutoMovieHumanoidBone[] = colliders.includes(
       sternum.bone,
     )

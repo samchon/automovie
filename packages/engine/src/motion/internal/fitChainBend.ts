@@ -79,6 +79,18 @@ export function prepareFitChainBend(
     lower: IAutoMovieQuaternion,
   ) => IAutoMovieChainBone =
     resolvePreparedChainLower.prepareFromRotations(prepared);
+  const effectorOf: (lower: IAutoMovieChainBone) => IAutoMovieVector3 =
+    AutoMovieEngineMotionPlanting.prepareResolvePreparedChainEffector(prepared);
+  const plant: ReturnType<
+    typeof AutoMovieEngineMotionPlanting.prepareSolvePreparedChainPlant
+  > = AutoMovieEngineMotionPlanting.prepareSolvePreparedChainPlant(
+    {
+      prepared,
+      jointAxes: source.jointAxes,
+      restFrames: source.restFrames,
+    },
+    workspace.rig,
+  );
   const hingedFit: (
     props: IAutoMovieFitChainToTargetProps,
   ) => IFitHingedChainBendResult | null = prepareFitHingedChainBend(workspace);
@@ -104,16 +116,7 @@ export function prepareFitChainBend(
         upper,
         lower,
         residual: AutoMovieEngineVector3.distance(
-          AutoMovieEngineMotionPlanting.resolvePreparedChainEffector(
-            {
-              prepared,
-              upper,
-              lower,
-              jointAxes: source.jointAxes,
-              restFrames: source.restFrames,
-            },
-            fromRotations(upperRotation, lowerRotation),
-          ),
+          effectorOf(fromRotations(upperRotation, lowerRotation)),
           target,
         ),
         continuity: (): number =>
@@ -132,18 +135,7 @@ export function prepareFitChainBend(
     if (reach === null) return { pose: props.pose, seed: null };
     const solve = (
       bendNormal?: IAutoMovieVector3,
-    ): IAutoMovieSolvedChainPlant | null =>
-      AutoMovieEngineMotionPlanting.solvePreparedChainPlant(
-        {
-          prepared,
-          target,
-          jointAxes: source.jointAxes,
-          restFrames: source.restFrames,
-          bendNormal,
-        },
-        workspace.rig,
-        reach,
-      );
+    ): IAutoMovieSolvedChainPlant | null => plant(reach, bendNormal);
     const rank: (solved: IAutoMovieSolvedChainPlant) => IPlantFittedCandidate =
       prepareRank(target);
     const finish = (candidate: IPlantCandidate): IAutoMovieSeededChainFit => ({

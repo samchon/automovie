@@ -44,7 +44,7 @@ export function prepareClampJointRomValues(
 ) => IAutoMovieJointPose {
   const record: IJointRecord = prepareRecord(bone);
   // A ball joint gated by swing and twist is brought into its range as a
-  // rotation (`AutoMovieEngineSwingTwistRange.project`) and read back in the reading the
+  // rotation (`AutoMovieEngineSwingTwistRange.prepareProject`) and read back in the reading the
   // three-angle box prefers.
   const range: IAutoMoviePreparedJointRotationFrame | undefined =
     constraint.swingTwist === undefined || constraint.swingTwist === null

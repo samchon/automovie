@@ -11,7 +11,6 @@ import { AutoMovieMotionHumanAuditTangleMargin } from "../../audit/internal/Auto
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
@@ -63,9 +62,8 @@ export function embraceTrunkClear(
     },
   );
   const count: number = theirs.parts.length;
-  const requested: readonly AutoMovieHumanoidBone[] = humanColliderBones(
-    partner.body,
-  );
+  const requested: readonly AutoMovieHumanoidBone[] =
+    partner.body.colliders.bones;
   const placed: IAutoMovieMotionHumanColliders.IPlaced[][] = times.map(
     (t: number): IAutoMovieMotionHumanColliders.IPlaced[] =>
       HumanColliderPlacement(partner.body, partner.bones(t, requested)),

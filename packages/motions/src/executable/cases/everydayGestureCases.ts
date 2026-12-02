@@ -121,10 +121,9 @@ export function everydayGestureCases(
           ? body.surfaces.regions.forehead
           : body.surfaces.regions.noseBridge;
       const at: IAutoMovieVector3 =
-        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           region,
-          mid[AutoMovieEngineBoneIndex[region.bone]]!,
-        ).point;
+        )(mid[AutoMovieEngineBoneIndex[region.bone]]!).point;
       verdicts.push(
         within(
           "fingertip at the face region",

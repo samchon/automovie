@@ -61,10 +61,9 @@ export function coverPeek(
     AutoMovieEngineVector3.scale(out, face.half),
   );
   function entered(link: string): IAutoMovieRigidTransform {
-    return AutoMovieMotionHumanFrame.at(context, {
+    return AutoMovieMotionHumanFrame.prepareAt(context, {
       target: { type: "link", link },
-      seconds: 0,
-    });
+    })(0);
   }
   function past(point: IAutoMovieVector3): number {
     return AutoMovieEngineVector3.dot(
@@ -93,11 +92,10 @@ export function coverPeek(
   const exposure: number = exposed.value;
   const head: IAutoMovieVector3 = entered("head").position;
   // The tilt turns about the line through the hip joints, the thighs' origins.
-  const hips: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+  const hips: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
     entered("leftUpperLeg").position,
     entered("rightUpperLeg").position,
-    0.5,
-  );
+  )(0.5);
   const shift: number = exposure - past(head);
   if (shift <= 0)
     throw coverWall.refusal(

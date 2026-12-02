@@ -429,6 +429,12 @@ export namespace AutoMovieRenderFormation {
               chunk.removed = 0;
               chunk.exceptionRadius = 0;
             }
+            const turnOffset: ReturnType<
+              typeof AutoMovieEnginePopulationFormation.prepareRotateFormationLocalOffset
+            > =
+              AutoMovieEnginePopulationFormation.prepareRotateFormationLocalOffset(
+                input.formation.facingDeg,
+              );
             for (const exception of exceptions) {
               const state: IAutoMovieFormationSlotState =
                 AutoMovieEnginePopulationFormation.sampleFormationSlotMotion(
@@ -437,10 +443,7 @@ export namespace AutoMovieRenderFormation {
                   exception.slot,
                   time ?? 0,
                 );
-              const offset: IAutoMovieVector3 =
-                AutoMovieEnginePopulationFormation.prepareRotateFormationLocalOffset(
-                  input.formation.facingDeg,
-                )(state.offset);
+              const offset: IAutoMovieVector3 = turnOffset(state.offset);
               const position: THREE.Vector3 = formationSpacingOffset(
                 reform === null
                   ? exception.designed.position

@@ -48,7 +48,6 @@ import { staggerRecovery } from "./staggerRecovery";
 import { readHumanFoot } from "../../posture/internal/readHumanFoot";
 import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
@@ -209,7 +208,7 @@ export namespace perturb {
     // state before the original pose admission and centre measurement. Each
     // bone is asked once, the colliders' first.
     const requestedBones: AutoMovieHumanoidBone[] = [
-      ...humanColliderBones(body),
+      ...body.colliders.bones,
       ...SOCKETS.flatMap(
         (sockets: readonly PlanSocket[]): AutoMovieHumanoidBone[] =>
           sockets.map(

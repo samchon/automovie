@@ -6,6 +6,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieComposition,
   IAutoMovieJointPose,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
@@ -21,7 +22,6 @@ import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 
 /*
  * The shared steps of the step 2 to 5 family capture cases: a polygon man of
@@ -131,9 +131,11 @@ export namespace FamilyCaseKit {
     subject: string = "a",
   ): number {
     for (const segment of performance.segments(subject)) {
-      const found = segment.plan.events.find((e) => e.name === name);
+      const found = segment.motion.events.find(
+        (e: IAutoMovieMotionEvent): boolean => e.name === name,
+      );
       if (found !== undefined)
-        return segment.start + found.share * segment.plan.duration;
+        return segment.start + found.ratio * segment.motion.end;
     }
     throw new Error(`${subject} has no event ${name}`);
   }
@@ -180,7 +182,7 @@ export namespace FamilyCaseKit {
     axis: AngleAxis = 0,
   ): number {
     const joint: IAutoMovieJointPose | undefined = performance
-      .pose(subject, seconds)
+      .pose(subject)(seconds)
       .joints.find((j: IAutoMovieJointPose): boolean => j.bone === bone);
     if (joint === undefined) return 0;
     return (
@@ -256,7 +258,7 @@ export namespace FamilyCaseKit {
   ): number {
     // The collider floor minimum's one owner, over the selected bones.
     return prepareHumanColliderMinima(body, [
-      [...humanColliderBones(body)].filter(of),
+      [...body.colliders.bones].filter(of),
     ])(performance.bones(subject)(seconds))[0]!;
   }
 
@@ -376,9 +378,9 @@ interface IEventSegment {
   start: IAutoMovieMotionHumanSegment["offset"];
 
   /*
-   * Its plan's events and duration.
+   * Its events and end.
    */
-  plan: Pick<IAutoMovieMotionHumanSegment["plan"], "events" | "duration">;
+  motion: Pick<IAutoMovieMotionHumanSegment["motion"], "events" | "end">;
 }
 /*
  * A performance's segments, all an event reader reads.

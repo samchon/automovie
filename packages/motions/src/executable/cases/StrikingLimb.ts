@@ -125,8 +125,8 @@ export namespace StrikingLimb {
   ): End {
     const declared: End | undefined = segment.plan.record?.()?.limb;
     if (declared !== undefined) return declared;
-    const start: Bones = performance.bones(subject, segment.entryTime);
-    const mid: Bones = performance.bones(subject, until);
+    const start: Bones = performance.bones(subject)(segment.entryTime);
+    const mid: Bones = performance.bones(subject)(until);
     const punch: boolean = segment.name === "punch";
     const candidates: readonly End[] = punch
       ? ["leftHand", "rightHand"]

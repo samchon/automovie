@@ -334,12 +334,10 @@ export namespace AutoMovieArchetypeSea {
     const moved: IMotion = motion(sea, level, seconds);
     const tilt: IAutoMovieTransform["rotation"] =
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: -1, y: 0, z: 0 },
+        AutoMovieEngineQuaternion.prepareAxisAngle({ x: -1, y: 0, z: 0 })(
           moved.pitch / AutoMovieArchetypeUnits.DEGREE,
         ),
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 0, y: 0, z: 1 },
+        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
           moved.roll / AutoMovieArchetypeUnits.DEGREE,
         ),
       );

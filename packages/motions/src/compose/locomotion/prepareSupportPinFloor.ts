@@ -16,7 +16,6 @@ import type {
 
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
 import type { ISupportPinFloor } from "./ISupportPinFloor";
 
@@ -41,7 +40,7 @@ export function prepareSupportPinFloor(
     prepareSupportContactForm(body, false)(contact)(at).target;
   const index: number = AutoMovieEngineBoneIndex[target.bone];
   const requested: readonly AutoMovieHumanoidBone[] = [
-    ...humanColliderBones(body),
+    ...body.colliders.bones,
     target.bone,
   ];
   const posed: (

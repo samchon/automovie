@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_TARGET_TRUNK } from "./HUMAN_TARGET_TRUNK";
+import { isHumanTargetTrunk } from "./HUMAN_TARGET_TRUNK";
 import { prepareHumanTargetFallback } from "./humanTargetFallback";
 
 /*
@@ -46,7 +46,7 @@ export function prepareResolveHumanTarget(
   if (target.kind === "self") {
     const region: typeof target.region = target.region;
     const bone: AutoMovieHumanoidBone = body.surfaces.regions[region].bone;
-    if (HUMAN_TARGET_TRUNK[bone] === undefined)
+    if (!isHumanTargetTrunk(bone))
       return (): never => {
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",

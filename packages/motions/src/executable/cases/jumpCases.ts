@@ -105,7 +105,7 @@ export function jumpCases(who: string): IMotionCaptureCase[] {
   for (let k: number = 0; k <= 20; k++) {
     const cut: number = s0 + ((s1 - s0) * k) / 20;
     const at: number = walk.offset + cut * walk.plan.duration;
-    const hips: IAutoMovieVector3 = walking.bones("a", at)[
+    const hips: IAutoMovieVector3 = walking.bones("a")(at)[
       AutoMovieEngineBoneIndex.hips
     ]!.worldPosition;
     let performance: IAutoMovieMotionHumanPerformance.IView;

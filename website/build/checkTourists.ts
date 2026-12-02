@@ -85,7 +85,7 @@ function read(played: checkSceneTakes.IPlayed): void {
     support.to,
   ]) {
     const at: number = photo.start + photo.plan.duration * share;
-    const frame: IAutoMovieRigidTransform = performance.prop("camera", at);
+    const frame: IAutoMovieRigidTransform = performance.prop("camera")(at);
     const screen: IAutoMovieVector3 = sceneAffordanceFrame(
       performance,
       camera,
@@ -94,7 +94,7 @@ function read(played: checkSceneTakes.IPlayed): void {
       at,
     ).pose.translation;
     const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      performance.bones("ivy", at);
+      performance.bones("ivy")(at);
     assert(
       AutoMovieEngineVector3.distance(
         AutoMovieMotionHumanStrike.bodyRegion(

@@ -181,12 +181,11 @@ export namespace AutoMovieEngineMotionRetargeting {
       const { bone } = effectors[place]!;
       const mask: boolean[] =
         window === null
-          ? AutoMovieEngineMotionPlanting.contactMask({
+          ? AutoMovieEngineMotionPlanting.prepareContactMask({
               effector: chain.effector,
-              resolved: sourceResolved,
               groundAt,
               tolerance,
-            })
+            })(sourceResolved)
           : frames.map(
               (kf: IAutoMovieKeyframe): boolean =>
                 kf.time >= window.start && kf.time <= window.end,

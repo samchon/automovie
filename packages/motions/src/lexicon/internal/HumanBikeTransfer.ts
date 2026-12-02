@@ -15,8 +15,8 @@ import { seated } from "../../everyday/internal/seated";
 import { sit } from "../../everyday/internal/sit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanBikeTransferData } from "./HumanBikeTransferData";
 import { HumanMountOff } from "./HumanMountOff";
 import { humanBikeTransferLine } from "./humanBikeTransferLine";
@@ -91,12 +91,12 @@ function planHumanBikeTransfer(
 
   const bicycle: ReturnType<typeof context.prop> = context.prop(on);
   const stopped: IAutoMovieRigidTransform = bicycle.frame(start);
-  const seat: ReturnType<typeof AutoMovieMotionHumanObject.seat> =
-    AutoMovieMotionHumanObject.seat(
-      { affordances: bicycle.prop.affordances ?? [] },
-      stopped,
-      "saddle",
-    );
+  const seat: ReturnType<
+    ReturnType<typeof AutoMovieMotionHumanObject.prepareSeat>
+  > = AutoMovieMotionHumanObject.prepareSeat(
+    { affordances: bicycle.prop.affordances ?? [] },
+    "saddle",
+  )(stopped);
   // The pedals' live points at a second, those the bicycle declares.
   const leftPedal: ReturnType<NonNullable<typeof bicycle.prop.point>> | undefined =
     bicycle.prop.point?.("leftPedal");
@@ -124,7 +124,7 @@ function planHumanBikeTransfer(
       reason: "the bicycle lacks both live pedal contacts",
       fix: "bind the saddle and both posed pedals of the same bicycle",
     });
-  const socket: IAutoMovieVector3 = seated.socket(body, entry.posture);
+  const socket: IAutoMovieVector3 = seated.prepareSocket(body)(entry.posture);
   const plan: IAutoMovieMotionHumanActionPlan = mount
     ? sit.plan({
         ...context,
@@ -136,6 +136,11 @@ function planHumanBikeTransfer(
         socket.y / seated.popliteal(body),
       );
 
+  const still: ReturnType<typeof humanBikeTransferLine.prepareStill> =
+    humanBikeTransferLine.prepareStill(stopped, {
+      left: pedals.left,
+      right: pedals.right,
+    });
   for (
     let index: number = 1;
     index <= HumanBikeTransferData.INTERVALS;
@@ -146,15 +151,7 @@ function planHumanBikeTransfer(
     const frame: IAutoMovieRigidTransform = bicycle.frame(t);
     const now: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> =
       pedalsAt(t);
-    if (
-      humanBikeTransferLine.still(
-        stopped,
-        frame,
-        { left: pedals.left, right: pedals.right },
-        now,
-      )
-    )
-      continue;
+    if (still(frame, now)) continue;
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "on",
@@ -189,7 +186,10 @@ function planHumanBikeTransfer(
       }),
     );
   }
-  const entryBones: IAutoMovieResolvedBones = poseBones(body, entry.pose);
+  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const entryBones: IAutoMovieResolvedBones = posed(entry.pose);
   const plants: number[] = [];
   for (const side of HumanBikeTransferData.SIDES) {
     const part: `${typeof side}Foot` = `${side}Foot`;
@@ -215,10 +215,8 @@ function planHumanBikeTransfer(
           window.end === 1,
       );
     if (landing === undefined) continue;
-    const achieved: IAutoMovieResolvedBones = poseBones(
-      body,
-      resolveHumanPosture(body, plan.posture(landing.start * plan.end))
-        .pose,
+    const achieved: IAutoMovieResolvedBones = posed(
+      resolve(plan.posture(landing.start * plan.end)).pose,
     );
     if (qualifies(side, achieved[AutoMovieEngineBoneIndex[part]]!))
       plants.push(landing.start);
@@ -242,7 +240,7 @@ function planHumanBikeTransfer(
       ...plan.events,
       {
         name: mount ? "mountLinePlant" : "dismountLinePlant",
-        share: plant,
+        ratio: plant,
       },
     ].sort((a, b): number => a.ratio - b.ratio),
     contacts: plan.contacts.map(

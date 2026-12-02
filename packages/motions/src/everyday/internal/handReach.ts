@@ -18,7 +18,6 @@ import type {
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
@@ -48,7 +47,7 @@ export function prepareHandReach(
   shape?: IAutoMovieMotionHumanHand.Shape,
 ): (rotation: IAutoMovieQuaternion, direction: IAutoMovieVector3) => number {
   const requested: readonly AutoMovieHumanoidBone[] = [
-    ...humanColliderBones(body),
+    ...body.colliders.bones,
   ].filter(
     (bone: AutoMovieHumanoidBone): boolean =>
       bone === `${side}Hand` ||

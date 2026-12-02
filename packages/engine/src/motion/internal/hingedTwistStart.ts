@@ -15,7 +15,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
  *
  * On one bend branch the root's bone-local rotation is a first harmonic of the
  * half swivel, `upper(s) = cos(s/2) C + sin(s/2) S`
- * (`AutoMovieEngineHingedArmSwivel.IHarmonic`), and the mid rotation is fixed, so the rotation
+ * (`IAutoMovieHingedArmSwivel.IHarmonic`), and the mid rotation is fixed, so the rotation
  * the mid segment's far end must still supply, `P(s) = (Lr lower)^-1
  * upper(s)^-1 W^-1 R base^-1`, is `cos(s/2) X + sin(s/2) Y` with `X` and `Y`
  * its values at swivels 0 and 180 degrees (conjugation is linear). The

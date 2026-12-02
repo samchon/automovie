@@ -166,10 +166,10 @@ export namespace QuadrupedTail {
       pose.root.rotation,
       pose.local[AutoMovieArchetypeQuadrupedSkeleton.INDEX.hindquarters]!,
     );
-    const delta: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      axis,
-      (bounded * 180) / Math.PI,
-    );
+    const delta: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
+        (bounded * 180) / Math.PI,
+      );
     const local: (IAutoMovieQuaternion | undefined)[] = [...pose.local];
     local[AutoMovieArchetypeQuadrupedSkeleton.INDEX.tail] = AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.multiply(

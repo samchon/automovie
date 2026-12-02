@@ -20,8 +20,8 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
 import { edgeRescueScene } from "./edgeRescueScene";
 import { planSupport } from "../../compose/locomotion/support";
@@ -98,10 +98,10 @@ export function edgeRescueRescuer(
       },
     };
   }
-  const entry: IAutoMovieResolvedBones = poseBones(
+  const poseBonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(
     context.body,
-    context.entry.pose,
   );
+  const entry: IAutoMovieResolvedBones = poseBonesOf(context.entry.pose);
   const feet: IPlace[] = (["left", "right"] as const).map(
     (side: AutoMovieHumanSide): IPlace =>
       bear(
@@ -124,13 +124,12 @@ export function edgeRescueRescuer(
     joints: REACHING.joints,
     limbs: {},
   };
-  const lying: IAutoMovieResolvedBones = poseBones(
-    context.body,
-    resolveHumanPosture(context.body, prone0).pose,
+  const lying: IAutoMovieResolvedBones = poseBonesOf(
+    prepareResolveHumanPosture(context.body)(prone0).pose,
   );
   // The surface it rests on is read with the arm along the body, as the
   // lying pose holds it: the reaching arm hangs below the top, over the lip.
-  const low: number = stuntFallPose.lowest(context.body, {
+  const low: number = stuntFallPose.prepareLowest(context.body)({
     ...prone0,
     joints: LIE_DOWN_POSES_POSES.prone.joints,
   });

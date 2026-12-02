@@ -98,7 +98,7 @@ export function handlingCases(
             .walk({ to: { x: 0, y: 0, z: 0.6 } }).node,
         });
       function shoulderAt(t: number): IAutoMovieVector3 {
-        return rehearsal.bones("a", t)[AutoMovieEngineBoneIndex.rightUpperArm]!
+        return rehearsal.bones("a")(t)[AutoMovieEngineBoneIndex.rightUpperArm]!
           .worldPosition;
       }
       // The bottle stands so its grip, on the axis 0.095 m up, lies 85 % of

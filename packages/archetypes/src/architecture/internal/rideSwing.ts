@@ -75,12 +75,14 @@ export function rideSwing(
     );
     turns.push(turns[k]! >= 0 ? -amplitude : amplitude);
   }
-  function angle(seconds: number): number {
+  const swung: (angleDeg: number) => IAutoMovieTransform["rotation"] =
+    AutoMovieEngineQuaternion.prepareAxisAngle(AXIS);
+  function angle(t: number): number {
     const k: number = Math.max(
       0,
-      Math.min(ride.halves - 1, Math.floor(seconds / half)),
+      Math.min(ride.halves - 1, Math.floor(t / half)),
     );
-    const tau: number = Math.max(0, Math.min(half, seconds - k * half));
+    const tau: number = Math.max(0, Math.min(half, t - k * half));
     const from: number = turns[k]!;
     const to: number = turns[k + 1]!;
     return (from + to) / 2 + ((from - to) / 2) * Math.cos(omega * tau);
@@ -89,14 +91,11 @@ export function rideSwing(
     half,
     turns,
     angle,
-    seat: (seconds: number): IAutoMovieTransform =>
+    seat: (t: number): IAutoMovieTransform =>
       AutoMovieArchetypeFrame.compose(placement, {
         scale: ONE,
         translation: { x: 0, y: swing.dimensions.pivot!, z: 0 },
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-          AXIS,
-          -angle(seconds),
-        ),
+        rotation: swung(-angle(t)),
       }),
   };
 }

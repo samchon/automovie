@@ -5,6 +5,7 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieSeededChainFit,
   IAutoMovieSolvedChainPlant,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
@@ -53,31 +54,26 @@ export function prepareFitHingedChainBend(
     restFrames: source.restFrames,
     rig,
   });
+  const effectorOf: (lower: IAutoMovieChainBone) => IAutoMovieVector3 =
+    AutoMovieEngineMotionPlanting.prepareResolvePreparedChainEffector(prepared);
+  const candidateOf: ReturnType<
+    typeof AutoMovieEngineMotionKinematics.prepareFitHingedChainCandidate
+  > = AutoMovieEngineMotionKinematics.prepareFitHingedChainCandidate(
+    source,
+    prepared,
+    axes,
+    source.effectorRotation,
+    rig,
+  );
   return (
     props: IAutoMovieFitChainToTargetProps,
   ): IFitHingedChainBendResult | null => {
-    const candidate: IAutoMovieSolvedChainPlant | null =
-      AutoMovieEngineMotionKinematics.fitHingedChainCandidate(
-        props,
-        prepared,
-        axes,
-        props.effectorRotation,
-        rig,
-      );
+    const candidate: IAutoMovieSolvedChainPlant | null = candidateOf(props);
     if (candidate === null) return null;
     const upper: IAutoMovieJointPose = workspace.clampUpper(candidate.upper);
     const lower: IAutoMovieJointPose = workspace.clampLower(candidate.lower);
     const residual: number = AutoMovieEngineVector3.distance(
-      AutoMovieEngineMotionPlanting.resolvePreparedChainEffector(
-        {
-          prepared,
-          upper,
-          lower,
-          jointAxes: source.jointAxes,
-          restFrames: source.restFrames,
-        },
-        lowerOf(upper, lower),
-      ),
+      effectorOf(lowerOf(upper, lower)),
       props.target,
     );
     const admitted: boolean =

@@ -20,7 +20,6 @@ import type {
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 
 /*
  * The airborne kernel of the gymnastic and jumping laws: a body in flight is a
@@ -109,7 +108,7 @@ export namespace GymnasticsFlight {
   ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
     const canonical: boolean = model === body.massModel;
     let requested: readonly AutoMovieHumanoidBone[];
-    if (canonical) requested = humanColliderBones(body);
+    if (canonical) requested = body.colliders.bones;
     else {
       const massBones: AutoMovieHumanoidBone[] = [];
       for (const segment of model.segments)

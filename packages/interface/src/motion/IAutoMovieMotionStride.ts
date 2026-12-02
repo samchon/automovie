@@ -8,10 +8,10 @@ import type { IAutoMovieMotionGround } from "./IAutoMovieMotionGround";
  * hoof or paw is planted on the ground and how it swings between plants, for
  * any legged entity.
  *
- * `AutoMovieEngineMotionStride.plan` reads them for a steady gait: a stance is
+ * `AutoMovieEngineMotionStride.preparePlan` reads them for a steady gait: a stance is
  * a window of the limb's cycle set by its touchdown phase and duty factor, the
  * two variables of Hildebrand's gait diagram (Hildebrand 1965).
- * `AutoMovieEngineMotionStride.place` reads stances given as windows of film
+ * `AutoMovieEngineMotionStride.preparePlace` reads stances given as windows of film
  * seconds instead, for a limb whose touchdown and duty change from stride to
  * stride, such as across a change of gait or at a square halt. Either way the
  * plant is the neutral point of Raibert's foot placement (Raibert 1986): where
@@ -79,7 +79,7 @@ export namespace IAutoMovieMotionStride {
 
   /**
    * One limb's stances given as windows, to plant and swing the foot between:
-   * what `AutoMovieEngineMotionStride.place` reads.
+   * what `AutoMovieEngineMotionStride.preparePlace` reads.
    */
   export interface IPlace {
     /**

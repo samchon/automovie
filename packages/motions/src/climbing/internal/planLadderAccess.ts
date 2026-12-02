@@ -467,7 +467,9 @@ export function planLadderAccess(
   ).forEach((stance: ISupportContactStance, i: number): void => {
     stance.contacts.forEach(
       (contact: ISupportContactPlaced, j: number): void => {
-        stagedOf[contact.identity] ??= trajectory[i]!.placings[j]!.staged;
+        // The point is written where the contact is set down.
+        if (contact.placed === i)
+          stagedOf[contact.identity] = trajectory[i]!.placings[j]!.staged;
       },
     );
   });

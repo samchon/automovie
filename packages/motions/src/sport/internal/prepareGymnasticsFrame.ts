@@ -14,7 +14,6 @@ import type { IPreparedGymnasticsFrame } from "./IPreparedGymnasticsFrame";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 
 /*
  * Bind one unchanged body's mass/collider demand for changing joint-only flight
@@ -95,7 +94,7 @@ function preparePlacement(
   const readBones: IHumanPoseBones = preparePoseBones(
     body,
     prepareGymnasticsFrame.requested(
-      floor ? humanColliderBones(body) : [],
+      floor ? body.colliders.bones : [],
       model,
     ),
   );

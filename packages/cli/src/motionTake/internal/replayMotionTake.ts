@@ -40,7 +40,7 @@ export function replayMotionTake(
   if (source.branch === undefined) {
     const performance: AutoMovieCliMotionTake.IPerformance =
       new motions.AutoMovieMotionHumanPerformance(input);
-    if (performance.duration !== authoredDuration)
+    if (performance.end !== authoredDuration)
       throw new Error(
         `take-anchor: Human and editorial durations differ for ${anchor.shot}`,
       );
@@ -64,8 +64,8 @@ export function replayMotionTake(
     (shot: IAutoMovieShot): boolean => shot.id === anchor.shot,
   )?.duration;
   if (
-    continuation.source.duration !== authoredDuration ||
-    continuation.branch.duration !== branchDuration
+    continuation.source.end !== authoredDuration ||
+    continuation.branch.end !== branchDuration
   )
     throw new Error(
       `take-anchor: Human and editorial durations differ for ${anchor.shot}`,

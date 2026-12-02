@@ -185,8 +185,9 @@ export function handshakeCases(): IMotionCaptureCase[] {
       subject: string,
       body: IAutoMovieMotionHumanBody,
     ): IAutoMovieVector3 {
-      return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
         body.surfaces.regions.sternum,
+      )(
         performance.bones(subject)(clasp)[
           AutoMovieEngineBoneIndex[body.surfaces.regions.sternum.bone]
         ]!,

@@ -255,8 +255,7 @@ export namespace StrikingVerdicts {
         strike.limb,
         g.name === "knee",
       );
-      const root: IAutoMovieVector3 = strike.performance.bones(
-        strike.id,
+      const root: IAutoMovieVector3 = strike.performance.bones(strike.id)(
         g.entryTime,
       )[AutoMovieEngineBoneIndex[StrikingLimb.root(strike.limb)]]!
         .worldPosition;
@@ -309,7 +308,7 @@ export namespace StrikingVerdicts {
     const reach: number = Math.min(
       ...StrikingLimb.capsules(
         strike.body,
-        strike.performance.bones(strike.id, second),
+        strike.performance.bones(strike.id)(second),
         strike.limb,
       ).map((c: StrikingLimb.ICapsule): number =>
         StrikingLimb.surface(record.planned, c),
@@ -320,8 +319,7 @@ export namespace StrikingVerdicts {
       strike.limb,
       g.name === "knee",
     );
-    const root: IAutoMovieVector3 = strike.performance.bones(
-      strike.id,
+    const root: IAutoMovieVector3 = strike.performance.bones(strike.id)(
       g.entryTime,
     )[AutoMovieEngineBoneIndex[StrikingLimb.root(strike.limb)]]!.worldPosition;
     const beyond: number =
@@ -393,7 +391,7 @@ export namespace StrikingVerdicts {
       function ball(t: number): IAutoMovieVector3 {
         return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
           frame,
-          strike.performance.bones(strike.id, t)[
+          strike.performance.bones(strike.id)(t)[
             AutoMovieEngineBoneIndex[frame.bone]
           ]!,
         ).point;
@@ -428,7 +426,7 @@ export namespace StrikingVerdicts {
     let over: number = 0;
     let where: string = "";
     for (let t: number = g.entryTime; t <= g.end + 1e-9; t += 1 / 48) {
-      const pose: IAutoMoviePose = strike.performance.pose(strike.id, t);
+      const pose: IAutoMoviePose = strike.performance.pose(strike.id)(t);
       const clamped: IAutoMoviePose = AutoMovieEngineKinematics.clampPose(
         pose,
         strike.body.skeleton,
@@ -478,7 +476,7 @@ export namespace StrikingVerdicts {
       samples++;
       const d: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
-          strike.performance.bones(strike.id, t)[
+          strike.performance.bones(strike.id)(t)[
             AutoMovieEngineBoneIndex[`${side}Foot`]
           ]!.worldPosition,
           asked.point,

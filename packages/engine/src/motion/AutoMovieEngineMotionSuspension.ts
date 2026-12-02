@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionSuspension,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -178,6 +179,7 @@ export namespace AutoMovieEngineMotionSuspension {
       );
     };
 
+    const body: ReturnType<typeof prepareBody> = prepareBody();
     return {
       success: true,
       value: {
@@ -293,22 +295,27 @@ function prepareAdvance(
  * The body's offset from its pitch and roll in degrees and heave in metres:
  * the heave, and the pitch about `+X` then the roll about `+Z`.
  */
-function body(
+function prepareBody(): (
   pitch: number,
   roll: number,
   heave: number,
-): IAutoMovieMotionSuspension.ISample {
-  return {
+) => IAutoMovieMotionSuspension.ISample {
+  const rolled: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+  const pitched: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  return (
+    pitch: number,
+    roll: number,
+    heave: number,
+  ): IAutoMovieMotionSuspension.ISample => ({
     pitch,
     roll,
     heave,
     offset: {
       translation: { x: 0, y: heave, z: 0 },
-      rotation: AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, roll),
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, pitch),
-      ),
+      rotation: AutoMovieEngineQuaternion.multiply(rolled(roll), pitched(pitch)),
       scale: { x: 1, y: 1, z: 1 },
     },
-  };
+  });
 }

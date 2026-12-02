@@ -270,7 +270,7 @@ function build(
       const points: IAutoMovieVector3[] = [];
       for (let t: number = g.entryTime; t <= g.end + 1e-9; t += 1 / 48)
         points.push(
-          performance.bones(p.id, t)[AutoMovieEngineBoneIndex[limb]]!
+          performance.bones(p.id)(t)[AutoMovieEngineBoneIndex[limb]]!
             .worldPosition,
         );
       trails.push({ color: p.id === "a" ? 0xd0503c : 0x3c7ad0, points });
@@ -290,11 +290,11 @@ function build(
         (stop === undefined || chamber <= stop)
       ) {
         const side: AutoMovieHumanSide = StrikingLimb.side(limb);
-        const shown: StrikingLimb.Bones = performance.bones(p.id, chamber);
+        const shown: StrikingLimb.Bones = performance.bones(p.id)(chamber);
         const others: StrikingLimb.Bones | undefined =
           p.other === undefined
             ? undefined
-            : performance.bones(p.other.id, chamber);
+            : performance.bones(p.other.id)(chamber);
         chambers[`${p.id} ${g.id}`] = {
           knee: shown[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!
             .worldPosition.y,
@@ -352,7 +352,7 @@ function build(
     ghosts.push({
       id: "uninterrupted",
       body: A.man.body,
-      pose: (t: number) => source.pose("a", t),
+      pose: source.pose("a"),
       opacity: 0.3,
     });
   }
@@ -363,7 +363,7 @@ function build(
       {
         id: "a",
         body: A.man.body,
-        pose: (t: number) => performance.pose("a", t),
+        pose: performance.pose("a"),
       },
       ...(s.b === undefined
         ? []
@@ -371,7 +371,7 @@ function build(
             {
               id: "b",
               body: B.man.body,
-              pose: (t: number) => performance.pose("b", t),
+              pose: performance.pose("b"),
               color: 0x7a8fa6,
             },
           ]),

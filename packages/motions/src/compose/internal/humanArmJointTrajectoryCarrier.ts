@@ -30,7 +30,7 @@ export function prepareHumanArmJointTrajectoryCarrier(
         body,
         input.posture,
         input.held,
-        input.share,
+        input.weight,
         input.planned,
       ),
     prepare: (
@@ -51,7 +51,7 @@ export function prepareHumanArmJointTrajectoryCarrier(
         body,
         stretches,
         (t: number): IHumanArmJointTrajectoryInput =>
-          input(t) ?? { posture: shown(t), sides, held: {}, share: 1 },
+          input(t) ?? { posture: shown(t), sides, held: {}, weight: 1 },
       );
     },
   };

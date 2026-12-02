@@ -16,7 +16,6 @@ import type {
 } from "@automovie/interface";
 
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 
 /*
  * What a touch reads of the body it lays its hand on: the long axis of a
@@ -89,7 +88,7 @@ export namespace touchLimb {
           partner.body.surfaces.regions[target.region].bone;
         return HumanColliderPlacement(
           partner.body,
-          partner.bones(context.offset, humanColliderBones(partner.body)),
+          partner.bones(context.offset, partner.body.colliders.bones),
         ).filter(
           (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
             segment.bone !== own,

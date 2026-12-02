@@ -508,20 +508,17 @@ function prepareRowState(
     row.rise === 0
       ? 0
       : (Math.atan(row.rise / row.run) / DEGREE) * (row.reverse ? -1 : 1);
-  const tipped: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 1, y: 0, z: 0 },
-    -climb,
-  );
+  const tipped: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-climb);
   const direction: number = row.reverse ? -1 : 1;
   const grade: number = row.rise === 0 ? 0 : row.rise / row.run;
   const squared: number = row.span * row.span;
+  const yawed: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const rotation: (heading: number) => IAutoMovieQuaternion = (
     heading: number,
   ): IAutoMovieQuaternion => {
-    const yaw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
-      heading,
-    );
+    const yaw: IAutoMovieQuaternion = yawed(heading);
     return climb === 0
       ? yaw
       : AutoMovieEngineQuaternion.normalize(

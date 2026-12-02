@@ -7,7 +7,7 @@ import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
  *
  * Use it for a bird, a bat, an insect or a dragon, and pose the wing joints
  * from `at`. For where the flyer goes use `AutoMovieEngineMotionFlight`, and
- * for the bank `AutoMovieEngineMotionAttitude.coordinated`.
+ * for the bank `AutoMovieEngineMotionAttitude.prepareCoordinated`.
  *
  * Skill and seed change nothing here.
  */

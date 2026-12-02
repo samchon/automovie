@@ -359,7 +359,7 @@ function touching(
     let most: number = -Infinity;
     for (const { pose, shapes } of HumanColliderPlacement(
       body,
-      performance.bones(subject, seconds),
+      performance.bones(subject)(seconds),
     ))
       for (const shape of shapes) {
         const bounds: ReturnType<

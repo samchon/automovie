@@ -113,7 +113,7 @@ export function toolCases(
       function tip(t: number): IAutoMovieVector3 {
         const bones: ReturnType<
           IAutoMovieMotionHumanPerformance.IView["bones"]
-        > = performance.bones("a", t);
+        > = performance.bones("a")(t);
         const frame: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["gripRight"] =
           who.body.surfaces.sockets.gripRight;
         const grip: IAutoMovieVector3 =

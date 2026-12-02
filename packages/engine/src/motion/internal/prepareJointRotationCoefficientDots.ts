@@ -38,15 +38,16 @@ export function prepareJointRotationCoefficientDots(
       continue;
     }
     const angle: number = axis.rig(axis.read(props.fixed)) ?? 0;
-    const factor: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.fromAxisAngle(direction, angle);
+    const turn: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(direction);
+    const factor: IAutoMovieQuaternion = turn(angle);
     const mayRest: boolean = props.immobile.includes(name);
     const row: IFixed = {
       kind: "fixed",
       read: axis.read,
       factor,
       bit: mayRest && !Object.is(angle, 0) ? 1 << nullable.length : 0,
-      rest: AutoMovieEngineQuaternion.fromAxisAngle(direction, 0),
+      rest: turn(0),
     };
     factors.push(row);
     if (row.bit !== 0) nullable.push(row);

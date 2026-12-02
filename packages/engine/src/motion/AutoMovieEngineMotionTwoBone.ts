@@ -13,7 +13,7 @@ import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
  * target, in closed form.
  *
  * Use it at every sample for a limb that has a goal. For a longer chain use
- * `AutoMovieEngineMotionChain.reach`. For a swivel chosen against joint limits
+ * `AutoMovieEngineMotionChain.prepareReach`. For a swivel chosen against joint limits
  * use `AutoMovieEngineHingedArmSwivel`.
  *
  * Skill and seed change nothing here.

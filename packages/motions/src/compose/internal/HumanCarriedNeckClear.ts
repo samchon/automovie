@@ -5,7 +5,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMovieResolvedBone,
@@ -14,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/humanColliderPlacementPlace";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 
 /*
@@ -39,13 +38,44 @@ export function prepareHumanCarriedNeckClear(
   bearer: IAutoMovieMotionHumanBody,
   borne: IAutoMovieMotionHumanBody,
 ): (read: IHumanCarriedCouplingFitRead) => IHumanCarriedCouplingFitRead {
-  const pelvicOf: ReturnType<typeof prepareShapes> = prepareShapes(
-    borne,
-    "hips",
+  const pelvicSegments: IAutoMovieMotionHumanColliders.ISegment[] =
+    borne.colliders.segments.filter(
+      (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
+        segment.bone === "hips",
+    );
+  const neckSegments: IAutoMovieMotionHumanColliders.ISegment[] =
+    bearer.colliders.segments.filter(
+      (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
+        segment.bone === "neck",
+    );
+  // The distance of each pelvis shape to each neck shape, by the pelvis
+  // segment, the neck segment, the pelvis shape and the neck shape, prepared
+  // once: the shapes are the bodies' fixed colliders.
+  const distances: ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
+  >[][][][] = pelvicSegments.map(
+    (a: IAutoMovieMotionHumanColliders.ISegment) =>
+      neckSegments.map((b: IAutoMovieMotionHumanColliders.ISegment) =>
+        a.shapes.map((s) =>
+          b.shapes.map((t) =>
+            AutoMovieEnginePhysics.preparePhysicalShapePairDistance(s, t),
+          ),
+        ),
+      ),
   );
-  const neckOf: ReturnType<typeof prepareShapes> = prepareShapes(
-    bearer,
-    "neck",
+  const pelvicOf: ReturnType<
+    typeof prepareHumanColliderPlacementPlace<number>
+  > = prepareHumanColliderPlacementPlace(
+    pelvicSegments,
+    (segment: IAutoMovieMotionHumanColliders.ISegment): number =>
+      pelvicSegments.indexOf(segment),
+  );
+  const neckOf: ReturnType<
+    typeof prepareHumanColliderPlacementPlace<number>
+  > = prepareHumanColliderPlacementPlace(
+    neckSegments,
+    (segment: IAutoMovieMotionHumanColliders.ISegment): number =>
+      neckSegments.indexOf(segment),
   );
   return (read: IHumanCarriedCouplingFitRead): IHumanCarriedCouplingFitRead => {
   const pelvis: IAutoMovieResolvedBone | undefined =
@@ -71,25 +101,15 @@ export function prepareHumanCarriedNeckClear(
         ),
       },
   );
-  const pelvic: IAutoMovieMotionHumanColliders.IPlaced[] = pelvicOf(placed);
-  const neckShapes: IAutoMovieMotionHumanColliders.IPlaced[] = neckOf(
-    read.theirs,
-  );
-  // Each shape of the pelvis against each shape of the neck, the distance
-  // of the pair prepared once.
+  const pelvic: ReturnType<typeof pelvicOf> = pelvicOf(placed);
+  const neckShapes: ReturnType<typeof neckOf> = neckOf(read.theirs);
+  // Each shape of the pelvis against each shape of the neck.
   const pairs: IPair[] = [];
   for (const m of pelvic)
     for (const y of neckShapes)
-      for (const s of m.shapes)
-        for (const t of y.shapes)
-          pairs.push({
-            pose: m.pose,
-            other: y.pose,
-            distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
-              s,
-              t,
-            ),
-          });
+      for (const row of distances[m.prepared]![y.prepared]!)
+        for (const distance of row)
+          pairs.push({ pose: m.pose, other: y.pose, distance });
   // The least signed distance between the pelvis, moved by an offset, and
   // the neck.
   function least(offset: IAutoMovieVector3): number {
@@ -138,23 +158,6 @@ export function prepareHumanCarriedNeckClear(
     },
   };
   };
-}
-
-/*
- * A body's colliders on one bone, placed at its bones.
- */
-function prepareShapes(
-  body: IAutoMovieMotionHumanBody,
-  bone: AutoMovieHumanoidBone,
-): (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanColliders.IPlaced[] {
-  const placement: ReturnType<typeof prepareHumanColliderPlacement> =
-    prepareHumanColliderPlacement(body);
-  return (
-    bones: IAutoMovieResolvedBones,
-  ): IAutoMovieMotionHumanColliders.IPlaced[] =>
-    placement(bones).filter(
-      (s: IAutoMovieMotionHumanColliders.IPlaced): boolean => s.bone === bone,
-    );
 }
 
 /*

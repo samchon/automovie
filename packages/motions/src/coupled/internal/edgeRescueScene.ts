@@ -17,8 +17,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
 import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
 
@@ -240,14 +240,18 @@ export namespace edgeRescueScene {
     const rise: number = AutoMovieEngineVector3.distance(grip, raised);
     const retreat: number = AutoMovieEngineVector3.distance(raised, over);
     const span: number = rise + retreat;
+    const climb: (u: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(grip, raised);
+    const back: (u: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(raised, over);
     function gripAt(t: number): IAutoMovieVector3 {
       if (t < haul) return grip;
       const u: number = Math.min(1, (t - haul) / HAUL);
       // Minimum jerk along the two stretches by length: up past the lip, then back.
       const s: number = (10 * u ** 3 - 15 * u ** 4 + 6 * u ** 5) * span;
-      if (s < rise) return AutoMovieEngineVector3.lerp(grip, raised, s / rise);
+      if (s < rise) return climb(s / rise);
       if (retreat === 0) return over;
-      return AutoMovieEngineVector3.lerp(raised, over, (s - rise) / retreat);
+      return back((s - rise) / retreat);
     }
     return {
       lip,
@@ -280,15 +284,14 @@ export namespace edgeRescueScene {
       joints: LIE_DOWN_POSES_POSES.prone.joints,
       limbs: {},
     };
-    const bones: IAutoMovieResolvedBones = poseBones(
-      body,
-      resolveHumanPosture(body, prone).pose,
+    const bones: IAutoMovieResolvedBones = preparePoseBones(body)(
+      prepareResolveHumanPosture(body)(prone).pose,
     );
     return (
       (bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition.y +
         bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.y) /
         2 -
-      stuntFallPose.lowest(body, prone)
+      stuntFallPose.prepareLowest(body)(prone)
     );
   }
 

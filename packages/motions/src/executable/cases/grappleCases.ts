@@ -81,10 +81,10 @@ export function grappleCases(
         for (let t: number = from; t <= to + 1e-9; t += 1 / 24) {
           const frame = who.body.surfaces.sockets[name];
           const hand =
-            AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+            AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
               frame,
-              performance.bones("a")(t)[AutoMovieEngineBoneIndex[frame.bone]]!,
-            ).point;
+            )(performance.bones("a")(t)[AutoMovieEngineBoneIndex[frame.bone]]!)
+              .point;
           const want = clinch.place(
             who.body,
             performance.bones("b")(t),

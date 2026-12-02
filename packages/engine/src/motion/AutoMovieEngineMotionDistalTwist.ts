@@ -83,7 +83,7 @@ export namespace AutoMovieEngineMotionDistalTwist {
    *   requested effector world rotation; the skeleton whose ranges clamp; and,
    *   from a caller that solves many candidates, the two joints' clamps
    *   resolved once on that skeleton
-   *   (`AutoMovieEngineKinematics.clampJointToSkeletonOf`) and optional shared
+   *   (`AutoMovieEngineKinematics.prepareClampJointToSkeletonOf`) and optional shared
    *   effector projection prepared for those same axes, frame, domain and
    *   clamp. An optional effectorRestInverse must be Quaternion.inverse of that
    *   exact fixed rest frame; otherwise this solve computes it once for all

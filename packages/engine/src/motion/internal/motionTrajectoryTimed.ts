@@ -365,6 +365,10 @@ export namespace motionTrajectoryTimed {
         held[i - 1] === true || held[i + 1] === true,
     );
 
+    const yawed: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    const pitched: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
     function state(t: number): IAutoMovieMotionTrajectory.IState {
       const at: IEvaluation = evaluate(t);
       const v: IAutoMovieVector3 = at.velocity;
@@ -380,10 +384,7 @@ export namespace motionTrajectoryTimed {
           : t === times[at.interval]
             ? arrives[at.interval]!
             : stands[at.interval]!;
-      const yaw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 1, z: 0 },
-        facing.heading,
-      );
+      const yaw: IAutoMovieQuaternion = yawed(facing.heading);
       const climb: number = facing.climb;
       const distance: number = distanceAt(t);
       const speed: number = AutoMovieEngineVector3.length(v);
@@ -437,13 +438,7 @@ export namespace motionTrajectoryTimed {
             climb === 0
               ? yaw
               : AutoMovieEngineQuaternion.normalize(
-                  AutoMovieEngineQuaternion.multiply(
-                    yaw,
-                    AutoMovieEngineQuaternion.fromAxisAngle(
-                      { x: 1, y: 0, z: 0 },
-                      -climb,
-                    ),
-                  ),
+                  AutoMovieEngineQuaternion.multiply(yaw, pitched(-climb)),
                 ),
           scale: { x: 1, y: 1, z: 1 },
         },

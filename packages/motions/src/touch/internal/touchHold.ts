@@ -38,7 +38,6 @@ import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { touchHoldRests } from "./touchHoldRests";
 import { touchLimb } from "./touchLimb";
 import { touchRegion } from "./touchRegion";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
@@ -157,9 +156,8 @@ export namespace touchHold {
       target.region,
       context.body.measure.hand,
     );
-    const requested: readonly AutoMovieHumanoidBone[] = humanColliderBones(
-      partner.body,
-    );
+    const requested: readonly AutoMovieHumanoidBone[] =
+      partner.body.colliders.bones;
     const holding: (t: number) => boolean = prepareHolding(clock);
     return (_: IAutoMovieMotionHumanPosture, t: number): IPerceivedResult2 => {
       const bones: ReturnType<typeof partner.bones> = partner.bones(

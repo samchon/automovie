@@ -96,7 +96,7 @@ export namespace coverTravel {
       );
     if (sill === undefined)
       throw coverWall.refusal("window", p.window, "the window has no sill");
-    const sillHeight: number = AutoMovieMotionHumanFrame.at(context, {
+    const sillHeight: number = AutoMovieMotionHumanFrame.prepareAt(context, {
       target: {
         type: "offset",
         of: { type: "root", entity: p.window },
@@ -105,8 +105,7 @@ export namespace coverTravel {
           rotation: sill.frame.rotation,
         },
       },
-      seconds: 0,
-    }).position.y;
+    })(0).position.y;
     const margin: IAutoMovieMotionHumanDefault.INumbered =
       AutoMovieMotionHumanDefaults.number(context, { key: "cover.sillMargin" });
     const crouch: IAutoMovieMotionHumanDefault.INumbered =

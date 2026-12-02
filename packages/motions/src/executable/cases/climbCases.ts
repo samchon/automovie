@@ -16,8 +16,9 @@ import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { climbCaseLadder } from "./internal/climbCaseLadder";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { HumanLadder } from "../../climbing/internal/HumanLadder";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Capture cases of the climbing family: `climb-ladder`, three rungs of a fixed
@@ -54,11 +55,50 @@ export function climbCases(
         [climbCaseLadder()],
       );
     const segment = performance.segments("a")[0]!;
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones("a");
     const ladder: IAutoMovieMotionHumanLadder.ILadder = (
-      segment.plan as IAutoMovieMotionHumanClimbLadder.IPlan
+      segment.motion as unknown as IAutoMovieMotionHumanClimbLadder.IPlan
     ).ladder;
-    function local(p: IAutoMovieVector3): IAutoMovieVector3 {
-      return humanFrameLocal(ladder.frame, p);
+    const local: ReturnType<typeof prepareHumanFrameLocal> =
+      prepareHumanFrameLocal(ladder.frame);
+    const rung: ReturnType<typeof HumanLadder.prepareRung> =
+      HumanLadder.prepareRung(ladder);
+    const sockets: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof prepareHumanFootSockets>
+    > = {
+      left: prepareHumanFootSockets(who.body, "left"),
+      right: prepareHumanFootSockets(who.body, "right"),
+    };
+    // Each hand's grip socket place, prepared once with the bone it rides.
+    const grips: Record<
+      AutoMovieHumanSide,
+      {
+        bone: number;
+        place: ReturnType<
+          typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+        >;
+      }
+    > = {
+      left: gripPlace("left"),
+      right: gripPlace("right"),
+    };
+    function gripPlace(side: AutoMovieHumanSide): {
+      bone: number;
+      place: ReturnType<
+        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+      >;
+    } {
+      const frame =
+        who.body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"];
+      return {
+        bone: AutoMovieEngineBoneIndex[frame.bone],
+        place:
+          AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+            frame,
+          ),
+      };
     }
 
     // Distance of a point to the nearest rung's axis, and height over its top.
@@ -74,22 +114,21 @@ export function climbCases(
       return Math.abs(q.y - (i * ladder.spacing + climbLadder.RUNG));
     }
     function grip(side: AutoMovieHumanSide, t: number): IAutoMovieVector3 {
-      const frame =
-        who.body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"];
-      return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-        frame,
-        performance.bones("a")(t)[AutoMovieEngineBoneIndex[frame.bone]]!,
-      ).point;
+      return grips[side].place(bonesOf(t)[grips[side].bone]!).point;
     }
-    function at(share: number): number {
-      return segment.offset + share * segment.plan.duration;
+    function timeOf(ratio: number): number {
+      return segment.offset + ratio * segment.motion.end;
     }
 
     let held: IClimbCasesHeld = { value: 0, where: "none" };
-    for (const c of segment.plan.contacts) {
+    for (const c of segment.motion.contacts) {
       if (c.kind !== "grip") continue;
       const side: AutoMovieHumanSide = c.part === "leftHand" ? "left" : "right";
-      for (let t: number = at(c.from); t <= at(c.to) + 1e-9; t += 1 / 24) {
+      for (
+        let t: number = timeOf(c.start);
+        t <= timeOf(c.end) + 1e-9;
+        t += 1 / 24
+      ) {
         const d: number = toRung(grip(side, t));
         if (d > held.value)
           held = { value: d, where: `${side} at ${t.toFixed(2)} s` };
@@ -98,33 +137,28 @@ export function climbCases(
     const handsOn: number = FamilyCaseKit.event(performance, "handsOn");
     let fewest: IClimbCasesFewest = {
       value: Infinity,
-      at: handsOn,
+      time: handsOn,
     };
     for (
       let t: number = handsOn;
       t <= performance.end + 1e-9;
       t += 1 / 24
     ) {
-      const bones = performance.bones("a")(t);
+      const bones = bonesOf(t);
       let count: number = 0;
       for (const side of ["left", "right"] as const) {
         if (toRung(grip(side, t)) <= 0.015) count++;
-        if (
-          humanFootSockets(who.body, bones, side).some(
-            (s) => onTop(s.point) <= 0.015,
-          )
-        )
-          count++;
+        if (sockets[side](bones).some((s) => onTop(s.point) <= 0.015)) count++;
       }
-      if (count < fewest.value) fewest = { value: count, at: t };
+      if (count < fewest.value) fewest = { value: count, time: t };
     }
     // No instant read is no limb seen bearing, not all four.
-    if (fewest.value === Infinity) fewest = { value: 0, at: handsOn };
+    if (fewest.value === Infinity) fewest = { value: 0, time: handsOn };
 
     const boxes: NonNullable<IMotionCaptureCase["boxes"]> = [];
     for (let i: number = 1; i <= 3 + 6; i++)
       boxes.push({
-        centre: climbLadder.rung(ladder, i, 0),
+        centre: rung(i, 0),
         half: { x: 0.22, y: climbLadder.RUNG, z: climbLadder.RUNG },
         color: 0x9aa4b0,
       });
@@ -144,7 +178,7 @@ export function climbCases(
         {
           name: "three limbs on the ladder at every frame",
           passed: fewest.value >= 3,
-          detail: `${fewest.value} limbs at ${fewest.at.toFixed(2)} s`,
+          detail: `${fewest.value} limbs at ${fewest.time.toFixed(2)} s`,
         },
       ],
     });
@@ -155,7 +189,7 @@ export function climbCases(
 /*
  * The record of `IClimbCasesFewest`'s site.
  */
-type IClimbCasesFewest = { value: number; at: number };
+type IClimbCasesFewest = { value: number; time: number };
 
 /*
  * The record of `IClimbCasesHeld`'s site.

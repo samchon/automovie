@@ -22,7 +22,7 @@ export function archetypeCaptureAnimals(): Readonly<
     AutoMovieArchetypeQuadrupedSkeleton.prepareOf(horse)(horse).bones.map(
       (
         bone: ReturnType<
-          typeof AutoMovieArchetypeQuadrupedSkeleton.of
+          ReturnType<typeof AutoMovieArchetypeQuadrupedSkeleton.prepareOf>
         >["bones"][number],
       ): string => bone.bone,
     ),

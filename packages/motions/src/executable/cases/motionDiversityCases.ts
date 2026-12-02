@@ -486,13 +486,13 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
     take: AutoMovieMotionHumanPerformance,
     seconds: number,
   ): IAutoMoviePose {
-    return take.pose("a", Math.min(seconds, take.duration));
+    return take.pose("a")(Math.min(seconds, take.end));
   }
   function read(
     take: AutoMovieMotionHumanPerformance,
     seconds: number,
   ): IAutoMovieVector3 {
-    const bones = take.bones("a", Math.min(seconds, take.duration));
+    const bones = take.bones("a")(Math.min(seconds, take.end));
     const feature =
       bones[AutoMovieEngineBoneIndex[pair.feature]]!.worldPosition;
     return pair.relativeToHips === true
@@ -785,9 +785,9 @@ function outcome(
     };
   }
   if (pair.name === "diversity-swim-sequencing") {
-    const x: number = a.bones("a", a.duration)[AutoMovieEngineBoneIndex.hips]!
+    const x: number = a.bones("a")(a.end)[AutoMovieEngineBoneIndex.hips]!
       .worldPosition.z;
-    const y: number = b.bones("a", b.duration)[AutoMovieEngineBoneIndex.hips]!
+    const y: number = b.bones("a")(b.end)[AutoMovieEngineBoneIndex.hips]!
       .worldPosition.z;
     return {
       name: "both swims finish the same distance in the same time",

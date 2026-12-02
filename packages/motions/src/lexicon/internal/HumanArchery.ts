@@ -452,9 +452,8 @@ function prepareOnBowArm(
     prepareAim: (
       target: IAutoMovieMotionTarget,
     ): ReturnType<IAutoMovieMotionHumanActionContext["prepareAim"]> => {
-      const other: ReturnType<IAutoMovieMotionHumanActionContext["prepareAim"]> =
-        context.prepareAim(target);
-      if (target.kind !== "prop" || target.subject !== bow) return other;
+      if (target.kind !== "prop" || target.subject !== bow)
+        return context.prepareAim(target);
       return (t: number) => {
         const posed: readonly IAutoMovieAffordance[] =
           reader.prop.articulate?.(reader.state?.(t) ?? {}).affordances ??
@@ -464,7 +463,7 @@ function prepareOnBowArm(
         const contact: IAutoMovieAffordance | undefined = posed.find(
           (a: IAutoMovieAffordance): boolean => a.id === target.point,
         );
-        if (contact === undefined) return other(t);
+        if (contact === undefined) return context.prepareAim(target)(t);
         const shown: IAutoMovieRigidTransform = frame(t);
         return {
           point: AutoMovieEngineVector3.add(

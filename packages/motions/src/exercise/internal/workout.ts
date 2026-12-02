@@ -58,7 +58,6 @@ import { floorEntryDown } from "../../compose/floor/floorEntry";
 import { motionClockSequence } from "../../compose/internal/motionClockSequence";
 import { prepareHumanChannelMerge } from "../../compose/internal/prepareHumanChannelMerge";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 
 /*
  * An exercise, a stretch or a pose done on a support that is not only the feet,
@@ -236,7 +235,7 @@ export namespace workout {
         ? null
         : workoutFloorClearance(
             body,
-            [...humanColliderBones(body)].filter(
+            [...body.colliders.bones].filter(
               (bone: AutoMovieHumanoidBone): boolean =>
                 !(kind.hands === true && ARM.test(bone)),
             ),

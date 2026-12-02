@@ -168,8 +168,9 @@ export function handoverCases(): IMotionCaptureCase[] {
       body: IAutoMovieMotionHumanBody,
       t: number,
     ): IAutoMovieVector3 {
-      return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
         body.surfaces.regions.sternum,
+      )(
         performance.bones(subject)(t)[
           AutoMovieEngineBoneIndex[body.surfaces.regions.sternum.bone]
         ]!,

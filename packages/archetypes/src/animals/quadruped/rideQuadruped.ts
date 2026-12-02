@@ -649,7 +649,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
           carried
             ? tucks[limb](
                 goal,
-                EquineTuck.weight(seconds, off, takeoff, landing, on, fore),
+                EquineTuck.prepareWeight(off, takeoff, landing, on, fore)(seconds),
               )
             : terrain.goal[limb](seconds, goal, placement),
         );

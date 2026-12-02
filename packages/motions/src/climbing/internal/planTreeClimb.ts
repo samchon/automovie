@@ -117,13 +117,15 @@ export function planTreeClimb(
   );
   // The staged holds are in the order of the support stances' contacts, so each
   // distinct contact of the plan (by its identity, as the support planner
-  // numbers them) takes the hold laid for its first appearance.
+  // numbers them) takes the hold laid where it is set down.
   const stagedOf: (treeClimbRoute.IHold | undefined)[] = [];
   let next: number = 0;
-  for (const stance of supportContactPlacements(route.stances))
+  for (const [i, stance] of supportContactPlacements(
+    route.stances,
+  ).entries())
     for (const contact of stance.contacts) {
       const hold: treeClimbRoute.IHold | undefined = route.staged[next++];
-      stagedOf[contact.identity] ??= hold;
+      if (contact.placed === i) stagedOf[contact.identity] = hold;
     }
   const plan: IAutoMovieMotionHumanActionPlan = planSupport(
     { ...context, params: { stances: route.stances } },

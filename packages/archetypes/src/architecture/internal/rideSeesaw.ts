@@ -53,18 +53,22 @@ export function rideSeesaw(
         fix: "space the push-offs at least one rock apart",
       });
   });
-  function angle(seconds: number): number {
+  const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const rock: (angleDeg: number) => IAutoMovieTransform["rotation"] =
+    AutoMovieEngineQuaternion.prepareAxisAngle(AXIS);
+  function angle(t: number): number {
     // Held level until it is let go, the front end then drops to the ground.
-    if (seconds <= ride.settle) return 0;
-    const drop: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      (seconds - ride.settle) / ride.swing,
+    if (t <= ride.settle) return 0;
+    const drop: number = eased(
+      (t - ride.settle) / ride.swing,
     );
     if (drop < 1) return limit * drop;
     let from: number = limit;
     for (const at of ride.pushes) {
-      if (seconds <= at) break;
-      const share: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        (seconds - at) / ride.swing,
+      if (t <= at) break;
+      const share: number = eased(
+        (t - at) / ride.swing,
       );
       const to: number = -from;
       if (share < 1) return from + (to - from) * share;
@@ -75,11 +79,11 @@ export function rideSeesaw(
   return {
     limit,
     angle,
-    beam: (seconds: number): IAutoMovieTransform =>
+    beam: (t: number): IAutoMovieTransform =>
       AutoMovieArchetypeFrame.compose(placement, {
         scale: ONE,
         translation: { x: 0, y: seesaw.dimensions.pivot!, z: 0 },
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(AXIS, angle(seconds)),
+        rotation: rock(angle(t)),
       }),
   };
 }

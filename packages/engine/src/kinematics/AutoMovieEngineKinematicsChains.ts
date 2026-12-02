@@ -147,7 +147,11 @@ export namespace AutoMovieEngineKinematicsChains {
     }
 
     // The pose with one joint at a trial flexion.
-    function tried(link: ICurlLink, flexion: number): IAutoMovieJointPose[] {
+    function tried(
+      link: ICurlLink,
+      flexion: number,
+      member?: readonly boolean[],
+    ): IAutoMovieJointPose[] {
       const previous: IAutoMovieJointPose | undefined = joints[link.index];
       const trial: IAutoMovieJointPose = {
         bone: link.bone,
@@ -157,7 +161,11 @@ export namespace AutoMovieEngineKinematicsChains {
       };
       const indices: number[] =
         previous === undefined ? [...listed, link.index] : listed;
-      return indices.map(
+      return (
+        member === undefined
+          ? indices
+          : indices.filter((index: number): boolean => member[index] === true)
+      ).map(
         (index: number): IAutoMovieJointPose =>
           index === link.index ? trial : joints[index]!,
       );
@@ -202,15 +210,13 @@ export namespace AutoMovieEngineKinematicsChains {
       // phalanges from joint k, metres. Flexing joint k turns them rigidly
       // about it, so that distance is the same at every trial angle.
       function read(k: number, angle: number): ICurlReading {
-        const trial: IAutoMovieJointPose[] = tried(chain.links[k]!, angle);
         const resolved: IAutoMovieResolvedBones =
           fixed === undefined
-            ? indexResolvedBones(raw!({ ...posed, joints: trial }))
+            ? indexResolvedBones(
+                raw!({ ...posed, joints: tried(chain.links[k]!, angle) }),
+              )
             : fixed.resolveMap(
-                trial.filter(
-                  (joint: IAutoMovieJointPose): boolean =>
-                    chain.member[AutoMovieEngineBoneIndex[joint.bone]] === true,
-                ),
+                tried(chain.links[k]!, angle, chain.member),
               );
         const bounds: Float64Array = new Float64Array(count);
         let least: number = Infinity;

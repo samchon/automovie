@@ -14,12 +14,12 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanAuditTangleModel } from "../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { AutoMovieMotionHumanBend } from "../authoring/AutoMovieMotionHumanBend";
-import { bendFloorThumb } from "../everyday/internal/bendFloorThumb";
+import { prepareBendFloorThumb } from "../everyday/internal/bendFloorThumb";
 import { humanLimbReads } from "../posture/internal/humanLimbReads";
 import { humanSettledJoints } from "../posture/internal/humanSettledJoints";
 import { standUprightAlign } from "../compose/locomotion/standUpright";
 import { standRelaxedSolve } from "../compose/locomotion/standRelaxedSolve";
-import { placeNeutralHumanColliders } from "../posture/internal/placeNeutralHumanColliders";
+import { humanColliderPlacementSided } from "../posture/internal/humanColliderPlacementSided";
 import { STAND_RELAXED } from "../compose/locomotion/stand";
 
 /** Prepare the rig data shared by a performer's motion laws. */
@@ -96,7 +96,7 @@ export namespace AutoMovieMotionHumanBody {
     const hulled: IAutoMoviePhysicalProfile =
       AutoMovieEnginePhysics.attachPhysicalProfileHulls(profile);
     const colliders: IAutoMovieMotionHumanBody["colliders"] =
-      placeNeutralHumanColliders({ skeleton, profile: hulled, rest });
+      humanColliderPlacementSided({ skeleton, profile: hulled, rest });
     const colliderBones: IAutoMovieMotionHumanBody["colliderBones"] =
       poseResolution.prepareBones(colliders.bones);
     const projection: IAutoMovieMotionHumanBody["projection"] =
@@ -185,8 +185,8 @@ export namespace AutoMovieMotionHumanBody {
       tangle,
     });
     const flatThumb: IAutoMovieMotionHumanBody["flatThumb"] = {
-      left: bendFloorThumb(thumbless, ORIGIN_POSTURE, "left"),
-      right: bendFloorThumb(thumbless, ORIGIN_POSTURE, "right"),
+      left: prepareBendFloorThumb(thumbless, "left")(ORIGIN_POSTURE),
+      right: prepareBendFloorThumb(thumbless, "right")(ORIGIN_POSTURE),
     };
     return record({ upright, relaxed, tangle, hanging, flatThumb });
   }

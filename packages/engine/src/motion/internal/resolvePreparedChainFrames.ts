@@ -3,6 +3,7 @@ import type {
   IAutoMovieJointPose,
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
@@ -28,33 +29,15 @@ export function prepareResolvePreparedChainFrames(
     prepareRead(source);
   const effectorRotation: (reading: IReading) => IAutoMovieQuaternion =
     prepareEffectorRotation(prepared);
-  const restUpper: IAutoMovieJointPose = {
-    bone: prepared.chain.upper,
-    flexion: null,
-    abduction: null,
-    twist: null,
-  };
-  const restLower: IAutoMovieJointPose = {
-    bone: prepared.chain.lower,
-    flexion: null,
-    abduction: null,
-    twist: null,
-  };
+  const effectorOf: (lower: IAutoMovieChainBone) => IAutoMovieVector3 =
+    AutoMovieEngineMotionPlanting.prepareResolvePreparedChainEffector(prepared);
   return {
     frames: (joints: readonly IAutoMovieJointPose[]): IFrames => {
       const reading: IReading = read(joints);
       return {
         lower: reading.lower,
         effector: {
-          worldPosition:
-            AutoMovieEngineMotionPlanting.resolvePreparedChainEffector(
-              {
-                ...source,
-                upper: reading.upperJoint ?? restUpper,
-                lower: reading.lowerJoint ?? restLower,
-              },
-              reading.lower,
-            ),
+          worldPosition: effectorOf(reading.lower),
           worldRotation: effectorRotation(reading),
         },
       };
@@ -133,8 +116,6 @@ function prepareRead(
     source.prepared,
   );
   return (joints: readonly IAutoMovieJointPose[]): IReading => {
-    let upper: IAutoMovieJointPose | undefined;
-    let lower: IAutoMovieJointPose | undefined;
     let upperArticulation: IAutoMovieQuaternion | undefined;
     let lowerArticulation: IAutoMovieQuaternion | undefined;
     let endArticulation: IAutoMovieQuaternion | undefined;
@@ -143,27 +124,21 @@ function prepareRead(
     // already admitted every unchanged non-chain record, so this scan must
     // still admit every possibly changed chain record in the original order.
     for (const joint of joints)
-      if (joint.bone === chain.upper) {
-        upper = joint;
+      if (joint.bone === chain.upper)
         upperArticulation = composeUpper(joint);
-      } else if (joint.bone === chain.lower) {
-        lower = joint;
+      else if (joint.bone === chain.lower)
         lowerArticulation = composeLower(joint);
-      } else if (joint.bone === chain.effector)
+      else if (joint.bone === chain.effector)
         endArticulation = composeEffector(joint);
     return {
       lower: fromRotations(
         upperArticulation ?? AutoMovieEngineQuaternion.identity(),
         lowerArticulation ?? AutoMovieEngineQuaternion.identity(),
       ),
-      upperJoint: upper,
-      lowerJoint: lower,
       endArticulation,
     };
   };
 }
-
-/*
 
 /*
  * Mid and effector world frames in the prepared model-metre frame.
@@ -190,16 +165,6 @@ interface IReading {
    * Fresh lower world frame composed from the admitted last articulations.
    */
   lower: IAutoMovieChainBone;
-
-  /*
-   * Last upper record, retained only for the full point-reader adapter.
-   */
-  upperJoint: IAutoMovieJointPose | undefined;
-
-  /*
-   * Last lower record, retained only for that same adapter.
-   */
-  lowerJoint: IAutoMovieJointPose | undefined;
 
   /*
    * Last end quaternion, after every end duplicate was admitted in order.

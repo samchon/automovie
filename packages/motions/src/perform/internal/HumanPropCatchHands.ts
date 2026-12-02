@@ -18,7 +18,6 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
 import { catchObjectSphereHands } from "../../throwing/internal/catchObjectSphereHands";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
 
 /*
@@ -169,7 +168,7 @@ export namespace HumanPropCatchHands {
     const hand: AutoMovieHumanoidBone = `${side}Hand`;
     const index: number = AutoMovieEngineBoneIndex[hand];
     const requested: readonly AutoMovieHumanoidBone[] = [hand];
-    const collides: boolean = humanColliderBones(body).includes(hand);
+    const collides: boolean = body.colliders.bones.includes(hand);
     return (t: number, frame: IAutoMovieRigidTransform): boolean => {
       const fitted: IAutoMovieResolvedBone | undefined =
         HumanPerformanceRead.bones(self, subject, t, requested)[index];

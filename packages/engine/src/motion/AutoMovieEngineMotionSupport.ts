@@ -120,7 +120,7 @@ export namespace AutoMovieEngineMotionSupport {
   export function polygon(
     contacts: readonly IAutoMovieVector3[],
   ): IAutoMovieVector3[] {
-    return AutoMovieEnginePlanarHull.vertices(contacts, "x", "z").map(
+    return AutoMovieEnginePlanarHull.prepareVertices("x", "z")(contacts).map(
       (vertex: IAutoMovieVector3): IAutoMovieVector3 => ({ ...vertex }),
     );
   }

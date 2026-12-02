@@ -92,10 +92,10 @@ export namespace AutoMovieMotionHumanMeasure {
         "root" | "yaw" | "pitch" | "roll"
       >,
     ): IAutoMovieVector3 =>
-      AutoMovieEngineRigidTransform.point(
-        { position: posture.root, rotation: humanPostureHeading(posture) },
-        rest,
-      );
+      AutoMovieEngineRigidTransform.preparePoint({
+        position: posture.root,
+        rotation: humanPostureHeading(posture),
+      })(rest);
   }
 
   /**

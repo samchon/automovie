@@ -306,10 +306,10 @@ export function everydayGestureVerdicts(
     case "cheer": {
       const crown = body.surfaces.regions.crown;
       const top: number =
-        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           crown,
-          performance.bones("a")(mid)[AutoMovieEngineBoneIndex[crown.bone]]!,
-        ).point.y;
+        )(performance.bones("a")(mid)[AutoMovieEngineBoneIndex[crown.bone]]!)
+          .point.y;
       const hand: number = performance.bones("a")(mid)[
         AutoMovieEngineBoneIndex.rightHand
       ]!.worldPosition.y;
@@ -359,10 +359,10 @@ export function everydayGestureVerdicts(
     case "scratchHead": {
       const temple = body.surfaces.regions.templeRight;
       const at: IAutoMovieVector3 =
-        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           temple,
-          performance.bones("a")(mid)[AutoMovieEngineBoneIndex[temple.bone]]!,
-        ).point;
+        )(performance.bones("a")(mid)[AutoMovieEngineBoneIndex[temple.bone]]!)
+          .point;
       const tip: IAutoMovieVector3 = HumanHand.frame(
         body,
         performance.bones("a")(mid),

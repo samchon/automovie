@@ -1070,7 +1070,10 @@ export namespace AutoMovieEngineMotionClip {
       root: null,
       joints: neutral,
     };
-    const flinch: IAutoMoviePose = AutoMovieEnginePhysics.impactRecoil(push, chain, skeleton);
+    const flinch: IAutoMoviePose = AutoMovieEnginePhysics.prepareImpactRecoil(
+      chain,
+      skeleton,
+    )(push);
     const key: (time: number, pose: IAutoMoviePose) => IAutoMovieKeyframe =
       prepareKey("easeOut");
     return {

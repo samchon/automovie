@@ -30,6 +30,6 @@ export function motionCaseSocket(
   const frame: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets[name];
   return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
     frame,
-    performance.bones(subject, seconds)[AutoMovieEngineBoneIndex[frame.bone]]!,
+    performance.bones(subject)(seconds)[AutoMovieEngineBoneIndex[frame.bone]]!,
   ).point;
 }

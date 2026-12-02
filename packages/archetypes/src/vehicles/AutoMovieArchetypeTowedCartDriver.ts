@@ -30,9 +30,9 @@ export namespace AutoMovieArchetypeTowedCartDriver {
   ): AutoMovieEngineRigidCarrierSample.IBinding {
     const playback: IAutoMovieMotionPlayback<AutoMovieEngineRigidCarrierSample.IRead> =
       {
-        sample: (seconds: number): AutoMovieEngineRigidCarrierSample.IRead => {
+        sample: (t: number): AutoMovieEngineRigidCarrierSample.IRead => {
           const current: AutoMovieArchetypeRide.ITowedSample<AutoMovieArchetypeCart.Affordance> =
-            ride.geometry(seconds);
+            ride.geometry(t);
           const frame: IAutoMovieRigidTransform = {
             position: current.placement.translation,
             rotation: current.placement.rotation,
@@ -96,11 +96,10 @@ export namespace AutoMovieArchetypeTowedCartDriver {
       };
     return AutoMovieEngineRigidCarrierSample.bind(
       cart,
-      (seconds: number): IAutoMovieRigidTransform =>
-        playback.sample(seconds).frame,
-      (id: string): ((seconds: number) => IAutoMovieTransform) =>
-        (seconds: number): IAutoMovieTransform =>
-          playback.sample(seconds).point(id),
+      (t: number): IAutoMovieRigidTransform => playback.sample(t).frame,
+      (id: string): ((t: number) => IAutoMovieTransform) =>
+        (t: number): IAutoMovieTransform =>
+          playback.sample(t).point(id),
       [],
       playback,
     );

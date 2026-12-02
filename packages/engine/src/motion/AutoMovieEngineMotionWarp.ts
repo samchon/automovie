@@ -177,8 +177,9 @@ export namespace AutoMovieEngineMotionWarp {
     end: number,
   ): (t: number) => number {
     const span: number = end - start;
-    return (t: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare((t - start) / span);
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (t: number): number => share((t - start) / span);
   }
 
   /**
@@ -198,10 +199,10 @@ export namespace AutoMovieEngineMotionWarp {
     rate: number,
   ): (t: number) => number {
     const span: number = end - start;
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (t: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, ((t - start) / span) * rate),
-      );
+      share(Math.min(1, ((t - start) / span) * rate));
   }
 
   /**

@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanVerdicts,
+  IAutoMoviePose,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
@@ -145,7 +146,7 @@ export namespace TakeCompute {
         key: JSON.stringify(composition),
         performance: built.performance,
       };
-      const duration: number = built.performance.duration;
+      const duration: number = built.performance.end;
       const readers: ((seconds: number) => SceneTrack.IPlacement[])[] =
         objects.map(propReader(built.performance));
       const lastFrame: number = AutoMovieRenderFrameGrid.last(duration, fps);
@@ -158,6 +159,10 @@ export namespace TakeCompute {
           ): IAutoMovieHumanCanonicalBody.IDisplay =>
             AutoMovieHumanCanonicalBody.prepareDisplay(figure.canonical),
         );
+      const poses: ((t: number) => IAutoMoviePose)[] = built.figures.map(
+        (figure: PlaygroundPerformance.IFigure): ((t: number) => IAutoMoviePose) =>
+          built.performance.pose(figure.subject),
+      );
       for (let k: number = 0; k <= lastFrame; k++) {
         const seconds: number = AutoMovieRenderFrameGrid.time(k, duration, fps);
         frames.push([
@@ -166,9 +171,7 @@ export namespace TakeCompute {
               figure: PlaygroundPerformance.IFigure,
               index: number,
             ): SceneTrack.IPlacement[] =>
-              displays[index]!.posed(
-                built.performance.pose(figure.subject, seconds),
-              ),
+              displays[index]!.posed(poses[index]!(seconds)),
           ),
 
           ...readers.map(
@@ -207,11 +210,11 @@ export namespace TakeCompute {
       performance.now() - sampled,
     );
     return {
-      duration: built.performance.duration,
+      duration: built.performance.end,
       track: {
         fps,
         frames: frames.length,
-        duration: built.performance.duration,
+        duration: built.performance.end,
         orders,
         values,
       },
@@ -234,9 +237,12 @@ export namespace TakeCompute {
   ) => (seconds: number) => SceneTrack.IPlacement[] {
     return (object: IPlaygroundComposition.IObject) => {
       const subject: string = object.subject;
+      const propAt: (t: number) => IAutoMovieRigidTransform =
+        performance.prop(subject);
+      const stateAt: (t: number) => Record<string, number> =
+        performance.state(subject);
       const driven: boolean =
-        Object.keys(performance.state(subject, performance.duration)).length !==
-        0;
+        Object.keys(stateAt(performance.end)).length !== 0;
       const model: SceneArchetype.Model | null = driven
         ? SceneArchetype.model(object)
         : null;
@@ -249,15 +255,9 @@ export namespace TakeCompute {
       let previous: string | undefined;
       let parts: SceneTrack.IPlacement[] = [];
       return (seconds: number): SceneTrack.IPlacement[] => {
-        const frame: IAutoMovieRigidTransform = performance.prop(
-          subject,
-          seconds,
-        );
+        const frame: IAutoMovieRigidTransform = propAt(seconds);
         if (model !== null && moving.size !== 0) {
-          const state: Record<string, number> = performance.state(
-            subject,
-            seconds,
-          );
+          const state: Record<string, number> = stateAt(seconds);
           const key: string = JSON.stringify(state);
           if (key !== previous) {
             const posed: SceneArchetype.Model =
@@ -445,7 +445,7 @@ export namespace TakeCompute {
       }
     ).overlays;
     return {
-      duration: performance.duration,
+      duration: performance.end,
       tracks: composition.performers.map(
         (
           performer: IPlaygroundComposition.IPerformer,

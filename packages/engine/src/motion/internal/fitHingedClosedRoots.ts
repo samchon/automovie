@@ -318,7 +318,7 @@ function prepareRoots(
   const neutral: number =
     AutoMovieEngineSwivelJointReadings.rig({ min: 0, max: 0 }, axisFrame)[0] *
     AutoMovieEngineQuaternion.DEG2RAD;
-  // The reading of each clinical axis, as `AutoMovieEngineSwivelJointReadings.of` gives it.
+  // The reading of each clinical axis, as `AutoMovieEngineSwivelJointReadings.prepareOf` gives it.
   if (axis === (distal ? "flexion" : "abduction")) {
     const entry: (
       sampled: readonly IAutoMovieQuaternion[],
@@ -507,7 +507,7 @@ interface ICandidate extends fitHingedClosedRoots.IScore {
 
 /*
  * The swivels, degrees, that fix a sinusoid of the swivel
- * (`AutoMovieEngineSwivelJointReadings.of`'s).
+ * (`AutoMovieEngineSwivelJointReadings.prepareOf`'s).
  */
 const SAMPLES: readonly number[] = [0, 90, 180];
 

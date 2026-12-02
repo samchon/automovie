@@ -21,7 +21,6 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareStandStance } from "./standStance";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
@@ -211,7 +210,7 @@ function prepareHangingParts(
     bones: IAutoMovieResolvedBones,
   ) => IHumanColliderPlacementPlaced[] = prepareHumanCollidersPlaced(
     body,
-    [...humanColliderBones(body)].filter(
+    [...body.colliders.bones].filter(
       (bone: AutoMovieHumanoidBone): boolean => !carried.includes(bone),
     ),
   );

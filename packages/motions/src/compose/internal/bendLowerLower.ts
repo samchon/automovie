@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
@@ -31,7 +31,7 @@ import { bendLowerRetreat } from "./bendLowerRetreat";
 import { bendLowerStoopReach } from "./bendLowerStoopReach";
 
 /*
- * A standing posture lowered by a strategy: the hips dropped by a share of
+ * A standing posture lowered by a strategy: the hips dropped by a ratio of
  * the strategy's drop and moved back along its key, the trunk pitched, the
  * planted legs re-solved by their unchanged goals. Evaluates the current
  * pivots and trunk against that time's actual stance.
@@ -47,7 +47,7 @@ export function prepareBendLowerLower(
 ): (
   posture: IAutoMovieMotionHumanPosture,
   pitch: number,
-  share: number,
+  ratio: number,
   back: number,
   lateral?: number,
 ) => IAutoMovieMotionHumanPosture {
@@ -80,19 +80,19 @@ export function prepareBendLowerLower(
   return (
     posture: IAutoMovieMotionHumanPosture,
     pitch: number,
-    share: number,
+    ratio: number,
     back: number,
     lateral: number = 0,
   ): IAutoMovieMotionHumanPosture => {
-    if (share <= 0 && pitch === 0 && back === 0) return posture;
-    const drop: number = deepestDrop * share;
+    if (ratio <= 0 && pitch === 0 && back === 0) return posture;
+    const drop: number = deepestDrop * ratio;
     const goal: IAutoMovieVector3 = prepareHumanFramePoint({
       origin: posture.root,
       yaw: posture.yaw,
     })({
       x: hips.x,
       y: hips.y - drop,
-      z: hips.z - back - share * backAtDepth,
+      z: hips.z - back - ratio * backAtDepth,
     });
     const level: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       goal,
@@ -104,7 +104,7 @@ export function prepareBendLowerLower(
     // A squat deeper than the ankles' 20 degree dorsiflexion range lets the
     // heels rise, each foot turning about its toes' joint, the contact its
     // goal names (provisional heel lift).
-    const heel: number = lift * share;
+    const heel: number = lift * ratio;
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
     if (heel > 0) {
       if (posture.limbs.leftLeg?.rotation !== undefined)
@@ -134,8 +134,8 @@ export function prepareBendLowerLower(
         ? tilt.joints
         : {
             ...tilt.joints,
-            spine: listed(tilt.joints.spine, lateral, share),
-            chest: listed(tilt.joints.chest, lateral, share),
+            spine: listed(tilt.joints.spine, lateral, ratio),
+            chest: listed(tilt.joints.chest, lateral, ratio),
           };
 
     // With the heels up the toes bend at their joints and stay flat on the floor.
@@ -154,8 +154,8 @@ export function prepareBendLowerLower(
         ),
       ),
     };
-    if (sink === undefined || share <= 0) return lowerPlanted(placed);
-    const sunk: number = sink(posture, placed, leftAnkle, rightAnkle, share);
+    if (sink === undefined || ratio <= 0) return lowerPlanted(placed);
+    const sunk: number = sink(posture, placed, leftAnkle, rightAnkle, ratio);
     return lowerPlanted(
       sunk > -Infinity
         ? { ...placed, root: { ...placed.root, y: placed.root.y - sunk } }
@@ -170,9 +170,9 @@ export function prepareBendLowerLower(
 function listed(
   angles: readonly [number, number, number] = [0, 0, 0],
   lateral: number,
-  share: number,
+  ratio: number,
 ): [number, number, number] {
-  return [angles[0], angles[1] + (lateral * share) / 2, angles[2]];
+  return [angles[0], angles[1] + (lateral * ratio) / 2, angles[2]];
 }
 
 /*
@@ -214,7 +214,7 @@ function prepareRaised(
 /*
  * How far a stoop sinks its root, metres, -Infinity when no leg asks it: at the
  * least of the two legs, the hip comes down to the distance from its ankle that
- * the standing distance gives at that share of the deepest stoop.
+ * the standing distance gives at that ratio of the deepest stoop.
  */
 function prepareStoop(
   body: IAutoMovieMotionHumanBody,
@@ -223,31 +223,30 @@ function prepareStoop(
   placed: IAutoMovieMotionHumanPosture,
   leftAnkle: IAutoMovieVector3,
   rightAnkle: IAutoMovieVector3,
-  share: number,
+  ratio: number,
 ) => number {
   const deepest: number = bendLowerStoopReach(body);
+  const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
     placed: IAutoMovieMotionHumanPosture,
     leftAnkle: IAutoMovieVector3,
     rightAnkle: IAutoMovieVector3,
-    share: number,
+    ratio: number,
   ): number => {
-    const standing: ReturnType<typeof hipJoints> = hipJoints(
-      body,
+    const standing: ReturnType<ReturnType<typeof prepareHipJoints>> = hipsOf(
       posture.root,
       humanPostureHeading(posture),
       posture.joints.hips,
     );
-    const lowered: ReturnType<typeof hipJoints> = hipJoints(
-      body,
+    const lowered: ReturnType<ReturnType<typeof prepareHipJoints>> = hipsOf(
       placed.root,
       humanPostureHeading(placed),
       placed.joints.hips,
     );
     return Math.min(
-      sunk(standing.left, lowered.left, leftAnkle, deepest, share),
-      sunk(standing.right, lowered.right, rightAnkle, deepest, share),
+      sunk(standing.left, lowered.left, leftAnkle, deepest, ratio),
+      sunk(standing.right, lowered.right, rightAnkle, deepest, ratio),
     );
   };
 }
@@ -260,7 +259,7 @@ function sunk(
   lowered: IAutoMovieVector3,
   ankle: IAutoMovieVector3,
   deepest: number,
-  share: number,
+  ratio: number,
 ): number {
   const start: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     standing,
@@ -273,7 +272,7 @@ function sunk(
   const initial: number = AutoMovieEngineVector3.dot(start, start);
   const height: number =
     initial +
-    (deepest - initial) * share -
+    (deepest - initial) * ratio -
     current.x * current.x -
     current.z * current.z;
   return height < 0 ? -Infinity : current.y - Math.sqrt(height);

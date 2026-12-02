@@ -21,7 +21,7 @@ import { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupe
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
 import { EquineFordBarReads } from "./equine/EquineFordBarReads";
 import { EquineFordConstants } from "./equine/EquineFordConstants";
-import { EquineSwimPose } from "./equine/EquineSwimPose";
+import { prepareEquineSwimPose } from "./equine/EquineSwimPose";
 import { QuadrupedCarriage } from "./quadruped/QuadrupedCarriage";
 import { QuadrupedFootingClearance } from "./quadruped/QuadrupedFootingClearance";
 import { QuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
@@ -170,11 +170,11 @@ function equineFord<Id extends string, D extends string>(
   const level: number = water - swim.immersion - EquineFordBarReads.top(animal);
   const yaw: IAutoMovieTransform["rotation"] =
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(heading);
-  function carriage(seconds: number): IAutoMovieTransform {
+  function carriage(t: number): IAutoMovieTransform {
     return {
       translation: AutoMovieEngineVector3.add(
         { x: end.translation.x, y: level, z: end.translation.z },
-        AutoMovieEngineVector3.scale(forward, swim.speed * (seconds - float)),
+        AutoMovieEngineVector3.scale(forward, swim.speed * (t - float)),
       ),
       rotation: { ...yaw },
       scale: { ...AutoMovieArchetypeFrame.UNIT },
@@ -197,11 +197,14 @@ function equineFord<Id extends string, D extends string>(
     animal,
     QuadrupedCarriage.of(animal, species),
   );
-  function swimming(seconds: number): QuadrupedWorldPose.IPose {
-    return EquineSwimPose(
-      world.neutral,
-      carriage(seconds),
-      phases((seconds - float) / swim.cycle),
+  const bridge: ReturnType<typeof QuadrupedWorldPose.prepareBridge> =
+    QuadrupedWorldPose.prepareBridge();
+  const swimPose: ReturnType<typeof prepareEquineSwimPose> =
+    prepareEquineSwimPose(world.neutral);
+  function swimming(t: number): QuadrupedWorldPose.IPose {
+    return swimPose(
+      carriage(t),
+      phases((t - float) / swim.cycle),
       swim.neck,
     );
   }
@@ -218,8 +221,7 @@ function equineFord<Id extends string, D extends string>(
         { length: EquineFordConstants.SWEEP },
         (_: unknown, k: number): number => {
           const model: AutoMovieArchetype<Id, Dimension> = world.emit(
-            EquineSwimPose(
-              world.neutral,
+            swimPose(
               AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }),
               phases(k / EquineFordConstants.SWEEP),
               swim.neck,
@@ -359,30 +361,30 @@ function equineFord<Id extends string, D extends string>(
    * One stateless displayed second of the crossing.
    */
   function sample(
-    seconds: number,
+    t: number,
   ): AutoMovieArchetypeEquineFordPlan.ISample<Id, Dimension> {
-    if (seconds < float) {
+    if (t < float) {
       const grounded: AutoMovieArchetypeRide.ISample<Id, Dimension> =
-        entry.at(seconds);
+        entry.at(t);
       return {
         archetype: grounded.archetype,
         placement: grounded.placement,
         phase: "wading",
       };
     }
-    if (seconds < land) {
-      const elapsed: number = seconds - float;
-      const placement: IAutoMovieTransform = carriage(seconds);
-      if (seconds >= swimAt) {
+    if (t < land) {
+      const elapsed: number = t - float;
+      const placement: IAutoMovieTransform = carriage(t);
+      if (t >= swimAt) {
         const archetype: AutoMovieArchetype<Id, Dimension> = world.emit(
-          swimming(seconds),
+          swimming(t),
           placement,
         );
         footing.verify(archetype, placement);
         head(archetype, placement);
         return { archetype, placement, phase: "swimming" };
       }
-      const bridged: IAutoMovieTransform = QuadrupedWorldPose.bridge(
+      const bridged: IAutoMovieTransform = bridge(
         {
           ...left,
           translation: AutoMovieEngineVector3.add(
@@ -394,23 +396,23 @@ function equineFord<Id extends string, D extends string>(
         elapsed / transition,
       );
       return {
-        archetype: supported(into(elapsed, swimming(seconds)), bridged),
+        archetype: supported(into(elapsed, swimming(t)), bridged),
         placement: bridged,
         phase: "floating",
       };
     }
     const grounded: AutoMovieArchetypeRide.ISample<Id, Dimension> = recovery.at(
-      seconds - land,
+      t - land,
     );
-    const elapsed: number = seconds - land;
-    if (seconds >= climbAt)
+    const elapsed: number = t - land;
+    if (t >= climbAt)
       return {
         archetype: grounded.archetype,
         placement: grounded.placement,
         phase: "climbing",
       };
-    const bridged: IAutoMovieTransform = QuadrupedWorldPose.bridge(
-      carriage(seconds),
+    const bridged: IAutoMovieTransform = bridge(
+      carriage(t),
       grounded.placement,
       elapsed / transition,
     );

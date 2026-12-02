@@ -10,7 +10,6 @@ import { humanRangeLean } from "../../compose/internal/humanRangeLean";
 import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
@@ -118,7 +117,7 @@ export namespace KnockdownFloor {
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => IMeasure {
     const requested: readonly AutoMovieHumanoidBone[] = [
-      ...humanColliderBones(body),
+      ...body.colliders.bones,
       "hips",
       "leftFoot",
       "rightFoot",
@@ -156,7 +155,7 @@ export namespace KnockdownFloor {
     const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
     // The colliders once each, in the order they first stand.
     const colliders: AutoMovieHumanoidBone[] = [
-      ...humanColliderBones(body),
+      ...body.colliders.bones,
     ].filter(
       (
         value: AutoMovieHumanoidBone,

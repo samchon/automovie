@@ -19,7 +19,6 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
 import { prepareHumanCollidersReading } from "../../posture/internal/HumanColliders";
 
@@ -160,7 +159,7 @@ export namespace catchObjectSphereHands {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
   ): readonly AutoMovieHumanoidBone[] {
-    return [...humanColliderBones(body)].filter(
+    return [...body.colliders.bones].filter(
       (name: AutoMovieHumanoidBone): boolean => part(name, side),
     );
   }
@@ -241,7 +240,7 @@ function collides(
   body: IAutoMovieMotionHumanBody,
   socket: ReturnType<typeof palm>,
 ): boolean {
-  return humanColliderBones(body).some(
+  return body.colliders.bones.some(
     (bone: AutoMovieHumanoidBone): boolean => bone === socket.bone,
   );
 }

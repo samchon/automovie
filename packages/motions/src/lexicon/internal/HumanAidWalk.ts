@@ -467,9 +467,11 @@ function prepareFrameAt(
 ): (t: number) => IAutoMovieRigidTransform {
   const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const swings: readonly {
+    move: IAdvance;
     position: (ratio: number) => IAutoMovieVector3;
     rotation: (ratio: number) => IAutoMovieQuaternion;
   }[] = moves.map((move: IAdvance) => ({
+    move,
     position: AutoMovieEngineVector3.prepareLerp(
       move.floor[0].position,
       move.floor[1].position,
@@ -481,16 +483,16 @@ function prepareFrameAt(
   }));
   return (t: number): IAutoMovieRigidTransform => {
     let stable: IAutoMovieRigidTransform = start;
-    for (const [i, move] of moves.entries()) {
+    for (const { move, position, rotation } of swings) {
       if (t < move.start) return stable;
       if (t < move.end) {
         const u: number = (t - move.start) / (move.end - move.start);
         const blend: number = share(u);
-        const position: IAutoMovieVector3 = swings[i]!.position(blend);
+        const swung: IAutoMovieVector3 = position(blend);
         const height: number = share(2 * Math.min(u, 1 - u));
         return {
-          position: { ...position, y: position.y + LIFT * height },
-          rotation: swings[i]!.rotation(blend),
+          position: { ...swung, y: swung.y + LIFT * height },
+          rotation: rotation(blend),
         };
       }
       stable = move.floor[1];

@@ -352,6 +352,8 @@ export namespace AutoMovieEngineMotionTrajectory {
       ({ duration }: IAutoMovieSuperposeMinimumJerk.IUnit): number =>
         duration * duration,
     );
+    const { profile }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (
       origin: IAutoMovieVector3,
       t: number,
@@ -363,8 +365,9 @@ export namespace AutoMovieEngineMotionTrajectory {
         const { displacement, duration }: IAutoMovieSuperposeMinimumJerk.IUnit =
           units[k]!;
         const square: number = squares[k]!;
-        const { s, ds, dds }: IAutoMovieMinimumJerk.IProfile =
-          AutoMovieEngineMotionSampling.minimumJerk(ratios[k]!(t));
+        const { s, ds, dds }: IAutoMovieMinimumJerk.IProfile = profile(
+          ratios[k]!(t),
+        );
         position.x += displacement.x * s;
         position.y += displacement.y * s;
         position.z += displacement.z * s;
@@ -390,14 +393,14 @@ export namespace AutoMovieEngineMotionTrajectory {
   ): (origin: IAutoMovieVector3, t: number) => IAutoMovieVector3 {
     const ratios: readonly ((t: number) => number)[] =
       units.map(prepareUnitRatio);
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (origin: IAutoMovieVector3, t: number): IAutoMovieVector3 => {
       const position: IAutoMovieVector3 = { ...origin };
       for (let k: number = 0; k < units.length; ++k) {
         const { displacement }: IAutoMovieSuperposeMinimumJerk.IUnit =
           units[k]!;
-        const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-          ratios[k]!(t),
-        );
+        const s: number = share(ratios[k]!(t));
         position.x += displacement.x * s;
         position.y += displacement.y * s;
         position.z += displacement.z * s;

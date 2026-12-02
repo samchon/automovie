@@ -19,7 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
-import { HUMAN_TARGET_TRUNK } from "../../compose/internal/HUMAN_TARGET_TRUNK";
+import { isHumanTargetTrunk } from "../../compose/internal/HUMAN_TARGET_TRUNK";
 import { prepareTouchRegionFrame } from "../../compose/internal/touchRegionFrame";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
@@ -86,7 +86,7 @@ export function prepareHandToFaceRegion(
     // the trunk or a collider asks for them (`touchRegionFrame`).
     const posed: boolean =
       moving &&
-      (placeCollider !== undefined || HUMAN_TARGET_TRUNK[bone] === undefined);
+      (placeCollider !== undefined || !isHumanTargetTrunk(bone));
     const frameOf: ReturnType<typeof prepareTouchRegionFrame> =
       prepareTouchRegionFrame(context, target);
     const resolved: ReturnType<typeof prepareResolveHumanPosture> | undefined =

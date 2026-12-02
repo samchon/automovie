@@ -19,7 +19,6 @@ import { solveHumanHandDirection } from "./solveHumanHandDirection";
 import { prepareHumanHandTip } from "./HumanHandShape";
 import { preparePlaceHumanHandSurface } from "./placeHumanHandSurface";
 import { readHumanHandFrame } from "./readHumanHandFrame";
-import { humanColliderBones } from "./humanColliderBones";
 import { humanHandFrameBones } from "./readHumanHandFrame";
 import { prepareHumanHandFramePoint } from "./readHumanHandFrame";
 import { prepareHumanHandAlignment } from "./alignHumanHandSurface";
@@ -233,7 +232,7 @@ export namespace HumanHand {
     const socket: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"];
     const bone: AutoMovieHumanoidBone = socket.bone;
-    if (humanColliderBones(body).every((solid) => solid !== bone))
+    if (body.colliders.bones.every((solid) => solid !== bone))
       return undefined;
     const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
     const still: (IAutoMovieResolvedBone | undefined)[] = [];

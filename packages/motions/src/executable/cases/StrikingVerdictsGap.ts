@@ -13,9 +13,9 @@ export function StrikingVerdictsGap(
     return { distance: Infinity, bone: undefined, part: "nothing" };
   return StrikingLimb.gap(
     strike.body,
-    strike.performance.bones(strike.id, seconds),
+    strike.performance.bones(strike.id)(seconds),
     strike.limb,
     strike.other.body,
-    strike.performance.bones(strike.other.id, seconds),
+    strike.performance.bones(strike.other.id)(seconds),
   );
 }

@@ -76,7 +76,7 @@ export namespace IAutoMovieMotionVehicleDrive {
    *   const towed = AutoMovieMotionVehicle.tow({
    *     entity: AutoMovieEngineEntity.fromModel(cart),
    *     vehicle: AutoMovieArchetypeCart.towed(cart),
-   *     leader: AutoMovieEngineEntity.reader(horse.plan),
+   *     leader: AutoMovieEngineEntity.prepareReader(horse.plan),
    *     site: "hitch",
    *     from: 0,
    *     to: 12,
@@ -91,7 +91,7 @@ export namespace IAutoMovieMotionVehicleDrive {
 
     /**
      * The entity that draws it, read at film seconds, such as a horse's or a
-     * car's planned entity (`AutoMovieEngineEntity.reader`). Its root's origin
+     * car's planned entity (`AutoMovieEngineEntity.prepareReader`). Its root's origin
      * stands on the ground the towed wheels roll on.
      */
     leader: IAutoMovieMotionEntityReader;

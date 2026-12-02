@@ -44,6 +44,9 @@ export function synthesizeActorReach(props: IProps): IAutoMovieMotion | null {
   const rig: NonNullable<IAutoMovieActorContext["rig"]> = ctx.rig!;
   const hand: IAutoMovieReachAction["hand"] =
     props.kind === "reach" ? props.action.hand : "right";
+  const reachPose: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareReachPose
+  > = AutoMovieEngineKinematics.prepareReachPose(rig, hand, ctx.restFrames);
   if (
     aimed.kind === "bone" ||
     (props.actorFrame?.(start) ?? null) !== null
@@ -61,21 +64,13 @@ export function synthesizeActorReach(props: IProps): IAutoMovieMotion | null {
         const point: IAutoMovieVector3 | null = target(t);
         return point === null
           ? null
-          : AutoMovieEngineKinematics.reachPose(
-              rig,
-              hand,
-              prepareActorPointInModelSpace(props.frame(t))(point),
-              ctx.restFrames,
-            );
+          : reachPose(prepareActorPointInModelSpace(props.frame(t))(point));
       },
     });
   }
 
-  const pose: IAutoMoviePose | null = AutoMovieEngineKinematics.reachPose(
-    rig,
-    hand,
+  const pose: IAutoMoviePose | null = reachPose(
     prepareActorPointInModelSpace(props.staticFrame)(world),
-    ctx.restFrames,
   );
   if (pose === null) return null;
 

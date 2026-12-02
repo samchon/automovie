@@ -160,10 +160,11 @@ export namespace QuadrupedRidePose {
             {
               kind: "rotation",
               rotation: AutoMovieEngineQuaternion.multiply(
-                AutoMovieEngineQuaternion.fromAxisAngle(
-                  { x: 1, y: 0, z: 0 },
-                  nod,
-                ),
+                AutoMovieEngineQuaternion.prepareAxisAngle({
+                  x: 1,
+                  y: 0,
+                  z: 0,
+                })(nod),
                 neutral.frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX.neck]!.rotation,
               ),
             },

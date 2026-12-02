@@ -126,12 +126,10 @@ export namespace HumanBikeGuidePath {
    * The first sample index at which the path has covered a distance.
    */
   export function prepareIndexAt(path: IPath): (distance: number) => number {
-    return (distance: number): number =>
-      AutoMovieEngineKeyframeSearch.firstAtOrAfter(
-        path.distances.length - 1,
-        (index: number): number => path.distances[index]!,
-        distance,
-      );
+    return AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      path.distances.length - 1,
+      (index: number): number => path.distances[index]!,
+    );
   }
 
   /*

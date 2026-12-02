@@ -9,7 +9,6 @@ import { prepareResolveHumanPosture } from "./resolveHumanPosture";
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
 import type { IPrepareHumanFloorRestRest } from "./IPrepareHumanFloorRestRest";
-import { humanColliderBones } from "./humanColliderBones";
 import { prepareHumanColliderMinima } from "./prepareHumanColliderMinima";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
@@ -37,7 +36,7 @@ export function prepareHumanFloorRest(
   posture: IAutoMovieMotionHumanPosture,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => IPrepareHumanFloorRestRest {
-  const colliding: AutoMovieHumanoidBone[] = [...humanColliderBones(body)];
+  const colliding: AutoMovieHumanoidBone[] = [...body.colliders.bones];
   const frames: IHumanPoseBones = preparePoseBones(
     body,
     pivot === undefined || colliding.some((bone): boolean => bone === pivot)

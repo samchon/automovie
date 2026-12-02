@@ -19,7 +19,6 @@ import type { IHumanWeaponRideProps } from "./IHumanWeaponRideProps";
 import type { IHumanWeaponRide } from "./IHumanWeaponRide";
 import type { IHumanWeaponRideContact } from "./IHumanWeaponRideContact";
 import type { IHumanWeaponRideFrame } from "./IHumanWeaponRideFrame";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { humanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
@@ -239,7 +238,7 @@ function contact(props: IHumanWeaponRideProps): IHumanWeaponRideContact | null {
   const other: IAutoMovieMotionHumanPerformerReader = props.other();
   const bones: IAutoMovieResolvedBones = other.bones(
     props.stop,
-    humanColliderBones(other.body),
+    other.body.colliders.bones,
   );
   const geometry: ReturnType<typeof humanCollidersReading> =
     humanCollidersReading(other.body, bones);

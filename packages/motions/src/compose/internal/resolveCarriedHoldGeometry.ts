@@ -21,7 +21,6 @@ import type {
 
 import { prepareResolveHumanTrunk } from "./resolveHumanTrunk";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { humanColliderBones } from "../../posture/internal/humanColliderBones";
 import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
@@ -96,7 +95,7 @@ function held(
     left === undefined ? undefined : borne.surfaces.regions[left.region];
   const rightSurface: Surface | undefined =
     right === undefined ? undefined : borne.surfaces.regions[right.region];
-  const collided: readonly AutoMovieHumanoidBone[] = humanColliderBones(borne);
+  const collided: readonly AutoMovieHumanoidBone[] = borne.colliders.bones;
   const extra: AutoMovieHumanoidBone[] = [];
   for (const surface of [leftSurface, rightSurface])
     if (

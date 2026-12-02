@@ -221,8 +221,7 @@ export namespace AutoMovieArchetypeTrajectory {
       rotation: AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(
           state.placement.rotation,
-          AutoMovieEngineQuaternion.fromAxisAngle(
-            { x: 0, y: 0, z: 1 },
+          AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
             -degrees,
           ),
         ),
