@@ -1,13 +1,13 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
 import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
-import { placeHumanArm } from "./placeHumanArm";
+import { preparePlaceHumanArm } from "./placeHumanArm";
 import type { IHumanArmExcess } from "./IHumanArmExcess";
 import { prepareHumanArmTrajectoryLimits } from "./HumanArmTrajectoryLimits";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
-import { nameArmTrajectoryPair } from "./nameArmTrajectoryPair";
+import { prepareNameArmTrajectoryPair } from "./nameArmTrajectoryPair";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import type { IHumanArmViolation } from "./IHumanArmViolation";
 
@@ -49,6 +49,13 @@ export function prepareHumanArmTrajectoryInvalid(
     ): ReturnType<typeof prepareHumanArmCoordinateExcess> =>
       prepareHumanArmCoordinateExcess(c, a),
   );
+  const placing: readonly ReturnType<typeof preparePlaceHumanArm>[] =
+    c.setups.map(
+      (
+        setup: IAutoMovieMotionHumanArmGeometry.ISetup,
+      ): ReturnType<typeof preparePlaceHumanArm> =>
+        preparePlaceHumanArm(setup),
+    );
   return (
     k: number,
     forwardCertified: boolean = false,
@@ -70,10 +77,52 @@ export function prepareHumanArmTrajectoryInvalid(
           ? {
               site,
               limits: prepareHumanArmTrajectoryLimits(site, c.frames[a]![k]!),
+              locate: HumanArmTrajectoryPairs.prepareLocated(c, a)(k, site),
             }
           : undefined;
       },
     );
+    // Each arm placed in this waypoint's frame, and what its pairs, its
+    // embedded corners and the arms' crossings are read by.
+    const placeAt: readonly ReturnType<
+      ReturnType<typeof preparePlaceHumanArm>
+    >[] = placing.map(
+      (
+        place: ReturnType<typeof preparePlaceHumanArm>,
+        a: number,
+      ): ReturnType<ReturnType<typeof preparePlaceHumanArm>> =>
+        place(c.frames[a]![k]!),
+    );
+    const deepest: readonly (
+      | ReturnType<ReturnType<typeof HumanArmTrajectoryPairs.prepareDeepest>>
+      | undefined
+    )[] = c.setups.map(
+      (
+        _: IAutoMovieMotionHumanArmGeometry.ISetup,
+        a: number,
+      ):
+        | ReturnType<ReturnType<typeof HumanArmTrajectoryPairs.prepareDeepest>>
+        | undefined =>
+        forwardCertified
+          ? undefined
+          : HumanArmTrajectoryPairs.prepareDeepest(c, a, 0)(k),
+    );
+    const embedded: readonly ReturnType<
+      ReturnType<typeof HumanArmTrajectoryOverlap.prepareEmbedded>
+    >[] = c.setups.map(
+      (
+        _: IAutoMovieMotionHumanArmGeometry.ISetup,
+        a: number,
+      ): ReturnType<
+        ReturnType<typeof HumanArmTrajectoryOverlap.prepareEmbedded>
+      > => HumanArmTrajectoryOverlap.prepareEmbedded(c, a, 0)(k),
+    );
+    const crossing:
+      | ReturnType<ReturnType<typeof HumanArmTrajectoryOverlap.prepareCrossing>>
+      | undefined =
+      c.setups.length === 2
+        ? HumanArmTrajectoryOverlap.prepareCrossing(c, 0)(k)
+        : undefined;
     return (
       q: readonly (readonly number[])[],
       excess?: IHumanArmExcess,
@@ -82,21 +131,16 @@ export function prepareHumanArmTrajectoryInvalid(
         (
           v: readonly number[],
           a: number,
-        ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-          placeHumanArm(c.setups[a]!, c.frames[a]![k]!, v),
+        ): IAutoMovieMotionHumanArmGeometry.IPlaced => placeAt[a]!(v),
       );
       let worst: IHumanArmViolation = { value: -Infinity, what: "" };
       for (let a: number = 0; a < q.length; ++a) {
         const task: ITask | undefined = held[a];
         if (task !== undefined)
           for (const limit of task.limits(
-            HumanArmTrajectoryPairs.located(
-              c,
+            task.locate(
               (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
                 placed[arm]!,
-              a,
-              k,
-              task.site,
             ),
             placed[a]!,
           ))
@@ -109,29 +153,14 @@ export function prepareHumanArmTrajectoryInvalid(
         if (!forwardCertified)
           // Only a pair its bounds cannot show clear is read exactly: a
           // validity reads past the bound alone (`HumanArmTrajectoryPairs.CUT`).
-          for (const pair of HumanArmTrajectoryPairs.deepest(
-            c,
-            a,
-            k,
-            placed[a]!,
-            0,
-            undefined,
-            excess,
-          ))
+          for (const pair of deepest[a]!(placed[a]!, undefined, excess))
             worst = worse(
               worst,
               pair.short - HUMAN_ARM_TRAJECTORY_SKIN,
               () =>
-                `${nameArmTrajectoryPair(c, a, k, pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep`,
+                `${prepareNameArmTrajectoryPair(c, a, k)(pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep`,
             );
-        for (const pair of HumanArmTrajectoryOverlap.embedded(
-          c,
-          a,
-          k,
-          placed[a]!,
-          0,
-          excess,
-        ))
+        for (const pair of embedded[a]!(placed[a]!, excess))
           worst = worse(
             worst,
             pair.short - HUMAN_ARM_TRAJECTORY_SKIN,
@@ -142,14 +171,7 @@ export function prepareHumanArmTrajectoryInvalid(
           worst = worse(worst, term.value, () => term.what);
       }
       if (q.length === 2)
-        for (const pair of HumanArmTrajectoryOverlap.crossing(
-          c,
-          k,
-          placed[0]!,
-          placed[1]!,
-          0,
-          excess,
-        ))
+        for (const pair of crossing!(placed[0]!, placed[1]!, excess))
           worst = worse(
             worst,
             pair.short - HUMAN_ARM_TRAJECTORY_SKIN,
@@ -174,6 +196,11 @@ interface ITask {
    * Their readings.
    */
   limits: ReturnType<typeof prepareHumanArmTrajectoryLimits>;
+
+  /*
+   * The site as the arms placed put it.
+   */
+  locate: ReturnType<ReturnType<typeof HumanArmTrajectoryPairs.prepareLocated>>;
 }
 
 /*

@@ -336,17 +336,17 @@ export namespace WorkoutEquipment {
     support: number | undefined,
   ): IAutoMovieMotionHumanExerciseKey.IKey[] {
     const lying: IAutoMovieMotionHumanPosture = WorkoutEquipmentData.flat(body);
-    const bones: ReturnType<typeof StrikingBody.trunk> = StrikingBody.trunk(
-      body,
-      lying,
-      [...WorkoutEquipmentData.BACK, ...HIPS].filter(
-        (
-          value: AutoMovieHumanoidBone,
-          at: number,
-          list: readonly AutoMovieHumanoidBone[],
-        ): boolean => list.indexOf(value) === at,
-      ),
-    );
+    const bones: ReturnType<ReturnType<typeof StrikingBody.prepareTrunk>> =
+      StrikingBody.prepareTrunk(
+        body,
+        [...WorkoutEquipmentData.BACK, ...HIPS].filter(
+          (
+            value: AutoMovieHumanoidBone,
+            at: number,
+            list: readonly AutoMovieHumanoidBone[],
+          ): boolean => list.indexOf(value) === at,
+        ),
+      )(lying);
     const pivot: IAutoMovieVector3 = ExerciseKey.prepareMean(
       body,
       WorkoutEquipmentData.BACK,

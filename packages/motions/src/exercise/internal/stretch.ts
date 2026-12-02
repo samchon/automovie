@@ -468,31 +468,33 @@ export namespace stretch {
             ),
           ),
           rotation: AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.fromAxisAngle(forward, sign * 90),
+            AutoMovieEngineQuaternion.prepareAxisAngle(forward)(sign * 90),
             HumanFootRotation(entry.yaw - sign * 45, 0),
           ),
         };
         primitives.push(balance(other), lifted(placement));
         for (const s of ["left", "right"] as const) {
-          const pad: number = humanTouchEffectorPad(body, s, {
+          const pad: number = prepareHumanTouchEffectorPad(body, s)({
             surface: "palm",
             shape: "flat",
           });
+          const gridAt: ReturnType<typeof prepareHumanPlacedGrid> =
+            prepareHumanPlacedGrid(body, s, {
+              height: "chest",
+              lateral: "centre",
+              distance: "near",
+            });
           primitives.push(
-            ...AutoMovieMotionHumanPlaced.arm({
+            ...humanPlacedArm({
               body,
               side: s,
-              from: 0,
-              to: clock.end,
+              start: 0,
+              end: clock.end,
               rest: rest(s),
               weight,
               place: (posture: IAutoMovieMotionHumanPosture) => ({
                 point: AutoMovieEngineVector3.add(
-                  humanPlacedGrid(body, posture, s, {
-                    height: "chest",
-                    lateral: "centre",
-                    distance: "near",
-                  }),
+                  gridAt(posture),
                   facing(posture, {
                     x: (s === "left" ? 1 : -1) * pad,
                     y: 0,

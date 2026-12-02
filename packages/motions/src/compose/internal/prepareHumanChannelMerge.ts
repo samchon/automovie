@@ -1,3 +1,7 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineBoneNames,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanoidBone,
@@ -41,7 +45,7 @@ export function prepareHumanChannelMerge(
   };
   const left: IHand = prepareHand(owned, true);
   const right: IHand = prepareHand(owned, false);
-  const covers: ICovers = prepareCovers({
+  const claimed: ICovers = prepareCovers({
     trunk,
     head,
     turn,
@@ -49,6 +53,12 @@ export function prepareHumanChannelMerge(
     left,
     right,
   });
+  // Each bone's claim, decided once by its place among the rig's bones.
+  const owns: readonly boolean[] = AutoMovieEngineBoneNames.map(
+    (bone: AutoMovieHumanoidBone): boolean => claimed(bone),
+  );
+  const covers: ICovers = (bone: AutoMovieHumanoidBone): boolean =>
+    owns[AutoMovieEngineBoneIndex[bone]]!;
   return (
     base: IAutoMovieMotionHumanPosture,
     written: IAutoMovieMotionHumanPosture,

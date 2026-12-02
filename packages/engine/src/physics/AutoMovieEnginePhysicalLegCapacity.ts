@@ -159,13 +159,15 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
     feet: readonly IRegionFeetItem[],
   ): IAutoMovieVector3[] | undefined {
     if (feet.length < 2) return undefined;
-    let out: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
+    const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+      AutoMovieEngineMath.prepareConvexHull2D();
+    let out: IAutoMovieVector3[] = hullOf(
       feet.flatMap((foot) => [...foot.points]),
     );
     let bounded: boolean = false;
     feet.forEach((foot, i: number): void => {
       if (foot.share >= 1) return;
-      const others: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
+      const others: IAutoMovieVector3[] = hullOf(
         feet.flatMap((other, j: number) => (j === i ? [] : [...other.points])),
       );
       const share: number = Math.max(0, foot.share);
@@ -179,10 +181,7 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
             }),
           ),
       );
-      out = intersect(
-        out,
-        AutoMovieEngineMath.convexHull2D([...others, ...drawn]),
-      );
+      out = intersect(out, hullOf([...others, ...drawn]));
       bounded = true;
     });
     return bounded && out.length >= 3 ? out : undefined;
@@ -197,6 +196,8 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
     second: readonly IAutoMovieVector3[],
   ): IAutoMovieVector3[] {
     if (second.length < 3) return [...first];
+    const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+      AutoMovieEngineMath.prepareConvexHull2D();
     const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       second.reduce(
         (sum: IAutoMovieVector3, p: IAutoMovieVector3): IAutoMovieVector3 =>
@@ -229,7 +230,7 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
           });
         }
       });
-      out = kept.length >= 3 ? AutoMovieEngineMath.convexHull2D(kept) : kept;
+      out = kept.length >= 3 ? hullOf(kept) : kept;
     });
     return out;
   }

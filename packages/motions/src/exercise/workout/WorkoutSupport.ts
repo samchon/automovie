@@ -91,7 +91,7 @@ export namespace WorkoutSupport {
     return {
       point: single
         ? first
-        : AutoMovieEngineVector3.lerp(first, point(find(on.other!)), 0.5),
+        : AutoMovieEngineVector3.prepareLerp(first, point(find(on.other!)))(0.5),
       frame,
       affordance,
     };

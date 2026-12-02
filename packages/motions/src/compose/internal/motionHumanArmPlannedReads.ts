@@ -1,4 +1,3 @@
-import { placeHumanArmFamily } from "./placeHumanArmFamily";
 import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
 import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 import type {
@@ -131,8 +130,9 @@ export function motionHumanArmPlannedReads(
       const goal: IAutoMovieHumanLimbGoal = at(t).goals[a]!;
       const family: IAutoMovieHumanLimbGoal.IFamily | undefined = goal.family;
       if (family === undefined) return goal;
+      const place: number = choice.places[a]!;
       const values: readonly number[] | undefined =
-        choice.values[placeHumanArmFamily(choice.families, family)];
+        place < 0 ? undefined : choice.values[place];
       return values === undefined ? goal : family.at(values);
     };
   }

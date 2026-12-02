@@ -8,11 +8,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanLegGoal } from "../../compose/internal/humanLegGoal";
+import { prepareHumanLegGoal as prepareLegGoal } from "../../compose/internal/humanLegGoal";
 import { prepareHumanLegGoal } from "../../compose/internal/prepareHumanLegGoal";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
 /*
  * The feet of a workout that stands: a foot the kind never moves is held by the
@@ -83,8 +83,13 @@ export namespace WorkoutFeet {
           : {
               side,
               kind: "pivot",
-              at: prepareHumanFootPoint(context.body, side, "mtp")(stance),
+              at: prepareHumanFootPoint(context.body, side, "mtp")()(stance),
               heading: humanFootHeading(stance.rotation),
+              goal: prepareLegGoal(context.body, side),
+              pivot: prepareHumanFootPivotPlacement(context.body, side, {
+                type: "socket",
+                socket: "mtp",
+              }),
             };
       },
     );
@@ -98,18 +103,9 @@ export namespace WorkoutFeet {
         const goal: IAutoMovieHumanLimbGoal =
           plan.kind === "plant"
             ? plan.goal(placed)
-            : humanLegGoal(
-                context.body,
+            : plan.goal(
                 placed,
-                side,
-                humanFootPivot(
-                  context.body,
-                  side,
-                  { type: "socket", socket: "mtp" },
-                  plan.at,
-                  plan.heading + (placed.yaw - yaw),
-                  0,
-                ),
+                plan.pivot(plan.at, plan.heading + (placed.yaw - yaw), 0),
                 true,
               );
         if (side === "left") limbs.leftLeg = goal;
@@ -146,6 +142,15 @@ interface IPlan4 {
    * The entry heading in degrees.
    */
   heading: number;
+  /*
+   * The leg's goal reader, from the posture, the placement and whether the
+   * foot is planted.
+   */
+  goal: ReturnType<typeof prepareLegGoal>;
+  /*
+   * The foot turned about the contact, from its place and heading.
+   */
+  pivot: ReturnType<typeof prepareHumanFootPivotPlacement>;
 }
 
 /*

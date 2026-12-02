@@ -228,18 +228,18 @@ export namespace AutoMovieEngineBuiltEnvironment {
       throw new Error(
         `connector "${connectorId}" of built environment "${environment.id}" has no operating state "${stateId}"`,
       );
-    const matrices: Map<string, number[]> = environmentWorldMatrices(
-      environment,
-      stateId,
-    );
-    const values: Map<string, IAutoMovieCarriageValue> = new Map();
-    for (const entry of state?.carriages ?? [])
-      if (!values.has(entry.carriage)) values.set(entry.carriage, entry);
+    const matrices: number[][] = worldMatrices(environment, stateId, []);
     return operation.carriages.map(
       (
         carriage: IAutoMovieConnectorCarriage,
       ): IAutoMovieConnectorCarriagePlacement => {
-        const matrix: number[] | undefined = matrices.get(carriage.element);
+        const matrix: number[] | undefined =
+          matrices[
+            environment.elements.findIndex(
+              (element: IAutoMovieBuiltElement): boolean =>
+                element.id === carriage.element,
+            )
+          ];
         if (matrix === undefined)
           throw new Error(
             `built environment "${environment.id}" has no element "${carriage.element}" for carriage "${carriage.id}"`,
@@ -253,7 +253,11 @@ export namespace AutoMovieEngineBuiltEnvironment {
           position: world.position,
           rotation: AutoMovieEngineQuaternion.normalize(world.rotation),
           scale: world.scale,
-          serves: values.get(carriage.id)?.serves ?? null,
+          serves:
+            (state?.carriages ?? []).find(
+              (entry: IAutoMovieCarriageValue): boolean =>
+                entry.carriage === carriage.id,
+            )?.serves ?? null,
         };
       },
     );
@@ -507,22 +511,27 @@ export namespace AutoMovieEngineBuiltEnvironment {
     elements: readonly IAutoMovieBuiltElement[],
     roots: readonly string[],
   ): Set<string> {
-    const children: Map<string, string[]> = new Map();
-    for (const element of elements) {
-      if (element.parent === null) continue;
-      const siblings: string[] | undefined = children.get(element.parent);
-      if (siblings === undefined) children.set(element.parent, [element.id]);
-      else siblings.push(element.id);
-    }
-    const included: Set<string> = new Set(roots);
-    const queue: string[] = [...included];
+    return new Set(elementSubtreeIds(elements, roots));
+  }
+
+  /*
+   * The ids `elementSubtree` answers, in discovery order.
+   */
+  function elementSubtreeIds(
+    elements: readonly IAutoMovieBuiltElement[],
+    roots: readonly string[],
+  ): string[] {
+    const queue: string[] = roots.filter(
+      (id: string, index: number): boolean => roots.indexOf(id) === index,
+    );
     for (let index: number = 0; index < queue.length; ++index)
-      for (const child of children.get(queue[index]!) ?? [])
-        if (!included.has(child)) {
-          included.add(child);
-          queue.push(child);
-        }
-    return included;
+      for (const element of elements)
+        if (
+          element.parent === queue[index]! &&
+          !queue.includes(element.id)
+        )
+          queue.push(element.id);
+    return queue;
   }
 
   /**
@@ -634,21 +643,26 @@ export namespace AutoMovieEngineBuiltEnvironment {
     spaceId: string,
   ): string[] {
     const space: IAutoMovieBuiltSpace = AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
-    const adjacent: Set<string> = new Set();
+    const adjacent: string[] = [];
     for (const boundary of environment.boundaries)
       if (boundary.spaces.includes(space.id))
         for (const candidate of boundary.spaces)
-          if (candidate !== space.id) adjacent.add(candidate);
+          if (candidate !== space.id && !adjacent.includes(candidate))
+            adjacent.push(candidate);
     for (const connector of environment.connectors) {
       const stops: string[] = connectorStops(connector);
       const here: number = stops.indexOf(space.id);
       if (here === -1) continue;
       stops.forEach((stop: string, index: number): void => {
-        if (index !== here && (connector.bidirectional || index > here))
-          adjacent.add(stop);
+        if (
+          index !== here &&
+          (connector.bidirectional || index > here) &&
+          !adjacent.includes(stop)
+        )
+          adjacent.push(stop);
       });
     }
-    return [...adjacent];
+    return adjacent;
   }
 
   /**
@@ -682,18 +696,13 @@ export namespace AutoMovieEngineBuiltEnvironment {
         (
           building: IAutoMovieBuildingUnit,
         ): IAutoMovieBuildingObservationCensus => {
-          const owned: Set<string> = spaceSubtree(
+          const owned: string[] = spaceSubtreeIds(
             environment.spaces,
             AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, building.space).id,
           );
           const mine: IAutoMovieBuiltEnvelopeFace[] = faces.filter(
             (face: IAutoMovieBuiltEnvelopeFace): boolean =>
               face.building === building.id,
-          );
-          const envelope: Set<string> = new Set(
-            mine.map(
-              (face: IAutoMovieBuiltEnvelopeFace): string => face.boundary,
-            ),
           );
           return {
             building: building.id,
@@ -715,30 +724,32 @@ export namespace AutoMovieEngineBuiltEnvironment {
             ),
             entrances: environment.openings
               .filter((opening: IAutoMovieBuiltOpening): boolean =>
-                envelope.has(opening.boundary),
+                mine.some(
+                  (face: IAutoMovieBuiltEnvelopeFace): boolean =>
+                    face.boundary === opening.boundary,
+                ),
               )
               .map((opening: IAutoMovieBuiltOpening): string => opening.id)
               .sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
             spaces: environment.spaces
               .filter(
                 (space: IAutoMovieBuiltSpace): boolean =>
-                  owned.has(space.id) && spaceStatesVolume(space),
+                  owned.includes(space.id) && spaceStatesVolume(space),
               )
               .map((space: IAutoMovieBuiltSpace): string => space.id)
               .sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
-            connectors: [
-              ...new Set(
-                environment.connectors
-                  .filter((connector: IAutoMovieBuiltConnector): boolean =>
-                    connectorStops(connector).some((stop: string): boolean =>
-                      owned.has(stop),
-                    ),
-                  )
-                  .map(
-                    (connector: IAutoMovieBuiltConnector): string => connector.id,
-                  ),
-              ),
-            ].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
+            connectors: environment.connectors
+              .filter((connector: IAutoMovieBuiltConnector): boolean =>
+                connectorStops(connector).some((stop: string): boolean =>
+                  owned.includes(stop),
+                ),
+              )
+              .map((connector: IAutoMovieBuiltConnector): string => connector.id)
+              .filter(
+                (id: string, index: number, ids: string[]): boolean =>
+                  ids.indexOf(id) === index,
+              )
+              .sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
           };
         },
       )
@@ -772,19 +783,23 @@ export namespace AutoMovieEngineBuiltEnvironment {
     spaceId: string,
   ): string {
     AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
-    const roots: Map<string, string> = new Map();
-    for (const building of environment.buildings)
-      if (!roots.has(building.space)) roots.set(building.space, building.id);
-    const parents: Map<string, string | null> = new Map();
-    for (const space of environment.spaces)
-      if (!parents.has(space.id)) parents.set(space.id, space.parent);
-    const visited: Set<string> = new Set();
+    const visited: string[] = [];
     let current: string | null | undefined = spaceId;
-    while (current !== null && current !== undefined && !visited.has(current)) {
-      const owner: string | undefined = roots.get(current);
-      if (owner !== undefined) return owner;
-      visited.add(current);
-      current = parents.get(current);
+    while (
+      current !== null &&
+      current !== undefined &&
+      !visited.includes(current)
+    ) {
+      const here: string = current;
+      const owner: IAutoMovieBuildingUnit | undefined =
+        environment.buildings.find(
+          (building: IAutoMovieBuildingUnit): boolean => building.space === here,
+        );
+      if (owner !== undefined) return owner.id;
+      visited.push(here);
+      current = environment.spaces.find(
+        (space: IAutoMovieBuiltSpace): boolean => space.id === here,
+      )?.parent;
     }
     throw new Error(
       `built environment "${environment.id}" has no building unit owning logical space "${spaceId}"`,
@@ -806,10 +821,10 @@ export namespace AutoMovieEngineBuiltEnvironment {
     point: IAutoMovieVector3,
   ): boolean {
     AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
-    const included: Set<string> = spaceSubtree(environment.spaces, spaceId);
+    const included: string[] = spaceSubtreeIds(environment.spaces, spaceId);
     return environment.spaces.some(
       (space: IAutoMovieBuiltSpace): boolean =>
-        included.has(space.id) && spaceContainsPoint(space, point),
+        included.includes(space.id) && spaceContainsPoint(space, point),
     );
   }
 
@@ -911,9 +926,11 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     elementId: string,
   ): IAutoMovieSubjectBox[] | null {
-    const element: IAutoMovieBuiltElement | undefined = environment.elements.find(
+    const place: number = environment.elements.findIndex(
       (candidate: IAutoMovieBuiltElement): boolean => candidate.id === elementId,
     );
+    const element: IAutoMovieBuiltElement | undefined =
+      environment.elements[place];
     if (element === undefined || element.model === null) return null;
     const modelId: string = element.model;
     const model: IAutoMovieModel | undefined = environment.models.find(
@@ -921,7 +938,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     );
     return placedPartBoxes(
       model,
-      environmentWorldMatrices(environment).get(element.id)!,
+      worldMatrices(environment, undefined, [])[place]!,
     );
   }
 
@@ -965,21 +982,13 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentEnvelopeFaces(
     environment: IAutoMovieBuiltEnvironment,
   ): IAutoMovieBuiltEnvelopeFace[] {
-    const spaces: Map<string, IAutoMovieBuiltSpace> = new Map(
-      environment.spaces.map(
-        (space: IAutoMovieBuiltSpace): [string, IAutoMovieBuiltSpace] => [
-          space.id,
-          space,
-        ],
-      ),
-    );
-    const owners: Map<string, string> = new Map();
     const faces: IAutoMovieBuiltEnvelopeFace[] = [];
     for (const boundary of environment.boundaries) {
       const face: IAutoMovieBuiltBoundary["face"] = boundary.face;
       if (face === undefined || boundary.spaces.length !== 1) continue;
-      const space: IAutoMovieBuiltSpace | undefined = spaces.get(
-        boundary.spaces[0]!,
+      const space: IAutoMovieBuiltSpace | undefined = environment.spaces.find(
+        (candidate: IAutoMovieBuiltSpace): boolean =>
+          candidate.id === boundary.spaces[0]!,
       );
       if (space === undefined) continue;
       const centroid: IAutoMovieVector3 = placeOnFace(
@@ -1002,11 +1011,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
       )
         ? AutoMovieEngineVector3.scale(authored, -1)
         : authored;
-      let building: string | undefined = owners.get(space.id);
-      if (building === undefined) {
-        building = environmentBuildingOfSpace(environment, space.id);
-        owners.set(space.id, building);
-      }
+      const building: string = environmentBuildingOfSpace(environment, space.id);
       faces.push({
         boundary: boundary.id,
         building,
@@ -1041,9 +1046,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
    * {@link builtEnvironmentElementPartBounds} stages the whole tree per element
    * query. This batch stages once and indexes models once, then measures each
    * element with the same shared part fold. Answers agree with the
-   * single-element query for validated unique element/model ids; forged
-   * duplicate model ids differ because the batch map selects the last model
-   * while find selects the first.
+   * single-element query.
    *
    * Transform-only elements are absent, matching the single-element query's
    * null answer; body resolution consequently reports them unresolved. A
@@ -1057,23 +1060,23 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentPartBoxes(
     environment: IAutoMovieBuiltEnvironment,
   ): Map<string, IAutoMovieSubjectBox[]> {
-    const matrices: Map<string, number[]> =
-      environmentWorldMatrices(environment);
-    const models: Map<string, IAutoMovieModel> = new Map(
-      environment.models.map(
-        (model: IAutoMovieModel): [string, IAutoMovieModel] => [model.id, model],
-      ),
-    );
+    const matrices: number[][] = worldMatrices(environment, undefined, []);
     const boxes: Map<string, IAutoMovieSubjectBox[]> = new Map();
-    for (const element of environment.elements)
-      if (element.model !== null)
+    environment.elements.forEach(
+      (element: IAutoMovieBuiltElement, place: number): void => {
+        if (element.model === null) return;
+        const modelId: string = element.model;
         boxes.set(
           element.id,
           placedPartBoxes(
-            models.get(element.model),
-            matrices.get(element.id)!,
+            environment.models.find(
+              (model: IAutoMovieModel): boolean => model.id === modelId,
+            ),
+            matrices[place]!,
           ),
         );
+      },
+    );
     return boxes;
   }
 
@@ -1404,29 +1407,30 @@ export namespace AutoMovieEngineBuiltEnvironment {
     spaceId: string,
   ): IAutoMovieSubjectBox | null {
     AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
-    const included: Set<string> = spaceSubtree(environment.spaces, spaceId);
-    const matrices: Map<string, number[]> =
-      environmentWorldMatrices(environment);
-    const models: Map<string, IAutoMovieModel> = new Map(
-      environment.models.map(
-        (model: IAutoMovieModel): [string, IAutoMovieModel] => [model.id, model],
-      ),
-    );
+    const included: string[] = spaceSubtreeIds(environment.spaces, spaceId);
+    const matrices: number[][] = worldMatrices(environment, undefined, []);
     const boxes: IAutoMovieSubjectBox[] = [];
-    for (const element of environment.elements)
-      if (
-        element.model !== null &&
-        element.space !== null &&
-        included.has(element.space)
-      )
+    environment.elements.forEach(
+      (element: IAutoMovieBuiltElement, place: number): void => {
+        if (
+          element.model === null ||
+          element.space === null ||
+          !included.includes(element.space)
+        )
+          return;
+        const modelId: string = element.model;
         boxes.push(
           ...placedPartBoxes(
-            models.get(element.model),
-            matrices.get(element.id)!,
+            environment.models.find(
+              (model: IAutoMovieModel): boolean => model.id === modelId,
+            ),
+            matrices[place]!,
           ),
         );
+      },
+    );
     for (const population of environment.populations ?? [])
-      if (included.has(population.space))
+      if (included.includes(population.space))
         boxes.push(
           instanceSetPlacementBounds(
             population.set,
@@ -1463,10 +1467,10 @@ export namespace AutoMovieEngineBuiltEnvironment {
     spaceId: string,
   ): "exact" | "faceted" | "unstated" {
     AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
-    const included: Set<string> = spaceSubtree(environment.spaces, spaceId);
+    const included: string[] = spaceSubtreeIds(environment.spaces, spaceId);
     let stated: boolean = false;
     for (const space of environment.spaces) {
-      if (!included.has(space.id) || !spaceStatesVolume(space)) continue;
+      if (!included.includes(space.id) || !spaceStatesVolume(space)) continue;
       if (space.fidelity === "faceted") return "faceted";
       stated = true;
     }
@@ -1508,14 +1512,14 @@ export namespace AutoMovieEngineBuiltEnvironment {
     spaceId: string,
   ): string[] {
     AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
-    const included: Set<string> = spaceSubtree(environment.spaces, spaceId);
+    const included: string[] = spaceSubtreeIds(environment.spaces, spaceId);
     return [
       ...environment.elements
         .filter(
           (element: IAutoMovieBuiltElement): boolean =>
             element.model !== null &&
             element.space !== null &&
-            included.has(element.space),
+            included.includes(element.space),
         )
         .map(
           (element: IAutoMovieBuiltElement): string =>
@@ -1523,7 +1527,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
         ),
       ...(environment.populations ?? [])
         .filter((population: IAutoMovieBuiltPopulation): boolean =>
-          included.has(population.space),
+          included.includes(population.space),
         )
         .map(
           (population: IAutoMovieBuiltPopulation): string =>
@@ -1555,10 +1559,10 @@ export namespace AutoMovieEngineBuiltEnvironment {
     spaceId: string,
   ): IAutoMovieBuiltPopulation[] {
     AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
-    const included: Set<string> = spaceSubtree(environment.spaces, spaceId);
+    const included: string[] = spaceSubtreeIds(environment.spaces, spaceId);
     return (environment.populations ?? []).filter(
       (population: IAutoMovieBuiltPopulation): boolean =>
-        included.has(population.space),
+        included.includes(population.space),
     );
   }
 
@@ -1584,11 +1588,10 @@ export namespace AutoMovieEngineBuiltEnvironment {
     spaceId: string,
   ): IAutoMovieBuiltEnvironment.ISpaceSurface[] {
     AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
-    const included: Set<string> = spaceSubtree(environment.spaces, spaceId);
-    const walkable: Set<string> = new Set(environment.walkable);
+    const included: string[] = spaceSubtreeIds(environment.spaces, spaceId);
     return environment.surfaces
       .filter((entry: IAutoMovieBuiltSurface): boolean =>
-        included.has(entry.space),
+        included.includes(entry.space),
       )
       .map(
         (
@@ -1596,7 +1599,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
         ): IAutoMovieBuiltEnvironment.ISpaceSurface => ({
           space: entry.space,
           surface: entry.surface.id,
-          walkable: walkable.has(entry.surface.id),
+          walkable: environment.walkable.includes(entry.surface.id),
         }),
       );
   }
@@ -1883,9 +1886,8 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     stateId?: IAutoMovieBuiltEnvironment.StateSelection,
   ): Map<string, number[]> {
-    const matrices: number[][] = [];
     const order: number[] = [];
-    worldMatrices(environment, stateId, order, matrices);
+    const matrices: number[][] = worldMatrices(environment, stateId, order);
     return new Map(
       order.map((place: number): [string, number[]] => [
         environment.elements[place]!.id,
@@ -1899,12 +1901,12 @@ export namespace AutoMovieEngineBuiltEnvironment {
    * `environmentWorldMatrices` stages them. `order` receives the places in the
    * order their matrices are first composed, parents before children.
    */
-  export function worldMatrices(
+  function worldMatrices(
     environment: IAutoMovieBuiltEnvironment,
     stateId: IAutoMovieBuiltEnvironment.StateSelection | undefined,
     order: number[],
-    matrices: number[][] = [],
   ): number[][] {
+    const matrices: number[][] = [];
     const joints: (number[] | undefined)[] = operationDeltas(
       environment,
       stateId,
@@ -2118,13 +2120,16 @@ export namespace AutoMovieEngineBuiltEnvironment {
       throw new Error(
         `opening "${openingId}" of built environment "${environment.id}" has no operating state "${stateId}"`,
       );
-    const matrices: Map<string, number[]> = environmentWorldMatrices(
-      environment,
-      stateId,
-    );
+    const matrices: number[][] = worldMatrices(environment, stateId, []);
     return operation.panels.map(
       (panel: IAutoMovieMovablePanel): IAutoMovieOpeningPanelPlacement => {
-        const matrix: number[] | undefined = matrices.get(panel.element);
+        const matrix: number[] | undefined =
+          matrices[
+            environment.elements.findIndex(
+              (element: IAutoMovieBuiltElement): boolean =>
+                element.id === panel.element,
+            )
+          ];
         if (matrix === undefined)
           throw new Error(
             `built environment "${environment.id}" has no element "${panel.element}" for panel "${panel.id}"`,
@@ -2185,20 +2190,11 @@ export namespace AutoMovieEngineBuiltEnvironment {
     );
     const operation: IAutoMovieBuiltOpening["operation"] = opening.operation;
     if (operation === undefined) return [];
-    const staged: Map<string, number[]> =
-      environmentWorldMatrices(environment);
-    const elements: Map<string, IAutoMovieBuiltElement> = new Map(
-      environment.elements.map(
-        (element: IAutoMovieBuiltElement): [string, IAutoMovieBuiltElement] => [
-          element.id,
-          element,
-        ],
-      ),
-    );
+    const staged: number[][] = worldMatrices(environment, undefined, []);
     return operation.panels.map(
       (panel: IAutoMovieMovablePanel): IAutoMovieOpeningSweep => {
         requireEnumerableTravel(environment, panel);
-        const base: number[] = restingFrame(environment, elements, staged, panel);
+        const base: number[] = restingFrame(environment, staged, panel);
         const corners: IAutoMovieVector3[] = [
           { x: 0, y: 0, z: 0 },
           { x: panel.width, y: 0, z: 0 },
@@ -2515,17 +2511,14 @@ export namespace AutoMovieEngineBuiltEnvironment {
                 anchor,
               ),
       });
-    const boundaries: Map<string, IAutoMovieBuiltBoundary> = new Map(
-      environment.boundaries.map(
-        (
-          boundary: IAutoMovieBuiltBoundary,
-        ): [string, IAutoMovieBuiltBoundary] => [boundary.id, boundary],
-      ),
-    );
+    const boundaryOf = (id: string): IAutoMovieBuiltBoundary | undefined =>
+      environment.boundaries.find(
+        (boundary: IAutoMovieBuiltBoundary): boolean => boundary.id === id,
+      );
     const openings: IAutoMovieBuiltOpening[] = environment.openings
       .filter(
         (opening: IAutoMovieBuiltOpening): boolean =>
-          boundaries.get(opening.boundary)?.spaces.includes(spaceId) === true,
+          boundaryOf(opening.boundary)?.spaces.includes(spaceId) === true,
       )
       .sort(
         (left: IAutoMovieBuiltOpening, right: IAutoMovieBuiltOpening): number =>
@@ -2535,7 +2528,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
       const mouth: IAutoMovieVector3 | null =
         anchor === null
           ? null
-          : openingCentre(boundaries.get(opening.boundary)!, opening);
+          : openingCentre(boundaryOf(opening.boundary)!, opening);
       stations.push({
         id: `threshold-${opening.id}`,
         role: "threshold",
@@ -2618,22 +2611,22 @@ export namespace AutoMovieEngineBuiltEnvironment {
     spaces: readonly IAutoMovieBuiltSpace[],
     root: string,
   ): Set<string> {
-    const children: Map<string, string[]> = new Map();
-    for (const space of spaces) {
-      if (space.parent === null) continue;
-      const siblings: string[] | undefined = children.get(space.parent);
-      if (siblings === undefined) children.set(space.parent, [space.id]);
-      else siblings.push(space.id);
-    }
-    const included: Set<string> = new Set([root]);
+    return new Set(spaceSubtreeIds(spaces, root));
+  }
+
+  /*
+   * The ids `spaceSubtree` answers, in breadth-first discovery order.
+   */
+  function spaceSubtreeIds(
+    spaces: readonly IAutoMovieBuiltSpace[],
+    root: string,
+  ): string[] {
     const queue: string[] = [root];
     for (let index: number = 0; index < queue.length; ++index)
-      for (const child of children.get(queue[index]!) ?? [])
-        if (!included.has(child)) {
-          included.add(child);
-          queue.push(child);
-        }
-    return included;
+      for (const space of spaces)
+        if (space.parent === queue[index]! && !queue.includes(space.id))
+          queue.push(space.id);
+    return queue;
   }
 
   /**
@@ -3330,13 +3323,14 @@ interface IBuiltOpeningPanelPlacementsWorld {
  */
 function restingFrame(
   environment: IAutoMovieBuiltEnvironment,
-  elements: ReadonlyMap<string, IAutoMovieBuiltElement>,
-  staged: ReadonlyMap<string, number[]>,
+  staged: readonly number[][],
   panel: IAutoMovieMovablePanel,
 ): number[] {
-  const element: IAutoMovieBuiltElement | undefined = elements.get(
-    panel.element,
-  );
+  const element: IAutoMovieBuiltElement | undefined =
+    environment.elements.find(
+      (candidate: IAutoMovieBuiltElement): boolean =>
+        candidate.id === panel.element,
+    );
   if (element === undefined)
     throw new Error(
       `built environment "${environment.id}" has no element "${panel.element}" for panel "${panel.id}"`,
@@ -3348,7 +3342,15 @@ function restingFrame(
   );
   return element.parent === null
     ? rest
-    : AutoMovieEngineMatrix4.multiply(staged.get(element.parent)!, rest);
+    : AutoMovieEngineMatrix4.multiply(
+        staged[
+          environment.elements.findIndex(
+            (candidate: IAutoMovieBuiltElement): boolean =>
+              candidate.id === element.parent,
+          )
+        ]!,
+        rest,
+      );
 }
 
 /*

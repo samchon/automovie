@@ -74,11 +74,10 @@ export namespace AutoMovieMotionHumanHostage {
           name: "approach",
           length: {
             type: "transport",
-            reach: AutoMovieMotionHumanFrame.distance(context, {
+            reach: AutoMovieMotionHumanFrame.prepareDistance(context, {
               from: { type: "link", link: `${side}Hand` },
               to: wrist,
-              seconds: 0,
-            }),
+            })(0),
           },
           event: false,
         },
@@ -234,14 +233,13 @@ export namespace AutoMovieMotionHumanHostage {
           name: "reach",
           length: {
             type: "transport",
-            reach: AutoMovieMotionHumanFrame.distance(context, {
+            reach: AutoMovieMotionHumanFrame.prepareDistance(context, {
               from: {
                 type: "link",
                 link: weapon?.hand === "left" ? "rightHand" : "leftHand",
               },
               to: { type: "site", entity: partner, site: "sternum" },
-              seconds: 0,
-            }),
+            })(0),
           },
           event: false,
         },
@@ -264,7 +262,7 @@ export namespace AutoMovieMotionHumanHostage {
               phases,
               mode: "backpedal",
               path: [
-                AutoMovieMotionHumanFrame.at(context, {
+                AutoMovieMotionHumanFrame.prepareAt(context, {
                   target: {
                     type: "offset",
                     of: { type: "root" },
@@ -273,8 +271,7 @@ export namespace AutoMovieMotionHumanHostage {
                       rotation: { x: 0, y: 0, z: 0, w: 1 },
                     },
                   },
-                  seconds: 0,
-                }).position,
+                })(0).position,
               ],
               ...(speed !== undefined ? { speed } : {}),
               start: "held",

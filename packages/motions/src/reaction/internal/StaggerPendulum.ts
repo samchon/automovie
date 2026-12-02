@@ -199,6 +199,8 @@ export namespace StaggerPendulum {
   ): StaggerPendulum {
     const { w, centre, soles }: staggerPendulumEntry.IFixed = fixed;
     const pushed: IAutoMovieVector3 = flat(push);
+    const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+      AutoMovieEngineMath.prepareConvexHull2D();
 
     function start(speed: number): staggerRecover.IState {
       return {
@@ -222,7 +224,7 @@ export namespace StaggerPendulum {
       state: staggerRecover.IState,
       sides: readonly AutoMovieHumanSide[],
     ): IAutoMovieVector3[] {
-      return AutoMovieEngineMath.convexHull2D(
+      return hullOf(
         sides.flatMap(
           (side: AutoMovieHumanSide): IAutoMovieVector3[] =>
             soles[side](state.feet[side]).map(

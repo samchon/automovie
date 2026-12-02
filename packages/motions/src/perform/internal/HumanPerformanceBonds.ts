@@ -58,7 +58,7 @@ export namespace HumanPerformanceBonds {
           if (wear.link === undefined) continue;
           const from: number =
             segment.offset + wear.start * segment.motion.end;
-          if (from < segment.entryTime || from > segment.end) continue;
+          if (from < segment.entryTime || from >= segment.end) continue;
           const wearer: string = wear.wearer ?? person.performer.subject;
           const bound: IAutoMovieMotionHumanSegment.IPerson =
             HumanPerformanceRead.person(self, wearer);
@@ -228,6 +228,10 @@ function layer(
         target.type === "link"
           ? bone(bones[AutoMovieEngineBoneIndex[carrier(limbs)]]!)
           : prepareBound(self, wearer, target)(start);
+      const local: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
+        AutoMovieEngineRigidTransform.prepareCompose(
+          AutoMovieEngineRigidTransform.inverse(frame),
+        );
       return prepareHumanPart({
         inputs: [
           {
@@ -238,10 +242,7 @@ function layer(
         tracks: prepareDrawn(link.slack)(
           goals.map(
             (goal: IPreparedLimbGoal): IAutoMovieRigidTransform =>
-              AutoMovieEngineRigidTransform.compose(
-                AutoMovieEngineRigidTransform.inverse(frame),
-                { position: goal.position, rotation: goal.rotation },
-              ),
+              local({ position: goal.position, rotation: goal.rotation }),
           ),
         ).map(
           (
@@ -304,11 +305,10 @@ function prepareDrawn(
     const middle: IAutoMovieVector3 =
       places.length === 1
         ? AutoMovieEngineVector3.create()
-        : AutoMovieEngineVector3.lerp(
+        : AutoMovieEngineVector3.prepareLerp(
             places[0]!.position,
             places[1]!.position,
-            0.5,
-          );
+          )(0.5);
     const apart: number =
       places.length === 1
         ? AutoMovieEngineVector3.length(places[0]!.position)
@@ -320,11 +320,10 @@ function prepareDrawn(
       ? places
       : places.map(
           (place: IAutoMovieRigidTransform): IAutoMovieRigidTransform => ({
-            position: AutoMovieEngineVector3.lerp(
+            position: AutoMovieEngineVector3.prepareLerp(
               middle,
               place.position,
-              slack / apart,
-            ),
+            )(slack / apart),
             rotation: place.rotation,
           }),
         );
@@ -357,10 +356,9 @@ function prepareBound(
         (s: IAutoMovieMotionHumanSegment): boolean => s.offset <= t,
       ) ??
       segments[0]!;
-    return AutoMovieMotionHumanFrame.at(context, {
-      target,
-      seconds: t - context.offset,
-    });
+    return AutoMovieMotionHumanFrame.prepareAt(context, { target })(
+      t - context.offset,
+    );
   };
 }
 

@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanArmTrajectory,
 } from "@automovie/interface";
 
-import { encodeHumanArm } from "./encodeHumanArm";
-import { placeHumanArm } from "./placeHumanArm";
+import { prepareEncodeHumanArm } from "./encodeHumanArm";
+import { preparePlaceHumanArm } from "./placeHumanArm";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import { HumanArmTrajectoryClear } from "./HumanArmTrajectoryClear";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
@@ -18,10 +18,10 @@ import {
 import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
 import { mirrorHumanArmTrajectory } from "./mirrorHumanArmTrajectory";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
+import { prepareHumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { readHumanArmTravelStep } from "./readHumanArmTravelStep";
+import { prepareReadHumanArmTravelStep } from "./readHumanArmTravelStep";
 import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 
@@ -67,8 +67,8 @@ export namespace HumanArmTrajectoryLaid {
    * goal's fit puts it; the reach and the return are laid here, in the model's
    * own coordinates (`encodeHumanArm`: the upper arm on its swing-twist chart, so no
    * clinical alias turns a continuous arm into a jump): every arm of the group
-   * blended on one share from its rest to its arm at the hold's first waypoint,
-   * and from the hold's last to its return. The share is timed along the arc of
+   * blended on one ratio from its rest to its arm at the hold's first waypoint,
+   * and from the hold's last to its return. The ratio is timed along the arc of
    * the fastest bounded probe (`HUMAN_ARM_TRAJECTORY_SPEED`: elbow, wrist, fingertips) of any arm,
    * using minimum jerk (Flash and Hogan 1985). The straight trajectory fixes the
    * law's own pace, `HumanArmTrajectoryModel.UNIT` times its arc over the transport's seconds. The
@@ -230,6 +230,8 @@ export namespace HumanArmTrajectoryLaid {
       ): number[][] => {
         const ranged: ReturnType<typeof HumanArmTrajectoryModel.prepareRanged> =
           HumanArmTrajectoryModel.prepareRanged(canonical, a);
+        const encode: ReturnType<typeof prepareEncodeHumanArm> =
+          prepareEncodeHumanArm(canonical.setups[a]!);
         return trajectory.map(
           (
             arm: IAutoMovieMotionHumanArmClearance.IArm | undefined,
@@ -241,7 +243,7 @@ export namespace HumanArmTrajectoryLaid {
                 ? [...canonical.back[a]!]
                 : arm === undefined || k < first || k > last
                   ? []
-                  : ranged(encodeHumanArm(canonical.setups[a]!, arm)),
+                  : ranged(encode(arm)),
         );
       },
     );
@@ -370,7 +372,7 @@ export namespace HumanArmTrajectoryLaid {
         const found: HumanArmTrajectoryClear.IDetour[] = t.detour(
           x,
           reading,
-          t.laid.shares,
+          t.laid.ratios,
           t.region,
         );
         if (found.length === 0) {
@@ -421,7 +423,7 @@ export namespace HumanArmTrajectoryLaid {
           _: HumanArmTrajectory.IArm,
           a: number,
         ): IAutoMovieMotionHumanArmTrajectory.Trajectory =>
-          HumanArmTrajectoryPlayback(
+          prepareHumanArmTrajectoryPlayback(
             context.setups,
             context.times,
             played,
@@ -521,6 +523,8 @@ function holdPace(
   let most: number = 0;
   if (first >= last) return most;
   for (let a: number = 0; a < x.length; ++a) {
+    const place: ReturnType<typeof preparePlaceHumanArm> =
+      preparePlaceHumanArm(context.setups[a]!, false);
     const placed: (IAutoMovieMotionHumanArmGeometry.IPlaced | undefined)[] = x[
       a
     ]!
@@ -532,12 +536,7 @@ function holdPace(
         ): IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =>
           v.length === 0
             ? undefined
-            : placeHumanArm(
-                context.setups[a]!,
-                context.frames[a]![first + i]!,
-                v,
-                false,
-              ),
+            : place(context.frames[a]![first + i]!)(v),
       );
     for (let k: number = first + 1; k <= last; ++k) {
       const before: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =
@@ -545,16 +544,16 @@ function holdPace(
       const after: IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =
         placed[k - first];
       if (before === undefined || after === undefined) continue;
+      const travel: ReturnType<typeof prepareReadHumanArmTravelStep> =
+        prepareReadHumanArmTravelStep(
+          context.frames[a]![k - 1]!,
+          context.frames[a]![k]!,
+        );
       for (const p of HUMAN_ARM_TRAJECTORY_SPEED)
         most = Math.max(
           most,
           AutoMovieEngineVector3.length(
-            readHumanArmTravelStep(
-              context.frames[a]![k - 1]!,
-              context.frames[a]![k]!,
-              before.probes[p]![0],
-              after.probes[p]![0],
-            ),
+            travel(before.probes[p]![0], after.probes[p]![0]),
           ) /
             (context.times[k]! - context.times[k - 1]!),
         );

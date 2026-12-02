@@ -56,23 +56,22 @@ export namespace AutoMovieMotionHumanObject {
   /**
    * A placement as a rigid world frame.
    *
-   * @param placement The placement.
-   * @returns The frame.
+   * @returns The reader of the frame of a placement.
    */
-  export function frame(
+  export function prepareFrame(): (
     placement: IAutoMovieMotionHumanObject.IPlacement,
-  ): IAutoMovieRigidTransform {
-    const selected: IAutoMovieMotionHumanObjectPlacementSelection =
-      admitPlacement(placement);
-    return selected.type === "rigid"
-      ? { position: selected.position, rotation: selected.rotation }
-      : {
-          position: selected.at,
-          rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-            { x: 0, y: 1, z: 0 },
-            selected.yaw,
-          ),
-        };
+  ) => IAutoMovieRigidTransform {
+    const turn: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    return (
+      placement: IAutoMovieMotionHumanObject.IPlacement,
+    ): IAutoMovieRigidTransform => {
+      const selected: IAutoMovieMotionHumanObjectPlacementSelection =
+        admitPlacement(placement);
+      return selected.type === "rigid"
+        ? { position: selected.position, rotation: selected.rotation }
+        : { position: selected.at, rotation: turn(selected.yaw) };
+    };
   }
 
   /**
@@ -94,6 +93,7 @@ export namespace AutoMovieMotionHumanObject {
   ) => IAutoMovieMotionObstacleAperture[] {
     const affordances: readonly IAutoMovieAffordance[] =
       model.affordances ?? [];
+    const frame: ReturnType<typeof prepareFrame> = prepareFrame();
     return (
       placement: IAutoMovieMotionHumanObject.IPlacement,
     ): IAutoMovieMotionObstacleAperture[] => {
@@ -183,6 +183,7 @@ export namespace AutoMovieMotionHumanObject {
   ): IAutoMovieMotionHumanProp {
     const affordances: readonly IAutoMovieAffordance[] =
       model.affordances ?? [];
+    const frame: ReturnType<typeof prepareFrame> = prepareFrame();
     const ids: readonly string[] = affordances.map(
       (affordance: IAutoMovieAffordance): string => affordance.id,
     );
@@ -267,8 +268,7 @@ export namespace AutoMovieMotionHumanObject {
             },
           }),
     };
-    AutoMovieEngineRigidCarrierSample.adapt(prop, model, motion, contact);
-    return prop;
+    return AutoMovieEngineRigidCarrierSample.adapt(prop, model, motion, contact);
   }
 
   /**
@@ -357,6 +357,7 @@ export namespace AutoMovieMotionHumanObject {
       prepareDeclared(model.affordances ?? [], found, "footrests");
     const handholds: (world: IAutoMovieRigidTransform) => ISeatDeclared =
       prepareDeclared(model.affordances ?? [], found, "handholds");
+    const frame: ReturnType<typeof prepareFrame> = prepareFrame();
     return (
       placement: IAutoMovieMotionHumanObject.IPlacement,
     ): IAutoMovieMotionHumanSeated.ISeat => {
@@ -704,11 +705,10 @@ export namespace AutoMovieMotionHumanObject {
     props: IAutoMovieMotionHumanObject.IOver,
   ): IAutoMovieMotionHumanObjectOver | IAutoMovieMotionHumanMeasureFailure {
     const face: IAutoMovieMotionHumanFrame.IFace | null =
-      AutoMovieMotionHumanFrame.face(context, {
+      AutoMovieMotionHumanFrame.prepareFace(context, {
         prop: props.prop,
         site: props.site,
-        seconds: props.time,
-      });
+      })(props.time);
     if (face === null)
       return failure({
         axis: "site",
@@ -717,23 +717,22 @@ export namespace AutoMovieMotionHumanObject {
         reason: `"${props.prop}" has no surface "${props.site}" with an extent`,
         fix: "name a surface affordance of the prop that states its outline or extent",
       });
-    const local: IAutoMovieVector3 = AutoMovieEngineRigidTransform.localPoint(
+    const local: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(
       face.frame,
-      AutoMovieMotionHumanFrame.at(context, {
-        target: props.target,
-        seconds: props.time,
-      }).position,
+    )(
+      AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target })(
+        props.time,
+      ).position,
     );
     const flat: IAutoMovieVector3 = { x: local.x, y: 0, z: local.z };
     const edge: number = Math.min(
       ...face.outline.map((corner: IAutoMovieVector3, i: number): number => {
         const next: IAutoMovieVector3 =
           face.outline[(i + 1) % face.outline.length]!;
-        return AutoMovieEngineMath.pointSegmentDistance(
-          flat,
+        return AutoMovieEngineMath.preparePointSegmentDistance(
           { x: corner.x, y: 0, z: corner.z },
           { x: next.x, y: 0, z: next.z },
-        );
+        )(flat);
       }),
     );
     if (

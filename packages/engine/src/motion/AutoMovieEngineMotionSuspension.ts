@@ -227,16 +227,6 @@ interface ISpring {
 }
 
 /*
- * One mode: its angular frequency, damping ratio and the oscillator's drive
- * `ω² θ_s` (or `−a_y` for heave) from the chassis acceleration.
- */
-interface IMode {
-  omega: number;
-  zeta: number;
-  drive: (acceleration: IAutoMovieVector3) => number;
-}
-
-/*
  * A mode's drive over one interval: `start + slope τ`.
  */
 interface ILine {

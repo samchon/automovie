@@ -10,7 +10,7 @@ import type {
 
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
-import { humanTouchStanceReaches } from "../../compose/internal/humanTouchStanceReaches";
+import { prepareHumanTouchStanceReaches } from "../../compose/internal/humanTouchStanceReaches";
 import { solveHumanTouchStance } from "../../compose/internal/solveHumanTouchStance";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
 import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
@@ -144,6 +144,8 @@ function stepped(
       ...(heels === undefined ? {} : { heels }),
     });
   }
+  const reaches: ReturnType<typeof prepareHumanTouchStanceReaches> =
+    prepareHumanTouchStanceReaches(candidate);
   const stride: pickUpPosture.IStance | null = pickUpAdjust.stepped(
     { body },
     side,
@@ -158,7 +160,7 @@ function stepped(
     undefined,
     share * length,
     (posture: IAutoMovieMotionHumanPosture): boolean =>
-      humanTouchStanceReaches(candidate, posture),
+      reaches(posture),
   );
   if (stride === null || stride.step === undefined)
     throw new AutoMovieMotionHumanRefusal({

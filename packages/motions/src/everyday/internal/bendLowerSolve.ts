@@ -12,7 +12,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { humanBalanceSupport } from "../../compose/internal/humanBalanceSupport";
 import { BEND_LOWER_STOOP_BACK } from "../../compose/internal/BEND_LOWER_STOOP_BACK";
-import { bendLowerLower } from "../../compose/internal/bendLowerLower";
+import { prepareBendLowerLower } from "../../compose/internal/bendLowerLower";
 import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
 import { prepareBendLowerPitch } from "./bendLowerPitch";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
@@ -48,6 +48,8 @@ export function prepareBendLowerSolve(
     prepareBendLowerLower(body, strategy);
   const supportOf: ReturnType<typeof prepareHumanBalanceSupport> =
     prepareHumanBalanceSupport(body);
+  const supportOffset: ReturnType<typeof HumanPhysics.prepareSupportOffset> =
+    HumanPhysics.prepareSupportOffset();
   return (
     upright: IAutoMovieMotionHumanPosture,
     target: IAutoMovieVector3,
@@ -89,7 +91,7 @@ export function prepareBendLowerSolve(
       lateral,
     );
     const support: IAutoMovieMotionHumanBalance.ISupport = supportOf(key);
-    const shift: HumanPhysics.SupportOffset = HumanPhysics.supportOffset(
+    const shift: HumanPhysics.SupportOffset = supportOffset(
       support,
       humanFrameForward(key.yaw),
     );

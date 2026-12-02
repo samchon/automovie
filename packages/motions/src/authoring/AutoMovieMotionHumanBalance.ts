@@ -658,9 +658,11 @@ function prepareRead(
   ) => IHumanBalanceReadingPlaced = prepareHumanBalanceReadingPlacement(
     context.body,
   );
+  const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+    AutoMovieEngineMath.prepareConvexHull2D();
   return (posture: IAutoMovieMotionHumanPosture): IRead => {
     const placed: IHumanBalanceReadingPlaced = place(posture);
-    return { placed, hull: AutoMovieEngineMath.convexHull2D(placed.base) };
+    return { placed, hull: hullOf(placed.base) };
   };
 }
 

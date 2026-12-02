@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
+import { prepareHumanRangeLimit } from "../../compose/internal/humanRangeLimit";
 
 /*
  * Where the lifted ankle is held in the standing quadriceps stretch: the least
@@ -55,16 +55,14 @@ export function stretchQuadriceps(
   }
   const knee: number = Math.max(
     props.least,
-    humanRangeLimit(
+    prepareHumanRangeLimit(
       props.side === "left" ? "leftLowerLeg" : "rightLowerLeg",
-      "flexion",
-    ) ?? props.least,
+    )("flexion") ?? props.least,
   );
   const hip: number = Math.abs(
-    humanRangeLimit(
+    prepareHumanRangeLimit(
       props.side === "left" ? "leftUpperLeg" : "rightUpperLeg",
-      "extension",
-    ) ?? 0,
+    )("extension") ?? 0,
   );
   for (let flexion: number = props.least; flexion <= knee; flexion++) {
     const point: IAutoMovieVector3 = ankle(flexion, 0);

@@ -25,7 +25,7 @@ import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
-import { prepareHumanLegArc } from "../internal/prepareHumanLegArc";
+import { prepareHumanLegArc } from "../internal/humanLegArc";
 import { prepareHumanLegPlacement } from "../internal/prepareHumanLegPlacement";
 import { prepareHangHands } from "./hangHands";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";

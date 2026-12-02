@@ -41,7 +41,6 @@ import { prepareBendFloorHand } from "./bendFloorHand";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import { prepareBendLowerLateralTilt } from "../../compose/internal/bendLowerLateralTilt";
 import { prepareBendLowerLower } from "../../compose/internal/bendLowerLower";
-import { prepareBendLower } from "../../compose/internal/prepareBendLower";
 import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
 import { prepareBendReleasedFingers } from "./bendReleasedFingers";
 import { braceOnThigh } from "./braceOnThigh";
@@ -216,10 +215,8 @@ export function planBendStrategy(
   }
 
   const free: AutoMovieHumanSide = side === "left" ? "right" : "left";
-  const lowerAt: ReturnType<typeof prepareBendLower> = prepareBendLower(
-    body,
-    strategy,
-  );
+  const lowerAt: ReturnType<typeof prepareBendLowerLower> =
+    prepareBendLowerLower(body, strategy);
   const armSpan: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: 0,
     ready: down,
@@ -230,6 +227,8 @@ export function planBendStrategy(
     HumanPhysics.prepareWeightAt(window);
   const supportOf: ReturnType<typeof prepareHumanBalanceSupport> =
     prepareHumanBalanceSupport(body);
+  const supportOffset: ReturnType<typeof HumanPhysics.prepareSupportOffset> =
+    HumanPhysics.prepareSupportOffset();
   const lowerOnto: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> | undefined =
     squat === undefined ? undefined : prepareLowerHumanPosture(body)();
   const aim: ReturnType<typeof prepareHumanGazeAim> = prepareHumanGazeAim(
@@ -261,7 +260,7 @@ export function planBendStrategy(
       if (weight > 0) {
         const support: IAutoMovieMotionHumanBalance.ISupport =
           supportOf(lowered);
-        const shift: HumanPhysics.SupportOffset = HumanPhysics.supportOffset(
+        const shift: HumanPhysics.SupportOffset = supportOffset(
           support,
           humanFrameForward(lowered.yaw),
         );

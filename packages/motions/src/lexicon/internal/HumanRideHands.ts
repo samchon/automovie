@@ -27,9 +27,9 @@ import type { IHumanRideHandsHandle } from "./IHumanRideHandsHandle";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 import { closeRideHandGrips } from "./closeRideHandGrips";
 import { crossRideReinGrip } from "./crossRideReinGrip";
-import { fixedSeatGripPosture } from "./fixedSeatGripPosture";
-import { fixedSeatGripReach } from "./fixedSeatGripReach";
-import { fixedSeatWorkingPostures } from "./fixedSeatWorkingPostures";
+import { prepareFixedSeatGripPosture } from "./fixedSeatGripPosture";
+import { prepareFixedSeatGripReach } from "./fixedSeatGripReach";
+import { prepareFixedSeatWorkingPostures } from "./fixedSeatWorkingPostures";
 import { measureRidePalmDepth } from "./measureRidePalmDepth";
 import { readRideHandles } from "./readRideHandles";
 import { sideRideGrips } from "./sideRideGrips";
@@ -69,7 +69,10 @@ export function HumanRideHands(
     base.kind === "seated" && base.seat?.workingSeat === true;
   // In fixed-seat rowing most thorax inclination comes from the pelvic
   // swing (Agius et al. 2023, §4.1), about the seat that stays planted.
-  const bearing: IAutoMovieVector3 = seated.socket(context.body, riding);
+  const bearing: IAutoMovieVector3 = seated.prepareSocket(context.body)(riding);
+  const rooted: ReturnType<typeof seated.prepareRoot> = seated.prepareRoot(
+    context.body,
+  );
   const bow: (degrees: number) => IAutoMovieMotionHumanPosture = fixedSeat
     ? (degrees: number): IAutoMovieMotionHumanPosture => {
         if (degrees === 0) return riding;
@@ -81,7 +84,7 @@ export function HumanRideHands(
         return {
           ...riding,
           ...angles,
-          root: seated.root(context.body, bearing, angles),
+          root: rooted(bearing, angles),
         };
       }
     : (degrees: number): IAutoMovieMotionHumanPosture =>
@@ -97,7 +100,10 @@ export function HumanRideHands(
   );
 
   // Each round riding handle's palm depth on a fixed seat, measured once.
-  measureRidePalmDepth.handles(context.body, handles, holding, fixedSeat);
+  const depths: Partial<Record<AutoMovieHumanSide, number>> =
+    measureRidePalmDepth.handles(context.body, handles, holding, fixedSeat);
+  if (depths.left !== undefined) handles.left!.palmDepth = depths.left;
+  if (depths.right !== undefined) handles.right!.palmDepth = depths.right;
 
   const reach: (
     points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
@@ -113,17 +119,17 @@ export function HumanRideHands(
           (a: IAutoMovieAffordance): boolean => a.id === context.params.seat,
         )
       : undefined;
-  const check: ReturnType<typeof fixedSeatGripReach> =
+  const check: ReturnType<typeof prepareFixedSeatGripReach> =
     seat === undefined
       ? undefined
-      : fixedSeatGripReach(context.body, riding, seat, origin);
+      : prepareFixedSeatGripReach(context.body, riding, seat, origin);
 
   // What a hand holds, where the support has it at a film second: the point and its normal, and the axis a handle is wrapped about, its frame's +X, carried with the support.
   function prepareGripAt(
     source: IHumanRideHandsHandle,
     cross: number | undefined,
   ): (
-    t: number,
+    film: number,
     frame: IAutoMovieRigidTransform,
     sample?: AutoMovieEngineRigidCarrierSample.IRead,
   ) => HumanRideHands.IMaterialGrip {
@@ -132,14 +138,14 @@ export function HumanRideHands(
       | ReturnType<NonNullable<typeof support.prop.point>>
       | undefined = support.prop.point?.(id);
     return (
-      t: number,
+      film: number,
       frame: IAutoMovieRigidTransform,
       sample?: AutoMovieEngineRigidCarrierSample.IRead,
     ): HumanRideHands.IMaterialGrip => {
     const placed: IAutoMovieTransform | undefined = sample?.point(id);
     const part: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
       placed === undefined
-        ? partAt?.(t, support.state?.(t) ?? {})
+        ? partAt?.(film, support.state?.(film) ?? {})
         : {
             point: placed.translation,
             rotation: placed.rotation,
@@ -291,7 +297,7 @@ export function HumanRideHands(
     across: IAcross,
     crossed: ICrossed,
   ): ((
-    t: number,
+    film: number,
     frame: IAutoMovieRigidTransform,
     sample?: AutoMovieEngineRigidCarrierSample.IRead,
   ) => Grips) => {
@@ -303,14 +309,14 @@ export function HumanRideHands(
       }),
     );
     return (
-      t: number,
+      film: number,
       frame: IAutoMovieRigidTransform,
       sample?: AutoMovieEngineRigidCarrierSample.IRead,
     ): Grips => {
       const grips: Grips = {};
       for (const reader of readers) {
         const grip: IAutoMovieMotionHumanMountRider.IHoldGrip = reader.at(
-          t,
+          film,
           frame,
           sample,
         );
@@ -381,8 +387,8 @@ export function HumanRideHands(
     }
   }
   const gripsAt = prepareGripsAt(across, { left: leftCross, right: rightCross });
-  let working: ReturnType<typeof fixedSeatGripPosture>;
-  let alternatives: ReturnType<typeof fixedSeatWorkingPostures>;
+  let working: ReturnType<typeof prepareFixedSeatGripPosture>;
+  let alternatives: ReturnType<ReturnType<typeof prepareFixedSeatWorkingPostures>>;
   if (
     check !== undefined &&
     seat !== undefined &&
@@ -408,7 +414,7 @@ export function HumanRideHands(
         seat.frame.rotation,
       ),
     };
-    working = fixedSeatGripPosture(
+    working = prepareFixedSeatGripPosture(
       context.body,
       riding,
       bearing,
@@ -431,8 +437,7 @@ export function HumanRideHands(
         left: AutoMovieEngineVector3.subtract(wrists.left, design.shift),
         right: AutoMovieEngineVector3.subtract(wrists.right, design.shift),
       });
-      alternatives = fixedSeatWorkingPostures(
-        context.body,
+      alternatives = prepareFixedSeatWorkingPostures(context.body)(
         (degree: number): IAutoMovieMotionHumanPosture => {
           const base: IAutoMovieMotionHumanPosture = bow(degree);
           return {
@@ -596,7 +601,7 @@ interface IHeld {
 interface IReader {
   left: boolean;
   at: (
-    t: number,
+    film: number,
     frame: IAutoMovieRigidTransform,
     sample?: AutoMovieEngineRigidCarrierSample.IRead,
   ) => HumanRideHands.IMaterialGrip;

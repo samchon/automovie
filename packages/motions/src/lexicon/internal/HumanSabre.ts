@@ -27,20 +27,21 @@ import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_RIGHT_SHOULDER } from "../../posture/internal/HUMAN_BONES_RIGHT_SHOULDER";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanResponse } from "../../skill/internal/HumanResponse";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
+import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanMountedPresentation } from "./HumanMountedPresentation";
 import { HumanSabreForm } from "./HumanSabreForm";
 import { HumanSwordGuard } from "./HumanSwordGuard";
 import { HumanUnseatPose } from "./HumanUnseatPose";
 import { humanSabreCharge } from "./humanSabreCharge";
-import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A sabre's slope and engage from the saddle (`IAutoMovieMotionHumanSabre`):
@@ -134,27 +135,34 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
     params.prop,
     { tip: "point", edge: "edge" },
   );
-  const goal = StrikingHeld.prepareGoal(context, tool, tool.length);
+  const goal = StrikingHeldGoal.prepare(context, tool, tool.length);
   const m = context.body.measure;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  // The elbow hung from the body, as the sword strokes leave it (`StrikingBlade`).
+  const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(context.body, "right");
 
   // The stations in the seat frame, laid from the right shoulder joint where the seated trunk places it.
-  const shoulder: IAutoMovieVector3 = poseBones(
+  const shoulder: IAutoMovieVector3 = preparePoseBones(
     context.body,
-    resolveHumanPosture(
-      context.body,
-      { ...local, limbs: {} }, { requested: HUMAN_BONES_RIGHT_SHOULDER },
-    ).pose,
     HUMAN_BONES_RIGHT_SHOULDER,
+  )(
+    prepareResolveHumanPosture(
+      context.body,
+      HUMAN_BONES_RIGHT_SHOULDER,
+    )({ ...local, limbs: {} }).pose,
   )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
   const arm: number = m.upperArm + m.forearm;
   function row(
     parts: IAutoMovieMotionHumanSword.IParts,
     yaw: number,
   ): IAutoMovieVector3 {
-    return humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw },
-      { x: -parts.out, y: parts.up, z: parts.forward },
-    );
+    return prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw })({
+      x: -parts.out,
+      y: parts.up,
+      z: parts.forward,
+    });
   }
   // The charge: after the warned reaction, while galloping.
   let from: number | undefined;
@@ -177,9 +185,9 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
       });
     const film: number = context.offset + charge;
     // The horse's gait at the charge: the latest change on the ride's own gait track at or before it.
-    let latest: { seconds: number; name: string } | undefined;
+    let latest: { time: number; name: string } | undefined;
     for (const c of params.gaits === undefined ? [] : context.cue(params.gaits))
-      if (c.time <= film && (latest === undefined || c.time >= latest.seconds))
+      if (c.time <= film && (latest === undefined || c.time >= latest.time))
         latest = c;
     const gait: string | undefined = latest?.name.split("-").at(-1);
     if (gait !== "gallop")
@@ -206,9 +214,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
       ? 1
       : from === undefined
         ? 0
-        : AutoMovieEngineMotionSampling.minimumJerkShare(
-            Math.min(1, Math.max(0, (t - from) / params.transition)),
-          );
+        : share(Math.min(1, Math.max(0, (t - from) / params.transition)));
   // The engage: a station toward the target when one is named, read where it is as the engage completes and moved into the seat frame; straight ahead along the seat's forward otherwise.
   const engagedAt: number = context.offset + (from ?? 0) + params.transition;
   const aimed: IAutoMovieRigidTransform = carrier(engagedAt);
@@ -249,10 +255,11 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
   const stations: Readonly<Record<StationsEntryItem, IStation>> = {
     // The upper arm hanging and the forearm level forward, the grip in front of the elbow, the blade upright and the edge forward: the carry, which the hand's grip holds at its own angle to the forearm.
     slope: {
-      grip: humanFramePoint(
-        { origin: shoulder, yaw: local.yaw },
-        { x: 0, y: -m.upperArm, z: m.forearm + 0.5 * m.hand },
-      ),
+      grip: prepareHumanFramePoint({ origin: shoulder, yaw: local.yaw })({
+        x: 0,
+        y: -m.upperArm,
+        z: m.forearm + 0.5 * m.hand,
+      }),
       axis: { x: 0, y: 1, z: 0 },
       edge: humanFrameForward(local.yaw),
     },
@@ -291,13 +298,12 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
     ),
   );
   const carried: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-    StrikingHeld.hand(
+    StrikingHeld.prepareHand(
       tool,
       tool.length,
-      stations.slope.grip,
       stations.slope.axis,
       stations.slope.edge,
-    );
+    )(stations.slope.grip);
   const pivoted: number =
     (Math.acos(
       Math.max(
@@ -311,33 +317,31 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
   const loosened: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     AutoMovieEngineQuaternion.inverse(carried.rotation),
     AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle(
+      AutoMovieEngineQuaternion.prepareAxisAngle(
         AutoMovieEngineVector3.cross(stations.slope.axis, rested),
-        pivoted,
-      ),
+      )(pivoted),
       carried.rotation,
     ),
   );
-  const socket: IAutoMovieVector3 = HumanHand.offset(
+  const socket: IAutoMovieVector3 = HumanHand.prepareOffset(
     context.body,
     "right",
     "grip",
-  ).point;
+  )().point;
   const reached: number = Math.min(HumanSabreForm.REACH, duration);
   const loose = (t: number): number =>
-    AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, t / reached)) *
+    share(Math.min(1, t / reached)) *
     (from === undefined
       ? 1
       : 1 -
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          Math.min(1, Math.max(0, (t - from) / (params.transition / 2))),
-        ));
-  const inHand = (ratio: number): IAutoMovieRigidTransform => {
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
+        share(Math.min(1, Math.max(0, (t - from) / (params.transition / 2)))));
+  const loosening: (ratio: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareSlerp(
       AutoMovieEngineQuaternion.identity(),
       loosened,
-      loose(ratio * duration),
     );
+  const inHand = (ratio: number): IAutoMovieRigidTransform => {
+    const rotation: IAutoMovieQuaternion = loosening(loose(ratio * duration));
     return {
       rotation,
       position: AutoMovieEngineVector3.subtract(
@@ -352,25 +356,28 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
     ((): IAutoMovieHumanLimbReference => {
       const at: IStation =
         from === undefined ? stations.slope : stations.engage;
-      const stood: IAutoMovieMotionHumanPosture = StrikingBlade.turned(
-        local,
+      const stood: IAutoMovieMotionHumanPosture = StrikingBlade.prepareTurned(
         from === undefined ? 0 : engaged.turn,
-      );
-      return humanLimbReference(
-        resolveHumanPosture(context.body, {
+      )(local);
+      return prepareHumanLimbReference("rightArm")(
+        prepareResolveHumanPosture(context.body)({
           ...stood,
           limbs: {
             ...stood.limbs,
             rightArm: {
               ...goal(
-                StrikingHeld.hand(tool, tool.length, at.grip, at.axis, at.edge),
+                StrikingHeld.prepareHand(
+                  tool,
+                  tool.length,
+                  at.axis,
+                  at.edge,
+                )(at.grip),
                 { x: 0, y: 0, z: 0 },
               ),
-              bend: AutoMovieMotionHumanBend.hang(context.body, stood, "right"),
+              bend: hang(stood),
             },
           },
         }).pose,
-        "rightArm",
       );
     })();
   const windows: IAutoMovieMotionHumanContactWindow[] = [
@@ -390,6 +397,25 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
   const leftRein = HumanMountedFrame.prepareContact(support, "leftRein");
   const rightRein = HumanMountedFrame.prepareContact(support, "rightRein");
   const reachLeft = HumanUnseatPose.prepareReach("left");
+  // The carriage between its two stations, by the engage's ratio.
+  const gripBetween: (ratio: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(
+      stations.slope.grip,
+      stations.engage.grip,
+    );
+  const axisBetween: (ratio: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(
+      stations.slope.axis,
+      stations.engage.axis,
+    );
+  const edgeBetween: (ratio: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(
+      stations.slope.edge,
+      stations.engage.edge,
+    );
+  // The trunk turns toward a target off the heading by the engage's share.
+  const turnedBy: ReturnType<typeof StrikingBlade.prepareTurned> =
+    StrikingBlade.prepareTurned(engaged.turn);
   const goals: IAutoMovieMotionHumanActionPlan = {
     end: duration,
     events: humanSabreCharge.events(params, from),
@@ -397,28 +423,16 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
     contacts: windows,
     base: entered,
     holds: StrikingHeld.holds(context, tool),
-    posture: (time: number): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.max(0, Math.min(duration, time));
-      const film: number = context.offset + t;
-      const s: number = ratio(t);
-      const grip: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-        stations.slope.grip,
-        stations.engage.grip,
-        s,
-      );
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const clamped: number = Math.max(0, Math.min(duration, t));
+      const film: number = context.offset + clamped;
+      const s: number = ratio(clamped);
+      const grip: IAutoMovieVector3 = gripBetween(s);
       const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.lerp(
-          stations.slope.axis,
-          stations.engage.axis,
-          s,
-        ),
+        axisBetween(s),
       );
       const edge: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.lerp(
-          stations.slope.edge,
-          stations.engage.edge,
-          s,
-        ),
+        edgeBetween(s),
       );
       // The stations are laid in the seat frame and carried into the world before the hand is placed, so the goal is the world's own.
       const now: IAutoMovieRigidTransform = carrier(film);
@@ -429,19 +443,17 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
         );
       const turn = (v: IAutoMovieVector3): IAutoMovieVector3 =>
         AutoMovieEngineQuaternion.rotateVector(now.rotation, v);
-      // The trunk turns toward a target off the heading by the engage's share.
       const shown: IAutoMovieMotionHumanPosture = HumanMountedFrame.move(
-        StrikingBlade.turned(local, s * engaged.turn),
+        turnedBy(local, s),
         HumanMountedFrame.LOCAL,
         now,
       );
-      const frame = StrikingHeld.hand(
+      const frame = StrikingHeld.prepareHand(
         tool,
         tool.length,
-        toWorld(grip),
         turn(axis),
         turn(edge),
-      );
+      )(toWorld(grip));
       // The goal as the sword strokes give it (`StrikingBlade`): the elbow hung from the body, kept on the arm's own solution at the decisive station from the arrival on.
       const carried: IAutoMovieRigidTransform = support.frame(film);
       shown.limbs = {
@@ -458,19 +470,21 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
               shapes: [shape],
             }),
           ),
-          bend: AutoMovieMotionHumanBend.hang(context.body, shown, "right"),
+          bend: hang(shown),
           reference: {
             ...anchored,
-            weight: Math.min(1, t / Math.min(HumanSabreForm.REACH, duration)),
+            weight: Math.min(
+              1,
+              clamped / Math.min(HumanSabreForm.REACH, duration),
+            ),
           },
         },
       };
       // The bridle hand: both reins at their middle.
-      const reins: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      const reins: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
         leftRein(film),
         rightRein(film),
-        0.5,
-      );
+      )(0.5);
       return reachLeft(shown, reins, 1);
     },
   };

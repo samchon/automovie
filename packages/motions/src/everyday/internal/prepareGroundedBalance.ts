@@ -25,6 +25,10 @@ export function prepareGroundedBalance(
   const trunk: ReturnType<typeof prepareHumanTrunkBalance> | undefined =
     window?.by === "trunk" ? prepareHumanTrunkBalance(body) : undefined;
   const weightAt: (t: number) => number = HumanPhysics.prepareWeightAt(window);
+  const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+    AutoMovieEngineMath.prepareConvexHull2D();
+  const supportOffset: ReturnType<typeof HumanPhysics.prepareSupportOffset> =
+    HumanPhysics.prepareSupportOffset();
   return (posture, t, _before, projection): IAutoMovieMotionHumanPosture => {
     const weight: number = weightAt(t);
     if (weight === 0 || window === null) return posture;
@@ -35,9 +39,7 @@ export function prepareGroundedBalance(
     const support: IAutoMovieMotionHumanBalance.ISupport =
       prepareHumanBalanceSupport(body, sides)(posture);
     if (sides !== undefined) {
-      const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
-        support.points,
-      );
+      const hull: IAutoMovieVector3[] = hullOf(support.points);
       if (
         hull.length < 3 ||
         AutoMovieEngineMath.preparePointInHull(hull)(support.centre)
@@ -63,7 +65,7 @@ export function prepareGroundedBalance(
 
     // Intersect the sagittal line of travel with the hull of the bearing soles.
     const direction: IAutoMovieVector3 = humanFrameForward(posture.yaw);
-    const shift: HumanPhysics.SupportOffset = HumanPhysics.supportOffset(
+    const shift: HumanPhysics.SupportOffset = supportOffset(
       support,
       direction,
     );

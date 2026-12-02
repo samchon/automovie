@@ -5944,6 +5944,8 @@ export namespace AutoMovieEngineKinematics {
     // strip of a convex set lies flush with an edge of its plan hull, so each
     // edge normal of the colliders' plan points is a candidate, and each
     // candidate's breadth is read from the colliders' exact turned bounds.
+    const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+      AutoMovieEngineMath.prepareConvexHull2D();
     function breadth(side: "left" | "right"): number {
       const parts: IAutoMoviePhysicalSegment[] = [
         segment(bone(side, "Foot")),
@@ -5973,8 +5975,7 @@ export namespace AutoMovieEngineKinematics {
               ),
           ),
       );
-      const hull: IAutoMovieVector3[] =
-        AutoMovieEngineMath.prepareConvexHull2D()(points);
+      const hull: IAutoMovieVector3[] = hullOf(points);
       // Each collider's exact bounds, prepared once; the turn is each edge's.
       const colliders: readonly {
         part: IAutoMoviePhysicalSegment;

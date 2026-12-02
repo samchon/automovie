@@ -134,6 +134,27 @@ function waypointJacobian(
     (_: unknown, i: number): HumanArmTrajectoryModel.Segment =>
       HumanArmShapes.segment(frame, i),
   );
+  // What the site is read by: its contact's point on the arm placed, and, for
+  // a site that asks a rotation, the site as the arms placed put it and the
+  // rotation the hand is held at.
+  const pad: ReturnType<typeof HumanArmTrajectoryPairs.preparePad> | undefined =
+    site === undefined
+      ? undefined
+      : HumanArmTrajectoryPairs.preparePad(site.contact);
+  const asked:
+    | {
+        locate: ReturnType<
+          ReturnType<typeof HumanArmTrajectoryPairs.prepareLocated>
+        >;
+        held: ReturnType<typeof HumanArmTrajectoryPairs.prepareHeld>;
+      }
+    | undefined =
+    site === undefined || site.rotation === undefined
+      ? undefined
+      : {
+          locate: HumanArmTrajectoryPairs.prepareLocated(c, a)(k, site),
+          held: HumanArmTrajectoryPairs.prepareHeld(site),
+        };
   return (
     x: readonly (readonly number[])[][],
     at: HumanArmTrajectoryModel.IEvaluation,
@@ -146,29 +167,21 @@ function waypointJacobian(
       here.probes.length * columns * 3,
     );
     const contact: ReturnType<typeof preparePointMotion> | undefined =
-      site === undefined
+      pad === undefined
         ? undefined
         : preparePointMotion(
-            AutoMovieEngineVector3.subtract(
-              HumanArmTrajectoryPairs.pad(here, site.contact),
-              here.wrist,
-            ),
+            AutoMovieEngineVector3.subtract(pad(here), here.wrist),
           );
-    // Turned with the hand about the site's free axis (`HumanArmTrajectoryPairs.held`): the twist
+    // Turned with the hand about the site's free axis (`HumanArmTrajectoryPairs.prepareHeld`): the twist
     // leaves the least angle, so the angle's slope is the swing's alone.
     const target: IAutoMovieQuaternion | undefined =
-      site?.rotation === undefined
+      asked === undefined
         ? undefined
-        : HumanArmTrajectoryPairs.held(
-            HumanArmTrajectoryPairs.located(
-              c,
+        : asked.held(
+            asked.locate(
               (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
                 at.placed[arm]![k]!,
-              a,
-              k,
-              site,
             ),
-            site,
             here.hand,
           );
     // The hand's rotation residual is taken about the site's rotation
@@ -318,14 +331,13 @@ export function prepareHumanArmTurnedJacobian(
       omega,
       1 / size,
     );
+    const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+      AutoMovieEngineQuaternion.prepareAxisAngle(axis);
     function read(sign: number): IAutoMovieVector3 {
       return HumanArmTrajectoryPairs.rotationVector(
         site,
         AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.fromAxisAngle(
-            axis,
-            (sign * HUMAN_ARM_TRAJECTORY_JACOBIANS_HAIR * size * 180) / Math.PI,
-          ),
+          turn((sign * HUMAN_ARM_TRAJECTORY_JACOBIANS_HAIR * size * 180) / Math.PI),
           hand,
         ),
       );

@@ -526,11 +526,10 @@ export namespace AutoMovieEngineDrawing {
         }
         if (da * db < 0)
           hits.push(
-            AutoMovieEngineVector3.lerp(
+            AutoMovieEngineVector3.prepareLerp(
               corners[index]!,
               corners[next]!,
-              da / (da - db),
-            ),
+            )(da / (da - db)),
           );
       }
       edges.push({ from: hits[0]!, to: hits[1]! });
@@ -1492,11 +1491,10 @@ export namespace AutoMovieEngineDrawing {
         if (da <= AutoMovieEngineDrawingEpsilon) polygon.push(corners[index]!);
         if (da * db < 0)
           polygon.push(
-            AutoMovieEngineVector3.lerp(
+            AutoMovieEngineVector3.prepareLerp(
               corners[index]!,
               corners[next]!,
-              da / (da - db),
-            ),
+            )(da / (da - db)),
           );
       }
       for (let index: number = 1; index + 1 < polygon.length; ++index)

@@ -69,6 +69,11 @@ export function prepareHumanGuard(
     "rightUpperArm",
   ]);
   const face: number = AutoMovieEngineBoneIndex[regions.face.bone];
+  const looking: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceNormal
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceNormal(
+    regions.face,
+  );
   const left: IArm = prepareArm(body, "left", lead, style);
   const right: IArm = prepareArm(body, "right", lead, style);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
@@ -78,12 +83,7 @@ export function prepareHumanGuard(
   ): Record<"leftArm" | "rightArm", IAutoMovieHumanLimbGoal> => {
     const pose: IAutoMoviePose = resolve({ ...posture, limbs: {} }).pose;
     const bones: IAutoMovieResolvedBones = frames(pose);
-    const forward: IAutoMovieVector3 = horizontal(
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaceNormal(
-        regions.face,
-        bones[face]!,
-      ),
-    );
+    const forward: IAutoMovieVector3 = horizontal(looking(bones[face]!));
     return { leftArm: left(bones, forward), rightArm: right(bones, forward) };
   };
 }
@@ -129,23 +129,27 @@ function prepareArm(
   );
   const drop: IAutoMovieVector3 = { x: 0, y: -0.8 * upperArm, z: 0 };
   const ahead: number = 0.5 * upperArm;
+  const jawAt: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+    jaw,
+  );
+  const earAt: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+    ear,
+  );
   return (
     bones: IAutoMovieResolvedBones,
     forward: IAutoMovieVector3,
   ): IAutoMovieHumanLimbGoal => {
     const at: Omit<IAutoMovieHumanoidSurfaces.IPlaceResult, "forward"> =
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
-        jaw,
-        bones[jawBone]!,
-      );
+      jawAt(bones[jawBone]!);
     const shoulder: IAutoMovieVector3 = bones[shoulderBone]!.worldPosition;
     const knuckles: IAutoMovieVector3 = fist({
       jaw: at.point,
       outward: horizontal(at.normal),
-      ear: AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
-        ear,
-        bones[earBone]!,
-      ).point,
+      ear: earAt(bones[earBone]!).point,
       shoulder,
       forward,
     });

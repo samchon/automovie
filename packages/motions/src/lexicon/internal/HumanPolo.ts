@@ -27,10 +27,11 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HUMAN_BONES_RIGHT_SHOULDER } from "../../posture/internal/HUMAN_BONES_RIGHT_SHOULDER";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
+import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanPoloForm } from "./HumanPoloForm";
 import { HumanPoloHand } from "./HumanPoloHand";
@@ -144,13 +145,14 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
   });
   // The right shoulder joint where the upright, turned trunk places it: the posture resolved for the upper arm alone, its arms' goals left out. The lean tips the whole body about its root, so a leaned shoulder is that joint turned with it.
   const upright: IAutoMovieMotionHumanPosture = posed(0);
-  const raisedShoulder: IAutoMovieVector3 = poseBones(
+  const raisedShoulder: IAutoMovieVector3 = preparePoseBones(
     context.body,
-    resolveHumanPosture(
-      context.body,
-      { ...upright, limbs: {} }, { requested: HUMAN_BONES_RIGHT_SHOULDER },
-    ).pose,
     HUMAN_BONES_RIGHT_SHOULDER,
+  )(
+    prepareResolveHumanPosture(context.body, HUMAN_BONES_RIGHT_SHOULDER)({
+      ...upright,
+      limbs: {},
+    }).pose,
   )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
   const unturned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     humanPostureHeading(upright),
@@ -250,12 +252,12 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
   // The instants, the head's angle and the wrist's deviation between them.
   const { takeAway, top, finish, duration } = timetable;
 
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const prepareRatio =
     (start: number, end: number): ((t: number) => number) =>
     (t: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, Math.max(0, (t - start) / (end - start))),
-      );
+      share(Math.min(1, Math.max(0, (t - start) / (end - start))));
   const takingAway: (t: number) => number = prepareRatio(takeAway, top);
   const downswing: (t: number) => number = prepareRatio(top, contact);
   const followThrough: (t: number) => number = prepareRatio(contact, finish);
@@ -336,12 +338,15 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
   }
 
   const into = (t: number): number => leaningIn(t) * (1 - settling(t));
-  const held = StrikingHeld.prepareGoal(context, tool, 0);
-  const grip: IAutoMovieVector3 = HumanHand.offset(
+  const held = StrikingHeldGoal.prepare(context, tool, 0);
+  const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
     context.body,
     "right",
     "grip",
-  ).point;
+  )().point;
+  // The elbow hung from the body, as the sword strokes leave it (`StrikingBlade`).
+  const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(context.body, "right");
 
   // The ball leaves along the head's travel at the contact.
   const travel: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -384,26 +389,21 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
         ),
       },
     ],
-    posture: (requested: number): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.max(0, Math.min(duration, requested));
-      const now: IAutoMovieRigidTransform = carrier(context.offset + t);
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const clamped: number = Math.max(0, Math.min(duration, t));
+      const now: IAutoMovieRigidTransform = carrier(context.offset + clamped);
       // Before the lean begins the arm is the entry's; from it on the plan writes the swing's goal to the end, so the trajectory reads it everywhere it lays the arm.
-      if (t < leanStart)
+      if (clamped < leanStart)
         return HumanMountedFrame.move(local, HumanMountedFrame.LOCAL, now);
-      const shown: IAutoMovieMotionHumanPosture = mixHumanPosture(
+      const shown: IAutoMovieMotionHumanPosture = prepareMixHumanPosture(
         local,
-        posed(rolled(t)),
-        into(t),
-      );
-      const at: HumanPoloHand.IStation = station(t);
-      // The elbow hung from the body, as the sword strokes leave it (`StrikingBlade`); the head held to the ball only at the contact.
-      const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-        context.body,
-        shown,
-        "right",
-      );
+        posed(rolled(clamped)),
+      )(into(clamped));
+      const at: HumanPoloHand.IStation = station(clamped);
+      // The head held to the ball only at the contact.
+      const bend: IAutoMovieVector3 = hang(shown);
       const goal: IAutoMovieHumanLimbGoal =
-        hitStart <= t && t < hitEnd
+        hitStart <= clamped && clamped < hitEnd
           ? held(
               {
                 point: AutoMovieEngineVector3.add(

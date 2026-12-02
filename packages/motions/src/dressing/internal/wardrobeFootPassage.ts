@@ -610,6 +610,8 @@ export namespace wardrobeFootPassage {
       prepareHumanFootSockets(body, side);
     const spin: (degrees: number) => IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+    const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+      AutoMovieEngineMath.prepareConvexHull2D();
     return (posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform => {
       const bones: IAutoMovieResolvedBones = bonesOf(resolve(posture).pose);
       const [rear, ball]: ReturnType<typeof sockets> = sockets(bones);
@@ -633,7 +635,7 @@ export namespace wardrobeFootPassage {
       };
       const parts: readonly IPlacedSegment[] = place(bones, socketed);
       const bound: ReturnType<typeof prepareBounds> = prepareBounds(parts);
-      const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
+      const hull: IAutoMovieVector3[] = hullOf(
         parts.flatMap((part: IPlacedSegment): IAutoMovieVector3[] =>
           part.shapes.flatMap(
             ({ shape }: IPreparedShape): IAutoMovieVector3[] =>

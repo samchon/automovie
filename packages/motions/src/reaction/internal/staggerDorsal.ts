@@ -43,6 +43,8 @@ export function prepareStaggerDorsal(
     left: prepareHumanFootSole(body, "left"),
     right: prepareHumanFootSole(body, "right"),
   };
+  const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+    AutoMovieEngineMath.prepareConvexHull2D();
   return (
     pressure: IAutoMovieVector3,
     feet: Readonly<
@@ -56,7 +58,7 @@ export function prepareStaggerDorsal(
     if (!left) return {};
     const p: IAutoMovieVector3 = { x: pressure.x, y: 0, z: pressure.z };
     function away(side: AutoMovieHumanSide): number {
-      const outline: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
+      const outline: IAutoMovieVector3[] = hullOf(
         soles[side](feet[side].placement).map(
           (q: IAutoMovieVector3): IAutoMovieVector3 => ({
             x: q.x,

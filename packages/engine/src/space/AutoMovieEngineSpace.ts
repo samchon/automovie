@@ -67,7 +67,7 @@ export namespace AutoMovieEngineSpace {
     if (failure !== null) return [];
     if (footprint.outer.doubleArea === 0) return [];
     if (footprint.holes.length === 0 && isConvexRing(footprint.outer)) {
-      const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
+      const hull: IAutoMovieVector3[] = AutoMovieEngineMath.prepareConvexHull2D()(
         footprint.outer.points,
       );
       return [hull];

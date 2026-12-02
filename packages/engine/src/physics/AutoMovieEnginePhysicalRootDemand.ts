@@ -192,7 +192,7 @@ export namespace AutoMovieEnginePhysicalRootDemand {
             // Each swinging hip's reaction and the trunk's orientation servo,
             // in single support as in double, served after capture with the
             // centre of pressure kept on the support
-            // (`AutoMovieEnginePhysicalStanceAllocation.allocate`; `trackPhysicalRoot.moment`).
+            // (`AutoMovieEnginePhysicalStanceAllocation.prepareAllocate`; `trackPhysicalRoot.moment`).
             // With its feet held, a body has few joint motions beyond what its
             // momentum fixes, a four-support body none, so the trunk turns back
             // through the ground's moment, which the stance leg realizes while

@@ -127,17 +127,20 @@ export namespace leggedStrides {
           left: leggedTable.prepareRow(reading, gait, "left"),
           right: leggedTable.prepareRow(reading, gait, "right"),
         },
+        leaded: leggedTable.leaded(reading, gait),
+        admit: prepareAdmit(reading, gait),
       }),
     );
-    const admit: ReturnType<typeof prepareAdmit<Gait, Effector>> =
-      prepareAdmit(reading);
     function clock(gait: Gait): IAutoMovieMotionCycle.IPlanned {
-      return AutoMovieEngineMotionCycle.fromDistance({
-          name: gait,
-          profile,
-          strides: leggedTable.strides(reading, gait),
-        });
+      return AutoMovieEngineMotionCycle.prepareFromDistance({
+        name: gait,
+        profile,
+        strides: leggedTable.strides(reading, gait),
+      });
     }
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
 
     // The departures after the trajectory's pauses, where a stride ends and the
     // next starts from a square stand.
@@ -197,14 +200,10 @@ export namespace leggedStrides {
       const prepared: IReaders = readers[place]!;
       // A gait of the table's order is the one the speed calls from next.
       if (place < order.length) automatic = place;
-      const lead: IAutoMovieMotionLegged.Lead = leggedTable.leaded(
-        reading,
-        gait,
-      )
+      const lead: IAutoMovieMotionLegged.Lead = prepared.leaded
         ? (props.cues[cue]?.lead ?? props.lead(state.distance))
         : "left";
-      const refused: IAutoMovieMotionLeggedFailure | null = admit(
-        gait,
+      const refused: IAutoMovieMotionLeggedFailure | null = prepared.admit(
         state,
         cue,
       );
@@ -253,8 +252,7 @@ export namespace leggedStrides {
           start: n,
           strides: !changed
             ? 0
-            : leggedTable.leaded(reading, previous.gait) ===
-                leggedTable.leaded(reading, gait)
+            : leggedTable.leaded(reading, previous.gait) === prepared.leaded
               ? props.direct
               : props.dissociating,
           // Each foot's next touchdown under the old gait, in turns of the new
@@ -272,9 +270,7 @@ export namespace leggedStrides {
       const settled: number =
         blend === undefined || blend.strides === 0
           ? 1
-          : AutoMovieEngineMotionSampling.minimumJerkShare(
-              Math.min(1, (n - blend.start + 1) / blend.strides),
-            );
+          : share(Math.min(1, (n - blend.start + 1) / blend.strides));
       const slots: leggedTable.ISlot[] = target.map(
         (slot: leggedTable.ISlot, e: number): leggedTable.ISlot =>
           blend === undefined
@@ -413,6 +409,13 @@ export namespace leggedStrides {
       IAutoMovieMotionLegged.Lead,
       (speed: number) => leggedTable.ISlot[]
     >;
+    /* Whether the gait is leaded. */
+    leaded: boolean;
+    /* The gait's admission of a stride's state. */
+    admit: (
+      state: IAutoMovieMotionTrajectory.IState,
+      cue: number,
+    ) => IAutoMovieMotionLeggedFailure | null;
   }
 
   /* A change in progress: the feet's old places and their new touchdowns. */
@@ -443,26 +446,26 @@ export namespace leggedStrides {
    */
   function prepareAdmit<Gait extends string, Effector extends string>(
     reading: leggedTable.IReading<Gait, Effector>,
-  ): (
     gait: Gait,
+  ): (
     state: IAutoMovieMotionTrajectory.IState,
     cue: number,
   ) => IAutoMovieMotionLeggedFailure | null {
+    const range: IAutoMovieMotionLegged.IRange = leggedTable.range(
+      reading,
+      gait,
+    );
+    // The slowest ordered gait and the backward gait keep their stride length
+    // at a slow speed.
+    const slow: boolean =
+      gait === reading.table.order[0] || gait === reading.table.backward;
     return (
-      gait: Gait,
       state: IAutoMovieMotionTrajectory.IState,
       cue: number,
     ): IAutoMovieMotionLeggedFailure | null => {
-      const range: IAutoMovieMotionLegged.IRange = leggedTable.range(
-        reading,
-        gait,
-      );
       const above: boolean = state.speed > range.maximum! * (1 + 1e-9);
       const below: boolean =
-        state.speed < range.minimum! &&
-        state.acceleration === 0 &&
-        gait !== reading.table.order[0] &&
-        gait !== reading.table.backward;
+        state.speed < range.minimum! && state.acceleration === 0 && !slow;
       if (!above && !below) return null;
       return {
         success: false,

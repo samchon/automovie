@@ -53,6 +53,8 @@ export namespace WorkoutGym {
     key: IAutoMovieMotionHumanExerciseKey.IKey,
   ) => IAutoMovieMotionHumanExerciseKey.IKey {
     const snatch: boolean = kind === "snatch";
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const arms = (["left", "right"] as const).map((side) => {
       const bone = side === "left" ? "leftUpperArm" : "rightUpperArm";
       const axes = AutoMovieEngineHumanoidJointAxes[bone]!;
@@ -70,18 +72,22 @@ export namespace WorkoutGym {
         bone,
         constraint: AutoMovieEngineDefaultHumanoidRom[bone] ?? null,
       };
-      return { bone, axes, frame, direction, compose, domain };
+      const decompose =
+        AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
+          axes,
+          frame,
+          domain,
+        );
+      return { bone, direction, compose, decompose };
     });
     return (key) => {
       const joints: IAutoMovieMotionHumanExerciseKey.IKey["joints"] = {
         ...key.joints,
       };
-      for (const { bone, axes, frame, direction, compose, domain } of arms) {
+      for (const { bone, direction, compose, decompose } of arms) {
         const [flexion, spread, twist] = key.joints[bone]!;
         // Keep the clean's rack. Bring its modest outboard grip in over the jerk drive.
-        const weight: number = snatch
-          ? 1
-          : AutoMovieEngineMotionSampling.minimumJerkShare((flexion - 85) / 45);
+        const weight: number = snatch ? 1 : share((flexion - 85) / 45);
         if (weight === 0) continue;
         const f: number = (flexion * Math.PI) / 180;
         const a: number = (spread * Math.PI) / 180;
@@ -104,13 +110,7 @@ export namespace WorkoutGym {
           },
         );
         // Retain the keyed arm's axial rotation so the elbow does not flip at turnover.
-        const angles =
-          AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
-            AutoMovieEngineQuaternion.multiply(aimed, turn),
-            axes,
-            frame,
-            domain,
-          );
+        const angles = decompose(AutoMovieEngineQuaternion.multiply(aimed, turn));
         joints[bone] = [angles.flexion, angles.abduction, angles.twist];
       }
       return { ...key, joints };
@@ -228,7 +228,7 @@ export namespace WorkoutGym {
       (
         body: IAutoMovieMotionHumanBody,
       ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
-        WorkoutStance.rest(body, 0.8),
+        WorkoutStance.prepareRest(body)(0.8),
         WorkoutKind.step(
           WorkoutGymData.key({}, { ankle: -30, toes: 30 })(body),
           0.6,

@@ -120,7 +120,9 @@ export namespace HumanForce {
    * Parameter forces: Every force of the performance.
    * Parameter subject: The person.
    * Returns: The reader on a span, its start and end in film seconds, of the
-   * forces, in the order given. An impulse at either end of the span is in it.
+   * forces, in the order given. The span holds its start and not its end: an
+   * impulse at its start is in it, one at its end belongs to the span that
+   * starts there.
    */
   export function prepareWithin(
     forces: readonly IAutoMovieMotionHumanForce[],
@@ -132,8 +134,8 @@ export namespace HumanForce {
     return (start: number, end: number): IAutoMovieMotionHumanForce[] =>
       own.filter((f: IAutoMovieMotionHumanForce): boolean =>
         f.kind === "impulse"
-          ? f.time >= start && f.time <= end
-          : f.end >= start && f.start <= end,
+          ? start <= f.time && f.time < end
+          : start < f.end && f.start < end,
       );
   }
 

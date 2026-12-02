@@ -35,13 +35,16 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
     ) => IAutoMovieVector3[] = prepareShrink(
       AutoMovieEnginePhysicalStanceBalance.MARGIN,
     );
+    const hullOf: (
+      points: readonly IAutoMovieVector3[],
+    ) => IAutoMovieVector3[] = AutoMovieEngineMath.prepareConvexHull2D();
     return (
       poses: AutoMovieEnginePhysicalBalanceTypes.PoseSource,
     ): IAutoMovieVector3[] => {
       const pose: AutoMovieEnginePhysicalBalanceTypes.PoseLookup =
         physicalSupportFootprint.lookup(profile, poses);
       return shrink(
-        AutoMovieEngineMath.convexHull2D(
+        hullOf(
           limbs.flatMap((limb: IAutoMovieFootfallPattern.ILimb) =>
             physicalSupportFootprint(profile, pose, limb, floor),
           ),
@@ -73,6 +76,9 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
     ) => IAutoMovieVector3[] = prepareShrink(
       AutoMovieEnginePhysicalStanceBalance.MARGIN,
     );
+    const hullOf: (
+      points: readonly IAutoMovieVector3[],
+    ) => IAutoMovieVector3[] = AutoMovieEngineMath.prepareConvexHull2D();
     return <T>(feet: readonly ISupportFeetItem<T>[]): ISupportResult<T> => {
     const drawn = feet.map(({ limb, outline, flat, ankle, edge }) => ({
       limb,
@@ -101,7 +107,7 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
     // its own by that share, so the support and the command on it move
     // continuously through the transition (Feng et al. 2015, Section
     // II-B4; Herzog et al. 2016, Section 5.3).
-    const full: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
+    const full: IAutoMovieVector3[] = hullOf(
       contacts.filter((_, i: number) => (feet[i]!.bearing ?? 1) >= 1).flat(),
     );
     const nearest: (point: IAutoMovieVector3) => IAutoMovieVector3 =
@@ -120,7 +126,7 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
         });
       },
     );
-    const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(points);
+    const hull: IAutoMovieVector3[] = hullOf(points);
     return {
       feet: drawn,
       polygon: shrink(hull),
@@ -175,6 +181,9 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
   export function prepareShrink(
     margin: number,
   ): (polygon: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] {
+    const hullOf: (
+      points: readonly IAutoMovieVector3[],
+    ) => IAutoMovieVector3[] = AutoMovieEngineMath.prepareConvexHull2D();
     return (polygon: readonly IAutoMovieVector3[]): IAutoMovieVector3[] => {
     if (polygon.length < 3 || margin <= 0)
       return polygon.map((p) => ({ ...p }));
@@ -233,7 +242,7 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
       });
     }
     // Collapsed: an inner point lies outside the original's centroid side.
-    const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(out);
+    const hull: IAutoMovieVector3[] = hullOf(out);
     const nearest: (point: IAutoMovieVector3) => IAutoMovieVector3 =
       AutoMovieEnginePhysicalBalance.prepareNearest(polygon);
     const inside: boolean = hull.every(
@@ -252,7 +261,25 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
    * > = 0, as a counter-clockwise hull (Sutherland and Hodgman 1974, one clipping
    * > edge).
    */
-  export function clip(
+  export function prepareClip(): (
+    polygon: readonly IAutoMovieVector3[],
+    point: IAutoMovieVector3,
+    normal: IAutoMovieVector3,
+  ) => IAutoMovieVector3[] {
+    const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+      AutoMovieEngineMath.prepareConvexHull2D();
+    return (
+      polygon: readonly IAutoMovieVector3[],
+      point: IAutoMovieVector3,
+      normal: IAutoMovieVector3,
+    ): IAutoMovieVector3[] => clipOn(hullOf, polygon, point, normal);
+  }
+
+  /*
+   * One clip by a prepared hull reader.
+   */
+  function clipOn(
+    hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[],
     polygon: readonly IAutoMovieVector3[],
     point: IAutoMovieVector3,
     normal: IAutoMovieVector3,
@@ -275,7 +302,7 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
         });
       }
     });
-    return AutoMovieEngineMath.convexHull2D(kept);
+    return hullOf(kept);
   }
 
   /**

@@ -17,8 +17,8 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsWheel } from "../../sport/internal/GymnasticsWheel";
 import { ExerciseKey } from "../internal/ExerciseKey";
 import { humanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
@@ -85,19 +85,32 @@ export function WorkoutPlace(
         list: readonly AutoMovieHumanoidBone[],
       ): boolean => list.indexOf(value) === at,
     );
+  const readPins: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    pins,
+  );
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const at: ReturnType<typeof ExerciseKey.prepareAt>[] = kind.pin.map(
+    (
+      pin: IAutoMovieMotionHumanExerciseKey.Pin,
+    ): ReturnType<typeof ExerciseKey.prepareAt> =>
+      ExerciseKey.prepareAt(body, pin),
+  );
+  const meanHips: ReturnType<typeof ExerciseKey.prepareMean> =
+    ExerciseKey.prepareMean(body, HIPS);
+  const meanPins: ReturnType<typeof ExerciseKey.prepareMean> =
+    ExerciseKey.prepareMean(body, kind.pin);
+  const keyFrom: ReturnType<typeof ExerciseKey.prepareFrom> =
+    ExerciseKey.prepareFrom(body);
   function shown(): IAutoMovieVector3 {
-    const entered: IAutoMovieResolvedBones = poseBones(
-      body,
-      context.entry.pose,
-      pins,
-    );
+    const entered: IAutoMovieResolvedBones = readPins(context.entry.pose);
     return AutoMovieEngineVector3.scale(
-      kind.pin.reduce(
+      at.reduce(
         (
           sum: IAutoMovieVector3,
-          pin: IAutoMovieMotionHumanExerciseKey.Pin,
-        ): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(sum, ExerciseKey.at(body, entered, pin)),
+          read: ReturnType<typeof ExerciseKey.prepareAt>,
+        ): IAutoMovieVector3 => AutoMovieEngineVector3.add(sum, read(entered)),
         { x: 0, y: 0, z: 0 },
       ),
       1 / kind.pin.length,
@@ -111,11 +124,7 @@ export function WorkoutPlace(
   function grounded(): number | null {
     if (kind.anchor !== "hips" || kind.raise !== undefined || borne !== null)
       return null;
-    const keyed: IAutoMovieResolvedBones = poseBones(
-      body,
-      resolveHumanPosture(body, based).pose,
-      pins,
-    );
+    const keyed: IAutoMovieResolvedBones = readPins(resolve(based).pose);
     const soles: boolean = kind.pin.every(
       (bone: IAutoMovieMotionHumanExerciseKey.Pin): boolean =>
         bone !== "gripLeft" &&
@@ -150,32 +159,26 @@ export function WorkoutPlace(
   const under: IAutoMovieVector3 = pelvis(based);
   function lain(): number {
     const flat: IAutoMovieMotionHumanPosture = ExerciseKey.posed(
-      ExerciseKey.from(body, { pitch: -90 }, {}),
+      keyFrom({ pitch: -90 }, {}),
       yaw,
     );
-    return (
-      restHeight(flat) + ExerciseKey.mean(body, flat, HIPS).y
-    );
+    return restHeight(flat) + meanHips(flat).y;
   }
 
   // Where the bearing bones are when the first posture rests on the
   // floor, or on its raised support, with the pelvis over its place.
   function floored(): IAutoMovieVector3 {
-    return ExerciseKey.mean(
-      body,
-      {
-        ...based,
-        root: {
-          x: hips.x - under.x,
-          y:
-            raised === null
-              ? restHeight(based)
-              : raised + lain() - ExerciseKey.mean(body, based, HIPS).y,
-          z: hips.z - under.z,
-        },
+    return meanPins({
+      ...based,
+      root: {
+        x: hips.x - under.x,
+        y:
+          raised === null
+            ? restHeight(based)
+            : raised + lain() - meanHips(based).y,
+        z: hips.z - under.z,
       },
-      kind.pin,
-    );
+    });
   }
 
   // A bar's place: the prop's with the joints' own height above it, the
@@ -183,18 +186,14 @@ export function WorkoutPlace(
   // or an imagined support under a kind done on equipment (the body
   // rested on the floor); a hanging kind hangs only from a bar it names.
   function barred(height: number): IAutoMovieVector3 {
-    const beside: IAutoMovieVector3 = ExerciseKey.mean(
-      body,
-      {
-        ...based,
-        root: {
-          x: hips.x - under.x,
-          y: 0,
-          z: hips.z - under.z,
-        },
+    const beside: IAutoMovieVector3 = meanPins({
+      ...based,
+      root: {
+        x: hips.x - under.x,
+        y: 0,
+        z: hips.z - under.z,
       },
-      kind.pin,
-    );
+    });
     return { x: beside.x, y: height + (kind.rise?.(body) ?? 0), z: beside.z };
   }
   const rested: IAutoMovieVector3 =

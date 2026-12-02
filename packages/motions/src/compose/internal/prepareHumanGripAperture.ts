@@ -13,7 +13,7 @@ import type {
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanGripChain } from "./humanGripChain";
+import { prepareHumanGripChain } from "./humanGripChain";
 
 /*
  * Prepare the thumb and index geometry for one synchronous aperture search.
@@ -26,8 +26,10 @@ export function prepareHumanGripAperture(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): (joints: IAutoMovieMotionHumanPosture["joints"]) => number {
-  const thumb: ITip = prepareTip(humanGripChain(body, side, "Thumb"));
-  const index: ITip = prepareTip(humanGripChain(body, side, "Index"));
+  const chainOf: ReturnType<typeof prepareHumanGripChain> =
+    prepareHumanGripChain(body, side);
+  const thumb: ITip = prepareTip(chainOf("Thumb"));
+  const index: ITip = prepareTip(chainOf("Index"));
   const readTips: IAutoMovieSkeletonPoseResolution.ITupleReader =
     body.poseResolution.prepareTuples(
       side === "left"

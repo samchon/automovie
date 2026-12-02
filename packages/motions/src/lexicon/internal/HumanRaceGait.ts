@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
-import { HumanGaitStyled } from "./HumanGaitStyled";
+import { prepareHumanGaitStyled } from "./HumanGaitStyled";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 
 /*
@@ -64,7 +64,7 @@ export namespace HumanRaceGait {
    * leg's straight-knee requirement separately.
    */
   export const raceWalk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IParams> =
-    HumanGaitStyled(
+    prepareHumanGaitStyled(
       "raceWalk",
       (): IAutoMovieMotionHumanWalkGait => ({
         ...walkWalking(FROUDE),

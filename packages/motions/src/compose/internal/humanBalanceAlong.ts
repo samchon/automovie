@@ -16,7 +16,8 @@ export function prepareHumanBalanceAlong(
   points: readonly IAutoMovieVector3[],
   direction: IAutoMovieVector3,
 ): (point: IAutoMovieVector3) => number {
-  const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(points);
+  const hull: IAutoMovieVector3[] =
+    AutoMovieEngineMath.prepareConvexHull2D()(points);
   const d: number = Math.hypot(direction.x, direction.z);
   const dx: number = direction.x / d;
   const dz: number = direction.z / d;

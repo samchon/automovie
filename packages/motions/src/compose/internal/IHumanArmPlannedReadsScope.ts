@@ -47,6 +47,8 @@ export interface IHumanArmPlannedReadsScope {
    */
   choice?: {
     families: readonly IAutoMovieHumanLimbGoal.IFamily[];
+    /** Each arm's family's place among the families; -1 for an arm with none. */
+    places: readonly number[];
     values: readonly (readonly number[])[];
   };
 

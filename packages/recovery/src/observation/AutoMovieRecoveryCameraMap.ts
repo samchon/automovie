@@ -503,9 +503,12 @@ export namespace AutoMovieRecoveryCameraMap {
         pose = null;
       }
       const fractions: number[] = [];
+      const hullOf: (
+        points: readonly IAutoMovieVector3[],
+      ) => IAutoMovieVector3[] = AutoMovieEngineMath.prepareConvexHull2D();
       for (const [at, points] of [inlierFirst, inlierSecond].entries()) {
         const view: (typeof input.views)[number] = input.views[at]!;
-        const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
+        const hull: IAutoMovieVector3[] = hullOf(
           points.map(
             (point: [number, number]): IAutoMovieVector3 => ({
               x: point[0] / view.width,

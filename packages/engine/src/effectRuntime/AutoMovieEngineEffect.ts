@@ -103,6 +103,32 @@ export namespace AutoMovieEngineEffect {
         ? candidates.filter((index: number): boolean => index % 4 === 0)
         : candidates;
     const particles: IAutoMovieEffectParticle[] = [];
+    const lifetimeAt: (u: number) => number =
+      AutoMovieEngineEnvelope.prepareLerp(
+        recipe.particle.lifetime.min,
+        recipe.particle.lifetime.max,
+      );
+    const xAt: (u: number) => number = AutoMovieEngineEnvelope.prepareLerp(
+      effect.bounds.min.x,
+      effect.bounds.max.x,
+    );
+    const yAt: (u: number) => number = AutoMovieEngineEnvelope.prepareLerp(
+      effect.bounds.min.y,
+      effect.bounds.max.y,
+    );
+    const zAt: (u: number) => number = AutoMovieEngineEnvelope.prepareLerp(
+      effect.bounds.min.z,
+      effect.bounds.max.z,
+    );
+    const sizeAt: (u: number) => number = AutoMovieEngineEnvelope.prepareLerp(
+      recipe.particle.size.min,
+      recipe.particle.size.max,
+    );
+    const opacityAt: (u: number) => number =
+      AutoMovieEngineEnvelope.prepareLerp(
+        recipe.particle.opacity.min,
+        recipe.particle.opacity.max,
+      );
     for (const index of thinned) {
       const regular: number = index - recipe.emission.burst;
       const spawnTime: number =
@@ -110,9 +136,7 @@ export namespace AutoMovieEngineEffect {
           ? effect.start
           : effect.start + (regular + 1) / recipe.emission.rate;
       const age: number = sampledTime - spawnTime;
-      const lifetime: number = AutoMovieEngineEnvelope.lerp(
-        recipe.particle.lifetime.min,
-        recipe.particle.lifetime.max,
+      const lifetime: number = lifetimeAt(
         effectValue(effect.seed, index, 0x6c696665),
       );
       if (
@@ -122,21 +146,9 @@ export namespace AutoMovieEngineEffect {
         continue;
       const ageRatio: number = Math.min(1, age / lifetime);
       const initial: IAutoMovieVector3 = {
-        x: AutoMovieEngineEnvelope.lerp(
-          effect.bounds.min.x,
-          effect.bounds.max.x,
-          effectValue(effect.seed, index, 0x706f7358),
-        ),
-        y: AutoMovieEngineEnvelope.lerp(
-          effect.bounds.min.y,
-          effect.bounds.max.y,
-          effectValue(effect.seed, index, 0x706f7359),
-        ),
-        z: AutoMovieEngineEnvelope.lerp(
-          effect.bounds.min.z,
-          effect.bounds.max.z,
-          effectValue(effect.seed, index, 0x706f735a),
-        ),
+        x: xAt(effectValue(effect.seed, index, 0x706f7358)),
+        y: yAt(effectValue(effect.seed, index, 0x706f7359)),
+        z: zAt(effectValue(effect.seed, index, 0x706f735a)),
       };
       const turbulenceAngle: number =
         effectValue(effect.seed, index, 0x74757262) * Math.PI * 2;
@@ -180,25 +192,18 @@ export namespace AutoMovieEngineEffect {
       if (age >= lifetime && !settled) continue;
       if (settled && ballistic?.retainStains !== true) continue;
       const travel: number = Math.min(age, landing);
-      const initialSize: number = AutoMovieEngineEnvelope.lerp(
-        recipe.particle.size.min,
-        recipe.particle.size.max,
+      const initialSize: number = sizeAt(
         effectValue(effect.seed, index, 0x73697a65),
       );
       const size: number =
         recipe.particle.size.end === undefined
           ? initialSize
-          : AutoMovieEngineEnvelope.lerp(
+          : AutoMovieEngineEnvelope.prepareLerp(
               initialSize,
               recipe.particle.size.end,
-              travel / lifetime,
-            );
+            )(travel / lifetime);
       const opacity: number =
-        AutoMovieEngineEnvelope.lerp(
-          recipe.particle.opacity.min,
-          recipe.particle.opacity.max,
-          effectValue(effect.seed, index, 0x6f706163),
-        ) *
+        opacityAt(effectValue(effect.seed, index, 0x6f706163)) *
         intensity *
         (settled || recipe.particle.opacity.envelope === "constant"
           ? 1
@@ -266,13 +271,13 @@ export namespace AutoMovieEngineEffect {
    * is reported as unrepresentable.
    */
   export function estimateProductionFilmFrame(
-    seconds: number,
+    time: number,
     frameRate: IAutoMovieProductionFrameRate,
     round: (value: number) => number,
   ): number | null {
     const frame: number = Math.max(
       0,
-      round((seconds * frameRate.numerator) / frameRate.denominator),
+      round((time * frameRate.numerator) / frameRate.denominator),
     );
     return frame <= Number.MAX_SAFE_INTEGER - 2 ? frame : null;
   }
@@ -301,30 +306,24 @@ export namespace AutoMovieEngineEffect {
   export function materializeCompiledEffects(
     props: IAutoMovieMaterializeCompiledEffects.IProps,
   ): IAutoMovieCompiledEffect[] {
-    const recipes: Map<string, IAutoMovieEffectRecipe> = new Map(
-      props.world.effectRecipes.map(
-        (recipe: IAutoMovieEffectRecipe): [string, IAutoMovieEffectRecipe] => [
-          recipe.id,
-          recipe,
-        ],
-      ),
-    );
-    const zones: Map<string, IAutoMovieWorldEffectZone> = new Map(
-      props.world.effectZones.map(
-        (
-          zone: IAutoMovieWorldEffectZone,
-        ): [string, IAutoMovieWorldEffectZone] => [zone.id, zone],
-      ),
-    );
     return [...props.cues]
       .sort(
         (left: IAutoMovieShotEffectCue, right: IAutoMovieShotEffectCue): number =>
           AutoMovieEngineText.compareCodeUnits(left.id, right.id),
       )
       .flatMap((cue: IAutoMovieShotEffectCue): IAutoMovieCompiledEffect[] => {
-        const zone: IAutoMovieWorldEffectZone | undefined = zones.get(cue.zone);
+        const zone: IAutoMovieWorldEffectZone | undefined =
+          props.world.effectZones.find(
+            (candidate: IAutoMovieWorldEffectZone): boolean =>
+              candidate.id === cue.zone,
+          );
         const recipe: IAutoMovieEffectRecipe | undefined =
-          zone === undefined ? undefined : recipes.get(zone.recipe);
+          zone === undefined
+            ? undefined
+            : props.world.effectRecipes.find(
+                (candidate: IAutoMovieEffectRecipe): boolean =>
+                  candidate.id === zone.recipe,
+              );
         if (zone === undefined || recipe === undefined) return [];
         admitEffectTransport(recipe);
         const seedDigest: string = AutoMovieEngineRenderTarget.autoMovieRenderDigest(
@@ -394,42 +393,56 @@ export namespace AutoMovieEngineEffect {
     validateProductionFilmEffectIdentity(props.identity);
     const frameRate: IAutoMovieProductionFrameRate =
       productionFilmEffectFrameRate(props.frameRate, "film-effect-input-invalid");
-    const recipes: Map<string, IAutoMovieEffectRecipe> = uniqueMap(
+    admitUnique(
       props.world.effectRecipes,
       "recipe",
       (value: IAutoMovieEffectRecipe): string => value.id,
     );
-    const zones: Map<string, IAutoMovieWorldEffectZone> = uniqueMap(
+    admitUnique(
       props.world.effectZones,
       "zone",
       (value: IAutoMovieWorldEffectZone): string => value.id,
     );
-    const shotIntervals: Map<string, IAutoMovieShotEffectFilmInterval[]> =
-      groupShotIntervals(props.shotEffects ?? []);
+    const shotIntervals: readonly IAutoMovieShotEffectFilmInterval[] =
+      admitShotIntervals(props.shotEffects ?? []);
     const cues: FilmEffectCue[] = sortProductionFilmEffectCues(props.effects);
-    const cueIds: Set<string> = new Set();
-    const latestByZone: Map<string, FilmEffectCue> = new Map();
-    for (const cue of cues) {
+    for (const [place, cue] of cues.entries()) {
       validateCue(cue);
-      if (cueIds.has(cue.id))
+      if (
+        cues.some(
+          (earlier: FilmEffectCue, index: number): boolean =>
+            index < place && earlier.id === cue.id,
+        )
+      )
         throw new AutoMovieEngineFilmEffectRuntimeError(
           "film-effect-input-invalid",
           `Film effect cue id "${cue.id}" must be unique.`,
         );
-      cueIds.add(cue.id);
-      const zone: IAutoMovieWorldEffectZone | undefined = zones.get(cue.zone);
+      const zone: IAutoMovieWorldEffectZone | undefined =
+        props.world.effectZones.find(
+          (candidate: IAutoMovieWorldEffectZone): boolean =>
+            candidate.id === cue.zone,
+        );
       if (zone === undefined)
         throw new AutoMovieEngineFilmEffectRuntimeError(
           "film-effect-zone-missing",
           `Film effect cue "${cue.id}" references missing world zone "${cue.zone}".`,
         );
-      if (recipes.has(zone.recipe) === false)
+      if (
+        props.world.effectRecipes.some(
+          (candidate: IAutoMovieEffectRecipe): boolean =>
+            candidate.id === zone.recipe,
+        ) === false
+      )
         throw new AutoMovieEngineFilmEffectRuntimeError(
           "film-effect-recipe-missing",
           `Film effect cue "${cue.id}" uses zone "${zone.id}" whose recipe "${zone.recipe}" is missing.`,
         );
       const endFrame: number = cue.startFrame + cue.durationFrames;
-      const latest: FilmEffectCue | undefined = latestByZone.get(cue.zone);
+      const latest: FilmEffectCue | undefined = cues
+        .slice(0, place)
+        .reverse()
+        .find((earlier: FilmEffectCue): boolean => earlier.zone === cue.zone);
       if (
         latest !== undefined &&
         cue.startFrame < latest.startFrame + latest.durationFrames
@@ -438,20 +451,20 @@ export namespace AutoMovieEngineEffect {
           "film-effect-owner-conflict",
           `Film effect cues "${latest.id}" and "${cue.id}" both own zone "${cue.zone}" during frames ${cue.startFrame}..${Math.min(endFrame, latest.startFrame + latest.durationFrames)}.`,
         );
-      latestByZone.set(cue.zone, cue);
-      const conflict: IAutoMovieShotEffectFilmInterval | undefined = (
-        shotIntervals.get(cue.zone) ?? []
-      ).find(
-        (candidate: IAutoMovieShotEffectFilmInterval): boolean =>
-          candidate.startFrame < endFrame && cue.startFrame < candidate.endFrame,
-      );
+      const conflict: IAutoMovieShotEffectFilmInterval | undefined =
+        shotIntervals.find(
+          (candidate: IAutoMovieShotEffectFilmInterval): boolean =>
+            candidate.zone === cue.zone &&
+            candidate.startFrame < endFrame &&
+            cue.startFrame < candidate.endFrame,
+        );
       if (conflict !== undefined)
         throw new AutoMovieEngineFilmEffectRuntimeError(
           "film-effect-owner-conflict",
           `Film effect cue "${cue.id}" and shot effect cue "${conflict.cue}" on shot "${conflict.shot}" both own zone "${cue.zone}" during frames ${Math.max(cue.startFrame, conflict.startFrame)}..${Math.min(endFrame, conflict.endFrame)}.`,
         );
     }
-    const streams: Map<string, IAutoMovieCompiledEffect> = new Map(
+    const streams: IAutoMovieCompiledEffect[] =
       materializeCompiledEffects({
         type: "film",
         world: props.world,
@@ -475,12 +488,7 @@ export namespace AutoMovieEngineEffect {
             intensity: { from: cue.intensity, to: cue.intensity },
           }),
         ),
-      }).map(
-        (
-          effect: IAutoMovieCompiledEffect,
-        ): [string, IAutoMovieCompiledEffect] => [effect.id, effect],
-      ),
-    );
+      });
     return cues.map((cue: FilmEffectCue): IAutoMovieCompiledFilmEffect => {
       const core: Omit<IAutoMovieCompiledFilmEffect, "digest"> = {
         version: 1,
@@ -493,7 +501,9 @@ export namespace AutoMovieEngineEffect {
         frameRate,
         startFrame: cue.startFrame,
         endFrame: cue.startFrame + cue.durationFrames,
-        effect: streams.get(cue.id)!,
+        effect: streams.find(
+          (stream: IAutoMovieCompiledEffect): boolean => stream.id === cue.id,
+        )!,
       };
       return {
         ...core,
@@ -633,7 +643,6 @@ export namespace AutoMovieEngineEffect {
   ): IAutoMovieShotEffectFilmInterval[] {
     const frameRate: IAutoMovieProductionFrameRate =
       productionFilmEffectTimelineFrameRate(props.timeline);
-    const sourceIntervals: Map<string, ISourceInterval[]> = new Map();
     return props.timeline.segments.flatMap(
       (
         segment: IAutoMovieFilmTimelineSegment,
@@ -641,16 +650,10 @@ export namespace AutoMovieEngineEffect {
         const shot: IProjectProductionShotEffectFilmIntervalsShot | undefined =
           props.shots.get(segment.shot);
         if (shot === undefined) return [];
-        let intervals: ISourceInterval[] | undefined = sourceIntervals.get(
-          segment.shot,
+        const intervals: ISourceInterval[] = shot.effects.map(
+          (effect: IAutoMovieShotEffect): ISourceInterval =>
+            sourceInterval(effect, segment.shot, frameRate),
         );
-        if (intervals === undefined) {
-          intervals = shot.effects.map(
-            (effect: IAutoMovieShotEffect): ISourceInterval =>
-              sourceInterval(effect, segment.shot, frameRate),
-          );
-          sourceIntervals.set(segment.shot, intervals);
-        }
         return intervals.flatMap(
           (interval: ISourceInterval): IAutoMovieShotEffectFilmInterval[] => {
             const start: number = Math.max(
@@ -956,41 +959,37 @@ export namespace AutoMovieEngineEffect {
   /*
    * Validate every shot interval and group them by zone in input order.
    */
-  function groupShotIntervals(
+  function admitShotIntervals(
     intervals: readonly IAutoMovieShotEffectFilmInterval[],
-  ): Map<string, IAutoMovieShotEffectFilmInterval[]> {
-    const output: Map<string, IAutoMovieShotEffectFilmInterval[]> = new Map();
+  ): readonly IAutoMovieShotEffectFilmInterval[] {
     for (const interval of intervals) {
       if (interval.startFrame < 0 || interval.endFrame <= interval.startFrame)
         throw new AutoMovieEngineFilmEffectRuntimeError(
           "film-effect-input-invalid",
           `Shot effect cue "${interval.cue}" has an invalid film-frame interval.`,
         );
-      const group: IAutoMovieShotEffectFilmInterval[] | undefined = output.get(
-        interval.zone,
-      );
-      if (group === undefined) output.set(interval.zone, [interval]);
-      else group.push(interval);
     }
-    return output;
+    return intervals;
   }
 
-  function uniqueMap<T>(
+  function admitUnique<T>(
     values: readonly T[],
     kind: string,
     key: (value: T) => string,
-  ): Map<string, T> {
-    const output: Map<string, T> = new Map();
-    for (const value of values) {
+  ): void {
+    for (const [place, value] of values.entries()) {
       const id: string = key(value);
-      if (output.has(id))
+      if (
+        values.some(
+          (earlier: T, index: number): boolean =>
+            index < place && key(earlier) === id,
+        )
+      )
         throw new AutoMovieEngineFilmEffectRuntimeError(
           "film-effect-input-invalid",
           `Film effect world ${kind} id "${id}" must be unique.`,
         );
-      output.set(id, value);
     }
-    return output;
   }
 
   /*
@@ -998,22 +997,22 @@ export namespace AutoMovieEngineEffect {
    * finite `seconds`, or `null` when no safe-integer frame can own it.
    */
   function lastFrameAtOrBefore(
-    seconds: number,
+    time: number,
     frameRate: IAutoMovieProductionFrameRate,
   ): number | null {
     let frame: number | null = estimateProductionFilmFrame(
-      seconds,
+      time,
       frameRate,
       Math.floor,
     );
     if (frame === null) return null;
     while (
       frame > 0 &&
-      AutoMovieEngineProduction.productionFrameBoundaryToSeconds({ frame, frameRate }) > seconds
+      AutoMovieEngineProduction.productionFrameBoundaryToSeconds({ frame, frameRate }) > time
     )
       frame -= 1;
     while (
-      AutoMovieEngineProduction.productionFrameBoundaryToSeconds({ frame: frame + 1, frameRate }) <= seconds
+      AutoMovieEngineProduction.productionFrameBoundaryToSeconds({ frame: frame + 1, frameRate }) <= time
     )
       frame += 1;
     return frame;
@@ -1059,21 +1058,21 @@ export namespace AutoMovieEngineEffect {
    * the wrong side of an integer cannot move ownership by a frame.
    */
   function firstFrameAtOrAfter(
-    seconds: number,
+    time: number,
     frameRate: IAutoMovieProductionFrameRate,
   ): number | null {
     let frame: number | null = estimateProductionFilmFrame(
-      seconds,
+      time,
       frameRate,
       Math.ceil,
     );
     if (frame === null) return null;
     while (
       frame > 0 &&
-      AutoMovieEngineProduction.productionFrameBoundaryToSeconds({ frame: frame - 1, frameRate }) >= seconds
+      AutoMovieEngineProduction.productionFrameBoundaryToSeconds({ frame: frame - 1, frameRate }) >= time
     )
       frame -= 1;
-    while (AutoMovieEngineProduction.productionFrameBoundaryToSeconds({ frame, frameRate }) < seconds)
+    while (AutoMovieEngineProduction.productionFrameBoundaryToSeconds({ frame, frameRate }) < time)
       frame += 1;
     return frame;
   }

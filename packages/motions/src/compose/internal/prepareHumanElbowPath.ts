@@ -9,7 +9,7 @@ import type { IPrepareHumanAdaptiveKnotsKnots } from "../../posture/internal/IPr
 
 /*
  * Interpolate observed elbow hints while the hand keeps its exact goal.
- * Parameter duration: The path's length, seconds.
+ * Parameter end: The path's end, seconds from its start.
  * Parameter events: The seconds a knot is required at.
  * Parameter arm: The body, the arm and the fallback.
  * Parameter request: The posture, the wrist and the hand's rotation at a
@@ -17,7 +17,7 @@ import type { IPrepareHumanAdaptiveKnotsKnots } from "../../posture/internal/IPr
  * Returns: The elbow hint at a second.
  */
 export function prepareHumanElbowPath(
-  duration: number,
+  end: number,
   events: readonly number[],
   arm: Pick<IAutoMovieMotionHumanBend.ISolve, "body" | "side" | "fallback">,
   request: (
@@ -28,8 +28,8 @@ export function prepareHumanElbowPath(
     AutoMovieMotionHumanBend.prepareSolve(arm);
   const { trajectory }: IPrepareHumanAdaptiveKnotsKnots =
     prepareHumanAdaptiveKnots({
-      from: 0,
-      to: duration,
+      start: 0,
+      end,
       requiredTimes: events,
       tolerance: { kind: "absolute", absolute: 0.002 },
       maxKnots: 64,

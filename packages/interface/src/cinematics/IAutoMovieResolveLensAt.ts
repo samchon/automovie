@@ -11,8 +11,8 @@ export namespace IAutoMovieResolveLensAt {
     /** The shot's `cameraIntent`, in any order. */
     intents: readonly IAutoMovieCameraIntent[];
 
-    /** Shot-local second, on the clock of the intents' `start` and marks. */
-    seconds: number;
+    /** Shot-local time, on the clock of the intents' `start` and marks. */
+    time: number;
 
     /** The camera's world position at that second, in metres. */
     position: IAutoMovieVector3;

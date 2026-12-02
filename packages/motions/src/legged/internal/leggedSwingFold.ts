@@ -206,15 +206,18 @@ export namespace leggedSwingFold {
         ),
       );
       if (!(across > STRAIGHT)) return rotations;
+      // The reach's point is the folded foot joint at this read's flexion, so
+      // the reader of this one reach is prepared here, on that point.
       const pair: IAutoMovieMotionChain.IReachResult =
-        AutoMovieEngineMotionChain.reach({
+        AutoMovieEngineMotionChain.prepareReach({
           chain: [chain[upper]!, chain[lower]!],
+          point,
+          solver: { type: "twoBone" },
+        })({
           base: [rotations[upper]!, rotations[lower]!],
           parent: base,
-          point,
           target: tip,
           pole: AutoMovieEngineVector3.add(root, pole),
-          solver: { type: "twoBone" },
         });
       const folded: IAutoMovieQuaternion[] = [...rotations];
       folded[upper] = pair.rotations[0]!;

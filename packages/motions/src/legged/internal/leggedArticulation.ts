@@ -41,9 +41,9 @@ import type {
  * chain's reach from the guided links keeps the guides and falls short.
  */
 export namespace leggedArticulation {
-  /* One key: its second and every link's articulation there. */
+  /* One key: its time and every link's articulation there. */
   export interface IKey {
-    seconds: number;
+    time: number;
     rotations: readonly IAutoMovieQuaternion[];
     /*
      * Which side's chord sets the key's angular velocity: the segment before
@@ -53,13 +53,11 @@ export namespace leggedArticulation {
     rate: "before" | "after" | "both";
   }
 
-  /* Each link's guided articulation at a second, clamped to the keys. */
-  export type Guide = (seconds: number) => readonly IAutoMovieQuaternion[];
+  /* Each link's guided articulation at a time, clamped to the keys. */
+  export type Guide = (t: number) => readonly IAutoMovieQuaternion[];
 
   export function prepare(keys: readonly IKey[]): Guide {
-    const times: readonly number[] = keys.map(
-      (key: IKey): number => key.seconds,
-    );
+    const times: readonly number[] = keys.map((key: IKey): number => key.time);
     const last: number = times.length - 1;
     const spans: number[] = [];
     for (let i: number = 0; i < last; ++i)
@@ -131,11 +129,11 @@ export namespace leggedArticulation {
         times.length,
         (index: number): number => times[index]!,
       );
-    function at(seconds: number): readonly IAutoMovieQuaternion[] {
-      if (last === 0 || !(seconds > times[0]!)) return keys[0]!.rotations;
-      if (seconds >= times[last]!) return keys[last]!.rotations;
-      const low: number = keyBy(seconds) - 1;
-      const t: number = seconds - times[low]!;
+    function at(t: number): readonly IAutoMovieQuaternion[] {
+      if (last === 0 || !(t > times[0]!)) return keys[0]!.rotations;
+      if (t >= times[last]!) return keys[last]!.rotations;
+      const low: number = keyBy(t) - 1;
+      const local: number = t - times[low]!;
       return starts.map(
         (
           start: readonly IAutoMovieQuaternion[],
@@ -145,9 +143,9 @@ export namespace leggedArticulation {
           return AutoMovieEngineQuaternion.multiply(
             start[low]!,
             exp({
-              x: s.a.x + t * (s.b.x + t * (s.c.x + t * s.d.x)),
-              y: s.a.y + t * (s.b.y + t * (s.c.y + t * s.d.y)),
-              z: s.a.z + t * (s.b.z + t * (s.c.z + t * s.d.z)),
+              x: s.a.x + local * (s.b.x + local * (s.c.x + local * s.d.x)),
+              y: s.a.y + local * (s.b.y + local * (s.c.y + local * s.d.y)),
+              z: s.a.z + local * (s.b.z + local * (s.c.z + local * s.d.z)),
             }),
           );
         },
@@ -474,10 +472,9 @@ function between(
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(a, b);
   const sine: number = AutoMovieEngineVector3.length(axis);
   if (!(sine > 0)) return { x: 0, y: 0, z: 0, w: 1 };
-  return AutoMovieEngineQuaternion.fromAxisAngle(
+  return AutoMovieEngineQuaternion.prepareAxisAngle(
     AutoMovieEngineVector3.scale(axis, 1 / sine),
-    (Math.atan2(sine, AutoMovieEngineVector3.dot(a, b)) * 180) / Math.PI,
-  );
+  )((Math.atan2(sine, AutoMovieEngineVector3.dot(a, b)) * 180) / Math.PI);
 }
 
 /*
@@ -496,6 +493,12 @@ function prepareBend(
   root: IAutoMovieVector3,
   target: IAutoMovieVector3,
 ) => readonly IAutoMovieQuaternion[] | null {
+  const reach: ReturnType<typeof AutoMovieEngineMotionChain.prepareReach> =
+    AutoMovieEngineMotionChain.prepareReach({
+      chain: [...pair],
+      point,
+      solver: { type: "twoBone" },
+    });
   return (
     guides: readonly [IAutoMovieQuaternion, IAutoMovieQuaternion],
     parent: IAutoMovieRigidTransform,
@@ -525,14 +528,11 @@ function prepareBend(
         STRAIGHT * AutoMovieEngineVector3.length(side)
     )
       return null;
-    return AutoMovieEngineMotionChain.reach({
-      chain: [...pair],
+    return reach({
       base: [...guides],
       parent,
-      point,
       target,
       pole: AutoMovieEngineVector3.add(root, side),
-      solver: { type: "twoBone" },
     }).rotations;
   };
 }

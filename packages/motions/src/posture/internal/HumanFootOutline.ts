@@ -51,6 +51,8 @@ export function HumanFootOutline(
       heel,
     )(tools.at(heel.bone)).y;
   const out: IAutoMovieHumanoidSurfaces.IFrame[] = [];
+  const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+    AutoMovieEngineMath.prepareConvexHull2D();
   for (const bone of [`${side}Foot`, `${side}Toes`] as const) {
     const segment: IAutoMoviePhysicalSegment | undefined =
       body.profile.segments.find(
@@ -66,7 +68,7 @@ export function HumanFootOutline(
           }),
         ),
     );
-    for (const corner of AutoMovieEngineMath.convexHull2D(points))
+    for (const corner of hullOf(points))
       out.push(
         tools.local(bone, corner, { x: 0, y: -1, z: 0 }, { x: 0, y: 0, z: 1 }),
       );

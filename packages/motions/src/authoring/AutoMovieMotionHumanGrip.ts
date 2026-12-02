@@ -2094,13 +2094,7 @@ function clearPreshape(
   const closed: IAutoMovieMotionHumanPosture["joints"] = {};
   for (const bone of digits)
     if (fingers[bone] !== undefined) closed[bone] = fingers[bone]!;
-  const clearance: (
-    joints: IAutoMovieMotionHumanPosture["joints"],
-    hand: IAutoMovieMotionHumanHand.IWrist,
-    colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
-    stop?: number,
-    pressed?: IHumanGripPressed,
-  ) => number =
+  const clearing: ReturnType<typeof prepareHumanGripClearance> =
     prepareHumanGripClearance(body, side);
   // The farthest a digit's surface reaches from the wrist: the hand's length,
   // and half its breadth for the phalanges' radii and the thumb's spread.
@@ -2139,6 +2133,12 @@ function clearPreshape(
     time: number;
     hand: IAutoMovieMotionHumanHand.IWrist;
     part: readonly IAutoMovieCurlChainUntilContact.ICollider[];
+    // The hand's clearance from the part at this knot, its phalanx and shape
+    // pairs prepared once for every shape of the hand tried there; none where
+    // no collider is within reach.
+    against:
+      | ReturnType<ReturnType<typeof prepareHumanGripClearance>>
+      | undefined;
   }
   function knot(t: number): IKnot {
     // The limb track's goal lives in its input's frame, read as the
@@ -2165,18 +2165,10 @@ function clearPreshape(
               ),
             }),
           );
-    return {
-      time: t,
-      hand: {
-        point,
-        rotation: AutoMovieEngineQuaternion.multiply(
-          base.rotation,
-          rotation(t),
-        ),
-      },
-      // No digit reaches past the hand's length from the wrist: a collider
-      // whose bounds lie farther cannot meet one.
-      part: moved.filter(
+    // No digit reaches past the hand's length from the wrist: a collider
+    // whose bounds lie farther cannot meet one.
+    const part: readonly IAutoMovieCurlChainUntilContact.ICollider[] =
+      moved.filter(
         (c: IAutoMovieCurlChainUntilContact.ICollider, i: number): boolean => {
           const box: IAutoMoviePhysicalShapeBounds.IResult = bounded[i]!(
             c.frame,
@@ -2189,7 +2181,18 @@ function clearPreshape(
             ) <= most
           );
         },
-      ),
+      );
+    return {
+      time: t,
+      hand: {
+        point,
+        rotation: AutoMovieEngineQuaternion.multiply(
+          base.rotation,
+          rotation(t),
+        ),
+      },
+      part,
+      against: part.length === 0 ? undefined : clearing(part),
     };
   }
   const floor: number = -HUMAN_GRIP_CANDIDATES_CONTACT;
@@ -2198,8 +2201,7 @@ function clearPreshape(
     at: IKnot,
   ): boolean {
     return (
-      at.part.length === 0 ||
-      clearance(joints, at.hand, at.part, floor) >= floor
+      at.against === undefined || at.against(joints, at.hand, floor) >= floor
     );
   }
   // The ratio in [0, 1] where a test monotone in it turns, to

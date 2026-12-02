@@ -46,6 +46,24 @@ export function prepareHumanArmTrajectoryDistal(
   const flexion: number = effectorFrame?.flexion?.neutral ?? 0;
   const abduction: number = effectorFrame?.abduction?.neutral ?? 0;
   const twist: number = effectorFrame?.twist?.neutral ?? 0;
+  const solve: ReturnType<
+    typeof AutoMovieEngineMotionDistalTwist.prepareWithProjection
+  > = AutoMovieEngineMotionDistalTwist.prepareWithProjection({
+    lower: lowerBone,
+    effector: handBone,
+    lowerBasis: fixed.lowerBasis,
+    lowerFrame,
+    effectorRest: setup.rest.hand.rotation,
+    effectorRestInverse: fixed.effectorRestInverse,
+    effectorBasis: fixed.effectorBasis,
+    effectorFrame,
+    skeleton: setup.body.skeleton,
+    clamps: fixed.clamps,
+    projectEffector: fixed.project,
+    projectEffectorWithQuaternion: fixed.project.withQuaternion,
+    composeLower: fixed.composeLower,
+    preparedEffector: fixed.effector,
+  });
   return (
     upper: IAutoMovieQuaternion,
     hand: IAutoMovieQuaternion,
@@ -53,9 +71,7 @@ export function prepareHumanArmTrajectoryDistal(
   ): number[] => {
     // Pronation belongs to the forearm. Assigning all the axial turn
     // to the wrist would reject even the first small approach step.
-    const split: ReturnType<
-      typeof AutoMovieEngineMotionDistalTwist.withProjection
-    > = AutoMovieEngineMotionDistalTwist.withProjection({
+    const split: ReturnType<typeof solve> = solve({
       joint: {
         bone: lowerBone,
         flexion: c[3]!,
@@ -72,19 +88,7 @@ export function prepareHumanArmTrajectoryDistal(
         upper,
         setup.rest.lower.rotation,
       ),
-      lowerBasis: fixed.lowerBasis,
-      lowerFrame,
-      effectorRest: setup.rest.hand.rotation,
-      effectorRestInverse: fixed.effectorRestInverse,
-      effectorBasis: fixed.effectorBasis,
-      effectorFrame,
       rotation: hand,
-      skeleton: setup.body.skeleton,
-      clamps: fixed.clamps,
-      projectEffector: fixed.project,
-      projectEffectorWithQuaternion: fixed.project.withQuaternion,
-      composeLower: fixed.composeLower,
-      preparedEffector: fixed.effector,
     });
     const { joint }: typeof split.projection = split.projection;
     return [
@@ -105,7 +109,7 @@ export function prepareHumanArmTrajectoryDistal(
  * What every distal solve of one arm setup reads unchanged: the two bases, the
  * joints' clamps, the hand's projector and its fixed rest readings, and the
  * forearm's composer. Each is what the solve would otherwise prepare afresh on
- * each call from the same setup (`AutoMovieEngineMotionDistalTwist.IProps`),
+ * each call from the same setup (`AutoMovieEngineMotionDistalTwist.IBody`),
  * so sharing them across a contact circle's candidates changes no reading.
  */
 interface IHumanArmDistal {
@@ -127,7 +131,7 @@ interface IHumanArmDistal {
   /*
    * The forearm's and the hand's clamps on the body's skeleton.
    */
-  clamps: NonNullable<AutoMovieEngineMotionDistalTwist.IProps["clamps"]>;
+  clamps: NonNullable<AutoMovieEngineMotionDistalTwist.IBody["clamps"]>;
 
   /*
    * The hand's projection onto its range.
@@ -164,7 +168,7 @@ function prepareHumanArmDistal(
   const skeleton: IAutoMovieMotionHumanArmGeometry.ISetup["body"]["skeleton"] =
     setup.body.skeleton;
   const effectorClamp: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
-    AutoMovieEngineKinematics.clampJointToSkeletonOf(
+    AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
       setup.bones.hand,
       skeleton,
     );
@@ -175,7 +179,7 @@ function prepareHumanArmDistal(
       setup.rest.hand.rotation,
     ),
     clamps: {
-      lower: AutoMovieEngineKinematics.clampJointToSkeletonOf(
+      lower: AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
         setup.bones.lower,
         skeleton,
       ),

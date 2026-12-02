@@ -74,8 +74,8 @@ export namespace leggedStances {
     const finish: number = trajectory.knots[trajectory.knots.length - 1]!;
     const moving: boolean = trajectory.at(finish).speed > 0;
     function when(stride: leggedStrides.IStride<Gait>, turn: number): number {
-      const seconds: number = stride.cycle.when(turn);
-      if (seconds !== Infinity || !moving) return seconds;
+      const t: number = stride.cycle.when(turn);
+      if (t !== Infinity || !moving) return t;
       return (
         finish +
         (turn - stride.cycle.turns(finish)) * stride.cycle.period(finish)
@@ -145,8 +145,8 @@ export namespace leggedStances {
         const before: IAutoMovieMotionLegged.IStance<Effector> | undefined =
           own[own.length - 1];
         const stop: number | undefined = stops.find(
-          (second: number): boolean =>
-            before !== undefined && before.end <= second && second < touchdown,
+          (t: number): boolean =>
+            before !== undefined && before.end <= t && t < touchdown,
         );
         if (stop !== undefined)
           touchdown = Math.min(
@@ -302,14 +302,14 @@ export namespace leggedStances {
     };
     for (const stride of strides) {
       for (const { fore, pair } of leggedTable.pairs(reading, stride.slots)) {
-        const second: number = landed[stride.index]![fore]!;
-        if (Number.isNaN(second) || second <= start) continue;
+        const time: number = landed[stride.index]![fore]!;
+        if (Number.isNaN(time) || time <= start) continue;
         const type: "Diagonal" | "Lateral" =
           pair.type === "diagonal" ? "Diagonal" : "Lateral";
         const count: number = ++counts[pair.side][type];
         instants.push({
           name: `${pair.side}${type}On${count}`,
-          time: second,
+          time,
         });
       }
       const before: leggedStrides.IStride<Gait> | undefined =

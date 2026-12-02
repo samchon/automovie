@@ -41,7 +41,8 @@ export function prepareHumanForceExchangeEdge(
   centre: IAutoMovieVector3,
   support: readonly IAutoMovieVector3[],
 ): (direction: IAutoMovieVector3) => number {
-  const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(support);
+  const hull: IAutoMovieVector3[] =
+    AutoMovieEngineMath.prepareConvexHull2D()(support);
   if (hull.length < 3) return (): number => 0;
   const edges: readonly IEdge[] = hull.map(
     (a: IAutoMovieVector3, i: number): IEdge => {

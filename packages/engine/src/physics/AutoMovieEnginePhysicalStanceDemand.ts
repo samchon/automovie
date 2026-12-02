@@ -241,6 +241,11 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
         dt: prepared.dt,
         floor,
       });
+    const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+      AutoMovieEngineMath.prepareConvexHull2D();
+    const allocate: ReturnType<
+      typeof AutoMovieEnginePhysicalStanceAllocation.prepareAllocate
+    > = AutoMovieEnginePhysicalStanceAllocation.prepareAllocate();
     return (input: IInput): IResult | undefined => {
     const { segments } = input;
     const height: number = input.center.y - floor;
@@ -254,7 +259,7 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
       .map(
         (foot: IInputFoot): IDemandOutline => ({
           foot,
-          outline: AutoMovieEngineMath.convexHull2D(
+          outline: hullOf(
             physicalSupportFootprint(
               body.profile,
               (bone: string): IAutoMovieRigidTransform | undefined =>
@@ -270,7 +275,7 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
     // The reference lies on the planted polygon; the command on what can bear
     // now (`support`).
     const planted: IAutoMovieVector3[] = shrink(
-      AutoMovieEngineMath.convexHull2D(
+      hullOf(
         outlines.flatMap((entry: IDemandOutline) => entry.outline),
       ),
     );
@@ -447,7 +452,7 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
       strategy,
     }: AutoMovieEnginePhysicalStanceAllocation.IAllocateResult = icp
       ? { pressure: icp.pressure, pivot: icp.pivot, clamped: !icp.converged }
-      : AutoMovieEnginePhysicalStanceAllocation.allocate({
+      : allocate({
           capture,
           reference,
           command,

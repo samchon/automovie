@@ -34,7 +34,7 @@ export namespace AutoMovieMotionHumanCue {
     wave: IAutoMovieMotionHumanCue.ISectionWave,
   ): IAutoMovieScheduleCue[] {
     // An untagged wave predates the tag; the type gives each form the other's
-    // fields as `never`, so `seconds` marks the seconds form.
+    // fields as `never`, so `times` marks the seconds form.
     const metres: boolean = wave.times === undefined;
     let values: readonly number[];
     let origin: number = 0;
@@ -54,20 +54,20 @@ export namespace AutoMovieMotionHumanCue {
 
     const track: IAutoMovieScheduleCue[] = [];
     let previous: number = 0;
-    let previousSecond: number = origin;
+    let previousTime: number = origin;
     for (let index: number = 0; index < values.length; ++index) {
       const value: number = values[index]!;
       if (value < 0)
         throw new Error(`Section ${index} needs a nonnegative value`);
       if (value < previous) throw new Error(`Section ${index} is out of order`);
 
-      const at: number = metres ? origin + value / rate : value;
-      if (value > previous && at <= previousSecond)
+      const t: number = metres ? origin + value / rate : value;
+      if (value > previous && t <= previousTime)
         throw new Error(`Section ${index} needs an advancing film second`);
 
-      track.push({ name: "section", time: at });
+      track.push({ name: "section", time: t });
       previous = value;
-      previousSecond = at;
+      previousTime = t;
     }
     return track;
   }
@@ -146,14 +146,14 @@ export namespace AutoMovieMotionHumanCue {
   ): IAutoMovieScheduleCue[] {
     return source.instants
       .filter(
-        (i: IInstantsI): boolean =>
+        (i: IAutoMovieMotionHumanCue.IInstantsInstant): boolean =>
           names === undefined || names.includes(i.label),
       )
-      .map((i: IInstantsI2, order: number) => ({
-        cue: { name: i.label, seconds: i.seconds },
+      .map((i: IAutoMovieMotionHumanCue.IInstantsInstant, order: number) => ({
+        cue: { name: i.label, time: i.time },
         order,
       }))
-      .sort((a, b) => a.cue.seconds - b.cue.seconds || a.order - b.order)
+      .sort((a, b) => a.cue.time - b.cue.time || a.order - b.order)
       .map((each) => each.cue);
   }
 
@@ -175,7 +175,7 @@ export namespace AutoMovieMotionHumanCue {
     beats: IAutoMovieMotionHumanCue.IBeats,
   ): IAutoMovieScheduleCue[] {
     const { bpm, count }: IAutoMovieMotionHumanCue.IBeats = beats;
-    const from: number = beats.start ?? 0;
+    const start: number = beats.start ?? 0;
     const meter: number = beats.meter ?? 4;
     if (bpm <= 0) throw new Error("A beat track needs a positive tempo");
     if (count <= 0) throw new Error("A beat track's count must be positive");
@@ -185,9 +185,9 @@ export namespace AutoMovieMotionHumanCue {
 
     const track: IAutoMovieScheduleCue[] = [];
     for (let i: number = 0; i < count; ++i) {
-      const seconds: number = from + (i * 60) / bpm;
-      if (i % meter === 0) track.push({ name: "downbeat", time: seconds });
-      track.push({ name: "beat", time: seconds });
+      const t: number = start + (i * 60) / bpm;
+      if (i % meter === 0) track.push({ name: "downbeat", time: t });
+      track.push({ name: "beat", time: t });
     }
     return track;
   }
@@ -218,12 +218,12 @@ export namespace AutoMovieMotionHumanCue {
             name: string,
             list: readonly number[] = [],
           ): IAutoMovieScheduleCue[] {
-            return list.map((seconds: number): IAutoMovieScheduleCue => {
-              if (seconds < line.start || seconds > line.end)
+            return list.map((t: number): IAutoMovieScheduleCue => {
+              if (t < line.start || t > line.end)
                 throw new Error(
-                  `Line ${index} has ${name === "accent" ? "an accent" : "a phrase end"} at ${seconds} s, outside its ${line.start} to ${line.end} s`,
+                  `Line ${index} has ${name === "accent" ? "an accent" : "a phrase end"} at ${t} s, outside its ${line.start} to ${line.end} s`,
                 );
-              return { name, time: seconds };
+              return { name, time: t };
             });
           }
           return [
@@ -239,16 +239,6 @@ export namespace AutoMovieMotionHumanCue {
       .map((each) => each.cue);
   }
 }
-
-/*
- * The record of `IInstantsI2`'s site.
- */
-type IInstantsI2 = { label: string; seconds: number };
-
-/*
- * The record of `IInstantsI`'s site.
- */
-type IInstantsI = { label: string };
 
 /*
  * The record of `IOrdersTrackItem`'s site.

@@ -14,8 +14,8 @@ import { HumanSegmentClock } from "./HumanSegmentClock";
 import { prepareSweepHumanWeapon } from "./sweepHumanWeapon";
 import { HumanPerformanceHits } from "./HumanPerformanceHits";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
-import { humanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
+import { prepareHumanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
+import { prepareHumanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
 import { findHumanPerson } from "./findHumanPerson";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
 
@@ -106,6 +106,8 @@ export namespace HumanHitTrack {
       struck.performer.body.colliders.bones;
     const bones: ReturnType<typeof HumanPerformanceRead.prepareBones> =
       HumanPerformanceRead.prepareBones(self, on, requested);
+    const distanceOf: ReturnType<typeof prepareHumanCollidersDistance> =
+      prepareHumanCollidersDistance(struck.performer.body);
     const out: IAutoMovieInteractionEvent[] = [];
     for (const person of self.people) {
       if (person === struck) continue;
@@ -120,21 +122,17 @@ export namespace HumanHitTrack {
             )
             .filter(
               (weapon: IHumanSweptWeapon): boolean =>
-                weapon.to > weapon.from,
+                weapon.end > weapon.start,
             );
         if (swept.length !== 0) {
           const events: IAutoMovieResolveContactEvents.IEvent[] =
-            AutoMovieEngineCompositionContact.resolveEvents({
+            AutoMovieEngineCompositionContact.prepareResolveEvents({
               weapons: [...swept],
               bodies: [
                 {
                   id: on,
                   distance: (p: IAutoMovieVector3, t: number): number =>
-                    humanCollidersDistance(
-                      struck.performer.body,
-                      bones(t),
-                      p,
-                    ).distance,
+                    distanceOf(bones(t))(p).distance,
                   axis: (
                     a: IAutoMovieVector3,
                     b: IAutoMovieVector3,
@@ -142,27 +140,25 @@ export namespace HumanHitTrack {
                     _: IAutoMovieResolveContactEvents.IStops,
                     taper?: readonly [number, number],
                   ): number =>
-                    humanCollidersDistanceToSegment(
+                    prepareHumanCollidersDistanceToSegment(
                       struck.performer.body,
-                      bones(t),
-                      a,
-                      b,
                       taper,
-                    ).distance,
+                    )(bones(t))(a, b).distance,
                 },
               ],
-              from: Math.min(
-                ...swept.map(
-                  (w: IHumanSweptWeapon): number => w.from,
-                ),
-              ),
-              to: Math.max(
-                ...swept.map(
-                  (w: IHumanSweptWeapon): number => w.to,
-                ),
-              ),
               step: HumanSegmentClock.CONTACT,
-            });
+            })(
+              Math.min(
+                ...swept.map(
+                  (w: IHumanSweptWeapon): number => w.start,
+                ),
+              ),
+              Math.max(
+                ...swept.map(
+                  (w: IHumanSweptWeapon): number => w.end,
+                ),
+              ),
+            );
           for (const e of events) {
             const w: IHumanSweptWeapon = swept.find(
               (weapon: IHumanSweptWeapon): boolean =>

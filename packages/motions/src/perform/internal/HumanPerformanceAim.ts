@@ -129,6 +129,16 @@ export namespace HumanPerformanceAim {
         target.subject,
         region === undefined ? [] : [region.bone],
       );
+    const place:
+      | ReturnType<
+          typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+        >
+      | undefined =
+      region === undefined
+        ? undefined
+        : AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+            region,
+          );
     return (
       t: number,
       frame: IAutoMovieMotionHumanPerformanceAim.IFrame,
@@ -154,10 +164,7 @@ export namespace HumanPerformanceAim {
       // perceived them a reaction time earlier. Read at the same instant,
       // two performers aiming at each other would each read the posture
       // still being solved.
-      const placed: ReturnType<
-        typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
-      > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-        region,
+      const placed: IAutoMovieHumanoidSurfaces.IPlaceResult = place!(
         bones(perceived)[AutoMovieEngineBoneIndex[region.bone]]!,
       );
       return { point: placed.point, normal: placed.normal };
@@ -186,12 +193,10 @@ export namespace HumanPerformanceAim {
           reason: `the performer's body has no region named ${name}`,
           fix: "aim at one of the regions the body declares",
         });
-      const placed: ReturnType<
-        typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
-      > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-        region,
-        frame.bones([region.bone])[AutoMovieEngineBoneIndex[region.bone]]!,
-      );
+      const placed: IAutoMovieHumanoidSurfaces.IPlaceResult =
+        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+          region,
+        )(frame.bones([region.bone])[AutoMovieEngineBoneIndex[region.bone]]!);
       return { point: placed.point, normal: placed.normal };
     };
   }

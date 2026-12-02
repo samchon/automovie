@@ -71,6 +71,9 @@ export function prepareHumanArmTrajectoryDeepestStep(
   );
   const sphere: ReturnType<typeof HumanArmTrajectoryHalfStep.prepareSphere> =
     HumanArmTrajectoryHalfStep.prepareSphere(s);
+  const nearest: ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
+  > = AutoMovieEnginePhysics.preparePhysicalShapeNearest(s.shape);
   const box: ReturnType<typeof prepareHumanArmShapeBoxDistance> | undefined =
     s.shape.kind === "hull" ? prepareHumanArmShapeBoxDistance(s) : undefined;
   const planes: ReturnType<typeof preparePlanes> | undefined =
@@ -117,13 +120,11 @@ export function prepareHumanArmTrajectoryDeepestStep(
           if (faced >= lower || lower - faced <= deepest) continue;
         }
       }
-      const reading: IAutoMoviePhysicalShapeNearest.IResult =
-        AutoMovieEnginePhysics.physicalShapeNearest(
-          s.pose,
-          s.shape,
-          start.point,
-          end.point,
-        );
+      const reading: IAutoMoviePhysicalShapeNearest.IResult = nearest(
+        s.pose,
+        start.point,
+        end.point,
+      );
 
       const clear: number = reading.distance - r;
       if (clear >= lower || lower - clear <= deepest) continue;

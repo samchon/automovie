@@ -23,8 +23,8 @@ export function tapDanceFlights(
       .filter((k: tapDanceFlights.IKey): boolean => k.bears)
       .map(
         (k: tapDanceFlights.IKey): tapDanceFlights.IFlight => ({
-          from: k.time,
-          to: Math.min(end, k.leave),
+          start: k.time,
+          end: Math.min(end, k.leave),
         }),
       );
   }
@@ -33,14 +33,14 @@ export function tapDanceFlights(
     ...spans(keys.right),
   ].sort(
     (a: tapDanceFlights.IFlight, b: tapDanceFlights.IFlight): number =>
-      a.from - b.from,
+      a.start - b.start,
   );
   const flights: tapDanceFlights.IFlight[] = [];
   let covered: number = 0;
   for (const span of borne) {
-    if (span.from > covered + 1e-9)
-      flights.push({ from: covered, to: span.from });
-    covered = Math.max(covered, span.to);
+    if (span.start > covered + 1e-9)
+      flights.push({ start: covered, end: span.start });
+    covered = Math.max(covered, span.end);
   }
   return flights;
 }
@@ -64,12 +64,12 @@ export namespace tapDanceFlights {
     /*
      * When the last bearing foot leaves.
      */
-    from: number;
+    start: number;
 
     /*
      * When the next lands.
      */
-    to: number;
+    end: number;
   }
 
   /*
@@ -87,10 +87,10 @@ export namespace tapDanceFlights {
         (
           f: IFlight,
         ): { start: number; end: number; span: number; peak: number } => {
-          const span: number = f.to - f.from;
+          const span: number = f.end - f.start;
           return {
-            start: f.from,
-            end: f.to,
+            start: f.start,
+            end: f.end,
             span,
             peak: 4 * ((AutoMovieEngineGravity.STANDARD * span * span) / 8),
           };

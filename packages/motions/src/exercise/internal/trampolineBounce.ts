@@ -28,13 +28,13 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { humanLegGoal } from "../../compose/internal/humanLegGoal";
+import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { ExerciseKey } from "./ExerciseKey";
 
 /*
@@ -195,8 +195,8 @@ export namespace trampolineBounce {
     const pushed: number = 0.3 + (Math.PI / 2) * (SINK / up0);
     phases.push({
       kind: "push",
-      from: cursor,
-      to: cursor + pushed,
+      start: cursor,
+      end: cursor + pushed,
       depth: SINK,
       down: 0.3,
       inSpeed: 0,
@@ -211,8 +211,8 @@ export namespace trampolineBounce {
       instants.push({ name: `apex${k + 1}`, time: cursor + flight / 2 });
       phases.push({
         kind: "flight",
-        from: cursor,
-        to: cursor + flight,
+        start: cursor,
+        end: cursor + flight,
         depth: height,
         down: 0,
         inSpeed: speed,
@@ -227,8 +227,8 @@ export namespace trampolineBounce {
       const rise: number = last ? 0.6 : (Math.PI / 2) * (x / out);
       phases.push({
         kind: last ? "kill" : "contact",
-        from: cursor,
-        to: cursor + down + rise,
+        start: cursor,
+        end: cursor + down + rise,
         depth: x,
         down,
         inSpeed: speed,
@@ -245,24 +245,25 @@ export namespace trampolineBounce {
     const spans: ISpan[] = [];
     let furthest: number = 0;
     for (const phase of phases) {
-      furthest = Math.max(furthest, phase.to);
+      furthest = Math.max(furthest, phase.end);
       spans.push({ phase, end: furthest });
     }
-    function phaseAt(t: number): IPhase {
-      const index: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+    const firstAtOrAfter: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
         spans.length,
         (i: number): number => spans[i]!.end,
-        t,
       );
+    function phaseAt(t: number): IPhase {
+      const index: number = firstAtOrAfter(t);
       const phase: IPhase | undefined = spans[index]?.phase;
       // The earlier phase owns a shared endpoint. A gap still uses the
       // final phase, as do samples outside the authored spans.
-      return phase !== undefined && t >= phase.from ? phase : final;
+      return phase !== undefined && t >= phase.start ? phase : final;
     }
     // The feet's height above the bed's rest at a second.
     function feet(ph: IPhase, t: number): number {
-      const u: number = Math.max(0, Math.min(ph.to - ph.from, t - ph.from));
-      if (t > final.to) return 0;
+      const u: number = Math.max(0, Math.min(ph.end - ph.start, t - ph.start));
+      if (t > final.end) return 0;
       if (ph.kind === "flight") return ph.inSpeed * u - 0.5 * g * u * u;
       if (ph.kind === "push")
         return u <= ph.down
@@ -272,7 +273,7 @@ export namespace trampolineBounce {
         return -ph.depth * Math.sin((u * ph.inSpeed) / ph.depth);
       const v: number = u - ph.down;
       if (ph.kind === "kill") {
-        const w: number = Math.min(1, v / (ph.to - ph.from - ph.down));
+        const w: number = Math.min(1, v / (ph.end - ph.start - ph.down));
         return -ph.depth * 0.5 * (1 + Math.cos(Math.PI * w));
       }
       return -ph.depth * Math.cos((v * ph.outSpeed) / ph.depth);
@@ -291,18 +292,25 @@ export namespace trampolineBounce {
           contacts.push({
             part: side === "left" ? "leftFoot" : "rightFoot",
             kind: "bear",
-            start: ph.from / duration,
-            end: (ph.kind === "kill" ? duration : ph.to) / duration,
+            start: ph.start / duration,
+            end: (ph.kind === "kill" ? duration : ph.end) / duration,
             support: { kind: "prop", subject: p.on },
           });
     const keyed: ReturnType<typeof ExerciseKey.prepareFrom> =
       ExerciseKey.prepareFrom(body);
-    const footBones: Record<
+    const towards: Record<
       AutoMovieHumanSide,
-      ReturnType<typeof preparePoseBones>
+      ReturnType<typeof prepareToward>
     > = {
-      left: preparePoseBones(body, ["leftFoot"]),
-      right: preparePoseBones(body, ["rightFoot"]),
+      left: prepareToward(body, "left"),
+      right: prepareToward(body, "right"),
+    };
+    const goalOf: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof prepareHumanLegGoal>
+    > = {
+      left: prepareHumanLegGoal(body, "left"),
+      right: prepareHumanLegGoal(body, "right"),
     };
     const writer: IAutoMovieMotionHumanPrimitive = {
       channels: ["root", "trunk", "leftArm", "rightArm", "leftLeg", "rightLeg"],
@@ -320,9 +328,9 @@ export namespace trampolineBounce {
         // the share of the contact's full deflection.
         const air: number = onBed
           ? 0
-          : Math.sin((Math.PI * (t - phase.from)) / (phase.to - phase.from));
+          : Math.sin((Math.PI * (t - phase.start)) / (phase.end - phase.start));
         const give: number =
-          !onBed || t > final.to
+          !onBed || t > final.end
             ? 0
             : Math.min(1, -lift / Math.max(1e-9, phase.depth));
         const key: IAutoMovieMotionHumanExerciseKey.IKey = keyed(
@@ -368,11 +376,9 @@ export namespace trampolineBounce {
             ankle: { ...stand.ankle, y: stand.ankle.y + lift },
             rotation: stand.rotation,
           };
-          limbs[side === "left" ? "leftLeg" : "rightLeg"] = humanLegGoal(
-            body,
+          limbs[side === "left" ? "leftLeg" : "rightLeg"] = goalOf[side](
             { ...turned, root },
-            side,
-            onBed ? bed : toward(body, footBones[side], bed, free, side, air),
+            onBed ? bed : towards[side](bed, free, air),
             onBed,
           );
         }
@@ -390,28 +396,42 @@ export namespace trampolineBounce {
    * A foot's placement in the air: from the bed's place toward where the
    * shape's joints carry it, by how far the shape has come in.
    */
-  function toward(
+  function prepareToward(
     body: IAutoMovieMotionHumanBody,
-    bonesOf: ReturnType<typeof preparePoseBones>,
+    side: AutoMovieHumanSide,
+  ): (
     bed: IAutoMovieMotionHumanFoot.IPlacement,
     shaped: IAutoMovieMotionHumanPosture,
-    side: AutoMovieHumanSide,
     air: number,
-  ): IAutoMovieMotionHumanFoot.IPlacement {
-    const free: IAutoMovieResolvedBone = bonesOf(
-      resolveHumanPosture(body, shaped).pose,
-    )[
+  ) => IAutoMovieMotionHumanFoot.IPlacement {
+    const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      body,
+      [side === "left" ? "leftFoot" : "rightFoot"],
+    );
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
+    const index: number =
       side === "left"
         ? AutoMovieEngineBoneIndex.leftFoot
-        : AutoMovieEngineBoneIndex.rightFoot
-    ]!;
-    return {
-      ankle: AutoMovieEngineVector3.lerp(bed.ankle, free.worldPosition, air),
-      rotation: AutoMovieEngineQuaternion.slerp(
-        bed.rotation,
-        free.worldRotation,
-        air,
-      ),
+        : AutoMovieEngineBoneIndex.rightFoot;
+    return (
+      bed: IAutoMovieMotionHumanFoot.IPlacement,
+      shaped: IAutoMovieMotionHumanPosture,
+      air: number,
+    ): IAutoMovieMotionHumanFoot.IPlacement => {
+      const free: IAutoMovieResolvedBone = bonesOf(resolve(shaped).pose)[
+        index
+      ]!;
+      return {
+        ankle: AutoMovieEngineVector3.prepareLerp(
+          bed.ankle,
+          free.worldPosition,
+        )(air),
+        rotation: AutoMovieEngineQuaternion.prepareSlerp(
+          bed.rotation,
+          free.worldRotation,
+        )(air),
+      };
     };
   }
   /*
@@ -434,8 +454,8 @@ export namespace trampolineBounce {
     /*
      * Its first and last action seconds.
      */
-    from: number;
-    to: number;
+    start: number;
+    end: number;
 
     /*
      * A contact's deflection, metres, or a flight's apex.

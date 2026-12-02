@@ -208,21 +208,21 @@ export namespace HumanObjectCord {
       z: chord.z / distance,
     };
     const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.lerp(from, to, 0.5),
+      AutoMovieEngineVector3.prepareLerp(from, to)(0.5),
       AutoMovieEngineVector3.scale(sagDirection(axis, gravity), sag),
     );
     const leftLinks: number = Math.floor(links / 2);
     const rightLinks: number = links - leftLinks;
+    const leftLerp: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+      AutoMovieEngineVector3.prepareLerp(from, middle);
+    const rightLerp: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+      AutoMovieEngineVector3.prepareLerp(middle, to);
     const out: number[] = [from.x, from.y, from.z];
     for (let particle: number = 1; particle < links; ++particle) {
       const point: IAutoMovieVector3 =
         particle <= leftLinks
-          ? AutoMovieEngineVector3.lerp(from, middle, particle / leftLinks)
-          : AutoMovieEngineVector3.lerp(
-              middle,
-              to,
-              (particle - leftLinks) / rightLinks,
-            );
+          ? leftLerp(particle / leftLinks)
+          : rightLerp((particle - leftLinks) / rightLinks);
       out.push(point.x, point.y, point.z);
     }
     out.push(to.x, to.y, to.z);

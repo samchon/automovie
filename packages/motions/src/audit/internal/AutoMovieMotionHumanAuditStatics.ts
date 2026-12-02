@@ -218,6 +218,8 @@ export namespace AutoMovieMotionHumanAuditStatics {
     open: readonly IOpen[],
     t: number,
   ) => IAutoMovieVector3[] {
+    const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+      AutoMovieEngineMath.prepareConvexHull2D();
     return (
       bones: IAutoMovieResolvedBones,
       open: readonly IOpen[],
@@ -240,7 +242,7 @@ export namespace AutoMovieMotionHumanAuditStatics {
               y: s.y + share * c.y,
               z: s.z + share * c.z,
             });
-        sum = next.length >= 3 ? AutoMovieEngineMath.convexHull2D(next) : next;
+        sum = next.length >= 3 ? hullOf(next) : next;
       }
       return sum;
     };

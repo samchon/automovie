@@ -66,13 +66,14 @@ function prepareHand(
   fingers: IAutoMovieVector3 | undefined,
 ): Gap {
   const index: number = AutoMovieEngineBoneIndex[surface.bone];
+  const place: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+    surface,
+  );
   return ({ fit, mine, theirs }: IHumanCarriedCouplingFitRead): number => {
     const bone: IAutoMovieResolvedBone = mine[index]!;
-    const local: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-        surface,
-        bone,
-      );
+    const local: IAutoMovieMotionHumanCarriedCouplingPose.IHold = place(bone);
     return reach(theirs, {
       point: fit.place(local.point),
       normal: AutoMovieEngineQuaternion.rotateVector(fit.turn, local.normal),

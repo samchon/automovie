@@ -3,11 +3,11 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
 
 import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryRateProjection } from "./HumanArmTrajectoryRateProjection";
+import { prepareHumanArmTrajectoryRateProjection } from "./HumanArmTrajectoryRateProjection";
 import type { IHumanQuinticSegmentBoundary } from "./IHumanQuinticSegmentBoundary";
 import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
 import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
-import { humanQuinticSegmentPosition } from "./humanQuinticSegmentPosition";
+import { prepareHumanQuinticSegmentPosition } from "./humanQuinticSegmentPosition";
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
 import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 
@@ -45,9 +45,12 @@ export namespace HumanArmTrajectoryKnots {
   export function prepareWeights(
     knots: readonly number[],
   ): (t: number) => IWeight[] {
-    function timeAt(index: number): number {
-      return knots[index]!;
-    }
+    const segmentAt: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareSegment(
+        knots.length,
+        (index: number): number => knots[index]!,
+        "next",
+      );
     const scale: ReturnType<typeof prepareSpan> = prepareSpan(knots);
     const basis: ReturnType<typeof prepareBasis> = prepareBasis(0);
     // Each segment's knots, length and weights' factors. A knot's velocity and
@@ -71,12 +74,7 @@ export namespace HumanArmTrajectoryKnots {
         };
       });
     return (t: number): IWeight[] => {
-      const i: number = AutoMovieEngineKeyframeSearch.segment(
-        knots.length,
-        timeAt,
-        t,
-        "next",
-      );
+      const i: number = segmentAt(t);
       const segment: ISegmentWeights = segments[i]!;
       const u: number = Math.min(
         1,
@@ -213,9 +211,12 @@ export namespace HumanArmTrajectoryKnots {
     accelerations: readonly (readonly number[])[],
   ) => (t: number) => IPosition {
     const last: number = knots.length - 1;
-    function timeAt(index: number): number {
-      return knots[index]!;
-    }
+    const segmentAt: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareSegment(
+        knots.length,
+        (index: number): number => knots[index]!,
+        "next",
+      );
     return (
       x: readonly (readonly number[])[],
       velocities: readonly (readonly number[])[],
@@ -228,33 +229,32 @@ export namespace HumanArmTrajectoryKnots {
           acceleration: accelerations[k]!,
         };
       }
-      const segments: IHumanQuinticSegmentSegment[] = knots
+      const segments: readonly ReturnType<
+        typeof prepareHumanQuinticSegmentPosition
+      >[] = knots
         .slice(1)
         .map(
-          (end: number, k: number): IHumanQuinticSegmentSegment =>
-            humanQuinticSegmentPrepare(
-              boundary(k),
-              boundary(k + 1),
-              end - knots[k]!,
+          (
+            end: number,
+            k: number,
+          ): ReturnType<typeof prepareHumanQuinticSegmentPosition> =>
+            prepareHumanQuinticSegmentPosition(
+              humanQuinticSegmentPrepare(
+                boundary(k),
+                boundary(k + 1),
+                end - knots[k]!,
+              ),
             ),
         );
       return (t: number): IPosition => {
         if (t <= knots[0]!) return { knot: 0, coordinates: [...x[0]!] };
         if (t >= knots[last]!)
           return { knot: last, coordinates: [...x[last]!] };
-        const knot: number = AutoMovieEngineKeyframeSearch.segment(
-          knots.length,
-          timeAt,
-          t,
-          "next",
-        );
+        const knot: number = segmentAt(t);
         const into: number = t - knots[knot]!;
         return {
           knot,
-          coordinates:
-            into === 0
-              ? [...x[knot]!]
-              : humanQuinticSegmentPosition(segments[knot]!, into),
+          coordinates: into === 0 ? [...x[knot]!] : segments[knot]!(into),
         };
       };
     };
@@ -298,11 +298,13 @@ export namespace HumanArmTrajectoryKnots {
    * arm's coordinates at each knot.
    */
   export function prepareBounded(
-    context: Parameters<typeof HumanArmTrajectoryRateProjection>[0],
+    context: Parameters<typeof prepareHumanArmTrajectoryRateProjection>[0],
   ): (x: readonly (readonly (readonly number[])[])[]) => IRates {
     const rates: ReturnType<typeof prepareRates> = prepareRates(context.times);
+    const project: ReturnType<typeof prepareHumanArmTrajectoryRateProjection> =
+      prepareHumanArmTrajectoryRateProjection(context);
     return (x: readonly (readonly (readonly number[])[])[]): IRates =>
-      HumanArmTrajectoryRateProjection(context, x, rates(x));
+      project(x, rates(x));
   }
 
   /*
@@ -320,19 +322,17 @@ export namespace HumanArmTrajectoryKnots {
     velocities: readonly (readonly number[])[],
     accelerations: readonly (readonly number[])[],
   ): (t: number) => [number[], number[], number[]] {
-    function timeAt(index: number): number {
-      return knots[index]!;
-    }
+    const segmentAt: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareSegment(
+        knots.length,
+        (index: number): number => knots[index]!,
+        "next",
+      );
     const position: ReturnType<typeof prepareBasis> = prepareBasis(0);
     const velocity: ReturnType<typeof prepareBasis> = prepareBasis(1);
     const acceleration: ReturnType<typeof prepareBasis> = prepareBasis(2);
     return (t: number): [number[], number[], number[]] => {
-      const i: number = AutoMovieEngineKeyframeSearch.segment(
-        knots.length,
-        timeAt,
-        t,
-        "next",
-      );
+      const i: number = segmentAt(t);
       const h: number = knots[i + 1]! - knots[i]!;
       const u: number = Math.min(1, Math.max(0, (t - knots[i]!) / h));
       function read(w: readonly number[], order: number): number[] {

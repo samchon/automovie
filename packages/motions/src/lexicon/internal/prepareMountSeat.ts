@@ -236,7 +236,7 @@ function bearsPatch(
           tolerance
       )
         patch.push(witness.pointA);
-  const polygon: IAutoMoviePlanarPoint[] = AutoMovieEngineMath.convexHull2D(
+  const polygon: IAutoMoviePlanarPoint[] = AutoMovieEngineMath.prepareConvexHull2D()(
     patch,
   ).map((p: IAutoMovieVector3): IAutoMoviePlanarPoint => ({ x: p.x, y: p.z }));
   return (

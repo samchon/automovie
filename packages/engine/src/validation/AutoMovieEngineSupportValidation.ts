@@ -95,7 +95,7 @@ export namespace AutoMovieEngineSupportValidation {
       props.support.length > 0 &&
       AutoMovieEngineMath.pointHullDistance(
         props.centerOfMass,
-        AutoMovieEngineMath.convexHull2D(props.support),
+        AutoMovieEngineMath.prepareConvexHull2D()(props.support),
       ) <= margin;
     const expectedToFall: boolean =
       props.body !== null && !supported && !props.attached && !props.falling;
@@ -169,7 +169,7 @@ export namespace AutoMovieEngineSupportValidation {
       return { validation: collector.toValidation(), events: [], toppling: null };
     }
 
-    const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
+    const hull: IAutoMovieVector3[] = AutoMovieEngineMath.prepareConvexHull2D()(
       props.support,
     );
     const distance: number = AutoMovieEngineMath.pointHullDistance(
@@ -358,6 +358,9 @@ export namespace AutoMovieEngineSupportValidation {
         support.end,
         sampleRate,
       );
+      const hullOf: (
+        points: readonly IAutoMovieVector3[],
+      ) => IAutoMovieVector3[] = AutoMovieEngineMath.prepareConvexHull2D();
       for (
         let sampleIndex: number = 0;
         sampleIndex < times.length;
@@ -385,7 +388,7 @@ export namespace AutoMovieEngineSupportValidation {
         // non-convex support list can no longer be misclassified. Handles the
         // 1-/2-/many-point cases uniformly (a lone contact or a collinear pair
         // collapses to a point/segment inside the hull query).
-        const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
+        const hull: IAutoMovieVector3[] = hullOf(
           support.supportBones.map(
             (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
               resolved.get(bone)!,

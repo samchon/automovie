@@ -8,11 +8,11 @@ import type {
 
 import { prepareHumanArmFrame } from "./HumanArmFrame";
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
-import { encodeHumanArm } from "./encodeHumanArm";
+import { prepareEncodeHumanArm } from "./encodeHumanArm";
 import { prepareHumanArmSetup } from "./prepareHumanArmSetup";
 import { HumanArmTrajectoryAllowances } from "./HumanArmTrajectoryAllowances";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryWaypoint } from "./HumanArmTrajectoryWaypoint";
+import { prepareHumanArmTrajectoryWaypoint } from "./HumanArmTrajectoryWaypoint";
 import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
 import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint";
 import type { IHumanArmTrajectoryAllowancesReaders } from "./IHumanArmTrajectoryAllowancesReaders";
@@ -49,6 +49,13 @@ export function prepareHumanArmTrajectoryContext(
     );
   const bounds: readonly ReturnType<typeof prepareBoxes>[] =
     setups.map(prepareBoxes);
+  const encoders: readonly ReturnType<typeof prepareEncodeHumanArm>[] =
+    setups.map(
+      (
+        setup: IAutoMovieMotionHumanArmGeometry.ISetup,
+      ): ReturnType<typeof prepareEncodeHumanArm> =>
+        prepareEncodeHumanArm(setup),
+    );
   const free: number[][] = setups.map(
     (setup: IAutoMovieMotionHumanArmGeometry.ISetup): number[] => {
       const out: number[] = [];
@@ -90,14 +97,13 @@ export function prepareHumanArmTrajectoryContext(
       (
         arm: IHumanArmTrajectoryContextProblem["arms"][number],
         a: number,
-      ): number[] => encodeHumanArm(setups[a]!, arm.rest),
+      ): number[] => encoders[a]!(arm.rest),
     );
     const back: number[][] = problem.arms.map(
       (
         arm: IHumanArmTrajectoryContextProblem["arms"][number],
         a: number,
-      ): number[] =>
-        encodeHumanArm(setups[a]!, arm.end ?? arm.back ?? arm.rest),
+      ): number[] => encoders[a]!(arm.end ?? arm.back ?? arm.rest),
     );
 
     // A hold that lasts to the end leaves the last waypoint to be solved,
@@ -119,15 +125,15 @@ export function prepareHumanArmTrajectoryContext(
 
     // Each waypoint's record. A fixed last waypoint holds the arm the action
     // leaves to, so the arm resting there is that one.
+    const waypoint: ReturnType<typeof prepareHumanArmTrajectoryWaypoint> =
+      prepareHumanArmTrajectoryWaypoint(problem, setups);
     const points: IHumanArmTrajectoryWaypoint[] = problem.times.map(
       (_: number, k: number): IHumanArmTrajectoryWaypoint => {
         // Each arm reads its own view of the base where it has one
         // (`IBase.arms`): its own rests, never the other hand's.
         const base: IHumanArmTrajectoryContextProblem["bases"][number] =
           problem.bases[k]!;
-        return HumanArmTrajectoryWaypoint(
-          problem,
-          setups,
+        return waypoint(
           k === n - 1 && !open ? back : rest,
           framers.map(
             (
@@ -205,7 +211,7 @@ export function prepareHumanArmTrajectoryContext(
               ): number[] | undefined =>
                 arm.anchor === undefined
                   ? undefined
-                  : encodeHumanArm(setups[a]!, arm.anchor),
+                  : encoders[a]!(arm.anchor),
             ),
           }
         : {}),
@@ -329,7 +335,7 @@ export function windowHumanArmTrajectoryContext(
  * Each coordinate's hard bounds, every QP's box constraints as in TrajOpt: the
  * twist interval and the elbow's and wrist's ranges of the skeleton, not
  * widened, so no iterate leaves the range forward kinematics clamps to; the
- * rest and the back arm enter clamped (`encodeHumanArm`). The
+ * rest and the back arm enter clamped (`prepareEncodeHumanArm`). The
  * shoulder's twist stays widened to the rest and the back arm's chart reading,
  * which a clamped clinical triple meets only to its rounding. None for the
  * chart's two, which the chart's disc bounds.

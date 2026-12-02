@@ -42,13 +42,13 @@ import { leggedTable } from "./leggedTable";
 
 /*
  * The entity's pose along a footfall plan: the feet planted and swung by the
- * stride kernel (`AutoMovieEngineMotionStride.place`) over the plan's stances,
- * the body fitted to the ground over its feet
- * (`AutoMovieEngineMotionGroundFit.fit`) and sunk by the gait's bob, the head
- * nodded about its neck, and each limb's chain brought to its foot, the sole
+ * stride kernel (`AutoMovieEngineMotionStride.preparePlace`) over the plan's
+ * stances, the body fitted to the ground over its feet
+ * (`AutoMovieEngineMotionGroundFit.prepareFit`) and sunk by the gait's bob, the
+ * head nodded about its neck, and each limb's chain brought to its foot, the sole
  * held at its planted heading and aligned to a supplied surface normal. A free
  * chain of three links or more is reached by FABRIK under the rig's joint
- * limits (`AutoMovieEngineMotionChain.reach`) only at its key times, every
+ * limits (`AutoMovieEngineMotionChain.prepareReach`) only at its key times, every
  * touchdown and lift-off and the eighths of each swing, and is closed onto its
  * foot in closed form between them (`leggedArticulation`); any other chain is
  * reached at every sample.
@@ -167,14 +167,14 @@ export namespace leggedPose {
     // ConvexMPCLocomotion.cpp, MIT, places a foothold by the body's velocity
     // over the remaining swing).
     const closing: IAutoMovieMotionTrajectory.IState = trajectory.at(ending);
-    function carrier(seconds: number): IAutoMovieTransform {
-      if (!(moving && seconds > ending)) return trajectory.at(seconds).placement;
+    function carrier(t: number): IAutoMovieTransform {
+      if (!(moving && t > ending)) return trajectory.at(t).placement;
       const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         closing.placement.rotation,
         {
           x: 0,
           y: 0,
-          z: (closing.reverse ? -1 : 1) * closing.speed * (seconds - ending),
+          z: (closing.reverse ? -1 : 1) * closing.speed * (t - ending),
         },
       );
       return {
@@ -254,7 +254,7 @@ export namespace leggedPose {
       );
       const placed:
         | IAutoMovieMotionStride.ISuccess
-        | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.place({
+        | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.preparePlace({
         carrier,
         mount: { x: sole.x, y: 0, z: sole.z },
         stances: own.map(
@@ -268,8 +268,8 @@ export namespace leggedPose {
         lift: 0,
         ...(ground === undefined ? {} : { ground }),
         ...(range === undefined ? {} : { range }),
-        from,
-        to: last,
+        start: from,
+        end: last,
       });
       if (!placed.success)
         return refuse(
@@ -333,6 +333,11 @@ export namespace leggedPose {
         ),
         parent,
         point: effector.contact.position,
+        reacher: AutoMovieEngineMotionChain.prepareReach({
+          chain,
+          point: effector.contact.position,
+          solver: SOLVER,
+        }),
         orientation,
         fold,
         sole: { x: sole.x, y: sole.y, z: sole.z },
@@ -449,6 +454,33 @@ export namespace leggedPose {
             AutoMovieEngineQuaternion.inverse(rest.links[neck].rotation),
             { x: 1, y: 0, z: 0 },
           );
+    const nodded: ReturnType<
+      typeof AutoMovieEngineQuaternion.prepareAxisAngle
+    > | null =
+      nodAxis === null
+        ? null
+        : AutoMovieEngineQuaternion.prepareAxisAngle(nodAxis);
+    // Into a turn the body rolls about its long axis on the ground toward the
+    // inside, by the steady-turn balance of its speed and curvature.
+    const leaned: {
+      angle: ReturnType<typeof AutoMovieEngineMotionVehicle.prepareLean>;
+      roll: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle>;
+    } | null = props.lean
+      ? {
+          angle: AutoMovieEngineMotionVehicle.prepareLean(undefined),
+          roll: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 }),
+        }
+      : null;
+    // The body fitted to the ground over its feet.
+    const fitted: ReturnType<
+      typeof AutoMovieEngineMotionGroundFit.prepareFit
+    > | null =
+      ground === undefined
+        ? null
+        : AutoMovieEngineMotionGroundFit.prepareFit({ contacts, ground });
+    const { share: jerk }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const base: IAutoMovieQuaternion[][] = limbs.map(
       (limb: ILimb<Link>): IAutoMovieQuaternion[] =>
         limb.chain.map(
@@ -492,6 +524,30 @@ export namespace leggedPose {
           limb.pair === "fore" && limb.side === "right",
       ),
     };
+
+    // Each stride's head pitch by the phase of its clock, read against that
+    // stride's published footfalls.
+    const nods: ((phase: number) => number)[] | null =
+      nodded === null
+        ? null
+        : footfalls.strides.map(
+            (
+              stride: IAutoMovieMotionLegged.IStride<Gait, Effector>,
+              place: number,
+            ): ((phase: number) => number) => {
+              const gait: IGait = gaits[place]!;
+              let reference: number = 0;
+              if (gait.nodTiming === "support")
+                reference = stride.footfalls[0]!.duty;
+              else if (gait.nodTiming !== "bob")
+                reference = stride.footfalls[fore[stride.lead]]!.touchdown;
+              return AutoMovieEngineMotionStride.prepareHeadPitch(
+                gait.nodTiming,
+                gait.nodHalf,
+                reference,
+              );
+            },
+          );
 
     // The index of the stride in progress at a time: the last that has
     // started, the first before any has.
@@ -556,37 +612,31 @@ export namespace leggedPose {
 
     // The body at a second without its limbs and tail posed: its root, its
     // neck's nod and the feet's goals, the height capped by the legs.
-    function carried(seconds: number): ICarried<Link> {
-      const state: IAutoMovieMotionTrajectory.IState = trajectory.at(seconds);
-      const index: number = during(seconds);
-      const stride: IAutoMovieMotionLegged.IStride<Gait, Effector> =
-        footfalls.strides[index]!;
+    function carried(t: number): ICarried<Link> {
+      const state: IAutoMovieMotionTrajectory.IState = trajectory.at(t);
+      const index: number = during(t);
       const gait: IGait = gaits[index]!;
       const share: number = going(gait.minimum, state.speed);
-      const phase: number = leggedTable.wrap(footfalls.cycle.turns(seconds));
+      const phase: number = leggedTable.wrap(footfalls.cycle.turns(t));
       const sink: number =
         ((share * gait.bob * props.withers) / 2) *
         (1 - Math.cos(gait.bobRate * phase));
 
       let placement: IAutoMovieTransform = state.placement;
-      if (ground !== undefined) {
-        const fitted:
+      if (fitted !== null) {
+        const fit:
           | IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IFit>
-          | IAutoMovieMotionGroundFit.IFailure =
-          AutoMovieEngineMotionGroundFit.fit({ contacts, placement, ground });
-        if (fitted.success) placement = fitted.value.placement;
+          | IAutoMovieMotionGroundFit.IFailure = fitted(placement);
+        if (fit.success) placement = fit.value.placement;
       }
-      // Into a turn the body rolls about its long axis on the ground toward
-      // the inside, by the steady-turn balance of its speed and curvature.
-      if (props.lean)
+      if (leaned !== null)
         placement = {
           ...placement,
           rotation: AutoMovieEngineQuaternion.normalize(
             AutoMovieEngineQuaternion.multiply(
               placement.rotation,
-              AutoMovieEngineQuaternion.fromAxisAngle(
-                { x: 0, y: 0, z: 1 },
-                -AutoMovieEngineMotionVehicle.lean({
+              leaned.roll(
+                -leaned.angle({
                   speed: state.speed,
                   curvature: state.curvature,
                 }),
@@ -603,16 +653,12 @@ export namespace leggedPose {
         rotation: placement.rotation,
       };
       const links: Partial<Record<Link, IAutoMovieQuaternion>> = {};
-      if (neck !== undefined && nodAxis !== null)
-        links[neck] = AutoMovieEngineQuaternion.fromAxisAngle(
-          nodAxis,
-          share * nod(gait, stride, phase, fore[stride.lead]),
-        );
+      if (neck !== undefined && nodded !== null && nods !== null)
+        links[neck] = nodded(share * nods[index]!(phase));
       // Each foot's target and its sole's attitude.
       const goals: IGoal[] = limbs.map(
         (limb: ILimb<Link>, k: number): IGoal => {
-          const foot: IAutoMovieMotionStride.IFoot =
-            limb.stride.sample(seconds);
+          const foot: IAutoMovieMotionStride.IFoot = limb.stride.sample(t);
           let target: IAutoMovieVector3 = foot.position;
           if (!foot.planted) {
             const swing: IGait = swingOf(limb, foot.stance);
@@ -674,16 +720,12 @@ export namespace leggedPose {
       const limb: ILimb<Link> = limbs[k]!;
       const goal: IGoal = context.goals[k]!;
       const parent: IAutoMovieRigidTransform = context.body.links[limb.parent]!;
-      const reached: IAutoMovieMotionChain.IReachResult =
-        AutoMovieEngineMotionChain.reach({
-          chain: limb.chain,
-          base: base[k]!,
-          parent,
-          point: limb.point,
-          target: goal.target,
-          rotation: goal.rotation,
-          solver: SOLVER,
-        });
+      const reached: IAutoMovieMotionChain.IReachResult = limb.reacher({
+        base: base[k]!,
+        parent,
+        target: goal.target,
+        rotation: goal.rotation,
+      });
       return finish(limb, parent, reached, goal);
     }
 
@@ -753,15 +795,18 @@ export namespace leggedPose {
           );
         const base: IAutoMovieRigidTransform =
           i === 0 ? parent : frames[i - 1]!;
+        // The pair's point is the tip's joint as FABRIK turned the links after
+        // it, a value of this read.
         const pair: IAutoMovieMotionChain.IReachResult =
-          AutoMovieEngineMotionChain.reach({
+          AutoMovieEngineMotionChain.prepareReach({
             chain: [chain[i]!, chain[i + 1]!],
+            point,
+            solver: { type: "twoBone" },
+          })({
             base: [turned[i]!, turned[i + 1]!],
             parent: base,
-            point,
             target: goal.tip,
             pole: middle,
-            solver: { type: "twoBone" },
           });
         // Out of the pair's span the closed form leaves the posture as it was.
         const distance: number = Math.sqrt(squared);
@@ -800,8 +845,8 @@ export namespace leggedPose {
     // that second does. A chain that is not free, or shorter than three links,
     // keeps the reach at every sample.
     function prepareArticulations(): (leggedArticulation.Guide | null)[] {
-      function clamp(seconds: number): number {
-        return Math.min(last, Math.max(from, seconds));
+      function clamp(t: number): number {
+        return Math.min(last, Math.max(from, t));
       }
       return limbs.map(
         (limb: ILimb<Link>, k: number): leggedArticulation.Guide | null => {
@@ -821,47 +866,45 @@ export namespace leggedPose {
               )
                 return [];
               return SWING_KEYS.map(
-                (progress: number): ISwingKey => ({
-                  seconds: clamp(stance.end + (land - stance.end) * progress),
-                  share: AutoMovieEngineMotionSampling.minimumJerkShare(
-                    2 * Math.min(progress, 1 - progress),
-                  ),
+                (ratio: number): ISwingKey => ({
+                  time: clamp(stance.end + (land - stance.end) * ratio),
+                  ratio: jerk(2 * Math.min(ratio, 1 - ratio)),
                 }),
               );
             },
           );
           // Each key's rate side: a touchdown starts a stance, a lift-off ends
           // one, and the plan's ends and the swing keys take both chords.
-          // The marks in the order they are made; a later mark at a second
+          // The marks in the order they are made; a later mark at a time
           // takes the rate of the earlier ones.
           const marks: IArticulationKey[] = [
-            { seconds: from, rate: "both" },
-            { seconds: last, rate: "both" },
+            { time: from, rate: "both" },
+            { time: last, rate: "both" },
           ];
           for (const swing of swings)
             for (const key of swing)
-              marks.push({ seconds: key.seconds, rate: "both" });
+              marks.push({ time: key.time, rate: "both" });
           stances.forEach((stance: IAutoMovieMotionStride.IStance): void => {
             if (Number.isFinite(stance.end))
-              marks.push({ seconds: clamp(stance.end), rate: "before" });
+              marks.push({ time: clamp(stance.end), rate: "before" });
             if (Number.isFinite(stance.start))
-              marks.push({ seconds: clamp(stance.start), rate: "after" });
+              marks.push({ time: clamp(stance.start), rate: "after" });
           });
           marks.sort(
             (a: IArticulationKey, b: IArticulationKey): number =>
-              a.seconds - b.seconds,
+              a.time - b.time,
           );
           const keys: IArticulationKey[] = [];
           for (const mark of marks) {
             const known: IArticulationKey | undefined = keys[keys.length - 1];
-            if (known !== undefined && known.seconds === mark.seconds)
+            if (known !== undefined && known.time === mark.time)
               known.rate = mark.rate;
-            else keys.push({ seconds: mark.seconds, rate: mark.rate });
+            else keys.push({ time: mark.time, rate: mark.rate });
           }
           // Each key's rotations, in the keys' order.
           const solved: (readonly IAutoMovieQuaternion[])[] = keys.map(
-            ({ seconds }: IArticulationKey): readonly IAutoMovieQuaternion[] =>
-              reach(carried(seconds), k),
+            ({ time }: IArticulationKey): readonly IAutoMovieQuaternion[] =>
+              reach(carried(time), k),
           );
           // The fold shapes each swing key, so a stance's keys and rates never
           // see it.
@@ -872,27 +915,27 @@ export namespace leggedPose {
             const keyAt: (t: number) => number =
               AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
                 keys.length,
-                (index: number): number => keys[index]!.seconds,
+                (index: number): number => keys[index]!.time,
               );
             swings.forEach(
               (swing: readonly ISwingKey[], index: number): void => {
                 if (swing.length === 0) return;
                 const gait: IGait = swingOf(limb, index);
                 const peak: number =
-                  going(gait.minimum, carried(swing[3]!.seconds).speed) *
+                  going(gait.minimum, carried(swing[3]!.time).speed) *
                   gait.fold[limb.pair];
                 if (peak === 0) return;
                 for (const key of swing) {
-                  const at: number = keyAt(key.seconds);
+                  const at: number = keyAt(key.time);
                   if (keys[at]!.rate !== "both") continue;
-                  const context: ICarried<Link> = carried(key.seconds);
+                  const context: ICarried<Link> = carried(key.time);
                   const goal: IGoal = context.goals[k]!;
                   solved[at] = folded(
                     context.body.links[limb.parent]!,
                     solved[at]!,
                     goal.tip,
                     goal.rotation,
-                    peak * key.share,
+                    peak * key.ratio,
                     side,
                   );
                 }
@@ -902,7 +945,7 @@ export namespace leggedPose {
           return leggedArticulation.prepare(
             keys.map(
               (key: IArticulationKey, at: number): leggedArticulation.IKey => ({
-                seconds: key.seconds,
+                time: key.time,
                 rotations: solved[at]!,
                 rate: key.rate,
               }),
@@ -932,9 +975,9 @@ export namespace leggedPose {
               radius: 0,
             },
           ],
-          anchor: (seconds: number): IAutoMovieTransform => {
+          anchor: (t: number): IAutoMovieTransform => {
             const frame: IAutoMovieRigidTransform =
-              carried(seconds).body.links[tail.parent]!;
+              carried(t).body.links[tail.parent]!;
             return {
               translation: frame.position,
               rotation: frame.rotation,
@@ -1031,25 +1074,6 @@ export namespace leggedPose {
     };
   }
 
-  /* Read pitch against this stride's published footfalls. */
-  function nod<Gait extends string, Effector extends string>(
-    gait: IGait,
-    stride: IAutoMovieMotionLegged.IStride<Gait, Effector>,
-    phase: number,
-    leading: number,
-  ): number {
-    let reference: number = 0;
-    if (gait.nodTiming === "support") reference = stride.footfalls[0]!.duty;
-    else if (gait.nodTiming !== "bob")
-      reference = stride.footfalls[leading]!.touchdown;
-    return AutoMovieEngineMotionStride.headPitch(
-      gait.nodTiming,
-      gait.nodHalf,
-      phase,
-      reference,
-    );
-  }
-
   /* Prepare a link's world frame from its parent's, by its rest placement and its turn. */
   function prepareAdvance(
     rest: IAutoMovieRigidTransform,
@@ -1114,14 +1138,14 @@ export namespace leggedPose {
     fold: IAutoMovieGaitTable.IPair;
   }
 
-  /* A swing's interior key: its second and its share of the fold. */
+  /* A swing's interior key: its time and its ratio of the fold. */
   interface ISwingKey {
-    seconds: number;
-    share: number;
+    time: number;
+    ratio: number;
   }
 
   /*
-   * Each swing's interior keys as shares of its progress: towr's polynomials
+   * Each swing's interior keys as ratios of its span: towr's polynomials
    * per swing phase (`ee_polynomials_per_swing_phase_`, towr/src/parameters.cc),
    * eight here. With four, the fold's fast rise and return left the guided bent
    * link's attitude out of the closing pair's span in a quarter of the swing
@@ -1179,6 +1203,8 @@ export namespace leggedPose {
     advances: ReturnType<typeof prepareAdvance>[];
     parent: Link;
     point: IAutoMovieVector3;
+    /* The chain's FABRIK reach of the sole's point, by goal. */
+    reacher: ReturnType<typeof AutoMovieEngineMotionChain.prepareReach>;
     /* The tip link's world rotation for the sampled foot. */
     orientation: (foot: IAutoMovieMotionStride.IFoot) => IAutoMovieQuaternion;
     fold: leggedSwingFold.IBound | null;
@@ -1198,9 +1224,9 @@ export namespace leggedPose {
 }
 
 /*
- * An articulation key's second and which chord its rate takes.
+ * An articulation key's time and which chord its rate takes.
  */
 interface IArticulationKey {
-  seconds: number;
+  time: number;
   rate: leggedArticulation.IKey["rate"];
 }

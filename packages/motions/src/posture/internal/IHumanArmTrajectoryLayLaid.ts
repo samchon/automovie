@@ -5,7 +5,7 @@ export interface IHumanArmTrajectoryLayLaid {
   /*
    * Each waypoint's progress along this transport.
    */
-  shares: number[];
+  ratios: number[];
   /*
    * The original joint arc's speed bound, metres per second.
    */

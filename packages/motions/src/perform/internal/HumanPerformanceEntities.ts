@@ -315,7 +315,7 @@ function plan(
       entities[index]!;
     const entity: IAutoMovieMotionHumanPerformance.IEntity = planned.entity;
     const reads: readonly string[] = entity.reads ?? [];
-    planned.reader = AutoMovieEngineEntity.reader(
+    planned.reader = AutoMovieEngineEntity.prepareReader(
       entity.plan({
         cues: track(cues, entity.id),
         entity: (id: string): IAutoMovieMotionEntityReader => {

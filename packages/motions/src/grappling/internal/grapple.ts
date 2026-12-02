@@ -128,14 +128,14 @@ export namespace grapple {
         fix: "name the other actor in the staged scene",
       });
 
-    const duration: number = p.duration ?? grappleStances.seconds(p.kind);
-    AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s");
+    const end: number = p.duration ?? grappleStances.seconds(p.kind);
+    AutoMovieMotionHumanRefusal.Bound.above("duration", end, 0, "s");
 
     const partnerBody: IAutoMovieMotionHumanBody = context.performer(
       p.partner,
     ).body;
     function stancesAt(pitch?: number): ReturnType<typeof grappleStances.keys> {
-      return grappleStances.keys(p, duration, context.body, partnerBody, pitch);
+      return grappleStances.keys(p, end, context.body, partnerBody, pitch);
     }
     const asked: ReturnType<typeof grappleStances.keys> = stancesAt();
     const askedPlan: IAutoMovieMotionHumanActionPlan = planSupport({
@@ -147,7 +147,7 @@ export namespace grapple {
     // fit took 28 on the small body and the chests stopped 37 mm apart. The
     // keys are laid again on that pitch.
     const fitted: number | undefined = grappleSumo.is(p.kind)
-      ? askedPlan.posture(duration * grappleSumo.window().take).pitch
+      ? askedPlan.posture(end * grappleSumo.window().take).pitch
       : undefined;
     const keys: ReturnType<typeof grappleStances.keys> =
       fitted === undefined ? asked : stancesAt(fitted);
@@ -179,9 +179,9 @@ export namespace grapple {
         p.kind === "guardPass");
     const beats: IAutoMovieMotionEvent[] = [
       ...floor.events,
-      { name: "grip", share: timing.take },
-      ...(control ? [{ name: "controlEstablished", share: timing.take }] : []),
-      { name: "release", share: timing.release },
+      { name: "grip", ratio: timing.take },
+      ...(control ? [{ name: "controlEstablished", ratio: timing.take }] : []),
+      { name: "release", ratio: timing.release },
     ].sort(
       (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
         a.ratio - b.ratio,

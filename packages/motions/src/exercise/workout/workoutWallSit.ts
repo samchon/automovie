@@ -211,7 +211,7 @@ function pressureRange(
     HUMAN_MATERIAL_CONTACT_NORMAL,
     normal,
   );
-  const ring: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D([
+  const ring: IAutoMovieVector3[] = AutoMovieEngineMath.prepareConvexHull2D()([
     ...floor,
   ]);
   const projected: IAutoMovieVector3[] = ring.map(

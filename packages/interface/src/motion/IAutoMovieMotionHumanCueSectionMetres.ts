@@ -7,7 +7,7 @@ export interface IAutoMovieMotionHumanCueSectionMetres {
   type: "metres";
 
   /** Never present: distance timing states no film seconds. */
-  seconds?: never;
+  times?: never;
   /**
    * Nondecreasing nonnegative distances in metres along the path. Equal marks
    * cue sections together.

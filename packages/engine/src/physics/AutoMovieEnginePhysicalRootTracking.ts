@@ -220,7 +220,7 @@ export namespace AutoMovieEnginePhysicalRootTracking {
    * reaction, tau_stance = -tau_torso - tau_swing (Yin, Loken and van de Panne
    * 2007, Section 3.2; Pratt et al., M2V2, Sections VII-D2 and VII-E4); the
    * centre of pressure's room bounds what is borne
-   * (`AutoMovieEnginePhysicalStanceAllocation.allocate`). A swing hip's own
+   * (`AutoMovieEnginePhysicalStanceAllocation.prepareAllocate`). A swing hip's own
    * demand is carried whole and never trimmed to make room for the trunk: the
    * swing keeps its own task.
    *

@@ -494,8 +494,6 @@ export function planSelectiveSetDown(
     by: prepareSelectiveSetDownGrip.CONTACT + HUMAN_GRIP_PAD,
   };
   const pressing: IHumanGripPressed = { bones: touching, by: HUMAN_GRIP_PAD };
-  const clearance: ReturnType<typeof prepareHumanGripClearance> =
-    prepareHumanGripClearance(body, hand);
   const solids: IAutoMovieCurlChainUntilContact.ICollider[] = tableShapes.map(
     (
       shape: IAutoMoviePhysicalShape,
@@ -504,6 +502,10 @@ export function planSelectiveSetDown(
       frame: tableFrame,
     }),
   );
+  // The hand's clearance from the table, each phalanx's distance to each of its
+  // shapes prepared once.
+  const clearance: ReturnType<ReturnType<typeof prepareHumanGripClearance>> =
+    prepareHumanGripClearance(body, hand, bearing)(solids);
   // A turn the screen reads fits at clear spins at least this far apart, the
   // coarsest levels the planner's own choice reads a range at first, the far
   // end and the points halving and quartering the half-turn
@@ -557,9 +559,7 @@ export function planSelectiveSetDown(
               point: candidate.wrist.position,
               rotation: candidate.wrist.rotation,
             },
-            solids,
             prepareSelectiveSetDownGrip.CONTACT,
-            bearing,
           ) < prepareSelectiveSetDownGrip.CONTACT
         )
           continue;

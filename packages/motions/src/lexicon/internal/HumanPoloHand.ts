@@ -206,10 +206,7 @@ export namespace HumanPoloHand {
       );
       return {
         wrist: joint,
-        rotation: alignHumanHandSurface(
-          { normal: hand.fingers, forward: hand.shaft },
-          { normal: toward, forward: shaft },
-        ),
+        rotation: align({ normal: toward, forward: shaft }),
         head: AutoMovieEngineVector3.add(
           joint,
           AutoMovieEngineVector3.add(

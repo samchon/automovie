@@ -17,7 +17,7 @@ import type {
 
 import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
-import { humanTouchStanceReaches } from "../../compose/internal/humanTouchStanceReaches";
+import { prepareHumanTouchStanceReaches } from "../../compose/internal/humanTouchStanceReaches";
 import { pickUpAdjustStepped } from "../../handling/internal/pickUpAdjustStepped";
 import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -98,10 +98,9 @@ export function placeOverHeadStance(
       const least: ReturnType<typeof prepareHumanTrunkPoseLeast> =
         prepareHumanTrunkPoseLeast(from, [wrist.side]);
       if (
-        !humanTouchStanceReaches(
+        !prepareHumanTouchStanceReaches(
           (asked: IHumanTrunkPoseWrist): number => least([asked]),
-          wrist,
-        )
+        )(wrist)
       )
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
@@ -145,6 +144,8 @@ export function placeOverHeadStance(
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPosture => posture,
   };
+  const reaches: ReturnType<typeof prepareHumanTouchStanceReaches> =
+    prepareHumanTouchStanceReaches(crowned);
   const stance: IStance = chooseHumanTouchStance<Stance, IStance>({
     candidates: ["standing", "stepped"],
     reach: (candidate: Stance): IStance => {
@@ -160,7 +161,7 @@ export function placeOverHeadStance(
         undefined,
         reach,
         (posture: IAutoMovieMotionHumanPosture): boolean =>
-          humanTouchStanceReaches(crowned, posture),
+          reaches(posture),
       );
       if (stride === null || stride.step === undefined)
         throw new AutoMovieMotionHumanRefusal({

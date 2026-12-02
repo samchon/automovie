@@ -116,13 +116,16 @@ export namespace stretchHoldClock {
       projection === undefined
         ? hold(t, channels)
         : actual(t, channels, projection);
-    original.posture = raw;
-    HumanPreparedPlayback.attach(original, context.body, {
+    const planned: IAutoMovieMotionHumanActionPlan = {
+      ...original,
+      posture: raw,
+    };
+    HumanPreparedPlayback.attach(planned, context.body, {
       mode: "bare-posture",
       phases: [
         {
-          from: 0,
-          to: clock.end,
+          start: 0,
+          end: clock.end,
           sample: (
             ...args: Parameters<Reader>
           ): IAutoMovieMotionHumanPlayback.ISample => ({
@@ -132,14 +135,14 @@ export namespace stretchHoldClock {
       ],
     });
     const window: readonly [number, number] = [start, end];
-    Object.defineProperty(original, "still", {
+    Object.defineProperty(planned, "still", {
       configurable: true,
       get: (): readonly [number, number] | undefined =>
-        HumanPreparedPlayback.owns(original, original.posture)
+        HumanPreparedPlayback.owns(planned, planned.posture)
           ? window
           : undefined,
       set: (value: IAutoMovieMotionHumanActionPlan["still"]): void => {
-        Object.defineProperty(original, "still", {
+        Object.defineProperty(planned, "still", {
           configurable: true,
           enumerable: true,
           writable: true,
@@ -147,7 +150,7 @@ export namespace stretchHoldClock {
         });
       },
     });
-    return original;
+    return planned;
   }
 }
 type Reader = IAutoMovieMotionHumanActionPlan["posture"];

@@ -14,7 +14,7 @@ import { HumanArmShapes } from "./HumanArmShapes";
 import { prepareHumanArmTrajectoryJacobians } from "./HumanArmTrajectoryJacobians";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { HumanArmTrajectoryRanges } from "./HumanArmTrajectoryRanges";
+import { prepareHumanArmTrajectoryRanges } from "./HumanArmTrajectoryRanges";
 import { HumanArmTrajectorySiteError } from "./HumanArmTrajectorySiteError";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import { HUMAN_ARM_TRAJECTORY_CHECK } from "./HUMAN_ARM_TRAJECTORY_CHECK";
@@ -25,9 +25,9 @@ import { HUMAN_ARM_TRAJECTORY_ROTATION } from "./HUMAN_ARM_TRAJECTORY_ROTATION";
 import { HUMAN_ARM_TRAJECTORY_SITE } from "./HUMAN_ARM_TRAJECTORY_SITE";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { readHumanArmTravelBack } from "./readHumanArmTravelBack";
-import { readHumanArmTravelStep } from "./readHumanArmTravelStep";
+import { prepareReadHumanArmTravelStep } from "./readHumanArmTravelStep";
 import type { IHumanArmTrajectorySmooth } from "./IHumanArmTrajectorySmooth";
-import { humanArmSmoothGradient } from "./HumanArmTrajectorySmooth";
+import { prepareHumanArmSmoothGradient } from "./HumanArmTrajectorySmooth";
 import type { IHumanArmTrajectoryJacobiansJacobian } from "./IHumanArmTrajectoryJacobiansJacobian";
 import type { IHumanArmTrajectoryJacobiansMotion } from "./IHumanArmTrajectoryJacobiansMotion";
 import { prepareHumanArmCarriedJacobian } from "./HumanArmTrajectoryJacobians";
@@ -88,6 +88,18 @@ export namespace HumanArmTrajectoryConvex {
     > = HumanArmTrajectoryModel.prepareStepLimit(c);
     const jacobians: ReturnType<typeof prepareHumanArmTrajectoryJacobians> =
       prepareHumanArmTrajectoryJacobians(c);
+    const gradient: ReturnType<typeof prepareHumanArmSmoothGradient> =
+      prepareHumanArmSmoothGradient(smooth);
+    // Each arm's domain rows by waypoint.
+    const ranges: readonly ReturnType<
+      typeof prepareHumanArmTrajectoryRanges
+    >[] = c.setups.map(
+      (
+        _: IAutoMovieMotionHumanArmGeometry.ISetup,
+        a: number,
+      ): ReturnType<typeof prepareHumanArmTrajectoryRanges> =>
+        prepareHumanArmTrajectoryRanges(c, a, index),
+    );
     // What every subproblem reads of each arm at each waypoint: its variables,
     // how a step's gradient is turned back to the waypoint it starts at, its
     // segments' motions and its task.
@@ -112,7 +124,6 @@ export namespace HumanArmTrajectoryConvex {
             for (const shape of c.still ? [] : among)
               ends[shape] = prepareHumanArmSweepEnds(frame.shapes[shape]!);
             return {
-              frame,
               normals: HumanArmShapes.prepareNormals(frame, among),
               ends,
               idx: c.free[a]!.map((_: number, f: number): number =>
@@ -122,11 +133,33 @@ export namespace HumanArmTrajectoryConvex {
                 k + 1 < n
                   ? readHumanArmTravelBack(frame, frames[k + 1]!)
                   : undefined,
+              travel:
+                c.still || k + 1 >= n
+                  ? undefined
+                  : prepareReadHumanArmTravelStep(frame, frames[k + 1]!),
               task:
                 site === undefined || !inner(k)
                   ? undefined
                   : {
                       site,
+                      locate: HumanArmTrajectoryPairs.prepareLocated(c, a)(
+                        k,
+                        site,
+                      ),
+                      pad: HumanArmTrajectoryPairs.preparePad(site.contact),
+                      read: HumanArmTrajectorySiteError.prepareRead(
+                        c,
+                        a,
+                        index,
+                      )(k, site),
+                      equalities: HumanArmTrajectorySiteError.prepareEqualities(
+                        1000 * site.disc,
+                        `d|${a}|${k}`,
+                      ),
+                      held:
+                        site.rotation === undefined
+                          ? undefined
+                          : HumanArmTrajectoryPairs.prepareHeld(site),
                       limits: prepareHumanArmTrajectoryLimitRows(
                         c,
                         a,
@@ -178,15 +211,13 @@ export namespace HumanArmTrajectoryConvex {
         const arm: readonly (readonly number[])[] = x[a]!;
         for (let k: number = 0; k + 1 < n; ++k) {
           // Cartesian steps and speed, read against the arm's own base
-          // (`readHumanArmTravelStep`): the later point's share of a step's
+          // (`prepareReadHumanArmTravelStep`): the later point's share of a step's
           // gradient is its world Jacobian, the earlier point's that Jacobian
           // turned by the bases' relative turn.
-          const { frame, turn, ends }: IWaypoint = waypoints[a]![k]!;
+          const { travel, turn, ends }: IWaypoint = waypoints[a]![k]!;
           for (const { probe, path, speed } of probes) {
             const d: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-              readHumanArmTravelStep(
-                frame,
-                waypoints[a]![k + 1]!.frame,
+              travel!(
                 at.placed[a]![k]!.probes[probe]![0],
                 at.placed[a]![k + 1]!.probes[probe]![0],
               ),
@@ -237,7 +268,7 @@ export namespace HumanArmTrajectoryConvex {
             }
           }
           // Swept collider probes, as the iterate's reading found them
-          // (`HumanArmTrajectorySweep.links`): each
+          // (`HumanArmTrajectorySweep.prepareLinks`): each
           // frame step's, both its ends already in the shape's frame at this
           // waypoint, each end's gradient carried back by its own turn.
           for (const sweep of at.swept[a]![k] ?? []) {
@@ -286,20 +317,13 @@ export namespace HumanArmTrajectoryConvex {
           const carried: ReturnType<typeof prepareHumanArmCarriedJacobian> =
             prepareHumanArmCarriedJacobian(placedK, jac[a]![k]!);
           if (task !== undefined) {
-            const { site, limits, residual }: ITask = task;
-            const located: HumanArmTrajectoryPairs.ILocated =
-              HumanArmTrajectoryPairs.located(
-                c,
-                (b: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-                  at0.placed[b]![k]!,
-                a,
-                k,
-                site,
-              );
-            const contact0: IAutoMovieVector3 = HumanArmTrajectoryPairs.pad(
-              placedK,
-              site.contact,
+            const { site, limits, residual, locate, pad, read, equalities, held }: ITask =
+              task;
+            const located: HumanArmTrajectoryPairs.ILocated = locate(
+              (b: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
+                at0.placed[b]![k]!,
             );
+            const contact0: IAutoMovieVector3 = pad(placedK);
             // The contact's motion, less the riding segment's motion at it: the
             // relative contact; a site that rides nothing has none.
             function relative(dir: IAutoMovieVector3): ILinear {
@@ -334,37 +358,24 @@ export namespace HumanArmTrajectoryConvex {
             // the offsets' squares (`CostFromErrFunc`, squared) and the slide's
             // excess past the region's disc (`ConstraintFromErrFunc`), each by
             // its forward-difference Jacobian.
-            const error: HumanArmTrajectorySiteError.IReading =
-              HumanArmTrajectorySiteError.read(
-                c,
-                at0.placed,
-                x,
-                a,
-                k,
-                site,
-                index,
-              );
+            const error: HumanArmTrajectorySiteError.IReading = read(
+              at0.placed,
+              x,
+            );
             if (fixSite === "region" && site.disc > 0) {
               rows.push(
-                ...HumanArmTrajectorySiteError.region(
-                  error,
+                ...HumanArmTrajectorySiteError.prepareRegion(
                   1000 * site.disc,
                   `d|${a}|${k}`,
                   variables,
-                ),
+                )(error),
               );
               variables += error.offsets.length;
             } else if (fixSite) {
               // Project the contact onto its authored disc. Each tangent
               // coordinate of that choice is fixed in the subproblem, so
               // improving clearance cannot exchange it for a site miss.
-              rows.push(
-                ...HumanArmTrajectorySiteError.equalities(
-                  error,
-                  1000 * site.disc,
-                  `d|${a}|${k}`,
-                ),
-              );
+              rows.push(...equalities(error));
             } else {
               error.offsets.forEach((o: number, i: number): void => {
                 squares.push({
@@ -405,12 +416,12 @@ export namespace HumanArmTrajectoryConvex {
             rows.push(...limits(at0, jac, mu));
             if (site.rotation !== undefined) {
               // Off the asked rotation turned by the hand's twist about the
-              // site's free axis (`HumanArmTrajectoryPairs.held`), and only across that axis: the
+              // site's free axis (`HumanArmTrajectoryPairs.prepareHeld`), and only across that axis: the
               // residual is in the hand's frame, where the axis is the site's
               // own, so a turn about it is no residual to linearise.
               const r: IAutoMovieVector3 =
                 HumanArmTrajectoryPairs.rotationVector(
-                  HumanArmTrajectoryPairs.held(located, site, placedK.hand)!,
+                  held!(located, placedK.hand)!,
                   placedK.hand,
                 );
               for (const e of residual)
@@ -455,9 +466,10 @@ export namespace HumanArmTrajectoryConvex {
             if (-pair.short > HUMAN_ARM_TRAJECTORY_CHECK) continue;
             const p: IAutoMovieVector3 = pair.point;
             const g: IAutoMovieVector3 =
-              AutoMovieEnginePhysics.physicalShapeNormal(
-                pair.shape.pose,
+              AutoMovieEnginePhysics.preparePhysicalShapeNormal(
                 pair.shape.shape,
+              )(
+                pair.shape.pose,
                 p,
                 AutoMovieEngineVector3.normalize(
                   AutoMovieEngineVector3.subtract(p, pair.shape.centre),
@@ -486,7 +498,7 @@ export namespace HumanArmTrajectoryConvex {
               });
           }
           // The chart and coordinate domains, elastic, have one row owner.
-          rows.push(...HumanArmTrajectoryRanges(c, a, k, arm[k]!, index, mu));
+          rows.push(...ranges[a]!(k, arm[k]!, mu));
         }
       }
       // Each arm's probes clear of the other arm's own colliders as both
@@ -500,9 +512,10 @@ export namespace HumanArmTrajectoryConvex {
             const p: IAutoMovieVector3 =
               at.placed[a]![k]!.probes[pair.probe]![0];
             const g: IAutoMovieVector3 =
-              AutoMovieEnginePhysics.physicalShapeNormal(
-                pair.shape.pose,
+              AutoMovieEnginePhysics.preparePhysicalShapeNormal(
                 pair.shape.shape,
+              )(
+                pair.shape.pose,
                 p,
                 AutoMovieEngineVector3.normalize(
                   AutoMovieEngineVector3.subtract(p, pair.shape.centre),
@@ -542,8 +555,7 @@ export namespace HumanArmTrajectoryConvex {
       const p: Float64Array[] = smooth.p.map(
         (row: Float64Array): Float64Array => Float64Array.from(row),
       );
-      const q: Float64Array = new Float64Array(vars);
-      humanArmSmoothGradient(smooth, x, q);
+      const q: Float64Array = gradient(x, new Float64Array(vars));
       for (const { weight, residual, idx, coef } of squares)
         for (let i: number = 0; i < idx.length; ++i) {
           q[idx[i]!]! += 2 * weight * coef[i]! * residual;
@@ -625,11 +637,6 @@ const PROBES: readonly IProbe[] = [
  */
 interface IWaypoint {
   /*
-   * The arm's frame.
-   */
-  frame: IAutoMovieMotionHumanArmGeometry.IFrame;
-
-  /*
    * Its shapes' outward normals, at the shape's index.
    */
   normals: ReturnType<typeof HumanArmShapes.prepareNormals>;
@@ -650,6 +657,12 @@ interface IWaypoint {
    * at the last.
    */
   turn: IAutoMovieQuaternion | undefined;
+
+  /*
+   * A probe's step from this waypoint to the next, in this waypoint's base;
+   * none at the last or on a still configuration.
+   */
+  travel: ReturnType<typeof prepareReadHumanArmTravelStep> | undefined;
 
   /*
    * Its task; none off the hold.
@@ -680,6 +693,34 @@ interface ITask {
    * The axes the hand's turn off its site is read along.
    */
   residual: readonly IAutoMovieVector3[];
+
+  /*
+   * The site as the arms placed put it.
+   */
+  locate: ReturnType<ReturnType<typeof HumanArmTrajectoryPairs.prepareLocated>>;
+
+  /*
+   * The contact's point on an arm placed.
+   */
+  pad: ReturnType<typeof HumanArmTrajectoryPairs.preparePad>;
+
+  /*
+   * The site's error as the evaluation reads it, at the arms placed and the
+   * iterate.
+   */
+  read: ReturnType<
+    ReturnType<typeof HumanArmTrajectorySiteError.prepareRead>
+  >;
+
+  /*
+   * The site's equality rows from its error.
+   */
+  equalities: ReturnType<typeof HumanArmTrajectorySiteError.prepareEqualities>;
+
+  /*
+   * The rotation the hand is held at, none for a site that asks none.
+   */
+  held: ReturnType<typeof HumanArmTrajectoryPairs.prepareHeld> | undefined;
 }
 
 /*

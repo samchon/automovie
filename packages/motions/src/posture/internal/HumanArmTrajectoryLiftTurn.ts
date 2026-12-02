@@ -83,9 +83,8 @@ export function prepareHumanArmTrajectoryLiftTurn(
       }
     if (shape === undefined || point === undefined) return 0;
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEnginePhysics.physicalShapeNormal(
+      AutoMovieEnginePhysics.preparePhysicalShapeNormal(shape.shape)(
         shape.pose,
-        shape.shape,
         point,
         AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.subtract(point, shape.centre),

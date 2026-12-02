@@ -567,7 +567,7 @@ function supports(
   const centre = humanFitBalanceCentre(body, poseBones(body, pose));
   return AutoMovieEnginePlanarGeometry.pointInPolygon(
     { x: centre.x, y: centre.z },
-    AutoMovieEngineMath.convexHull2D([...seat, ...footholds]).map((point) => ({
+    AutoMovieEngineMath.prepareConvexHull2D()([...seat, ...footholds]).map((point) => ({
       x: point.x,
       y: point.z,
     })),

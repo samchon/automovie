@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanDrinkingArmRead } from "./prepareHumanDrinkingArmRead";
-import { readHumanDrinkingArm } from "./readHumanDrinkingArm";
 import { prepareHumanTouchLaidRest } from "./humanTouchLaidRest";
 
 /*
@@ -34,14 +33,12 @@ export function prepareHumanTouchUprightTilt(
 ) => number {
   const laid: ReturnType<typeof prepareHumanTouchLaidRest> =
     prepareHumanTouchLaidRest(body, side, effector, "up", "upright");
+  const readOf: ReturnType<typeof prepareHumanDrinkingArmRead> =
+    read ?? prepareHumanDrinkingArmRead(body, side);
   const tilt: (
     posture: IAutoMovieMotionHumanPosture,
     goal: IAutoMovieHumanLimbGoal,
-  ) => number =
-    read === undefined
-      ? (posture, goal) =>
-          readHumanDrinkingArm(body, posture, side, goal, false).tilt
-      : (posture, goal) => read(posture, goal, false).tilt;
+  ) => number = (posture, goal) => readOf(posture)(goal, false).tilt;
   return (
     posture: IAutoMovieMotionHumanPosture,
     place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,

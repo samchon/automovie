@@ -259,7 +259,9 @@ export namespace HumanSocial {
           ...(params.pads?.[role] === undefined
             ? {}
             : { pad: params.pads[role] }),
-          ...(params.duration === undefined ? {} : { seconds: params.duration }),
+          ...(params.duration === undefined
+            ? {}
+            : { duration: params.duration }),
           ...(params.pin === undefined ? {} : { pin: params.pin }),
         },
       };

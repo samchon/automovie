@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanTouchPathReach } from "./humanTouchPathReach";
-import { layHumanTouchPath } from "./layHumanTouchPath";
+import { prepareLayHumanTouchPath } from "./layHumanTouchPath";
 import { prepareHumanTouchUprightTip } from "./humanTouchUprightTip";
 
 /*
@@ -38,11 +38,14 @@ export function prepareHumanTouchLaidLie(
   lay: IAutoMovieMotionHumanTouch.ITouch["lay"],
   elbow?: IAutoMovieMotionHumanTouch.ITouch["elbow"],
 ): Lie {
-  if (lay === "arm")
+  if (lay === "arm") {
+    const along: ReturnType<typeof prepareLayHumanTouchPath> =
+      prepareLayHumanTouchPath(body, side, elbow);
     return (posture, point, normal, travel) => [
       normal,
-      layHumanTouchPath(body, posture, side, point, normal, travel, elbow),
+      along(posture, point, normal, travel),
     ];
+  }
   if (lay === "reach") {
     const wayOf: ReturnType<typeof prepareHumanTouchPathReach> =
       prepareHumanTouchPathReach(body, side, elbow);

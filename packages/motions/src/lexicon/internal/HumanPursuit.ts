@@ -10,7 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanGazeLayer } from "../../compose/internal/HumanGazeLayer";
+import { prepareHumanGazeLayer } from "../../compose/internal/HumanGazeLayer";
+import { walkApproachChest } from "../../compose/locomotion/walkApproach";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { approach } from "../../everyday/internal/approach";
 import { HUMAN_GAIT_CONFRONT } from "../../compose/locomotion/HUMAN_GAIT_CONFRONT";
@@ -100,7 +101,7 @@ export namespace HumanPursuit {
             "handing",
             context.body.measure,
             leader.body.measure,
-          ) + approach.chest(context.body);
+          ) + walkApproachChest(context.body);
         const here: IAutoMovieVector3 = context.entry.posture.root;
         const pace =
           context.params.pace === undefined
@@ -176,7 +177,7 @@ export namespace HumanPursuit {
     at: string,
     seconds: readonly number[],
   ): IAutoMovieMotionHumanLayer {
-    return humanGazeLayer(
+    return prepareHumanGazeLayer(
       seconds.map(
         (from: number): IAutoMovieMotionHumanGaze.ILayer => ({
           target: { kind: "person", subject: at, region: "forehead" },
@@ -265,7 +266,7 @@ export namespace HumanPursuit {
         layer: (
           window: IAutoMovieMotionHumanLayer.IWindow,
         ): IAutoMovieMotionHumanLayer =>
-          humanGazeLayer(
+          prepareHumanGazeLayer(
             [
               {
                 target: { kind: "point", at: left, frame: "performer" },

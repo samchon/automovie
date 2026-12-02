@@ -86,7 +86,19 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
    * @returns The centre of pressure, the pivot, and whether the command was
    *   trimmed.
    */
-  export function allocate(input: IAllocateInput): IAllocateResult {
+  export function prepareAllocate(): (input: IAllocateInput) => IAllocateResult {
+    const clip: ReturnType<typeof AutoMovieEnginePhysicalStanceSupport.prepareClip> =
+      AutoMovieEnginePhysicalStanceSupport.prepareClip();
+    return (input: IAllocateInput): IAllocateResult => allocateOn(clip, input);
+  }
+
+  /*
+   * One allocation by a prepared clip reader.
+   */
+  function allocateOn(
+    clip: ReturnType<typeof AutoMovieEnginePhysicalStanceSupport.prepareClip>,
+    input: IAllocateInput,
+  ): IAllocateResult {
     const { capture, command, offset } = input;
     const nearestSupport: (point: IAutoMovieVector3) => IAutoMovieVector3 =
       AutoMovieEnginePhysicalBalance.prepareNearest(input.support);
@@ -167,7 +179,7 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
     const length: number = Math.hypot(away.x, away.z);
     const admissible: IAutoMovieVector3[] =
       room.length >= 3 && length > 1e-9
-        ? AutoMovieEnginePhysicalStanceSupport.clip(room, capture, {
+        ? clip(room, capture, {
             x: away.x / length,
             y: 0,
             z: away.z / length,

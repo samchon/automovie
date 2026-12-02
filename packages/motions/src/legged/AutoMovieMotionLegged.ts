@@ -89,7 +89,7 @@ export namespace AutoMovieMotionLegged {
    * them, and its rig posed over them at every film second.
    *
    * Each foot is planted at its stances and swung between them by the stride
-   * kernel (`AutoMovieEngineMotionStride.place`), its plant under the foot's
+   * kernel (`AutoMovieEngineMotionStride.preparePlace`), its plant under the foot's
    * rest position on the trajectory's carrier at the stance's middle, the neutral
    * point of Raibert's foot placement (Raibert, Legged Robots That Balance,
    * 1986). Where that plant takes the foot beyond the leg's reach during the
@@ -100,7 +100,7 @@ export namespace AutoMovieMotionLegged {
    * to its elevation, a point on the cannon between the fetlock's and the
    * carpus's or hock's heights at rest. The body follows the trajectory, fitted to
    * the ground over its feet's rest positions
-   * (`AutoMovieEngineMotionGroundFit.fit`) and sunk by the gait's bob as many
+   * (`AutoMovieEngineMotionGroundFit.prepareFit`) and sunk by the gait's bob as many
    * times a stride as the gait has beats, one for a leaded gait and two
    * otherwise, lowest at the reference foot's touchdown; the head nods about
    * `props.neck` within half its gait's nod range, timed to the footfalls as
@@ -110,7 +110,7 @@ export namespace AutoMovieMotionLegged {
    * farthest foot's tip joint needs to lie within 0.97 of its leg's straight
    * reach of the leg's first joint, so no leg is laid flat and a planted foot
    * is never dragged. Each limb's chain is brought to its foot by FABRIK under
-   * the rig's joint limits (`AutoMovieEngineMotionChain.reach`; Aristidou and
+   * the rig's joint limits (`AutoMovieEngineMotionChain.prepareReach`; Aristidou and
    * Lasenby, "FABRIK: A fast, iterative solver for the Inverse Kinematics
    * problem", Graphical Models 73:243-260, 2011). On a chain of three or more
    * freely turning links, the two-link closed form then closes FABRIK's
@@ -262,13 +262,14 @@ function planFootfalls<Gait extends string, Effector extends string>(
       trajectory: props.trajectory,
     });
   if ("success" in feet) return feet;
-  const footfallsOf: (
-    stride: leggedStrides.IStride<Gait>,
-  ) => IAutoMovieMotionCycle.IFootfall[] = prepareFootfalls(reading);
+  // Each stride's footfalls, stated once and read by the published clock too.
+  const footfalls: IAutoMovieMotionCycle.IFootfall[][] = strides.map(
+    prepareFootfalls(reading),
+  );
   return {
     success: true,
     value: {
-      cycle: clock(reading, strides),
+      cycle: clock(strides, footfalls),
       strides: strides.map(
         (
           stride: leggedStrides.IStride<Gait>,
@@ -278,7 +279,7 @@ function planFootfalls<Gait extends string, Effector extends string>(
           end: stride.end,
           gait: stride.gait,
           lead: stride.lead,
-          footfalls: footfallsOf(stride),
+          footfalls: footfalls[stride.index]!,
           settled: stride.settled,
           pairs: leggedTable
             .pairs(reading, stride.slots)
@@ -423,9 +424,9 @@ function admit<Gait extends string, Effector extends string>(
  * from its gait's clock, so it is continuous and non-decreasing across changes
  * of gait. Its footfalls are the stride in progress's.
  */
-function clock<Gait extends string, Effector extends string>(
-  reading: leggedTable.IReading<Gait, Effector>,
+function clock<Gait extends string>(
   strides: readonly leggedStrides.IStride<Gait>[],
+  footfalls: readonly (readonly IAutoMovieMotionCycle.IFootfall[])[],
 ): IAutoMovieMotionCycle.IPlanned {
   // The stride in progress at a time: the last that has started, the first
   // before any has.
@@ -437,9 +438,6 @@ function clock<Gait extends string, Effector extends string>(
   function during(t: number): leggedStrides.IStride<Gait> {
     return strides[Math.max(0, strideBy(t) - 1)]!;
   }
-  const footfallsOf: (
-    stride: leggedStrides.IStride<Gait>,
-  ) => IAutoMovieMotionCycle.IFootfall[] = prepareFootfalls(reading);
   function turns(t: number): number {
     const stride: leggedStrides.IStride<Gait> = during(t);
     const ratio: number = (stride.cycle.turns(t) - stride.base) / stride.span;
@@ -449,7 +447,7 @@ function clock<Gait extends string, Effector extends string>(
   }
   const first: number = turns(strides[0]!.start);
   return {
-    ...AutoMovieEngineMotionCycle.fromTurns({
+    ...AutoMovieEngineMotionCycle.prepareFromTurns({
       name: "stride",
       offset: first,
       turns,
@@ -470,7 +468,7 @@ function clock<Gait extends string, Effector extends string>(
       },
     }),
     footfalls: (t: number): readonly IAutoMovieMotionCycle.IFootfall[] =>
-      footfallsOf(during(t)),
+      footfalls[during(t).index]!,
   };
 }
 

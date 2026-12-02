@@ -26,7 +26,7 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
+import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
 
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";

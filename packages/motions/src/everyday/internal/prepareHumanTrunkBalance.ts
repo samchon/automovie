@@ -78,6 +78,8 @@ export function prepareHumanTrunkBalance(
   // The bones the flexion moves, by bone; none when it moves every bone.
   const moved: Partial<Record<AutoMovieHumanoidBone, true>> = {};
   for (const bone of jacobian.moves[0] ?? []) moved[bone] = true;
+  const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+    AutoMovieEngineMath.prepareConvexHull2D();
   return (
     posture: IAutoMovieMotionHumanPosture,
     weight: number,
@@ -87,7 +89,7 @@ export function prepareHumanTrunkBalance(
   ): IAutoMovieMotionHumanPosture => {
     if (weight <= 0) return posture;
     const bones: IAutoMovieResolvedBones = readPose(resolve(posture).pose);
-    const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
+    const hull: IAutoMovieVector3[] = hullOf(
       support === undefined
         ? readFoot(bones).base(sides)
         : support.points(bones, ratio),

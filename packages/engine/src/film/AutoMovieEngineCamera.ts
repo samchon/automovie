@@ -295,8 +295,10 @@ export namespace AutoMovieEngineCamera {
       /*
        * Eased progress of a key time through the span; a zero span is complete.
        */
+      const easeInOut: (u: number) => number =
+        AutoMovieEngineMotionSampling.prepareEase("easeInOut");
       function eased(t: number): number {
-        return AutoMovieEngineMotionSampling.ease("easeInOut", t1 > t0 ? (t - t0) / (t1 - t0) : 1);
+        return easeInOut(t1 > t0 ? (t - t0) / (t1 - t0) : 1);
       }
 
       /*
@@ -332,12 +334,12 @@ export namespace AutoMovieEngineCamera {
           break;
         }
         case "orbit": {
+          const swingBy: (degrees: number) => IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.prepareAxisAngle(UP);
           for (const t of frameKeyTimes(t0, t1, rate)) {
-            const swing: IAutoMovieQuaternion =
-              AutoMovieEngineQuaternion.fromAxisAngle(
-                UP,
-                ORBIT_DEGREES * eased(t),
-              );
+            const swing: IAutoMovieQuaternion = swingBy(
+              ORBIT_DEGREES * eased(t),
+            );
             const u: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
               swing,
               bearing,
@@ -609,7 +611,7 @@ export namespace AutoMovieEngineCamera {
     let active: IAutoMovieCameraIntent | null = null;
     for (const intent of props.intents)
       if (
-        intent.start <= props.seconds &&
+        intent.start <= props.time &&
         (active === null || intent.start > active.start)
       )
         active = intent;
@@ -628,10 +630,10 @@ export namespace AutoMovieEngineCamera {
     const near: number = depth(active.focus);
     const pull: IAutoMovieCameraIntent["focusPull"] = active.focusPull;
     let focusDistance: number = near;
-    if (pull !== undefined && props.seconds > pull.start) {
+    if (pull !== undefined && props.time > pull.start) {
       const u: number = Math.min(
         1,
-        (props.seconds - pull.start) / (pull.end - pull.start),
+        (props.time - pull.start) / (pull.end - pull.start),
       );
       focusDistance = near + (depth(pull.to) - near) * u * u * (3 - 2 * u);
     }

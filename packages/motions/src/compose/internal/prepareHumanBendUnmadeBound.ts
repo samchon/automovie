@@ -14,10 +14,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBendEnclosureAt } from "./humanBendEnclosureAt";
-import { humanBendEnclosureExcess } from "./humanBendEnclosureExcess";
-import { humanBendEnclosureMiddle } from "./humanBendEnclosureMiddle";
-import { humanBendEnclosureOuter } from "./humanBendEnclosureOuter";
+import { prepareHumanBendEnclosureAt } from "./humanBendEnclosureAt";
+import { prepareHumanBendEnclosureExcess } from "./humanBendEnclosureExcess";
+import { prepareHumanBendEnclosureMiddle } from "./humanBendEnclosureMiddle";
+import { prepareHumanBendEnclosureOuter } from "./humanBendEnclosureOuter";
 import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval";
 import { HUMAN_BEND_STRAIN_RESERVE } from "./HUMAN_BEND_STRAIN_RESERVE";
 import type { IHumanBendUnmadeBoundProps } from "./IHumanBendUnmadeBoundProps";
@@ -55,6 +55,12 @@ export function prepareHumanBendUnmadeBound(
     wrist?.frame?.abduction,
     wrist?.abductionReserve ?? null,
   );
+  const twistExcess:
+    | ((interval: IHumanBendEnclosureInterval) => number)
+    | undefined =
+    twistReserve !== null && scaled
+      ? prepareHumanBendEnclosureExcess(twistReserve.lo, twistReserve.hi)
+      : undefined;
   return (
     upper: (swivel: number) => IAutoMovieQuaternion,
     lower: IAutoMovieQuaternion,
@@ -87,8 +93,8 @@ export function prepareHumanBendUnmadeBound(
     );
     for (const { swivel, turn: q } of probes) {
       const along: number = dot(q, unit);
-      const fw: number = humanBendEnclosureAt(w, swivel / 2);
-      const fs: number = humanBendEnclosureAt(s, swivel / 2);
+      const fw: number = prepareHumanBendEnclosureAt(w)(swivel / 2);
+      const fs: number = prepareHumanBendEnclosureAt(s)(swivel / 2);
       const gap: number = Math.min(
         Math.abs(fw - q.w) + Math.abs(fs - along),
         Math.abs(fw + q.w) + Math.abs(fs + along),
@@ -129,15 +135,15 @@ export function prepareHumanBendUnmadeBound(
         );
         const gap: number =
           Math.abs(
-            humanBendEnclosureAt(read.flexion, swivel) -
+            prepareHumanBendEnclosureAt(read.flexion)(swivel) -
               AutoMovieEngineVector3.dot(d, wrist.flexion),
           ) +
           Math.abs(
-            humanBendEnclosureAt(read.abduction, swivel) -
+            prepareHumanBendEnclosureAt(read.abduction)(swivel) -
               AutoMovieEngineVector3.dot(d, wrist.abduction),
           ) +
           Math.abs(
-            humanBendEnclosureAt(read.cosine, swivel) -
+            prepareHumanBendEnclosureAt(read.cosine)(swivel) -
               AutoMovieEngineVector3.dot(d, unit),
           );
         if (gap > PREMISE) held = false;
@@ -159,24 +165,43 @@ export function prepareHumanBendUnmadeBound(
             ),
             cosine: pointing.cosine,
           };
+    const twisted: (
+      low: number,
+      high: number,
+    ) => IHumanBendEnclosureInterval | null = prepareHumanBendEnclosureOuter(
+      s,
+      w,
+      1,
+    );
+    const flexionOf:
+      | ((low: number, high: number) => IHumanBendEnclosureInterval | null)
+      | undefined =
+      swung === null
+        ? undefined
+        : prepareHumanBendEnclosureOuter(swung.flexion, swung.cosine, 1);
+    const abductionOf:
+      | ((low: number, high: number) => IHumanBendEnclosureInterval | null)
+      | undefined =
+      swung === null
+        ? undefined
+        : prepareHumanBendEnclosureMiddle(swung.abduction);
     return (low: number, high: number): number => {
       // The twist must be defined over the arc for the swing to be one.
-      const half: IHumanBendEnclosureInterval | null =
-        humanBendEnclosureOuter(s, w, 1, low / 2, high / 2);
+      const half: IHumanBendEnclosureInterval | null = twisted(
+        low / 2,
+        high / 2,
+      );
       if (half === null) return 0;
       const turned: number =
-        twistReserve !== null && scaled
-          ? humanBendEnclosureExcess(
-              [2 * half[0], 2 * half[1]],
-              twistReserve.lo,
-              twistReserve.hi,
-            )
+        twistExcess !== undefined
+          ? twistExcess([2 * half[0], 2 * half[1]])
           : 0;
       if (swung === null) return turned;
-      const flexion: IHumanBendEnclosureInterval | null =
-        humanBendEnclosureOuter(swung.flexion, swung.cosine, 1, low, high);
-      const abduction: IHumanBendEnclosureInterval | null =
-        humanBendEnclosureMiddle(swung.abduction, low, high);
+      const flexion: IHumanBendEnclosureInterval | null = flexionOf!(low, high);
+      const abduction: IHumanBendEnclosureInterval | null = abductionOf!(
+        low,
+        high,
+      );
       return flexion === null || abduction === null
         ? turned
         : turned + flexed(flexion) + abducted(abduction);
@@ -366,14 +391,13 @@ function prepareCharted(
   if (reserve === null) return NONE;
   const { lo, hi } = reserve;
   const lifted: ILifted = prepareLifted(frame);
+  const excess: (interval: IHumanBendEnclosureInterval) => number =
+    prepareHumanBendEnclosureExcess(lo, hi);
   return (rig: IHumanBendEnclosureInterval): number => {
     const alternate: IHumanBendEnclosureInterval = middle
       ? [180 - rig[1], 180 - rig[0]]
       : [rig[0] + 180, rig[1] + 180];
-    return Math.min(
-      humanBendEnclosureExcess(lifted(rig), lo, hi),
-      humanBendEnclosureExcess(lifted(alternate), lo, hi),
-    );
+    return Math.min(excess(lifted(rig)), excess(lifted(alternate)));
   };
 }
 

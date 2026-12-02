@@ -12,10 +12,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanPlacedWrist } from "../../compose/internal/humanPlacedWrist";
+import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { prepareHumanPlacedWrist } from "../../compose/internal/humanPlacedWrist";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
-import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
 
 /*
@@ -63,17 +64,18 @@ export namespace stretchCrossBody {
     });
     const facing: IAutoMovieVector3 = fixed.direction(back);
     const fingers: IAutoMovieVector3 = fixed.direction(across);
-    const palm: ReturnType<typeof HumanHand.offset> = HumanHand.offset(
-      body,
-      side,
-      "palm",
-      "flat",
-    );
+    const palm: ReturnType<ReturnType<typeof HumanHand.prepareOffset>> =
+      HumanHand.prepareOffset(body, side, "palm", "flat")();
     const wrist: ReturnType<typeof prepareHumanHandSurface> =
       prepareHumanHandSurface(
         palm.point,
-        alignHumanHandSurface(palm, { normal: facing, forward: fingers }),
+        prepareAlignHumanHandSurface(palm)({
+          normal: facing,
+          forward: fingers,
+        }),
       );
+    const wristOf: ReturnType<typeof prepareHumanPlacedWrist> =
+      prepareHumanPlacedWrist(body, side);
     function frame(
       posture: IAutoMovieMotionHumanPosture,
     ): ReturnType<typeof humanFramePrepare> {
@@ -92,11 +94,11 @@ export namespace stretchCrossBody {
       });
     }
     return [
-      ...AutoMovieMotionHumanPlaced.arm({
+      ...humanPlacedArm({
         body,
         side,
-        from: 0,
-        to: props.duration,
+        start: 0,
+        end: props.duration,
         rest: rest(side),
         weight,
         // The wrist, not the palm, is carried past the other shoulder: the
@@ -105,7 +107,7 @@ export namespace stretchCrossBody {
           posture: IAutoMovieMotionHumanPosture,
         ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => {
           const floor: ReturnType<typeof humanFramePrepare> = frame(posture);
-          const at: Parameters<typeof humanPlacedWrist>[2] = {
+          const at: Parameters<typeof wristOf>[0] = {
             point: reach(posture, floor),
             facing: floor === fixed ? { ...facing } : floor.direction(back),
             forward: floor === fixed ? { ...fingers } : floor.direction(across),
@@ -114,17 +116,17 @@ export namespace stretchCrossBody {
             at.point,
             floor === fixed
               ? wrist(at.point).point
-              : humanPlacedWrist(body, side, at),
+              : wristOf(at),
           );
           return { ...at, point: AutoMovieEngineVector3.add(at.point, off) };
         },
         bend: "forward",
       }),
-      ...AutoMovieMotionHumanPlaced.arm({
+      ...humanPlacedArm({
         body,
         side: other,
-        from: 0,
-        to: props.duration,
+        start: 0,
+        end: props.duration,
         rest: rest(other),
         weight,
         place: (
@@ -137,11 +139,10 @@ export namespace stretchCrossBody {
           );
           return {
             point: AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.lerp(
+              AutoMovieEngineVector3.prepareLerp(
                 reach(posture, floor),
                 shoulder,
-                0.45,
-              ),
+              )(0.45),
               pressure,
             ),
             facing: floor === fixed ? { ...facing } : floor.direction(back),

@@ -23,7 +23,7 @@ import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 /*
  * An operated mechanism's balance correction, written with the reach's lean: a
  * hip correction moves the root along the facing onto the feet's support
- * (`HumanPhysics.supportOffset`), a trunk correction tilts the lumbar spine
+ * (`HumanPhysics.prepareSupportOffset`), a trunk correction tilts the lumbar spine
  * over it (`prepareHumanTrunkBalance`). Either is solved at its knots, the
  * clock's instants within the window among them, on the posture it corrects
  * (the base under the lean) and read from their trajectory
@@ -50,6 +50,8 @@ export function operateCorrection(
     window.by === "trunk" ? undefined : prepareHumanBalanceSupport(body);
   const weightAt: ReturnType<typeof HumanPhysics.prepareWeightAt> =
     HumanPhysics.prepareWeightAt(window);
+  const supportOffset: ReturnType<typeof HumanPhysics.prepareSupportOffset> =
+    HumanPhysics.prepareSupportOffset();
   function exact(
     posture: IAutoMovieMotionHumanPosture,
     t: number,
@@ -58,7 +60,7 @@ export function operateCorrection(
     if (weight === 0) return posture;
     if (trunk !== undefined) return trunk(posture, weight);
     const direction: IAutoMovieVector3 = humanFrameForward(posture.yaw);
-    const shift: HumanPhysics.SupportOffset = HumanPhysics.supportOffset(
+    const shift: HumanPhysics.SupportOffset = supportOffset(
       support!(posture),
       direction,
     );

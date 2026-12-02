@@ -13,10 +13,10 @@ import type {
 
 import { HUMAN_BEND_ENCLOSURE_FLOOR } from "./HUMAN_BEND_ENCLOSURE_FLOOR";
 import { HUMAN_BEND_ENCLOSURE_SLACK } from "./HUMAN_BEND_ENCLOSURE_SLACK";
-import { humanBendEnclosureAt } from "./humanBendEnclosureAt";
-import { humanBendEnclosureCircular } from "./humanBendEnclosureCircular";
-import { humanBendEnclosureMiddle } from "./humanBendEnclosureMiddle";
-import { humanBendEnclosureOuter } from "./humanBendEnclosureOuter";
+import { prepareHumanBendEnclosureAt } from "./humanBendEnclosureAt";
+import { prepareHumanBendEnclosureCircular } from "./humanBendEnclosureCircular";
+import { prepareHumanBendEnclosureMiddle } from "./humanBendEnclosureMiddle";
+import { prepareHumanBendEnclosureOuter } from "./humanBendEnclosureOuter";
 import type { IHumanBendEnclosureInterval } from "./IHumanBendEnclosureInterval";
 import { prepareHumanBendUnmadeBound } from "./prepareHumanBendUnmadeBound";
 import type { IHumanBendStrainHalves } from "./IHumanBendStrainHalves";
@@ -90,6 +90,8 @@ function prepareShoulder(
     humanBendStrainHalvesOf(props.range);
   const { basis, neutral, frame } = props;
   const premised: IPremised = preparePremised(basis);
+  const readingsOf: ReturnType<typeof AutoMovieEngineSwivelJointReadings.prepareOf> =
+    AutoMovieEngineSwivelJointReadings.prepareOf(basis);
   const flexed: ITerm = prepareTerm(neutral.flexion, frame?.flexion, flexion);
   const abducted: ITerm = prepareTerm(
     neutral.abduction,
@@ -100,10 +102,7 @@ function prepareShoulder(
   return (
     upper: (swivel: number) => IAutoMovieQuaternion,
   ): ((low: number, high: number) => number) => {
-    const readings: IReadings = AutoMovieEngineSwivelJointReadings.of(
-      basis,
-      upper,
-    );
+    const readings: IReadings = readingsOf(upper);
     if (!premised(upper, readings)) return NONE;
     const flex: IArc = flexed(readings.flexion);
     const abduct: IArc = abducted(readings.abduction);
@@ -148,21 +147,24 @@ function prepareTerm(
 ): ITerm {
   const distance: (rig: IHumanBendEnclosureInterval, middle: boolean) => number =
     prepareDistance(neutral, frame);
-  return (read: AutoMovieEngineSwivelJointReadings.IRead): IArc =>
-    (low: number, high: number): number | null => {
-      const enclosed: IHumanBendEnclosureInterval | null =
-        read.type === "middle"
-          ? humanBendEnclosureMiddle(read.sine, low, high)
-          : humanBendEnclosureOuter(read.y, read.x, read.turn, low, high);
+  return (read: AutoMovieEngineSwivelJointReadings.IRead): IArc => {
+    const middle: boolean = read.type === "middle";
+    const enclose: (
+      low: number,
+      high: number,
+    ) => IHumanBendEnclosureInterval | null =
+      read.type === "middle"
+        ? prepareHumanBendEnclosureMiddle(read.sine)
+        : prepareHumanBendEnclosureOuter(read.y, read.x, read.turn);
+    return (low: number, high: number): number | null => {
+      const enclosed: IHumanBendEnclosureInterval | null = enclose(low, high);
       return enclosed === null
         ? null
         : half === null
           ? 0
-          : humanBendStrainShare(
-              distance(enclosed, read.type === "middle"),
-              half,
-            );
+          : humanBendStrainShare(distance(enclosed, middle), half);
     };
+  };
 }
 
 /*
@@ -193,8 +195,8 @@ function prepareDistance(
       ? [180 - rig[1], 180 - rig[0]]
       : [rig[0] + 180, rig[1] + 180];
     return Math.min(
-      humanBendEnclosureCircular(neutral, lifted(rig)),
-      humanBendEnclosureCircular(neutral, lifted(alternate)),
+      prepareHumanBendEnclosureCircular(lifted(rig))(neutral),
+      prepareHumanBendEnclosureCircular(lifted(alternate))(neutral),
     );
   };
 }
@@ -224,16 +226,16 @@ function prepareLifted(frame: IAutoMovieAxisFrame | undefined): ILifted {
  * within a hundredth of the slack, wherever both are away from gimbal lock.
  */
 function preparePremised(basis: IAutoMovieJointAxes): IPremised {
+  const decompose: (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles =
+    AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
+      basis,
+    );
   return (
     upper: (swivel: number) => IAutoMovieQuaternion,
     readings: IReadings,
   ): boolean => {
     for (const swivel of [45, 225]) {
-      const actual: IAutoMovieResolvedJointAngles =
-        AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
-          upper(swivel),
-          basis,
-        );
+      const actual: IAutoMovieResolvedJointAngles = decompose(upper(swivel));
       if (
         !agrees(readings.flexion, swivel, actual.flexion) ||
         !agrees(readings.abduction, swivel, actual.abduction) ||
@@ -255,12 +257,12 @@ function agrees(
 ): boolean {
   let fitted: number;
   if (read.type === "middle") {
-    const s: number = humanBendEnclosureAt(read.sine, swivel);
+    const s: number = prepareHumanBendEnclosureAt(read.sine)(swivel);
     if (Math.abs(s) > 1 - HUMAN_BEND_ENCLOSURE_FLOOR) return false;
     fitted = Math.asin(s) * DEGREES;
   } else {
-    const x: number = humanBendEnclosureAt(read.x, swivel);
-    const y: number = humanBendEnclosureAt(read.y, swivel);
+    const x: number = prepareHumanBendEnclosureAt(read.x)(swivel);
+    const y: number = prepareHumanBendEnclosureAt(read.y)(swivel);
     if (Math.hypot(x, y) < HUMAN_BEND_ENCLOSURE_FLOOR) return false;
     fitted = read.turn * Math.atan2(y, x) * DEGREES;
   }

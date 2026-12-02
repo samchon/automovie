@@ -92,8 +92,9 @@ export namespace AutoMovieHumanF1NativeTape {
           return { x, y, z };
         });
       }
+      const hullOf = AutoMovieEngineMath.prepareConvexHull2D();
       function perimeter(points: IAutoMovieVector3[]): number {
-        const hull = AutoMovieEngineMath.convexHull2D(points);
+        const hull = hullOf(points);
         if (hull.length < 3) throw new Error("bare tape hull is not a loop");
         return hull.reduce(
           (sum: number, p: IAutoMovieVector3, k: number): number => {

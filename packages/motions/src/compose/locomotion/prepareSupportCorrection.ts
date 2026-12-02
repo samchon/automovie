@@ -67,6 +67,8 @@ export function prepareSupportCorrection(
       body.massModel,
     );
   const movable: readonly IMovable[] = movables(window, relevant, held);
+  const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+    AutoMovieEngineMath.prepareConvexHull2D();
   return (posture, t, _before) => {
     const weight: number = weightAt(t);
     if (weight === 0) return posture;
@@ -81,7 +83,7 @@ export function prepareSupportCorrection(
     const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
       resolve(posture);
     const bones: IAutoMovieResolvedBones = frames(solved.pose);
-    const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
+    const hull: IAutoMovieVector3[] = hullOf(
       bearing.flatMap(({ contact }: IContact): IAutoMovieVector3[] =>
         HumanSupportPatch(body, bones, contact),
       ),

@@ -36,11 +36,14 @@ export function prepareHumanArmTrajectoryLimits(
     site.skinDistance === undefined
       ? undefined
       : prepareSkin(frame, site.skinDistance);
+  const held: ReturnType<typeof HumanArmTrajectoryPairs.prepareHeld> =
+    HumanArmTrajectoryPairs.prepareHeld(site);
   const limits: readonly ILimit[] | undefined = site.limits?.map(
     (
       limit: NonNullable<HumanArmTrajectoryModel.ISite["limits"]>[number],
     ): ILimit => ({
       contact: limit.contact,
+      pad: HumanArmTrajectoryPairs.preparePad(limit.contact),
       offset: AutoMovieEngineVector3.subtract(limit.contact, site.contact),
       allowance: Math.max(
         0,
@@ -56,18 +59,14 @@ export function prepareHumanArmTrajectoryLimits(
       skin === undefined ? [] : [skin(own, at.point)];
     if (limits === undefined) return material;
     // The asked rotation turned with the hand about the site's free axis
-    // (`HumanArmTrajectoryPairs.held`): points along the axis keep their places, as they do under
+    // (`HumanArmTrajectoryPairs.prepareHeld`): points along the axis keep their places, as they do under
     // that turn.
-    const rotation: IAutoMovieQuaternion | undefined =
-      HumanArmTrajectoryPairs.held(at, site, own.hand);
+    const rotation: IAutoMovieQuaternion | undefined = held(at, own.hand);
     if (rotation === undefined)
       throw new Error("Task point limits require an asked effector rotation");
     return material.concat(
       limits.map((limit: ILimit): IHumanArmTrajectoryLimitsRead => {
-        const contact: IAutoMovieVector3 = HumanArmTrajectoryPairs.pad(
-          own,
-          limit.contact,
-        );
+        const contact: IAutoMovieVector3 = limit.pad(own);
         const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           at.point,
           AutoMovieEngineQuaternion.rotateVector(rotation, limit.offset),
@@ -95,6 +94,11 @@ interface ILimit {
    * The point in the effector's frame.
    */
   contact: IAutoMovieVector3;
+
+  /*
+   * Its point on an arm placed.
+   */
+  pad: ReturnType<typeof HumanArmTrajectoryPairs.preparePad>;
 
   /*
    * The point from the site's contact, in that frame.
@@ -133,6 +137,9 @@ export function prepareHumanArmTrajectoryLimitRows(
     return (): IAutoMovieMotionHumanQuadraticProgram.IRow[] => [];
   const limits: ReturnType<typeof prepareHumanArmTrajectoryLimits> =
     prepareHumanArmTrajectoryLimits(site, c.frames[a]![k]!);
+  const locate: ReturnType<
+    ReturnType<typeof HumanArmTrajectoryPairs.prepareLocated>
+  > = HumanArmTrajectoryPairs.prepareLocated(c, a)(k, site);
   const variables: readonly number[] = c.free[a]!.map(
     (_: number, f: number): number => index(a, k, f),
   );
@@ -154,15 +161,10 @@ export function prepareHumanArmTrajectoryLimitRows(
     jac: readonly (readonly IHumanArmTrajectoryJacobiansJacobian[])[],
     weight: number,
   ): IAutoMovieMotionHumanQuadraticProgram.IRow[] => {
-    const located: HumanArmTrajectoryPairs.ILocated =
-      HumanArmTrajectoryPairs.located(
-        c,
-        (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-          at.placed[arm]![k]!,
-        a,
-        k,
-        site,
-      );
+    const located: HumanArmTrajectoryPairs.ILocated = locate(
+      (arm: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
+        at.placed[arm]![k]!,
+    );
     const carried: ReturnType<typeof prepareHumanArmCarriedJacobian> =
       prepareHumanArmCarriedJacobian(at.placed[a]![k]!, jac[a]![k]!);
     const ridden: ReturnType<typeof prepareHumanArmCarriedJacobian> | undefined =
@@ -266,9 +268,8 @@ function prepareSkin(
       )
         continue;
       const read: IAutoMoviePhysicalShapeNearest.IResult =
-        AutoMovieEnginePhysics.physicalShapeNearest(
+        AutoMovieEnginePhysics.preparePhysicalShapeNearest(placed.shape)(
           placed.pose,
-          placed.shape,
           point,
           point,
         );

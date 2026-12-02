@@ -122,7 +122,9 @@ export namespace HumanArmTrajectoryHalfStep {
    * Parameter a: The arm.
    * Parameter k: The waypoint.
    * Parameter path: The waypoints of the frames on the way to the next read
-   * waypoint, in order (`INear.path`).
+   * waypoint, in order, each after `k` (`INear.path`, whose steps the reader
+   * pairs with them by position: its two callers, `prepareLinks`' own, hand it
+   * the list they build `INear.path` of).
    * Returns: The reader of the bounds at the arm placed at `k` and on the way to
    * the next read waypoint.
    */

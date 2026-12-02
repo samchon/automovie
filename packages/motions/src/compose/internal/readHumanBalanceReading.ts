@@ -41,6 +41,8 @@ export function prepareHumanBalanceReading(
   );
   const heading: ReturnType<typeof prepareHumanBalanceReadingHeading> =
     prepareHumanBalanceReadingHeading();
+  const supportOffset: ReturnType<typeof HumanPhysics.prepareSupportOffset> =
+    HumanPhysics.prepareSupportOffset();
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): IHumanBalanceReadingReading => {
@@ -52,7 +54,7 @@ export function prepareHumanBalanceReading(
       )(placed.centre);
     const candidate: HumanPhysics.SupportOffset =
       propose && margin < 0
-        ? HumanPhysics.supportOffset(
+        ? supportOffset(
             { centre: placed.centre, points: placed.base },
             forward,
           )

@@ -21,11 +21,10 @@ export function prepareLeggedGround(
   rest: IAutoMovieQuaternion,
   contact: IAutoMovieQuaternion,
 ): (foot: IAutoMovieMotionStride.IFoot) => IAutoMovieQuaternion {
+  const yaw: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   function flat(heading: number): IAutoMovieQuaternion {
-    return AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, heading),
-      rest,
-    );
+    return AutoMovieEngineQuaternion.multiply(yaw(heading), rest);
   }
   const normalAt: IAutoMovieMotionGround["normal"] = ground?.normal;
   if (normalAt === undefined && ground?.sample === undefined)
@@ -60,33 +59,30 @@ export function prepareLeggedGround(
           );
     },
   );
-  const swings: (readonly [IAutoMovieQuaternion, IAutoMovieQuaternion] | null)[] =
+  const swings: (((ratio: number) => IAutoMovieQuaternion) | null)[] =
     rotations.map(
       (
         rotation: IAutoMovieQuaternion | null,
         index: number,
-      ): readonly [IAutoMovieQuaternion, IAutoMovieQuaternion] | null => {
+      ): ((ratio: number) => IAutoMovieQuaternion) | null => {
         const next: IAutoMovieQuaternion | null | undefined =
           rotations[index + 1];
         if (next === undefined || (rotation === null && next === null))
           return null;
-        return [
+        return AutoMovieEngineQuaternion.prepareSlerp(
           rotation ?? flat(stances[index]!.heading),
           next ?? flat(stances[index + 1]!.heading),
-        ];
+        );
       },
     );
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
 
   return (foot: IAutoMovieMotionStride.IFoot): IAutoMovieQuaternion => {
     if (foot.planted) return rotations[foot.stance] ?? flat(foot.heading);
-    const swing: readonly [IAutoMovieQuaternion, IAutoMovieQuaternion] | null =
+    const swing: ((ratio: number) => IAutoMovieQuaternion) | null =
       swings[foot.stance] ?? null;
-    return swing === null
-      ? flat(foot.heading)
-      : AutoMovieEngineQuaternion.slerp(
-          swing[0],
-          swing[1],
-          AutoMovieEngineMotionSampling.minimumJerkShare(foot.swing),
-        );
+    return swing === null ? flat(foot.heading) : swing(share(foot.swing));
   };
 }

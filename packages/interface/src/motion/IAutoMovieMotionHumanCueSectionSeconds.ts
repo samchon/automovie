@@ -12,7 +12,7 @@ export interface IAutoMovieMotionHumanCueSectionSeconds {
   distances?: never;
 
   /** Never present: seconds timing has no wave start. */
-  from?: never;
+  start?: never;
 
   /** Never present: seconds timing has no propagation speed. */
   speed?: never;

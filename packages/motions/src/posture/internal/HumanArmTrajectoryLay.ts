@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { placeHumanArm } from "./placeHumanArm";
+import { preparePlaceHumanArm } from "./placeHumanArm";
 import { prepareHumanArmTrajectoryBridge } from "./HumanArmTrajectoryBridge";
 import { HumanArmTrajectoryClear } from "./HumanArmTrajectoryClear";
 import { prepareHumanArmTrajectoryEffector } from "./HumanArmTrajectoryEffector";
@@ -56,6 +56,7 @@ export function prepareHumanArmTrajectoryLay(
         start: context.frames[a]![from]!,
         end: context.frames[a]![to]!,
         ranged: HumanArmTrajectoryModel.prepareRanged(context, a),
+        placing: preparePlaceHumanArm(setup, false)(context.frames[a]![from]!),
         effector: prepareHumanArmTrajectoryEffector(setup),
         contact:
           leaves?.rotation !== undefined
@@ -72,20 +73,21 @@ export function prepareHumanArmTrajectoryLay(
   // ratio of the arc reached at a ratio `w` of the span is `10 w^3 - 15 w^4 +
   // 6 w^5`, whose peak speed is `HumanArmTrajectoryModel.UNIT` times the arc
   // over the span, the law's own pace on a straight lay.
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const reached: readonly number[] = times
     .slice(from + 1, to)
-    .map((t: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare((t - start) / length),
-    );
+    .map((t: number): number => share((t - start) / length));
   // Each waypoint's place along the transport, at its waypoint.
   function along(inner: readonly number[]): number[] {
-    const shares: number[] = [];
-    shares[from] = 0;
-    shares[to] = 1;
+    const places: number[] = [];
+    places[from] = 0;
+    places[to] = 1;
     inner.forEach((ratio: number, i: number): void => {
-      shares[from + 1 + i] = ratio;
+      places[from + 1 + i] = ratio;
     });
-    return shares;
+    return places;
   }
   return (
     x: readonly (readonly (readonly number[])[])[],
@@ -94,7 +96,7 @@ export function prepareHumanArmTrajectoryLay(
   ): IHumanArmTrajectoryLayTransport => {
     if (length <= 0)
       return {
-        shares: along([]),
+        ratios: along([]),
         pace: known ?? 0,
         effector: false,
         poses: undefined,
@@ -129,7 +131,7 @@ export function prepareHumanArmTrajectoryLay(
           arm: IArm,
           a: number,
         ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-          placeHumanArm(arm.setup, arm.start, arm.ranged(path(a, ratio)), false),
+          arm.placing(arm.ranged(path(a, ratio))),
       );
     }
     const arcs: number[] = [0];
@@ -156,7 +158,7 @@ export function prepareHumanArmTrajectoryLay(
 
     // A single interval has a pace but no interior waypoint to lay.
     if (to - from === 1)
-      return { shares: along([]), pace, effector: false, poses: undefined };
+      return { ratios: along([]), pace, effector: false, poses: undefined };
 
     // A straight wrist path is the first option. Its endpoints are
     // expressed in their own carrier frames, so a moving base never
@@ -180,7 +182,7 @@ export function prepareHumanArmTrajectoryLay(
       );
       if (tried !== undefined)
         return {
-          shares: along(reached),
+          ratios: along(reached),
           pace,
           effector: true,
           poses: tried.map((rows: number[][], a: number): number[][] =>
@@ -206,7 +208,7 @@ export function prepareHumanArmTrajectoryLay(
       );
     }
     return {
-      shares: along(ratios),
+      ratios: along(ratios),
       pace,
       effector: false,
       poses: arms.map((arm: IArm, a: number): number[][] =>
@@ -251,6 +253,11 @@ interface IArm {
    * Its coordinates projected onto their ranges.
    */
   ranged: ReturnType<typeof HumanArmTrajectoryModel.prepareRanged>;
+
+  /*
+   * Its coordinates placed in its frame at the first waypoint.
+   */
+  placing: ReturnType<ReturnType<typeof preparePlaceHumanArm>>;
 
   /*
    * Its straight wrist paths.

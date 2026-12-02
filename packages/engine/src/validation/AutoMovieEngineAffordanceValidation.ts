@@ -95,7 +95,7 @@ export namespace AutoMovieEngineAffordanceValidation {
       );
     if (
       extent.length >= 3 &&
-      AutoMovieEngineMath.convexHull2D(extent).length < 3
+      AutoMovieEngineMath.prepareConvexHull2D()(extent).length < 3
     )
       collector.push(
         "type",

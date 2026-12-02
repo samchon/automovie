@@ -123,19 +123,35 @@ export namespace HumanObstacle {
     const apertures: ReturnType<
       typeof AutoMovieMotionHumanObject.prepareApertures
     > = AutoMovieMotionHumanObject.prepareApertures(model);
+    const frame: ReturnType<typeof AutoMovieMotionHumanObject.prepareFrame> =
+      AutoMovieMotionHumanObject.prepareFrame();
+    const vertices: ReturnType<typeof AutoMovieEnginePlanarHull.prepareVertices<"x", "z">> =
+      AutoMovieEnginePlanarHull.prepareVertices("x", "z");
+    const bounded: readonly {
+      shape: IAutoMoviePhysicalShape;
+      bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>;
+    }[] = shapes.map(
+      (
+        shape: IAutoMoviePhysicalShape,
+      ): {
+        shape: IAutoMoviePhysicalShape;
+        bounds: ReturnType<
+          typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds
+        >;
+      } => ({
+        shape,
+        bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
+      }),
+    );
     return (
       placement: IAutoMovieMotionHumanObject.IPlacement,
     ): IAutoMovieMotionHumanObstacle => {
-      const placed: IAutoMovieRigidTransform =
-        AutoMovieMotionHumanObject.frame(placement);
+      const placed: IAutoMovieRigidTransform = frame(placement);
       const corners: IAutoMovieVector3[] = [];
       let bottom: number = Infinity;
       let top: number = -Infinity;
-      for (const shape of shapes) {
-        const bounds: IObjectBounds = AutoMovieEnginePhysics.physicalShapeBounds(
-          placed,
-          shape,
-        );
+      for (const { shape, bounds: boundsOf } of bounded) {
+        const bounds: IObjectBounds = boundsOf(placed);
         bottom = Math.min(bottom, bounds.min.y);
         top = Math.max(top, bounds.max.y);
         const solid: ReturnType<
@@ -147,7 +163,7 @@ export namespace HumanObstacle {
           else corners.push(point);
         }
       }
-      const footprint: IAutoMovieVector3[] = hull(corners);
+      const footprint: IAutoMovieVector3[] = hull(vertices, corners);
       if (footprint.length < 3)
         throw new Error(
           `The object ${subject}'s colliders cover no area of the floor plan, so they stand in no path's way`,
@@ -260,9 +276,12 @@ export namespace HumanObstacle {
    * The convex hull of points on the floor plan, its corners in order with none
    * on a straight run (Andrew's monotone chain); `y` is 0.
    */
-  function hull(points: readonly IAutoMovieVector3[]): IAutoMovieVector3[] {
+  function hull(
+    vertices: ReturnType<typeof AutoMovieEnginePlanarHull.prepareVertices<"x", "z">>,
+    points: readonly IAutoMovieVector3[],
+  ): IAutoMovieVector3[] {
     if (points.length < 3) return [];
-    return AutoMovieEnginePlanarHull.vertices(points, "x", "z").map(
+    return vertices(points).map(
       (point: IAutoMovieVector3): IAutoMovieVector3 => ({
         x: point.x,
         y: 0,
@@ -293,15 +312,15 @@ export namespace HumanObstacle {
         cause: "solid",
       };
       for (const aperture of apertures) {
-        // Where the path crosses the opening's line, as a share of the path
+        // Where the path crosses the opening's line, as a ratio of the path
         // and as a signed distance from the opening's middle along its width.
         const cross: number = dx * aperture.across.z - dz * aperture.across.x;
         if (Math.abs(cross) < 1e-12) continue;
         const ax: number = aperture.at.x - from.x;
         const az: number = aperture.at.z - from.z;
-        const share: number =
+        const ratio: number =
           (ax * aperture.across.z - az * aperture.across.x) / cross;
-        if (share < 0 || share > 1) continue;
+        if (ratio < 0 || ratio > 1) continue;
         const offset: number = (ax * dz - az * dx) / cross;
         if (Math.abs(offset) > aperture.width / 2) continue;
         const room: number = 2 * (aperture.width / 2 - Math.abs(offset));
@@ -363,9 +382,9 @@ export namespace HumanObstacle {
           if (start < 0) return null;
           continue;
         }
-        const share: number = -start / rate;
-        if (rate > 0) enter = Math.max(enter, share);
-        else leave = Math.min(leave, share);
+        const ratio: number = -start / rate;
+        if (rate > 0) enter = Math.max(enter, ratio);
+        else leave = Math.min(leave, ratio);
         if (enter > leave) return null;
       }
       return enter;

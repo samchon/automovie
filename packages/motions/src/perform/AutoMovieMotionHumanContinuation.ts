@@ -26,7 +26,7 @@ export namespace AutoMovieMotionHumanContinuation {
    * retained-action events keep their exact join time in the branch reader.
    *
    * @param input Admitted source take, with an outer sequence of action groups.
-   * @param sourceSeconds Saved source second, strictly before the join.
+   * @param sourceTime Saved source second, strictly before the join.
    * @param retainedParts Number of complete outer sequence groups to preserve.
    * @param suffix Replacement composition made of untimed groups and intents.
    * @returns The original reader, branch reader and exact source second of the
@@ -36,7 +36,7 @@ export namespace AutoMovieMotionHumanContinuation {
    */
   export function compile(
     input: IAutoMovieMotionHumanPerformance.IInput,
-    sourceSeconds: number,
+    sourceTime: number,
     retainedParts: number,
     suffix: IAutoMovieComposition,
   ): IAutoMovieMotionHumanContinuation.IResult {
@@ -48,7 +48,7 @@ export namespace AutoMovieMotionHumanContinuation {
       refuse(
         "choose complete leading groups of a source sequence with an existing tail",
       );
-    if (sourceSeconds < 0) refuse("the source second must be nonnegative");
+    if (sourceTime < 0) refuse("the source second must be nonnegative");
     if (input.props?.some((prop) => prop.soft !== undefined))
       refuse(
         "soft props require a different continuation route",
@@ -75,7 +75,7 @@ export namespace AutoMovieMotionHumanContinuation {
         Math.max(end, entry.end),
       0,
     );
-    if (sourceSeconds >= branchStart || branchStart >= source.end)
+    if (sourceTime >= branchStart || branchStart >= source.end)
       refuse(
         "the replacement must start after the saved second and before the original take ends",
       );
@@ -99,9 +99,9 @@ export namespace AutoMovieMotionHumanContinuation {
     // Read the outgoing law outside the existing action entry allowance.
     const closing: number =
       branchStart - Math.max(2e-12, 2 * Number.EPSILON * branchStart);
-    if (closing <= sourceSeconds)
+    if (closing <= sourceTime)
       refuse("the saved second is inside the motion solver's join allowance");
-    const times: readonly number[] = [sourceSeconds, closing];
+    const times: readonly number[] = [sourceTime, closing];
     for (const person of input.performers) {
       const id: IAutoMovieMotionHumanPerformer["subject"] = person.subject;
       const originalEntry: IAutoMovieMotionHumanEntryState | undefined =

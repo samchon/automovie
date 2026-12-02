@@ -21,7 +21,7 @@ import { prepareShortestArcTurn } from "./shortestArcTurn";
  *
  * Both inputs are normalized before computing sine and cosine, avoiding
  * overflow from their original magnitudes. The cross-product axis is normalized
- * by `fromAxisAngle`. Callers needing named input refusal validate first
+ * by `prepareAxisAngle`. Callers needing named input refusal validate first
  * (see `aimRotation`). A degenerate input (zero vector, exact parallel)
  * degrades to the identity; exact antiparallel takes a deterministic 180° flip
  * about a perpendicular (the `|a.x| < 0.9` axis split).

@@ -17,7 +17,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "../../compose/internal/HUMAN_TRUNK_POSE_HIP_FLEXION";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
-import { prepareBendLower } from "../../compose/internal/prepareBendLower";
+import { prepareBendLowerLower } from "../../compose/internal/bendLowerLower";
 import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
 
 /*
@@ -55,10 +55,8 @@ export function prepareBendLowerPitch(
   const shoulderAt: ReturnType<typeof prepareHumanTrunkResolve> =
     prepareHumanTrunkResolve(body, [name]);
   const shoulderIndex: number = AutoMovieEngineBoneIndex[name];
-  const lowerAt: ReturnType<typeof prepareBendLower> = prepareBendLower(
-    body,
-    strategy,
-  );
+  const lowerAt: ReturnType<typeof prepareBendLowerLower> =
+    prepareBendLowerLower(body, strategy);
   // The palm's reach, read only for a caller that gives none.
   const palmed: number =
     BEND_LOWER_REACH * (body.measure.upperArm + body.measure.forearm) +

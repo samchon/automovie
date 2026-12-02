@@ -29,9 +29,9 @@ import { tapDanceSteps } from "./tapDanceSteps";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { WALK_LEG_ANKLE } from "../../compose/locomotion/walkLeg";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
 /*
  * Tap dance on the dance law's beat clock. Each step is a table of strikes in
@@ -134,11 +134,12 @@ export namespace tapDance {
     }
     const travel: number = TRAVEL * beats.period;
     const lift: number = LIFT * body.measure.stature;
-    const forward: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-      { x: 0, y: 0, z: 1 },
-    );
+    const forward: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw: entry.yaw,
+    })({ x: 0, y: 0, z: 1 });
     const reach: number = REACH * body.measure.footLength;
+    const set: ReturnType<typeof prepareSet> = prepareSet(body);
 
     // Each foot's keys: the entry stance, then every strike in turn.
     // Each side's keys as asked: a key leaves its place `travel` before the
@@ -192,7 +193,7 @@ export namespace tapDance {
         asked[side].push({
           time: at,
           leave: strike.bears ? Infinity : at,
-          place: set(body, side, target, strike.mode),
+          place: set(side, target, strike.mode),
           bears: strike.bears,
           clearance: strike.roll === true ? 0 : lift,
         });
@@ -260,11 +261,10 @@ export namespace tapDance {
           body,
           AutoMovieEngineVector3.dot(
             AutoMovieEngineVector3.subtract(
-              AutoMovieEngineVector3.lerp(
+              AutoMovieEngineVector3.prepareLerp(
                 left.placed(f.at).ankle,
                 right.placed(f.at).ankle,
-                0.5,
-              ),
+              )(0.5),
               f.ankle,
             ),
             forward,
@@ -290,11 +290,10 @@ export namespace tapDance {
         left: keys.left,
         right: keys.right,
         hips: (t: number): IAutoMovieVector3 => {
-          const mid: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+          const mid: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
             left.placed(t).ankle,
             right.placed(t).ankle,
-            0.5,
-          );
+          )(0.5);
           return {
             x: mid.x,
             y: floor + rest.y - crouch + hop(t),
@@ -306,6 +305,7 @@ export namespace tapDance {
         instants,
       },
       support,
+      { left, right },
     );
   }
   /*
@@ -368,25 +368,69 @@ export namespace tapDance {
   }
 
   /*
-   * The foot set down by a mode where it lands flat.
+   * Prepare the foot set down by a mode where it lands flat.
+   * Parameter body: The dancer's body.
+   * Returns: From the foot, where it lands and the mode, its placement.
    */
-  function set(
+  function prepareSet(
     body: IAutoMovieMotionHumanBody,
+  ): (
     side: AutoMovieHumanSide,
     moved: IAutoMovieMotionHumanFoot.IPlacement,
     mode: IAutoMovieMotionHumanTapDance.Part,
-  ): IAutoMovieMotionHumanFoot.IPlacement {
-    const heading: number = humanFootHeading(moved.rotation);
-    if (mode === "flat") return moved;
-    const socket: SetSocket = mode;
-    return humanFootPivot(
-      body,
-      side,
-      { type: "socket", socket: socket },
-      prepareHumanFootPoint(body, side, socket)(moved),
-      heading,
-      mode === "ball" ? -PITCH : PITCH,
-    );
+  ) => IAutoMovieMotionHumanFoot.IPlacement {
+    const pivots: Record<
+      AutoMovieHumanSide,
+      Record<SetSocket, ReturnType<typeof prepareHumanFootPivotPlacement>>
+    > = {
+      left: {
+        ball: prepareHumanFootPivotPlacement(body, "left", {
+          type: "socket",
+          socket: "ball",
+        }),
+        heel: prepareHumanFootPivotPlacement(body, "left", {
+          type: "socket",
+          socket: "heel",
+        }),
+      },
+      right: {
+        ball: prepareHumanFootPivotPlacement(body, "right", {
+          type: "socket",
+          socket: "ball",
+        }),
+        heel: prepareHumanFootPivotPlacement(body, "right", {
+          type: "socket",
+          socket: "heel",
+        }),
+      },
+    };
+    const points: Record<
+      AutoMovieHumanSide,
+      Record<SetSocket, ReturnType<ReturnType<typeof prepareHumanFootPoint>>>
+    > = {
+      left: {
+        ball: prepareHumanFootPoint(body, "left", "ball")(),
+        heel: prepareHumanFootPoint(body, "left", "heel")(),
+      },
+      right: {
+        ball: prepareHumanFootPoint(body, "right", "ball")(),
+        heel: prepareHumanFootPoint(body, "right", "heel")(),
+      },
+    };
+    return (
+      side: AutoMovieHumanSide,
+      moved: IAutoMovieMotionHumanFoot.IPlacement,
+      mode: IAutoMovieMotionHumanTapDance.Part,
+    ): IAutoMovieMotionHumanFoot.IPlacement => {
+      const heading: number = humanFootHeading(moved.rotation);
+      if (mode === "flat") return moved;
+      const socket: SetSocket = mode;
+      return pivots[side][socket](
+        points[side][socket](moved),
+        heading,
+        mode === "ball" ? -PITCH : PITCH,
+      );
+    };
   }
 
   /*

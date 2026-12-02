@@ -97,6 +97,8 @@ export namespace physicalBalanceCandidate {
         ? { x: facing.x / length2, y: 0, z: facing.z / length2 }
         : { x: 0, y: 0, z: 1 };
     const side: IAutoMovieVector3 = { x: -forward.z, y: 0, z: forward.x };
+    const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+      AutoMovieEngineMath.prepareConvexHull2D();
     return (support) => {
       const limb: IAutoMovieFootfallPattern["limbs"][number] | undefined =
         input.pattern.limbs.find(
@@ -122,7 +124,7 @@ export namespace physicalBalanceCandidate {
       // agree (Khadiv et al. 2017, Section III-B). A step that stops the body
       // puts the foot's centre on that capture point, clamped to the reach.
       const holding: IAutoMovieVector3[] = held(
-        AutoMovieEngineMath.convexHull2D(
+        hullOf(
           input.supports
             .filter(
               (other: (typeof input.supports)[number]): boolean =>
@@ -169,7 +171,7 @@ export namespace physicalBalanceCandidate {
       // The new support with this limb's patch moved to a target.
       function after(target: IAutoMovieVector3): IAutoMovieVector3[] {
         return held(
-          AutoMovieEngineMath.convexHull2D([
+          hullOf([
             ...rest,
             ...support.points.map(
               (p: IAutoMovieVector3): IAutoMovieVector3 => ({

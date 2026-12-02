@@ -149,8 +149,7 @@ export namespace WorkoutStance {
   ): IAutoMovieMotionHumanExerciseKey.IKey {
     const front: number = split(body, back);
     const pitch: number = trunk.pitch ?? 0;
-    return ExerciseKey.from(
-      body,
+    return ExerciseKey.prepareFrom(body)(
       trunk,
       arms,
       { hip: pitch - back, ankle: back },

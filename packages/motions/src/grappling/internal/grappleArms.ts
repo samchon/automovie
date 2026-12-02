@@ -22,16 +22,16 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { humanHandForm } from "../../compose/internal/humanHandForm";
-import { humanTargetHand } from "../../compose/internal/humanTargetHand";
+import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
-import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerception } from "../../law/internal/HumanPerception";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { touchHold } from "../../touch/internal/touchHold";
 import { clinch } from "./clinch";
 import type { IMotionPreparedValue } from "../../compose/internal/IMotionPreparedValue";
@@ -111,18 +111,25 @@ export function grappleArms(
     release,
   );
 
-  // One hand's goal on the partner's region at a second: the sleeve hand of the
+  // One hand's goal on the partner's region at a time: the sleeve hand of the
   // shoulder throw first separates along the material's normal, the offset
   // zero at release and at the end.
   function prepareGoal(
     side: AutoMovieHumanSide,
     region: AutoMovieHumanoidRegion,
   ): (posture: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieHumanLimbGoal {
-    const others: ReturnType<typeof touchHold.others> = touchHold.others(
-      context,
-      { subject: p.partner, region },
-      held,
-    );
+    const others: ReturnType<typeof touchHold.prepareOthers> =
+      touchHold.prepareOthers(context, { subject: p.partner, region }, held);
+    const placeOn: ReturnType<typeof clinch.preparePlace> =
+      clinch.preparePlace(partner.body, region, 0);
+    const palm: ReturnType<typeof prepareHumanHandMovingTarget>["target"] =
+      prepareHumanHandMovingTarget(body, side, {
+        surface: "palm",
+        shape: "flat",
+        bend: "forward",
+      }).target;
+    const goalOf: ReturnType<typeof prepareHumanArmTargetGoal> =
+      prepareHumanArmTargetGoal(body, side);
     const sleeved: boolean = props.sleeve === side;
     const returning: number = rest - release;
     const separation: number = grappleArms.SEPARATION * body.measure.hand;
@@ -135,6 +142,8 @@ export function grappleArms(
       side === "left"
         ? AutoMovieEngineBoneIndex.leftUpperArm
         : AutoMovieEngineBoneIndex.rightUpperArm;
+    const trunk: ReturnType<typeof prepareResolveHumanTrunk> =
+      prepareResolveHumanTrunk(body, [upperArm]);
     const shoulder: boolean = region.startsWith("shoulder");
     const wrapped: boolean =
       region.startsWith("thigh") || region.startsWith("ribs");
@@ -142,11 +151,8 @@ export function grappleArms(
       posture: IAutoMovieMotionHumanPosture,
       t: number,
     ): IAutoMovieHumanLimbGoal => {
-      const reached: IAutoMovieMotionHumanClinch.IPlaceResult = clinch.place(
-        partner.body,
+      const reached: IAutoMovieMotionHumanClinch.IPlaceResult = placeOn(
         seen(t),
-        region,
-        0,
       );
       const contact: IAutoMovieMotionHumanClinch.IPlaceResult =
         sleeved && release <= t && t < rest
@@ -162,43 +168,33 @@ export function grappleArms(
               ),
             }
           : reached;
-      const laid: IAutoMovieHumanLimbGoal = humanArmTargetGoal(
-        body,
-        side,
-        humanTargetHand(body, posture, side, contact, {
-          surface: "palm",
-          shape: "flat",
-          bend: "forward",
-          // The palm lies open on the region: curled fingers folded the thumb
-          // and tips into the partner's thigh or chest. On a shoulder its
-          // fingers point up. On a thigh they wrap around it, so the thumb
-          // lies along the cylinder, up the thigh, instead of across it; on the
-          // side of the chest likewise, the push's hazu grip with the thumb up
-          // under the armpit and the fingers round the side.
-          ...(shoulder
-            ? { forward: { x: 0, y: 1, z: 0 } }
+      // The palm lies open on the region: curled fingers folded the thumb
+      // and tips into the partner's thigh or chest. On a shoulder its
+      // fingers point up. On a thigh they wrap around it, so the thumb
+      // lies along the cylinder, up the thigh, instead of across it; on the
+      // side of the chest likewise, the push's hazu grip with the thumb up
+      // under the armpit and the fingers round the side.
+      const laid: IAutoMovieHumanLimbGoal = goalOf(
+        palm(
+          posture,
+          contact,
+          shoulder
+            ? { x: 0, y: 1, z: 0 }
             : wrapped
-              ? {
-                  forward: AutoMovieEngineVector3.normalize(
-                    AutoMovieEngineVector3.scale(
-                      AutoMovieEngineVector3.cross(
-                        { x: 0, y: 1, z: 0 },
-                        contact.normal,
-                      ),
-                      sign,
+              ? AutoMovieEngineVector3.normalize(
+                  AutoMovieEngineVector3.scale(
+                    AutoMovieEngineVector3.cross(
+                      { x: 0, y: 1, z: 0 },
+                      contact.normal,
                     ),
+                    sign,
                   ),
-                }
-              : {}),
-        }),
+                )
+              : undefined,
+        ),
       );
       if (take <= t && t < release) {
-        const at: IAutoMovieVector3 = resolveHumanTrunk(
-          body,
-          posture,
-          undefined,
-          [upperArm],
-        )[upperArmIndex]!.worldPosition;
+        const at: IAutoMovieVector3 = trunk(posture)[upperArmIndex]!.worldPosition;
         const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           laid.point,
           at,
@@ -270,8 +266,7 @@ export function grappleArms(
 
   // The arms leave the floor's own arms as the reach starts, the angles
   // shown before it; the entry's were not, and the reach jumped from them.
-  const begun: IAutoMoviePose = resolveHumanPosture(
-    body,
+  const begun: IAutoMoviePose = prepareResolveHumanPosture(body)(
     base.posture(reach),
   ).pose;
   const angles: IAutoMovieMotionHumanArmAngles.IAngles[] = arms.map(
@@ -310,14 +305,14 @@ export function grappleArms(
     try {
       return lay(rest);
     } catch (error: unknown) {
-      const end: number | undefined = grappleArms.stretched(
+      const stretch: number | undefined = grappleArms.stretched(
         error,
         floor.end,
         release,
         rest,
       );
-      if (end === undefined) throw error;
-      return lay(end);
+      if (stretch === undefined) throw error;
+      return lay(stretch);
     }
   }
   // The trajectory is laid when the plan is prepared; a read before lays it
@@ -415,14 +410,14 @@ export namespace grappleArms {
    * return (from `release` to `rest`) stretched by that ratio, kept within the
    * action; none for any other refusal, or one the stretch cannot meet.
    * Parameter error: What the trajectory threw.
-   * Parameter duration: The action's seconds.
+   * Parameter end: The action's length, seconds.
    * Parameter release: The release, seconds since the start.
    * Parameter rest: The authored rest, seconds since the start.
    * Returns: The stretched rest, seconds since the start, or none.
    */
   export function stretched(
     error: unknown,
-    duration: number,
+    end: number,
     release: number,
     rest: number,
   ): number | undefined {
@@ -436,12 +431,11 @@ export namespace grappleArms {
       feasible === null ||
       feasible.kind !== "range" ||
       feasible.minimum === null ||
-      feasible.minimum <= duration
+      feasible.minimum <= end
     )
       return undefined;
-    const end: number =
-      release + ((rest - release) * feasible.minimum) / duration;
-    return end <= duration ? end : undefined;
+    const stretch: number = release + ((rest - release) * feasible.minimum) / end;
+    return stretch <= end ? stretch : undefined;
   }
   /*
    * How far the shoulder throw's sleeve hand stands off the sleeve at the

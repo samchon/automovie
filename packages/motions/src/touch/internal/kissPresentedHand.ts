@@ -68,7 +68,7 @@ export function kissPresentedHand(
       }),
   );
   const support: IAutoMovieVector3[] =
-    AutoMovieEngineMath.convexHull2D(corners);
+    AutoMovieEngineMath.prepareConvexHull2D()(corners);
   const phases: number[] = [1];
   const clock: IAutoMovieMotionClock = heldHand.clock;
   const envelope: (t: number) => number = clock.envelope(

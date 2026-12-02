@@ -54,7 +54,7 @@ import { hangRings } from "./hangRings";
 import { prepareWorkoutBlends } from "./prepareWorkoutBlends";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planStand } from "../../compose/locomotion/stand";
-import { floorEntryDown } from "../../compose/floor/floorEntry";
+import { prepareFloorEntryDown } from "../../compose/floor/floorEntry";
 import { motionClockSequence } from "../../compose/internal/motionClockSequence";
 import { prepareHumanChannelMerge } from "../../compose/internal/prepareHumanChannelMerge";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
@@ -157,10 +157,11 @@ export namespace workout {
     const standing: IAutoMovieMotionHumanPosture = standPlan.posture(0);
     // The opening standing reference can inherit a low root. A floor rise
     // returns to the same fully settled foot placement that stand solves.
-    const recovery: ReturnType<typeof GymnasticsFlight.freeze> | null =
-      restoresStance
-        ? GymnasticsFlight.freeze(body, standPlan.posture(standPlan.end))
-        : null;
+    const recovery: ReturnType<
+      ReturnType<typeof GymnasticsFlight.prepareFreeze>
+    > | null = restoresStance
+      ? GymnasticsFlight.prepareFreeze(body)(standPlan.posture(standPlan.end))
+      : null;
 
     // The support a prop gives: its affordance's place as the action starts.
     const borne: IAutoMovieVector3 | null =
@@ -228,6 +229,13 @@ export namespace workout {
     const starts: number[] = spans.map((span: workoutSpans.ISpan): number =>
       clock.time(span.from),
     );
+    const firstAfter: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        starts.length,
+        (i: number): number => starts[i]!,
+      );
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const blends: ReturnType<typeof prepareWorkoutBlends> =
       prepareWorkoutBlends(spans);
     const floorClearance: ReturnType<typeof workoutFloorClearance> | null =
@@ -285,21 +293,13 @@ export namespace workout {
     ): IAutoMovieMotionHumanPosture {
       const project: IAutoMovieMotionHumanPosture.Projection =
         projection ?? body.projection;
-      const index: number = Math.max(
-        0,
-        AutoMovieEngineKeyframeSearch.firstAfter(
-          starts.length,
-          (i: number): number => starts[i]!,
-          t,
-        ) - 1,
-      );
+      const index: number = Math.max(0, firstAfter(t) - 1);
       const s: workoutSpans.ISpan = spans[index]!;
       const opened: number = starts[index]!;
       const length: number = (starts[index + 1] ?? duration) - opened;
       const ratio: number =
         length > 1e-9 ? Math.min(1, Math.max(0, (t - opened) / length)) : 1;
-      const weight: number =
-        AutoMovieEngineMotionSampling.minimumJerkShare(ratio);
+      const weight: number = share(ratio);
       const blended: IAutoMovieMotionHumanExerciseKey.IKey =
         blends[index]!(weight);
       const key: IAutoMovieMotionHumanExerciseKey.IKey =
@@ -324,13 +324,12 @@ export namespace workout {
       if (down >= 1) return placed;
       const carried: IAutoMovieMotionHumanPosture = {
         ...placed,
-        root: AutoMovieEngineVector3.lerp(
+        root: AutoMovieEngineVector3.prepareLerp(
           s.b === stood && recovery !== null
             ? recovery.posture.root
             : standing.root,
           placed.root,
-          down,
-        ),
+        )(down),
       };
       if (floorClearance === null) return carried;
 
@@ -377,12 +376,11 @@ export namespace workout {
     const enterPosture: IAutoMovieMotionHumanPrimitive["write"] =
       entered === null
         ? workoutPosture
-        : floorEntryDown(
+        : prepareFloorEntryDown(
             body,
             entered,
             workAt,
-            (t: number): number =>
-              AutoMovieEngineMotionSampling.minimumJerkShare(entering(t)),
+            (t: number): number => share(entering(t)),
             workoutPosture,
             entered,
           );
@@ -463,7 +461,6 @@ export namespace workout {
     const contacts: IAutoMovieMotionHumanContactWindow[] = workoutContacts({
       kind,
       prop: p.on?.prop,
-      spans,
       starts,
       between,
       clock,
@@ -505,7 +502,7 @@ export namespace workout {
               ? {
                   events: [
                     ...posed.events,
-                    { name: "loadReady", share: from },
+                    { name: "loadReady", ratio: from },
                   ].sort((a, b): number => a.ratio - b.ratio),
                 }
               : {}),
@@ -534,8 +531,8 @@ export namespace workout {
       mode: "posture",
       phases: [
         {
-          from: 0,
-          to: duration,
+          start: 0,
+          end: duration,
           sample: (
             ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
           ): IAutoMovieMotionHumanPlayback.ISample => {

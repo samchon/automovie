@@ -14,6 +14,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -35,18 +36,21 @@ import { prepareHumanGripPhalanges } from "./humanGripPhalanges";
  * Parameter pressed: The phalanges let sink `by` metres deeper than the rest:
  * each of their gaps counts `by` more (a pinch's pads bearing on the support
  * under the item, `PAD`).
- * Returns: The least gap, metres, negative inside, for the digit angles, the
- * wrist and the colliders in the world; a query given `stop` returns the
- * first gap below it instead, as soon as one is found.
+ * Returns: The stage of the colliders, an object's fixed shapes with the
+ * frames they stand at; it gives the least gap, metres, negative inside, for
+ * the digit angles and the wrist in the world, each phalanx's distance to each
+ * shape prepared once there; a query given `stop` returns the first gap below
+ * it instead, as soon as one is found.
  */
 export function prepareHumanGripClearance(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   pressed?: IHumanGripPressed,
 ): (
+  colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
+) => (
   joints: IAutoMovieMotionHumanPosture["joints"],
   hand: IAutoMovieMotionHumanHand.IWrist,
-  colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
   stop?: number,
 ) => number {
   const bonesOf: ReturnType<typeof prepareHumanGripBones> =
@@ -86,17 +90,43 @@ export function prepareHumanGripClearance(
             by: pressed.by,
           },
         ];
-  return (joints, hand, colliders, stop = -Infinity): number => {
-    const carry: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      rest.worldRotation,
-      AutoMovieEngineQuaternion.inverse(hand.rotation),
+  return (colliders) => {
+    // Each group's phalanges are read in one order whatever the angles, so
+    // each one's distance to each shape is prepared here, once, and read by
+    // the phalanx's and the shape's place in the lists.
+    const staged: readonly IStaged[] = groups.map(
+      ({ phalanges, by }: IGroup): IStaged => ({
+        phalanges,
+        by,
+        pairs: phalanges({}).map(
+          (
+            phalanx: IAutoMovieCurlChainUntilContact.ICollider,
+          ): ReturnType<
+            typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
+          >[] =>
+            colliders.map(
+              ({
+                shape,
+              }: IAutoMovieCurlChainUntilContact.ICollider): ReturnType<
+                typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
+              > =>
+                AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+                  phalanx.shape,
+                  shape,
+                ),
+            ),
+        ),
+      }),
     );
-    const solids: readonly ISolid[] = colliders.map(
-      ({
-        frame,
-        shape,
-      }: IAutoMovieCurlChainUntilContact.ICollider): ISolid => ({
-        frame: {
+    return (joints, hand, stop = -Infinity): number => {
+      const carry: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        rest.worldRotation,
+        AutoMovieEngineQuaternion.inverse(hand.rotation),
+      );
+      const frames: readonly IAutoMovieRigidTransform[] = colliders.map(
+        ({
+          frame,
+        }: IAutoMovieCurlChainUntilContact.ICollider): IAutoMovieRigidTransform => ({
           position: AutoMovieEngineVector3.add(
             rest.worldPosition,
             AutoMovieEngineQuaternion.rotateVector(
@@ -107,33 +137,26 @@ export function prepareHumanGripClearance(
           rotation: AutoMovieEngineQuaternion.normalize(
             AutoMovieEngineQuaternion.multiply(carry, frame.rotation),
           ),
-        },
-        shape,
-      }),
-    );
-    let least: number = Infinity;
-    for (const { phalanges, by } of groups)
-      for (const phalanx of phalanges(joints))
-        for (const solid of solids) {
-          least = Math.min(
-            least,
-            by +
-              AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
-                phalanx.shape,
-                solid.shape,
-              )(phalanx.frame, solid.frame),
-          );
-          if (least < stop) return least;
-        }
-    return least;
+        }),
+      );
+      let least: number = Infinity;
+      for (const { phalanges, by, pairs } of staged)
+        for (const [i, phalanx] of phalanges(joints).entries())
+          for (const [j, solid] of frames.entries()) {
+            least = Math.min(least, by + pairs[i]![j]!(phalanx.frame, solid));
+            if (least < stop) return least;
+          }
+      return least;
+    };
   };
 }
 
-/* An object's collider in the rest hand's frame. */
-type ISolid = Pick<
-  IAutoMovieCurlChainUntilContact.ICollider,
-  "frame" | "shape"
->;
+/* A group's phalanges with each one's prepared distance to each shape. */
+interface IStaged extends IGroup {
+  pairs: readonly (readonly ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
+  >[])[];
+}
 
 /* Phalanges that sink alike, and how deep. */
 interface IGroup {

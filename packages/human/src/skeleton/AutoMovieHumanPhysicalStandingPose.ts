@@ -374,7 +374,7 @@ export namespace AutoMovieHumanPhysicalStandingPose {
       { x: 0, y: 0, z: 0 },
     );
     if (
-      AutoMovieEngineMath.convexHull2D(base).length < 3 ||
+      AutoMovieEngineMath.prepareConvexHull2D()(base).length < 3 ||
       AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
         center,
         base,

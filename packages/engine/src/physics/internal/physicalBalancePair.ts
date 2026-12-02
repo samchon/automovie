@@ -72,6 +72,8 @@ export namespace physicalBalancePair {
     function until(distance: number): number {
       return AutoMovieEnginePhysicalBalance.until(scope, distance);
     }
+    const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+      AutoMovieEngineMath.prepareConvexHull2D();
     return (lead, partner) => {
       const rest: IAutoMovieVector3[] = input.supports
         .filter(
@@ -82,9 +84,7 @@ export namespace physicalBalancePair {
           (other: (typeof input.supports)[number]): IAutoMovieVector3[] =>
             other.points,
         );
-      const holding: IAutoMovieVector3[] = held(
-        AutoMovieEngineMath.convexHull2D(rest),
-      );
+      const holding: IAutoMovieVector3[] = held(hullOf(rest));
       function moved(
         support: IAutoMoviePhysicalSupportPatch,
         d: IAutoMovieVector3,
@@ -99,7 +99,7 @@ export namespace physicalBalancePair {
       }
       function after(d: IAutoMovieVector3): IAutoMovieVector3[] {
         return held(
-          AutoMovieEngineMath.convexHull2D([
+          hullOf([
             ...rest,
             ...moved(lead, d),
             ...moved(partner, d),

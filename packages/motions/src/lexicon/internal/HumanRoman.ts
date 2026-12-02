@@ -11,9 +11,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
+import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { HumanMountedFrame } from "./HumanMountedFrame";
-import { humanRomanStance } from "./humanRomanStance";
+import { humanRomanStance, prepareHumanRomanStance } from "./humanRomanStance";
 
 /*
  * Roman riding (`IAutoMovieMotionHumanRoman`): each foot planted on its own
@@ -80,8 +80,12 @@ function planHumanRoman(context: Context): IAutoMovieMotionHumanActionPlan {
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   // A stance that takes no time is the stance from the start.
   const immediate: boolean = step === 0;
-  const stand = (t: number): IAutoMovieMotionHumanPosture =>
-    humanRomanStance(m, entry, left(t), right(t));
+  const stance: ReturnType<typeof prepareHumanRomanStance> =
+    prepareHumanRomanStance(m, entry);
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const stand = (film: number): IAutoMovieMotionHumanPosture =>
+    stance(left(film), right(film));
   return {
     end: duration,
     events: [{ name: "standing", ratio: step / duration }],
@@ -102,16 +106,12 @@ function planHumanRoman(context: Context): IAutoMovieMotionHumanActionPlan {
       },
     ],
     base: { kind: "standing" },
-    posture: (requested: number): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.max(0, Math.min(duration, requested));
-      const film: number = context.offset + t;
-      return immediate || t >= step
+    posture: (t: number): IAutoMovieMotionHumanPosture => {
+      const clamped: number = Math.max(0, Math.min(duration, t));
+      const film: number = context.offset + clamped;
+      return immediate || clamped >= step
         ? stand(film)
-        : mixHumanPosture(
-            entry,
-            stand(film),
-            AutoMovieEngineMotionSampling.minimumJerkShare(t / step),
-          );
+        : prepareMixHumanPosture(entry, stand(film))(share(clamped / step));
     },
   };
 }
