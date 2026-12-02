@@ -40,15 +40,13 @@ export function placeOverHeadPartner(
   // The resting surface can ride a bone without a collider. Read those
   // carriers together with the collision bones in one displayed pose.
   const collision = partner.body.colliders.bones;
-  const demand = collision.filter(
-    (value, index, list): boolean => list.indexOf(value) === index,
-  );
-  for (const carrier of [
+  const carriers = [
     partner.body.surfaces.regions.shoulderLeft?.bone,
     partner.body.surfaces.regions.shoulderRight?.bone,
-  ])
-    if (carrier !== undefined && !demand.includes(carrier))
-      demand.push(carrier);
+  ].flatMap((bone) => (bone === undefined ? [] : [bone]));
+  // A bone named twice is read once by the pose demand, so the carriers join
+  // the collision bones as they are.
+  const demand = [...collision, ...carriers];
   const place: ReturnType<typeof prepareHumanCollidersPlaced> =
     prepareHumanCollidersPlaced(partner.body, collision);
   const onLeft: ReturnType<typeof prepareHumanPartnerClearOnto> =

@@ -166,14 +166,13 @@ function prepareSockets(
   withdrawal: number,
 ): (mouth: IAutoMovieAffordance) => (travel: number) => IAutoMovieAffordance[] {
   // The two turns are fixed whole: half a turn about `X`, a quarter about `Z`.
-  const flip: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 1, y: 0, z: 0 },
-    180,
-  );
-  const quarter: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 0, z: 1 },
-    90,
-  );
+  const flip: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 1,
+    y: 0,
+    z: 0,
+  })(180);
+  const quarter: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
   return (
     mouth: IAutoMovieAffordance,
   ): ((travel: number) => IAutoMovieAffordance[]) => {

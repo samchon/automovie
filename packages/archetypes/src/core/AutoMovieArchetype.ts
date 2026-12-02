@@ -474,7 +474,8 @@ export class AutoMovieArchetype<
    *
    * @param parts The parts in the new pose, in the model's space; the same ids
    *   as this archetype's.
-   * @param frames Complete carrier contact frames, or omitted to retain rest
+   * @param frames Complete carrier contact frames, one at the place of each
+   *   contact in this archetype's affordances, or omitted to retain rest
    *   origins; explicit held-span tangents are derived afterward.
    * @param reshape For a pose that changes the shape the producer generated,
    *   such as a breathing barrel: the producer's record at that shape and the
@@ -485,7 +486,7 @@ export class AutoMovieArchetype<
    */
   public reposed(
     parts: IAutoMovieModelPart[],
-    frames?: ReadonlyMap<string, IAutoMovieTransform>,
+    frames?: readonly IAutoMovieTransform[],
     reshape?: AutoMovieArchetype.IReshape,
   ): AutoMovieArchetype<Id, Dimension, Physical> {
     return new AutoMovieArchetype<Id, Dimension, Physical>(

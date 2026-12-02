@@ -11,18 +11,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { rangeSteppingFoot } from "../../compose/locomotion/rangeSteppingFoot";
+import { prepareRangeSteppingFoot } from "../../compose/locomotion/rangeSteppingFoot";
+import { prepareHumanHandFingers } from "../../compose/internal/humanHandFingers";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
 import type { prepareGroundedBalance } from "./prepareGroundedBalance";
-import { rangeSteppingFootPitch } from "../../compose/locomotion/rangeSteppingFoot";
+import { prepareRangeSteppingFootPitch } from "../../compose/locomotion/rangeSteppingFoot";
 import { walkLegDorsal } from "../../compose/locomotion/walkLeg";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
-import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
 
 /*
  * A brace's posture without its arms at a second (`brace.plan`): the root, lean
@@ -53,19 +54,31 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
   }: braceBody.IScope = scope;
   // The posture without its arms at a second: the root, lean and legs on
   // the set curve, and the hands opened flat once the brace begins.
-  const lower: ReturnType<typeof prepareLowerHumanPosture> =
-    prepareLowerHumanPosture(body);
+  const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+    prepareLowerHumanPosture(body)();
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const rootAt: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+    AutoMovieEngineVector3.prepareLerp(start, goal);
+  const incline: ReturnType<typeof prepareHumanTrunkPoseIncline> =
+    prepareHumanTrunkPoseIncline();
+  const leftHand: ReturnType<typeof prepareHumanHandFingers> =
+    prepareHumanHandFingers("left", "flat", 0);
+  const rightHand: ReturnType<typeof prepareHumanHandFingers> =
+    prepareHumanHandFingers("right", "flat", 0);
+  const pitchOf: ReturnType<typeof prepareRangeSteppingFootPitch> =
+    prepareRangeSteppingFootPitch(body, back);
+  const stepped: ReturnType<typeof prepareRangeSteppingFoot> =
+    prepareRangeSteppingFoot(body, back);
 
   // The posture on the set curve before the grounded balance.
   function rawAt(
     t: number,
   ): IAutoMovieMotionHumanPosture {
-    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(t / SET);
-    const root: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(start, goal, s);
-    const tilt: ReturnType<typeof humanTrunkPoseIncline> = humanTrunkPoseIncline(
-      relaxed,
-      lean * s * bearing,
-    );
+    const s: number = share(t / SET);
+    const root: IAutoMovieVector3 = rootAt(s);
+    const tilt: ReturnType<typeof incline> = incline(relaxed, lean * s * bearing);
     const leftFoot: braceBody.IFoot = footAt.left(t);
     const rightFoot: braceBody.IFoot = footAt.right(t);
     const legs: IAutoMovieMotionHumanPosture["limbs"] = legsAt(root, {
@@ -113,10 +126,8 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
   const transfer: number = swing[0];
   function load(t: number): number {
     return t < swing[0]
-      ? 1 - AutoMovieEngineMotionSampling.minimumJerkShare(t / transfer)
-      : AutoMovieEngineMotionSampling.minimumJerkShare(
-          Math.max(0, t - swing[1]) / transfer,
-        );
+      ? 1 - share(t / transfer)
+      : share(Math.max(0, t - swing[1]) / transfer);
   }
   // Its heel's rise, the one search of a read, solved at knots AutoKnots
   // places (Vitenti et al. 2024, arXiv:2412.13423) to the rise's angular
@@ -127,12 +138,7 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
     to: swing[1] + transfer,
     marks: [swing[0], swing[1]],
     sample: (t: number): number[] => [
-      rangeSteppingFootPitch(
-        body,
-        corrected(rawAt(t), t),
-        back,
-        walkLegDorsal(load(t)),
-      ),
+      pitchOf(corrected(rawAt(t), t), walkLegDorsal(load(t))),
     ],
     tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
     step: HUMAN_ARM_TRAJECTORY_STEP,
@@ -140,9 +146,7 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
   function bodyAt(t: number): IAutoMovieMotionHumanPosture {
     // The last instant of the brace is read by clamping.
     const clamped: number = Math.min(duration, Math.max(0, t));
-    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      clamped / SET,
-    );
+    const s: number = share(clamped / SET);
     let posture: IAutoMovieMotionHumanPosture = corrected(
       rawAt(clamped),
       clamped,
@@ -150,10 +154,8 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
     // The rear foot's forefoot keeps the planned trajectory while its heel
     // gives to the actual shank, at its prepared pitch.
     if (clamped > 0 && clamped < swing[1] + transfer)
-      posture = rangeSteppingFoot(
-        body,
+      posture = stepped(
         posture,
-        back,
         walkLegDorsal(load(clamped)),
         rise(clamped)[0]!,
       );
@@ -165,8 +167,8 @@ export function braceBody(scope: braceBody.IScope): braceBody.BodyAt {
           ...posture,
           joints: {
             ...posture.joints,
-            ...AutoMovieMotionHumanHand.fingers("left", "flat", 0, s),
-            ...AutoMovieMotionHumanHand.fingers("right", "flat", 0, s),
+            ...leftHand(s),
+            ...rightHand(s),
           },
         };
   }

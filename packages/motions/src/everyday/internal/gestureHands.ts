@@ -82,10 +82,14 @@ export namespace gestureHands {
     const turn: IAutoMovieQuaternion | undefined =
       p.turn === undefined
         ? undefined
-        : AutoMovieEngineQuaternion.fromAxisAngle(
-            { x: 0, y: -1, z: 0 },
+        : AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: -1, z: 0 })(
             (side === "left" ? -1 : 1) * p.turn,
           );
+    // The aimed digit's turn onto the world's up or down, when one is aimed.
+    const aimed: ReturnType<typeof prepareAimHumanHand> | undefined =
+      digit === undefined || p.aim === undefined
+        ? undefined
+        : prepareAimHumanHand(digit, p.aim.toward);
     const relaxed: ReturnType<typeof HumanHandShape> = HumanHandShape(
       side,
       "relaxed",
@@ -159,24 +163,20 @@ export namespace gestureHands {
             : AutoMovieEngineQuaternion.multiply(goal.rotation, turn);
         const point: IAutoMovieVector3 = goal.point;
         const rotation: IAutoMovieQuaternion =
-          digit === undefined || p.aim === undefined
-            ? turned
-            : aimHumanHand(turned, digit, p.aim.toward);
+          aimed === undefined ? turned : aimed(turned);
         const bend: IAutoMovieVector3 =
           goal.elbow === undefined
-            ? AutoMovieMotionHumanBend.hang(
+            ? AutoMovieMotionHumanBend.prepareHang(
                 body,
-                posture,
                 side,
                 goal.out + elbow,
-              )
-            : AutoMovieMotionHumanBend.arm(
+              )(posture)
+            : AutoMovieMotionHumanBend.prepareArm(
                 body,
-                posture,
                 side,
                 goal.elbow,
                 goal.out + elbow,
-              );
+              )(posture);
         return {
           request: emit({ point, rotation, bend }),
           fingers: fingers(goal, envelope, output),
@@ -257,18 +257,15 @@ export namespace gestureHands {
     posture: IAutoMovieMotionHumanPosture,
     goal: IAutoMovieMotionHumanGestureStroke.IHand,
   ) => number {
+    const reaching: ReturnType<typeof prepareHumanArmObservationReachingGoal> =
+      prepareHumanArmObservationReachingGoal(body, side, maximumSpeed);
+    const goalOf: ReturnType<typeof prepareHumanArmTargetGoal> =
+      prepareHumanArmTargetGoal(body, side);
     return (
       posture: IAutoMovieMotionHumanPosture,
       goal: IAutoMovieMotionHumanGestureStroke.IHand,
     ): number =>
-      humanArmObservationReachingGoal(
-        body,
-        posture,
-        side,
-        from,
-        humanArmTargetGoal(body, side, hand.hand(posture, goal, 1).request),
-        maximumSpeed,
-      );
+      reaching(posture, from, goalOf(hand.hand(posture, goal, 1).request));
   }
 
   /*

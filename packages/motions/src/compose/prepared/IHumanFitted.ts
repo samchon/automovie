@@ -11,7 +11,7 @@ import type { IHumanPlan } from "./IHumanPlan";
  */
 export interface IHumanFitted extends Pick<
   IHumanPlan,
-  "duration" | "events" | "contacts" | "posture" | "legsStill"
+  "end" | "events" | "contacts" | "posture" | "legsStill"
 > {
   /* The performer's body. */
   body: IAutoMovieMotionHumanBody;

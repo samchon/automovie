@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedInput,
@@ -12,7 +11,6 @@ import type {
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
 import { orderHumanTracks } from "../../compose/prepared/orderHumanTracks";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
-import { PREPARED_POSTURE_SOLVER } from "../../perform/internal/PREPARED_POSTURE_SOLVER";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import type { IHumanFrameReader } from "./IHumanFrameReader";
 import { prepareHumanFrame } from "./prepareHumanFrame";
@@ -49,18 +47,18 @@ export function prepareHumanBeneath(
       delay: input.delay ?? 0,
     }),
   );
-  const body: IAutoMovieMotionHumanBody = context.body;
+  const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+    AutoMovieMotionHumanEvaluator.prepareRead(context.body, motion);
   return (t: number): IAutoMovieMotionHumanPosture =>
-    AutoMovieMotionHumanEvaluator.sample({
-      motion,
-      body,
-      seconds: t,
-      inputs: frames.map(
+    read(
+      t,
+      frames.map(
         (frame: IBeneathInput): IAutoMovieMotionFrameSample =>
           frame.sample(t - frame.delay),
       ),
-      beneath: under,
-    }, PREPARED_POSTURE_SOLVER);
+      undefined,
+      under,
+    );
 }
 
 /* An input's frame and how many seconds behind it is read. */

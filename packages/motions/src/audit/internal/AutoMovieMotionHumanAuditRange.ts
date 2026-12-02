@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineAnkleDorsiflexion,
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineBoneNames,
   AutoMovieEngineDefaultHumanoidRom,
   AutoMovieEngineKinematics,
@@ -7,6 +8,7 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
+  IAutoMoviePose,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditRange,
   IAutoMovieScanJointRom,
@@ -51,29 +53,32 @@ export namespace AutoMovieMotionHumanAuditRange {
       motion.end,
       rate,
     );
-    // Each bone's scan, prepared once on its constraint.
-    const scans: Partial<
-      Record<
-        AutoMovieHumanoidBone,
-        ReturnType<typeof AutoMovieEngineKinematics.prepareScanJointRom>
-      >
-    > = {};
-    for (const bone of AutoMovieEngineBoneNames) {
-      const constraint: IAutoMovieJointConstraint | undefined =
-        AutoMovieEngineDefaultHumanoidRom[bone];
-      if (constraint !== undefined)
-        scans[bone] = AutoMovieEngineKinematics.prepareScanJointRom(
-          bone,
-          constraint,
-        );
-    }
+    // Each bone's scan, by the bone's place in the rig, prepared once on its
+    // constraint.
+    const scans: readonly (
+      | ReturnType<typeof AutoMovieEngineKinematics.prepareScanJointRom>
+      | undefined
+    )[] = AutoMovieEngineBoneNames.map(
+      (
+        bone: AutoMovieHumanoidBone,
+      ):
+        | ReturnType<typeof AutoMovieEngineKinematics.prepareScanJointRom>
+        | undefined => {
+        const constraint: IAutoMovieJointConstraint | undefined =
+          AutoMovieEngineDefaultHumanoidRom[bone];
+        return constraint === undefined
+          ? undefined
+          : AutoMovieEngineKinematics.prepareScanJointRom(bone, constraint);
+      },
+    );
+    const poseAt: (t: number) => IAutoMoviePose = motion.pose(subject);
     let past: number = 0;
     for (const t of times) {
       let faulted: boolean = false;
-      for (const joint of motion.pose(subject, t).joints) {
+      for (const joint of poseAt(t).joints) {
         const scan:
           | ReturnType<typeof AutoMovieEngineKinematics.prepareScanJointRom>
-          | undefined = scans[joint.bone];
+          | undefined = scans[AutoMovieEngineBoneIndex[joint.bone]];
         if (scan === undefined) continue;
         scan(
           joint,
@@ -153,6 +158,7 @@ export namespace AutoMovieMotionHumanAuditRange {
       plants,
       "rightFoot",
     );
+    const poseAt: (t: number) => IAutoMoviePose = posed.pose(subject);
     let past: number = 0;
     for (const t of times) {
       // The reading concerns only a foot that bears nothing, so an instant
@@ -161,7 +167,7 @@ export namespace AutoMovieMotionHumanAuditRange {
       const right: boolean = bearsRight(t);
       if (left && right) continue;
       let faulted: boolean = false;
-      for (const joint of posed.pose(subject, t).joints) {
+      for (const joint of poseAt(t).joints) {
         if (joint.bone !== "leftFoot" && joint.bone !== "rightFoot") continue;
         if (joint.bone === "leftFoot" ? left : right) continue;
         const flexion: number = joint.flexion ?? 0;

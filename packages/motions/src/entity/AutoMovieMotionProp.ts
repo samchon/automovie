@@ -23,7 +23,7 @@ import type {
 
 import { bakeDeck } from "./internal/bakeDeck";
 import { hangProp } from "./internal/hangProp";
-import { monotoneInverse } from "./internal/monotoneInverse";
+import { prepareMonotoneInverse } from "./internal/monotoneInverse";
 import { readGoals } from "./internal/readGoals";
 import { readPocketed } from "./internal/readPocketed";
 import { readToppled } from "./internal/readToppled";
@@ -102,8 +102,13 @@ export namespace AutoMovieMotionProp {
               : `the link ${track.link} is a ${type} joint, not one degree of freedom`,
           fix: "name a revolute, continuous or prismatic link of the rig",
         };
+      // A pendulum's one prepared plan carries its period.
+      const pendulum: AutoMovieEngineMotionProfile.IPendulumPlan | undefined =
+        track.profile.type === "pendulum"
+          ? AutoMovieEngineMotionProfile.prepare(track.profile)
+          : undefined;
       const plan: IAutoMovieMotionProfile.IPlan =
-        AutoMovieEngineMotionProfile.prepare(track.profile);
+        pendulum ?? AutoMovieEngineMotionProfile.prepare(track.profile);
       const known: IMoved<Link> | undefined = moved.find(
         ({ link }: IMoved<Link>): boolean => link === track.link,
       );
@@ -137,20 +142,30 @@ export namespace AutoMovieMotionProp {
             fix: "begin each track at the value the one before it ends at",
           };
       }
-      list.push({ start: plan.start, plan, profile: track.profile });
+      list.push({
+        start: plan.start,
+        plan,
+        profile: track.profile,
+        period: pendulum?.period,
+      });
       if (known === undefined) moved.push(tracks);
-      if (track.profile.type === "pendulum")
+      if (pendulum !== undefined)
         cycles.push(
-          AutoMovieEngineMotionCycle.fromTime({
+          AutoMovieEngineMotionCycle.prepareFromTime({
             name: `swing:${track.link}`,
             start: plan.start,
-            frequency: 1 / AutoMovieEngineMotionProfile.period(track.profile),
+            frequency: 1 / pendulum.period,
           }),
         );
       if (track.launch !== undefined) {
-        const seconds: number = launch(track.profile, plan, track.launch);
-        if (seconds !== Infinity)
-          instants.push({ name: `launch:${track.link}`, time: seconds });
+        const t: number = launch(
+          track.profile,
+          plan,
+          pendulum?.period,
+          track.launch,
+        );
+        if (t !== Infinity)
+          instants.push({ name: `launch:${track.link}`, time: t });
       }
     }
     const plans: IAutoMovieMotionProfile.IPlan[] = moved.flatMap(
@@ -159,17 +174,21 @@ export namespace AutoMovieMotionProp {
           (entry: IPlanned): IAutoMovieMotionProfile.IPlan => entry.plan,
         ),
     );
+    // The track each moved link is on, found by the track starts once its list
+    // is whole.
+    const onTrack: ReturnType<
+      typeof AutoMovieEngineKeyframeSearch.prepareFirstAfter
+    >[] = moved.map(
+      ({ list }: IMoved<Link>): ((t: number) => number) =>
+        AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+          list.length,
+          (index: number): number => list[index]!.start,
+        ),
+    );
     // Each moved link's value at a second, in the order of `moved`.
     function valuesAt(t: number): number[] {
-      return moved.map(({ list }: IMoved<Link>): number => {
-        const chosen: IPlanned =
-          list[
-            AutoMovieEngineKeyframeSearch.firstAfter(
-              list.length,
-              (index: number): number => list[index]!.start,
-              t,
-            ) - 1
-          ] ?? list[0]!;
+      return moved.map(({ list }: IMoved<Link>, k: number): number => {
+        const chosen: IPlanned = list[onTrack[k]!(t) - 1] ?? list[0]!;
         return chosen.plan.at(t).value;
       });
     }
@@ -203,7 +222,7 @@ export namespace AutoMovieMotionProp {
       .flatMap(({ list }: IMoved<Link>): number[] =>
         list.flatMap((entry: IPlanned): number[] => [
           entry.plan.start,
-          settled(entry.profile, entry.plan),
+          settled(entry),
         ]),
       )
       .sort((a: number, b: number): number => a - b);
@@ -252,13 +271,13 @@ export namespace AutoMovieMotionProp {
         end: Math.max(
           ...plans.map((p: IAutoMovieMotionProfile.IPlan): number => p.end),
         ),
-        pose: (seconds: number): IAutoMovieMotionPose<Link> => ({
+        pose: (t: number): IAutoMovieMotionPose<Link> => ({
           root: {
             position: { ...props.placement.position },
             rotation: { ...props.placement.rotation },
           },
           links: {},
-          travels: travelsAt(seconds),
+          travels: travelsAt(t),
         }),
         rate: (): null => null,
         cycles,
@@ -416,6 +435,9 @@ interface IPlanned {
   start: number;
   plan: IAutoMovieMotionProfile.IPlan;
   profile: IAutoMovieMotionProfile;
+
+  /* A pendulum's period, seconds. */
+  period: number | undefined;
 }
 
 /* Poses read between consecutive track ends. */
@@ -426,12 +448,9 @@ const GRID: number = 32;
  * for a closer that never settles the second `e^-64` of its way is left, and
  * for a pendulum one whole period, after which it repeats.
  */
-function settled(
-  profile: IAutoMovieMotionProfile,
-  plan: IAutoMovieMotionProfile.IPlan,
-): number {
-  if (profile.type === "pendulum")
-    return plan.start + AutoMovieEngineMotionProfile.period(profile);
+function settled(entry: IPlanned): number {
+  const { profile, plan }: IPlanned = entry;
+  if (profile.type === "pendulum") return plan.start + entry.period!;
   if (profile.type === "damped")
     return plan.start + 64 / (2 * Math.PI * profile.frequency);
   return plan.end;
@@ -450,11 +469,12 @@ const JOIN: number = 1e-9;
 function launch(
   profile: IAutoMovieMotionProfile,
   plan: IAutoMovieMotionProfile.IPlan,
+  period: number | undefined,
   value: number,
 ): number {
   const end: number =
     profile.type === "pendulum"
-      ? plan.start + AutoMovieEngineMotionProfile.period(profile) / 2
+      ? plan.start + period! / 2
       : profile.type === "damped"
         ? // e^-64 of the way left: the closer has reached the value or never will.
           plan.start + 64 / (2 * Math.PI * profile.frequency)
@@ -463,12 +483,11 @@ function launch(
   const last: number = plan.at(end).value;
   // Measured along the direction the value moves, the profile never falls.
   const sign: number = last >= first ? 1 : -1;
-  return monotoneInverse(
-    (seconds: number): number => sign * plan.at(seconds).value,
+  return prepareMonotoneInverse(
+    (t: number): number => sign * plan.at(t).value,
     plan.start,
     end,
-    sign * value,
-  );
+  )(sign * value);
 }
 
 /*

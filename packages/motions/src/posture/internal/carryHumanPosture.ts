@@ -17,48 +17,55 @@ import type {
  * frame's motion from `origin` to `now` takes it, and the heading turns with
  * the frame. A seated rider on a car and a person on another's back are carried
  * this way.
- * Parameter posture: The posture when the frame was at `origin`.
- * Parameter origin: The carrying frame then.
- * Returns: The reader of the carried posture from the carrying frame at the
- * instant asked.
+ * Parameter origin: The carrying frame when the posture was keyed.
+ * Returns: The stage of the posture when the frame was at `origin`, which gives
+ * the reader of the carried posture from the carrying frame at the instant
+ * asked.
  */
 export function prepareCarryHumanPosture(
-  posture: IAutoMovieMotionHumanPosture,
   origin: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
 ): (
+  posture: IAutoMovieMotionHumanPosture,
+) => (
   now: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
 ) => IAutoMovieMotionHumanPosture {
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     origin.rotation,
   );
-  const root: ReturnType<typeof prepareCarried> = prepareCarried(
-    posture.root,
-    origin,
-  );
   const faced: number = heading(origin.rotation);
-  const goals: readonly IGoal[] = LIMBS.flatMap(
-    (limb: AutoMovieHumanLimb): IGoal[] => {
-      const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
-      if (goal === undefined) return [];
-      return goal.on !== undefined
-        ? [{ limb, carry: (): IAutoMovieHumanLimbGoal => goal }]
-        : [{ limb, carry: prepareGoal(goal, origin) }];
-    },
-  );
   return (
+    posture: IAutoMovieMotionHumanPosture,
+  ): ((
     now: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
-  ): IAutoMovieMotionHumanPosture => {
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      now.rotation,
-      inverse,
+  ) => IAutoMovieMotionHumanPosture) => {
+    const root: ReturnType<typeof prepareCarried> = prepareCarried(
+      posture.root,
+      origin,
     );
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-    for (const { limb, carry } of goals) limbs[limb] = carry(now, turn);
-    return {
-      ...posture,
-      root: root(now, turn),
-      yaw: posture.yaw + heading(now.rotation) - faced,
-      limbs,
+    const goals: readonly IGoal[] = LIMBS.flatMap(
+      (limb: AutoMovieHumanLimb): IGoal[] => {
+        const goal: IAutoMovieHumanLimbGoal | undefined = posture.limbs[limb];
+        if (goal === undefined) return [];
+        return goal.on !== undefined
+          ? [{ limb, carry: (): IAutoMovieHumanLimbGoal => goal }]
+          : [{ limb, carry: prepareGoal(goal, origin) }];
+      },
+    );
+    return (
+      now: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
+    ): IAutoMovieMotionHumanPosture => {
+      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        now.rotation,
+        inverse,
+      );
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
+      for (const { limb, carry } of goals) limbs[limb] = carry(now, turn);
+      return {
+        ...posture,
+        root: root(now, turn),
+        yaw: posture.yaw + heading(now.rotation) - faced,
+        limbs,
+      };
     };
   };
 }

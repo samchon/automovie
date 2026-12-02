@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
+import { prepareCarryHumanPosture } from "../../posture/internal/carryHumanPosture";
 
 /*
  * Carry a low sit in the frame of its moving seat. A high mount has already
@@ -99,6 +99,8 @@ export namespace sitCarried {
     if (seat.carrier === undefined) return (posture) => posture;
     const read: IAutoMovieMotionHumanPropReader = context.prop(seat.carrier);
     const origin: IAutoMovieRigidTransform = read.frame(context.offset);
+    const carry: ReturnType<typeof prepareCarryHumanPosture> =
+      prepareCarryHumanPosture(origin);
     const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       origin.rotation,
     );
@@ -170,11 +172,7 @@ export namespace sitCarried {
       const clamped: number = Math.min(duration, Math.max(0, t));
       const film: number = context.offset + clamped;
       const now: IAutoMovieRigidTransform = read.frame(film);
-      const posture: IAutoMovieMotionHumanPosture = carryHumanPosture(
-        source,
-        origin,
-        now,
-      );
+      const posture: IAutoMovieMotionHumanPosture = carry(source)(now);
       for (const { side, grounded, part } of feet) {
         const left: boolean = side === "left";
         const raw: IAutoMovieHumanLimbGoal | undefined = left

@@ -79,18 +79,17 @@ export function readGoals(
     );
     if (origin.z < sphere.radius || velocity.z >= 0) continue;
     const travel: number = (-sphere.radius - origin.z) / velocity.z;
-    const seconds: number = flight.launch + travel;
+    const t: number = flight.launch + travel;
     if (
-      seconds > film.end ||
-      seconds >= flight.end ||
-      seconds >= (flight.supersededAt ?? Infinity) ||
-      seconds >= (flight.capturedAt ?? Infinity)
+      t > film.end ||
+      t >= flight.end ||
+      t >= (flight.supersededAt ?? Infinity) ||
+      t >= (flight.capturedAt ?? Infinity)
     )
       continue;
-    const center: IAutoMovieVector3 = AutoMovieEngineAir.projectileAt(
+    const center: IAutoMovieVector3 = AutoMovieEngineAir.prepareProjectile(
       flight.projectile,
-      travel,
-    ).position;
+    )(travel).position;
     const at: IAutoMovieVector3 = local(center);
     if (
       Math.abs(at.x) + sphere.radius <= mouth.width / 2 &&
@@ -102,7 +101,7 @@ export function readGoals(
         ball,
         goal: goal.subject,
         scorer: flight.source.subject,
-        time: seconds,
+        time: t,
         center,
       });
   }

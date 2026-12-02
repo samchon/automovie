@@ -13,7 +13,7 @@ export function constantAirborneFactor(
   if (
     end <= start ||
     (history.span !== undefined &&
-      (start < history.span.from || end > history.span.to))
+      (start < history.span.start || end > history.span.end))
   )
     return undefined;
   return history.constant;

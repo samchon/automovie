@@ -52,6 +52,11 @@ export namespace AutoMovieMotionHumanAuditStatics {
      * Its patch's points on the posed bones and the support's placement.
      */
     patch: ReturnType<typeof prepareHumanSupportPatch>;
+
+    /*
+     * Its support's frame by film second, when its material reads one.
+     */
+    support: ((t: number) => IAutoMovieRigidTransform) | undefined;
   }
 
   /*
@@ -94,6 +99,8 @@ export namespace AutoMovieMotionHumanAuditStatics {
     );
 
     const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
+    const bonesAt: (t: number) => IAutoMovieResolvedBones =
+      motion.bones(subject);
     const centre: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 =
       AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
     const bearing: (t: number) => IOpen[] = prepareBearing(
@@ -105,7 +112,7 @@ export namespace AutoMovieMotionHumanAuditStatics {
       bones: IAutoMovieResolvedBones,
       open: readonly IOpen[],
       t: number,
-    ) => IAutoMovieVector3[] = prepareRegion(motion);
+    ) => IAutoMovieVector3[] = prepareRegion();
     let worst: IAutoMovieMotionHumanAuditMeasure = {
       value: 0,
       time: 0,
@@ -124,16 +131,14 @@ export namespace AutoMovieMotionHumanAuditStatics {
       // Held: the extrapolated centre stays within the bound of the centre.
       const before: number = Math.max(0, i - 1);
       const after: number = Math.min(times.length - 1, i + 1);
-      const a: IAutoMovieVector3 = centre(
-        motion.bones(subject, times[before]!),
-      );
-      const b: IAutoMovieVector3 = centre(motion.bones(subject, times[after]!));
+      const a: IAutoMovieVector3 = centre(bonesAt(times[before]!));
+      const b: IAutoMovieVector3 = centre(bonesAt(times[after]!));
       const span: number = times[after]! - times[before]!;
       const speed: number =
         span > 0 ? Math.hypot(b.x - a.x, b.z - a.z) / span : 0;
       if (speed * lead > bound) continue;
 
-      const bones: IAutoMovieResolvedBones = motion.bones(subject, t);
+      const bones: IAutoMovieResolvedBones = bonesAt(t);
       const here: IAutoMovieVector3 = centre(bones);
       const value: number = Math.max(
         0,
@@ -184,6 +189,16 @@ export namespace AutoMovieMotionHumanAuditStatics {
       (w: IAutoMovieMotionHumanAuditMotion.IWindow): IOpen => ({
         window: w,
         patch: prepareHumanSupportPatch(body, w.contact),
+        support:
+          w.contact.material === undefined
+            ? undefined
+            : w.contact.support.kind === "ground"
+              ? ((height: number): ((t: number) => IAutoMovieRigidTransform) =>
+                  (): IAutoMovieRigidTransform => ({
+                    position: { x: 0, y: height, z: 0 },
+                    rotation: AutoMovieEngineQuaternion.identity(),
+                  }))(w.contact.support.height ?? 0)
+              : motion.support?.(w.contact.support),
       }),
     );
     return (t: number): IOpen[] =>
@@ -194,14 +209,11 @@ export namespace AutoMovieMotionHumanAuditStatics {
    * The load-weighted Minkowski sum of the open windows' patches, the shares
    * normalized to sum to one: the hull of the weighted sums of their corners,
    * folded one window at a time.
-   * Parameter motion: The motion.
    * Returns: The reader of the region's corners, world metres, on the displayed
    * bones of a film second, with the windows open there, each with a load, at
    * least one positive.
    */
-  function prepareRegion(
-    motion: IAutoMovieMotionHumanAuditMotion,
-  ): (
+  function prepareRegion(): (
     bones: IAutoMovieResolvedBones,
     open: readonly IOpen[],
     t: number,
@@ -216,19 +228,10 @@ export namespace AutoMovieMotionHumanAuditStatics {
         0,
       );
       let sum: IAutoMovieVector3[] = [{ x: 0, y: 0, z: 0 }];
-      for (const { window: w, patch } of open) {
+      for (const { window: w, patch, support } of open) {
         const share: number = w.contact.load! / total;
         if (share === 0) continue;
-        const material: IAutoMovieRigidTransform | undefined =
-          w.contact.material === undefined
-            ? undefined
-            : w.contact.support.kind === "ground"
-              ? {
-                  position: { x: 0, y: w.contact.support.height ?? 0, z: 0 },
-                  rotation: AutoMovieEngineQuaternion.identity(),
-                }
-              : motion.support?.(w.contact.support, t);
-        const corners: IAutoMovieVector3[] = patch(bones, material);
+        const corners: IAutoMovieVector3[] = patch(bones, support?.(t));
         const next: IAutoMovieVector3[] = [];
         for (const s of sum)
           for (const c of corners)

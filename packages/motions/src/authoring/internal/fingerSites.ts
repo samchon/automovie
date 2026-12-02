@@ -22,15 +22,13 @@ export function fingerSites(
   aim: IAutoMovieMotionHumanHand.IPressWrist,
 ): readonly IAutoMovieMotionHumanHand.DigitSurface[] {
   const hover: number = aim.hover;
+  const wrist: ReturnType<typeof AutoMovieMotionHumanHand.preparePressWrist> =
+    AutoMovieMotionHumanHand.preparePressWrist(body, aim);
   const last: readonly IStep[] = presses.reduce(
     (steps: readonly IStep[], press: IFreePress, i: number): readonly IStep[] =>
       (press.digit === undefined ? TIPS : [press.digit]).map(
         (digit: IAutoMovieMotionHumanHand.DigitSurface): IStep => {
-          const place: IAutoMovieVector3 = AutoMovieMotionHumanHand.pressWrist(
-            body,
-            aim,
-            { ...press, digit },
-          );
+          const place: IAutoMovieVector3 = wrist({ ...press, digit });
           return i === 0
             ? { digit, place, cost: 0, before: null }
             : cheapest(

@@ -129,29 +129,25 @@ export namespace HumanPopulation {
         (s: HumanPopulation.ISegment): boolean =>
           s.entryTime <= from && from < s.end,
       );
-    const strikes: ICycleNextS[] = (segment?.plan.events ?? [])
+    const strikes: ICycleNextS[] = (segment?.motion.events ?? [])
       .filter((e: IAutoMovieMotionEvent): boolean =>
         /^(left|right)HeelStrike\d+$/.test(e.name),
       )
       .map(
         (e: IAutoMovieMotionEvent): ICycleNextS => ({
-          seconds: segment!.offset + e.ratio * segment!.plan.duration,
+          time: segment!.offset + e.ratio * segment!.motion.end,
           side: e.name.startsWith("left") ? "left" : "right",
         }),
       )
       .filter(
         (s: ICycleStrikesB): boolean =>
-          s.seconds >= from && s.seconds <= segment!.end,
+          s.time >= from && s.time <= segment!.end,
       )
-      .sort(
-        (a: ICycleStrikesB, b: ICycleStrikesB): number => a.seconds - b.seconds,
-      );
+      .sort((a: ICycleStrikesB, b: ICycleStrikesB): number => a.time - b.time);
     const start: ICycleNextS | undefined = strikes[0];
     const next: ICycleNextS | undefined = strikes.find(
       (s: ICycleNextS): boolean =>
-        start !== undefined &&
-        s.side === start.side &&
-        s.seconds > start.seconds,
+        start !== undefined && s.side === start.side && s.time > start.time,
     );
     if (
       segment === undefined ||
@@ -172,10 +168,10 @@ export namespace HumanPopulation {
       });
 
     // The poses over the stride, moved to the origin facing +Z with the travel taken out.
-    const period: number = next.seconds - start.seconds;
+    const period: number = next.time - start.time;
     const shown: (t: number) => IAutoMoviePose = performance.pose(template);
-    const first: IAutoMoviePose = shown(start.seconds);
-    const last: IAutoMoviePose = shown(next.seconds);
+    const first: IAutoMoviePose = shown(start.time);
+    const last: IAutoMoviePose = shown(next.time);
     const origin: IAutoMovieVector3 = first.root?.translation ?? {
       x: 0,
       y: 0,
@@ -185,10 +181,9 @@ export namespace HumanPopulation {
     const stride: number = Math.hypot(end.x - origin.x, end.z - origin.z);
     const heading: number =
       stride > 1e-9 ? Math.atan2(end.x - origin.x, end.z - origin.z) : 0;
-    const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
       { x: 0, y: 1, z: 0 },
-      (-heading * 180) / Math.PI,
-    );
+    )((-heading * 180) / Math.PI);
     const travelled: ReturnType<typeof prepareTravelled> = prepareTravelled(
       origin,
       back,
@@ -197,7 +192,7 @@ export namespace HumanPopulation {
     const poses: IAutoMoviePose[] = [];
     for (let i: number = 0; i < samples; ++i) {
       const ratio: number = i / samples;
-      poses.push(travelled(ratio, shown(start.seconds + ratio * period)));
+      poses.push(travelled(ratio, shown(start.time + ratio * period)));
     }
     return {
       gait: segment.name,
@@ -245,25 +240,25 @@ export namespace HumanPopulation {
         s.entryTime <= from && from < s.end,
     );
     const settled: IAutoMovieMotionEvent | undefined =
-      segment?.plan.events.find(
+      segment?.motion.events.find(
         (event: IAutoMovieMotionEvent): boolean => event.name === "settled",
       );
-    const at: number | null =
+    const t: number | null =
       segment === undefined || settled === undefined
         ? null
-        : segment.offset + settled.ratio * segment.plan.duration;
+        : segment.offset + settled.ratio * segment.motion.end;
     // Display treats a successor at the settled instant as the active action,
     // within the same placement tolerance used by HumanSegmentPose.displayed.
     if (
       segment?.name !== "stand" ||
-      at === null ||
-      at < segment.entryTime ||
-      at > segment.end ||
+      t === null ||
+      t < segment.entryTime ||
+      t > segment.end ||
       segments.some(
         (next: HumanPopulation.ISegment): boolean =>
-          next.index > segment.index && next.entryTime <= at + 1e-12,
+          next.index > segment.index && next.entryTime <= t + 1e-12,
       ) ||
-      segment.plan.contacts.some(
+      segment.motion.contacts.some(
         (contact: IAutoMovieMotionHumanContactWindow): boolean =>
           contact.support.kind !== "ground",
       )
@@ -277,7 +272,7 @@ export namespace HumanPopulation {
         fix: "select a stand whose settled pose is displayed on ground",
       });
 
-    const pose: IAutoMoviePose = performance.pose(template)(at);
+    const pose: IAutoMoviePose = performance.pose(template)(t);
     const floor: number = HumanSupportFrame.floor(
       segment.context.body,
       segment.context.entry,
@@ -327,9 +322,9 @@ export namespace HumanPopulation {
     IAutoMovieMotionHumanSegment,
     "index" | "name" | "offset" | "entryTime" | "end"
   > & {
-    plan: Pick<
-      IAutoMovieMotionHumanSegment["plan"],
-      "events" | "duration" | "contacts"
+    motion: Pick<
+      IAutoMovieMotionHumanSegment["motion"],
+      "events" | "end" | "contacts"
     >;
     context: Pick<IAutoMovieMotionHumanSegment["context"], "body" | "entry">;
   };
@@ -372,14 +367,14 @@ function prepareTravelled(
 /*
  * The record of `ICycleNextS`'s site.
  */
-type ICycleNextS = { seconds: number; side: string };
+type ICycleNextS = { time: number; side: string };
 
 
 
 /*
  * The record of `ICycleStrikesB`'s site.
  */
-type ICycleStrikesB = { seconds: number };
+type ICycleStrikesB = { time: number };
 
 
 

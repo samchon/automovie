@@ -22,16 +22,16 @@ export interface IHumanPlan
     IAutoMovieMotionHumanPreparedPosture,
     "legsStill" | "follows" | "still" | "placed" | "stop" | "verifyDisplayed"
   > {
-  /* Seconds. */
-  duration: number;
+  /* Its end, seconds. */
+  end: number;
 
-  /* The posture, with its goals, at a second in [0, duration]. */
+  /* The posture, with its goals, at a second in [0, end]. */
   posture: (t: number) => IAutoMovieMotionHumanPosture;
 
-  /* Its named instants, ratios of the duration. */
+  /* Its named instants, ratios of the end. */
   events: readonly IAutoMovieMotionEvent[];
 
-  /* Its contact windows, ratios of the duration. */
+  /* Its contact windows, ratios of the end. */
   contacts: readonly IAutoMovieMotionHumanContactWindow[];
 
   /* The hands it moves with no contact window; none when absent. */

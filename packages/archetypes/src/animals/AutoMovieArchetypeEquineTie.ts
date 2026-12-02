@@ -146,20 +146,20 @@ export namespace AutoMovieArchetypeEquineTie {
       );
     }
     function held(
-      seconds: number,
+      t: number,
       sample: AutoMovieArchetypeRide.ISample<Id, D>,
     ): IAutoMovieVector3 {
-      if (seconds < tie.tie.from) return hanging(sample);
-      if (seconds < knotted) return along(tie.tie, seconds, sample, false);
-      if (seconds < loosed) return top;
-      if (seconds < end(tie.untie!))
-        return along(tie.untie!, seconds, sample, true);
+      if (t < tie.tie.from) return hanging(sample);
+      if (t < knotted) return along(tie.tie, t, sample, false);
+      if (t < loosed) return top;
+      if (t < end(tie.untie!))
+        return along(tie.untie!, t, sample, true);
       return hanging(sample);
     }
     // Tying carries the lead to the bar's top, then wraps; untying unwraps, then carries it back.
     function along(
       phase: IPhase,
-      seconds: number,
+      t: number,
       sample: AutoMovieArchetypeRide.ISample<Id, D>,
       untying: boolean,
     ): IAutoMovieVector3 {
@@ -170,7 +170,7 @@ export namespace AutoMovieArchetypeEquineTie {
           top,
         )(jerk.share(share));
       }
-      const local: number = seconds - phase.from;
+      const local: number = t - phase.from;
       if (!untying)
         return local < phase.carry
           ? carried(local / phase.carry)
@@ -196,9 +196,9 @@ export namespace AutoMovieArchetypeEquineTie {
       held,
       length,
     );
-    function at(seconds: number): AutoMovieArchetypeRide.ISample<Id, D> {
-      const sample: AutoMovieArchetypeRide.ISample<Id, D> = laid.at(seconds);
-      if (seconds >= knotted && seconds < loosed) {
+    function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
+      const sample: AutoMovieArchetypeRide.ISample<Id, D> = laid.at(t);
+      if (t >= knotted && t < loosed) {
         const run: number = sample.archetype.span(lead).length;
         if (run > tie.tether)
           throw new AutoMovieArchetypeRefusal({
@@ -212,7 +212,7 @@ export namespace AutoMovieArchetypeEquineTie {
               maximum: tie.tether,
               unit: "m",
             },
-            reason: `the tied halter is ${run} m from the knot at film second ${seconds}, beyond the ${tie.tether} m tether`,
+            reason: `the tied halter is ${run} m from the knot at film second ${t}, beyond the ${tie.tether} m tether`,
             fix: "Keep the tied head within the tether's reach of the ring, or tie a longer tether.",
           });
       }
@@ -241,8 +241,8 @@ export namespace AutoMovieArchetypeEquineTie {
         ): number => p.seconds - q.seconds,
       ),
       at,
-      frame: (id: Id, seconds: number): IAutoMovieTransform => {
-        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(seconds);
+      frame: (id: Id, t: number): IAutoMovieTransform => {
+        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(t);
         return AutoMovieArchetypeFrame.compose(
           sample.placement,
           sample.archetype.affordance(id).frame,

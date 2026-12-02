@@ -118,7 +118,9 @@ function planCrossAnkleOverKnee(
     });
   const posture: IAutoMovieMotionHumanPosture = entry.posture;
   const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, posture.yaw),
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      posture.yaw,
+    ),
     { x: side === "left" ? 1 : -1, y: 0, z: 0 },
   );
   const path = fitSeatedAnkleCross(
@@ -138,6 +140,20 @@ function planCrossAnkleOverKnee(
         "the raised leg needs a calibrated hip and must clear the carrying leg before resting on its knee",
       fix: "use a seated stance and calibrated hip range that reach the other knee, or choose the other raised leg",
     });
+  // The fitted segments' readers, made once beside the path they follow.
+  const between: ReturnType<typeof fitSeatedAnkleCross.prepareInterpolate>[] =
+    path
+      .slice(0, -1)
+      .map(
+        (
+          a: (typeof path)[number],
+          i: number,
+        ): ReturnType<typeof fitSeatedAnkleCross.prepareInterpolate> =>
+          fitSeatedAnkleCross.prepareInterpolate(a, path[i + 1]!),
+      );
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const limbs = { ...posture.limbs };
   delete limbs[swing];
   const joints = { ...posture.joints };
@@ -183,14 +199,8 @@ function planCrossAnkleOverKnee(
         path.length - 2,
         Math.floor(ratio * (path.length - 1)),
       );
-      const u = AutoMovieEngineMotionSampling.minimumJerkShare(
-        ratio * (path.length - 1) - segment,
-      );
-      const posed = fitSeatedAnkleCross.interpolate(
-        path[segment]!,
-        path[segment + 1]!,
-        u,
-      );
+      const u = share(ratio * (path.length - 1) - segment);
+      const posed = between[segment]!(u);
       return {
         ...posture,
         limbs,

@@ -16,7 +16,7 @@ import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { prepareHumanArmChainBlend } from "./AutoMovieMotionHumanArmChain";
 import { HUMAN_ARM_CLEARING_BESIDE } from "../../posture/internal/HUMAN_ARM_CLEARING_BESIDE";
 import { prepareHumanArmClearing } from "../../posture/internal/prepareHumanArmClearing";
-import { solveHumanArmClearingAt } from "../../posture/internal/solveHumanArmClearingAt";
+import { prepareSolveHumanArmClearingAt } from "../../posture/internal/solveHumanArmClearingAt";
 
 /*
  * Build the arm trajectories from the exact goals and plan pose. With fixed input
@@ -40,6 +40,13 @@ export function prepareHumanArmCarryTrajectoryArms(
   planning: IAutoMoviePose,
   limbs: IAutoMovieMotionHumanPosture["limbs"],
 ) => IHumanArmCarryTrajectoryArms {
+  const posed: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof HumanArmClearance.preparePosed>
+  > = {
+    left: HumanArmClearance.preparePosed("left"),
+    right: HumanArmClearance.preparePosed("right"),
+  };
   const carried: readonly ICarried[] = sides.map(
     (side: AutoMovieHumanSide): ICarried => ({
       side,
@@ -101,7 +108,7 @@ export function prepareHumanArmCarryTrajectoryArms(
           (ratio: number): IAutoMoviePose =>
             beside.reduce(
               (pose: IAutoMoviePose, { side, read }: IBeside): IAutoMoviePose =>
-                HumanArmClearance.posed(pose, side, read(ratio)),
+                posed[side](pose, read(ratio)),
               planning,
             ),
           planning === solved ? arm.plain : arm.blend(arm.held, arm.aimed),
@@ -134,23 +141,26 @@ function prepareTrajectory(
   // Each of the room's two readings keeps the ratio's blend of its own
   // two ends: the depth an end's upper arm lies in the chest is not
   // room for the forearm on the way.
-  const left: IAutoMovieMotionHumanArmClearance.IBaseline =
-    HumanArmClearance.baseline(
-      body,
-      held.fingers === undefined
-        ? pose(0)
-        : HumanArmClearance.fingered(pose(0), side, held.fingers),
-      side,
-      held,
-      others,
-    );
-  const reached: IAutoMovieMotionHumanArmClearance.IBaseline =
-    HumanArmClearance.baseline(body, pose(1), side, aimed, others);
+  const baseline: ReturnType<typeof HumanArmClearance.prepareBaseline> =
+    HumanArmClearance.prepareBaseline(body, side, others);
+  const fingering: ReturnType<typeof HumanArmClearance.prepareFingered> =
+    HumanArmClearance.prepareFingered(side);
+  const left: IAutoMovieMotionHumanArmClearance.IBaseline = baseline(
+    held.fingers === undefined ? pose(0) : fingering(pose(0), held.fingers),
+    held,
+  );
+  const reached: IAutoMovieMotionHumanArmClearance.IBaseline = baseline(
+    pose(1),
+    aimed,
+  );
   const fingered: ReturnType<typeof prepareFingers> = prepareFingers(
-    side,
+    fingering,
     held.fingers,
     aimed.fingers,
   );
+  const cleared: ReturnType<
+    ReturnType<typeof HumanArmClearance.prepareCleared>
+  > = HumanArmClearance.prepareCleared(body, side, others)(0);
   // Between two arms that clear the body the blended one may not, so its
   // elbow is let out by as much as the forearm lacks; each end keeps the
   // room it holds, so the carry leaves and joins them without a step.
@@ -163,23 +173,14 @@ function prepareTrajectory(
     // The fingers as the carry shows them at the key, on their way from
     // the held shape to the place's, so the room read is the room of
     // the hand that is drawn.
-    return HumanArmClearance.cleared(
-      body,
-      fingered(pose(ratio), ratio),
-      side,
-      arm,
-      0,
-      others,
-      {
-        forearm: beside(left.forearm, reached.forearm, ratio),
-        segments: beside(left.segments, reached.segments, ratio),
-      },
-    );
+    return cleared(fingered(pose(ratio), ratio), arm, {
+      forearm: beside(left.forearm, reached.forearm, ratio),
+      segments: beside(left.segments, reached.segments, ratio),
+    });
   }
   return fixed
     ? prepareHumanArmClearing({ plain, planned, clear })
-    : (ratio: number): IAutoMovieMotionHumanArmClearance.IArm =>
-        solveHumanArmClearingAt({ plain, planned, clear, share: ratio });
+    : prepareSolveHumanArmClearingAt({ plain, planned, clear });
 }
 
 /*
@@ -247,7 +248,7 @@ type Fingers = IAutoMovieMotionHumanArmAngles.IAngles["fingers"];
  * pose unchanged where either shape is not known.
  */
 function prepareFingers(
-  side: AutoMovieHumanSide,
+  fingering: ReturnType<typeof HumanArmClearance.prepareFingered>,
   from: Fingers,
   to: Fingers,
 ): (pose: IAutoMoviePose, ratio: number) => IAutoMoviePose {
@@ -268,7 +269,7 @@ function prepareFingers(
         a[1] + d[1] * ratio,
         a[2] + d[2] * ratio,
       ];
-    return HumanArmClearance.fingered(pose, side, blended);
+    return fingering(pose, blended);
   };
 }
 

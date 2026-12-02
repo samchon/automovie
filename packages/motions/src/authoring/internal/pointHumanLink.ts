@@ -10,12 +10,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanCollidersCast } from "../../posture/internal/humanCollidersCast";
+import { prepareHumanCollidersCast } from "../../posture/internal/humanCollidersCast";
 
 /*
  * A point along a link in the link's own frame
@@ -53,9 +52,11 @@ export function preparePointHumanLink(
   };
   const only: (IAutoMovieResolvedBone | undefined)[] = [];
   only[index] = own;
+  const cast: ReturnType<ReturnType<typeof prepareHumanCollidersCast>> =
+    prepareHumanCollidersCast(body)(only);
   const end: IAutoMovieVector3 =
     child === undefined
-      ? tip(body, link, only, body.bones[index]!.rest.translation)
+      ? tip(cast, link, body.bones[index]!.rest.translation)
       : child.rest.translation;
   return (
     share: number,
@@ -71,17 +72,14 @@ export function preparePointHumanLink(
           : face === "left"
             ? { x: 1, y: 0, z: 0 }
             : { x: -1, y: 0, z: 0 };
-    const hit: IAutoMovieMotionHumanColliders.IHit | undefined =
-      humanCollidersCast(
-        body,
-        only,
-        AutoMovieEngineVector3.add(
-          point,
-          AutoMovieEngineVector3.scale(out, OUTSIDE),
-        ),
-        AutoMovieEngineVector3.scale(out, -1),
-        OUTSIDE,
-      );
+    const hit: IAutoMovieMotionHumanColliders.IHit | undefined = cast(
+      AutoMovieEngineVector3.add(
+        point,
+        AutoMovieEngineVector3.scale(out, OUTSIDE),
+      ),
+      AutoMovieEngineVector3.scale(out, -1),
+      OUTSIDE,
+    );
     if (hit === undefined)
       throw new Error(
         `The ${link}'s colliders have no ${face} face at ${share}`,
@@ -158,20 +156,16 @@ function longest(
  * colliders.
  */
 function tip(
-  body: IAutoMovieMotionHumanBody,
+  cast: ReturnType<ReturnType<typeof prepareHumanCollidersCast>>,
   link: AutoMovieHumanoidBone,
-  only: IAutoMovieResolvedBones,
   rest: IAutoMovieVector3,
 ): IAutoMovieVector3 {
   const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(rest);
-  const hit: IAutoMovieMotionHumanColliders.IHit | undefined =
-    humanCollidersCast(
-      body,
-      only,
-      AutoMovieEngineVector3.scale(along, OUTSIDE),
-      AutoMovieEngineVector3.scale(along, -1),
-      OUTSIDE,
-    );
+  const hit: IAutoMovieMotionHumanColliders.IHit | undefined = cast(
+    AutoMovieEngineVector3.scale(along, OUTSIDE),
+    AutoMovieEngineVector3.scale(along, -1),
+    OUTSIDE,
+  );
   if (hit === undefined)
     throw new Error(`The ${link} has no colliders to end at`);
   return hit.point;

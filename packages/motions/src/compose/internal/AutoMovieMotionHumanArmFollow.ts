@@ -13,19 +13,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { solveHumanArmDifferentialStep } from "../../posture/internal/solveHumanArmDifferentialStep";
+import { prepareSolveHumanArmDifferentialStep } from "../../posture/internal/solveHumanArmDifferentialStep";
 import { HUMAN_ARM_DIMENSIONS } from "../../posture/internal/HUMAN_ARM_DIMENSIONS";
 import { HUMAN_ARM_ELBOW_PROBE } from "../../posture/internal/HUMAN_ARM_ELBOW_PROBE";
 import { HUMAN_ARM_TIP_PROBE } from "../../posture/internal/HUMAN_ARM_TIP_PROBE";
 import { HUMAN_ARM_WRIST_PROBE } from "../../posture/internal/HUMAN_ARM_WRIST_PROBE";
-import { decodeHumanArm } from "../../posture/internal/decodeHumanArm";
-import { encodeHumanArm } from "../../posture/internal/encodeHumanArm";
-import { placeHumanArm } from "../../posture/internal/placeHumanArm";
+import { prepareDecodeHumanArm } from "../../posture/internal/decodeHumanArm";
+import { prepareEncodeHumanArm } from "../../posture/internal/encodeHumanArm";
+import { preparePlaceHumanArm } from "../../posture/internal/placeHumanArm";
 import { prepareHumanArmSetup } from "../../posture/internal/prepareHumanArmSetup";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
-import { motionIntervalProgress } from "./motionIntervalProgress";
-import { HumanArmTrajectoryInvalid } from "../../posture/internal/HumanArmTrajectoryInvalid";
+import { prepareMotionIntervalProgress } from "./motionIntervalProgress";
+import { prepareHumanArmTrajectoryInvalid } from "../../posture/internal/HumanArmTrajectoryInvalid";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanArmObservationMoved } from "./humanArmObservationMoved";
 import type { IHumanArmObservationMoved } from "./IHumanArmObservationMoved";
@@ -78,6 +78,10 @@ export function prepareHumanArmFollowFollower(
   const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
     prepareHumanArmSetup(body, carry.side);
   const { start, end }: IAutoMovieMotionHumanArmPlanned.ISpan = span;
+  const encode: ReturnType<typeof prepareEncodeHumanArm> =
+    prepareEncodeHumanArm(setup);
+  const decode: ReturnType<typeof prepareDecodeHumanArm> =
+    prepareDecodeHumanArm(setup);
   const frame: ReturnType<typeof prepareFrame> = prepareFrame(
     body,
     carry,
@@ -85,6 +89,7 @@ export function prepareHumanArmFollowFollower(
     trajectory,
     before,
     setup,
+    encode,
   );
   // The correction runs from the reach's start: a shot corrects toward the
   // moving person all the way in, as visually guided reaching does
@@ -114,10 +119,7 @@ export function prepareHumanArmFollowFollower(
       t >= time ? held : interpolated(frames, last, start, t);
     return still(corrected)
       ? trajectory(t)
-      : decodeHumanArm(
-          setup,
-          add(encodeHumanArm(setup, trajectory(t)), corrected),
-        );
+      : decode(add(encode(trajectory(t)), corrected));
   };
 }
 
@@ -148,6 +150,7 @@ function prepareFrame(
   trajectory: IAutoMovieMotionHumanArmTrajectory.Trajectory,
   before: IAutoMovieMotionHumanActionPlan["posture"],
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
+  encode: ReturnType<typeof prepareEncodeHumanArm>,
 ): (t: number, previous: IFrame) => IFrame {
   const { start, ready, relax, end }: IAutoMovieMotionHumanArmPlanned.ISpan =
     span;
@@ -156,10 +159,18 @@ function prepareFrame(
   const moved: ReturnType<typeof prepareHumanArmObservationMoved> =
     prepareHumanArmObservationMoved(body, carry);
   const travel: ReturnType<typeof prepareTravel> = prepareTravel(setup);
+  const place: ReturnType<typeof preparePlaceHumanArm> = preparePlaceHumanArm(
+    setup,
+    false,
+  );
+  const progress: (t: number) => number = prepareMotionIntervalProgress(
+    start,
+    ready,
+  );
   const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
   // The planned arm in the optimiser's coordinates.
   function planned(t: number): number[] {
-    return encodeHumanArm(setup, trajectory(t));
+    return encode(trajectory(t));
   }
   // The plan's own pace: its fastest probe's travel over a frame of the
   // span, read once, on the base of the first frame that steps; the
@@ -223,6 +234,10 @@ function prepareFrame(
     });
     const frame: IAutoMovieMotionHumanArmGeometry.IFrame =
       context.frames[0]![0]!;
+    const placed: ReturnType<ReturnType<typeof preparePlaceHumanArm>> =
+      place(frame);
+    const invalid: ReturnType<ReturnType<typeof prepareHumanArmTrajectoryInvalid>> =
+      prepareHumanArmTrajectoryInvalid(context)(0);
     const current: number[] = add(here, previous);
     // The goal's fastest travel over a frame so far, and the motion it asks
     // of the correction at this one.
@@ -234,21 +249,18 @@ function prepareFrame(
     if (read === undefined) step = previous.map((v: number): number => -v);
     else {
       const made: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        contact(placeHumanArm(setup, frame, current, false), read.contact),
-        contact(placeHumanArm(setup, frame, here, false), read.contact),
+        contact(placed(current), read.contact),
+        contact(placed(here), read.contact),
       );
       // On the reach the goal's motion counts by the ratio of the reach made,
       // the carry's own weight, so the correction starts from zero with the
       // reach and is the whole motion by the hold.
       const target: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         read.error,
-        t >= ready ? 1 : motionIntervalProgress(start, ready, t),
+        t >= ready ? 1 : progress(t),
       );
-      step = solveHumanArmDifferentialStep(
-        setup,
-        frame,
+      step = prepareSolveHumanArmDifferentialStep(setup, read.contact)(frame)(
         current,
-        read.contact,
         AutoMovieEngineVector3.subtract(target, made),
       );
       // The goal's own travel over this frame, not what is left to close:
@@ -282,7 +294,7 @@ function prepareFrame(
 
     // Never deeper past the audit's skin than the arm already is.
     function depth(q: readonly number[]): number {
-      return HumanArmTrajectoryInvalid(context, 0, [q]).value;
+      return invalid([q]).value;
     }
     const limit: number = Math.max(
       HUMAN_ARM_TRAJECTORY_TOLERANCE,
@@ -332,23 +344,19 @@ function prepareTravel(
   a: readonly number[],
   b: readonly number[],
 ) => number {
+  const place: ReturnType<typeof preparePlaceHumanArm> = preparePlaceHumanArm(
+    setup,
+    false,
+  );
   return (
     frame: IAutoMovieMotionHumanArmGeometry.IFrame,
     a: readonly number[],
     b: readonly number[],
   ): number => {
-    const p: IAutoMovieMotionHumanArmGeometry.IPlaced = placeHumanArm(
-      setup,
-      frame,
-      a,
-      false,
-    );
-    const q: IAutoMovieMotionHumanArmGeometry.IPlaced = placeHumanArm(
-      setup,
-      frame,
-      b,
-      false,
-    );
+    const at: ReturnType<ReturnType<typeof preparePlaceHumanArm>> =
+      place(frame);
+    const p: IAutoMovieMotionHumanArmGeometry.IPlaced = at(a);
+    const q: IAutoMovieMotionHumanArmGeometry.IPlaced = at(b);
     let most: number = 0;
     for (const i of PROBES)
       most = Math.max(

@@ -7,7 +7,7 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import type { IHumanLimbBeneath } from "./IHumanLimbBeneath";
 import { prepareHumanLimbBeneath } from "./humanLimbBeneath";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
@@ -29,10 +29,12 @@ export function prepareReadHumanStance(
     prepareHumanLimbBeneath(context, "leftLeg");
   const rightBeneath: (t: number) => IHumanLimbBeneath | undefined =
     prepareHumanLimbBeneath(context, "rightLeg");
+  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
+    prepareAssembleHumanPosture(body);
   return (t: number): IAutoMovieMotionHumanPosture => {
     const posture: IAutoMovieMotionHumanPosture = read(t);
     const bones: IAutoMovieSkeletonPoseResolution.IReading =
-      body.poseResolution.read(assembleHumanPosture(body, posture).pose);
+      body.poseResolution.read(assemble(posture).pose);
     const left: boolean = leftPlanted || leftBeneath(t) !== undefined;
     const leftLeg: IAutoMovieHumanLimbGoal | undefined = left
       ? goal(

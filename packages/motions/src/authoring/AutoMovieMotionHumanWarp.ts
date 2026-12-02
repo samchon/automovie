@@ -36,18 +36,18 @@ import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { assembleHumanPosture } from "../posture/internal/assembleHumanPosture";
-import { fitHumanLimb } from "../posture/internal/fitHumanLimb";
-import { frameHumanBone } from "../compose/prepared/frameHumanBone";
-import { placeHumanBeneath } from "../compose/prepared/placeHumanBeneath";
+import { prepareAssembleHumanPosture } from "../posture/internal/assembleHumanPosture";
+import { prepareFitHumanLimb } from "../posture/internal/fitHumanLimb";
+import { prepareFrameHumanBone } from "../compose/prepared/frameHumanBone";
+import { preparePlaceHumanBeneath } from "../compose/prepared/placeHumanBeneath";
 import { HUMAN_POSTURE_LIMBS } from "../posture/internal/HUMAN_POSTURE_LIMBS";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
-import { readPreparedRotation } from "../perform/internal/readPreparedRotation";
-import { readPreparedVector } from "../perform/internal/readPreparedVector";
+import { prepareReadPreparedRotation } from "../perform/internal/readPreparedRotation";
+import { prepareReadPreparedVector } from "../perform/internal/readPreparedVector";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { poseBones } from "../posture/internal/poseBones";
+import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import { prepareHumanAdaptiveKnots } from "../posture/internal/prepareHumanAdaptiveKnots";
 import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./internal/IHumanLimbBeneathGoal";
@@ -109,7 +109,7 @@ export namespace AutoMovieMotionHumanWarp {
    *   end, and a limb track for each limb a part beneath holds in the world
    *   and no contact pins, claiming no channel, emitting no events and
    *   reporting no defaults.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `at`) when the
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `time`) when the
    *   landing instant is not after the opening instant (fix: name a landing
    *   instant after the opening instant); `parameter` (axis `mask`) for a
    *   weight outside [0, 1] (fix: give every translation and rotation weight
@@ -359,7 +359,7 @@ export namespace AutoMovieMotionHumanWarp {
    * @returns The part: one limb track on the effector's arm or leg from the
    *   opening instant to the action's end, claiming no channel, emitting no
    *   events and reporting no defaults.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `at`) when the
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `time`) when the
    *   landing instant is not after the opening instant (fix: name a landing
    *   instant after the opening instant); `parameter` (axis `effector`) for
    *   an effector that is not a hand or a foot (fix: warp a hand or a foot,
@@ -903,11 +903,12 @@ function prepareRootAt(
                 input.name === track.input,
             );
       const root: IAutoMovieMotionHumanPreparedRoot = track;
+      const position: (t: number) => IAutoMovieVector3 =
+        prepareReadPreparedVector(root.position);
+      const rotation: (t: number) => IAutoMovieQuaternion =
+        prepareReadPreparedRotation(root.rotation);
       function local(t: number): IAutoMovieRigidTransform {
-        return {
-          position: readPreparedVector(root.position, t),
-          rotation: readPreparedRotation(root.rotation, t),
-        };
+        return { position: position(t), rotation: rotation(t) };
       }
       if (input === undefined) return [{ track, read: local }];
       const frame: (t: number) => IAutoMovieRigidTransform = prepareHumanFrame(
@@ -919,7 +920,9 @@ function prepareRootAt(
         {
           track,
           read: (t: number): IAutoMovieRigidTransform =>
-            AutoMovieEngineRigidTransform.compose(frame(t - delay), local(t)),
+            AutoMovieEngineRigidTransform.prepareCompose(frame(t - delay))(
+              local(t),
+            ),
         },
       ];
     });
@@ -1008,8 +1011,9 @@ function goalAtEntry(
 ): IHumanLimbBeneathGoal & { bend: IAutoMovieVector3 } {
   const arm: boolean = limb === "leftArm" || limb === "rightArm";
   const left: boolean = side === "left";
-  const bones: IAutoMovieResolvedBones =
-    poseBones(context.body, context.entry.pose);
+  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body)(
+    context.entry.pose,
+  );
   const end: IAutoMovieResolvedBone =
     bones[
       arm
@@ -1045,7 +1049,7 @@ function window(time: number, start: number): number {
   if (time <= start)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
-      axis: "at",
+      axis: "time",
       value: time,
       feasible: {
         kind: "range",
@@ -1122,23 +1126,29 @@ type IMovedReader = (
  */
 function prepareMoved(props: IMoved): IMovedReader {
   const { mode, opening, landing, skew, start, end } = props;
+  const share: (t: number) => number = AutoMovieEngineMotionWarp.prepareShare(
+    start,
+    end,
+  );
   if (skew !== undefined)
     return (
       now: IAutoMovieVector3,
       translation: IAutoMovieVector3,
       t: number,
     ): IAutoMovieVector3 =>
-      AutoMovieEngineMotionWarp.apply(now, { translation, yaw: 0 }, skew(t));
+      AutoMovieEngineMotionWarp.prepareApply({ translation, yaw: 0 })(
+        now,
+        skew(t),
+      );
   if (mode !== "scale")
     return (
       now: IAutoMovieVector3,
       translation: IAutoMovieVector3,
       t: number,
     ): IAutoMovieVector3 =>
-      AutoMovieEngineMotionWarp.apply(
+      AutoMovieEngineMotionWarp.prepareApply({ translation, yaw: 0 })(
         now,
-        { translation, yaw: 0 },
-        AutoMovieEngineMotionWarp.share(start, end, t),
+        share(t),
       );
   return (
     now: IAutoMovieVector3,
@@ -1146,10 +1156,9 @@ function prepareMoved(props: IMoved): IMovedReader {
     t: number,
   ): IAutoMovieVector3 => {
     if (t >= end)
-      return AutoMovieEngineMotionWarp.apply(
+      return AutoMovieEngineMotionWarp.prepareApply({ translation, yaw: 0 })(
         now,
-        { translation, yaw: 0 },
-        AutoMovieEngineMotionWarp.share(start, end, t),
+        share(t),
       );
     if (t <= start) return now;
     const scale: IAutoMovieMotionWarp.IScale = AutoMovieEngineMotionWarp.scale(
@@ -1163,10 +1172,7 @@ function prepareMoved(props: IMoved): IMovedReader {
         y: opening.y + scale.factors.y * (now.y - opening.y),
         z: opening.z + scale.factors.z * (now.z - opening.z),
       },
-      AutoMovieEngineVector3.scale(
-        scale.rest,
-        AutoMovieEngineMotionWarp.share(start, end, t),
-      ),
+      AutoMovieEngineVector3.scale(scale.rest, share(t)),
     );
   };
 }

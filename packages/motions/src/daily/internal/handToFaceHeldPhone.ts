@@ -13,7 +13,6 @@ import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanProp,
@@ -76,11 +75,10 @@ export function prepareHandToFaceHeldPhone(
     prepareHumanHeldPoint(held)(screen.id);
   const ear: IAutoMovieHumanoidSurfaces.IFrame =
     context.body.surfaces.regions[side === "left" ? "earLeft" : "earRight"];
-  // The bones of the holding arm and its hand: the chain below its upper arm.
-  const arm: (bone: AutoMovieHumanoidBone) => boolean = prepareUnder(
-    context.body,
-    ARM_ROOT[side],
-  );
+  // The bones of the holding arm and its hand.
+  const arm: (bone: AutoMovieHumanoidBone) => boolean = (
+    bone: AutoMovieHumanoidBone,
+  ): boolean => ARM[side][bone] === true;
   const socket: AutoMovieHumanoidBone =
     context.body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"]
       .bone;
@@ -252,30 +250,53 @@ interface ICase {
 }
 
 /*
- * The holding arm's root bone, by the holding side.
+ * The bones of an arm and its hand, by the holding side: the upper arm, the
+ * forearm, the hand and the fifteen bones of the digits.
  */
-const ARM_ROOT: Readonly<Record<AutoMovieHumanSide, AutoMovieHumanoidBone>> = {
-  left: "leftUpperArm",
-  right: "rightUpperArm",
+const ARM: Readonly<
+  Record<AutoMovieHumanSide, Readonly<Partial<Record<AutoMovieHumanoidBone, true>>>>
+> = {
+  left: {
+    leftUpperArm: true,
+    leftLowerArm: true,
+    leftHand: true,
+    leftThumbMetacarpal: true,
+    leftThumbProximal: true,
+    leftThumbDistal: true,
+    leftIndexProximal: true,
+    leftIndexIntermediate: true,
+    leftIndexDistal: true,
+    leftMiddleProximal: true,
+    leftMiddleIntermediate: true,
+    leftMiddleDistal: true,
+    leftRingProximal: true,
+    leftRingIntermediate: true,
+    leftRingDistal: true,
+    leftLittleProximal: true,
+    leftLittleIntermediate: true,
+    leftLittleDistal: true,
+  },
+  right: {
+    rightUpperArm: true,
+    rightLowerArm: true,
+    rightHand: true,
+    rightThumbMetacarpal: true,
+    rightThumbProximal: true,
+    rightThumbDistal: true,
+    rightIndexProximal: true,
+    rightIndexIntermediate: true,
+    rightIndexDistal: true,
+    rightMiddleProximal: true,
+    rightMiddleIntermediate: true,
+    rightMiddleDistal: true,
+    rightRingProximal: true,
+    rightRingIntermediate: true,
+    rightRingDistal: true,
+    rightLittleProximal: true,
+    rightLittleIntermediate: true,
+    rightLittleDistal: true,
+  },
 };
-
-/*
- * Whether a bone is the root or lies below it in the body's rig, read from the
- * parent each bone declares.
- */
-function prepareUnder(
-  body: IAutoMovieMotionHumanBody,
-  root: AutoMovieHumanoidBone,
-): (bone: AutoMovieHumanoidBone) => boolean {
-  return (bone: AutoMovieHumanoidBone): boolean => {
-    let at: AutoMovieHumanoidBone | null = bone;
-    while (at !== null) {
-      if (at === root) return true;
-      at = body.bones[AutoMovieEngineBoneIndex[at]]?.parent ?? null;
-    }
-    return false;
-  };
-}
 
 /*
  * A shape's signed distance to another's, from the two parent poses.

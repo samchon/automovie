@@ -44,7 +44,7 @@ function display(
 ): readonly IAutoMovieMotionHumanPreparedJoint[] {
   const form: IDisplayForm = formOf(shown.kind);
   const length: number = shown.duration ?? form.length;
-  AutoMovieMotionHumanRefusal.Bound.above("seconds", length, form.least, "s");
+  AutoMovieMotionHumanRefusal.Bound.above("duration", length, form.least, "s");
   const amplitude: number = shown.amplitude ?? 1;
   const start: number = shown.time;
   const end: number = start + length;

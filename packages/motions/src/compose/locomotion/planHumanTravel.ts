@@ -42,7 +42,7 @@ export function planHumanTravel<Instant extends string>(
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
   const walked: IHumanPlan = prepareRouted(context, props)(start);
-  const seconds: number = walked.duration;
+  const seconds: number = walked.end;
   if (end - start < seconds - 1e-9)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -79,7 +79,7 @@ export function planHumanTravel<Instant extends string>(
     ...(settled?.variations ?? []),
   ];
   return {
-    duration,
+    end: duration,
     events: walked.events.map(
       (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
         ...event,
@@ -289,9 +289,9 @@ export function preparePlanHumanRoute(
     const first: IHumanPlan = toPass(t);
     const onward: IAutoMovieMotionHumanBase.IRouteMeasure = {
       ...rest,
-      stance: first.posture(first.duration),
+      stance: first.posture(first.end),
     };
-    return [first, prepareRouted(context, onward)(t + on(first.duration))];
+    return [first, prepareRouted(context, onward)(t + on(first.end))];
   };
 }
 
@@ -319,8 +319,8 @@ function passing<Instant extends string>(
   })(start, (): number => at - start);
   const first: IHumanPlan = walks[0]!;
   const second: IHumanPlan = walks[1]!;
-  const one: number = first.duration;
-  const two: number = second.duration;
+  const one: number = first.end;
+  const two: number = second.end;
   if (at - start < one - 1e-9)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -383,7 +383,7 @@ function passing<Instant extends string>(
     ...(second.defaults ?? []),
   ];
   return {
-    duration,
+    end: duration,
     events: [
       ...first.events
         .filter(

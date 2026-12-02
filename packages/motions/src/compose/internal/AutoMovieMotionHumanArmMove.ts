@@ -15,8 +15,8 @@ import type {
 
 import { prepareHumanArmTargetGoal } from "./humanArmTargetGoal";
 import { prepareHumanArmTargetPoint } from "./humanArmTargetPoint";
-import { humanHandFingers } from "./humanHandFingers";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanHandFingers } from "./humanHandFingers";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
@@ -64,21 +64,21 @@ export function prepareHumanArmMoveMove(
         : {
             ...target,
             point: bowed(posture, origin(posture), target.point, s),
-            rotation: AutoMovieEngineQuaternion.slerp(
+            rotation: AutoMovieEngineQuaternion.prepareSlerp(
               AutoMovieEngineQuaternion.multiply(
                 humanFrameTurn(posture.yaw),
                 resting,
               ),
               target.rotation,
-              s,
-            ),
+            )(s),
           };
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
-      ...humanHandFingers(
+      ...prepareHumanHandFingers(
         props.side,
         target.shape,
         target.curl ?? 0,
+      )(
         props.shaped === undefined
           ? s
           : Math.min(1, Math.max(0, props.shaped(t))),
@@ -129,11 +129,10 @@ function prepareBowed(
     to: IAutoMovieVector3,
     ratio: number,
   ): IAutoMovieVector3 => {
-    const straight: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const straight: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       from,
       to,
-      ratio,
-    );
+    )(ratio);
     const path: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
     const length: number = AutoMovieEngineVector3.length(path);
     if (curvature === 0 || length < 1e-9) return straight;
@@ -142,10 +141,10 @@ function prepareBowed(
       1 / length,
     );
     const outward: IAutoMovieVector3 = across(
-      humanFramePoint(
-        { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-        beside,
-      ),
+      prepareHumanFramePoint({
+        origin: { x: 0, y: 0, z: 0 },
+        yaw: posture.yaw,
+      })(beside),
       along,
     );
     const direction: IAutoMovieVector3 =

@@ -22,6 +22,10 @@ import { AirborneTakeoffAnglesData } from "./internal/AirborneTakeoffAnglesData"
 export function prepareAirborneTakeoffAngles(
   into: IAutoMovieQuaternion,
 ): (q: IAutoMovieQuaternion) => IAutoMovieSolveAirborneTakeoff.IAngles {
+  const somersaultTurn: (angleDeg: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(AirborneTakeoffAnglesData.LATERAL);
+  const tiltTurn: (angleDeg: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(AirborneTakeoffAnglesData.FORWARD);
   return (
     q: IAutoMovieQuaternion,
   ): IAutoMovieSolveAirborneTakeoff.IAngles => {
@@ -32,8 +36,8 @@ export function prepareAirborneTakeoffAngles(
     const degrees: number = 180 / Math.PI;
     const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(AirborneTakeoffAnglesData.LATERAL, somersault * degrees),
-        AutoMovieEngineQuaternion.fromAxisAngle(AirborneTakeoffAnglesData.FORWARD, tilt * degrees),
+        somersaultTurn(somersault * degrees),
+        tiltTurn(tilt * degrees),
       ),
     );
     const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

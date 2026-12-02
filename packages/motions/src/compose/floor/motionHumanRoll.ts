@@ -132,7 +132,7 @@ export function planHumanRoll<Instant extends string>(
 ): IHumanPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const sign: number = props.direction === "backward" ? -1 : 1;
-  const duration: number = props.phases.end;
+  const end: number = props.phases.end;
   const fromAt: number = props.phases.time(props.start);
   const tuckAt: number = props.phases.time(props.tucked);
   const rollAt: number = props.phases.time(props.rolled);
@@ -261,13 +261,13 @@ export function planHumanRoll<Instant extends string>(
           part,
           kind: "plant",
           start: 0,
-          end: tuckAt / duration,
+          end: tuckAt / end,
           support: { kind: "ground" },
         },
         {
           part,
           kind: "plant",
-          start: rollAt / duration,
+          start: rollAt / end,
           end: 1,
           support: { kind: "ground" },
         },
@@ -276,25 +276,25 @@ export function planHumanRoll<Instant extends string>(
     {
       part: "back",
       kind: "lie",
-      start: (tuckAt + 0.3 * turnSpan) / duration,
-      end: (tuckAt + 0.7 * turnSpan) / duration,
+      start: (tuckAt + 0.3 * turnSpan) / end,
+      end: (tuckAt + 0.7 * turnSpan) / end,
       support: { kind: "ground" },
     },
     {
       part: "seat",
       kind: "lie",
-      start: (tuckAt + (sign > 0 ? 0.7 : 0.1) * turnSpan) / duration,
-      end: (tuckAt + (sign > 0 ? 0.9 : 0.3) * turnSpan) / duration,
+      start: (tuckAt + (sign > 0 ? 0.7 : 0.1) * turnSpan) / end,
+      end: (tuckAt + (sign > 0 ? 0.9 : 0.3) * turnSpan) / end,
       support: { kind: "ground" },
     },
   ];
   return {
-    duration,
+    end,
     events: [],
     contacts,
     base: { kind: "standing" },
     posture: (t: number): IAutoMovieMotionHumanPosture => {
-      const held: number = Math.min(duration, Math.max(0, t));
+      const held: number = Math.min(end, Math.max(0, t));
       if (held < tuckAt) return crouching(crouchRatio(held));
       if (held < rollAt) return rolled(360 * turnRatio(held));
       return rising(1 - riseRatio(held));

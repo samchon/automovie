@@ -48,15 +48,15 @@ import type { IHumanPlan } from "./IHumanPlan";
  */
 export function prepareHumanLegSeeds(
   body: IAutoMovieMotionHumanBody,
-  plan: Pick<IHumanPlan, "duration" | "events" | "contacts" | "posture">,
+  plan: Pick<IHumanPlan, "end" | "events" | "contacts" | "posture">,
 ): (t: number) => IHumanLegSeeds {
   const step: number = HUMAN_ARM_TRAJECTORY_STEP;
   const fitted: ReturnType<typeof prepareFitted> = prepareFitted(body);
-  const count: number = Math.floor(plan.duration / step + 1e-9) + 1;
+  const count: number = Math.floor(plan.end / step + 1e-9) + 1;
   const postures: readonly IAutoMovieMotionHumanPosture[] = Array.from(
     { length: count },
     (_: unknown, k: number): IAutoMovieMotionHumanPosture =>
-      plan.posture(Math.min(plan.duration, k * step)),
+      plan.posture(Math.min(plan.end, k * step)),
   );
   const stops: readonly number[] = boundaries(plan, step, count);
   const knots: IKnot[] = [
@@ -93,7 +93,7 @@ export function prepareHumanLegSeeds(
       if (m === 1 || error <= TRAJECTORY_SWIVEL_STRIDES_ACCEPT) {
         knots.push({
           frame: j,
-          time: Math.min(plan.duration, j * step),
+          time: Math.min(plan.end, j * step),
           seeds,
         });
         stride = trajectorySwivelStridesAfter(m, error, refused);
@@ -113,7 +113,7 @@ export function prepareHumanLegSeeds(
       (index: number): number => knots[index]!.time,
     );
   return (t: number): IHumanLegSeeds => {
-    const clamped: number = Math.min(plan.duration, Math.max(0, t));
+    const clamped: number = Math.min(plan.end, Math.max(0, t));
     return segments[after(clamped) - 1]!(clamped);
   };
 }
@@ -230,7 +230,7 @@ interface IRates {
  * inside the plan, ascending, without the first frame.
  */
 function boundaries(
-  plan: Pick<IHumanPlan, "duration" | "events" | "contacts">,
+  plan: Pick<IHumanPlan, "end" | "events" | "contacts">,
   step: number,
   count: number,
 ): number[] {
@@ -245,7 +245,7 @@ function boundaries(
   ]
     .filter((ratio: number): boolean => ratio > 0 && ratio < 1)
     .flatMap((ratio: number): number[] => {
-      const frame: number = (ratio * plan.duration) / step;
+      const frame: number = (ratio * plan.end) / step;
       return [
         Math.min(count - 1, Math.max(1, Math.floor(frame + 1e-9))),
         Math.min(count - 1, Math.max(1, Math.ceil(frame - 1e-9))),

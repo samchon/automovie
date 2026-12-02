@@ -142,8 +142,8 @@ import type { IMinimizeHumanBrentMinimum } from "../posture/internal/IMinimizeHu
  * @example
  *   const lean = AutoMovieMotionHumanTrunk.lean(context, {
  *     phases,
- *     from: "approach",
- *     to: "end",
+ *     start: "approach",
+ *     end: "end",
  *     toward: { type: "heading", azimuth: 0 },
  *     angle: 15,
  *   });
@@ -168,8 +168,8 @@ export namespace AutoMovieMotionHumanTrunk {
    * hips to the target's origin, measured on the posture at the window's
    * opening when `frozen` and at every second when `live`. With `within`, the
    * command lists the goals in its part's `leans`, with the window's opening,
-   * full weight, last full weight and close as their `from`, `at`, `until` and
-   * `to`; the act's `within` solves them.
+   * full weight, last full weight and close as their `start`, `time`,
+   * `holdEnd` and `end`; the act's `within` solves them.
    *
    * The stated lean is a primitive on the root and the trunk, and on the head
    * when the spine share gives the cervical joint a weight; another part may
@@ -347,20 +347,20 @@ export namespace AutoMovieMotionHumanTrunk {
    * moves on a circle about the hip axis and the neck is not used, since a head
    * contact led by the neck is `head`'s. Both are closed forms on the posture
    * so far at that second, so the lean follows the goal and straightens as it
-   * comes nearer. Before `at` the goal's hinge is the one at `at`, and after
-   * `read` (`until` when absent) the one at `read`: a hold whose base and goal
-   * are fixed keeps its pose, so a goal read at `at` alone holds one lean. The
+   * comes nearer. Before `time` the goal's hinge is the one at `time`, and after
+   * `readEnd` (`holdEnd` when absent) the one at `readEnd`: a hold whose base and goal
+   * are fixed keeps its pose, so a goal read at `time` alone holds one lean. The
    * hinge at a second is the largest over the goals of each goal's hinge times
-   * its weight there: 0 at `from`, rising minimum-jerk to 1 at `at`, 1 until
-   * `until`, falling back to 0 at `to`. The weight's rate is 0 at `at` and
-   * `until`, but a goal that moves through them carries its own rate into the
+   * its weight there: 0 at `start`, rising minimum-jerk to 1 at `time`, 1 until
+   * `holdEnd`, falling back to 0 at `end`. The weight's rate is 0 at `time` and
+   * `holdEnd`, but a goal that moves through them carries its own rate into the
    * lean. The hip joints stay where they are, so the legs keep their goals.
    *
-   * When the act is prepared, each goal's hinges at `at` and at `read` are
-   * solved once, and its largest need from `at` to `read` is found on a grid of
+   * When the act is prepared, each goal's hinges at `time` and at `readEnd` are
+   * solved once, and its largest need from `time` to `readEnd` is found on a grid of
    * 16 intervals refined by Brent's method (Brent 1973), the goal refused there
    * if the hips' flexion cannot give it. A sample reads the goal only strictly
-   * between `at` and `read`.
+   * between `time` and `readEnd`.
    *
    * The part is one `aim`-stage modifier on the root and the trunk, named
    * `trunk.within`, and lists no `leans` of its own; it reports the default
@@ -492,8 +492,8 @@ export namespace AutoMovieMotionHumanTrunk {
       prepareNeed(hinge, before),
     );
     // Every goal is read at its own keys, and between them where it moves; the
-    // lean holds the hinge read at `at` while it rises and the one at `read`
-    // after it.
+    // lean holds the hinge read at `time` while it rises and the one at
+    // `readEnd` after it.
     const keys: readonly IInfluenceKeyTime[] = props.leans
       .flatMap((lean: IAutoMovieMotionHumanAuthoring.ILean): IInfluenceKeyTime[] =>
         influenceKeyTimes(
@@ -865,14 +865,14 @@ export namespace AutoMovieMotionHumanTrunk {
    * mouth, the chin or the back of the head: the body's own surface region of
    * that name), carried onto the goal's frame, offset by the goal's `offset`.
    * The goal is read at every second when it is `live` (the default for a site
-   * on another entity), a reaction `delay` earlier until `at`, and once at
-   * `from` when it is `frozen` (the default for any other frame). The chain
+   * on another entity), a reaction `delay` earlier until `time`, and once at
+   * `start` when it is `frozen` (the default for any other frame). The chain
    * from the spine up to the head is solved under each joint's range by the
    * engine's chain reach (`AutoMovieEngineMotionChain.reach`, FABRIK, Aristidou
    * and Lasenby 2011), cold-started from the posture before it at each second,
    * and each joint turns from where that posture holds it toward its solved
-   * rotation by the weight: 0 at `from`, rising minimum-jerk to 1 at `at`, held
-   * to `until` (`at` when absent), falling back to 0 at `to`. With `turn`, the
+   * rotation by the weight: 0 at `start`, rising minimum-jerk to 1 at `time`, held
+   * to `holdEnd` (`time` when absent), falling back to 0 at `end`. With `turn`, the
    * neck and the head first turn by it, half each, so the noses clear in a
    * cheek kiss and the head point still lands on the goal. With `lean`, the
    * body above the hip joints first hinges forward by the hinge that carries
@@ -908,9 +908,9 @@ export namespace AutoMovieMotionHumanTrunk {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `goal.effector` for an
    *   effector other than a head point (fix: bring a hand with
    *   `AutoMovieMotionHumanReach.arm`, or name a head point); `parameter`, as
-   *   the phases' influence refuses its window, when `at` comes before `from`
-   *   or `to` before `until` (fix: order the instants from, at, until, to);
-   *   `reach` on `goal.target` when, at `at` or at `until`, no pose of the
+   *   the phases' influence refuses its window, when `time` comes before `start`
+   *   or `end` before `holdEnd` (fix: order the instants start, time, holdEnd, end);
+   *   `reach` on `goal.target` when, at `time` or at `holdEnd`, no pose of the
    *   spine and the neck within their ranges brings the head point within the
    *   `contact.point` default of the goal, with `value` the miss in metres
    *   (fix: bring the target nearer the head, or step or lean closer first).
@@ -1214,7 +1214,7 @@ export namespace AutoMovieMotionHumanTrunk {
   /**
    * Moves the hips back along the facing under a limb held out ahead (a kick's
    * leg, a load at arm's length) and forward again as it returns, by the least
-   * shift that puts the centre of mass of the posture at `at` over the feet
+   * shift that puts the centre of mass of the posture at `time` over the feet
    * where they bear.
    *
    * Use it when a limb held out ahead would tip a standing body: a kick, a load
@@ -1223,7 +1223,7 @@ export namespace AutoMovieMotionHumanTrunk {
    * `AutoMovieMotionHumanBalance.keep`. Skill reaches it only through
    * `prepares`, the anticipatory lead before the limb moves.
    *
-   * The shift is solved once, on the posture so far at `at`: every primitive of
+   * The shift is solved once, on the posture so far at `time`: every primitive of
    * the act, so the limb another part holds out is counted. The part is a
    * `balance`-stage modifier on the root, named `trunk.counterbalance` and its
    * window's instants; its influence weighs the shift. It reports no defaults
@@ -1851,16 +1851,16 @@ function prepareWayTo(
 }
 
 /*
- * The last second whose goal a lean reads (`ILean.read`): `until` when absent,
- * `to` when that is absent too.
+ * The last second whose goal a lean reads (`ILean.readEnd`): `holdEnd` when
+ * absent, `end` when that is absent too.
  */
 function readOf(lean: IAutoMovieMotionHumanAuthoring.ILean): number {
   return lean.readEnd ?? lean.holdEnd ?? lean.end;
 }
 
 /*
- * A goal's held weight at a second: 0 at its `from`, minimum-jerk to 1 at
- * `at`, 1 until `until` (`to` when absent), back to 0 at `to`.
+ * A goal's held weight at a second: 0 at its `start`, minimum-jerk to 1 at
+ * `time`, 1 until `holdEnd` (`end` when absent), back to 0 at `end`.
  */
 function prepareHeld(
   lean: IAutoMovieMotionHumanAuthoring.ILean,
@@ -2058,7 +2058,7 @@ function prepareHinge(
 
 /*
  * A goal's hinge times its weight at a second, on the posture so far there: the
- * hinge of its `at` before it and of its last read second after that, each
+ * hinge of its `time` before it and of its last read second after that, each
  * solved once.
  */
 function prepareNeed(
@@ -2082,7 +2082,7 @@ function prepareNeed(
 
 /*
  * Refuse a hand goal no hinge within the hips' flexion keeps within reach at
- * some second it is read, `at` to `read`; past `read` the lean keeps the hinge
+ * some second it is read, `time` to `readEnd`; past `readEnd` the lean keeps the hinge
  * read there. The hinge the goal needs is read on a grid of `GRID` intervals
  * over those seconds; the grid's largest is refined by Brent's method between
  * its neighbours, so a peak between grid seconds is found, and the second of

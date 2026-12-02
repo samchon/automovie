@@ -112,6 +112,8 @@ export function motionHumanLieOn<Instant extends string>(
   )(context.offset, context.offset + props.phases.end);
   const face: IHumanMaterialContactFace = material.at(context.offset);
   const bed: IAutoMovieRigidTransform = face.frame;
+  const carry: ReturnType<typeof prepareCarryHumanPosture> =
+    prepareCarryHumanPosture(bed);
   const seat: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(
     reader.frame(context.offset),
   )({ position: edge.frame.translation, rotation: edge.frame.rotation });
@@ -482,15 +484,12 @@ export function motionHumanLieOn<Instant extends string>(
         ),
       ];
   return {
-    duration: end,
+    end,
     events: [],
     contacts,
     posture: (t: number): IAutoMovieMotionHumanPosture => {
       const held: number = Math.min(end, Math.max(0, t));
-      return prepareCarryHumanPosture(
-        staged(held),
-        bed,
-      )(material.at(context.offset + held).frame);
+      return carry(staged(held))(material.at(context.offset + held).frame);
     },
     base: rise ? { kind: "seated" } : { kind: "lying" },
   };

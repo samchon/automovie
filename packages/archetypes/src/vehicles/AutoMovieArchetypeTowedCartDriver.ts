@@ -98,8 +98,9 @@ export namespace AutoMovieArchetypeTowedCartDriver {
       cart,
       (seconds: number): IAutoMovieRigidTransform =>
         playback.sample(seconds).frame,
-      (id: string, seconds: number): IAutoMovieTransform =>
-        playback.sample(seconds).point(id),
+      (id: string): ((seconds: number) => IAutoMovieTransform) =>
+        (seconds: number): IAutoMovieTransform =>
+          playback.sample(seconds).point(id),
       [],
       playback,
     );

@@ -21,6 +21,9 @@ export function prepareVehicleParkOffset(
       delta: park.delta,
     }),
   );
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (t: number): number => {
     let total: number = 0;
     for (const park of prepared) {
@@ -28,11 +31,7 @@ export function prepareVehicleParkOffset(
         if (t >= park.start) total += park.delta;
         continue;
       }
-      total +=
-        park.delta *
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          (t - park.start) / park.length,
-        );
+      total += park.delta * share((t - park.start) / park.length);
     }
     return total;
   };

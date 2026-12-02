@@ -1192,7 +1192,7 @@ export namespace AutoMovieMotionHumanBase {
       .slice(0, -1)
       .reduce(
         (sum: number, walk: IHumanPlan): number =>
-          sum + walk.duration,
+          sum + walk.end,
         0,
       );
     const footfall: number | undefined = last.events.find(
@@ -1200,7 +1200,7 @@ export namespace AutoMovieMotionHumanBase {
         event.name === "lastFootfall",
     )?.ratio;
     return {
-      duration: before + last.duration,
+      duration: before + last.end,
       steps: walks.reduce(
         (sum: number, walk: IHumanPlan): number =>
           sum +
@@ -1211,11 +1211,11 @@ export namespace AutoMovieMotionHumanBase {
           ).length,
         0,
       ),
-      lastFootfall: before + (footfall ?? 1) * last.duration,
+      lastFootfall: before + (footfall ?? 1) * last.end,
       ...(walks.length > 1
         ? {
             legs: walks.map(
-              (walk: IHumanPlan): number => walk.duration,
+              (walk: IHumanPlan): number => walk.end,
             ),
           }
         : {}),

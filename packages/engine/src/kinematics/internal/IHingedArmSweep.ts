@@ -32,17 +32,6 @@ export interface IHingedArmSweep {
   refined: (IHingedArmScored | undefined)[];
 
   /*
-   * The bound of each admitted step's bracket this one search has read, by
-   * sweep step.
-   */
-  brackets: (number | undefined)[];
-
-  /*
-   * The own bound of each step this one search has read, by sweep step.
-   */
-  owns: (number | undefined)[];
-
-  /*
    * The caller's certified refusal of swivel intervals on this branch
    * (`excluded`); null when the caller has none.
    */

@@ -97,7 +97,7 @@ export namespace instance {
         body: context.body,
         entered: context.entry.posture,
         start: context.offset,
-        duration: p.duration,
+        end: p.duration,
         lag: shift / RATE,
         turnLimit: TURN,
         rate: RATE,

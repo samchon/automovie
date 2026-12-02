@@ -204,18 +204,18 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
      * Return one stateless composable rest frame on the expanded time line.
      */
     function sample(
-      seconds: number,
+      t: number,
     ): AutoMovieArchetypeQuadrupedLateralRestPlan.ISample<Id, D> {
-      if (seconds < 0 || seconds > end)
+      if (t < 0 || t > end)
         throw new RangeError(
           "Lateral rest time lies outside the authored clip",
         );
-      if (seconds < start || seconds >= sternal) {
+      if (t < start || t >= sternal) {
         const original: AutoMovieArchetypeQuadrupedRestPlan.ISample<Id, D> =
           rest.sample(
-            seconds < start
-              ? seconds
-              : Math.min(rest.duration, seconds - extended),
+            t < start
+              ? t
+              : Math.min(rest.duration, t - extended),
           );
         const placement: IAutoMovieTransform = AutoMovieArchetypeFrame.upright({
           x: 0,
@@ -230,13 +230,13 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
           phase: original.phase,
         };
       }
-      const entering: boolean = seconds < sideOn;
-      const holding: boolean = seconds >= sideOn && seconds < sideOff;
+      const entering: boolean = t < sideOn;
+      const holding: boolean = t >= sideOn && t < sideOff;
       const fraction: number = entering
-        ? jerk.profile((seconds - start) / turnSeconds).s
+        ? jerk.profile((t - start) / turnSeconds).s
         : holding
           ? 1
-          : jerk.profile((sternal - seconds) / turnSeconds).s;
+          : jerk.profile((sternal - t) / turnSeconds).s;
       const animal: AutoMovieArchetype<Id, D> = tuck(fraction);
       const placement: IAutoMovieTransform = rotation(fraction);
       const bound: Bound = support(animal, placement);

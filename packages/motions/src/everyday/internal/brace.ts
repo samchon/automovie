@@ -16,20 +16,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { standFeet } from "../../compose/locomotion/standFeet";
+import { prepareStandFeet } from "../../compose/locomotion/standFeet";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { braceArms } from "./braceArms";
 import { braceBody } from "./braceBody";
 import { gestureHands } from "./gestureHands";
 import { prepareGroundedBalance } from "./prepareGroundedBalance";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { readUpright } from "../../compose/locomotion/standUpright";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
-import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
 
 /*
@@ -180,11 +179,10 @@ export namespace brace {
     const p: IAutoMovieMotionHumanBrace.IParams = context.params;
     const duration: number = Math.max(SET + HELD, p.hold ?? SECONDS);
     const yaw: number = context.entry.posture.yaw;
-    const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = standFeet(
-      body,
-      context.entry,
-      yaw,
-    ).flat;
+    const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> =
+      prepareStandFeet(body)(context.entry, yaw).flat;
+    const turned: ReturnType<typeof prepareHumanFramePoint> =
+      prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw });
     const middle: IAutoMovieVector3 = {
       x: (feet.left.x + feet.right.x) / 2,
       y: 0,
@@ -194,17 +192,14 @@ export namespace brace {
     // The force's line: toward the source, on the floor.
     const source: IAutoMovieVector3 =
       p.target === undefined
-        ? humanFramePoint({ origin: middle, yaw }, { x: 0, y: 0, z: 1 })
+        ? prepareHumanFramePoint({ origin: middle, yaw })({ x: 0, y: 0, z: 1 })
         : context.prepareAim(p.target)(context.offset).point;
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
       x: source.x - middle.x,
       y: 0,
       z: source.z - middle.z,
     });
-    const left: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw },
-      { x: 1, y: 0, z: 0 },
-    );
+    const left: IAutoMovieVector3 = turned({ x: 1, y: 0, z: 0 });
 
     // The foot farther from the source steps back along the line and out.
     const back: AutoMovieHumanSide =
@@ -234,6 +229,9 @@ export namespace brace {
       ),
     );
     const swing: readonly [number, number] = STEP;
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     function prepareFootAt(side: AutoMovieHumanSide): (t: number) => IPlanFootAt {
       const standing: IAutoMovieVector3 = feet[side];
       const landing: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
@@ -244,9 +242,7 @@ export namespace brace {
           return { ankle: standing, planted: true };
         if (swing[1] <= t) return { ankle: placed, planted: true };
         const u: number = (t - swing[0]) / (swing[1] - swing[0]);
-        const ankle: IAutoMovieVector3 = landing(
-          AutoMovieEngineMotionSampling.minimumJerkShare(u),
-        );
+        const ankle: IAutoMovieVector3 = landing(share(u));
         return {
           ankle: { ...ankle, y: ankle.y + LIFT * Math.sin(Math.PI * u) },
           planted: false,
@@ -259,25 +255,21 @@ export namespace brace {
     };
 
     // The pelvis settles over the new base, lowered; the trunk leans into the force.
-    const centre: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw },
-      {
-        x:
-          (body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x +
-            body.rest[AutoMovieEngineBoneIndex.rightFoot]!.x) /
-          2,
-        y: 0,
-        z:
-          (body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z +
-            body.rest[AutoMovieEngineBoneIndex.rightFoot]!.z) /
-          2,
-      },
-    );
-    const settled: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const centre: IAutoMovieVector3 = turned({
+      x:
+        (body.rest[AutoMovieEngineBoneIndex.leftFoot]!.x +
+          body.rest[AutoMovieEngineBoneIndex.rightFoot]!.x) /
+        2,
+      y: 0,
+      z:
+        (body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z +
+          body.rest[AutoMovieEngineBoneIndex.rightFoot]!.z) /
+        2,
+    });
+    const settled: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       feet[back === "left" ? "right" : "left"],
       placed,
-      0.5,
-    );
+    )(0.5);
     const start: IAutoMovieVector3 = context.entry.posture.root;
     const bent: number = Math.sqrt(
       m.thigh * m.thigh +
@@ -288,7 +280,7 @@ export namespace brace {
     const forward: number =
       (Math.atan2(toward.x, toward.z) * 180) / Math.PI - yaw;
     const upright: IAutoMovieMotionHumanPosture["joints"] =
-      readUpright(body).joints;
+      body.upright.joints;
     const relaxed: IAutoMovieMotionHumanPosture["joints"] = {
       ...body.relaxed,
       ...upright,
@@ -301,24 +293,22 @@ export namespace brace {
 
     // The geometric set root is lowered over the middle of the final stance.
     const goal: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
-      const tilt: ReturnType<typeof humanTrunkPoseIncline> =
-        humanTrunkPoseIncline(relaxed, lean * bearing);
+      const tilt: ReturnType<ReturnType<typeof prepareHumanTrunkPoseIncline>> =
+        prepareHumanTrunkPoseIncline()(relaxed, lean * bearing);
+      const lowerOnto: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+        prepareLowerHumanPosture(body)(HUMAN_POSTURE_KNEE);
       function setAt(root: IAutoMovieVector3): IAutoMovieMotionHumanPosture {
-        return lowerHumanPosture(
-          body,
-          {
-            root,
-            yaw,
-            pitch: tilt.pitch,
-            roll: 0,
-            joints: tilt.joints,
-            limbs: legsAt(root, {
-              left: back === "left" ? placed : feet.left,
-              right: back === "right" ? placed : feet.right,
-            }),
-          },
-          HUMAN_POSTURE_KNEE,
-        );
+        return lowerOnto({
+          root,
+          yaw,
+          pitch: tilt.pitch,
+          roll: 0,
+          joints: tilt.joints,
+          limbs: legsAt(root, {
+            left: back === "left" ? placed : feet.left,
+            right: back === "right" ? placed : feet.right,
+          }),
+        });
       }
       const at: IAutoMovieVector3 = {
         x: settled.x - centre.x,

@@ -7,7 +7,6 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { prepareBendLowerLower } from "../../compose/internal/bendLowerLower";
-import { HUMAN_BONES_THIGHS } from "../../posture/internal/HUMAN_BONES_THIGHS";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
@@ -59,8 +58,8 @@ export function prepareBendLowerFold(
     let deepest: number = 0;
     for (const pair of tangle(posed(resolve(key).pose)))
       if (
-        (TRUNK.includes(pair.a) && HUMAN_BONES_THIGHS.includes(pair.b)) ||
-        (TRUNK.includes(pair.b) && HUMAN_BONES_THIGHS.includes(pair.a))
+        (TRUNK[pair.a] === true && THIGH[pair.b] === true) ||
+        (TRUNK[pair.b] === true && THIGH[pair.a] === true)
       )
         deepest = Math.max(deepest, pair.depth);
     return deepest;
@@ -72,8 +71,16 @@ export function prepareBendLowerFold(
  * pelvis, which shares the hip joints with the thighs and so overlaps them by
  * its build.
  */
-const TRUNK: readonly AutoMovieHumanoidBone[] = [
-  "spine",
-  "chest",
-  "upperChest",
-];
+const TRUNK: Readonly<Partial<Record<AutoMovieHumanoidBone, true>>> = {
+  spine: true,
+  chest: true,
+  upperChest: true,
+};
+
+/*
+ * Both thighs, the bones whose roots are the hip joints.
+ */
+const THIGH: Readonly<Partial<Record<AutoMovieHumanoidBone, true>>> = {
+  leftUpperLeg: true,
+  rightUpperLeg: true,
+};

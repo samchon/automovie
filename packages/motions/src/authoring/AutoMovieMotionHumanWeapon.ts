@@ -61,7 +61,7 @@ export namespace AutoMovieMotionHumanWeapon {
    * girths at each joint: an arm's upper arm, forearm and fist (its axis ends
    * one forearm radius behind the knuckles), or a leg's thigh, shin and foot
    * (to the ball). Capsule ids are `<limb>.<segment>`, as in `rightArm.fist`,
-   * unique in the act. The weapon is live from `from` until `to` plus
+   * unique in the act. The weapon is live from `start` until `end` plus
    * the settling tail of the defaults key `weapon.tail`, which the part
    * reports.
    *
@@ -74,7 +74,7 @@ export namespace AutoMovieMotionHumanWeapon {
    * @param context The occurrence's context.
    * @param props The phases, the weapon, the window and the record.
    * @returns The part: the limb's three capsules as weapons.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `to`) when the
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `end`) when the
    *   window closes at or before its opening: name a closing instant after the
    *   opening one.
    */
@@ -87,7 +87,7 @@ export namespace AutoMovieMotionHumanWeapon {
     if (closed <= opened)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
-        axis: "to",
+        axis: "end",
         value: props.end,
         feasible: {
           kind: "range",
@@ -235,21 +235,21 @@ export namespace AutoMovieMotionHumanWeapon {
    * The path is `AutoMovieMotionHumanReach.strike`'s, as one minimum-jerk unit
    * that lands past its peak (`IAutoMovieMotionHumanReach.IStrike.impact`): the
    * contact speed is `peak` read at the performer's skill times `impact`, and
-   * the unit's run toward the contact takes half the time from `from` to `at`,
+   * the unit's run toward the contact takes half the time from `start` to `time`,
    * or less where the effector's travel to the target is shorter, so the
    * follow-through is the rest of that same unit. The goal is the target
    * moved on its tangent plane by `aim` and the landing scatter, read live:
    *
    * - `land` and `stop`: on the target, where `stop` also offers the limb
-   *   (`offer`) from `from` to `at`; the contact the performance commits
+   *   (`offer`) from `start` to `time`; the contact the performance commits
    *   reaches the act as `context.stops`.
    * - `graze`: one effector width beside the aim, across the strike's line.
    * - `miss`: `clearance` out along the target's normal.
    * - `feint`: the limb is reached, not struck, to the point `share` of its
-   *   travel along the line, held there at `at` and taken back by `to`
+   *   travel along the line, held there at `time` and taken back by `end`
    *   (`AutoMovieMotionHumanReach.arm` or `leg`).
    *
-   * The event at `at` is `contact`, `passed` for a miss, or `shown` for a
+   * The event at `time` is `contact`, `passed` for a miss, or `shown` for a
    * feint.
    *
    * Use it for a punch, kick, elbow, knee or head butt, or a held weapon's
@@ -266,7 +266,7 @@ export namespace AutoMovieMotionHumanWeapon {
    * @returns The part: the limb's path, its event and, for a `stop`, its
    *   weapon.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, each with its fix:
-   *   (axis `from`) unless `from`, `at` and `to` run in order: order them;
+   *   (axis `start`) unless `start`, `time` and `end` run in order: order them;
    *   (axis `limb`) for a limb surface with no limb: name the limb, or strike
    *   with the head; (axis `effector`) for a surface the limb does not carry:
    *   name one of its surfaces, or for a `stop` with a held weapon: use
@@ -275,7 +275,7 @@ export namespace AutoMovieMotionHumanWeapon {
    *   grazes: use `land`; (axis `outcome.share`) for a feint share outside
    *   (0, 1): show part of the delivery; (axis `outcome.clearance`) for a miss
    *   gap not above 0: state it in metres; (axis `impact`) outside (0, 1]:
-   *   state the share of peak speed it lands at; (axis `to`) when the
+   *   state the share of peak speed it lands at; (axis `end`) when the
    *   follow-through outruns the return: move the return later. As
    *   `AutoMovieMotionHumanReach.strike` refuses the path.
    */
@@ -294,10 +294,10 @@ export namespace AutoMovieMotionHumanWeapon {
     if (!(start < time && time < end))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
-        axis: "from",
+        axis: "start",
         value: `${props.start} ${props.time} ${props.end}`,
         reason: `a strike needs its launch, contact and return in that order (${start}, ${time}, ${end} s)`,
-        fix: "name instants with from before at and at before to",
+        fix: "name instants with start before time and time before end",
       });
     if (props.effector?.type === "head")
       return headed(context, props, props.effector, start, time, end);
@@ -420,8 +420,8 @@ export namespace AutoMovieMotionHumanWeapon {
       },
     }).value;
     const contact: number = (1 + Math.sqrt(1 - Math.sqrt(impact))) / 2;
-    const covered: number =
-      AutoMovieEngineMotionSampling.minimumJerkShare(contact);
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const covered: number = share(contact);
     // The follow-through at a peak speed, metres, and the unit's time from it.
     // A target the entry posture reaches bounds it by the limb's slack there,
     // no shorter than the contact's own tolerance (the defaults'
@@ -455,7 +455,7 @@ export namespace AutoMovieMotionHumanWeapon {
     if (!(followed < end))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
-        axis: "to",
+        axis: "end",
         value: props.end,
         feasible: {
           kind: "range",
@@ -600,13 +600,13 @@ export namespace AutoMovieMotionHumanWeapon {
    * that no strike drives at. The command reads the line itself, so the act
    * states no goal.
    *
-   * At `from` it reads the attacker's moving limb and its line to the struck
-   * region, and lays the blocking segment across that line by `at`. The struck
+   * At `start` it reads the attacker's moving limb and its line to the struck
+   * region, and lays the blocking segment across that line by `time`. The struck
    * guard gives by `yield` and holds. The strike's own contact is decided by the
    * attacker's `stop`.
    *
    * Result: the arms, or the leg and the hips for `check`, and a contact window
-   * on the blocking segment. Its events are `set` at `at` and `recover` at `to`.
+   * on the blocking segment. Its events are `set` at `time` and `recover` at `end`.
    * It reports the defaults `contact.touch` and `reach.margin`.
    *
    * Skill sets the yield and the recovery. The seed changes nothing.
@@ -622,7 +622,7 @@ export namespace AutoMovieMotionHumanWeapon {
    * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `against`) for an
    *   anchor that names no earlier strike: place it first. `parameter` (axis
    *   `kind`) for a block that cannot meet the strike's region or limb, with the
-   *   ones that can. `parameter` (axis `at`) for instants out of order. `reach`
+   *   ones that can. `parameter` (axis `time`) for instants out of order. `reach`
    *   (axis `against`) for a line beyond the blocking limb: step or turn first.
    * @todo Not implemented: the call throws until its body lands.
    */
@@ -649,7 +649,7 @@ export namespace AutoMovieMotionHumanWeapon {
    * `roll` goes below the line, and `sway` leans over the rear foot.
    *
    * Result: the root, the legs, the trunk and the head, and the events `clear`
-   * at `at` and `recover` at `to`. It reports the default `duck.margin`.
+   * at `time` and `recover` at `end`. It reports the default `duck.margin`.
    *
    * Skill sets the recovery. The seed changes nothing.
    *
@@ -663,7 +663,7 @@ export namespace AutoMovieMotionHumanWeapon {
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `participant` (axis `against`) for an
    *   anchor that names no earlier strike: place it first. `parameter` (axis
-   *   `at`) for instants out of order. `reach` (axis `margin`) for a line the
+   *   `time`) for instants out of order. `reach` (axis `margin`) for a line the
    *   knees and the lean cannot clear, with the greatest margin: step off it.
    * @todo Not implemented: the call throws until its body lands.
    */
@@ -693,7 +693,7 @@ export namespace AutoMovieMotionHumanWeapon {
    * @param props The strike's anchor and the second read.
    * @returns The strike, or why there is none. `participant` (axis `against`)
    *   for an anchor that names no earlier strike on this performer. `parameter`
-   *   (axis `seconds`) for a second outside its delivery, with that window.
+   *   (axis `time`) for a second outside its delivery, with that window.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function incoming(
@@ -712,8 +712,8 @@ export namespace AutoMovieMotionHumanWeapon {
 /*
  * A head strike (`AutoMovieMotionHumanWeapon.strike` with a head effector): the
  * head point carried onto its goal by the trunk's hinge about the hips
- * (`AutoMovieMotionHumanTrunk.lean`'s `within`), full from `at`, released by
- * `to`; `contact`, `passed` or `shown` at `at`. A stop and a graze are refused:
+ * (`AutoMovieMotionHumanTrunk.lean`'s `within`), full from `time`, released by
+ * `end`; `contact`, `passed` or `shown` at `time`. A stop and a graze are refused:
  * a head offers no limb capsules, and a graze needs an effector width.
  */
 function headed<Instant extends string>(

@@ -136,15 +136,29 @@ export namespace AutoMovieMotionHumanAuditTangle {
       typeof AutoMovieMotionHumanAuditTangleMargin.prepareWithin
     > = AutoMovieMotionHumanAuditTangleMargin.prepareWithin(m, exempt);
     const count: number = m.parts.length;
-    const due: Int32Array = new Int32Array(count * count);
 
-    // The place of each pair among those kept, by its index.
-    const kept: Int32Array = new Int32Array(count * count).fill(-1);
-
-    // Each pair's record, by its index: the greatest depth it read, or the
-    // nanometre a first record must pass.
-    const recorded: Float64Array = new Float64Array(count * count).fill(
-      AutoMovieMotionHumanAuditTangleMargin.NANOMETRE,
+    // Each pair's record, by its index: the instant it is next due, the place
+    // among those kept (-1 for none), the greatest depth it read (or the
+    // nanometre a first record must pass), and its advance over the grid,
+    // whose bound is how far its two segments can have moved.
+    const records: IPairRecord[] = Array.from(
+      { length: count * count },
+      (_: unknown, index: number): IPairRecord => {
+        const i: number = Math.floor(index / count);
+        const j: number = index % count;
+        return {
+          due: 0,
+          kept: -1,
+          recorded: AutoMovieMotionHumanAuditTangleMargin.NANOMETRE,
+          advance: AutoMovieEngineSchedule.prepareAdvanceGrid(
+            times.length - 1,
+            (from: number, to: number): number =>
+              travelled[to]![i]! -
+              travelled[from]![i]! +
+              (travelled[to]![j]! - travelled[from]![j]!),
+          ),
+        };
+      },
     );
     for (let k: number = 0; k < times.length; k++) {
       const t: number = times[k]!;
@@ -153,7 +167,7 @@ export namespace AutoMovieMotionHumanAuditTangle {
         exempt.map((e: IAutoMovieMotionHumanAuditExemption): boolean =>
           e.holds(t),
         ),
-        (index: number): boolean => k >= due[index]!,
+        (index: number): boolean => k >= records[index]!.due,
       )) {
         // A pair read here cannot add to its record while both segments
         // travel less than its base plus the depth recorded for it (the
@@ -161,23 +175,18 @@ export namespace AutoMovieMotionHumanAuditTangle {
         // a pressed allowance only lowers what is read, so it is left
         // out. A pair whose bounding spheres were apart is not read
         // before the two travel the gap between them.
-        recorded[index] = Math.max(recorded[index]!, depth);
-        const i: number = Math.floor(index / count);
-        const j: number = index % count;
-        due[index] = AutoMovieEngineSchedule.prepareAdvanceGrid(
-          times.length - 1,
-          (from: number, to: number): number =>
-            travelled[to]![i]! -
-            travelled[from]![i]! +
-            (travelled[to]![j]! - travelled[from]![j]!),
-        )(k, apart ? base : base + recorded[index]!);
+        const record: IPairRecord = records[index]!;
+        record.recorded = Math.max(record.recorded, depth);
+        record.due = record.advance(
+          k,
+          apart ? base : base + record.recorded,
+        );
         if (pair === undefined) continue;
-        const place: number = kept[index]!;
-        if (place < 0) {
-          kept[index] = pairs.length;
+        if (record.kept < 0) {
+          record.kept = pairs.length;
           pairs.push({ ...pair, time: t });
-        } else if (pair.depth > pairs[place]!.depth)
-          pairs[place] = { ...pair, time: t };
+        } else if (pair.depth > pairs[record.kept]!.depth)
+          pairs[record.kept] = { ...pair, time: t };
       }
     }
     pairs.sort(
@@ -337,6 +346,15 @@ export namespace AutoMovieMotionHumanAuditTangle {
           ),
         );
       }
+      // Each placed part's depths, staged once for this placement on the first
+      // pair that reads them.
+      const staged: (ReturnType<IArmPart["depths"]> | undefined)[] = [];
+      function depthsOf(
+        part: IArmPart,
+        k: number,
+      ): ReturnType<IArmPart["depths"]> {
+        return (staged[k] ??= part.depths(placed[k]!));
+      }
       let worst: number = 0;
       for (const pair of pairs) {
         const { i, j, mine, theirs }: IArmPair = pair;
@@ -349,7 +367,7 @@ export namespace AutoMovieMotionHumanAuditTangle {
           continue;
         const over: Float64Array = pair.over(
           placed[i]!,
-          theirs.depths(placed[j]!),
+          depthsOf(theirs, j),
         );
         for (let k: number = 0; k < over.length; k++) {
           const excess: number = over[k]! - allowance;
@@ -365,7 +383,7 @@ export namespace AutoMovieMotionHumanAuditTangle {
         // clear only when neither direction reads a depth.
         const under: Float64Array = pair.under(
           placed[j]!,
-          mine.depths(placed[i]!),
+          depthsOf(mine, i),
         );
         for (let k: number = 0; k < under.length; k++) {
           const excess: number = under[k]! - allowance;
@@ -378,6 +396,18 @@ export namespace AutoMovieMotionHumanAuditTangle {
       return worst;
     };
   }
+}
+
+/*
+ * One pair's record over the grid: the instant it is next due, its place among
+ * those kept (-1 for none), the greatest depth it read (or the nanometre a
+ * first record must pass) and its advance over the grid.
+ */
+interface IPairRecord {
+  due: number;
+  kept: number;
+  recorded: number;
+  advance: (at: number, margin: number) => number;
 }
 
 /*

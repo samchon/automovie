@@ -220,7 +220,7 @@ export namespace AutoMovieMotionHumanPose {
     posture: IAutoMovieMotionHumanPosture,
     origin: IAutoMovieRigidTransform,
   ): (now: IAutoMovieRigidTransform) => IAutoMovieMotionHumanPosture {
-    return prepareCarryHumanPosture(posture, origin);
+    return prepareCarryHumanPosture(origin)(posture);
   }
 
   /**

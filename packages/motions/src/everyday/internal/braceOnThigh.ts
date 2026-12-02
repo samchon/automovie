@@ -18,13 +18,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { prepareHumanArmTargetSurfaceGoal } from "../../compose/internal/prepareHumanArmTargetSurfaceGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHandReach } from "./handReach";
 import { palmSagitta } from "./palmSagitta";
-import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * A palm carried from the angles the arm held onto its own thigh just above the
@@ -53,7 +53,7 @@ export function braceOnThigh(
   side: AutoMovieHumanSide,
   rest: IAutoMovieMotionHumanArmAngles.IAngles,
   duration: number,
-  weight: (seconds: number) => number,
+  weight: (t: number) => number,
   span?: IAutoMovieMotionHumanArmPlanned.ISpan,
   group?: IAutoMovieMotionHumanArmPlanned.ITogether,
   apart: boolean = true,
@@ -75,6 +75,8 @@ export function braceOnThigh(
     "palm",
     "flat",
   );
+  const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(body, side);
   return humanArmCarryCarried({
     body,
     side,
@@ -97,7 +99,7 @@ export function braceOnThigh(
         point: laid.point,
         rotation: laid.rotation,
         bend: AutoMovieEngineVector3.addScaled(
-          AutoMovieMotionHumanBend.hang(body, posture, side),
+          hang(posture),
           laid.normal,
           body.measure.forearmRadius,
         ),
@@ -147,12 +149,12 @@ export namespace braceOnThigh {
     segmentShare?: number,
   ): Read {
     const body = context.body;
-    const hand: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+    const hand: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
       body,
       side,
       "palm",
       "flat",
-    );
+    )();
     const neutral: IAutoMovieMotionHumanPosture = {
       root: { x: 0, y: 0, z: 0 },
       yaw: 0,
@@ -181,22 +183,21 @@ export namespace braceOnThigh {
             share: segmentShare,
             face: "front",
           };
+    const frame: ReturnType<typeof prepareHumanFrame> = prepareHumanFrame(
+      context,
+      target,
+    );
+    const align: ReturnType<typeof prepareAlignHumanHandSurface> =
+      prepareAlignHumanHandSurface(hand);
     return (posture, t) => {
-      const place: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-        context,
-        {
-          target,
-          seconds: t,
-          before: () => posture,
-        },
-      );
+      const place: IAutoMovieRigidTransform = frame(() => posture).at(t);
       const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         place.rotation,
         { x: 0, y: 1, z: 0 },
       );
       return {
         point: AutoMovieEngineVector3.addScaled(place.position, out, standoff),
-        rotation: alignHumanHandSurface(hand, {
+        rotation: align({
           normal: AutoMovieEngineVector3.scale(out, -1),
           forward: AutoMovieEngineQuaternion.rotateVector(place.rotation, {
             x: 0,

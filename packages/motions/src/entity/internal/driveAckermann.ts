@@ -81,6 +81,13 @@ export function driveAckermann<Link extends string>(
     },
   );
   const load: (speed: number) => number = prepareLoad(vehicle);
+  const bicycle: ReturnType<
+    typeof AutoMovieEngineMotionVehicle.prepareAckermann
+  > = AutoMovieEngineMotionVehicle.prepareAckermann({
+    wheelbase: vehicle.wheelbase,
+    track: vehicle.track,
+    rear: vehicle.rear,
+  });
   const accelerator: IPedal<Link> | null =
     vehicle.accelerator === undefined
       ? null
@@ -133,7 +140,7 @@ export function driveAckermann<Link extends string>(
       const root: IAutoMovieRigidTransform =
         offset === undefined
           ? base
-          : AutoMovieEngineRigidTransform.compose(base, {
+          : AutoMovieEngineRigidTransform.prepareCompose(base)({
               position: offset.translation,
               rotation: offset.rotation,
             });
@@ -142,10 +149,7 @@ export function driveAckermann<Link extends string>(
       for (const spin of wheels.spins(t)) travels[spin.link] = spin.degrees;
       // The lock admitted every bend, so the geometry admits every state.
       const steer: IAutoMovieMotionVehicle.ISteer = (
-        AutoMovieEngineMotionVehicle.ackermann({
-          wheelbase: vehicle.wheelbase,
-          track: vehicle.track,
-          rear: vehicle.rear,
+        bicycle({
           curvature: state.curvature,
           reverse: state.reverse,
         }) as IAutoMovieMotionVehicle.ISuccess

@@ -1157,7 +1157,7 @@ export namespace AutoMovieMotionHumanStep {
               ]),
         ],
         start: 0,
-        end: plan.duration,
+        end: plan.end,
       },
     );
   }

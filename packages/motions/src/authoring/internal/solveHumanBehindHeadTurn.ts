@@ -15,13 +15,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
-import { standPosture } from "../../compose/locomotion/stand";
-import { handReach } from "../../everyday/internal/handReach";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareStandPosture } from "../../compose/locomotion/stand";
+import { prepareHandReach } from "../../everyday/internal/handReach";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanCollidersCast } from "../../posture/internal/humanCollidersCast";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanCollidersCast } from "../../posture/internal/humanCollidersCast";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HUMAN_BEHIND_HEAD_OUTSIDE } from "./HUMAN_BEHIND_HEAD_OUTSIDE";
 import type { IHumanBehindHeadRay } from "./IHumanBehindHeadRay";
 import { prepareFingersHumanBehindHead } from "./fingersHumanBehindHead";
@@ -46,33 +46,33 @@ export function solveHumanBehindHeadTurn(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): number {
-  const posture: IAutoMovieMotionHumanPosture = standPosture(
-    body,
+  const posture: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
     { x: 0, y: 0, z: 0 },
     0,
   );
-  const bones: IAutoMovieResolvedBones = poseBones(
-    body,
-    resolveHumanPosture(body, posture).pose,
+  const bones: IAutoMovieResolvedBones = preparePoseBones(body)(
+    prepareResolveHumanPosture(body)(posture).pose,
   );
-  const region: IAutoMovieMotionHumanTrunk.IRegionResult = solveHumanTrunkRegion({
-    body,
-    posture,
-    region: "headBack",
-  });
+  const region: IAutoMovieMotionHumanTrunk.IRegionResult =
+    prepareHumanTrunkRegion({ body, region: "headBack" })(posture);
   const head: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex["head"]]!;
   const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     head.worldRotation,
     { x: 1, y: 0, z: 0 },
   );
-  const extent: (direction: IAutoMovieVector3) => number = handReach(
+  const still: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+  const reach: ReturnType<typeof prepareHandReach> = prepareHandReach(
     body,
     posture,
     side,
-    AutoMovieEngineQuaternion.identity(),
     "palm",
     "flat",
   );
+  const extent: (direction: IAutoMovieVector3) => number = (
+    direction: IAutoMovieVector3,
+  ): number => reach(still, direction);
+  const rotate: ReturnType<typeof HumanHand.prepareRotation> =
+    HumanHand.prepareRotation(side);
   const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     across,
     side === "left" ? -1 : 1,
@@ -88,22 +88,21 @@ export function solveHumanBehindHeadTurn(
     prepareFingersHumanBehindHead(side)(head.worldRotation);
   const only: (IAutoMovieResolvedBone | undefined)[] = [];
   only[AutoMovieEngineBoneIndex.head] = head;
+  const cast: ReturnType<ReturnType<typeof prepareHumanCollidersCast>> =
+    prepareHumanCollidersCast(body)(only);
   // How far a hand laid at a turn reaches past the midline, metres.
   function past(angle: number): number {
-    const cast: IHumanBehindHeadRay = ray(Math.cos(angle), Math.sin(angle));
-    const hit: IAutoMovieMotionHumanColliders.IHit | undefined =
-      humanCollidersCast(
-        body,
-        only,
-        cast.from,
-        cast.direction,
-        2 * HUMAN_BEHIND_HEAD_OUTSIDE,
-      );
+    const aim: IHumanBehindHeadRay = ray(Math.cos(angle), Math.sin(angle));
+    const hit: IAutoMovieMotionHumanColliders.IHit | undefined = cast(
+      aim.from,
+      aim.direction,
+      2 * HUMAN_BEHIND_HEAD_OUTSIDE,
+    );
     if (hit === undefined) return -Infinity;
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       hit.normal,
     );
-    const laid: IAutoMovieQuaternion = HumanHand.rotation(side, {
+    const laid: IAutoMovieQuaternion = rotate({
       fingers: fingers(normal),
       palm: AutoMovieEngineVector3.scale(normal, -1),
     });

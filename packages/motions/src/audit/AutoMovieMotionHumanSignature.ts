@@ -8,14 +8,15 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanSignature,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootSockets } from "../posture/internal/humanFootSockets";
-import { humanCollidersDistance } from "../posture/internal/humanCollidersDistance";
+import { prepareHumanFootSockets } from "../posture/internal/humanFootSockets";
+import { prepareHumanCollidersDistance } from "../posture/internal/humanCollidersDistance";
 
 /**
  * The kinematic readings of an act's signature: what human-movement studies
@@ -266,12 +267,11 @@ export namespace AutoMovieMotionHumanSignature {
     reader: IAutoMovieMotionHumanSignature.IReader,
   ): (t: number) => IAutoMovieVector3 {
     const bones: (t: number) => IAutoMovieResolvedBones = prepareBones(reader);
-    const { massModel }: IAutoMovieMotionHumanBody = reader.body;
-    return (t: number): IAutoMovieVector3 =>
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-        massModel,
-        bones(t),
+    const place: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 =
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+        reader.body.massModel,
       );
+    return (t: number): IAutoMovieVector3 => place(bones(t));
   }
 
   /** The lowest sole socket of a foot, world metres. */
@@ -280,10 +280,11 @@ export namespace AutoMovieMotionHumanSignature {
     side: AutoMovieHumanSide,
   ): (t: number) => IAutoMovieVector3 {
     const bones: (t: number) => IAutoMovieResolvedBones = prepareBones(reader);
-    const { body }: IAutoMovieMotionHumanSignature.IReader = reader;
+    const sockets: ReturnType<typeof prepareHumanFootSockets> =
+      prepareHumanFootSockets(reader.body, side);
     return (t: number): IAutoMovieVector3 =>
-      humanFootSockets(body, bones(t), side)
-        .map((s): IAutoMovieVector3 => s.point)
+      sockets(bones(t))
+        .map((s: IAutoMovieMotionHumanFoot.ISocket): IAutoMovieVector3 => s.point)
         .reduce(
           (a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 =>
             b.y < a.y ? b : a,
@@ -316,9 +317,11 @@ export namespace AutoMovieMotionHumanSignature {
   ): (t: number) => boolean {
     const bones: (t: number) => IAutoMovieResolvedBones = prepareBones(reader);
     const { body, motion }: IAutoMovieMotionHumanSignature.IReader = reader;
+    const placed: ReturnType<typeof prepareHumanFootSockets> =
+      prepareHumanFootSockets(body, side);
     function sockets(t: number): IAutoMovieVector3[] {
-      return humanFootSockets(body, bones(t), side).map(
-        (s): IAutoMovieVector3 => s.point,
+      return placed(bones(t)).map(
+        (s: IAutoMovieMotionHumanFoot.ISocket): IAutoMovieVector3 => s.point,
       );
     }
     const h: number = 1 / 120;
@@ -493,13 +496,16 @@ export namespace AutoMovieMotionHumanSignature {
     const bones: (t: number) => IAutoMovieResolvedBones = prepareBones(reader);
     const frame = reader.body.surfaces.regions[name];
     const index: number = AutoMovieEngineBoneIndex[frame.bone];
+    const place: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+    > =
+      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+        frame,
+      );
     return (t: number): IAutoMovieVector3 => {
       const bone: IAutoMovieResolvedBone | undefined = bones(t)[index];
       if (bone === undefined) throw new Error(`No ${frame.bone}`);
-      return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-        frame,
-        bone,
-      ).point;
+      return place(bone).point;
     };
   }
 
@@ -519,24 +525,22 @@ export namespace AutoMovieMotionHumanSignature {
     const bones: (t: number) => IAutoMovieResolvedBones = prepareBones(reader);
     const others: (t: number) => IAutoMovieResolvedBones =
       prepareBones(partner);
+    const distanceTo: ReturnType<typeof prepareHumanCollidersDistance> =
+      prepareHumanCollidersDistance(partner.body);
+    const distanceFrom: ReturnType<typeof prepareHumanCollidersDistance> =
+      prepareHumanCollidersDistance(reader.body);
     return (t: number): number => {
       const mine = bones(t);
       const theirs = others(t);
+      const intoTheirs: ReturnType<typeof distanceTo> = distanceTo(theirs);
+      const intoMine: ReturnType<typeof distanceFrom> = distanceFrom(mine);
       let least: number = Infinity;
       for (const bone of mine)
         if (bone !== undefined)
-          least = Math.min(
-            least,
-            humanCollidersDistance(partner.body, theirs, bone.worldPosition)
-              .distance,
-          );
+          least = Math.min(least, intoTheirs(bone.worldPosition).distance);
       for (const bone of theirs)
         if (bone !== undefined)
-          least = Math.min(
-            least,
-            humanCollidersDistance(reader.body, mine, bone.worldPosition)
-              .distance,
-          );
+          least = Math.min(least, intoMine(bone.worldPosition).distance);
       return least;
     };
   }

@@ -213,7 +213,7 @@ function admitExertion(
     const recovery: number = bout.recovery ?? RECOVERY;
     AutoMovieMotionHumanRefusal.Bound.above("exertion.recovery", recovery, 0, "s");
     if (bout.start !== undefined)
-      AutoMovieMotionHumanRefusal.Bound.least("exertion.at", bout.end, bout.start, "s");
+      AutoMovieMotionHumanRefusal.Bound.least("exertion.end", bout.end, bout.start, "s");
     const weight: number = Math.cbrt(bout.level);
     const start: number = bout.start ?? -Infinity;
     const end: number = bout.end;

@@ -300,12 +300,12 @@ export namespace EquineLateral {
       radius: Math.max(radius("leftHind"), radius("rightHind")),
     };
     return (
-      from: number,
-      to: number,
+      start: number,
+      end: number,
       travel: number,
       front: boolean,
     ): QuadrupedHoofTrack.ICross | undefined => {
-      const middle: number = (from + to) / 2;
+      const middle: number = (start + end) / 2;
       // A figure holds the seconds strictly inside both of its ends.
       const span: ISpan | undefined = holding(middle);
       if (span === undefined || middle <= span.start) return undefined;

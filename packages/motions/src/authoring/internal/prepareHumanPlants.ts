@@ -55,10 +55,9 @@ export function prepareHumanPlants(
       const local: IAutoMovieRigidTransform =
         input === undefined
           ? world
-          : AutoMovieEngineRigidTransform.relative(
+          : AutoMovieEngineRigidTransform.prepareRelative(
               prepareHumanFrame(context, input.target)().at(0),
-              world,
-            );
+            )(world);
       return {
         ...part,
         tracks: [
@@ -110,7 +109,7 @@ function writesLeg(
           track.type === "posture" &&
           track.channels.includes(limb) &&
           track.start <= time &&
-          time <= track.end,
+          time < track.end,
       ),
   );
 }

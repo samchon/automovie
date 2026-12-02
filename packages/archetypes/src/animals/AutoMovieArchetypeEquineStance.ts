@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -56,15 +57,8 @@ export namespace AutoMovieArchetypeEquineStance {
     const body: EquineBodyPose.IPrepared<Id, D> =
       EquineBodyPose.prepare(animal);
     const halt: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(ride.duration);
-    const parts: Map<string, IAutoMovieModelPart> = new Map(
-      halt.archetype.parts.map(
-        (part: IAutoMovieModelPart): [string, IAutoMovieModelPart] => [
-          part.id,
-          part,
-        ],
-      ),
-    );
-    const trunkPart: IAutoMovieModelPart = parts.get("trunk")!;
+    const parts: readonly IAutoMovieModelPart[] = halt.archetype.parts;
+    const trunkPart: IAutoMovieModelPart = partOf(parts, "trunk");
     // The rig's origin is at the barrel's rear centre, while its drawn frame
     // is centred on the axis. The producer records the oval mesh's bar ends.
     const barrel: QuadrupedBarrel.IBar | undefined =
@@ -212,48 +206,54 @@ export namespace AutoMovieArchetypeEquineStance {
     const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
 
-    function at(seconds: number): AutoMovieArchetypeRide.ISample<Id, D> {
-      let current: EquineStanceRows.IState = rest;
-      for (const plan of plans) {
+    // Each plan's phases on the film clock, the plans being in order and apart.
+    const spans: readonly ISpan[] = plans.map(
+      (plan: EquineStanceRows.IPlan): ISpan => {
         const cue: AutoMovieArchetypeEquineStanceCue.Cue = plan.cue;
         const held: number = cue.from + cue.entry;
         const settle: number = held + cue.hold;
-        const end: number = settle + cue.exit;
-        if (seconds < cue.from) break;
-        if (seconds >= end) {
-          current = plan.end;
-          continue;
-        }
-        if (plan.hold !== undefined && seconds >= held && seconds < settle)
-          return pose(plan.hold(seconds - held), seconds);
-        const share: number =
-          seconds < held
-            ? jerk.share(
-                (seconds - cue.from) / cue.entry,
-              )
-            : seconds < settle
-              ? 1
-              : plan.end === plan.start
-                ? jerk.share(
-                    (end - seconds) / cue.exit,
-                  )
-                : 1 +
-                  jerk.share(
-                    (seconds - settle) / cue.exit,
-                  );
-        return pose(plan.goal(share), seconds);
+        return { plan, held, settle, end: settle + cue.exit };
+      },
+    );
+    // The first plan that has not ended at a second.
+    const unended: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        spans.length,
+        (index: number): number => spans[index]!.end,
+      );
+
+    function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
+      const index: number = unended(t);
+      const span: ISpan | undefined = spans[index];
+      if (span === undefined || t < span.plan.cue.from) {
+        // Between responses the stance stands where the last one ended.
+        const current: EquineStanceRows.IState =
+          index === 0 ? rest : spans[index - 1]!.plan.end;
+        if (current === rest) return ride.at(t);
+        return pose(EquineStanceSupport.still(current), t);
       }
-      if (current === rest) return ride.at(seconds);
-      return pose(EquineStanceSupport.still(current), seconds);
+      const { plan, held, settle, end } = span;
+      const cue: AutoMovieArchetypeEquineStanceCue.Cue = plan.cue;
+      if (plan.hold !== undefined && t >= held && t < settle)
+        return pose(plan.hold(t - held), t);
+      const share: number =
+        t < held
+          ? jerk.share((t - cue.from) / cue.entry)
+          : t < settle
+            ? 1
+            : plan.end === plan.start
+              ? jerk.share((end - t) / cue.exit)
+              : 1 + jerk.share((t - settle) / cue.exit);
+      return pose(plan.goal(share), t);
     }
     function pose(
       goal: EquineBodyPose.IGoal,
-      seconds: number,
+      t: number,
     ): AutoMovieArchetypeRide.ISample<Id, D> {
       return {
         archetype: body.solve(goal, halt.placement),
         placement: AutoMovieArchetypeFrame.copy(halt.placement),
-        trajectory: ride.plan.at(seconds),
+        trajectory: ride.plan.at(t),
       };
     }
     const instants: Instant[] = [
@@ -284,8 +284,8 @@ export namespace AutoMovieArchetypeEquineStance {
       duration: Math.max(ride.duration, last),
       instants,
       at,
-      frame: (id: Id, seconds: number): IAutoMovieTransform => {
-        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(seconds);
+      frame: (id: Id, t: number): IAutoMovieTransform => {
+        const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(t);
         return AutoMovieArchetypeFrame.compose(
           sample.placement,
           sample.archetype.affordance(id).frame,
@@ -336,12 +336,13 @@ export namespace AutoMovieArchetypeEquineStance {
    * A limb's terminal endpoint, the far end of its last bar.
    */
   function endpoint(
-    parts: ReadonlyMap<string, IAutoMovieModelPart>,
+    parts: readonly IAutoMovieModelPart[],
     limb: AutoMovieArchetypeQuadrupedBody.Limb,
   ): IAutoMovieVector3 {
-    const pastern: IAutoMovieModelPart = parts.get(
+    const pastern: IAutoMovieModelPart = partOf(
+      parts,
       AutoMovieArchetypeQuadrupedBody.BONES[limb][3]!,
-    )!;
+    );
     const frame: IAutoMovieTransform = frameOf(pastern);
     return AutoMovieEngineVector3.add(
       frame.translation,
@@ -351,6 +352,26 @@ export namespace AutoMovieArchetypeEquineStance {
         z: 0,
       }),
     );
+  }
+
+  /*
+   * The part of an id, found where the halted model enters.
+   */
+  function partOf(
+    parts: readonly IAutoMovieModelPart[],
+    id: string,
+  ): IAutoMovieModelPart {
+    return parts.find((part: IAutoMovieModelPart): boolean => part.id === id)!;
+  }
+
+  /*
+   * One response's phases on the film clock.
+   */
+  interface ISpan {
+    plan: EquineStanceRows.IPlan;
+    held: number;
+    settle: number;
+    end: number;
   }
 
   /*

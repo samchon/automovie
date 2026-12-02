@@ -973,7 +973,7 @@ export namespace AutoMovieMotionHumanGrip {
         bend: { x: 0, y: 0, z: 0 },
       })(context.offset).aperture;
     const mechanism: IAutoMovieMotionHumanDefault.Key | undefined =
-      WIDTHS.find((row): boolean => row.kind === declared.kind)?.width;
+      WIDTHS[declared.kind];
     if (mechanism === undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
@@ -1322,19 +1322,18 @@ export namespace AutoMovieMotionHumanGrip {
  * The defaults key of the width a mechanism's affordance is grasped across, by
  * affordance kind.
  */
-const WIDTHS: readonly {
-  kind: AutoMovieAffordanceKind;
-  width: IAutoMovieMotionHumanDefault.Key;
-}[] = [
-  { kind: "button", width: "grip.width.button" },
-  { kind: "trigger", width: "grip.width.button" },
-  { kind: "pedal", width: "grip.width.button" },
-  { kind: "knob", width: "grip.width.knob" },
-  { kind: "crank", width: "grip.width.knob" },
-  { kind: "wheel", width: "grip.width.knob" },
-  { kind: "slider", width: "grip.width.slider" },
-  { kind: "hinge", width: "grip.width.hinge" },
-];
+const WIDTHS: Readonly<
+  Partial<Record<AutoMovieAffordanceKind, IAutoMovieMotionHumanDefault.Key>>
+> = {
+  button: "grip.width.button",
+  trigger: "grip.width.button",
+  pedal: "grip.width.button",
+  knob: "grip.width.knob",
+  crank: "grip.width.knob",
+  wheel: "grip.width.knob",
+  slider: "grip.width.slider",
+  hinge: "grip.width.hinge",
+};
 
 /** The world's up and ahead: a frame's +Y and +Z. */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -1753,15 +1752,18 @@ function prepareCarriedBy<Instant extends string>(
           : { type: "site", entity: prop, site: effector.site },
     });
   const contact: boolean = (goal.align ?? "frame") === "contact";
-  const laid: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
-    AutoMovieEngineRigidTransform.compose(goal.target.transform, goal.offset ?? IDENTITY),
-    contact ? OPPOSED : IDENTITY,
-  );
+  const laid: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareCompose(
+      AutoMovieEngineRigidTransform.prepareCompose(goal.target.transform)(
+        goal.offset ?? IDENTITY,
+      ),
+    )(contact ? OPPOSED : IDENTITY);
+  const compose: (
+    local: IAutoMovieRigidTransform,
+  ) => IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareCompose(laid);
   return (t: number): IAutoMovieRigidTransform =>
-    AutoMovieEngineRigidTransform.compose(
-      laid,
-      AutoMovieEngineRigidTransform.relative(point(t), IDENTITY),
-    );
+    compose(AutoMovieEngineRigidTransform.prepareRelative(point(t))(IDENTITY));
 }
 
 /** Whether a prop's world motion leaves it where it was. */
@@ -1813,20 +1815,27 @@ function prepareRigid(
     "contact";
   const offset: IAutoMovieRigidTransform = goal.offset ?? IDENTITY;
   const approach: IAutoMovieVector3 = goal.approach ?? { x: 0, y: -1, z: 0 };
+  const opposed: (
+    local: IAutoMovieRigidTransform,
+  ) => IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(
+    contact ? OPPOSED : IDENTITY,
+  );
+  const offsetBy: (
+    local: IAutoMovieRigidTransform,
+  ) => IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareCompose(offset);
   return (t: number): IAutoMovieMotionHumanEffectorGoal => {
     // The socket in the point's frame, behind the opposition a contact takes.
-    const carried: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.compose(
-        contact ? OPPOSED : IDENTITY,
-        AutoMovieEngineRigidTransform.relative(point(t), socket),
-      );
+    const carried: IAutoMovieRigidTransform = opposed(
+      AutoMovieEngineRigidTransform.prepareRelative(point(t))(socket),
+    );
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       carried.rotation,
     );
     return {
       ...goal,
       effector: { type: "hand", side: grasp.side, surface: "grip" },
-      offset: AutoMovieEngineRigidTransform.compose(offset, carried),
+      offset: offsetBy(carried),
       align: "frame",
       approach: AutoMovieEngineQuaternion.rotateVector(inverse, approach),
     };
@@ -2061,6 +2070,7 @@ function clearPreshape(
   reach: IAutoMovieMotionHumanPreparedPart,
 ): IDigitKey[] {
   const { start, end } = window;
+  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const body: IAutoMovieMotionHumanBody = context.body;
   const limb: IAutoMovieMotionHumanPreparedLimb = armTrack(reach, side);
   const input: IAutoMovieMotionHumanPreparedInput | undefined =
@@ -2070,11 +2080,17 @@ function clearPreshape(
           (named: IAutoMovieMotionHumanPreparedInput): boolean =>
             named.name === limb.input,
         );
+  const bonesOf: ReturnType<typeof prepareHumanGripBones> =
+    prepareHumanGripBones(side);
   const digits: readonly AutoMovieHumanoidBone[] =
     HUMAN_GRIP_CLOSING.power.flatMap(
       (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
-        humanGripBones(side, digit),
+        bonesOf(digit),
     );
+  const position: (t: number) => IAutoMovieVector3 =
+    prepareReadPreparedVector(limb.position);
+  const rotation: (t: number) => IAutoMovieQuaternion =
+    prepareReadPreparedRotation(limb.rotation);
   const closed: IAutoMovieMotionHumanPosture["joints"] = {};
   for (const bone of digits)
     if (fingers[bone] !== undefined) closed[bone] = fingers[bone]!;
@@ -2110,10 +2126,9 @@ function clearPreshape(
     // evaluator reads it: lagged by the input's delay.
     const base: IAutoMovieRigidTransform =
       held === undefined ? IDENTITY : held(t - delay);
-    const point: IAutoMovieVector3 = AutoMovieEngineRigidTransform.point(
+    const point: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
       base,
-      readPreparedVector(limb.position, t),
-    );
+    )(position(t));
     const frame: IAutoMovieRigidTransform | undefined = reader?.frame(
       context.offset + t,
     );
@@ -2125,9 +2140,8 @@ function clearPreshape(
               c: IAutoMovieCurlChainUntilContact.ICollider,
             ): IAutoMovieCurlChainUntilContact.ICollider => ({
               ...c,
-              frame: AutoMovieEngineRigidTransform.compose(
-                frame,
-                AutoMovieEngineRigidTransform.relative(closing, c.frame),
+              frame: AutoMovieEngineRigidTransform.prepareCompose(frame)(
+                AutoMovieEngineRigidTransform.prepareRelative(closing)(c.frame),
               ),
             }),
           );
@@ -2137,14 +2151,15 @@ function clearPreshape(
         point,
         rotation: AutoMovieEngineQuaternion.multiply(
           base.rotation,
-          readPreparedRotation(limb.rotation, t),
+          rotation(t),
         ),
       },
       // No digit reaches past the hand's length from the wrist: a collider
       // whose bounds lie farther cannot meet one.
       part: moved.filter(
         (c: IAutoMovieCurlChainUntilContact.ICollider): boolean => {
-          const box: IAutoMoviePhysicalShapeBounds.IResult = AutoMovieEnginePhysics.physicalShapeBounds(c.frame, c.shape);
+          const box: IAutoMoviePhysicalShapeBounds.IResult =
+            AutoMovieEnginePhysics.preparePhysicalShapeBounds(c.shape)(c.frame);
           return (
             Math.hypot(
               Math.max(0, box.min.x - point.x, point.x - box.max.x),
@@ -2246,9 +2261,7 @@ function clearPreshape(
       joints: closure(
         Math.min(
           bound[i]!,
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            (k.time - start) / (end - start),
-          ),
+          share((k.time - start) / (end - start)),
         ),
       ),
     }),
@@ -2335,7 +2348,7 @@ interface IDriven {
 
 /**
  * The articulation a drive's target rides, when it is a site of a prop that
- * articulates by the mechanism's kind (`operateDrive.part`); none otherwise.
+ * articulates by the mechanism's kind (`operateDrive.preparePart`); none otherwise.
  */
 function articulation<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
@@ -2349,7 +2362,7 @@ function articulation<Instant extends string>(
   );
   if (reader === undefined) return undefined;
   const part: IAutoMovieMotionHumanOperateDrive.IPart | undefined =
-    operateDrive.part(
+    operateDrive.preparePart(
       context,
       { kind: "prop", subject: target.entity, point: target.site },
       0,
@@ -2372,23 +2385,24 @@ function articulation<Instant extends string>(
  * of its drive's length.
  */
 interface IMechanismRow {
-  type: IAutoMovieMotionHumanGrip.IMechanism["type"];
   kind: Exclude<IAutoMovieMotionHumanOperate.IMechanism["kind"], "insert">;
   duration: IAutoMovieMotionHumanDefault.Key;
 }
 
-const MECHANISMS: readonly IMechanismRow[] = [
-  { type: "press", kind: "button", duration: "drive.press" },
-  { type: "turn", kind: "knob", duration: "drive.turn" },
-  { type: "slide", kind: "slider", duration: "drive.slide" },
-  { type: "swing", kind: "hinge", duration: "drive.swing" },
-];
+const MECHANISMS: Readonly<
+  Record<IAutoMovieMotionHumanGrip.IMechanism["type"], IMechanismRow>
+> = {
+  press: { kind: "button", duration: "drive.press" },
+  turn: { kind: "knob", duration: "drive.turn" },
+  slide: { kind: "slider", duration: "drive.slide" },
+  swing: { kind: "hinge", duration: "drive.swing" },
+};
 
 /** The row of an authored mechanism. */
 function mechanismOf(
   type: IAutoMovieMotionHumanGrip.IMechanism["type"],
 ): IMechanismRow {
-  return MECHANISMS.find((row: IMechanismRow): boolean => row.type === type)!;
+  return MECHANISMS[type];
 }
 
 /**

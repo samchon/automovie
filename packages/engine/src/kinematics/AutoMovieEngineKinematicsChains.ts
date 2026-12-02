@@ -58,8 +58,13 @@ export namespace AutoMovieEngineKinematicsChains {
       (
         chain: IAutoMovieCurlChainUntilContact.IInput["chains"][number],
       ): ICurlChain => {
+        // The chain's bones by their fixed index.
+        const member: boolean[] = [];
+        for (const bone of chain.bones)
+          member[AutoMovieEngineBoneIndex[bone]] = true;
         return {
           ...chain,
+          member,
           fits:
             chain.radii.length === chain.bones.length &&
             chain.radii.every((radius: number): boolean => radius > 0),
@@ -204,7 +209,7 @@ export namespace AutoMovieEngineKinematicsChains {
             : fixed.resolveMap(
                 trial.filter(
                   (joint: IAutoMovieJointPose): boolean =>
-                    chain.bones.includes(joint.bone),
+                    chain.member[AutoMovieEngineBoneIndex[joint.bone]] === true,
                 ),
               );
         const bounds: Float64Array = new Float64Array(count);
@@ -689,6 +694,7 @@ interface ICurlLink {
  * bones' records.
  */
 type ICurlChain = IAutoMovieCurlChainUntilContact.IInput["chains"][number] & {
+  member: readonly boolean[];
   fits: boolean;
   links: readonly ICurlLink[];
 };

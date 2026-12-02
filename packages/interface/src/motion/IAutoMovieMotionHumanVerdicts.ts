@@ -152,7 +152,7 @@ export namespace IAutoMovieMotionHumanVerdicts {
    */
   export interface IPerformance extends Pick<
     IAutoMovieMotionHumanPerformance.IView,
-    "duration" | "pose" | "bones" | "prop" | "site" | "flights" | "simulations"
+    "end" | "pose" | "bones" | "prop" | "site" | "flights" | "simulations"
   > {
     /** The performers, by subject, with their bodies. */
     readonly performers: readonly Pick<
@@ -176,7 +176,7 @@ export namespace IAutoMovieMotionHumanVerdicts {
    */
   export interface ISegment extends Pick<
     IAutoMovieMotionHumanSegment,
-    "id" | "index" | "name" | "start" | "entryTime" | "end" | "params" | "plan"
+    "id" | "index" | "name" | "offset" | "entryTime" | "end" | "params" | "plan"
   > {
     /** The action's law, as far as its family and physics are read. */
     law: Pick<IAutoMovieMotionHumanActionLaw<never>, "family" | "physical">;

@@ -11,18 +11,21 @@ import type {
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanContactWindowSocketSelection,
   IAutoMovieMotionHumanFoot,
+  IAutoMoviePhysicalShape,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/humanColliderPlacementPlace";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * How a displayed body meets the floor: whether any collider sinks below it,
@@ -83,6 +86,28 @@ export namespace AutoMovieMotionHumanAuditGround {
       AutoMovieMotionHumanAuditMotion.prepareFeet(motion, "left", windows);
     const underRight: (t: number, floor: number | null) => number | null =
       AutoMovieMotionHumanAuditMotion.prepareFeet(motion, "right", windows);
+    // Each segment's shapes' bounds, prepared once with the segment.
+    const place: ReturnType<
+      typeof prepareHumanColliderPlacementPlace<
+        ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>[]
+      >
+    > = prepareHumanColliderPlacementPlace(
+      body.colliders.segments,
+      (
+        segment: IAutoMovieMotionHumanColliders.ISegment,
+      ): ReturnType<
+        typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds
+      >[] =>
+        segment.shapes.map(
+          (
+            shape: IAutoMoviePhysicalShape,
+          ): ReturnType<
+            typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds
+          > => AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
+        ),
+    );
+    const bonesAt: (t: number) => IAutoMovieResolvedBones =
+      motion.bones(subject);
     for (const t of AutoMovieMotionHumanAuditMotion.grid(
       0,
       motion.end,
@@ -92,19 +117,14 @@ export namespace AutoMovieMotionHumanAuditGround {
       if (floor === null) continue;
       const left: number | null = underLeft(t, floor);
       const right: number | null = underRight(t, floor);
-      for (const { bone, pose, shapes } of HumanColliderPlacement(
-        body,
-        motion.bones(subject, t),
-      ))
-        for (const shape of shapes) {
+      for (const { bone, pose, shapes, prepared } of place(bonesAt(t)))
+        for (let s: number = 0; s < shapes.length; ++s) {
           const leg: AutoMovieHumanSide | undefined =
             LEGS[AutoMovieEngineBoneIndex[bone]];
           const level: number | null =
             leg === undefined ? floor : leg === "left" ? left : right;
           if (level === null) continue;
-          const depth: number =
-            level -
-            AutoMovieEnginePhysics.physicalShapeBounds(pose, shape).min.y;
+          const depth: number = level - prepared[s]!(pose).min.y;
           if (depth > worst.value)
             worst = { value: depth, time: t, where: bone };
         }
@@ -162,8 +182,10 @@ export namespace AutoMovieMotionHumanAuditGround {
     side: AutoMovieHumanSide,
     declared: IAutoMovieMotionHumanContactWindow.Socket | undefined,
   ): (
-    bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]>,
+    bones: IAutoMovieResolvedBones,
   ) => IHeld {
+    const sockets: ReturnType<typeof prepareHumanFootSockets> =
+      prepareHumanFootSockets(body, side);
     const selection:
       | IAutoMovieMotionHumanContactWindowSocketSelection
       | undefined = contactWindowSocket(declared);
@@ -174,7 +196,7 @@ export namespace AutoMovieMotionHumanAuditGround {
           : AutoMovieEngineBoneIndex.rightFoot;
       const { point }: typeof selection = selection;
       return (
-        bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]>,
+        bones: IAutoMovieResolvedBones,
       ): IHeld => {
         const foot: IAutoMovieResolvedBone = bones[ankle]!;
         return {
@@ -188,26 +210,17 @@ export namespace AutoMovieMotionHumanAuditGround {
     }
     if (selection !== undefined) {
       const { name }: typeof selection = selection;
-      return (
-        bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]>,
-      ): IHeld => {
-        // The sole's sockets are listed heel, ball and toe.
-        const [heel, ball, toe]: IAutoMovieMotionHumanFoot.ISocket[] =
-          humanFootSockets(body, bones, side);
-        return {
-          key: name,
-          point: (name === "heel" ? heel : name === "ball" ? ball : toe)!.point,
-        };
-      };
+      // The sole's sockets are listed heel, ball and toe.
+      const place: number = name === "heel" ? 0 : name === "ball" ? 1 : 2;
+      return (bones: IAutoMovieResolvedBones): IHeld => ({
+        key: name,
+        point: sockets(bones)[place]!.point,
+      });
     }
     return (
-      bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]>,
+      bones: IAutoMovieResolvedBones,
     ): IHeld => {
-      const sole: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
-        body,
-        bones,
-        side,
-      );
+      const sole: IAutoMovieMotionHumanFoot.ISocket[] = sockets(bones);
       let contact: IAutoMovieMotionHumanFoot.ISocket = sole[0]!;
       for (const socket of sole)
         if (socket.point.y < contact.point.y - 1e-6) contact = socket;
@@ -297,7 +310,7 @@ function plants(
     let toe: IAutoMovieVector3 | undefined;
     let point: IAutoMovieVector3 | undefined;
     const held: (
-      bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]>,
+      bones: IAutoMovieResolvedBones,
     ) => AutoMovieMotionHumanAuditGround.IHeld =
       AutoMovieMotionHumanAuditGround.prepareHeld(
         body,
@@ -307,7 +320,9 @@ function plants(
     const frame: ((t: number) => IAutoMovieRigidTransform) | null =
       surface.kind === "ground" || motion.support === undefined
         ? null
-        : (t: number): IAutoMovieRigidTransform => motion.support!(surface, t);
+        : motion.support(surface);
+    const bonesAt: (t: number) => IAutoMovieResolvedBones =
+      motion.bones(subject);
     for (const t of [
       window.start,
       ...times.filter(
@@ -315,8 +330,7 @@ function plants(
       ),
       ...(window.end > window.start ? [window.end] : []),
     ]) {
-      const bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]> =
-        motion.bones(subject, t);
+      const bones: IAutoMovieResolvedBones = bonesAt(t);
       const contact: AutoMovieMotionHumanAuditGround.IHeld =
         held(bones);
       let value: number = Math.abs(contact.point.y - elevation);

@@ -4124,8 +4124,6 @@ export namespace AutoMovieEngineKinematics {
             probe: branch.probe,
             steps: branch.steps,
             refined: branch.refined,
-            brackets: branch.brackets,
-            owns: branch.owns,
             refused: branch.refused,
             bound: bounds[at]!,
           }),
@@ -4339,8 +4337,6 @@ export namespace AutoMovieEngineKinematics {
           probe: prober(stop, posed),
           steps: [],
           refined: [],
-          brackets: [],
-          owns: [],
           refused:
             props.excluded?.(
               (angle: number): IAutoMovieQuaternion => posed(angle).upper,
@@ -4876,6 +4872,7 @@ export namespace AutoMovieEngineKinematics {
    * its great circle from rest, its twist clamped) and read back in the reading
    * the three-angle box prefers; a joint already inside comes back as given.
    *
+   * @param bone The bone every joint read belongs to.
    * @param constraint Its resolved range.
    * @param rig The bone's frame as the caller's rig resolves it; the humanoid
    *   tables' when absent.
@@ -4884,16 +4881,14 @@ export namespace AutoMovieEngineKinematics {
    *   else a fresh record; neither is to be edited.
    */
   export function prepareClampJointRom(
+    bone: AutoMovieHumanoidBone,
     constraint: IAutoMovieJointConstraint,
     rig?: IAutoMoviePreparedJointRotationFrame,
   ): (joint: IAutoMovieJointPose) => IAutoMovieJointPose {
-    // The joint names its bone, so the clamp is prepared on it at the read.
+    const clamp: ReturnType<typeof prepareClampJointRomValues> =
+      prepareClampJointRomValues(bone, constraint, rig);
     return (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
-      prepareClampJointRomValues(
-        joint.bone,
-        constraint,
-        rig,
-      )(joint.flexion, joint.abduction, joint.twist, joint);
+      clamp(joint.flexion, joint.abduction, joint.twist, joint);
   }
 
   /**
@@ -9458,19 +9453,17 @@ function prepareConstraintPair(
     constraint.swingTwist === null
       ? undefined
       : AutoMovieEngineSwingTwistRange.prepare(bone, source, constraint);
+  const clamp: ReturnType<typeof prepareClampJointRomValues> =
+    prepareClampJointRomValues(bone, constraint, rig);
   return {
-    joint: AutoMovieEngineKinematics.prepareClampJointRom(constraint, rig),
+    joint: (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
+      clamp(joint.flexion, joint.abduction, joint.twist, joint),
     values: (
-      bone: AutoMovieHumanoidBone,
+      _bone: AutoMovieHumanoidBone,
       flexion: number | null,
       abduction: number | null,
       twist: number | null,
-    ): IAutoMovieJointPose =>
-      prepareClampJointRomValues(bone, constraint, rig)(
-        flexion,
-        abduction,
-        twist,
-      ),
+    ): IAutoMovieJointPose => clamp(flexion, abduction, twist),
   };
 }
 

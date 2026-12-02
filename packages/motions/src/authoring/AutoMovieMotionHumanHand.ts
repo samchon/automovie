@@ -46,11 +46,11 @@ import { motionHumanHeld } from "../compose/internal/motionHumanHeld";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
-import { closeHumanGrip } from "../compose/internal/closeHumanGrip";
+import { prepareCloseHumanGrip } from "../compose/internal/closeHumanGrip";
 import { heldDigits } from "../handling/internal/heldDigits";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
-import { fitHumanDigits } from "../posture/internal/fitHumanDigits";
+import { prepareHumanColliderPlacement } from "../posture/internal/HumanColliderPlacement";
+import { prepareFitHumanDigits } from "../posture/internal/fitHumanDigits";
 import { HumanFingering } from "../posture/internal/HumanFingering";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { typeTextTiming } from "../compose/internal/typeTextTiming";
@@ -60,13 +60,13 @@ import { fingerSites } from "./internal/fingerSites";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./internal/IHumanLimbBeneathGoal";
-import { humanLimbBeneath } from "./internal/humanLimbBeneath";
-import { humanLimbBeneathGoal } from "./internal/humanLimbBeneathGoal";
+import { prepareHumanLimbBeneath } from "./internal/humanLimbBeneath";
+import { prepareHumanLimbBeneathGoal } from "./internal/humanLimbBeneathGoal";
 import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanColliderPlacementPlaced";
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
-import { solveHumanHandDirection } from "../posture/internal/solveHumanHandDirection";
+import { prepareSolveHumanHandDirection } from "../posture/internal/solveHumanHandDirection";
 import type { IHumanTypingFinger } from "../posture/internal/IHumanTypingFinger";
 import { humanTypingFinger } from "../posture/internal/HumanTyping";
 
@@ -99,7 +99,8 @@ function aperturePeak(
     openingTravel = Math.max(openingTravel, digitTravel(entry, open));
     closingTravel = Math.max(closingTravel, digitTravel(open, held));
   }
-  const rate: number = AutoMovieEngineMotionSampling.minimumJerkRate(0.5) / 900;
+  const { rate: jerk } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const rate: number = jerk(0.5) / 900;
   const earliest: number = approach.start + openingTravel * rate;
   const latest: number = closed - closingTravel * rate;
   if (earliest > latest)
@@ -655,14 +656,16 @@ export namespace AutoMovieMotionHumanHand {
       operation: "closeHumanGrip",
       command: "AutoMovieMotionHumanHand.close",
     });
-    const solved: IAutoMovieMotionHumanPosture["joints"] = closeHumanGrip(
-      context.body,
-      props.side,
-      props.grip ?? solids.grip,
-      prepareWristAt(context, props.side)(closed),
-      solids.colliders,
-      entered,
-    ).joints;
+    const solved: IAutoMovieMotionHumanPosture["joints"] =
+      prepareCloseHumanGrip(
+        context.body,
+        props.side,
+        props.grip ?? solids.grip,
+      )(
+        prepareWristAt(context, props.side)(closed),
+        solids.colliders,
+        entered,
+      ).joints;
     const target: IAutoMovieMotionHumanPosture["joints"] = {};
     for (const bone of bones)
       if (solved[bone] !== undefined) target[bone] = solved[bone]!;
@@ -772,16 +775,14 @@ export namespace AutoMovieMotionHumanHand {
   export function facing(
     props: IAutoMovieMotionHumanHand.IFacingProps,
   ): IAutoMovieQuaternion {
-    const fingers: IAutoMovieVector3 = solveHumanHandDirection(
+    const fingers: IAutoMovieVector3 = prepareSolveHumanHandDirection(
       props.side,
-      0,
       props.facing.fingers,
-    );
-    const palm: IAutoMovieVector3 = solveHumanHandDirection(
+    )(0);
+    const palm: IAutoMovieVector3 = prepareSolveHumanHandDirection(
       props.side,
-      0,
       props.facing.palm,
-    );
+    )(0);
     if (
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.cross(
@@ -798,7 +799,7 @@ export namespace AutoMovieMotionHumanHand {
           "the fingers and the palm are named along one line, which leaves the hand's turn about it unstated",
         fix: "name a palm direction across the fingers' direction",
       });
-    return HumanHand.rotation(props.side, { fingers, palm });
+    return HumanHand.prepareRotation(props.side)({ fingers, palm });
   }
 
   /**
@@ -827,7 +828,7 @@ export namespace AutoMovieMotionHumanHand {
       props.normal,
       -AutoMovieEngineVector3.dot(toward, props.normal),
     );
-    return HumanHand.rotation(props.side, {
+    return HumanHand.prepareRotation(props.side)({
       fingers:
         AutoMovieEngineVector3.length(along) > 0
           ? along
@@ -958,7 +959,7 @@ export namespace AutoMovieMotionHumanHand {
           shapes: prepareHeld(() =>
             shapes.map(({ shape, joints }) => ({
               joints: digitAngles(goal, joints),
-              tip: HumanHand.offset(body, props.side, tip, shape).point,
+              tip: HumanHand.prepareOffset(body, props.side, tip, shape)().point,
             })),
           ),
         };
@@ -1587,9 +1588,8 @@ function prepareSolidsAt(
     const solids: ISolids = {
       grip: "power",
       colliders: placed(
-        HumanColliderPlacement(
-          context.body,
-          humanFrameScope.posed(context.body, context.entry.posture),
+        prepareHumanColliderPlacement(context.body)(
+          humanFrameScope.preparePosed(context.body)(context.entry.posture),
         ).filter(
           (part: IHumanColliderPlacementPlaced): boolean =>
             !own.includes(part.bone),
@@ -1630,14 +1630,11 @@ function prepareSolidsAt(
   }
   const performer: IAutoMovieMotionHumanPerformerReader =
     context.performer(entity);
+  const place: ReturnType<typeof prepareHumanColliderPlacement> =
+    prepareHumanColliderPlacement(performer.body);
   return (t: number): ISolids => ({
     grip: "power",
-    colliders: placed(
-      HumanColliderPlacement(
-        performer.body,
-        performer.bones(context.offset + t),
-      ),
-    ),
+    colliders: placed(place(performer.bones(context.offset + t))),
   });
 }
 
@@ -1662,18 +1659,15 @@ function prepareWristAt(
     (): IAutoMovieMotionHumanHand.IWrist => entryHand(context, side),
   );
   const arm: "leftArm" | "rightArm" = side === "left" ? "leftArm" : "rightArm";
+  const beneathAt: (t: number) => IHumanLimbBeneath | undefined =
+    prepareHumanLimbBeneath(context, arm);
   return (t: number): IAutoMovieMotionHumanHand.IWrist => {
-    const beneath: IHumanLimbBeneath | undefined = humanLimbBeneath(
-      context,
-      arm,
-      t,
-    );
+    const beneath: IHumanLimbBeneath | undefined = beneathAt(t);
     if (beneath === undefined) return entry();
-    const goal: IHumanLimbBeneathGoal = humanLimbBeneathGoal(
+    const goal: IHumanLimbBeneathGoal = prepareHumanLimbBeneathGoal(
       context,
       beneath,
-      t,
-    );
+    )(t);
     return {
       point: goal.world,
       rotation:
@@ -1692,10 +1686,9 @@ function entryHand(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanHand.IWrist {
-  const bone: IAutoMovieResolvedBone = humanFrameScope.posed(
+  const bone: IAutoMovieResolvedBone = humanFrameScope.preparePosed(
     context.body,
-    context.entry.posture,
-  )[
+  )(context.entry.posture)[
     side === "left"
       ? AutoMovieEngineBoneIndex.leftHand
       : AutoMovieEngineBoneIndex.rightHand
@@ -1816,9 +1809,12 @@ function digitTracks(
   keys: readonly IDigitKey[],
   command: string,
 ): IAutoMovieMotionHumanPreparedJoint[] {
+  const fit: ReturnType<typeof prepareFitHumanDigits> = prepareFitHumanDigits(
+    context.body,
+  );
   const fitted: IAutoMoviePose[] = keys.map((key: IDigitKey): IAutoMoviePose => {
     context.work?.({ kind: "fit", operation: "fitHumanDigits", command });
-    return fitHumanDigits(context.body, context.entry.pose, key.digits);
+    return fit(context.entry.pose, key.digits);
   });
   const named: AutoMovieHumanDigit[] = keys.flatMap(
     (key: IDigitKey): AutoMovieHumanDigit[] =>
@@ -1955,6 +1951,10 @@ function pressing<Instant extends string>(
     position: entry.point,
     rotation: entry.rotation,
   };
+  const placeAt: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+    AutoMovieEngineRigidTransform.preparePoint(rest);
+  const turnAt: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+    AutoMovieEngineRigidTransform.prepareDirection(rest);
   const wristAt: (t: number) => IAutoMovieMotionHumanHand.IWrist =
     prepareWristAt(context, props.side);
   const pressed: readonly {
@@ -1992,10 +1992,8 @@ function pressing<Instant extends string>(
               z: 0,
             });
           digits[key.goal] = {
-            point: AutoMovieEngineRigidTransform.point(
-              rest,
-              AutoMovieEngineRigidTransform.localPoint(
-                held,
+            point: placeAt(
+              AutoMovieEngineRigidTransform.prepareLocalPoint(held)(
                 AutoMovieEngineVector3.addScaled(
                   frame.position,
                   normal,
@@ -2003,9 +2001,10 @@ function pressing<Instant extends string>(
                 ),
               ),
             ),
-            normal: AutoMovieEngineRigidTransform.direction(
-              rest,
-              AutoMovieEngineRigidTransform.localDirection(held, normal),
+            normal: turnAt(
+              AutoMovieEngineRigidTransform.prepareLocalDirection(held)(
+                normal,
+              ),
             ),
             surface: key.surface,
             contact: true,
@@ -2056,12 +2055,12 @@ function straightDigits(
         !body.topology.reachableBones.includes(joint)
       )
         return [];
-      const offset: IAutoMovieVector3 = HumanHand.offset(
+      const offset: IAutoMovieVector3 = HumanHand.prepareOffset(
         body,
         side,
         digit,
         "flat",
-      ).point;
+      )().point;
       const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         offset,
         AutoMovieEngineVector3.subtract(knuckle, wrist),

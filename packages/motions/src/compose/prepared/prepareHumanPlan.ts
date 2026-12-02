@@ -31,7 +31,7 @@ export function prepareHumanPlan(
     over?.channels ?? HUMAN_CHANNEL_ORDER;
   const name: string = over?.name ?? "base";
   const start: number = over?.start ?? 0;
-  const end: number = over?.end ?? plan.duration;
+  const end: number = over?.end ?? plan.end;
   const left: boolean = moves(plan, "left", "leftHand");
   const right: boolean = moves(plan, "right", "rightHand");
   return prepareHumanPart({
@@ -58,7 +58,7 @@ export function prepareHumanPlan(
           ? {}
           : { verifyDisplayed: plan.verifyDisplayed }),
         read: (t: number): IAutoMovieMotionHumanPosture =>
-          plan.posture(Math.min(plan.duration, Math.max(0, t))),
+          plan.posture(Math.min(plan.end, Math.max(0, t))),
       },
       { type: "goals", of: name, slot: 0, start: start, end: end },
     ],

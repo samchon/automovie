@@ -17,6 +17,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBrace,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieQuaternion,
@@ -26,10 +27,10 @@ import type {
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { braceBody } from "./braceBody";
 import { gestureHands } from "./gestureHands";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -72,19 +73,12 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
   // chest's surface however far the trunk leans.
   const catching: boolean = p.kind === "catchBody";
   const reach: number = (m.upperArm + m.forearm) * AHEAD;
+  const orientation: IAutoMovieMotionHumanHand.IOrientation = catching
+    ? { fingers: toward, palm: { x: 0, y: 1, z: 0 } }
+    : { fingers: { x: 0, y: 1, z: 0 }, palm: toward };
   const rotations: Record<AutoMovieHumanSide, IAutoMovieQuaternion> = {
-    left: HumanHand.rotation(
-      "left",
-      catching
-        ? { fingers: toward, palm: { x: 0, y: 1, z: 0 } }
-        : { fingers: { x: 0, y: 1, z: 0 }, palm: toward },
-    ),
-    right: HumanHand.rotation(
-      "right",
-      catching
-        ? { fingers: toward, palm: { x: 0, y: 1, z: 0 } }
-        : { fingers: { x: 0, y: 1, z: 0 }, palm: toward },
-    ),
+    left: HumanHand.prepareRotation("left")(orientation),
+    right: HumanHand.prepareRotation("right")(orientation),
   };
   const region: IAutoMovieMotionHumanBody["surfaces"]["regions"]["sternum"] =
     body.surfaces.regions.sternum;
@@ -106,19 +100,27 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
     },
   );
   const regionAt: number = AutoMovieEngineBoneIndex[region.bone];
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, sternumBones);
+  const place: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+  > =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      region,
+    );
+  const hangs: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof AutoMovieMotionHumanBend.prepareHang>
+  > = {
+    left: AutoMovieMotionHumanBend.prepareHang(body, "left", ELBOW_OUT),
+    right: AutoMovieMotionHumanBend.prepareHang(body, "right", ELBOW_OUT),
+  };
   function requests(
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanArmTarget.ISided[] {
-    const pose: IAutoMoviePose = resolveHumanPosture(
-      body,
-      posture, { requested: sternumBones },
-    ).pose;
+    const pose: IAutoMoviePose = resolve(posture).pose;
     const bones: IAutoMovieResolvedBones = readSternum(pose);
-    const sternum: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-        region,
-        bones[regionAt]!,
-      ).point;
+    const sternum: IAutoMovieVector3 = place(bones[regionAt]!).point;
     return (["left", "right"] as const).map(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanArmTarget.ISided => ({
         side,
@@ -129,7 +131,7 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
           aheadOffset,
         ),
         rotation: rotations[side],
-        bend: AutoMovieMotionHumanBend.hang(body, posture, side, ELBOW_OUT),
+        bend: hangs[side](posture),
       }),
     );
   }
@@ -137,13 +139,14 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
     AutoMovieHumanSide,
     IAutoMovieMotionHumanArmAngles.IAngles
   > = {
-    left: humanArmAnglesAngles(context.entry.pose, "left"),
-    right: humanArmAnglesAngles(context.entry.pose, "right"),
+    left: prepareHumanArmAnglesAngles("left")(context.entry.pose),
+    right: prepareHumanArmAnglesAngles("right")(context.entry.pose),
   };
-  function envelope(at: number): number {
-    return AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, Math.max(0, at) / SET),
-    );
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  function envelope(t: number): number {
+    return share(Math.min(1, Math.max(0, t) / SET));
   }
   const arms: readonly IAutoMovieMotionHumanArmTrajectory.Played[] =
     gestureHands.planned(
@@ -154,14 +157,14 @@ export function braceArms(scope: braceArms.IScope): braceArms.IArms {
         { side: "right", begin: entryArms.right, rest: entryArms.right },
       ],
       (
-        at: number,
+        t: number,
         _channels?: readonly AutoMovieMotionHumanChannel[],
       ): gestureHands.IPrior => {
-        const posture: IAutoMovieMotionHumanPosture = bodyAt(at);
+        const posture: IAutoMovieMotionHumanPosture = bodyAt(t);
         return {
           posture,
           requests: requests(posture),
-          envelope: envelope(at),
+          envelope: envelope(t),
         };
       },
       envelope,

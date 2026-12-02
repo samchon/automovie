@@ -92,38 +92,48 @@ export namespace AutoMovieMotionHumanAuditPartner {
           from!.model,
           to!.model,
         ),
-        kept: new Int32Array(
-          from!.model.parts.length * to!.model.parts.length,
-        ).fill(-1),
-        due: new Int32Array(from!.model.parts.length * to!.model.parts.length),
-        recorded: new Float64Array(
-          from!.model.parts.length * to!.model.parts.length,
-        ).fill(AutoMovieMotionHumanAuditTangleMargin.NANOMETRE),
+        // Each directed pair's record, by the pair's index: the instant it is
+        // next due, the greatest depth it read (or the nanometre a first
+        // record must pass) and its advance over the grid, whose bound is how
+        // far its two segments can have moved.
+        records: Array.from(
+          { length: from!.model.parts.length * to!.model.parts.length },
+          (_: unknown, index: number): IPairRecord => {
+            const i: number = Math.floor(index / to!.model.parts.length);
+            const j: number = index % to!.model.parts.length;
+            return {
+              due: 0,
+              recorded: AutoMovieMotionHumanAuditTangleMargin.NANOMETRE,
+              advance: AutoMovieEngineSchedule.prepareAdvanceGrid(
+                times.length - 1,
+                (a: number, b: number): number =>
+                  from!.travelled[b]![i]! -
+                  from!.travelled[a]![i]! +
+                  (to!.travelled[b]![j]! - to!.travelled[a]![j]!),
+              ),
+            };
+          },
+        ),
       }),
     );
     for (let k: number = 0; k < times.length; k++)
-      for (const { from, to, read, kept, due, recorded } of directions) {
-        const count: number = to.model.parts.length;
+      for (const { from, to, read, records } of directions) {
         for (const { index, base, apart, depth, pair } of read(
           from.frames[k]!,
           to.frames[k]!,
-          (index: number): boolean => k >= due[index]!,
+          (index: number): boolean => k >= records[index]!.due,
         )) {
           // A pair read here cannot add to its record while both segments
           // travel less than its base plus the depth recorded for it (the
           // nanometre a depth must pass to be recorded at all, before
           // any); a pair whose bounding spheres were apart is not read
           // before the two travel the gap between them.
-          recorded[index] = Math.max(recorded[index]!, depth);
-          const i: number = Math.floor(index / count);
-          const j: number = index % count;
-          due[index] = AutoMovieEngineSchedule.prepareAdvanceGrid(
-            times.length - 1,
-            (a: number, b: number): number =>
-              from.travelled[b]![i]! -
-              from.travelled[a]![i]! +
-              (to.travelled[b]![j]! - to.travelled[a]![j]!),
-          )(k, apart ? base : base + recorded[index]!);
+          const record: IPairRecord = records[index]!;
+          record.recorded = Math.max(record.recorded, depth);
+          record.due = record.advance(
+            k,
+            apart ? base : base + record.recorded,
+          );
           if (pair === undefined) continue;
           const found: IAutoMovieMotionHumanAuditPartner.IPair = {
             subject: from.person.subject,
@@ -133,11 +143,15 @@ export namespace AutoMovieMotionHumanAuditPartner {
             depth,
             time: times[k]!,
           };
-          const place: number = kept[index]!;
-          if (place < 0) {
-            kept[index] = pairs.length;
-            pairs.push(found);
-          } else if (depth > pairs[place]!.depth) pairs[place] = found;
+          // A subject's part is kept once for the bone of the other it enters.
+          const place: number = pairs.findIndex(
+            (p: IAutoMovieMotionHumanAuditPartner.IPair): boolean =>
+              p.subject === found.subject &&
+              p.part === found.part &&
+              p.into === found.into,
+          );
+          if (place < 0) pairs.push(found);
+          else if (depth > pairs[place]!.depth) pairs[place] = found;
         }
       }
     pairs.sort(
@@ -184,7 +198,14 @@ interface IDirection {
   read: ReturnType<
     typeof AutoMovieMotionHumanAuditTangleMargin.prepareEnteringReadings
   >;
-  kept: Int32Array;
-  due: Int32Array;
-  recorded: Float64Array;
+  records: IPairRecord[];
+}
+
+/*
+ * One directed pair's record over the grid.
+ */
+interface IPairRecord {
+  due: number;
+  recorded: number;
+  advance: (at: number, margin: number) => number;
 }

@@ -23,12 +23,22 @@ import { fitSeatedAnkleCrossShape } from "./fitSeatedAnkleCrossShape";
 export function fitSeatedAnkleCrossSweep(
   carrying: readonly fitSeatedAnkleCrossShape.IShape[],
   contactNormal: IAutoMovieVector3,
+  distances: ReturnType<typeof fitSeatedAnkleCrossShape.prepareDistances>,
 ): (
   index: number,
   moving: fitSeatedAnkleCrossShape.IShape,
   sweep: number,
 ) => number {
-  const contact = carrying.map((shape) => sweepPlane(contactNormal, shape));
+  // Each carrying collider's bounds and nearest-point readers, prepared once.
+  const bounds = carrying.map((shape) =>
+    AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape.shape),
+  );
+  const nearest = carrying.map((shape) =>
+    AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape.shape),
+  );
+  const contact = carrying.map((shape, index) =>
+    sweepPlane(contactNormal, shape, bounds[index]!),
+  );
   return (index, moving, sweep) => {
     // The fixed shape is the carrying leg's at its place in the list.
     const fixed = carrying[index]!;
@@ -39,16 +49,11 @@ export function fitSeatedAnkleCrossSweep(
       AutoMovieEngineVector3.add(moving.bounds.min, moving.bounds.max),
       0.5,
     );
-    const witness = AutoMovieEnginePhysics.physicalShapeNearest(
-      fixed.pose,
-      fixed.shape,
-      center,
-      center,
-    );
-    const candidate = sweepPlane(witness.normal, fixed);
+    const witness = nearest[index]!(fixed.pose, center, center);
+    const candidate = sweepPlane(witness.normal, fixed, bounds[index]!);
     const separation = projectedGap(candidate, moving);
     if (candidate !== undefined && separation > sweep) return separation;
-    return fitSeatedAnkleCrossShape.distance(fixed, moving);
+    return distances[fixed.slot]![moving.slot]!(fixed.pose, moving.pose);
   };
 }
 
@@ -63,6 +68,7 @@ interface ISweepPlane {
 function sweepPlane(
   direction: IAutoMovieVector3,
   fixed: fitSeatedAnkleCrossShape.IShape,
+  boundsOf: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>,
 ): ISweepPlane | undefined {
   const normal = AutoMovieEngineVector3.normalize(direction);
   if (AutoMovieEngineVector3.length(normal) <= 0) return undefined;
@@ -70,31 +76,20 @@ function sweepPlane(
   const sine = AutoMovieEngineVector3.length(axis);
   const rotation =
     sine > Number.EPSILON
-      ? AutoMovieEngineQuaternion.fromAxisAngle(
-          axis,
+      ? AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
           Math.atan2(sine, normal.y) / RAD,
         )
-      : AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 1, y: 0, z: 0 },
+      : AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
           normal.y >= 0 ? 0 : 180,
         );
-  const fixedMaximum = AutoMovieEnginePhysics.physicalShapeBounds(
-    {
-      position: {
-        x: 0,
-        y: AutoMovieEngineQuaternion.rotateVectorY(
-          rotation,
-          fixed.pose.position,
-        ),
-        z: 0,
-      },
-      rotation: AutoMovieEngineQuaternion.multiply(
-        rotation,
-        fixed.pose.rotation,
-      ),
+  const fixedMaximum = boundsOf({
+    position: {
+      x: 0,
+      y: AutoMovieEngineQuaternion.rotateVectorY(rotation, fixed.pose.position),
+      z: 0,
     },
-    fixed.shape,
-  ).max.y;
+    rotation: AutoMovieEngineQuaternion.multiply(rotation, fixed.pose.rotation),
+  }).max.y;
   return { rotation, fixedMaximum, fixedScale: projectionScale(fixed) };
 }
 

@@ -109,13 +109,11 @@ export namespace vehicleAdmission {
   ): IAutoMovieMotionVehicleDriveFailure | null {
     const tangent: number = Math.tan(ideal(vehicle) * RADIANS);
     const g: number = AutoMovieEngineGravity.STANDARD;
+    const lean: ReturnType<typeof AutoMovieEngineMotionVehicle.prepareLean> =
+      AutoMovieEngineMotionVehicle.prepareLean(vehicle.tyre);
     for (const bend of trajectory.bends) {
       const leaned: number = Math.abs(
-        AutoMovieEngineMotionVehicle.lean({
-          speed: bend.speed,
-          curvature: 1 / bend.radius,
-          ...(vehicle.tyre === undefined ? {} : { tyre: vehicle.tyre }),
-        }),
+        lean({ speed: bend.speed, curvature: 1 / bend.radius }),
       );
       if (leaned <= vehicle.lean) continue;
       // At the cruising speed the bend is what an author widens; at a mark or

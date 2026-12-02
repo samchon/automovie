@@ -12,8 +12,8 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
-import { poseBones } from "../../posture/internal/poseBones";
+import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanLimbBeneath } from "./IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./IHumanLimbBeneathGoal";
 import { prepareHumanLimbBeneath } from "./humanLimbBeneath";
@@ -42,14 +42,14 @@ export function prepareReadHumanArmBeneath(
     : AutoMovieEngineBoneIndex.rightHand;
   const beneath: (t: number) => IHumanLimbBeneath | undefined =
     prepareHumanLimbBeneath(context, left ? "leftArm" : "rightArm");
+  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
+    prepareAssembleHumanPosture(body);
+  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
   ): IAutoMovieHumanLimbGoal => {
-    const bones: IAutoMovieResolvedBones = poseBones(
-      body,
-      assembleHumanPosture(body, posture).pose,
-    );
+    const bones: IAutoMovieResolvedBones = posed(assemble(posture).pose);
     const elbow: IAutoMovieResolvedBone = bones[elbowIndex]!;
     const hand: IAutoMovieResolvedBone = bones[handIndex]!;
     const goal: IHumanLimbBeneathGoal | undefined = beneath(t)?.goal(t);

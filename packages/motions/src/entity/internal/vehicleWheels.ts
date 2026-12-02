@@ -106,7 +106,7 @@ export namespace vehicleWheels {
         (each: IRolling<Link>): IAutoMovieMotionCycle => {
           const roll: vehicleRoll.IPrepared = each.covered;
           const circumference: number = 2 * Math.PI * each.radius;
-          return AutoMovieEngineMotionCycle.fromTurns({
+          return AutoMovieEngineMotionCycle.prepareFromTurns({
             name: `spin:${each.spin}`,
             turns: (t: number): number => roll.at(t) / circumference,
             period: (t: number): number => {
@@ -145,18 +145,13 @@ export namespace vehicleWheels {
     rear: number,
     point: IAutoMovieVector3,
   ): (state: vehicleRoll.ISample) => number {
+    const rate: ReturnType<typeof AutoMovieEngineMotionVehicle.prepareRate> =
+      AutoMovieEngineMotionVehicle.prepareRate({ rear, position: point });
     return (state: vehicleRoll.ISample): number => {
       const curvature: number = state.reverse
         ? -state.curvature
         : state.curvature;
-      const ratio: number =
-        curvature === 0
-          ? 1
-          : AutoMovieEngineMotionVehicle.rate({
-              rear,
-              curvature,
-              position: point,
-            });
+      const ratio: number = curvature === 0 ? 1 : rate(curvature);
       if (ratio === 1) return 1;
       const angle: number = Math.atan(state.grade);
       const cosine: number = Math.cos(angle);

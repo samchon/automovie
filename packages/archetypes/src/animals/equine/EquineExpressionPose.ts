@@ -386,28 +386,20 @@ export namespace EquineExpressionPose {
           };
         },
       );
-      const frames: Map<string, IAutoMovieTransform> = new Map(
-        animal.affordances.map(
-          (
-            contact: IAutoMovieAffordance,
-            index: number,
-          ): [string, IAutoMovieTransform] => {
-            const carrier: AutoMovieArchetypeQuadrupedBody.Bone =
-              prepared.contacts[index]!;
-            return [
-              contact.id,
-              posed[AutoMovieArchetypeQuadrupedSkeleton.INDEX[carrier]] !==
-              current[AutoMovieArchetypeQuadrupedSkeleton.INDEX[carrier]]
-                ? QuadrupedRigDelta.move(
-                    contact.frame,
-                    carrier,
-                    deltas,
-                    contact.id,
-                  )
-                : AutoMovieArchetypeFrame.copy(contact.frame),
-            ];
-          },
-        ),
+      const frames: IAutoMovieTransform[] = animal.affordances.map(
+        (contact: IAutoMovieAffordance, index: number): IAutoMovieTransform => {
+          const carrier: AutoMovieArchetypeQuadrupedBody.Bone =
+            prepared.contacts[index]!;
+          return posed[AutoMovieArchetypeQuadrupedSkeleton.INDEX[carrier]] !==
+            current[AutoMovieArchetypeQuadrupedSkeleton.INDEX[carrier]]
+            ? QuadrupedRigDelta.move(
+                contact.frame,
+                carrier,
+                deltas,
+                contact.id,
+              )
+            : AutoMovieArchetypeFrame.copy(contact.frame);
+        },
       );
       return {
         archetype: animal.reposed(parts, frames),

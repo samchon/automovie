@@ -31,19 +31,13 @@ export function reposeArchetype<
 >(
   rest: IAutoMovieArchetypeProps<Id, Dimension, Physical>,
   parts: IAutoMovieModelPart[],
-  frames?: ReadonlyMap<string, IAutoMovieTransform>,
+  frames?: readonly IAutoMovieTransform[],
   reshape?: {
     record: IAutoMovieArchetypeRecord;
     cells: AutoMovieArchetypeConvexCell.Table;
   },
 ): IAutoMovieArchetypeProps<Id, Dimension, Physical> {
-  if (
-    frames !== undefined &&
-    (frames.size !== rest.affordances.length ||
-      rest.affordances.some(
-        (contact: IAutoMovieAffordance): boolean => !frames.has(contact.id),
-      ))
-  )
+  if (frames !== undefined && frames.length !== rest.affordances.length)
     throw new RangeError(
       "A reposed contact frame map must bind every declared contact exactly once",
     );
@@ -52,9 +46,10 @@ export function reposeArchetype<
       ? rest.affordances.map(
           (
             contact: IAutoMovieAffordance & { id: Id },
+            index: number,
           ): IAutoMovieAffordance & { id: Id } => ({
             ...contact,
-            frame: frames.get(contact.id)!,
+            frame: frames[index]!,
           }),
         )
       : materialSites(rest, parts);

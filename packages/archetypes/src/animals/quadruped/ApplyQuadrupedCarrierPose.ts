@@ -64,18 +64,14 @@ export namespace ApplyQuadrupedCarrierPose {
         };
       },
     );
-    const frames: Map<string, IAutoMovieTransform> = new Map(
-      animal.affordances.map(
-        (contact: IAutoMovieAffordance): [string, IAutoMovieTransform] => [
+    const frames: IAutoMovieTransform[] = animal.affordances.map(
+      (contact: IAutoMovieAffordance): IAutoMovieTransform =>
+        QuadrupedRigDelta.move(
+          contact.frame,
+          contacts[contact.id],
+          deltas,
           contact.id,
-          QuadrupedRigDelta.move(
-            contact.frame,
-            contacts[contact.id],
-            deltas,
-            contact.id,
-          ),
-        ],
-      ),
+        ),
     );
     return animal.reposed(moved, frames);
   }

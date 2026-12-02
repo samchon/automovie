@@ -91,7 +91,7 @@ export namespace HumanEnsemble {
       member: IAutoMovieMotionHumanEnsemble.IMember,
       chain: AutoMovieMotionHumanChain,
     ) => AutoMovieMotionHumanChainCore,
-    seconds?: number,
+    duration?: number,
   ): IAutoMovieComposition {
     const full: IAutoMovieMotionHumanEnsemble.IMember[] =
       ensemble.members.filter(
@@ -116,14 +116,14 @@ export namespace HumanEnsemble {
                 f.pool === m.pool &&
                 (f.slot?.block ?? 0) === (m.slot?.block ?? 0),
             );
-          if (template === undefined || seconds === undefined)
+          if (template === undefined || duration === undefined)
             throw new AutoMovieMotionHumanRefusal({
               kind: "participant",
               performer: m.subject,
               axis: `${ensemble.input.id}.detail`,
               value: m.detail,
               reason:
-                seconds === undefined
+                duration === undefined
                   ? "an instanced member needs the span it lasts"
                   : `no fully performed member of block ${m.slot?.block ?? 0} has ${m.subject}'s body`,
               fix: "give chains the span, and perform at least one member of each body and block in full",
@@ -141,7 +141,7 @@ export namespace HumanEnsemble {
             instance.name,
             {
               of: template.subject,
-              duration: seconds,
+              duration,
               shift,
             },
           ).node;
@@ -175,7 +175,7 @@ export namespace HumanEnsemble {
     ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble,
     member: IAutoMovieMotionHumanEnsemble.IMember,
     formation?: IAutoMovieMotionHumanFormation,
-    until?: number,
+    end?: number,
   ): IAutoMovieMotionHumanFormation.IStation {
     const kept: IAutoMovieMotionHumanFormation | undefined =
       formation ?? ensemble.input.formation;
@@ -184,7 +184,7 @@ export namespace HumanEnsemble {
     return {
       formation: kept,
       slot: member.index,
-      ...(until === undefined ? {} : { end: until }),
+      ...(end === undefined ? {} : { end }),
       dress: {
         bound:
           DRESS *

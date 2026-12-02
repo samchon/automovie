@@ -44,9 +44,8 @@ export function hangProp(
   for (const shape of hips.shapes)
     surface = Math.max(
       surface,
-      AutoMovieEnginePhysics.physicalShapeSpan(
+      AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape)(
         { position: { x: 0, y: 0, z: 0 }, rotation: hips.neutral.rotation },
-        shape,
         direction,
       )[1],
     );

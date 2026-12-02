@@ -228,7 +228,7 @@ export function stuntFallStairs(
     // The blend of the back and the side rests its own furthest collider on
     // that plane, so it never dips into the tread between the two.
     const placed: IAutoMovieMotionHumanPosture = restOn(
-      stuntFallPose.prepareBlend(along, side)(turn, blend(turn)),
+      stuntFallPose.prepareBlend(along, side, blend)(turn),
       surface,
       normal,
     );

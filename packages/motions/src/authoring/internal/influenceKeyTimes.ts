@@ -12,7 +12,7 @@ export function influenceKeyTimes(
   influence: IAutoMovieMotionInfluence,
   live: boolean,
 ): IInfluenceKeyTime[] {
-  const { start: start, end: end, rise, fall } = influence;
+  const { start, end, rise, fall } = influence;
   const rises: number = start + rise;
   const falls: number = end - fall;
   const count: number = live ? Math.floor((falls - rises) / STEP) : 0;

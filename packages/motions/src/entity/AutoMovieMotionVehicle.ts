@@ -149,11 +149,11 @@ export namespace AutoMovieMotionVehicle {
         entity: props.entity,
         start: trajectory.knots[0]!,
         end: ride.settles ? trajectory.knots.at(-1)! : Infinity,
-        pose: (seconds: number): IAutoMovieMotionPose<Link> =>
-          ride.pose(trajectory.at(seconds), seconds),
+        pose: (t: number): IAutoMovieMotionPose<Link> =>
+          ride.pose(trajectory.at(t), t),
         rate: ride.analytic
-          ? (seconds: number): IAutoMovieMotionFrameSample | null =>
-              vehicleRide.rate(trajectory.at(seconds))
+          ? (t: number): IAutoMovieMotionFrameSample | null =>
+              vehicleRide.rate(trajectory.at(t))
           : (): null => null,
         cycles: ride.cycles,
         instants,
@@ -250,12 +250,23 @@ export namespace AutoMovieMotionVehicle {
     };
     const hitchFrame: (t: number) => IAutoMovieRigidTransform =
       props.leader.site(props.site);
-    function hitch(seconds: number): IAutoMovieVector3 {
-      return hitchFrame(seconds).position;
+    function hitch(t: number): IAutoMovieVector3 {
+      return hitchFrame(t).position;
     }
-    function ground(seconds: number): number {
-      return props.leader.root(seconds).position.y;
+    function ground(t: number): number {
+      return props.leader.root(t).position.y;
     }
+    const siteRate: ReturnType<typeof AutoMovieEngineMotionFrame.prepareSample> =
+      AutoMovieEngineMotionFrame.prepareSample(scope, {
+        type: "site",
+        entity: props.leader.entity,
+        site: props.site,
+      });
+    const rootRate: ReturnType<typeof AutoMovieEngineMotionFrame.prepareSample> =
+      AutoMovieEngineMotionFrame.prepareSample(scope, {
+        type: "root",
+        entity: props.leader.entity,
+      });
 
     // The lever's horizontal reach and its turn from rest at a site's height.
     function lift(height: number, floor: number): ILift {
@@ -282,7 +293,7 @@ export namespace AutoMovieMotionVehicle {
         return {
           wheel,
           offset: frames[at]!.translation.x - sheet.axle.x,
-          joint: props.entity.rig.bones[at]!.joint,
+          travel: vehicleWheels.prepareTravel(props.entity.rig.bones[at]!.joint),
           slot: headings + i,
         };
       },
@@ -293,7 +304,7 @@ export namespace AutoMovieMotionVehicle {
         return {
           wheel,
           offset: frames[at]!.translation.x - pivot.x,
-          joint: props.entity.rig.bones[at]!.joint,
+          travel: vehicleWheels.prepareTravel(props.entity.rig.bones[at]!.joint),
           slot: headings + rear.length + i,
         };
       },
@@ -326,20 +337,12 @@ export namespace AutoMovieMotionVehicle {
     const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
       AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
         f: (
-          seconds: number,
+          t: number,
           x: readonly number[],
         ): IAutoMovieIntegrateMotionTrajectory.IRate => {
-          const v: IAutoMovieVector3 = AutoMovieEngineMotionFrame.sample(
-            scope,
-            { type: "site", entity: props.leader.entity, site: props.site },
-            seconds,
-          ).velocity;
-          const rise: number = AutoMovieEngineMotionFrame.sample(
-            scope,
-            { type: "root", entity: props.leader.entity },
-            seconds,
-          ).velocity.y;
-          const lifted: ILift = lift(hitch(seconds).y, ground(seconds));
+          const v: IAutoMovieVector3 = siteRate(t).velocity;
+          const rise: number = rootRate(t).velocity.y;
+          const lifted: ILift = lift(hitch(t).y, ground(t));
           const reachRate: number = lifted.climb * (v.y - rise);
           const theta: number = x[0]!;
           const sin: number = Math.sin(theta);
@@ -397,23 +400,21 @@ export namespace AutoMovieMotionVehicle {
         fix: "lead the vehicle on wider turns",
       };
 
+    const heading: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    const pitching: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
     function pose(time: number): IAutoMovieMotionPose<Link> {
-      const seconds: number = Math.min(props.end, Math.max(props.start, time));
-      const x: readonly number[] = trajectory.at(seconds).x;
-      const point: IAutoMovieVector3 = hitch(seconds);
-      const floor: number = ground(seconds);
+      const t: number = Math.min(props.end, Math.max(props.start, time));
+      const x: readonly number[] = trajectory.at(t).x;
+      const point: IAutoMovieVector3 = hitch(t);
+      const floor: number = ground(t);
       const lifted: ILift = lift(point.y, floor);
       const theta: number = x[0]!;
       const phi: number = front === undefined ? theta : x[1]!;
       const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 0, y: 1, z: 0 },
-          phi * DEGREES,
-        ),
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 1, y: 0, z: 0 },
-          front === undefined ? lifted.pitch * DEGREES : 0,
-        ),
+        heading(phi * DEGREES),
+        pitching(front === undefined ? lifted.pitch * DEGREES : 0),
       );
       const world: IAutoMovieVector3 = {
         x: point.x - Math.sin(theta) * lifted.reach,
@@ -422,8 +423,7 @@ export namespace AutoMovieMotionVehicle {
       };
       const travels: Partial<Record<Link, number>> = {};
       for (const each of wheels)
-        travels[each.wheel.spin] = vehicleWheels.travel(
-          each.joint,
+        travels[each.wheel.spin] = each.travel(
           (x[each.slot]! / each.wheel.radius) * DEGREES,
         );
       if (front !== undefined) {
@@ -493,8 +493,8 @@ interface IWheelOffset<Link extends string> {
   wheel: IAutoMovieVehicle.IWheel<Link>;
   offset: number;
 
-  /* The joint its spin turns. */
-  joint: IAutoMovieJoint;
+  /* Its spin joint's value for an unwrapped angle, degrees. */
+  travel: (degrees: number) => number;
 
   /* Where its roll stands among the integrated values. */
   slot: number;

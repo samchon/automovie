@@ -65,6 +65,9 @@ export namespace vehicleOars {
     const finishRatio: (angle: number) => number = prepareSlip(
       oars.slip.finish,
     );
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
     for (let k: number = 1; k * oars.stroke <= trajectory.length; ++k)
       instants.push({
@@ -80,22 +83,14 @@ export namespace vehicleOars {
         const drive: number = drivePart((60 * state.speed) / oars.stroke);
         const driving: boolean = p < drive;
         const sweep: number = driving
-          ? oars.catch -
-            arc * AutoMovieEngineMotionSampling.minimumJerkShare(p / drive)
-          : -oars.finish +
-            arc *
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                (p - drive) / (1 - drive),
-              );
+          ? oars.catch - arc * share(p / drive)
+          : -oars.finish + arc * share((p - drive) / (1 - drive));
         // The sweep turned since the catch and still to turn to the finish:
         // the entry and the extraction on the drive, the rise and the descent
         // on the recovery.
         const sinceCatch: number = catchRatio(oars.catch - sweep);
         const sinceFinish: number = finishRatio(sweep + oars.finish);
-        const covered: number = Math.min(
-          AutoMovieEngineMotionSampling.minimumJerkShare(sinceCatch),
-          AutoMovieEngineMotionSampling.minimumJerkShare(sinceFinish),
-        );
+        const covered: number = Math.min(share(sinceCatch), share(sinceFinish));
         const lift: number = driving
           ? oars.touch * (1 - covered)
           : oars.touch + (oars.clear - oars.touch) * covered;
@@ -108,7 +103,7 @@ export namespace vehicleOars {
         for (const link of oars.feather ?? []) travels[link] = feathered;
         return travels;
       },
-      cycle: AutoMovieEngineMotionCycle.fromTurns({
+      cycle: AutoMovieEngineMotionCycle.prepareFromTurns({
         name: "stroke",
         turns: (t: number): number => trajectory.at(t).distance / oars.stroke,
         period: (t: number): number => {

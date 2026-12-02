@@ -1,7 +1,6 @@
 import type { IAutoMovieIntegrateAirborneRotation } from "@automovie/interface";
 
 import type { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
-import type { AutoMovieEngineMotionAirborneRotation } from "../../AutoMovieEngineMotionAirborneRotation";
 import type { IAirborneOwnedInstant } from "./IAirborneOwnedInstant";
 
 /*
@@ -24,5 +23,5 @@ export interface IAirborneNativeHistory
   /*
    * The seconds a fixed shape covers; absent, every second.
    */
-  readonly span?: AutoMovieEngineMotionAirborneRotation.IConstantSpan | undefined;
+  readonly span?: IAutoMovieIntegrateAirborneRotation.IHistorySpan | undefined;
 }

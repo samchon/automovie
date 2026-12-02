@@ -763,12 +763,12 @@ export namespace AutoMovieMotionHumanReach {
    * strokes repeated, paths traced, then back to rest at `back`, or left at the
    * last stage when `back` is absent (a lift, a take).
    *
-   * The arm leaves its entry angles at `from` and arrives at the first goal (or
-   * the start of its setback) by the first stage's `at`; a stage without
-   * `until` is left as soon as it is reached, the last one too when the arm
+   * The arm leaves its entry angles at `start` and arrives at the first goal (or
+   * the start of its setback) by the first stage's `start`; a stage without
+   * `end` is left as soon as it is reached, the last one too when the arm
    * returns. The returned arm takes its entry place again by `back`. The arm
-   * is one limb track from `from` to `back` (the action's end when absent),
-   * keyed at rest on its entry place at `from`, at rest on each stage's goal as
+   * is one limb track from `start` to `back` (the action's end when absent),
+   * keyed at rest on its entry place at `start`, at rest on each stage's goal as
    * it is reached and left, and back at `back`, so every segment between two
    * keys is the minimum-jerk quintic (Flash and Hogan 1985); a stroke or a
    * trace stage is keyed at its window's ends. Each key is read on the body as
@@ -787,7 +787,7 @@ export namespace AutoMovieMotionHumanReach {
    * other rungs of the recourse join their own parts.
    *
    * A `trace` stage carries the effector along its path in the path's frame
-   * from `at` to `until`: the path is laid out, timed and sized as
+   * from `start` to `end`: the path is laid out, timed and sized as
    * `AutoMovieMotionHumanTrace.along` lays out, times and sizes it (the
    * minimum-jerk path, timed time-optimally under `trace.velocity` and
    * `trace.acceleration` and stretched over the window, one size drawn per
@@ -1038,8 +1038,8 @@ export namespace AutoMovieMotionHumanReach {
    * A leg moved through its stages (a kick, a step onto a rung, a knee to a
    * pad), planned as `arm` is, the knee bent as `knee` asks.
    *
-   * The ankle leaves its place as the body is entered at `from`, reaches each
-   * stage's goal at its `at` and leaves it at its `until`, and is back on its
+   * The ankle leaves its place as the body is entered at `start`, reaches each
+   * stage's goal at its `start` and leaves it at its `end`, and is back on its
    * entry place by `back`. The leg is one limb track keyed at those instants,
    * each key a stop, so every segment between them is the minimum-jerk quintic
    * (Flash and Hogan 1985); it is fitted once at each key on the body as the
@@ -1117,12 +1117,12 @@ export namespace AutoMovieMotionHumanReach {
    * contact, Putnam 1993), followed through past the contact, the contact event
    * at the decisive instant.
    *
-   * The limb leaves its entry placement at `from` for a wind-up point behind
+   * The limb leaves its entry placement at `start` for a wind-up point behind
    * the contact along `through`, then the effector runs the line through the
    * contact with its speed rising as a minimum-jerk profile from rest to the
-   * contact speed, exactly at the contact point at `at`, and falling the same
-   * way to rest `follow` metres past it, and the limb is back by `to`. The
-   * acceleration takes the shorter of half the time from `from` to `at` and the
+   * contact speed, exactly at the contact point at `time`, and falling the same
+   * way to rest `follow` metres past it, and the limb is back by `end`. The
+   * acceleration takes the shorter of half the time from `start` to `time` and the
    * time the effector's travel to the target allows at that speed, so the
    * wind-up lies `speed` times half that time behind the contact. The limb's
    * three channels are recruited proximal to distal as the performer's skill
@@ -1141,23 +1141,23 @@ export namespace AutoMovieMotionHumanReach {
    * peaks at `speed / impact` before the contact and has fallen to `speed` at
    * it, the unit's rest of the way being the follow-through, so the unit's
    * length and time follow from the follow-through and the share alone. With a
-   * `release` drive, the speed is that prop's launch speed at `at`.
+   * `release` drive, the speed is that prop's launch speed at `time`.
    *
    * The limb is one limb track keyed where these laws place it: at rest on its
-   * entry place at `from` and at the path's onset, at rest on the wind-up, on
-   * the contact point at `at`, which it passes through, at rest at the
-   * follow-through's end and back on its entry place at `to`, each read on the
+   * entry place at `start` and at the path's onset, at rest on the wind-up, on
+   * the contact point at `time`, which it passes through, at rest at the
+   * follow-through's end and back on its entry place at `end`, each read on the
    * body as the action is entered and fitted there once. Between two rests a
    * segment is the minimum-jerk quintic (Flash and Hogan 1985); the contact's
    * tangent is the monotone modified Akima one of its neighbours. The part
-   * emits `contact` at `at`.
+   * emits `contact` at `time`.
    *
    * Refuses as `arm` does, with `parameter` (axis `drive.speed`) for a stated
    * speed that is not positive; (axis `follow`) for a follow-through that does
-   * not end before `to`, or is not positive with an `impact`; (axis `impact`)
+   * not end before `end`, or is not positive with an `impact`; (axis `impact`)
    * for a share outside (0, 1]; (axis `start`) for instants out of order or a
-   * run toward the contact that would start before `from`; and with
-   * `affordance` (axis `drive`) for a released prop with no launch at `at`.
+   * run toward the contact that would start before `start`; and with
+   * `affordance` (axis `drive`) for a released prop with no launch at `time`.
    *
    * @param context The occurrence's context.
    * @param props The phases, the limb, the goal, the speed, the direction, the
@@ -1196,7 +1196,7 @@ export namespace AutoMovieMotionHumanReach {
       uses,
       variations,
       // With no bend named, the middle joint bends toward where the posture
-      // so far holds it: the bend the limb has at `from`.
+      // so far holds it: the bend the limb has at `start`.
       bend: props.bend ?? {
         type: "pole",
         target: {
@@ -1382,16 +1382,16 @@ export namespace AutoMovieMotionHumanReach {
    * submovement from the old target to the new added to the ongoing path on the
    * same clock (Flash and Henis 1991).
    *
-   * The old target is where the limb's wrist or ankle stands at `at`: on the
+   * The old target is where the limb's wrist or ankle stands at `time`: on the
    * goal the last part beneath holds for the limb then (`context.beneath`,
    * bound by `AutoMovieMotionHumanAuthoring.over`), else as the body is
    * entered. The submovement carries the limb's goal by the step from there to
-   * the new target, minimum-jerk over `time` from `at`, and keeps it to the
-   * action's end; with no `time`, the minimum-jerk time a daily reach takes
+   * the new target, minimum-jerk over `duration` from `time`, and keeps it to the
+   * action's end; with no `duration`, the minimum-jerk time a daily reach takes
    * over that step at its peak speed (1.875 times the step over the peak).
    *
-   * The part is one limb track on the limb from `at` to the action's end, keyed
-   * at `at` and where the submovement ends: each key the goal beneath there,
+   * The part is one limb track on the limb from `time` to the action's end, keyed
+   * at `time` and where the submovement ends: each key the goal beneath there,
    * in the frame that goal is held in and reading the same live input, moved
    * by the step's share; the limb is fitted once at each key on the body as
    * the action is entered, an arm's elbow on its natural pole (Kim, Li,

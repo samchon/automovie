@@ -18,7 +18,7 @@ import type {
 
 import { standingLegs } from "../../compose/locomotion/standingLegs";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
+import { prepareCarryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { prepareGlideSlope } from "./prepareGlideSlope";
 import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 
@@ -247,6 +247,8 @@ export namespace HumanSurfaceGlide {
       ),
       rotation: deck?.rotation ?? desired,
     };
+    const carry: ReturnType<ReturnType<typeof prepareCarryHumanPosture>> =
+      prepareCarryHumanPosture(origin)(start);
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       origin.rotation,
     );
@@ -411,18 +413,14 @@ export namespace HumanSurfaceGlide {
         const finish: number =
           AutoMovieEngineMotionSampling.minimumJerkShare(braked);
         const drop: number = crouch * set * (1 - finish);
-        const carried: IAutoMovieMotionHumanPosture = carryHumanPosture(
-          start,
-          origin,
-          {
-            ...frame,
-            position: AutoMovieEngineVector3.add(frame.position, {
-              x: 0,
-              y: -drop,
-              z: 0,
-            }),
-          },
-        );
+        const carried: IAutoMovieMotionHumanPosture = carry({
+          ...frame,
+          position: AutoMovieEngineVector3.add(frame.position, {
+            x: 0,
+            y: -drop,
+            z: 0,
+          }),
+        });
         const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
           ...carried.limbs,
         };

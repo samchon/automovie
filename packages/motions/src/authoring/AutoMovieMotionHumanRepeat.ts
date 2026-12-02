@@ -76,7 +76,7 @@ import { humanStrokeTraceCycle } from "../compose/internal/humanStrokeTraceCycle
  */
 export namespace AutoMovieMotionHumanRepeat {
   /**
-   * A stroke repeated `count` times from `from` to `to`, each cycle's decisive
+   * A stroke repeated `count` times from `start` to `end`, each cycle's decisive
    * point named `<events><n>` (n from 1) when a prefix is given: the landing at
    * the cycle's end for a pivot, the turn for every other stroke.
    *

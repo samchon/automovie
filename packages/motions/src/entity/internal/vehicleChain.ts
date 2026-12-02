@@ -255,7 +255,7 @@ export namespace vehicleChain {
     return {
       link: chain.crank,
       crank: (t: number): number => travel(crank(t)),
-      cycle: AutoMovieEngineMotionCycle.fromTurns({
+      cycle: AutoMovieEngineMotionCycle.prepareFromTurns({
         name: "crank",
         turns: (t: number): number => crank(t) / 360,
         period: (t: number): number => {

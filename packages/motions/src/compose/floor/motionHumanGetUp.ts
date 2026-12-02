@@ -27,6 +27,7 @@ import { getUpPosesHalfKneeling } from "./getUpPoses";
 import { planSupport } from "../locomotion/support";
 import { GET_UP_POSES_POSES } from "./getUpPoses";
 import { LIE_DOWN_POSES_POSES } from "./lieDownPoses";
+import type { IHumanPlan } from "../prepared/IHumanPlan";
 
 /*
  * The base plan of a rise from the floor (`AutoMovieMotionHumanBase.getUp`):
@@ -54,7 +55,7 @@ import { LIE_DOWN_POSES_POSES } from "./lieDownPoses";
 export function motionHumanGetUp<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IGetUp<Instant>,
-): IAutoMovieMotionHumanActionPlan {
+): IHumanPlan {
   const kind: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
   if (
     kind === "standing" ||

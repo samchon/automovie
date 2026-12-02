@@ -73,18 +73,20 @@ export namespace EquineLungeLine {
     change?: IChange,
   ): AutoMovieArchetypeRide.IRide<Id, D> {
     const sign: number = side === "left" ? 1 : -1;
-    function aside(seconds: number): number {
+    const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    function aside(t: number): number {
       if (change === undefined) return sign;
-      const local: number = (seconds - change.from) / change.phase;
+      const local: number = (t - change.from) / change.phase;
       if (local <= 0) return sign;
       if (local < 1)
         return (
-          sign * (1 - AutoMovieEngineMotionSampling.minimumJerkShare(local))
+          sign * (1 - eased(local))
         );
       if (local < 2) return 0;
       return (
         -sign *
-        AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, local - 2))
+        eased(Math.min(1, local - 2))
       );
     }
     return EquineLine.layer(

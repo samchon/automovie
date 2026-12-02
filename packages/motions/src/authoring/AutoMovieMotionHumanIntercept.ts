@@ -38,9 +38,9 @@ import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./internal/IHumanLimbBeneathGoal";
-import { humanLimbBeneath } from "./internal/humanLimbBeneath";
-import { humanLimbBeneathGoal } from "./internal/humanLimbBeneathGoal";
-import { humanNaturalBend } from "./internal/humanNaturalBend";
+import { prepareHumanLimbBeneath } from "./internal/humanLimbBeneath";
+import { prepareHumanLimbBeneathGoal } from "./internal/humanLimbBeneathGoal";
+import { prepareHumanNaturalBend } from "./internal/humanNaturalBend";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 
 /**
@@ -275,6 +275,12 @@ export namespace AutoMovieMotionHumanIntercept {
         ...key,
       }),
     );
+    const advance: ReturnType<
+      typeof AutoMovieEngineMotionOscillator.prepareAdvance
+    > = AutoMovieEngineMotionOscillator.prepareAdvance({
+      ...spring,
+      state: { value: ZERO, rate },
+    });
     const held: IHeld[] = props.sides.map(
       (side: AutoMovieHumanSide, i: number): IHeld =>
         prepareHeldAt(context, side, i)(start),
@@ -301,11 +307,7 @@ export namespace AutoMovieMotionHumanIntercept {
                 given({
                   t,
                   first: t === start,
-                  shift: AutoMovieEngineMotionOscillator.advance({
-                    ...spring,
-                    state: { value: ZERO, rate },
-                    seconds: t - start,
-                  }).value,
+                  shift: advance(t - start).value,
                 }),
             ),
             command: "AutoMovieMotionHumanIntercept.give",
@@ -393,12 +395,10 @@ function prepareHeldAt(
   side: AutoMovieHumanSide,
   index: number,
 ): (t: number) => IHeld {
+  const held: (t: number) => IHumanLimbBeneath | undefined =
+    prepareHumanLimbBeneath(context, side === "left" ? "leftArm" : "rightArm");
   return (t: number): IHeld => {
-    const beneath: IHumanLimbBeneath | undefined = humanLimbBeneath(
-      context,
-      side === "left" ? "leftArm" : "rightArm",
-      t,
-    );
+    const beneath: IHumanLimbBeneath | undefined = held(t);
     if (beneath === undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -428,21 +428,17 @@ function prepareGiven(
     context.body,
     hand.side,
   )(context.entry.posture);
+  const goalOf: (t: number) => IHumanLimbBeneathGoal =
+    prepareHumanLimbBeneathGoal(context, hand.beneath);
+  const natural: (wrist: IAutoMovieVector3) => IAutoMovieVector3 | null =
+    prepareHumanNaturalBend(context, hand.side);
   return (props): IHumanLimbKey => {
-    const held: IHumanLimbBeneathGoal = humanLimbBeneathGoal(
-      context,
-      hand.beneath,
-      props.t,
-    );
+    const held: IHumanLimbBeneathGoal = goalOf(props.t);
     const frame: IAutoMovieRigidTransform | undefined = held.frame;
     // The hanging arm's bend where the natural pole is undefined: a catch
     // declares no pole of its own.
     const bend: IAutoMovieVector3 =
-      humanNaturalBend(
-        context,
-        hand.side,
-        AutoMovieEngineVector3.add(held.world, props.shift),
-      ) ?? hanging;
+      natural(AutoMovieEngineVector3.add(held.world, props.shift)) ?? hanging;
     return {
       // The hand leaves the meeting moving, so it passes through its first key;
       // the response is at rest at its turn and once it has settled.
@@ -453,13 +449,15 @@ function prepareGiven(
           held.point,
           frame === undefined
             ? props.shift
-            : AutoMovieEngineRigidTransform.localDirection(frame, props.shift),
+            : AutoMovieEngineRigidTransform.prepareLocalDirection(frame)(
+                props.shift,
+              ),
         ),
         rotation: held.rotation,
         bend:
           frame === undefined
             ? bend
-            : AutoMovieEngineRigidTransform.localPoint(frame, bend),
+            : AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(bend),
       },
       pose: context.entry.pose,
       ...(frame === undefined ? {} : { frame }),
@@ -660,17 +658,16 @@ function prepareArm(
     side,
     read: (t: number): IReading => {
       const measured: IAutoMovieMotionHumanReach.IMeasured =
-        AutoMovieMotionHumanReach.measure(context, {
+        AutoMovieMotionHumanReach.prepareMeasure(context, {
           limb: side === "left" ? "leftArm" : "rightArm",
           side,
           target: {
             type: "world",
             transform: { position: flight.point(t), rotation: IDENTITY },
           },
-          seconds: t,
           effector: { type: "hand", side, surface: "palm" },
           margin,
-        });
+        })(t);
       const travel: number = Math.max(0, measured.travel - half);
       const accurate: IAutoMovieMotionHumanVariation.IAccurate =
         AutoMovieMotionHumanVariation.accuracy(context, {

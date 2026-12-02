@@ -13,10 +13,10 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
 
 /*
  * An action's arms handed between two sets of joints by an IK weight (ozz-
@@ -67,11 +67,12 @@ export namespace easeHumanArms {
       ) as AutoMovieHumanoidBone[]) {
         const own: readonly [number, number, number] | undefined =
           posture.joints[bone];
-        if (own === undefined || !ARM.test(bone) || !eases(bone)) continue;
+        if (own === undefined || ARM_SIDE[bone] === undefined || !eases(bone))
+          continue;
         const a: readonly [number, number, number] = from(bone) ?? own;
         const b: readonly [number, number, number] = to(bone) ?? own;
-        joints[bone] = LINKED.test(bone)
-          ? blendHumanJointBetween(body, bone, a, b)(weight)
+        joints[bone] = LINKED[bone] !== undefined
+          ? prepareBlendHumanJointBetween(body, bone)(a, b)(weight)
           : [
               a[0] + (b[0] - a[0]) * weight,
               a[1] + (b[1] - a[1]) * weight,
@@ -119,16 +120,25 @@ export namespace easeHumanArms {
         hand: "rightHand",
       },
     ];
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
+    const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      body,
+      hands,
+    );
+    const angles: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof prepareHumanArmAnglesAngles>
+    > = {
+      left: prepareHumanArmAnglesAngles("left"),
+      right: prepareHumanArmAnglesAngles("right"),
+    };
     return (
       laid: IAutoMovieMotionHumanPosture,
       shown: IAutoMoviePose,
     ): ISettling => {
-      const trajectory: IAutoMovieResolvedBones = poseBones(
-        body,
-        resolveHumanPosture(body, laid).pose,
-        hands,
-      );
-      const entry: IAutoMovieResolvedBones = poseBones(body, shown, hands);
+      const trajectory: IAutoMovieResolvedBones = posed(resolve(laid).pose);
+      const entry: IAutoMovieResolvedBones = posed(shown);
       const sides: Partial<Record<AutoMovieHumanSide, true>> = {};
       const joints: IAutoMovieMotionHumanPosture["joints"] = {};
       for (const { side, handAt, upper, lower, hand } of arms) {
@@ -141,7 +151,7 @@ export namespace easeHumanArms {
           continue;
         sides[side] = true;
         const arm: IAutoMovieMotionHumanArmAngles.IAngles =
-          humanArmAnglesAngles(shown, side);
+          angles[side](shown);
         joints[upper] = arm.upper;
         joints[lower] = arm.lower;
         joints[hand] = arm.hand;
@@ -176,19 +186,66 @@ export namespace easeHumanArms {
   export function on(
     settling: ISettling,
   ): (bone: AutoMovieHumanoidBone) => boolean {
-    return (bone: AutoMovieHumanoidBone): boolean =>
-      settling.sides[bone.startsWith("left") ? "left" : "right"] === true;
+    return (bone: AutoMovieHumanoidBone): boolean => {
+      const side: AutoMovieHumanSide | undefined = ARM_SIDE[bone];
+      return side !== undefined && settling.sides[side] === true;
+    };
   }
 }
 
 /*
- * The joints an arm's easing moves: the arms' and the digits'.
+ * The side of the arm a bone is of: the upper arm, the forearm, the hand and
+ * the fifteen bones of the digits; none for a bone of no arm.
  */
-const ARM: RegExp =
-  /^(left|right)(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/;
+const ARM_SIDE: Readonly<Partial<Record<AutoMovieHumanoidBone, AutoMovieHumanSide>>> =
+  {
+    leftUpperArm: "left",
+    leftLowerArm: "left",
+    leftHand: "left",
+    leftThumbMetacarpal: "left",
+    leftThumbProximal: "left",
+    leftThumbDistal: "left",
+    leftIndexProximal: "left",
+    leftIndexIntermediate: "left",
+    leftIndexDistal: "left",
+    leftMiddleProximal: "left",
+    leftMiddleIntermediate: "left",
+    leftMiddleDistal: "left",
+    leftRingProximal: "left",
+    leftRingIntermediate: "left",
+    leftRingDistal: "left",
+    leftLittleProximal: "left",
+    leftLittleIntermediate: "left",
+    leftLittleDistal: "left",
+    rightUpperArm: "right",
+    rightLowerArm: "right",
+    rightHand: "right",
+    rightThumbMetacarpal: "right",
+    rightThumbProximal: "right",
+    rightThumbDistal: "right",
+    rightIndexProximal: "right",
+    rightIndexIntermediate: "right",
+    rightIndexDistal: "right",
+    rightMiddleProximal: "right",
+    rightMiddleIntermediate: "right",
+    rightMiddleDistal: "right",
+    rightRingProximal: "right",
+    rightRingIntermediate: "right",
+    rightRingDistal: "right",
+    rightLittleProximal: "right",
+    rightLittleIntermediate: "right",
+    rightLittleDistal: "right",
+  };
 
 /*
  * The arm links, eased on their own joints' arcs (`blendHumanJoint`); the
  * digits are eased angle by angle, as a trajectory plays them.
  */
-const LINKED: RegExp = /(UpperArm|LowerArm|Hand)$/;
+const LINKED: Readonly<Partial<Record<AutoMovieHumanoidBone, true>>> = {
+  leftUpperArm: true,
+  leftLowerArm: true,
+  leftHand: true,
+  rightUpperArm: true,
+  rightLowerArm: true,
+  rightHand: true,
+};

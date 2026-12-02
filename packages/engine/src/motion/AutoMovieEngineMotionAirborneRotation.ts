@@ -132,17 +132,14 @@ export namespace AutoMovieEngineMotionAirborneRotation {
         bone === undefined ? undefined : { x: 0, y: 0, z: 0 },
     );
     const rates: ReturnType<
-      typeof AutoMovieEngineKinematics.resolveAutoMovieBoneRates
-    > = AutoMovieEngineKinematics.resolveAutoMovieBoneRates(
+      ReturnType<typeof AutoMovieEngineKinematics.prepareResolveAutoMovieBoneRates>
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieBoneRates(
       AutoMovieEngineKinematics.indexSkeletonTopology(rig),
-      bones,
-      local,
-      {
-        position: { x: 0, y: 0, z: 0 },
-        linear: { x: 0, y: 0, z: 0 },
-        angular: { x: 0, y: 0, z: 0 },
-      },
-    );
+    )(bones, local, {
+      position: { x: 0, y: 0, z: 0 },
+      linear: { x: 0, y: 0, z: 0 },
+      angular: { x: 0, y: 0, z: 0 },
+    });
     if (rates === undefined) return undefined;
 
     // Bones that lack a mass-bearing one prove no fixed shape: the rates skip an
@@ -815,15 +812,15 @@ function preparePointMomentum(
       const rx: number = part.centerOfMass.x - here.centre.x;
       const ry: number = part.centerOfMass.y - here.centre.y;
       const rz: number = part.centerOfMass.z - here.centre.z;
-      const spin: IAutoMovieVector3 = AutoMovieEnginePhysicalInertiaTensor.spin(
-        part,
-        part.inertiaRotation,
-        {
-          x: wx,
-          y: wy,
-          z: wz,
-        },
-      );
+      const spin: IAutoMovieVector3 =
+        AutoMovieEnginePhysicalInertiaTensor.prepareSpin(part)(
+          part.inertiaRotation,
+          {
+            x: wx,
+            y: wy,
+            z: wz,
+          },
+        );
       x += (ry * vz - rz * vy) * part.mass + spin.x;
       y += (rz * vx - rx * vz) * part.mass + spin.y;
       z += (rx * vy - ry * vx) * part.mass + spin.z;

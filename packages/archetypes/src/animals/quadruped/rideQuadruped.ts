@@ -373,6 +373,12 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     );
     const { takeoff, landing, pitch }: EquineFlightClock.IClock = flown;
     instants.push(...flown.instants);
+    const tiltAt: ((t: number) => EquinePitch.ITilt) | undefined =
+      pitch === undefined ? undefined : EquinePitch.prepareAt(pitch);
+    const placeBody: ReturnType<typeof EquinePitch.preparePlace> =
+      EquinePitch.preparePlace();
+    const leaned: ReturnType<typeof EquinePitch.prepareLean> =
+      EquinePitch.prepareLean();
 
     /*
      * The body's world placement: the trajectory's, turned by a lateral figure and
@@ -382,10 +388,10 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       state: AutoMovieArchetypeTrajectory.IState,
       seconds: number,
     ): IAutoMovieTransform {
-      return EquinePitch.place(
+      return placeBody(
         state.placement,
         heading(seconds),
-        pitch === undefined ? undefined : EquinePitch.at(pitch, seconds),
+        tiltAt === undefined ? undefined : tiltAt(seconds),
       );
     }
     /*
@@ -398,15 +404,15 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       seconds: number,
       fore: boolean,
     ): IAutoMovieTransform {
-      return EquinePitch.place(
+      return placeBody(
         state.placement,
         heading(seconds),
-        pitch === undefined
+        tiltAt === undefined
           ? undefined
           : {
               y: 0,
               z: EquinePitch.shift(
-                EquinePitch.at(pitch, seconds),
+                tiltAt(seconds),
                 rig.limbs[fore ? "leftFore" : "leftHind"][0]!,
               ),
               pitch: 0,
@@ -439,8 +445,8 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       seconds: number,
       tilt?: EquinePitch.ITilt,
     ): IAutoMovieTransform {
-      const pitched: IAutoMovieTransform = EquinePitch.lean(
-        EquinePitch.place(body(state, seconds), 0, tilt),
+      const pitched: IAutoMovieTransform = leaned(
+        placeBody(body(state, seconds), 0, tilt),
         (trajectory.lean?.(seconds) ?? 0) + sit(seconds),
       );
       const inward: number =

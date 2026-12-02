@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionVehicle,
   IAutoMovieMotionVehicleDrive,
+  IAutoMovieQuaternion,
   IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieRigidTransform,
   IAutoMovieVehicleTwoWheel,
@@ -48,6 +49,13 @@ export function driveTwoWheel<Link extends string>(
   );
   const lean: (state: IAutoMovieMotionTrajectory.IState) => number =
     prepareLean(vehicle);
+  const forkTurn: ReturnType<typeof AutoMovieEngineMotionVehicle.prepareFork> =
+    AutoMovieEngineMotionVehicle.prepareFork({
+      wheelbase: vehicle.wheelbase,
+      caster: vehicle.caster,
+    });
+  const tilt: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(vehicleRide.FORWARD);
   // The tyres' contact path: the point mass at the centre of mass balances
   // `h φ'' = g sin φ − v² κc cos φ` (Cossalter, Motorcycle Dynamics, 2006,
   // chapter 1), so to follow the lean the trajectory asks, the contacts run on
@@ -100,10 +108,7 @@ export function driveTwoWheel<Link extends string>(
         rotation: AutoMovieEngineQuaternion.normalize(
           AutoMovieEngineQuaternion.multiply(
             base.rotation,
-            AutoMovieEngineQuaternion.fromAxisAngle(
-              vehicleRide.FORWARD,
-              -degrees,
-            ),
+            tilt(-degrees),
           ),
         ),
       };
@@ -112,12 +117,7 @@ export function driveTwoWheel<Link extends string>(
       for (const spin of wheels.spins(t)) travels[spin.link] = spin.degrees;
       if (vehicle.fork !== undefined)
         travels[vehicle.fork] = steer(
-          AutoMovieEngineMotionVehicle.fork({
-            wheelbase: vehicle.wheelbase,
-            caster: vehicle.caster,
-            curvature: contact(state, degrees),
-            lean: degrees,
-          }),
+          forkTurn({ curvature: contact(state, degrees), lean: degrees }),
         );
       if (chain !== null) travels[chain.link] = chain.crank(t);
       return { root, links: {}, travels };
@@ -135,13 +135,12 @@ export function driveTwoWheel<Link extends string>(
 function prepareLean<Link extends string>(
   vehicle: IAutoMovieVehicleTwoWheel<Link>,
 ): (state: IAutoMovieMotionTrajectory.IState) => number {
-  const tyre: { tyre?: IAutoMovieMotionVehicle.ITyre } =
-    vehicle.tyre === undefined ? {} : { tyre: vehicle.tyre };
+  const lean: ReturnType<typeof AutoMovieEngineMotionVehicle.prepareLean> =
+    AutoMovieEngineMotionVehicle.prepareLean(vehicle.tyre);
   return (state: IAutoMovieMotionTrajectory.IState): number =>
-    AutoMovieEngineMotionVehicle.lean({
+    lean({
       speed: state.speed,
       curvature: state.reverse ? -state.curvature : state.curvature,
-      ...tyre,
     });
 }
 

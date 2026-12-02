@@ -26,7 +26,7 @@ import type {
 import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
+import { prepareCarryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { poseBones } from "../../posture/internal/poseBones";
 import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
@@ -430,6 +430,8 @@ function planLieTogether(
   const origin: IAutoMovieMotionHumanCarryHumanPosture.IFrame = frameAt(
     context.offset,
   );
+  const carry: ReturnType<typeof prepareCarryHumanPosture> =
+    prepareCarryHumanPosture(origin);
   // The minimum-jerk ratio of the way through a span of the plan's times.
   function ratio(t: number, start: number, end: number): number {
     return AutoMovieEngineMotionSampling.minimumJerkShare(
@@ -480,11 +482,9 @@ function planLieTogether(
               ratio(t, 0, folding),
             );
       // The draping arm's goal throughout, which its trajectory lays.
-      return carryHumanPosture(
+      return carry(
         draped === undefined ? lain : draped(lain, ratio(t, 0, settle)),
-        origin,
-        frameAt(context.offset + Math.min(duration, Math.max(0, t))),
-      );
+      )(frameAt(context.offset + Math.min(duration, Math.max(0, t))));
     },
   };
   return drape === undefined

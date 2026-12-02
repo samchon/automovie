@@ -185,12 +185,12 @@ export namespace AutoMovieEngineRigidCarrierSample {
    * `point` reads it.
    *
    * @param part The socket's name.
-   * @param t The film time, seconds.
-   * @param state The articulation state, each joint's value by name.
-   * @returns The socket's world frame.
+   * @returns The reader of a film time, seconds, and of the articulation state,
+   *   each joint's value by name: the socket's world frame.
    */
   export type Point = (
     part: string,
+  ) => (
     t: number,
     state: Readonly<Record<string, number>>,
   ) => IAutoMovieTransform;

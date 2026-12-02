@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import type { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
 import { SWING_TWIST_EDGE } from "./SWING_TWIST_EDGE";
 
@@ -49,7 +50,38 @@ export function prepareClampJointRomValues(
     constraint.swingTwist === undefined || constraint.swingTwist === null
       ? undefined
       : (rig ?? AutoMovieEngineSwingTwistRange.humanoid(bone, constraint));
-  if (range !== undefined)
+  if (range !== undefined) {
+    const compose: AutoMovieEngineKinematicsJointRotation.IComposer =
+      AutoMovieEngineKinematics.prepareJointToQuaternion(
+        range.axes,
+        range.frame,
+      );
+    const readRotation: (
+      q: IAutoMovieQuaternion,
+    ) => IAutoMovieSwingTwistRange.IReading =
+      AutoMovieEngineSwingTwistRange.prepareRead(range);
+    const overshoot: (
+      q: IAutoMovieQuaternion,
+      reading?: IAutoMovieSwingTwistRange.IReading,
+    ) => number = AutoMovieEngineSwingTwistRange.prepareOvershoot(
+      constraint,
+      range,
+    );
+    const project: (
+      q: IAutoMovieQuaternion,
+      reading?: IAutoMovieSwingTwistRange.IReading,
+    ) => IAutoMovieQuaternion = AutoMovieEngineSwingTwistRange.prepareProject(
+      constraint,
+      range,
+    );
+    const decompose: (
+      q: IAutoMovieQuaternion,
+    ) => IAutoMovieResolvedJointAngles =
+      AutoMovieEngineKinematics.prepareDecomposeJointRotation(
+        range.axes,
+        range.frame,
+        { bone, constraint },
+      );
     return (
       flexion: number | null,
       abduction: number | null,
@@ -62,30 +94,14 @@ export function prepareClampJointRomValues(
         twist,
         input,
       );
-      const q: IAutoMovieQuaternion = AutoMovieEngineKinematics.jointToQuaternion(
-        sanitized,
-        range.axes,
-        range.frame,
-      );
+      const q: IAutoMovieQuaternion = compose(sanitized);
       // A joint on the range's edge within a rounding error is inside, so a
       // clamped joint clamps to itself. The rotation is read once for both the
       // test and the projection.
-      const reading: IAutoMovieSwingTwistRange.IReading =
-        AutoMovieEngineSwingTwistRange.read(q, range);
-      if (
-        AutoMovieEngineSwingTwistRange.overshoot(q, constraint, range, reading) <=
-        SWING_TWIST_EDGE
-      )
-        return sanitized;
-      const projected: IAutoMovieQuaternion =
-        AutoMovieEngineSwingTwistRange.project(q, constraint, range, reading);
-      const read: IAutoMovieResolvedJointAngles =
-        AutoMovieEngineKinematics.decomposeJointRotation(
-          projected,
-          range.axes,
-          range.frame,
-          { bone, constraint },
-        );
+      const reading: IAutoMovieSwingTwistRange.IReading = readRotation(q);
+      if (overshoot(q, reading) <= SWING_TWIST_EDGE) return sanitized;
+      const projected: IAutoMovieQuaternion = project(q, reading);
+      const read: IAutoMovieResolvedJointAngles = decompose(projected);
       return {
         bone,
         flexion: read.flexion,
@@ -93,6 +109,7 @@ export function prepareClampJointRomValues(
         twist: read.twist,
       };
     };
+  }
   const clampFlexion: (angle: number | null) => number | null =
     prepareClampAxis(constraint.flexion);
   const clampTwist: (angle: number | null) => number | null = prepareClampAxis(
@@ -100,6 +117,8 @@ export function prepareClampJointRomValues(
   );
   const anchorFlexion: number = nearestNeutral(constraint.flexion);
   const anchorAbduction: number = nearestNeutral(constraint.abduction);
+  const abductionAt: (flexion: number | null) => IAutoMovieAngleRange | null =
+    AutoMovieEngineKinematics.prepareAbductionRange(constraint);
   return (
     flexion: number | null,
     abduction: number | null,
@@ -108,9 +127,7 @@ export function prepareClampJointRomValues(
   ): IAutoMovieJointPose => {
     const f: number | null = clampFlexion(flexion);
     // A hip's abduction ceiling rises with its flexion (`abductionRange`).
-    const a: number | null = prepareClampAxis(
-      AutoMovieEngineKinematics.abductionRange(constraint, f),
-    )(abduction);
+    const a: number | null = prepareClampAxis(abductionAt(f))(abduction);
     const t: number | null = clampTwist(twist);
     // Ball-joint swing cone: pull a corner pose back onto the cone. The cone is a
     // COUPLING between the two axes, not a per-axis check, so a resting (`null`)
@@ -126,13 +143,11 @@ export function prepareClampJointRomValues(
       // leaves the box (#1245). A resting axis anchors at its own rest, 0.
       const anchorF: number = f === null ? 0 : anchorFlexion;
       const anchorA: number = a === null ? 0 : anchorAbduction;
-      const blend: number = AutoMovieEngineKinematics.swingConeBlend(
-        fv,
-        av,
+      const blend: number = AutoMovieEngineKinematics.prepareSwingConeBlend(
         anchorF,
         anchorA,
         constraint.swingDeg,
-      );
+      )(fv, av);
       return record(
         // A resting axis stays resting: blending 0 toward its own 0 rest is 0.
         f === null ? null : anchorF + (fv - anchorF) * blend,

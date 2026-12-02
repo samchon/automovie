@@ -80,9 +80,9 @@ export async function bakeDeck(
       contact.samples?.find(
         (sample: ContactSample): boolean => sample.impulse > 0,
       )?.start ?? contact.start;
-    const seconds: number = input.release + local;
-    if (firstTarget === undefined || seconds < firstTarget.time)
-      firstTarget = { id: target, time: seconds };
+    const time: number = input.release + local;
+    if (firstTarget === undefined || time < firstTarget.time)
+      firstTarget = { id: target, time };
   }
   return {
     release: input.release,

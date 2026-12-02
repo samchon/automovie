@@ -170,8 +170,8 @@ export namespace EquineObstacle {
           continue;
         const [low, rear, front]: readonly number[] = [
           AutoMovieEngineQuaternion.identity(),
-          AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, -90),
-          AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 90),
+          AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
+          AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
         ].map((rotation: IAutoMovieQuaternion): number =>
           QuadrupedRestFloor(
             {

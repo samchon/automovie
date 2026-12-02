@@ -15,11 +15,11 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { standPosture } from "../../compose/locomotion/stand";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { omitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
+import { prepareStandPosture } from "../../compose/locomotion/stand";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
 
 /*
  * The least shoulder abduction that keeps a carrying arm's forearm clear of
@@ -48,25 +48,26 @@ export function solveHumanCarryAbduction(
   flexion: number,
 ): number {
   // The trunk's bones, which a carrying forearm keeps clear of.
-  function trunk(bone: AutoMovieHumanoidBone): boolean {
-    return (
-      bone === "hips" ||
-      bone === "spine" ||
-      bone === "chest" ||
-      bone === "upperChest" ||
-      bone === "neck"
-    );
-  }
-  const posture: IAutoMovieMotionHumanPosture = standPosture(
-    body,
+  const trunk: readonly AutoMovieHumanoidBone[] = [
+    "hips",
+    "spine",
+    "chest",
+    "upperChest",
+    "neck",
+  ];
+  const posture: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
     { x: 0, y: 0, z: 0 },
     0,
   );
   const left: boolean = side === "left";
-  const limbs: IAutoMovieMotionHumanPosture.LimbGoals = omitHumanLimbs(
-    posture.limbs,
-    [left ? "leftArm" : "rightArm"],
-  );
+  const limbs: IAutoMovieMotionHumanPosture.LimbGoals = prepareOmitHumanLimbs([
+    left ? "leftArm" : "rightArm",
+  ])(posture.limbs);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const place: ReturnType<typeof prepareHumanColliderPlacement> =
+    prepareHumanColliderPlacement(body);
   const forearm: AutoMovieHumanoidBone = left
     ? "leftLowerArm"
     : "rightLowerArm";
@@ -78,9 +79,8 @@ export function solveHumanCarryAbduction(
   // The forearm's least signed distance to the trunk less the skin at an
   // abduction, metres: negative where it sinks within the skin.
   function clearance(abduction: number): number {
-    const bones: IAutoMovieResolvedBones = poseBones(
-      body,
-      resolveHumanPosture(body, {
+    const bones: IAutoMovieResolvedBones = posed(
+      resolve({
         ...posture,
         limbs,
         joints: left
@@ -98,23 +98,20 @@ export function solveHumanCarryAbduction(
             },
       }).pose,
     );
-    const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliderPlacement(body, bones);
+    const placed: IAutoMovieMotionHumanColliders.IPlaced[] = place(bones);
     let least: number = Infinity;
     for (const arm of placed)
       if (arm.bone === forearm)
         for (const other of placed)
-          if (trunk(other.bone))
+          if (trunk.includes(other.bone))
             for (const a of arm.shapes)
               for (const b of other.shapes)
                 least = Math.min(
                   least,
-                  AutoMovieEnginePhysics.physicalShapePairDistance(
-                    arm.pose,
+                  AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
                     a,
-                    other.pose,
                     b,
-                  ),
+                  )(arm.pose, other.pose),
                 );
     return least - AutoMovieEngineFilmTolerance.SELF;
   }

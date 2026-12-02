@@ -22,8 +22,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function prepareInstancePosture<Body extends object>(
   props: prepareInstancePosture.IInput<Body>,
 ): (t: number) => IAutoMovieMotionHumanPosture {
-  const { name, template, entered, start, duration, lag, turnLimit, rate } =
-    props;
+  const { name, template, entered, start, end, lag, turnLimit, rate } = props;
   const readable: prepareInstancePosture.Reader | undefined =
     template.posture?.bind(template);
   if (readable === undefined || template.body !== props.body)
@@ -37,15 +36,15 @@ export function prepareInstancePosture<Body extends object>(
           : `${name} is on another body, whose limbs the instance would carry`,
       fix: "instance a template of the same body from the same pool",
     });
-  // Bound after narrowing: the hoisted `at` below reads it.
+  // Bound after narrowing: the hoisted `shown` below reads it.
   const read: prepareInstancePosture.Reader = readable;
 
-  function at(t: number): IAutoMovieMotionHumanPosture {
+  function shown(t: number): IAutoMovieMotionHumanPosture {
     return read(start + t - lag);
   }
-  const first: IAutoMovieMotionHumanPosture = at(0);
-  for (let k: number = 1; k <= Math.ceil(duration * rate); ++k) {
-    const yaw: number = at(Math.min(duration, k / rate)).yaw;
+  const first: IAutoMovieMotionHumanPosture = shown(0);
+  for (let k: number = 1; k <= Math.ceil(end * rate); ++k) {
+    const yaw: number = shown(Math.min(end, k / rate)).yaw;
     const turned: number = Math.abs(
       AutoMovieEngineMath.wrapDegrees(yaw - first.yaw),
     );
@@ -75,13 +74,12 @@ export function prepareInstancePosture<Body extends object>(
       },
       -first.yaw,
     );
-  const spin: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+  const spin: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
     { x: 0, y: 1, z: 0 },
-    turn,
-  );
+  )(turn);
   return (t: number): IAutoMovieMotionHumanPosture => {
-    const source: IAutoMovieMotionHumanPosture = at(
-      Math.min(duration, Math.max(0, t)),
+    const source: IAutoMovieMotionHumanPosture = shown(
+      Math.min(end, Math.max(0, t)),
     );
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       source.root,
@@ -139,7 +137,7 @@ export namespace prepareInstancePosture {
   /*
    * Read the template's posture at a film second.
    */
-  export type Reader = (seconds: number) => IAutoMovieMotionHumanPosture;
+  export type Reader = (t: number) => IAutoMovieMotionHumanPosture;
 
   /*
    * The body identity and posture function of the template member.
@@ -186,9 +184,9 @@ export namespace prepareInstancePosture {
     start: number;
 
     /*
-     * The duration of the instance, seconds.
+     * The end of the instance on its own clock, seconds.
      */
-    duration: number;
+    end: number;
 
     /*
      * How far before the instance's clock to read, seconds.

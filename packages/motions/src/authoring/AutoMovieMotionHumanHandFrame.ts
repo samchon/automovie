@@ -8,7 +8,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { HumanHand } from "../posture/internal/HumanHand";
-import { poseBones } from "../posture/internal/poseBones";
+import { preparePoseBones } from "../posture/internal/preparePoseBones";
 
 /**
  * Where a performer's hand surface is on a displayed pose: the world frame of
@@ -154,8 +154,12 @@ export namespace AutoMovieMotionHumanHandFrame {
       surface,
       shape,
     );
+    const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      body,
+      bones,
+    );
     return (pose: IAutoMoviePose): IAutoMovieMotionHumanHand.IFrame =>
-      frame(poseBones(body, pose, bones));
+      frame(posed(pose));
   }
 
   /**
@@ -188,12 +192,6 @@ export namespace AutoMovieMotionHumanHandFrame {
       | undefined
     )[],
   ) => IAutoMovieMotionHumanHand.IFrame {
-    return (
-      bones: readonly (
-        | Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
-        | undefined
-      )[],
-    ): IAutoMovieMotionHumanHand.IFrame =>
-      HumanHand.frame(body, bones, side, surface, shape);
+    return HumanHand.prepareFrame(body, side, surface, shape);
   }
 }

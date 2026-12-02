@@ -13,103 +13,54 @@ import { AutoMovieEnginePhysicalInertiaTensor } from "../../../physics/AutoMovie
  * The three reductions a flight's shape history makes of posed bones, chosen
  * together for one mass model: the posed mass parts of resolved bones, the
  * momentum of the motion between two posed instants, and a posed instant's composite
- * inertia tensor about its centre; with the admission of that tensor. A raw
- * model reduces through `AutoMovieEngineKinematics.resolveAutoMovieMomentum` and `AutoMovieEnginePhysicalInertiaTensor`;
- * a prepared one through its own entries.
+ * inertia tensor about its centre; with the admission of that tensor. Both
+ * reduce through `AutoMovieEngineKinematics.prepareResolveAutoMovieMomentum*`
+ * and `AutoMovieEnginePhysicalInertiaTensor`, a prepared model posing through
+ * its own reader.
  * Parameter model: The body's mass model, or a prepared copy of it.
  * Returns: The reductions of that one model.
  */
 export function prepareAirborneShapeReduction(
   model: AirborneShapeReduction.MassInput,
 ): AirborneShapeReduction.IReduction {
-  if ("segments" in model)
-    return {
-      bones: model.segments.map(
-        (
-          segment: IAutoMovieResolveCenterOfMass.ISegment,
-        ): AutoMovieHumanoidBone => segment.bone,
-      ),
-      pose(
-        bones: AirborneShapeReduction.IBones,
-      ): AutoMovieEngineKinematics.IPosedBody {
-        return AutoMovieEngineKinematics.resolveAutoMovieMomentumPose(
-          model,
-          bones,
-        );
-      },
-      between(
-        before: AutoMovieEngineKinematics.IPosedBody,
-        after: AutoMovieEngineKinematics.IPosedBody,
-        duration: number,
-      ): IAutoMovieBodyMomentum {
-        return AutoMovieEngineKinematics.resolveAutoMovieMomentumBetween(
-          model,
-          before,
-          after,
-          duration,
-        );
-      },
-      tensor(posed: AutoMovieEngineKinematics.IPosedBody): number[][] {
-        return AutoMovieEnginePhysicalInertiaTensor.compute(
-          posed.parts,
-          posed.centre,
-        );
-      },
-      rates(
-        posed: AutoMovieEngineKinematics.IPosedBody,
-        bones: AirborneShapeReduction.IBones,
-        rates: AirborneShapeReduction.IRates,
-      ): IAutoMovieBodyMomentum {
-        return AutoMovieEngineKinematics.resolveAutoMovieMomentumRates(
-          model,
-          posed,
-          bones,
-          rates,
-        );
-      },
-      admit,
-    };
-
+  // A prepared model carries its own admitted copy of the raw one.
+  const raw: IAutoMovieResolveCenterOfMass.IModel =
+    "segments" in model ? model : model.model;
+  const pose: (
+    bones: AirborneShapeReduction.IBones,
+  ) => AutoMovieEngineKinematics.IPosedBody =
+    "segments" in model
+      ? AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumPose(model)
+      : model.pose;
+  const between: (
+    before: AutoMovieEngineKinematics.IPosedBody,
+    after: AutoMovieEngineKinematics.IPosedBody,
+    duration: number,
+  ) => IAutoMovieBodyMomentum =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumBetween(raw);
+  const compute: ReturnType<
+    typeof AutoMovieEnginePhysicalInertiaTensor.prepareCompute
+  > = AutoMovieEnginePhysicalInertiaTensor.prepareCompute(raw.segments);
+  const rates: (
+    posed: AutoMovieEngineKinematics.IPosedBody,
+    bones: AirborneShapeReduction.IBones,
+    rates: AirborneShapeReduction.IRates,
+  ) => IAutoMovieBodyMomentum =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumRates(raw);
   return {
-    bones: AutoMovieEngineKinematics.prepareAutoMovieMassModelBones(model),
-    pose(
-      bones: AirborneShapeReduction.IBones,
-    ): AutoMovieEngineKinematics.IPosedBody {
-      return AutoMovieEngineKinematics.prepareAutoMovieMassModelPose(
-        model,
-        bones,
-      );
-    },
-    between(
-      before: AutoMovieEngineKinematics.IPosedBody,
-      after: AutoMovieEngineKinematics.IPosedBody,
-      duration: number,
-    ): IAutoMovieBodyMomentum {
-      return AutoMovieEngineKinematics.prepareAutoMovieMassModelBetween(
-        model,
-        before,
-        after,
-        duration,
-      );
-    },
-    tensor(posed: AutoMovieEngineKinematics.IPosedBody): number[][] {
-      return AutoMovieEnginePhysicalInertiaTensor.compute(
-        posed.parts,
-        posed.centre,
-      );
-    },
-    rates(
-      posed: AutoMovieEngineKinematics.IPosedBody,
-      bones: AirborneShapeReduction.IBones,
-      rates: AirborneShapeReduction.IRates,
-    ): IAutoMovieBodyMomentum {
-      return AutoMovieEngineKinematics.prepareAutoMovieMassModelRates(
-        model,
-        posed,
-        bones,
-        rates,
-      );
-    },
+    bones:
+      "segments" in model
+        ? model.segments.map(
+            (
+              segment: IAutoMovieResolveCenterOfMass.ISegment,
+            ): AutoMovieHumanoidBone => segment.bone,
+          )
+        : model.bones,
+    pose,
+    between,
+    tensor: (posed: AutoMovieEngineKinematics.IPosedBody): number[][] =>
+      compute(posed.parts, posed.centre),
+    rates,
     admit,
   };
 }

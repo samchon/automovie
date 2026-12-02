@@ -351,7 +351,7 @@ export function planHumanCrabWalk<Instant extends string>(
     params.settled,
   );
   return {
-    duration: end,
+    end,
     events: [],
     contacts,
     posture: (t: number): IAutoMovieMotionHumanPosture => {

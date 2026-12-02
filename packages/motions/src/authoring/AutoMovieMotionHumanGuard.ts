@@ -26,7 +26,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanLegGoal } from "../compose/internal/humanLegGoal";
+import { prepareHumanLegGoal } from "../compose/internal/humanLegGoal";
 import { prepareHumanGuard } from "../compose/internal/prepareHumanGuard";
 import { HUMAN_STANCE_BOUNCE } from "../compose/internal/HUMAN_STANCE_BOUNCE";
 import { HUMAN_STANCE_RATE } from "../compose/internal/HUMAN_STANCE_RATE";
@@ -34,22 +34,22 @@ import { HUMAN_STANCE_STAY } from "../compose/internal/HUMAN_STANCE_STAY";
 import { HUMAN_STANCE_TUCK } from "../compose/internal/HUMAN_STANCE_TUCK";
 import { HUMAN_STANCE_TURN } from "../compose/internal/HUMAN_STANCE_TURN";
 import { humanStanceFeet } from "../compose/internal/humanStanceFeet";
-import { humanStanceSink } from "../compose/internal/humanStanceSink";
+import { prepareHumanStanceSink } from "../compose/internal/humanStanceSink";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { fitHumanLimb } from "../posture/internal/fitHumanLimb";
+import { prepareFitHumanLimb } from "../posture/internal/fitHumanLimb";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { poseBones } from "../posture/internal/poseBones";
+import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
-import { humanLegArc } from "../compose/internal/humanLegArc";
+import { prepareHumanLegArc } from "../compose/internal/humanLegArc";
 
 /**
  * A fighter's guard: the fighting stance taken and read, and the gloves held
@@ -164,7 +164,7 @@ export namespace AutoMovieMotionHumanGuard {
       start,
       end: formed,
       centre,
-      height: humanStanceSink(context.body, centre, turned, {
+      height: prepareHumanStanceSink(context.body)(centre, turned, {
         left: placed.left.ankle,
         right: placed.right.ankle,
       }),
@@ -288,8 +288,8 @@ export namespace AutoMovieMotionHumanGuard {
                 {
                   part: `${side}Foot` as const,
                   kind: "plant" as const,
-                  from: 0,
-                  to: step.start / duration,
+                  start: 0,
+                  end: step.start / duration,
                   support: { kind: "ground" as const },
                 },
               ]),
@@ -377,11 +377,10 @@ export namespace AutoMovieMotionHumanGuard {
         props.lead ?? stance(context).lead,
         props.style,
       )(entry);
-    const pose: IAutoMoviePose = AutoMovieMotionHumanPose.resolve(
+    const pose: IAutoMoviePose = AutoMovieMotionHumanPose.prepareResolve(
       context,
-      { ...entry, limbs: {} },
       context.entry.pose,
-    );
+    )({ ...entry, limbs: {} });
     return prepareHumanPart({
       tracks: sides.map(
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedTrack => {
@@ -397,11 +396,9 @@ export namespace AutoMovieMotionHumanGuard {
             operation: "fitHumanLimb",
             command: "AutoMovieMotionHumanGuard.hold",
           });
-          const hand: IAutoMovieQuaternion = poseBones(
-            context.body,
-            fitHumanLimb(context.body, pose, limb, goal, []).pose,
-            [left ? "leftHand" : "rightHand"],
-          )[
+          const hand: IAutoMovieQuaternion = preparePoseBones(context.body, [
+            left ? "leftHand" : "rightHand",
+          ])(prepareFitHumanLimb(context.body, limb)(pose, goal, []).pose)[
             left
               ? AutoMovieEngineBoneIndex.leftHand
               : AutoMovieEngineBoneIndex.rightHand
@@ -544,13 +541,12 @@ export namespace AutoMovieMotionHumanGuard {
       );
     }
     function way(side: AutoMovieHumanSide): number {
-      return AutoMovieMotionHumanReach.measure(context, {
+      return AutoMovieMotionHumanReach.prepareMeasure(context, {
         limb: `${side}Arm`,
         side,
         target: props.target,
-        seconds: 0,
         effector: { type: "hand", side, surface: "fist" },
-      }).distance;
+      })(0).distance;
     }
     const rear: number = way(stance(context).rear);
     const lone: number = AutoMovieMotionHumanVariation.quantity(context, {
@@ -578,13 +574,12 @@ export namespace AutoMovieMotionHumanGuard {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGuard.IAdvance,
   ): IAutoMovieVector3 {
-    const lack: number = -AutoMovieMotionHumanReach.measure(context, {
+    const lack: number = -AutoMovieMotionHumanReach.prepareMeasure(context, {
       limb: `${props.side}Arm`,
       side: props.side,
       target: props.target,
-      seconds: 0,
       effector: props.effector,
-    }).slack;
+    })(0).slack;
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.horizontal(
       AutoMovieEngineVector3.subtract(
         AutoMovieMotionHumanFrame.prepareAt(context, {
@@ -670,8 +665,9 @@ function prepareStoodAt(
   const sink: number = Math.abs(Math.min(0, stood.height - entry.root.y));
   const neck: readonly [number, number, number] = entry.joints.neck ?? [0, 0, 0];
   const head: readonly [number, number, number] = entry.joints.head ?? [0, 0, 0];
+  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (t: number): IAutoMovieMotionHumanPosture => {
-    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+    const s: number = share(
       Math.min(1, Math.max(0, (t - stood.start) / (stood.end - stood.start))),
     );
     const bounce: number =
@@ -767,6 +763,12 @@ function stepped(
 ): IAutoMovieMotionHumanPreparedTrack {
   const lift: number = props.step.start;
   const land: number = props.step.end;
+  const resolve: ReturnType<typeof AutoMovieMotionHumanPose.prepareResolve> =
+    AutoMovieMotionHumanPose.prepareResolve(context, context.entry.pose);
+  const leg: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
+    context.body,
+    props.side,
+  );
   const keys: IStepKey[] = [
     ...(props.window.start < lift
       ? [{ type: "stop" as const, time: props.window.start, at: props.leaves }]
@@ -775,7 +777,7 @@ function stepped(
     {
       type: "pass",
       time: (lift + land) / 2,
-      at: humanLegArc(props.leaves, props.lands, props.clearance, 0.5),
+      at: prepareHumanLegArc(props.leaves, props.lands, props.clearance)(0.5),
     },
     { type: "stop", time: land, at: props.lands },
     ...(props.window.end > land
@@ -793,19 +795,9 @@ function stepped(
       return {
         type: key.type,
         time: key.time,
-        pose: AutoMovieMotionHumanPose.resolve(
-          context,
-          { ...posture, limbs: {} },
-          context.entry.pose,
-        ),
+        pose: resolve({ ...posture, limbs: {} }),
         goal: {
-          ...humanLegGoal(
-            context.body,
-            posture,
-            props.side,
-            key.at,
-            key.time <= lift || key.time >= land,
-          ),
+          ...leg(posture, key.at, key.time <= lift || key.time >= land),
           rotation: key.at.rotation,
         },
       };

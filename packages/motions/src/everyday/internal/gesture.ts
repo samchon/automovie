@@ -28,13 +28,13 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { varyHumanVariationPlace } from "../../compose/internal/varyHumanVariationPlace";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareVaryHumanVariationPlace } from "../../compose/internal/varyHumanVariationPlace";
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanEffort } from "./HumanEffort";
 import { gestureAdmit } from "./gestureAdmit";
 import { gestureHands } from "./gestureHands";
@@ -47,8 +47,8 @@ import { placeHumanTargetGrid } from "../../compose/internal/placeHumanTargetGri
 import { prepareGestureTransport } from "./prepareGestureTransport";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { humanVariationDuration } from "../../compose/internal/humanVariationDuration";
-import { humanHandDigit } from "../../posture/internal/HumanHandShape";
+import { prepareHumanVariationDuration } from "../../compose/internal/humanVariationDuration";
+import { prepareHumanHandDigit } from "../../posture/internal/HumanHandShape";
 import { humanHandEmblem } from "../../posture/internal/HumanHandShape";
 
 /*
@@ -253,14 +253,12 @@ export namespace gesture {
           place === undefined ||
           !sides.some((one: AutoMovieHumanSide): boolean => one === side)
           ? undefined
-          : varyHumanVariationPlace(
+          : prepareVaryHumanVariationPlace(
               source,
               "place",
               body,
               side,
-              placeHumanTargetGrid(body, side, place),
-              travel,
-            );
+            )(placeHumanTargetGrid(body, side, place), travel);
       }
       const variedLeft: IAutoMovieMotionHumanTarget.IDefault | undefined =
         varyOf("left");
@@ -330,7 +328,9 @@ export namespace gesture {
             p.kind === "stopPalm" ? body.upright.joints : undefined,
           )(at0);
     const restPose: IAutoMoviePose | undefined =
-      sides.length === 0 ? undefined : resolveHumanPosture(body, at0).pose;
+      sides.length === 0
+        ? undefined
+        : prepareResolveHumanPosture(body)(at0).pose;
     // The stroke inputs before the place offsets know their arrival.
     const named: gesturePlanned.IScope["input"] = prepareInput(undefined);
     // Each moving hand, in the hands' order: its arm at the entry and at rest,
@@ -340,12 +340,11 @@ export namespace gesture {
         // The aimed digit's own direction in the hand's frame, read once.
         const digit: IAutoMovieVector3 | undefined =
           p.aim !== undefined && p.shape !== undefined
-            ? humanHandDigit(
+            ? prepareHumanHandDigit(
                 body,
                 side,
-                humanHandEmblem(side, p.shape),
                 p.aim.digit === "thumb" ? "Thumb" : "Index",
-              )
+              )(humanHandEmblem(side, p.shape))
             : undefined;
         const stroke: ReturnType<typeof gestureStroke.prepareHand> =
           gestureStroke.prepareHand(p.kind, body, side, cycles);
@@ -355,8 +354,8 @@ export namespace gesture {
         );
         return {
           side,
-          begin: humanArmAnglesAngles(context.entry.pose, side),
-          rest: humanArmAnglesAngles(restPose!, side),
+          begin: prepareHumanArmAnglesAngles(side)(context.entry.pose),
+          rest: prepareHumanArmAnglesAngles(side)(restPose!),
           stroke,
           hand: gestureHands.prepare(body, side, p, digit, mods.elbow, first),
           shape: first.shape,
@@ -427,7 +426,7 @@ export namespace gesture {
     const back: number = p.kind === "bow" ? (timed * BOW_DOWN) / BOW_UP : timed;
     const retract: number = Math.max(back, arcs(1, "rest"));
     const prepare: number = Math.max(
-      humanVariationDuration(source, "prepare", timed),
+      prepareHumanVariationDuration(source, "prepare")(timed),
       arcs(0, "begin"),
     );
     const stroke: number = T * cycles * humanTimingSeconds(rhythm.period);

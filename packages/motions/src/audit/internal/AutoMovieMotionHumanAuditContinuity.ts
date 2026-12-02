@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanAuditContinuity, IAutoMovieMotionHumanAuditMeasure, IAutoMovieMotionHumanAuditMotion, IAutoMovieResolvedBone, IAutoMovieVector3, AutoMovieHumanoidBone } from "@automovie/interface";
+import type { IAutoMovieMotionHumanAuditContinuity, IAutoMovieMotionHumanAuditMeasure, IAutoMovieMotionHumanAuditMotion, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3, AutoMovieHumanoidBone } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 import {
@@ -465,14 +465,13 @@ function preparePoints(
   motion: IAutoMovieMotionHumanAuditMotion,
   subject: string,
 ): (t: number) => IPoints {
+  const bonesAt: (t: number) => IAutoMovieResolvedBones = motion.bones(subject);
   return (t: number): IPoints =>
-    motion
-      .bones(subject, t)
-      .map(
-        (
-          resolved: IAutoMovieResolvedBone | undefined,
-        ): IAutoMovieVector3 | undefined => resolved?.worldPosition,
-      );
+    bonesAt(t).map(
+      (
+        resolved: IAutoMovieResolvedBone | undefined,
+      ): IAutoMovieVector3 | undefined => resolved?.worldPosition,
+    );
 }
 
 function subtract(

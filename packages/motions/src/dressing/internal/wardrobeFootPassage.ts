@@ -635,8 +635,8 @@ export namespace wardrobeFootPassage {
       const bound: ReturnType<typeof prepareBounds> = prepareBounds(parts);
       const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(
         parts.flatMap((part: IPlacedSegment): IAutoMovieVector3[] =>
-          part.segment.shapes.flatMap(
-            (shape: IAutoMoviePhysicalShape): IAutoMovieVector3[] =>
+          part.shapes.flatMap(
+            ({ shape }: IPreparedShape): IAutoMovieVector3[] =>
               AutoMovieEnginePhysics.physicalShapeCore(shape).map(
                 (local: IAutoMovieVector3): IAutoMovieVector3 =>
                   AutoMovieEngineVector3.add(
@@ -742,14 +742,22 @@ export namespace wardrobeFootPassage {
  */
 interface IPlacedSegment {
   /*
-   * The segment.
+   * The segment's collider shapes, each with its bounds prepared once.
    */
-  segment: IAutoMoviePhysicalSegment;
+  shapes: readonly IPreparedShape[];
 
   /*
    * Its bone frame in the frame.
    */
   pose: IAutoMovieRigidTransform;
+}
+
+/*
+ * A collider shape and the reader of its bounds at a pose.
+ */
+interface IPreparedShape {
+  shape: IAutoMoviePhysicalShape;
+  bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>;
 }
 
 /*
@@ -766,7 +774,8 @@ function preparePlaced(
   const foot: string = side === "left" ? "leftFoot" : "rightFoot";
   const toes: string = side === "left" ? "leftToes" : "rightToes";
   const segments: readonly {
-    segment: IAutoMoviePhysicalSegment;
+    neutral: IAutoMovieQuaternion;
+    shapes: readonly IPreparedShape[];
     index: number;
   }[] = body.profile.segments
     .filter(
@@ -776,8 +785,18 @@ function preparePlaced(
     .map(
       (
         segment: IAutoMoviePhysicalSegment,
-      ): { segment: IAutoMoviePhysicalSegment; index: number } => ({
-        segment,
+      ): {
+        neutral: IAutoMovieQuaternion;
+        shapes: readonly IPreparedShape[];
+        index: number;
+      } => ({
+        neutral: segment.neutral.rotation,
+        shapes: segment.shapes.map(
+          (shape: IAutoMoviePhysicalShape): IPreparedShape => ({
+            shape,
+            bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
+          }),
+        ),
         index: AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone],
       }),
     );
@@ -785,15 +804,15 @@ function preparePlaced(
     bones: IAutoMovieResolvedBones,
     frame: IAutoMovieRigidTransform,
   ): IPlacedSegment[] =>
-    segments.map(({ segment, index }): IPlacedSegment => {
+    segments.map(({ neutral, shapes, index }): IPlacedSegment => {
       const bone: IAutoMovieResolvedBone = bones[index]!;
       return {
-        segment,
+        shapes,
         pose: AutoMovieEngineRigidTransform.prepareRelative(frame)({
           position: bone.worldPosition,
           rotation: AutoMovieEngineQuaternion.multiply(
             bone.worldRotation,
-            segment.neutral.rotation,
+            neutral,
           ),
         }),
       };
@@ -808,26 +827,18 @@ function prepareBounds(
 ): (turn: IAutoMovieQuaternion) => wardrobeFootPassage.IFootprint {
   const shapes: readonly {
     part: IPlacedSegment;
-    bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>;
+    bounds: IPreparedShape["bounds"];
   }[] = parts.flatMap(
     (
       part: IPlacedSegment,
-    ): {
-      part: IPlacedSegment;
-      bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>;
-    }[] =>
-      part.segment.shapes.map(
-        (
-          shape: IAutoMoviePhysicalShape,
-        ): {
+    ): { part: IPlacedSegment; bounds: IPreparedShape["bounds"] }[] =>
+      part.shapes.map(
+        ({
+          bounds,
+        }: IPreparedShape): {
           part: IPlacedSegment;
-          bounds: ReturnType<
-            typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds
-          >;
-        } => ({
-          part,
-          bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
-        }),
+          bounds: IPreparedShape["bounds"];
+        } => ({ part, bounds }),
       ),
   );
   return (turn: IAutoMovieQuaternion): wardrobeFootPassage.IFootprint => {

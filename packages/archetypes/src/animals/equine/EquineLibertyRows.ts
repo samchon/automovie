@@ -211,8 +211,7 @@ export namespace EquineLibertyRows {
       end: start,
       keys: [0.5, 1],
       events: [{ label: `${cue.kind}On`, entry: true, time: 1 }],
-      goal: (share: number): EquineBodyPose.IGoal =>
-        blend(body, start, trunk, target, share, tail),
+      goal: prepareBlend(body, start, trunk, target, tail),
     };
   }
 
@@ -398,62 +397,63 @@ export namespace EquineLibertyRows {
    * moved by the share, each placed hoof on a lifted path with its fold and
    * direction blended, folded limbs tucked by twice the share.
    */
-  function blend<Id extends string, D extends string>(
+  function prepareBlend<Id extends string, D extends string>(
     body: EquineBodyPose.IPrepared<Id, D>,
     start: EquineStanceRows.IState,
     trunk: Trunk,
     target: Readonly<
       Record<AutoMovieArchetypeQuadrupedBody.Limb, EquineBodyPose.Limb>
     >,
-    share: number,
     tail: number,
-  ): EquineBodyPose.IGoal {
-    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.max(0, Math.min(1, share)),
-    );
-    const limbs: Record<
-      AutoMovieArchetypeQuadrupedBody.Limb,
-      EquineBodyPose.Limb
-    > = EquineStanceSupport.placed(start.anchors);
-    for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
-      const goal: EquineBodyPose.Limb = target[limb];
-      // A folded limb tucks over the first half, before the body comes down onto it.
-      if (goal.kind === "folded")
-        limbs[limb] = EquineStanceSupport.folded(
-          goal.chain,
-          goal.turns,
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            Math.max(0, Math.min(1, 2 * share)),
-          ),
-        );
-      else if (
-        AutoMovieEngineVector3.distance(goal.anchor, start.anchors[limb]) > 0
-      ) {
-        const flat: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          body.chains[limb][4]!,
-          body.chains[limb][3]!,
-        );
-        limbs[limb] = {
-          kind: "placed",
-          anchor: EquineStanceSupport.arc(
-            start.anchors[limb],
-            goal.anchor,
-            s,
-            0.05,
-          ),
-          fold: goal.fold * s,
-          direction: AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.slerp(
-              { x: 0, y: 0, z: 0, w: 1 },
-              AutoMovieEngineMath.rotationBetween(flat, goal.direction ?? flat),
+  ): (share: number) => EquineBodyPose.IGoal {
+    const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (share: number): EquineBodyPose.IGoal => {
+      const s: number = eased(Math.max(0, Math.min(1, share)));
+      const limbs: Record<
+        AutoMovieArchetypeQuadrupedBody.Limb,
+        EquineBodyPose.Limb
+      > = EquineStanceSupport.placed(start.anchors);
+      for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
+        const goal: EquineBodyPose.Limb = target[limb];
+        // A folded limb tucks over the first half, before the body comes down onto it.
+        if (goal.kind === "folded")
+          limbs[limb] = EquineStanceSupport.folded(
+            goal.chain,
+            goal.turns,
+            eased(Math.max(0, Math.min(1, 2 * share))),
+          );
+        else if (
+          AutoMovieEngineVector3.distance(goal.anchor, start.anchors[limb]) > 0
+        ) {
+          const flat: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+            body.chains[limb][4]!,
+            body.chains[limb][3]!,
+          );
+          limbs[limb] = {
+            kind: "placed",
+            anchor: EquineStanceSupport.arc(
+              start.anchors[limb],
+              goal.anchor,
               s,
+              0.05,
             ),
-            flat,
-          ),
-        };
+            fold: goal.fold * s,
+            direction: AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieEngineQuaternion.prepareSlerp(
+                { x: 0, y: 0, z: 0, w: 1 },
+                AutoMovieEngineMath.rotationBetween(
+                  flat,
+                  goal.direction ?? flat,
+                ),
+              )(s),
+              flat,
+            ),
+          };
+        }
       }
-    }
-    return { trunk: trunk(s), limbs, tail: tail * s };
+      return { trunk: trunk(s), limbs, tail: tail * s };
+    };
   }
 
   /*

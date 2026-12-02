@@ -58,6 +58,10 @@ export function prepareAirborneTakeoffTrial(
         z: i === 2 ? 1 : 0,
       }),
   );
+  const unwrap: (
+    flight: IAutoMovieIntegrateAirborneRotation.IFlight,
+  ) => IAutoMovieSolveAirborneTakeoff.IAngles =
+    AutoMovieEngineMotionAirborneTakeoff.prepareUnwrapped(frame);
   const retarget: AirborneTakeoffTrial.IOperation["retarget"] = (
     point: AirborneTakeoffTrial.IPoint,
     target: readonly number[],
@@ -99,7 +103,7 @@ export function prepareAirborneTakeoffTrial(
           return retarget(rejected, target);
       }
       const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-        AutoMovieEngineMotionAirborneRotation.integrate({
+        AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
           ...flown,
           momentum: AutoMovieEngineQuaternion.rotateVector(frame, {
             x: local[0]!,
@@ -110,18 +114,11 @@ export function prepareAirborneTakeoffTrial(
             judged === true ? props.momentumTolerance : undefined,
           variations: sensitive ? directions : undefined,
         });
-      const end: IAutoMovieSolveAirborneTakeoff.IAngles =
-        AutoMovieEngineMotionAirborneTakeoff.unwrapped(
-          {
-            ...flight,
-            orientation: (t: number): IAutoMovieQuaternion =>
-              AutoMovieEngineQuaternion.multiply(
-                flight.orientation(t),
-                axes,
-              ),
-          },
-          frame,
-        );
+      const end: IAutoMovieSolveAirborneTakeoff.IAngles = unwrap({
+        ...flight,
+        orientation: (t: number): IAutoMovieQuaternion =>
+          AutoMovieEngineQuaternion.multiply(flight.orientation(t), axes),
+      });
       return retarget(
         {
           local: [...local],

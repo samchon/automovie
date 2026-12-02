@@ -13,15 +13,15 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareHumanArmPlayedWritten } from "./humanArmPlayedWritten";
 import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
-import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
 import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
 import { trajectoryHumanElbowPathLaid } from "./trajectoryHumanElbowPathLaid";
-import { trajectoryHumanElbowPathSeed } from "./trajectoryHumanElbowPathSeed";
+import { prepareTrajectoryHumanElbowPathSeed } from "./trajectoryHumanElbowPathSeed";
 
 /*
  * A law's arm goals fitted along the action's trajectory, each instant's fit
@@ -51,7 +51,7 @@ import { trajectoryHumanElbowPathSeed } from "./trajectoryHumanElbowPathSeed";
  * joint (`blendHumanJoint`), with no fit of its own; so a second's arms do
  * not depend on the order the seconds are read in.
  * Parameter body: The body.
- * Parameter duration: The action's duration, seconds.
+ * Parameter end: The action's end, seconds.
  * Parameter posture: The law's posture at a second, its arms as goals.
  * Parameter sides: The arms to fit along the trajectory.
  * Parameter playback: Write the prepared arms and digits on a goal-free base
@@ -65,7 +65,7 @@ import { trajectoryHumanElbowPathSeed } from "./trajectoryHumanElbowPathSeed";
  */
 export function prepareHumanArmChainContinued(
   body: IAutoMovieMotionHumanBody,
-  duration: number,
+  end: number,
   posture: (t: number) => IAutoMovieMotionHumanPosture,
   sides: readonly AutoMovieHumanSide[] = ["left", "right"],
   playback?: "angles",
@@ -83,6 +83,15 @@ export function prepareHumanArmChainContinued(
       blend: prepareHumanArmChainBlend(body, side),
     }),
   );
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const seeds: Record<
+    TrajectoryHumanElbowPathLimb,
+    ReturnType<typeof prepareTrajectoryHumanElbowPathSeed>
+  > = {
+    leftArm: prepareTrajectoryHumanElbowPathSeed(body, "leftArm"),
+    rightArm: prepareTrajectoryHumanElbowPathSeed(body, "rightArm"),
+  };
   const leftWritten: ReturnType<typeof prepareHumanArmPlayedWritten> =
     prepareHumanArmPlayedWritten("left");
   const rightWritten: ReturnType<typeof prepareHumanArmPlayedWritten> =
@@ -93,8 +102,8 @@ export function prepareHumanArmChainContinued(
   // the blend of their joints, which cuts a sharp goal short, as trajopt
   // imposes a pose term at a timestep (`humanArmTrajectoryGrid`).
   const times: number[] = [];
-  for (let k: number = 0; k * step < duration - 1e-9; ++k) times.push(k * step);
-  times.push(duration);
+  for (let k: number = 0; k * step < end - 1e-9; ++k) times.push(k * step);
+  times.push(end);
   for (const knot of knots)
     if (
       knot > 0 &&
@@ -102,7 +111,7 @@ export function prepareHumanArmChainContinued(
     )
       times.push(knot);
   times.sort((a: number, b: number): number => a - b);
-  while (times.at(-1)! > duration) times.pop();
+  while (times.at(-1)! > end) times.pop();
   const after: (t: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAfter(
       times.length,
@@ -118,7 +127,7 @@ export function prepareHumanArmChainContinued(
     near: IAutoMovieMotionHumanResolveHumanPosture.INear,
   ): IInstant {
     const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolveHumanPosture(body, goaled, { near });
+      resolve(goaled, { near });
     let left: IAutoMovieMotionHumanArmAngles.IAngles | undefined;
     let right: IAutoMovieMotionHumanArmAngles.IAngles | undefined;
     let next: IAutoMovieMotionHumanResolveHumanPosture.INear = { ...near };
@@ -202,12 +211,7 @@ export function prepareHumanArmChainContinued(
           (left ? leftWritten : rightWritten)(goaled, arm, arm.digits),
           before.near,
         );
-        const seed: IAutoMovieSwivelSeed | null = trajectoryHumanElbowPathSeed(
-          body,
-          goaled,
-          limb,
-          arm,
-        );
+        const seed: IAutoMovieSwivelSeed | null = seeds[limb](goaled, arm);
         if (seed === null) return instant;
         const refined: IAutoMovieSwivelSeed & { tolerance: number } = {
           ...seed,
@@ -247,7 +251,7 @@ export function prepareHumanArmChainContinued(
     t: number,
     given?: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanPosture => {
-    const held: number = Math.min(duration, Math.max(0, t));
+    const held: number = Math.min(end, Math.max(0, t));
     const goaled: IAutoMovieMotionHumanPosture = given ?? posture(held);
     // The instants about the time: the instant at or before it and the
     // next, found by bisection since knots break the frames' even spacing.
@@ -340,16 +344,22 @@ export function prepareHumanArmChainBlend(
     ? "leftLowerArm"
     : "rightLowerArm";
   const handBone: AutoMovieHumanoidBone = left ? "leftHand" : "rightHand";
+  const upperOf: ReturnType<typeof prepareBlendHumanJointBetween> =
+    prepareBlendHumanJointBetween(body, upperBone);
+  const lowerOf: ReturnType<typeof prepareBlendHumanJointBetween> =
+    prepareBlendHumanJointBetween(body, lowerBone);
+  const handOf: ReturnType<typeof prepareBlendHumanJointBetween> =
+    prepareBlendHumanJointBetween(body, handBone);
   return (
     from: IAutoMovieMotionHumanArmClearance.IArm,
     to: IAutoMovieMotionHumanArmClearance.IArm,
   ): ((u: number) => IAutoMovieMotionHumanArmClearance.IArm) => {
     const upper: (u: number) => readonly [number, number, number] =
-      blendHumanJointBetween(body, upperBone, from.upper, to.upper);
+      upperOf(from.upper, to.upper);
     const lower: (u: number) => readonly [number, number, number] =
-      blendHumanJointBetween(body, lowerBone, from.lower, to.lower);
+      lowerOf(from.lower, to.lower);
     const hand: (u: number) => readonly [number, number, number] =
-      blendHumanJointBetween(body, handBone, from.hand, to.hand);
+      handOf(from.hand, to.hand);
     return (u: number): IAutoMovieMotionHumanArmClearance.IArm => ({
       upper: upper(u),
       lower: lower(u),

@@ -81,7 +81,7 @@ export function planHumanRide(
   const perAcceleration: number = 1 / (h * h);
   const attitude: number = props.attitude ?? 0;
   return {
-    duration: props.phases.end,
+    end: props.phases.end,
     events: [],
     contacts: rideContacts(context, props),
     ...(leaned === undefined ? {} : { defaults: [leaned.use] }),

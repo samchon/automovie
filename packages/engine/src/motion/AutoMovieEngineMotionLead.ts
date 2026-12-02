@@ -56,12 +56,24 @@ export namespace AutoMovieEngineMotionLead {
       );
       points.push(point);
     }
-    const waiting: IAutoMovieQuaternion = heading(firstDirection(points));
+    const about: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    const waiting: IAutoMovieQuaternion = heading(
+      firstDirection(points),
+      about,
+    );
     const headings: readonly IAutoMovieQuaternion[] = points
       .slice(1)
       .map(
         (to: IAutoMovieVector3, i: number): IAutoMovieQuaternion =>
-          heading(AutoMovieEngineVector3.subtract(to, points[i]!)),
+          heading(AutoMovieEngineVector3.subtract(to, points[i]!), about),
+      );
+    // Each path segment's line, prepared on its two points.
+    const along: readonly ((ratio: number) => IAutoMovieVector3)[] = points
+      .slice(1)
+      .map(
+        (to: IAutoMovieVector3, i: number): ((ratio: number) => IAutoMovieVector3) =>
+          AutoMovieEngineVector3.prepareLerp(points[i]!, to),
       );
     const walkedAt: (t: number) => number = prepareInterpolation(
       times,
@@ -77,10 +89,8 @@ export namespace AutoMovieEngineMotionLead {
         const k: number = segmentAt(wanted);
         const span: number = lengths[k + 1]! - lengths[k]!;
         const u: number = span === 0 ? 0 : (wanted - lengths[k]!) / span;
-        const from: IAutoMovieVector3 = points[k]!;
-        const to: IAutoMovieVector3 = points[k + 1]!;
         return {
-          position: AutoMovieEngineVector3.lerp(from, to, u),
+          position: along[k]!(u),
           rotation: { ...headings[k]! },
         };
       },
@@ -109,12 +119,12 @@ function firstDirection(
  * The heading facing a horizontal direction: a turn about +Y taking +Z onto
  * it; identity for a vertical or zero direction.
  */
-function heading(direction: IAutoMovieVector3): IAutoMovieQuaternion {
+function heading(
+  direction: IAutoMovieVector3,
+  about: (angleDeg: number) => IAutoMovieQuaternion,
+): IAutoMovieQuaternion {
   if (direction.x === 0 && direction.z === 0) return { x: 0, y: 0, z: 0, w: 1 };
-  return AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    (Math.atan2(direction.x, direction.z) * 180) / Math.PI,
-  );
+  return about((Math.atan2(direction.x, direction.z) * 180) / Math.PI);
 }
 
 /*

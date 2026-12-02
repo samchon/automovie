@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * The elbow's bend hint for a free reach to a wrist: the elbow circle's
@@ -24,8 +24,9 @@ export function prepareHumanNaturalBend(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
 ): (wrist: IAutoMovieVector3) => IAutoMovieVector3 | null {
-  const bones: IAutoMovieResolvedBones =
-    poseBones(context.body, context.entry.pose);
+  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body)(
+    context.entry.pose,
+  );
   const root: IAutoMovieVector3 =
     bones[
       side === "left"
@@ -40,7 +41,7 @@ export function prepareHumanNaturalBend(
     return pole === null
       ? null
       : AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.lerp(root, wrist, 0.5),
+          AutoMovieEngineVector3.prepareLerp(root, wrist)(0.5),
           pole,
         );
   };

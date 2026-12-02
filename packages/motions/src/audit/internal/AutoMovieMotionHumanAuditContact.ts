@@ -9,13 +9,14 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditGround } from "./AutoMovieMotionHumanAuditGround";
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*
@@ -109,6 +110,8 @@ export namespace AutoMovieMotionHumanAuditContact {
     const windows: IAutoMovieMotionHumanAuditMotion.IWindow[] =
       AutoMovieMotionHumanAuditMotion.windows(motion, subject);
     const skated: boolean[] = times.map((): boolean => false);
+    const bonesAt: (t: number) => IAutoMovieResolvedBones =
+      motion.bones(subject);
     const person: (t: number) => number | null =
       AutoMovieMotionHumanAuditMotion.prepareFloors(motion, subject, windows);
     for (const side of ["left", "right"] as const) {
@@ -156,18 +159,13 @@ export namespace AutoMovieMotionHumanAuditContact {
         ),
       );
       let before: IAutoMovieMotionHumanFoot.ISocket[] | null = null;
-      let previous: ReturnType<
-        IAutoMovieMotionHumanAuditMotion["bones"]
-      > | null = null;
+      let previous: IAutoMovieResolvedBones | null = null;
+      const sockets: ReturnType<typeof prepareHumanFootSockets> =
+        prepareHumanFootSockets(body, side);
       for (let i: number = 0; i < times.length; i++) {
         const t: number = times[i]!;
-        const bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]> =
-          motion.bones(subject, t);
-        const sole: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
-          body,
-          bones,
-          side,
-        );
+        const bones: IAutoMovieResolvedBones = bonesAt(t);
+        const sole: IAutoMovieMotionHumanFoot.ISocket[] = sockets(bones);
         const last: number = i === 0 ? 0 : times[i - 1]!;
         const span: number = before === null ? 0 : t - last;
         if (before !== null && span > 1e-9) {
@@ -270,7 +268,7 @@ interface IPlant {
    * The foot's contact on the displayed bones of an instant.
    */
   held: (
-    bones: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]>,
+    bones: IAutoMovieResolvedBones,
   ) => AutoMovieMotionHumanAuditGround.IHeld;
 }
 
@@ -284,8 +282,10 @@ function prepareLocal(
 ): Local {
   if (support.kind === "ground" || motion.support === undefined)
     return (_: number, point: IAutoMovieVector3): IAutoMovieVector3 => point;
+  const read: (t: number) => IAutoMovieRigidTransform =
+    motion.support(support);
   return (t: number, point: IAutoMovieVector3): IAutoMovieVector3 => {
-    const frame: IAutoMovieRigidTransform = motion.support!(support, t);
+    const frame: IAutoMovieRigidTransform = read(t);
     return AutoMovieEngineQuaternion.rotateVector(
       AutoMovieEngineQuaternion.inverse(frame.rotation),
       AutoMovieEngineVector3.subtract(point, frame.position),

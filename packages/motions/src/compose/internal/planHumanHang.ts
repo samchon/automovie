@@ -449,7 +449,7 @@ function frictional(
   for (const window of plan.contacts) {
     if (window.kind === "grip" || window.start >= gripped) continue;
     const middle: number =
-      ((window.start + Math.min(window.end, gripped)) / 2) * plan.duration;
+      ((window.start + Math.min(window.end, gripped)) / 2) * plan.end;
     // The rubbing hold this window bears: its part's, stanced nearest.
     const own: IRubbing | undefined = rubbing.reduce(
       (

@@ -40,15 +40,15 @@ export function prepareAirborneShapeHistory(
   const delta: number =
     span === undefined
       ? difference
-      : Math.min(difference, (span.to - span.from) / 2);
+      : Math.min(difference, (span.end - span.start) / 2);
   const stencil: IAirborneShapeHistoryStencil | undefined =
     span === undefined
       ? undefined
       : {
-          start: span.from,
-          end: span.to,
-          lower: span.from + delta,
-          upper: span.to - delta,
+          start: span.start,
+          end: span.end,
+          lower: span.start + delta,
+          upper: span.end - delta,
         };
   // The mass snapshot and its reductions are selected together
   // (`AirborneShapeReduction`); its admission keeps the original zero refusal
@@ -192,8 +192,8 @@ interface INode extends AutoMovieEngineKinematics.IPosedBody {
 }
 
 interface IAirborneShapeHistorySpan {
-  from: number;
-  to: number;
+  start: number;
+  end: number;
 }
 
 interface IAirborneShapeHistoryStencil {

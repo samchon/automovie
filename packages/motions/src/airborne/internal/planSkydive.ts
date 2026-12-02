@@ -271,7 +271,8 @@ export function planSkydive(
         return stuntFallPose.prepareBlend(
           from,
           arch(at.hips, at.heading),
-        )(w, exitBlend(w));
+          exitBlend,
+        )(w);
       }
       case "opening": {
         // The arms spread out first, then rise to the risers, wide of the head.
@@ -282,11 +283,13 @@ export function planSkydive(
           ? stuntFallPose.prepareBlend(
               arch(at.hips, at.heading),
               spread(at.hips, at.heading),
-            )(w, openingBlend(w))
+              openingBlend,
+            )(w)
           : stuntFallPose.prepareBlend(
               spread(at.hips, at.heading),
               hanging(at.hips, at.heading),
-            )(w, spreadBlend(w));
+              spreadBlend,
+            )(w);
       }
       case "canopy": {
         const hang: IAutoMovieMotionHumanPosture = hanging(at.hips, at.heading);
@@ -310,7 +313,8 @@ export function planSkydive(
         return stuntFallPose.prepareBlend(
           hanging(at.hips, at.heading),
           flare(at.hips, at.heading),
-        )(w, flareBlend(w));
+          flareBlend,
+        )(w);
       }
     }
   }

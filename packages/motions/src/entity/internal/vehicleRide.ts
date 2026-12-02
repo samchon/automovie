@@ -59,11 +59,10 @@ export namespace vehicleRide {
     ):
       | IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IFit>
       | IAutoMovieMotionGroundFit.IFailure {
-      return AutoMovieEngineMotionGroundFit.fit({
+      return AutoMovieEngineMotionGroundFit.prepareFit({
         contacts,
-        placement: state.placement,
         ground: surface(t),
-      });
+      })(state.placement);
     }
     const start: number = trajectory.knots[0]!;
     const probe: ReturnType<typeof at> = at(trajectory.at(start), start);

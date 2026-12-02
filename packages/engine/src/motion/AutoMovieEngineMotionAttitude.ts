@@ -245,6 +245,8 @@ export namespace AutoMovieEngineMotionAttitude {
         : AutoMovieEngineVector3.scale(turn, sign / sine);
     const angle: number =
       (2 * Math.atan2(sine, sign * turn.w)) / AutoMovieEngineQuaternion.DEG2RAD;
+    const about: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(axis);
     const profile: IAutoMovieMotionProfile.IPlan =
       AutoMovieEngineMotionProfile.prepare({
         type: "jerk-limited",
@@ -264,7 +266,7 @@ export namespace AutoMovieEngineMotionAttitude {
         return {
           rotation: AutoMovieEngineQuaternion.normalize(
             AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineQuaternion.fromAxisAngle(axis, state.value),
+              about(state.value),
               start,
             ),
           ),
@@ -375,13 +377,25 @@ export namespace AutoMovieEngineMotionAttitude {
               behind.push(gap - turn);
               lag[joint] = Math.max(lag[joint]!, gap - turn);
               return turn < gap
-                ? AutoMovieEngineQuaternion.slerp(last, asked, turn / gap)
+                ? AutoMovieEngineQuaternion.prepareSlerp(last, asked)(turn / gap)
                 : AutoMovieEngineQuaternion.copy(asked);
             },
           ),
       );
       remaining = behind;
     }
+    // Each joint's turn between two limited keys, prepared on the keys.
+    const between: ((u: number) => IAutoMovieQuaternion)[][] = Array.from(
+      { length: spans },
+      (_: unknown, k: number): ((u: number) => IAutoMovieQuaternion)[] =>
+        keys[k]!.map(
+          (
+            low: IAutoMovieQuaternion,
+            joint: number,
+          ): ((u: number) => IAutoMovieQuaternion) =>
+            AutoMovieEngineQuaternion.prepareSlerp(low, keys[k + 1]![joint]!),
+        ),
+    );
     return {
       at: (t: number): IAutoMovieQuaternion[] => {
         if (!(start <= t && t < end))
@@ -396,9 +410,10 @@ export namespace AutoMovieEngineMotionAttitude {
           Math.floor((t - start) / step),
         );
         const u: number = (t - times[k]!) / (times[k + 1]! - times[k]!);
-        return keys[k]!.map(
-          (low: IAutoMovieQuaternion, joint: number): IAutoMovieQuaternion =>
-            AutoMovieEngineQuaternion.slerp(low, keys[k + 1]![joint]!, u),
+        return between[k]!.map(
+          (
+            turn: (u: number) => IAutoMovieQuaternion,
+          ): IAutoMovieQuaternion => turn(u),
         );
       },
       lag,

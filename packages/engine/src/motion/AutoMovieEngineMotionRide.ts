@@ -69,7 +69,7 @@ export namespace AutoMovieEngineMotionRide {
       );
       return {
         root,
-        lean: AutoMovieEngineQuaternion.fromAxisAngle(axis, angle),
+        lean: AutoMovieEngineQuaternion.prepareAxisAngle(axis)(angle),
         angle,
       };
     };

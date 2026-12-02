@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -36,7 +37,27 @@ export namespace fitSeatedAnkleCrossShape {
     /*
      * Its world axis-aligned bounds, metres.
      */
-    bounds: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeBounds>;
+    bounds: IAutoMoviePhysicalShapeBounds.IResult;
+
+    /*
+     * Its place among the shapes of its reader (`IReader.shapes`).
+     */
+    slot: number;
+  }
+
+  /*
+   * A reader of a set of bones' placed colliders, with the colliders it reads.
+   */
+  export interface IReader {
+    /*
+     * The placed colliders, each with its world bounds, from posed bone frames.
+     */
+    read: (frames: IAutoMovieResolvedBones) => IShape[];
+
+    /*
+     * Every collider the reader can read, by `IShape.slot`.
+     */
+    shapes: readonly IAutoMoviePhysicalShape[];
   }
 
   /*
@@ -44,37 +65,61 @@ export namespace fitSeatedAnkleCrossShape {
    * bounds.
    * Parameter body: The performer's body.
    * Parameter bones: The bones whose colliders are read.
-   * Returns: The reader from posed bone frames.
+   * Returns: The reader from posed bone frames, and its colliders.
    */
   export function readShapes(
     body: IAutoMovieMotionHumanBody,
     bones: readonly AutoMovieHumanoidBone[],
-  ): (frames: IAutoMovieResolvedBones) => IShape[] {
-    const place = prepareHumanCollidersPlaced(body, bones);
-    return (frames) =>
-      place(frames).flatMap(({ bone, pose, shapes }) =>
-        shapes.map((shape) => ({
-          bone,
-          pose,
-          shape,
-          bounds: AutoMovieEnginePhysics.physicalShapeBounds(pose, shape),
-        })),
+  ): IReader {
+    const shapes: IAutoMoviePhysicalShape[] = [];
+    const place: ReturnType<typeof prepareHumanCollidersPlaced<ISlot[]>> =
+      prepareHumanCollidersPlaced(
+        body,
+        bones,
+        (segment): ISlot[] =>
+          segment.shapes.map(
+            (shape: IAutoMoviePhysicalShape): ISlot => ({
+              slot: shapes.push(shape) - 1,
+              bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
+            }),
+          ),
       );
+    return {
+      read: (frames: IAutoMovieResolvedBones): IShape[] =>
+        place(frames).flatMap(({ bone, pose, shapes: placed, prepared }) =>
+          placed.map(
+            (shape: IAutoMoviePhysicalShape, i: number): IShape => ({
+              bone,
+              pose,
+              shape,
+              bounds: prepared[i]!.bounds(pose),
+              slot: prepared[i]!.slot,
+            }),
+          ),
+        ),
+      shapes,
+    };
   }
 
   /*
-   * The least distance between two placed colliders, metres (the engine's pair
-   * query).
-   * Parameter fixed: The carrying leg's collider.
-   * Parameter moving: The moving leg's collider.
-   * Returns: Metres; negative when they overlap.
+   * Prepare the least distance between a carrying collider and a moving one,
+   * metres (the engine's pair query), for every pair of the two readers.
+   * Parameter fixed: The carrying leg's colliders (`IReader.shapes`).
+   * Parameter moving: The moving leg's colliders (`IReader.shapes`).
+   * Returns: By the carrying and the moving collider's `slot`, the distance
+   * from their world poses; negative when they overlap.
    */
-  export function distance(fixed: IShape, moving: IShape): number {
-    return AutoMovieEnginePhysics.physicalShapePairDistance(
-      fixed.pose,
-      fixed.shape,
-      moving.pose,
-      moving.shape,
+  export function prepareDistances(
+    fixed: readonly IAutoMoviePhysicalShape[],
+    moving: readonly IAutoMoviePhysicalShape[],
+  ): ((
+    fixed: IAutoMovieRigidTransform,
+    moving: IAutoMovieRigidTransform,
+  ) => number)[][] {
+    return fixed.map((a: IAutoMoviePhysicalShape) =>
+      moving.map((b: IAutoMoviePhysicalShape) =>
+        AutoMovieEnginePhysics.preparePhysicalShapePairDistance(a, b),
+      ),
     );
   }
 
@@ -85,8 +130,8 @@ export namespace fitSeatedAnkleCrossShape {
    * Returns: Metres.
    */
   export function boundsGap(
-    a: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeBounds>,
-    b: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeBounds>,
+    a: IAutoMoviePhysicalShapeBounds.IResult,
+    b: IAutoMoviePhysicalShapeBounds.IResult,
   ): number {
     return Math.hypot(
       Math.max(a.min.x - b.max.x, b.min.x - a.max.x, 0),
@@ -94,4 +139,12 @@ export namespace fitSeatedAnkleCrossShape {
       Math.max(a.min.z - b.max.z, b.min.z - a.max.z, 0),
     );
   }
+}
+
+/*
+ * What a segment prepares for each of its shapes: its slot and its bounds.
+ */
+interface ISlot {
+  slot: number;
+  bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>;
 }

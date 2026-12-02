@@ -18,6 +18,7 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
+import { AutoMovieEngineBoneNames } from "./AutoMovieEngineBoneNames";
 import type { IPreparedPoseDemand } from "./internal/IPreparedPoseDemand";
 import type { IPreparedRigReaders } from "./internal/IPreparedRigReaders";
 import type { IPreparedSkeletonRig } from "./internal/IPreparedSkeletonRig";
@@ -71,6 +72,15 @@ export namespace AutoMovieEngineSkeletonPose {
     ) => IPreparedPoseReading = prepareReadPreparedPose(rig);
     const conventionOf: (bone: number) => IPreparedJointConvention =
       prepareReadJointConvention(rig);
+    // Each bone's admission of its clinical coordinates, by its fixed index.
+    const admissions: readonly ((
+      flexion: number | null,
+      abduction: number | null,
+      twist: number | null,
+    ) => IAutoMovieQuaternion)[] = AutoMovieEngineBoneNames.map(
+      (_: AutoMovieHumanoidBone, bone: number) =>
+        prepareAdmitPreparedJoint(conventionOf(bone)),
+    );
     function resolve(pose: IAutoMoviePose): IAutoMovieResolvedBone[] {
       return readBones.list(admitJoints(pose.joints), pose.root);
     }
@@ -82,12 +92,13 @@ export namespace AutoMovieEngineSkeletonPose {
         return readers;
       },
       jointAxes: rig.axes,
-      // The joint names its bone, so its admission is prepared on that bone's
-      // convention at the read.
+      // The joint names its bone, whose admission the rig prepared.
       joint: (joint: IAutoMovieJointPose): IAutoMovieQuaternion =>
-        prepareAdmitPreparedJoint(
-          conventionOf(AutoMovieEngineBoneIndex[joint.bone]),
-        )(joint.flexion, joint.abduction, joint.twist),
+        admissions[AutoMovieEngineBoneIndex[joint.bone]]!(
+          joint.flexion,
+          joint.abduction,
+          joint.twist,
+        ),
       prepareTuples: (
         requested?: readonly AutoMovieHumanoidBone[],
       ): IAutoMovieSkeletonPoseResolution.ITupleReader =>

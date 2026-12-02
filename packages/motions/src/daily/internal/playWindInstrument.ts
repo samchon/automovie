@@ -2,9 +2,8 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPlayWindInstrument,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
@@ -33,12 +32,11 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * Events: `lift`, `atMouth`, `playEnd` and `relax` (at `playEnd`); the last
  * two bound the sustained playing pose.
  */
-export const playWindInstrument: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPlayWindInstrument.IParams> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "playWindInstrument",
-    interrupts: {},
-    plan: act,
-  });
+export function playWindInstrument(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlayWindInstrument.IParams>,
+): IAutoMovieMotionHumanPrepared {
+  return act(context);
+}
 
 /*
  * The playing pose's duration when the cue states none, seconds, read at the
@@ -74,7 +72,7 @@ const PLAY_CONE: number = 10;
  */
 function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlayWindInstrument.IParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanPlayWindInstrument.IParams = context.params;
   const side: AutoMovieHumanSide = p.hand ?? "right";
   mouthpiece(context, p.prop);
@@ -114,7 +112,8 @@ function act(
       ],
       names: { playEnd: "relax" },
     });
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    interrupts: {},
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     decisive: "atMouth",
@@ -153,7 +152,7 @@ function act(
         end: "end",
       }),
     ],
-  };
+  });
 }
 
 /*

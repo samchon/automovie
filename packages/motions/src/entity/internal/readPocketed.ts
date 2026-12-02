@@ -47,8 +47,8 @@ export function readPocketed(
   const out: IAutoMovieMotionHumanPrecisionDeck.IPocketed[] = [];
   const frames: number = Math.round(result.cache.end * result.cache.rate);
   for (let index: number = 0; index <= frames && pending.length > 0; ++index) {
-    const seconds: number = index / result.cache.rate;
-    const frame: IAutoMoviePhysicalFrame = result.cache.at(seconds);
+    const t: number = index / result.cache.rate;
+    const frame: IAutoMoviePhysicalFrame = result.cache.at(t);
     const left: IRolling[] = [];
     for (const rolling of pending) {
       const ball: IAutoMovieMotionHumanPrecisionDeck.IRigid = rolling.ball;
@@ -76,7 +76,7 @@ export function readPocketed(
         out.push({
           ball: id,
           pocket: mouth.id,
-          time: result.release + seconds,
+          time: result.release + t,
         });
     }
     pending = left;

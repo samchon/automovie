@@ -10,12 +10,13 @@ import type {
   IAutoMovieMotionHumanAuditTangleModel,
   IAutoMovieMotionHumanColliders,
   IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "./AutoMovieMotionHumanAuditTangleModel";
 import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
-import { humanLinkCertificateClearance } from "../../posture/internal/humanLinkCertificateClearance";
+import { prepareHumanLinkCertificateClearance } from "../../posture/internal/humanLinkCertificateClearance";
 
 /*
  * What lets the penetration audits (`AutoMovieMotionHumanAuditTangle` of one
@@ -121,6 +122,7 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
           forward: prepareOwn(m, i, j),
           backward: prepareOwn(m, j, i),
           exact: prepareExact(m, i, j),
+          clearance: prepareHumanLinkCertificateClearance(a, b),
         });
       }
     return (
@@ -163,14 +165,9 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
 
         // Two segments their link pair's certificate shows apart hold no
         // probe of either inside the other, and none enters while the two
-        // travel less than that clearance (`humanLinkCertificateClearance`), so
-        // it is the pair's margin as the spheres' gap is.
-        const clear: number = humanLinkCertificateClearance(
-          placed[i]!,
-          m.parts[i]!,
-          placed[j]!,
-          m.parts[j]!,
-        );
+        // travel less than that clearance (`prepareHumanLinkCertificateClearance`),
+        // so it is the pair's margin as the spheres' gap is.
+        const clear: number = pair.clearance(placed[i]!, placed[j]!);
         if (clear > 0) {
           out.push({ index, base: clear, apart: true, depth: 0 });
           continue;
@@ -387,6 +384,8 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
       mine: IAutoMovieMotionHumanColliders.IPlaced,
       target: AutoMovieMotionHumanAuditTangleModel.Target,
     ) => IAcrossResult = prepareAcross(a.probes);
+    const clearance: ReturnType<typeof prepareHumanLinkCertificateClearance> =
+      prepareHumanLinkCertificateClearance(a, b);
     return (from: IEnteringFrame, to: IEnteringFrame): IReading => {
       const apart: number = AutoMovieEngineVector3.distance(
         from.centres[i]!,
@@ -395,12 +394,7 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
       if (apart >= reach)
         return { index, base: apart - reach, apart: true, depth: 0 };
       const mine: IAutoMovieMotionHumanColliders.IPlaced = from.placed[i]!;
-      const clear: number = humanLinkCertificateClearance(
-        mine,
-        a,
-        to.placed[j]!,
-        b,
-      );
+      const clear: number = clearance(mine, to.placed[j]!);
       if (clear > 0) return { index, base: clear, apart: true, depth: 0 };
       const { depth, base }: IAcrossResult = across(
         mine,
@@ -506,14 +500,21 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
     a: IAutoMovieMotionHumanColliders.IPlaced,
     b: IAutoMovieMotionHumanColliders.IPlaced,
   ) => IOwnResult {
-    const reference: number = exactReference(m, i, j);
+    const signed: SignedDistance = prepareSignedDistance(m.rest[i]!, m.rest[j]!);
+    const depth: number = Math.max(
+      0,
+      -signed(m.rest[i]!.pose, m.rest[j]!.pose),
+      -signed(m.stance[i]!.pose, m.stance[j]!.pose),
+    );
+    const reference: number =
+      depth > AutoMovieEngineFilmTolerance.SELF ? Infinity : depth;
     if (reference === Infinity)
       return (): IOwnResult => ({ excess: -Infinity, base: Infinity });
     return (
       a: IAutoMovieMotionHumanColliders.IPlaced,
       b: IAutoMovieMotionHumanColliders.IPlaced,
     ): IOwnResult => {
-      const distance: number = signedDistance(a, b);
+      const distance: number = signed(a.pose, b.pose);
       return { excess: -distance - reference, base: distance + reference };
     };
   }
@@ -632,6 +633,11 @@ interface IWithinPair {
   forward: ReturnType<typeof AutoMovieMotionHumanAuditTangleMargin.prepareOwn>;
 
   /*
+   * How far apart their link certificate shows them.
+   */
+  clearance: ReturnType<typeof prepareHumanLinkCertificateClearance>;
+
+  /*
    * The second's probes in the first.
    */
   backward: ReturnType<typeof AutoMovieMotionHumanAuditTangleMargin.prepareOwn>;
@@ -674,38 +680,41 @@ type Depths = ReturnType<typeof prepareMotionHumanAuditDepths>;
  * positive apart, the negated depth of the deepest wire inside the other when
  * they overlap (`AutoMovieEnginePhysics.shapePairContact`).
  */
-function signedDistance(
+function prepareSignedDistance(
   a: IAutoMovieMotionHumanColliders.IPlaced,
   b: IAutoMovieMotionHumanColliders.IPlaced,
-): number {
-  let least: number = Infinity;
-  for (const sa of a.shapes)
-    for (const sb of b.shapes)
-      least = Math.min(
-        least,
-        AutoMovieEnginePhysics.shapePairContact(a.pose, sa, b.pose, sb)
-          .distance,
-      );
-  return least;
+): SignedDistance {
+  const contacts: ReturnType<
+    typeof AutoMovieEnginePhysics.prepareShapePairContact
+  >[] = a.shapes.flatMap(
+    (
+      sa: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
+    ): ReturnType<typeof AutoMovieEnginePhysics.prepareShapePairContact>[] =>
+      b.shapes.map(
+        (
+          sb: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
+        ): ReturnType<typeof AutoMovieEnginePhysics.prepareShapePairContact> =>
+          AutoMovieEnginePhysics.prepareShapePairContact(sa, sb),
+      ),
+  );
+  return (
+    poseA: IAutoMovieRigidTransform,
+    poseB: IAutoMovieRigidTransform,
+  ): number => {
+    let least: number = Infinity;
+    for (const contact of contacts)
+      least = Math.min(least, contact(poseA, poseB).distance);
+    return least;
+  };
 }
 
 /*
- * A pair's exact reference depth, metres: the deeper of its two segments'
- * exact depths in the rest T-pose and the quiet stance, or `Infinity` beyond
- * the skin's give there, a pure function of the model's reference placements.
+ * The reader of two segments' least signed distance at their poses.
  */
-function exactReference(
-  m: IAutoMovieMotionHumanAuditTangleModel.IModel,
-  i: number,
-  j: number,
-): number {
-  const depth: number = Math.max(
-    0,
-    -signedDistance(m.rest[i]!, m.rest[j]!),
-    -signedDistance(m.stance[i]!, m.stance[j]!),
-  );
-  return depth > AutoMovieEngineFilmTolerance.SELF ? Infinity : depth;
-}
+type SignedDistance = (
+  poseA: IAutoMovieRigidTransform,
+  poseB: IAutoMovieRigidTransform,
+) => number;
 
 /*
  * The record of `IAcrossResult`'s site.

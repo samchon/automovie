@@ -118,13 +118,11 @@ export namespace AutoMovieMotionEntityVerdicts {
       times.push(start + k * step);
     const frames: IAutoMovieEntity.IPosed<Link, string>[] = [];
     const heights: number[] = [];
+    const draw: ReturnType<typeof AutoMovieEngineEntity.prepareDraw> =
+      AutoMovieEngineEntity.prepareDraw(model, prepared);
     for (const t of times) {
       const pose: IAutoMovieMotionPose<Link> = plan.pose(t);
-      const drawn: IAutoMovieModel = AutoMovieEngineEntity.draw(
-        model,
-        prepared,
-        pose,
-      );
+      const drawn: IAutoMovieModel = draw(pose);
       for (const { id, slot, part, lowest } of solids) {
         const point: IAutoMovieVector3 | null = lowest(
           drawn.parts[part],
@@ -365,11 +363,11 @@ function prepareLowest(
       ),
     };
     const bounds: ReturnType<
-      typeof AutoMovieEnginePhysics.physicalShapeBounds
-    > = AutoMovieEnginePhysics.physicalShapeBounds(root, {
+      ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>
+    > = AutoMovieEnginePhysics.preparePhysicalShapeBounds({
       ...shape,
       transform: placed,
-    });
+    })(root);
     return {
       x: (bounds.min.x + bounds.max.x) / 2,
       y: bounds.min.y,

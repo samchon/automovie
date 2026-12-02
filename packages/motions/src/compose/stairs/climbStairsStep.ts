@@ -165,7 +165,7 @@ export function planHumanClimb<Instant extends string>(
     .events()
     .map((event: IAutoMovieMotionEvent): string => event.name);
   return {
-    duration: plan.end,
+    end: plan.end,
     contacts: plan.contacts,
     events: plan.events.filter(
       (event: IAutoMovieMotionEvent): boolean => !own.includes(event.name),

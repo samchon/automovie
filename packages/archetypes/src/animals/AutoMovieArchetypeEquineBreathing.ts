@@ -246,18 +246,11 @@ export namespace AutoMovieArchetypeEquineBreathing {
           return part;
         },
       );
-      const frames: Map<string, IAutoMovieTransform> = new Map(
-        base.archetype.affordances.map(
-          (
-            contact: IAutoMovieAffordance,
-            index: number,
-          ): [string, IAutoMovieTransform] => [
-            contact.id,
-            carriedContacts[index]!
-              ? outward(contact.frame)
-              : AutoMovieArchetypeFrame.copy(contact.frame),
-          ],
-        ),
+      const frames: IAutoMovieTransform[] = base.archetype.affordances.map(
+        (contact: IAutoMovieAffordance, index: number): IAutoMovieTransform =>
+          carriedContacts[index]!
+            ? outward(contact.frame)
+            : AutoMovieArchetypeFrame.copy(contact.frame),
       );
       return {
         ...base,

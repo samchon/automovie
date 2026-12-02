@@ -59,21 +59,21 @@ export interface IAutoMovieMotionHumanProp {
    * is where the swing carries it on the moving horse.
    *
    * @param id The point's name, one of `points`.
-   * @param t Film seconds.
-   * @param state The travel of the prop's articulations at that second, as the
-   *   performance holds them (`AutoMovieMotionHumanPerformance.state`: its
-   *   tracks and the drives acts write), or as a planner reads them
-   *   (`IAutoMovieMotionHumanPropReader.state`). An articulation absent from it
-   *   keeps the travel the prop's own movement gives it, so an empty record
-   *   reads the part as the prop alone moves it.
-   * @returns The point and its outward unit normal, world metres; undefined for
-   *   a point that only moves with the prop's frame.
+   * @returns The reader of a film second and of the travel of the prop's
+   *   articulations at that second, as the performance holds them
+   *   (`AutoMovieMotionHumanPerformance.state`: its tracks and the drives acts
+   *   write), or as a planner reads them (`IAutoMovieMotionHumanPropReader.state`):
+   *   the point and its outward unit normal, world metres; undefined for a
+   *   point that only moves with the prop's frame. An articulation absent from
+   *   the travel keeps the travel the prop's own movement gives it, so an empty
+   *   record reads the part as the prop alone moves it.
    */
   point?(
     id: string,
+  ): (
     t: number,
     state: Readonly<Record<string, number>>,
-  ): IAutoMovieMotionHumanProp.IPlacedPoint | undefined;
+  ) => IAutoMovieMotionHumanProp.IPlacedPoint | undefined;
 
   /**
    * The prop-local material geometry supplied by an externally posed model,

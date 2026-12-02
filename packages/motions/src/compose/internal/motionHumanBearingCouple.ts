@@ -960,7 +960,7 @@ function bearer(
   });
   composed.prepare?.();
   const plan: IHumanPlan = {
-    duration,
+    end: duration,
     events: [],
     contacts: composed.contacts,
     posture: (t: number): IAutoMovieMotionHumanPosture => composed.posture(t),

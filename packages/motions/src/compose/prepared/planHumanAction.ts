@@ -20,7 +20,7 @@ export function planHumanAction(
   action.prepare?.();
   const { playback }: IAutoMovieMotionHumanActionPlan = action;
   return {
-    duration: action.end,
+    end: action.end,
     events: action.events,
     contacts: action.contacts,
     posture: action.posture,

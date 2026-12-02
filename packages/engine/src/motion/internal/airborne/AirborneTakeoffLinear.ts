@@ -109,12 +109,12 @@ export function AirborneTakeoffLinear(
     }
     const { inertia, relative }: IAutoMovieIntegrateAirborneRotation.IInstant = instant;
     const { x, y, z }: IAutoMovieVector3 = inertia.moments;
-    const inverse: number[][] = AutoMovieEnginePhysicalInertiaTensor.compute(
+    const inverse: number[][] = AutoMovieEnginePhysicalInertiaTensor.prepareCompute(
+      [{ mass: 0, inertia: { x: 1 / x, y: 1 / y, z: 1 / z } }],
+    )(
       [
         {
-          mass: 0,
           centerOfMass: origin,
-          inertia: { x: 1 / x, y: 1 / y, z: 1 / z },
           inertiaRotation: AutoMovieEngineQuaternion.multiply(
             into,
             inertia.rotation,
@@ -160,7 +160,7 @@ export function AirborneTakeoffLinear(
         }),
       );
     }
-    const value: number[] = AutoMovieEngineMotionAirborneTakeoff.quadrature({
+    const value: number[] = AutoMovieEngineMotionAirborneTakeoff.prepareQuadrature({
       t0: props.start,
       t1: props.end,
       tolerance: angularTolerance,

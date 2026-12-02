@@ -235,24 +235,19 @@ export function motionHumanLieDown<Instant extends string>(
       },
     };
   }
-  const sockets: Record<
-    AutoMovieHumanSide,
-    ReturnType<typeof prepareHumanFootSockets>
-  > = {
-    left: prepareHumanFootSockets(body, "left"),
-    right: prepareHumanFootSockets(body, "right"),
-  };
-  // The rolling side's heel of a posture (`rollSide`'s first sole socket).
-  function rollHeelOf(
-    posture: IAutoMovieMotionHumanPosture,
+  // A side's heel of a posture (`rollSide`'s first sole socket).
+  function prepareRollHeel(
     side: AutoMovieHumanSide,
-  ): IAutoMovieVector3 {
-    return sockets[side](readFeet(posture))[0]!.point;
+  ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
+    const sockets: ReturnType<typeof prepareHumanFootSockets> =
+      prepareHumanFootSockets(body, side);
+    return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
+      sockets(readFeet(posture))[0]!.point;
   }
   // During the roll the lower heel bears along with the trunk; turning
   // about the pelvis alone would drag that heel across the ground.
   function prepareRolled(
-    side: AutoMovieHumanSide,
+    heelOf: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3,
     read: (ratio: number) => IAutoMovieMotionHumanPosture,
     rollHeel: IAutoMovieVector3,
   ): (ratio: number) => IAutoMovieMotionHumanPosture {
@@ -262,7 +257,7 @@ export function motionHumanLieDown<Instant extends string>(
         settledShift,
         0,
       );
-      const heel: IAutoMovieVector3 = rollHeelOf(rested, side);
+      const heel: IAutoMovieVector3 = heelOf(rested);
       return {
         ...rested,
         root: {
@@ -299,6 +294,8 @@ export function motionHumanLieDown<Instant extends string>(
   > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   // Each stage's raw route key placed on the floor. The last of a lateral lie
   // rolls on the heel the stage before it ends with.
+  const rollHeel: ((posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3) | undefined =
+    rollSide === undefined ? undefined : prepareRollHeel(rollSide);
   const placed: ((ratio: number) => IAutoMovieMotionHumanPosture)[] = [];
   posed.forEach(
     (
@@ -306,12 +303,8 @@ export function motionHumanLieDown<Instant extends string>(
       i: number,
     ): void => {
       placed.push(
-        i === lastStage && rollSide !== undefined
-          ? prepareRolled(
-              rollSide,
-              read,
-              rollHeelOf(placed[i - 1]!(1), rollSide),
-            )
+        i === lastStage && rollHeel !== undefined
+          ? prepareRolled(rollHeel, read, rollHeel(placed[i - 1]!(1)))
           : i === 0 && feet !== undefined
             ? prepareDescending(read, feet)
             : (ratio: number): IAutoMovieMotionHumanPosture =>
@@ -431,7 +424,7 @@ export function motionHumanLieDown<Instant extends string>(
       support: { kind: "ground" },
     });
   return {
-    duration: end,
+    end,
     events: [],
     contacts,
     posture,

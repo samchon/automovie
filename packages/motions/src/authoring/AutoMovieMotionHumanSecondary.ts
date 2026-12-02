@@ -56,7 +56,7 @@ export namespace AutoMovieMotionHumanSecondary {
    *
    * Result: one joint track per bone of the chain, its weight
    * rising after `start` and falling back before `end` over a tenth of the window
-   * each. The chain keeps the shape it had on the driver at `from` as its rest
+   * each. The chain keeps the shape it had on the driver at `start` as its rest
    * and swings about it, so the chain's own motion in the posture beneath is
    * replaced inside the window. Each bone is held at its range's end as a joint
    * stop holds it. It reports the defaults it read, and no event or claim.
@@ -197,7 +197,7 @@ export namespace AutoMovieMotionHumanSecondary {
    *
    * @param displays The displays, in any order.
    * @returns The layer, named `affect`.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `seconds` for a length
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `duration` for a length
    *   the display does not fit in, with the least that fits: lengthen it.
    */
   export function affect(

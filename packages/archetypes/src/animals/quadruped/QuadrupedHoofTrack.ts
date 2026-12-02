@@ -78,8 +78,8 @@ export namespace QuadrupedHoofTrack {
    * travel and its end.
    */
   export type Crossing = (
-    from: number,
-    to: number,
+    start: number,
+    end: number,
     travel: number,
     fore: boolean,
   ) => ICross | undefined;
@@ -90,45 +90,45 @@ export namespace QuadrupedHoofTrack {
   export function stances(
     plan: AutoMovieArchetypeTrajectory.IPlan,
     clock: QuadrupedRideClock.IClock,
-    secondsAt: (phase: number) => number,
+    timeAt: (phase: number) => number,
     body?: (
       state: AutoMovieArchetypeTrajectory.IState,
-      seconds: number,
+      t: number,
       fore: boolean,
     ) => IAutoMovieTransform,
     crossing?: Crossing,
   ): (
-    at: number,
+    phase: number,
     stride: QuadrupedStridePlan.IStride,
     fore: boolean,
   ) => IStance {
     return (
-      at: number,
+      phase: number,
       stride: QuadrupedStridePlan.IStride,
       fore: boolean,
     ): IStance => {
-      const seconds: number = secondsAt(at);
-      const route: AutoMovieArchetypeTrajectory.IState = onward(plan, seconds);
+      const t: number = timeAt(phase);
+      const route: AutoMovieArchetypeTrajectory.IState = onward(plan, t);
       const timing: AutoMovieArchetypeQuadrupedGait.ITiming = clock.timing(
         stride.gait,
-        seconds,
+        t,
       );
       const observed: number = fore
         ? timing.duty
         : (timing.hindDuty ?? timing.duty);
       const duty: number = stride.reinBack ? Math.max(0.5, observed) : observed;
-      const release: number = secondsAt(at + duty);
+      const release: number = timeAt(phase + duty);
       const travel: number = onward(plan, release).progress - route.progress;
       if (body === undefined) return { duty, landed: route, travel };
       const across: ICross | undefined = crossing?.(
-        seconds,
+        t,
         release,
         travel,
         fore,
       );
       return {
         duty,
-        landed: { ...route, placement: body(route, seconds, fore) },
+        landed: { ...route, placement: body(route, t, fore) },
         travel,
         lifted: body(onward(plan, release), release, fore),
         ...(across === undefined ? {} : { across }),
@@ -142,16 +142,16 @@ export namespace QuadrupedHoofTrack {
    * lands where the run carries it; a trajectory ending at a halt stays where it
    * stopped.
    * Parameter plan: The trajectory plan.
-   * Parameter seconds: The film second.
+   * Parameter t: The film second.
    * Returns: The state.
    */
   export function onward(
     plan: AutoMovieArchetypeTrajectory.IPlan,
-    seconds: number,
+    t: number,
   ): AutoMovieArchetypeTrajectory.IState {
-    if (seconds <= plan.duration) return plan.at(seconds);
+    if (t <= plan.duration) return plan.at(t);
     const last: AutoMovieArchetypeTrajectory.IState = plan.at(plan.duration);
-    const over: number = (seconds - plan.duration) * last.speed;
+    const over: number = (t - plan.duration) * last.speed;
     if (over <= 0) return last;
     return {
       ...last,

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanConversation,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanLook,
   IAutoMovieMotionTarget,
@@ -111,7 +112,7 @@ function planTurn(
 ): IPlanned {
   // A span must end: its glances are drawn until its end.
   AutoMovieMotionHumanRefusal.Bound.within(
-    "turns.to",
+    "turns.end",
     turn.end,
     turn.start,
     Infinity,
@@ -153,9 +154,9 @@ function planTurn(
     const last: boolean = next >= end || next <= start;
     layers.push({
       target,
-      start: start,
+      start,
       with: "head",
-      ...(props.release === true && last ? { end: end } : {}),
+      ...(props.release === true && last ? { end } : {}),
     });
     if (last) break;
     start = next;
@@ -269,6 +270,9 @@ const AWAY_RANGE: number = HUMAN_GAPS.personal;
  * with no action occurrence to override or report a default in.
  */
 const EYE_SHARE: number =
-  ((AutoMovieMotionHumanDefaults.ENTRIES["gaze.eyeShare"].value as number) *
+  ((AutoMovieMotionHumanDefaults.ENTRIES.find(
+    (entry: IAutoMovieMotionHumanDefault.IEntry): boolean =>
+      entry.key === "gaze.eyeShare",
+  )!.value as number) *
     Math.PI) /
   180;

@@ -70,17 +70,10 @@ export function EquineBlend<Id extends string, D extends string>(
       )(share),
     });
   }
-  const source: ReadonlyMap<string, IAutoMovieModelPart> = new Map(
-    from.parts.map(
-      (part: IAutoMovieModelPart): [string, IAutoMovieModelPart] => [
-        part.id,
-        part,
-      ],
-    ),
-  );
+  // Both poses are of one animal, so a part or contact of one stands at the same place in the other.
   let parts: IAutoMovieModelPart[] = to.parts.map(
-    (part: IAutoMovieModelPart): IAutoMovieModelPart => {
-      const was: IAutoMovieModelPart | undefined = source.get(part.id);
+    (part: IAutoMovieModelPart, index: number): IAutoMovieModelPart => {
+      const was: IAutoMovieModelPart | undefined = from.parts[index];
       if (
         was?.transform === undefined ||
         was.transform === null ||
@@ -138,34 +131,24 @@ export function EquineBlend<Id extends string, D extends string>(
             },
           },
   );
-  const contacts: ReadonlyMap<string, IAutoMovieTransform> = new Map(
-    from.affordances.map(
-      (contact: IAutoMovieAffordance): [string, IAutoMovieTransform] => [
-        contact.id,
-        contact.frame,
-      ],
-    ),
-  );
   return to.reposed(
     parts,
-    new Map(
-      to.affordances.map(
-        (contact: IAutoMovieAffordance): [string, IAutoMovieTransform] => {
-          const was: IAutoMovieTransform =
-            contacts.get(contact.id) ?? contact.frame;
-          const frame: IAutoMovieTransform = mix(
-            AutoMovieArchetypeFrame.compose(fromPlacement, was),
-            AutoMovieArchetypeFrame.compose(toPlacement, contact.frame),
-          );
-          return [
-            contact.id,
-            {
-              ...frame,
-              translation: AutoMovieEngineVector3.add(frame.translation, lift),
-            },
-          ];
-        },
-      ),
+    to.affordances.map(
+      (
+        contact: IAutoMovieAffordance,
+        index: number,
+      ): IAutoMovieTransform => {
+        const was: IAutoMovieTransform =
+          from.affordances[index]?.frame ?? contact.frame;
+        const frame: IAutoMovieTransform = mix(
+          AutoMovieArchetypeFrame.compose(fromPlacement, was),
+          AutoMovieArchetypeFrame.compose(toPlacement, contact.frame),
+        );
+        return {
+          ...frame,
+          translation: AutoMovieEngineVector3.add(frame.translation, lift),
+        };
+      },
     ),
   );
 }

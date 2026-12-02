@@ -258,10 +258,10 @@ export namespace HumanCrowd {
       (): IAutoMovieMotionHumanFormation.ISample[] => [],
     );
     for (let k: number = 0; k <= count; ++k) {
-      const seconds: number = Math.min(request.end, request.start + k * step);
+      const t: number = Math.min(request.end, request.start + k * step);
       for (const [a, trajectory] of pass.trajectories.entries()) {
-        const p: IAutoMovieVector3 = trajectory.at(seconds).position;
-        samples[a]!.push({ time: seconds, x: p.x, y: 0, z: p.z });
+        const p: IAutoMovieVector3 = trajectory.at(t).position;
+        samples[a]!.push({ time: t, x: p.x, y: 0, z: p.z });
       }
     }
     const frames: IAutoMovieMotionHumanFormationTrajectory[] = samples.map(

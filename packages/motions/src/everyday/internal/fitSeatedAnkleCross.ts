@@ -18,7 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { FitSeatedAnkleCrossData } from "./FitSeatedAnkleCrossData";
 import { fitSeatedAnkleCrossShape } from "./fitSeatedAnkleCrossShape";
 import { fitSeatedAnkleCrossSweep } from "./fitSeatedAnkleCrossSweep";
@@ -45,7 +45,7 @@ export function fitSeatedAnkleCross(
   const lowerAxes = body.poseResolution.jointAxes[lower];
   if (upperAxes?.rotationOrder !== "flexion-abduction-twist") return undefined;
 
-  const before = poseBones(body, entry.pose);
+  const before = preparePoseBones(body)(entry.pose);
   const bearing = before[AutoMovieEngineBoneIndex[otherLower]]!.worldPosition;
   const chain = AutoMovieEngineMotionPlanting.prepareChainPlant(
     {
@@ -81,12 +81,13 @@ export function fitSeatedAnkleCross(
     hip: startHip,
     knee: startKnee,
   };
-  const carry = fitSeatedAnkleCrossShape.readShapes(body, [
+  const carryReader = fitSeatedAnkleCrossShape.readShapes(body, [
     otherUpper,
     otherLower,
     `${carried}Foot`,
     `${carried}Toes`,
-  ])(before);
+  ]);
+  const carry = carryReader.read(before);
   // The carrying leg's thigh and shin, the shapes the ankle crosses over.
   const carriedLegs = carry.filter(
     (item) => item.bone === otherUpper || item.bone === otherLower,
@@ -98,7 +99,17 @@ export function fitSeatedAnkleCross(
     foot,
     `${side}Toes`,
   ];
-  const readMoving = fitSeatedAnkleCrossShape.readShapes(body, moving);
+  const movingReader = fitSeatedAnkleCrossShape.readShapes(body, moving);
+  const readMoving = movingReader.read;
+  // The distance of each carrying collider to each moving one, by slot.
+  const distances = fitSeatedAnkleCrossShape.prepareDistances(
+    carryReader.shapes,
+    movingReader.shapes,
+  );
+  const posedMoving: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    moving,
+  );
   const standingFoot = readMoving(before).filter(({ bone }) => bone === foot);
   if (!surface || standingFoot.length === 0) return undefined;
   const outlineHeight =
@@ -106,7 +117,7 @@ export function fitSeatedAnkleCross(
     Math.min(
       ...standingFoot.map(
         ({ pose, shape }) =>
-          AutoMovieEnginePhysics.physicalShapeBounds(pose, shape).min.y,
+          AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose).min.y,
       ),
     );
   if (outlineHeight <= 0) return undefined;
@@ -126,20 +137,16 @@ export function fitSeatedAnkleCross(
   // A reading places the moving leg alone: its shapes, its knee and its
   // ankle are all it reads, and a requested bone's frame is the full pose's.
   function read(leg: ILegPose): IReading {
-    const frames = poseBones(
-      body,
-      {
-        ...entry.pose,
-        joints: entry.pose.joints.map((joint) =>
-          joint.bone === upper
-            ? leg.hip
-            : joint.bone === lower
-              ? leg.knee
-              : joint,
-        ),
-      },
-      moving,
-    );
+    const frames = posedMoving({
+      ...entry.pose,
+      joints: entry.pose.joints.map((joint) =>
+        joint.bone === upper
+          ? leg.hip
+          : joint.bone === lower
+            ? leg.knee
+            : joint,
+      ),
+    });
     return {
       moving: readMoving(frames),
       ankle: frames[AutoMovieEngineBoneIndex[foot]]!.worldPosition,
@@ -154,7 +161,11 @@ export function fitSeatedAnkleCross(
   }
   // The adjoining thigh hulls overlap in an ordinary seated entry. All
   // independent leg pairs remain subject to the sweep clearance test.
-  const pairClearance = fitSeatedAnkleCrossSweep(carry, surface.normal);
+  const pairClearance = fitSeatedAnkleCrossSweep(
+    carry,
+    surface.normal,
+    distances,
+  );
   function clearance(reading: IReading, sweep: number): number {
     let nearest = reading.order;
     for (const moving of reading.moving) {
@@ -192,34 +203,43 @@ export function fitSeatedAnkleCross(
   const planted: NonNullable<
     ReturnType<typeof AutoMovieEngineMotionPlanting.prepareChainPlant>
   > = chain;
+  const swivelOf: ReturnType<
+    ReturnType<typeof AutoMovieEngineHingedArmSwivel.prepare>
+  > = AutoMovieEngineHingedArmSwivel.prepare({
+    midOffset: geometry.midOffset,
+    midRest: geometry.midRest,
+    endOffset: geometry.endOffset,
+    hinge: geometry.hinge,
+  })(geometry.upper);
+  const hipOf: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation
+  > = AutoMovieEngineKinematics.prepareDecomposeJointRotation(
+    upperAxes,
+    AutoMovieEngineHumanoidRestFrame[upper],
+    planted.upperDomain,
+  );
+  const kneeOf: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation
+  > = AutoMovieEngineKinematics.prepareDecomposeJointRotation(
+    lowerAxes,
+    AutoMovieEngineHumanoidRestFrame[lower],
+    planted.lowerDomain,
+  );
   function at(target: IAutoMovieVector3, swivel: number): ILegPose | undefined {
-    const shape = { ...geometry, target };
-    const branch = AutoMovieEngineHingedArmSwivel.branches(shape)?.find(
+    const aimed = swivelOf.target(target, geometry.range);
+    const branch = aimed.branches()?.find(
       ({ shortfall }) => shortfall <= fitGap,
     );
     if (!branch) return undefined;
-    const fit = AutoMovieEngineHingedArmSwivel.pose(
-      shape,
-      branch.theta,
-    )(swivel);
+    const fit = aimed.pose(branch.theta)(swivel);
     const leg = {
       hip: {
         bone: upper,
-        ...AutoMovieEngineKinematics.decomposeJointRotation(
-          fit.upper,
-          upperAxes,
-          AutoMovieEngineHumanoidRestFrame[upper],
-          planted.upperDomain,
-        ),
+        ...hipOf(fit.upper),
       },
       knee: {
         bone: lower,
-        ...AutoMovieEngineKinematics.decomposeJointRotation(
-          fit.lower,
-          lowerAxes,
-          AutoMovieEngineHumanoidRestFrame[lower],
-          planted.lowerDomain,
-        ),
+        ...kneeOf(fit.lower),
       },
     };
     return admits(leg) ? leg : undefined;
@@ -307,7 +327,7 @@ export function fitSeatedAnkleCross(
             positioned.moving
               .filter((row) => row.bone === lower || row.bone === foot)
               .map((moving) =>
-                fitSeatedAnkleCrossShape.distance(fixed, moving),
+                distances[fixed.slot]![moving.slot]!(fixed.pose, moving.pose),
               ),
           ),
       );
@@ -412,17 +432,15 @@ function upperSurface(
       station.z > max.z
     )
       continue;
+    const nearest: ReturnType<
+      typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
+    > = AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape);
     for (
       let y = max.y + FitSeatedAnkleCrossData.SURFACE_PRECISION;
       y >= min.y;
     ) {
       const point = { ...station, y };
-      const result = AutoMovieEnginePhysics.physicalShapeNearest(
-        pose,
-        shape,
-        point,
-        point,
-      );
+      const result = nearest(pose, point, point);
       if (result.distance <= FitSeatedAnkleCrossData.SURFACE_PRECISION) {
         if (result.normal.y > 0 && (top === undefined || y > top.y))
           top = { y, normal: result.normal };

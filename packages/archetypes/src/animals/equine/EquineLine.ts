@@ -62,18 +62,14 @@ export namespace EquineLine {
           base.placement.translation,
         ),
       );
-      const frames: Map<string, IAutoMovieTransform> = new Map(
-        base.archetype.affordances.map(
-          (contact: IAutoMovieAffordance): [string, IAutoMovieTransform] => [
-            contact.id,
-            contact.id === lead
-              ? {
-                  ...AutoMovieArchetypeFrame.copy(contact.frame),
-                  translation: point,
-                }
-              : AutoMovieArchetypeFrame.copy(contact.frame),
-          ],
-        ),
+      const frames: IAutoMovieTransform[] = base.archetype.affordances.map(
+        (contact: IAutoMovieAffordance): IAutoMovieTransform =>
+          contact.id === lead
+            ? {
+                ...AutoMovieArchetypeFrame.copy(contact.frame),
+                translation: point,
+              }
+            : AutoMovieArchetypeFrame.copy(contact.frame),
       );
       const archetype: AutoMovieArchetypeRide.ISample<Id, D>["archetype"] =
         base.archetype.reposed(base.archetype.parts, frames);
