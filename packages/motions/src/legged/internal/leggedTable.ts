@@ -7,6 +7,7 @@ import type {
   IAutoMovieGaitTable,
   IAutoMovieMotionCycle,
   IAutoMovieMotionLegged,
+  IAutoMovieMotionLeggedFailure,
 } from "@automovie/interface";
 
 /*
@@ -134,18 +135,36 @@ export namespace leggedTable {
   export function prepareDuties<Gait extends string, Effector extends string>(
     reading: IReading<Gait, Effector>,
     name: Gait,
-  ): (speed: number) => IAutoMovieGaitTable.IPair {
+  ): IDuties | IAutoMovieMotionLeggedFailure {
     const rows: readonly IAutoMovieGaitTable.IRow[] = gait(reading, name).rows;
-    // Each row's speed and duty factors: its stance over its stride time.
-    const points: { speed: number; fore: number; hind: number }[] = rows.map(
-      (
-        row: IAutoMovieGaitTable.IRow,
-      ): { speed: number; fore: number; hind: number } => ({
+    const points: IDutyPoint[] = [];
+    for (let index: number = 0; index < rows.length; ++index) {
+      const row: IAutoMovieGaitTable.IRow = rows[index]!;
+      for (const pair of ["fore", "hind"] as const) {
+        const stance: number | undefined = row.stances?.[pair];
+        if (stance !== undefined && !(stance > 0 && stance < row.stride))
+          return {
+            success: false,
+            axis: `table.gaits.${name}.rows[${index}].stances.${pair}`,
+            value: stance,
+            feasible: {
+              type: "range",
+              minimum: 0,
+              maximum: row.stride,
+              unit: "s",
+            },
+            reason: "a stance leaves positive time for both contact and swing",
+            fix: `give a contact duration above 0 and below ${row.stride} seconds`,
+          };
+      }
+      // Each pair owns its contact interval, as O3DE assigns ranged FootIK
+      // events by foot (8227a4d4, EMotionFX/Source/BlendTreeFootIKNode.cpp).
+      points.push({
         speed: row.speed,
-        fore: row.stance / row.stride,
-        hind: (row.hindStance ?? row.stance) / row.stride,
-      }),
-    );
+        fore: (row.stances?.fore ?? row.stance) / row.stride,
+        hind: (row.stances?.hind ?? row.hindStance ?? row.stance) / row.stride,
+      });
+    }
     // The first row pair whose upper row a speed does not pass; the last pair
     // when it passes them all.
     const pairAt: (at: number) => number =
@@ -169,6 +188,12 @@ export namespace leggedTable {
       const hind: number = (1 - ratio) * low.hind + ratio * high.hind;
       return { fore, hind };
     };
+  }
+
+  type IDuties = (speed: number) => IAutoMovieGaitTable.IPair;
+
+  interface IDutyPoint extends IAutoMovieGaitTable.IPair {
+    speed: number;
   }
 
   /*
@@ -230,15 +255,12 @@ export namespace leggedTable {
     reading: IReading<Gait, Effector>,
     name: Gait,
     lead: IAutoMovieMotionLegged.Lead,
+    duties: IDuties,
   ): (speed: number) => ISlot[] {
     const phases: Readonly<Record<Effector, number>> = gait(
       reading,
       name,
     ).phases;
-    const duties: (speed: number) => IAutoMovieGaitTable.IPair = prepareDuties(
-      reading,
-      name,
-    );
     const mirrored: boolean = lead === "right" && leaded(reading, name);
     // Each foot's touchdown and the pair whose duty it takes, in the table's
     // limb order.

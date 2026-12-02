@@ -115,7 +115,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     duty: number;
 
     /**
-     * Hind-foot stance fraction when either bracket row has an explicit hind
+     * Hind-foot stance fraction when either bracket row authors a pair-specific
      * contact duration. When absent, use `duty`.
      */
     hindDuty?: number;
@@ -196,8 +196,8 @@ export namespace AutoMovieArchetypeQuadrupedGait {
    *   Defaults to zero.
    * @param withers Positive withers height in metres. Defaults to the table's
    *   reference height.
-   * @returns The clock and planted fractions. A bracket without hind contact
-   *   readings omits the separate hind duty.
+   * @returns The clock and planted fractions. A bracket using the default
+   *   contact duration for both pairs omits the separate hind duty.
    * @throws {AutoMovieArchetypeRefusal} For an unknown gait, or a speed, tempo
    *   or height outside its range.
    */
@@ -262,27 +262,43 @@ export namespace AutoMovieArchetypeQuadrupedGait {
       "previous",
     );
     const single: boolean = rows.length === 1;
-    const segments = (single ? rows : rows.slice(0, -1)).map((low, index) => {
-      const high: IAutoMovieGaitTable.IRow = single ? low : rows[index + 1]!;
-      const span: number = high.speed - low.speed;
-      const deviationOf = prepareBlend(low.deviation, high.deviation);
-      const strideOf = prepareBlend(low.stride, high.stride);
-      const stanceOf = prepareBlend(low.stance, high.stance);
-      const hindOf = low.hindStance === undefined && high.hindStance === undefined
-        ? undefined
-        : prepareBlend(low.hindStance ?? low.stance, high.hindStance ?? high.stance);
-      return (similar: number): ITiming => {
-        const share: number = single ? 0 : (similar - low.speed) / span;
-        const deviation: number = deviationOf(share);
-        const stride: number = strideOf(share);
-        return {
-          stride: (stride + tempo * deviation) * by,
-          deviation: deviation * by,
-          duty: stanceOf(share) / stride,
-          ...(hindOf === undefined ? {} : { hindDuty: hindOf(share) / stride }),
+    const contacts: IContactRow[] = rows.map(
+      (row: IAutoMovieGaitTable.IRow): IContactRow => ({
+        speed: row.speed,
+        stride: row.stride,
+        deviation: row.deviation,
+        fore: row.stances?.fore ?? row.stance,
+        hind: row.stances?.hind ?? row.hindStance ?? row.stance,
+        separateHind:
+          row.hindStance !== undefined ||
+          row.stances?.fore !== undefined ||
+          row.stances?.hind !== undefined,
+      }),
+    );
+    const segments = (single ? contacts : contacts.slice(0, -1)).map(
+      (low: IContactRow, index: number): ((similar: number) => ITiming) => {
+        const high: IContactRow = single ? low : contacts[index + 1]!;
+        const span: number = high.speed - low.speed;
+        const deviationOf = prepareBlend(low.deviation, high.deviation);
+        const strideOf = prepareBlend(low.stride, high.stride);
+        const stanceOf = prepareBlend(low.fore, high.fore);
+        const hindOf =
+          low.separateHind || high.separateHind
+            ? prepareBlend(low.hind, high.hind)
+            : undefined;
+        return (similar: number): ITiming => {
+          const share: number = single ? 0 : (similar - low.speed) / span;
+          const deviation: number = deviationOf(share);
+          const stride: number = strideOf(share);
+          return {
+            stride: (stride + tempo * deviation) * by,
+            deviation: deviation * by,
+            duty: stanceOf(share) / stride,
+            ...(hindOf === undefined ? {} : { hindDuty: hindOf(share) / stride }),
+          };
         };
-      };
-    });
+      },
+    );
     return (speed: number): ITiming => {
       if (speed < minimum || speed > maximum)
         throw new AutoMovieArchetypeRefusal({
@@ -300,6 +316,15 @@ export namespace AutoMovieArchetypeQuadrupedGait {
       const similar: number = Math.max(lowest, Math.min(highest, speed / by));
       return segments[bracket(similar)]!(similar);
     };
+  }
+
+  interface IContactRow {
+    speed: number;
+    stride: number;
+    deviation: number;
+    fore: number;
+    hind: number;
+    separateHind: boolean;
   }
 
   function prepareBlend(from: number, to: number): (share: number) => number {

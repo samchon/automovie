@@ -119,18 +119,22 @@ export namespace leggedStrides {
         : gaits.indexOf(reading.table.backward);
     // Each gait's stride clock, departure and footfall row for each lead,
     // prepared once.
-    const readers: IReaders[] = gaits.map(
-      (gait: Gait): IReaders => ({
+    const readers: IReaders[] = [];
+    for (const gait of gaits) {
+      const duties: ReturnType<typeof leggedTable.prepareDuties> =
+        leggedTable.prepareDuties(reading, gait);
+      if (typeof duties !== "function") return duties;
+      readers.push({
         clock: clock(gait),
         departure: prepareDeparture(reading, gait),
         rows: {
-          left: leggedTable.prepareRow(reading, gait, "left"),
-          right: leggedTable.prepareRow(reading, gait, "right"),
+          left: leggedTable.prepareRow(reading, gait, "left", duties),
+          right: leggedTable.prepareRow(reading, gait, "right", duties),
         },
         leaded: leggedTable.leaded(reading, gait),
         admit: prepareAdmit(reading, gait),
-      }),
-    );
+      });
+    }
     function clock(gait: Gait): IAutoMovieMotionCycle.IPlanned {
       return AutoMovieEngineMotionCycle.prepareFromDistance({
         name: gait,

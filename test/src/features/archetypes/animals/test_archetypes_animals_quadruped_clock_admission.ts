@@ -3,8 +3,12 @@ import {
   AutoMovieArchetypeQuadrupedGait as Gait,
   AutoMovieArchetypeQuadrupedLocomotion as Locomotion,
 } from "@automovie/archetypes";
+import { AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
 import type { IAutoMovieGaitTable } from "@automovie/interface";
+import { AutoMovieMotionLegged } from "@automovie/motions";
 import assert from "node:assert/strict";
+
+import { nclose } from "../../internal/nclose";
 
 /**
  * Admits gait clocks by their domain rules and samples them between rows.
@@ -16,10 +20,13 @@ import assert from "node:assert/strict";
  *    fields that own them.
  * 2. The least positive speed and a signed mass exponent are admitted.
  * 3. A camel pace row and the interpolated walk keep their authored clocks.
+ * 4. Partial pair overrides retain each omitted pair's original duration,
+ *    survive table admission and reach both public clock readers.
+ * 5. Both paths refuse invalid overrides on the pair that owns them.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the clock domain refusals and the retained endpoint, subnormal-speed and signed-exponent inputs.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the real table admission, authored camel route and timing reader. Checks field-specific refusals, both inclusive speed endpoints, the two duty ratios and a signed exponent.
- * @evidence contracts/development/testing.md#independent-expectations The midpoint of periods 1 and 2 is 1.5. Fore and hind support of 0.625 and 0.875 yield 5/12 and 7/12, and tempo 1 adds the interpolated spread 0.375.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls table admission, authored camel construction, native timing and the legged planner. Checks field-specific refusals, inclusive speed endpoints, fallback and override duties, and independence from the input map.
+ * @evidence contracts/development/testing.md#independent-expectations The native midpoint divides interpolated contact seconds by 1.5. The shared midpoint averages endpoint ratios, yielding 5/16 for the fore and 5/8 for the hind after the overrides.
  */
 export function test_archetypes_animals_quadruped_clock_admission(): void {
   const walk: Gait.IGait = {
@@ -117,4 +124,72 @@ export function test_archetypes_animals_quadruped_clock_admission(): void {
     duty: 5 / 12,
     hindDuty: 7 / 12,
   });
+
+  const low = { fore: 0.25 };
+  const tableWithStances: Gait.ITable = {
+    ...table,
+    gaits: {
+      walk: {
+        ...walk,
+        rows: [
+          { ...walk.rows[0]!, stances: low },
+          { ...walk.rows[1]!, stances: { hind: 1.5 } },
+        ],
+      },
+    },
+  };
+  const admitted: Gait.ITable = Locomotion.admit(tableWithStances);
+  low.fore = 0.125;
+  const native: Gait.ITiming = Gait.timing(
+    { archetype: "inspection", table: admitted },
+    "walk",
+    3,
+  );
+  const tolerance: number = 1e-12;
+  assert(nclose(native.duty, 1 / 3, tolerance));
+  assert(native.hindDuty !== undefined);
+  assert(nclose(native.hindDuty, 2 / 3, tolerance));
+
+  const route = AutoMovieEngineMotionTrajectoryPlanner.plan({
+    start: { x: 0, z: 0, heading: 0 },
+    legs: [{ kind: "straight", length: 24 }],
+    cruise: 3,
+    startSpeed: 3,
+    endSpeed: 3,
+  });
+  assert(route.success);
+  const props = { body: { withers: 1, hip: 0.8 }, trajectory: route.plan };
+  low.fore = 0.25;
+  const planned = AutoMovieMotionLegged.plan({
+    ...props,
+    table: tableWithStances,
+  });
+  assert(planned.success);
+  const stride = planned.value.strides[1]!;
+  assert.equal(stride.footfalls.length, 4);
+  for (const footfall of stride.footfalls)
+    assert(
+      nclose(
+        footfall.duty,
+        footfall.effector.endsWith("Fore") ? 5 / 16 : 5 / 8,
+        tolerance,
+      ),
+    );
+
+  for (const [pair, duration] of [
+    ["fore", 0],
+    ["hind", 1],
+    ["fore", Number.NaN],
+  ] as const) {
+    const invalid: Gait.ITable = withRow({ stances: { [pair]: duration } });
+    const axis: string = `table.gaits.walk.rows[0].stances.${pair}`;
+    assert.throws(
+      () => Locomotion.admit(invalid),
+      (error: unknown): boolean =>
+        error instanceof AutoMovieArchetypeRefusal && error.axis === axis,
+    );
+    const refusal = AutoMovieMotionLegged.plan({ ...props, table: invalid });
+    assert(!refusal.success);
+    assert.equal(refusal.axis, axis);
+  }
 }

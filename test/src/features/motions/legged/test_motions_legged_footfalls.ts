@@ -139,7 +139,7 @@ function steady(
     table: AutoMovieArchetypeEquineGait.TABLE,
     body: BODY,
     trajectory: result.plan,
-    cues: [{ from: -1, to: 1_000, gait }],
+    cues: [{ start: -1, end: 1_000, gait }],
   });
   if (!planned.success) throw new Error(`${planned.axis}: ${planned.reason}`);
   return planned.value;

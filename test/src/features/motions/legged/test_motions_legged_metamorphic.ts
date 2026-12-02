@@ -62,7 +62,7 @@ export function test_motions_legged_metamorphic(): void {
     "the tall horse's cues come at twice the seconds",
     tall.instants.every(
       (i: IAutoMovieMotionEntityPlan.IInstant, k: number): boolean =>
-        nclose(i.seconds, 2 * small.instants[k]!.seconds, 1e-7),
+        nclose(i.time, 2 * small.instants[k]!.time, 1e-7),
     ),
   );
 
@@ -103,7 +103,7 @@ export function test_motions_legged_metamorphic(): void {
 
   // 3. Time shift.
   const later: IAutoMovieMotionLegged.IPlan = plan(
-    trajectory({ length: 40, cruise: 3, rate: 1, at: 2.5 }),
+    trajectory({ length: 40, cruise: 3, rate: 1, time: 2.5 }),
     1,
   );
   TestValidator.predicate(
@@ -112,7 +112,7 @@ export function test_motions_legged_metamorphic(): void {
       later.instants.every(
         (i: IAutoMovieMotionEntityPlan.IInstant, k: number): boolean =>
           i.name === small.instants[k]!.name &&
-          nclose(i.seconds, small.instants[k]!.seconds + 2.5, 1e-9),
+          nclose(i.time, small.instants[k]!.time + 2.5, 1e-9),
       ),
   );
 
@@ -190,7 +190,7 @@ function trajectory(props: {
   length: number;
   cruise: number;
   rate: number;
-  at?: number;
+  time?: number;
 }): IAutoMovieMotionTrajectory.IPlan {
   const result: IAutoMovieMotionTrajectory.IResult =
     AutoMovieEngineMotionTrajectoryPlanner.plan({
@@ -199,7 +199,7 @@ function trajectory(props: {
       cruise: props.cruise,
       acceleration: props.rate,
       deceleration: props.rate,
-      ...(props.at === undefined ? {} : { at: props.at }),
+      ...(props.time === undefined ? {} : { time: props.time }),
     });
   if (!result.success) throw new Error(result.reason);
   return result.plan;
@@ -242,7 +242,7 @@ function plan(
     },
     trajectory,
     seed: individual?.seed,
-    ...(gait === undefined ? {} : { cues: [{ from: -1, to: 1_000, gait }] }),
+    ...(gait === undefined ? {} : { cues: [{ start: -1, end: 1_000, gait }] }),
   });
   if (!planned.success) throw new Error(`${planned.axis}: ${planned.reason}`);
   return planned.value;

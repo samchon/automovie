@@ -389,6 +389,15 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
               "leave a positive hind swing below the stride period",
             );
         }
+        for (const pair of ["fore", "hind"] as const) {
+          const stance: number | undefined = row.stances?.[pair];
+          if (stance !== undefined && !(stance > 0 && stance < row.stride))
+            refuse(
+              `${at}.stances.${pair}`,
+              stance,
+              `give a contact duration above 0 and below ${row.stride} seconds`,
+            );
+        }
         previous = row.speed;
         return {
           speed: row.speed,
@@ -398,6 +407,7 @@ export namespace AutoMovieArchetypeQuadrupedLocomotion {
           ...(row.hindStance === undefined
             ? {}
             : { hindStance: row.hindStance }),
+          ...(row.stances === undefined ? {} : { stances: { ...row.stances } }),
         };
       },
     );

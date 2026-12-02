@@ -176,20 +176,19 @@ export namespace IAutoMovieGaitTable {
      */
     deviation: number;
 
-    /** A fore foot's ground contact, seconds; positive and below `stride`. */
+    /** Default ground contact, seconds; positive and below `stride`. */
     stance: number;
 
     /**
      * A hind foot's ground contact, seconds; positive and below `stride`.
-     * Absent, the hind feet stand as long as the fore.
+     * Absent, the hind pair defaults to `stance`.
      */
     hindStance?: number;
 
     /**
-     * Each pair's ground contact, seconds, in place of `stance` and
-     * `hindStance`.
-     *
-     * @todo Not implemented: the legged laws do not read it yet.
+     * Ground contact overrides by limb pair, in seconds. Each duration is
+     * positive and below `stride`. An omitted hind duration uses `hindStance`
+     * when supplied. Every other omitted duration uses `stance`.
      */
     stances?: Readonly<Partial<Record<Pair, number>>>;
   }
