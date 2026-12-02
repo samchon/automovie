@@ -20,7 +20,7 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * 2. A sequence repeating a name is refused on that phase's `phases[i].name`,
  *    one naming `end` on its own, and a negative length on
  *    `phases[i].length`.
- * 3. An influence closing at or before its opening is refused on `to`,
+ * 3. An influence closing at or before its opening is refused on `end`,
  *    accepting seconds after the opening; ramps longer than the window on
  *    `rise`, accepting up to the window less the fall; a peak of 1.2 on
  *    `peak`, accepting 0 to 1.
@@ -116,26 +116,36 @@ export async function test_motions_authoring_phases_refusal(): Promise<void> {
 
     const phases: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
       context,
-      { wait: 0.2, approach: 0.6, hold: 0.5, release: 0.4 },
+      { delay: 0.2, approach: 0.6, hold: 0.5, release: 0.4 },
     );
-    const from: number = phases.at("approach");
-    const window: number = phases.at("release") - from;
+    const from: number = phases.time("approach");
+    const window: number = phases.time("release") - from;
+    TestValidator.predicate(
+      `${seed}: the influence opens after the start`,
+      phases.time("start") < from,
+    );
     refused(
       "an influence closing before it opens",
       () =>
         phases.influence({
-          from: "approach",
-          to: "start",
+          start: "approach",
+          end: "start",
         }),
-      "to",
+      "end",
+      { kind: "range", minimum: from, maximum: null, unit: "s", open: "minimum" },
+    );
+    refused(
+      "an influence closing when it opens",
+      () => phases.influence({ start: "approach", end: "approach" }),
+      "end",
       { kind: "range", minimum: from, maximum: null, unit: "s", open: "minimum" },
     );
     refused(
       "ramps longer than the window",
       () =>
         phases.influence({
-          from: "approach",
-          to: "release",
+          start: "approach",
+          end: "release",
           rise: window,
         }),
       "rise",
@@ -150,8 +160,8 @@ export async function test_motions_authoring_phases_refusal(): Promise<void> {
       "a peak above 1",
       () =>
         phases.influence({
-          from: "approach",
-          to: "release",
+          start: "approach",
+          end: "release",
           peak: 1.2,
         }),
       "peak",

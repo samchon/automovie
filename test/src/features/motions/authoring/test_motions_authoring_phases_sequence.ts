@@ -79,11 +79,11 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
   const grip: number = AutoMovieMotionHumanVariation.accuracy(trained, {
     distance: GRIP.reach,
     target: GRIP.target,
-  }).seconds;
+  }).duration;
   const release: number = AutoMovieMotionHumanVariation.transport(trained, {
     distance: RELEASE.reach,
     target: 0,
-  }).seconds;
+  }).duration;
   const lay = (
     level: "novice" | "trained" | "elite",
     still: boolean,
@@ -116,8 +116,8 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
   TestValidator.predicate(
     "still phases: the instants are the running sum of the lengths",
     INSTANTS.every((name, i: number): boolean =>
-      nclose(held.at(name), sums[i]!),
-    ) && nclose(held.duration, sums.at(-1)!),
+      nclose(held.time(name), sums[i]!),
+    ) && nclose(held.end, sums.at(-1)!),
   );
 
   for (const level of ["novice", "elite"] as const) {
@@ -129,12 +129,12 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
     const ownGrip: number = AutoMovieMotionHumanVariation.accuracy(own, {
       distance: GRIP.reach,
       target: GRIP.target,
-    }).seconds;
+    }).duration;
     const ownRelease: number = AutoMovieMotionHumanVariation.transport(own, {
       distance: RELEASE.reach,
       target: 0,
-    }).seconds;
-    const at = phases.at;
+    }).duration;
+    const at = phases.time;
     TestValidator.predicate(
       `${level}: the instants lie in order`,
       at("start") === 0 &&
@@ -143,7 +143,7 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
         at("grip") < at("steady") &&
         at("steady") < at("release") &&
         at("release") < at("end") &&
-        nclose(at("end"), phases.duration),
+        nclose(at("end"), phases.end),
     );
     TestValidator.predicate(
       `${level}: the fixed walk and the steady hold keep their lengths, the timed phases their own times`,
@@ -152,12 +152,13 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
         nclose(at("steady") - at("grip"), ownGrip) &&
         nclose(at("end") - at("release"), ownRelease),
     );
+    const ratio = phases.ratio("grip", "steady");
     const middle: number = (at("grip") + at("steady")) / 2;
     TestValidator.predicate(
       `${level}: progress is minimum-jerk between two named instants`,
-      phases.share("grip", "steady", at("grip")) === 0 &&
-        phases.share("grip", "steady", at("steady")) === 1 &&
-        nclose(phases.share("grip", "steady", middle), 0.5),
+      ratio(at("grip")) === 0 &&
+        ratio(at("steady")) === 1 &&
+        nclose(ratio(middle), 0.5),
     );
     const events = phases.events();
     TestValidator.equals(
@@ -168,18 +169,18 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
       ["braced", "grip", "release", "steady"],
     );
     TestValidator.predicate(
-      `${level}: each event lies at its instant's share; the added name reads as its instant`,
+      `${level}: each event lies at its instant's second; the added name reads as its instant`,
       events.every((event): boolean =>
-        nclose(event.share, at(event.name as never) / phases.duration),
+        nclose(event.time, at(event.name as never)),
       ) &&
         at("braced") === at("steady") &&
-        phases.share("grip", "braced", middle) ===
-          phases.share("grip", "steady", middle),
+        phases.ratio("grip", "braced")(middle) ===
+          ratio(middle),
     );
     const again = lay(level, false);
     TestValidator.equals(
       `${level}: the same context lays out the same instants`,
-      INSTANTS.map(again.at),
+      INSTANTS.map(again.time),
       INSTANTS.map(at),
     );
   }
@@ -202,7 +203,7 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
     phases: typeof neutral,
     from: "walk" | "grip" | "steady" | "release",
     to: "grip" | "steady" | "release" | "end",
-  ): number => phases.at(to) - phases.at(from);
+  ): number => phases.time(to) - phases.time(from);
   TestValidator.predicate(
     "a pace of 2 halves the moving phases and the hold and keeps the fixed one",
     nclose(
@@ -238,7 +239,7 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
         },
       ],
       manner: { pace },
-    }).duration;
+    }).end;
   TestValidator.predicate(
     "a pace of 2 halves a ranged phase",
     nclose(ranged(2), ranged(1) / 2, 1e-12),
@@ -255,15 +256,16 @@ export async function test_motions_authoring_phases_sequence(): Promise<void> {
     "coincident events keep their authored order",
     touch.events(),
     [
-      { name: "touch", share: 0.25 },
-      { name: "release", share: 0.25 },
+      { name: "touch", time: 1 },
+      { name: "release", time: 1 },
     ],
   );
+  const ratio = touch.ratio("touch", "release");
   TestValidator.predicate(
     "the touch is complete at its exact and repeated second",
-    touch.share("touch", "release", 1.25) === 1 &&
-      touch.share("touch", "release", 1) === 1 &&
-      touch.share("touch", "release", 0.75) === 0 &&
-      touch.share("touch", "release", 1) === 1,
+    ratio(1.25) === 1 &&
+      ratio(1) === 1 &&
+      ratio(0.75) === 0 &&
+      ratio(1) === 1,
   );
 }

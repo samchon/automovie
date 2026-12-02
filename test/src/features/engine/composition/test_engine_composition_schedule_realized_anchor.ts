@@ -19,6 +19,10 @@ import type {
  * 2. A bare alignment falls back to the action start when its contact is lost.
  *    Naming the end takes the cutoff, and an anchored cut can use its mark.
  * 3. A law failure keeps its payload and the requesting placement's location.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the realized cutoff, omitted events and callback error location.
+ * @evidence contracts/development/testing.md#behavioral-verification Resolves an anchored parallel schedule with a typed clock and a reported realized end, then checks the placed entries and failure results.
+ * @evidence contracts/development/testing.md#independent-expectations The original clock places marks at 1.25 and 3 seconds and contact at 2 seconds. The cutoff includes the first mark, excludes later events and leaves the original four-second plan intact.
  */
 export function test_engine_composition_schedule_realized_anchor(): void {
   const lead: IAutoMovieIntent = {

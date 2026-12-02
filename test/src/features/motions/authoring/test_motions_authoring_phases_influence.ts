@@ -20,8 +20,7 @@ import { nclose } from "../../internal/nclose";
  * a 0.4 s release:
  *
  * 1. An influence from `approach` to `release` with no ramps or peak given
- *    spans those instants' seconds, ramps over 0.1 of the window each way and
- *    peaks at 1.
+ *    spans 0.2 to 1.3 s, ramps over 0.1 of the window each way and peaks at 1.
  * 2. Its weight is 0 before, at and after the window's ends, 1 on the
  *    plateau, and one half of the peak at each ramp's midpoint.
  * 3. At each of the four corners the weight's first and second derivatives,
@@ -38,33 +37,34 @@ export async function test_motions_authoring_phases_influence(): Promise<void> {
   const body = await humanFixtureBody("m-average");
   const phases: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
     motionActionContext(body, {}),
-    { wait: 0.2, approach: 0.6, hold: 0.5, release: 0.4 },
+    { delay: 0.2, approach: 0.6, hold: 0.5, release: 0.4 },
   );
-  const from: number = phases.at("approach");
-  const to: number = phases.at("release");
+  const from: number = phases.time("approach");
+  const to: number = phases.time("release");
   const window: number = to - from;
 
   const influence: IAutoMovieMotionInfluence = phases.influence({
-    from: "approach",
-    to: "release",
+    start: "approach",
+    end: "release",
   });
   TestValidator.predicate(
     "the defaults span the instants with 0.1 ramps and a peak of 1",
-    influence.from === from &&
-      influence.to === to &&
+    nclose(from, 0.2) &&
+      nclose(to, 1.3) &&
+      influence.start === from &&
+      influence.end === to &&
       nclose(influence.rise, 0.1 * window) &&
       nclose(influence.fall, 0.1 * window) &&
       influence.peak === 1,
   );
 
-  const weight = (seconds: number): number =>
-    AutoMovieEngineMotionStack.weight(influence, seconds);
+  const weight = AutoMovieEngineMotionStack.prepareWeight(influence);
   TestValidator.predicate(
     "the weight is 0 outside the window, the peak inside, half at each ramp's midpoint",
     weight(0) === 0 &&
       weight(from) === 0 &&
       weight(to) === 0 &&
-      weight(phases.duration) === 0 &&
+      weight(phases.end) === 0 &&
       weight((from + to) / 2) === 1 &&
       nclose(weight(from + influence.rise / 2), 0.5) &&
       nclose(weight(to - influence.fall / 2), 0.5),
@@ -92,15 +92,16 @@ export async function test_motions_authoring_phases_influence(): Promise<void> {
   }
 
   const stepped: IAutoMovieMotionInfluence = phases.influence({
-    from: "approach",
-    to: "release",
+    start: "approach",
+    end: "release",
     rise: 0,
     peak: 0.6,
   });
+  const step = AutoMovieEngineMotionStack.prepareWeight(stepped);
   TestValidator.predicate(
     "no rise steps the weight to its peak at the opening",
-    AutoMovieEngineMotionStack.weight(stepped, from) === 0.6 &&
-      AutoMovieEngineMotionStack.weight(stepped, from + 0.5 * window) === 0.6 &&
-      AutoMovieEngineMotionStack.weight(stepped, from - 1e-9) === 0,
+    step(from) === 0.6 &&
+      step(from + 0.5 * window) === 0.6 &&
+      step(from - 1e-9) === 0,
   );
 }

@@ -41,28 +41,28 @@ export async function test_motions_authoring_phases_at(): Promise<void> {
     > = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "track", length: 0.5 },
-        { name: "close", length: { type: "at", seconds: 1.0 } },
+        { name: "close", length: { type: "at", time: 1.0 } },
         { name: "absorb", length: 0.3, fixed: true },
       ],
     });
     TestValidator.predicate(
       `${level}: the pinned phase ends at its second`,
-      nclose(caught.at("absorb"), 1.0) &&
-        caught.at("close") < 1.0 &&
-        nclose(caught.duration, 1.3),
+      nclose(caught.time("absorb"), 1.0) &&
+        caught.time("close") < 1.0 &&
+        nclose(caught.end, 1.3),
     );
     const chained: IAutoMovieMotionHumanPhases<
       "track" | "first" | "second" | "start" | "end"
     > = AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "track", length: 0.4 },
-        { name: "first", length: { type: "at", seconds: 0.8 } },
-        { name: "second", length: { type: "at", seconds: 1.0 } },
+        { name: "first", length: { type: "at", time: 0.8 } },
+        { name: "second", length: { type: "at", time: 1.0 } },
       ],
     });
     TestValidator.predicate(
       `${level}: chained pins end at their seconds`,
-      nclose(chained.at("second"), 0.8) && nclose(chained.duration, 1.0),
+      nclose(chained.time("second"), 0.8) && nclose(chained.end, 1.0),
     );
   }
 
@@ -71,7 +71,7 @@ export async function test_motions_authoring_phases_at(): Promise<void> {
     AutoMovieMotionHumanPhases.sequence(motionActionContext(body, {}), {
       phases: [
         { name: "track", length: 1.2, fixed: true },
-        { name: "close", length: { type: "at", seconds: 1.0 } },
+        { name: "close", length: { type: "at", time: 1.0 } },
       ],
     });
   } catch (error: unknown) {

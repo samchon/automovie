@@ -3,7 +3,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
-import { motionHumanTiming } from "../../../../../packages/motions/src/compose/internal/motionHumanTiming";
+import { HUMAN_TIMING_PAUSES } from "../../../../../packages/motions/src/compose/internal/HUMAN_TIMING_PAUSES";
 import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
@@ -27,8 +27,8 @@ const HANDLE: number = 0.03;
  *    at a novice's skill and at an elite's.
  * 3. Progress between two instants is minimum-jerk: 0 at the opening, 1 at
  *    the close and one half at the midpoint, with uniform progress beside it.
- * 4. The events name `approach`, `contact` and `release` at the shares of the
- *    phrase's own `strokeStart`, `stroke` and `strokeEnd`.
+ * 4. The events name `approach`, `contact` and `release` at the local seconds
+ *    of the phrase's `strokeStart`, `stroke` and `strokeEnd`.
  * 5. With no wait and no hold, the approach opens at the action's start and the
  *    release at the contact, both aimed phases still taking the aimed time.
  * 6. Each named pause (`none`, `brief`, `beat`, `long`) is its timing table's
@@ -41,7 +41,7 @@ const HANDLE: number = 0.03;
 export async function test_motions_authoring_phases(): Promise<void> {
   const body = await humanFixtureBody("m-average");
   const spec: IAutoMovieMotionHumanPhases.ISpec = {
-    wait: 0.2,
+    delay: 0.2,
     approach: { type: "aimed", reach: REACH, target: HANDLE },
     hold: 0.5,
   };
@@ -55,13 +55,13 @@ export async function test_motions_authoring_phases(): Promise<void> {
     const aimed: number = AutoMovieMotionHumanVariation.accuracy(context, {
       distance: REACH,
       target: HANDLE,
-    }).seconds;
+    }).duration;
     const phases: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
       context,
       spec,
     );
     const at = (instant: IAutoMovieMotionHumanPhases.Instant): number =>
-      phases.at(instant);
+      phases.time(instant);
     TestValidator.predicate(
       `${level}: the instants lie in order, the wait and the hold kept`,
       at("start") === 0 &&
@@ -69,32 +69,36 @@ export async function test_motions_authoring_phases(): Promise<void> {
         at("approach") < at("contact") &&
         nclose(at("release") - at("contact"), 0.5) &&
         at("release") < at("end") &&
-        nclose(at("end"), phases.duration),
+        nclose(at("end"), phases.end),
     );
     TestValidator.predicate(
       `${level}: the aimed approach and release take the performer's aimed time`,
       nclose(at("contact") - at("approach"), aimed) &&
         nclose(at("end") - at("release"), aimed),
     );
+    const ratio = phases.ratio("approach", "contact");
+    const linear = phases.linear("approach", "contact");
     const middle: number = (at("approach") + at("contact")) / 2;
     TestValidator.predicate(
       `${level}: progress is minimum-jerk between two instants`,
-      phases.share("approach", "contact", at("approach")) === 0 &&
-        phases.share("approach", "contact", at("contact")) === 1 &&
-        nclose(phases.share("approach", "contact", middle), 0.5) &&
-        nclose(phases.linear("approach", "contact", middle), 0.5) &&
-        phases.share("approach", "contact", at("approach") + 0.1 * (at("contact") - at("approach"))) <
-          phases.linear("approach", "contact", at("approach") + 0.1 * (at("contact") - at("approach"))),
+      ratio(at("approach")) === 0 &&
+        ratio(at("contact")) === 1 &&
+        nclose(ratio(middle), 0.5) &&
+        nclose(linear(middle), 0.5) &&
+        ratio(at("approach") + 0.1 * (at("contact") - at("approach"))) <
+          linear(at("approach") + 0.1 * (at("contact") - at("approach"))),
     );
     const events = phases.events();
-    const share = (name: string): number | undefined =>
-      events.find((event) => event.name === name)?.share;
+    const eventTime = (name: string): number | undefined =>
+      events.find((event) => event.name === name)?.time;
     TestValidator.predicate(
-      `${level}: the contact events lie at the phrase's own shares`,
-      share("approach") === share("strokeStart") &&
-        share("contact") === share("stroke") &&
-        share("release") === share("strokeEnd") &&
-        share("contact") !== undefined,
+      `${level}: the contact events lie at the phrase's own seconds`,
+      eventTime("approach") === eventTime("strokeStart") &&
+        eventTime("contact") === eventTime("stroke") &&
+        eventTime("release") === eventTime("strokeEnd") &&
+        eventTime("approach") === at("approach") &&
+        eventTime("contact") === at("contact") &&
+        eventTime("release") === at("release"),
     );
 
     // With no wait and no hold the approach opens the action and the
@@ -105,10 +109,10 @@ export async function test_motions_authoring_phases(): Promise<void> {
     );
     TestValidator.predicate(
       `${level}: no wait and no hold put the approach at the start and the release at the contact`,
-      bare.at("approach") === 0 &&
-        bare.at("release") === bare.at("contact") &&
-        nclose(bare.at("contact"), aimed) &&
-        nclose(bare.at("end") - bare.at("release"), aimed),
+      bare.time("approach") === 0 &&
+        bare.time("release") === bare.time("contact") &&
+        nclose(bare.time("contact"), aimed) &&
+        nclose(bare.time("end") - bare.time("release"), aimed),
     );
   }
 
@@ -118,7 +122,7 @@ export async function test_motions_authoring_phases(): Promise<void> {
     "a named pause is its timing table's seconds, none 0 and each longer than the last",
     PAUSES.every(
       (name: (typeof PAUSES)[number], i: number): boolean =>
-        pauses[i] === motionHumanTiming.PAUSES[name],
+        pauses[i] === HUMAN_TIMING_PAUSES[name],
     ) &&
       pauses[0] === 0 &&
       pauses.every((s: number, i: number): boolean => i === 0 || s > pauses[i - 1]!),

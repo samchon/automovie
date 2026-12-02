@@ -33,7 +33,7 @@ import { nclose } from "../../internal/nclose";
  * 5. A single key holds its value everywhere; two keys at one instant step
  *    from the first value to the second there.
  * 6. No key is refused on `keys`, and a key before the one listed before it
- *    on `keys[1].at`.
+ *    on `keys[1].time`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the held ends, the exact keys, the midpoints, the rest at the keys, the single key, the step and the refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Builds shapes over fixed phases and reads them over time.
@@ -52,9 +52,9 @@ export async function test_motions_authoring_phases_shape(): Promise<void> {
   // The keys fall where each phase closes: `arch` opens at 0.4 s.
   const arch = phases.shape({
     keys: [
-      { at: "arch", value: 0 },
-      { at: "snap", value: 40 },
-      { at: "end", value: 0 },
+      { time: "arch", value: 0 },
+      { time: "snap", value: 40 },
+      { time: "end", value: 0 },
     ],
   });
   TestValidator.predicate(
@@ -83,9 +83,9 @@ export async function test_motions_authoring_phases_shape(): Promise<void> {
   const rising = (through?: boolean): ((seconds: number) => number) =>
     phases.shape({
       keys: [
-        { at: "arch", value: 0 },
-        { at: "snap", value: 20, ...(through === undefined ? {} : { through }) },
-        { at: "end", value: 40 },
+        { time: "arch", value: 0 },
+        { time: "snap", value: 20, ...(through === undefined ? {} : { through }) },
+        { time: "end", value: 40 },
       ],
     });
   const flowing = rising();
@@ -94,9 +94,9 @@ export async function test_motions_authoring_phases_shape(): Promise<void> {
   const stopped = rising(false);
   const held = phases.shape({
     keys: [
-      { at: "arch", value: 0 },
-      { at: "snap", value: 40 },
-      { at: "end", value: 40 },
+      { time: "arch", value: 0 },
+      { time: "snap", value: 40 },
+      { time: "end", value: 40 },
     ],
   });
   TestValidator.predicate(
@@ -119,28 +119,20 @@ export async function test_motions_authoring_phases_shape(): Promise<void> {
     }),
   );
 
+  const progress = AutoMovieMotionHumanPhases.prepareProgress({ from: 90, to: 30 });
+  const linear = AutoMovieMotionHumanPhases.prepareProgress({ from: 90, to: 30, shape: "linear" });
   TestValidator.predicate(
-    "progress over a non-time scalar is 0 and 1 at its ends, held beyond, half at the midpoint either way",
-    AutoMovieMotionHumanPhases.progress({ value: 90, from: 90, to: 30 }) === 0 &&
-      AutoMovieMotionHumanPhases.progress({ value: 30, from: 90, to: 30 }) === 1 &&
-      AutoMovieMotionHumanPhases.progress({ value: 10, from: 90, to: 30 }) === 1 &&
-      AutoMovieMotionHumanPhases.progress({ value: 100, from: 90, to: 30 }) === 0 &&
-      nclose(AutoMovieMotionHumanPhases.progress({ value: 60, from: 90, to: 30 }), 0.5) &&
-      AutoMovieMotionHumanPhases.progress({
-        value: 75,
-        from: 90,
-        to: 30,
-        shape: "linear",
-      }) === 0.25 &&
-      AutoMovieMotionHumanPhases.progress({ value: 75, from: 90, to: 30 }) <
-        0.25,
+    "scalar progress clamps outside a descending interval and distinguishes linear from eased progress",
+    progress(90) === 0 && progress(30) === 1 &&
+      progress(10) === 1 && progress(100) === 0 &&
+      nclose(progress(60), 0.5) && linear(75) === 0.25 && progress(75) < 0.25,
   );
 
-  const single = phases.shape({ keys: [{ at: "arch", value: 7 }] });
+  const single = phases.shape({ keys: [{ time: "arch", value: 7 }] });
   const step = phases.shape({
     keys: [
-      { at: "arch", value: 1 },
-      { at: "arch", value: 2 },
+      { time: "arch", value: 1 },
+      { time: "arch", value: 2 },
     ],
   });
   TestValidator.predicate(
@@ -167,8 +159,8 @@ export async function test_motions_authoring_phases_shape(): Promise<void> {
   const reversed = refusal(() =>
     phases.shape({
       keys: [
-        { at: "snap", value: 0 },
-        { at: "arch", value: 1 },
+        { time: "snap", value: 0 },
+        { time: "arch", value: 1 },
       ],
     }),
   );
@@ -177,6 +169,6 @@ export async function test_motions_authoring_phases_shape(): Promise<void> {
     none?.kind === "parameter" &&
       none.axis === "keys" &&
       reversed?.kind === "parameter" &&
-      reversed.axis === "keys[1].at",
+      reversed.axis === "keys[1].time",
   );
 }
