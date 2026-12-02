@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { splitSolvedHumanAuditSpan } from "../../../../../packages/motions/src/audit/internal/splitSolvedHumanAuditSpan";
+import { prepareSplitSolvedHumanAuditSpan } from "../../../../../packages/motions/src/audit/internal/prepareSplitSolvedHumanAuditSpan";
 
 /**
  * `splitSolvedHumanAuditSpan` reads one action around the span a solved window
@@ -34,31 +34,30 @@ export function test_motions_audit_split_solved_human_audit_span(): void {
     return {
       part,
       kind: "plant",
-      from: 0,
-      to: 1,
+      start: 0,
+      end: 1,
       support: { kind: "ground" },
     };
   }
   const span: IAutoMovieMotionHumanAuditMotion.ISpan = {
     name: "stand",
-    start: 0,
+    offset: 0,
     entryTime: 0,
     end: 4,
-    plan: { duration: 4, contacts: [plant("leftFoot"), plant("rightFoot")] },
+    plan: { end: 4, contacts: [plant("leftFoot"), plant("rightFoot")] },
   };
-  const solved: splitSolvedHumanAuditSpan.IContact[] = [
-    { part: "leftFoot", support: { kind: "ground" }, from: 2, to: 5 },
+  const solved: prepareSplitSolvedHumanAuditSpan.IContact[] = [
+    { part: "leftFoot", support: { kind: "ground" }, start: 2, end: 5 },
   ];
   function owns(window: IAutoMovieMotionHumanContactWindow): boolean {
     return window.part === "leftFoot";
   }
   const pieces: IAutoMovieMotionHumanAuditMotion.ISpan[] =
-    splitSolvedHumanAuditSpan(
-      span,
-      { from: 1, to: 3, root: false },
+    prepareSplitSolvedHumanAuditSpan(
+      { start: 1, end: 3, root: false },
       solved,
       owns,
-    );
+    )(span);
   TestValidator.equals(
     "three pieces",
     pieces.map((piece: IAutoMovieMotionHumanAuditMotion.ISpan) => [
@@ -78,8 +77,8 @@ export function test_motions_audit_split_solved_human_audit_span(): void {
           {
             part: "leftFoot",
             kind: "bear",
-            from: 0.5,
-            to: 0.75,
+            start: 0.5,
+            end: 0.75,
             support: { kind: "ground" },
           },
         ],
@@ -89,28 +88,26 @@ export function test_motions_audit_split_solved_human_audit_span(): void {
   );
   TestValidator.equals(
     "the root owned",
-    splitSolvedHumanAuditSpan(
-      span,
-      { from: 1, to: 3, root: true },
+    prepareSplitSolvedHumanAuditSpan(
+      { start: 1, end: 3, root: true },
       solved,
       owns,
-    )[1]!.physical,
+    )(span)[1]!.physical,
     false,
   );
   const later: IAutoMovieMotionHumanAuditMotion.ISpan = {
     ...span,
-    start: 5,
+    offset: 5,
     entryTime: 5,
     end: 6,
   };
   TestValidator.equals(
     "outside",
-    splitSolvedHumanAuditSpan(
-      later,
-      { from: 1, to: 3, root: true },
+    prepareSplitSolvedHumanAuditSpan(
+      { start: 1, end: 3, root: true },
       solved,
       owns,
-    ),
+    )(later),
     [later],
   );
 }

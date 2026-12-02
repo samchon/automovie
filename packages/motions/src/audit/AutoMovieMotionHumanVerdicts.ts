@@ -30,7 +30,7 @@ import { AutoMovieMotionHumanAuditRange } from "./internal/AutoMovieMotionHumanA
 import { AutoMovieMotionHumanAuditSpin } from "./internal/AutoMovieMotionHumanAuditSpin";
 import { AutoMovieMotionHumanAuditStatics } from "./internal/AutoMovieMotionHumanAuditStatics";
 import { AutoMovieMotionHumanAuditTiming } from "./internal/AutoMovieMotionHumanAuditTiming";
-import { prepareHumanVerdictsSpan } from "./internal/HumanVerdictsSpan";
+import { prepareHumanVerdictsSpan } from "./internal/prepareHumanVerdictsSpan";
 import { solvedHumanAuditSpans } from "./internal/solvedHumanAuditSpans";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_FOOT_BEARING } from "../posture/internal/HUMAN_FOOT_BEARING";

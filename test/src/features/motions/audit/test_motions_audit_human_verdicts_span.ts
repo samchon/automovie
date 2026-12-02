@@ -1,11 +1,8 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditMotion,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import {
-  HumanVerdictsSpan
-} from "../../../../../packages/motions/src/audit/internal/HumanVerdictsSpan";
+import { prepareHumanVerdictsSpan } from "../../../../../packages/motions/src/audit/internal/prepareHumanVerdictsSpan";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -35,47 +32,49 @@ const ROUNDING: number = 1e-12;
 export function test_motions_audit_human_verdicts_span(): void {
   const read: number[] = [];
   const motion: IAutoMovieMotionHumanAuditMotion = {
-    duration: 10,
-    bones: (
-      _subject: string,
-      seconds: number,
-    ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
-      read.push(seconds);
-      return new Map();
-    },
+    end: 10,
+    bones:
+      () =>
+      (seconds: number): IAutoMovieResolvedBones => {
+        read.push(seconds);
+        return [];
+      },
     segments: (): IAutoMovieMotionHumanAuditMotion.ISpan[] => [
       {
         name: "walk",
-        start: 2,
+        offset: 2,
         entryTime: 3,
         end: 8,
-        plan: { duration: 6, contacts: [] },
+        plan: { end: 6, contacts: [] },
       },
     ],
-    water: (_subject: string, seconds: number): boolean => seconds > 4.5,
+    water:
+      () =>
+      (seconds: number): boolean =>
+        seconds > 4.5,
   };
 
   // 1. The whole film.
   TestValidator.predicate(
     "the whole film",
-    HumanVerdictsSpan(motion, 0, 10) === motion,
+    prepareHumanVerdictsSpan(motion, 0, 10) === motion,
   );
 
   // 2 and 3. The span's clock and reads.
-  const span: IAutoMovieMotionHumanAuditMotion = HumanVerdictsSpan(
+  const span: IAutoMovieMotionHumanAuditMotion = prepareHumanVerdictsSpan(
     motion,
     4,
     9,
   );
-  TestValidator.equals("its duration", span.duration, 5);
-  span.bones("a", 1);
+  TestValidator.equals("its duration", span.end, 5);
+  span.bones("a")(1);
   TestValidator.predicate(
     "a read moved by the span's start",
     read.length === 1 && nclose(read[0]!, 5, ROUNDING),
   );
   TestValidator.equals(
     "the water moved likewise",
-    [span.water!("a", 0.25), span.water!("a", 1)],
+    [span.water!("a")(0.25), span.water!("a")(1)],
     [false, true],
   );
 
@@ -83,7 +82,7 @@ export function test_motions_audit_human_verdicts_span(): void {
   const moved: IAutoMovieMotionHumanAuditMotion.ISpan = span.segments("a")[0]!;
   TestValidator.predicate(
     "the action moved earlier",
-    nclose(moved.start, -2, ROUNDING) &&
+    nclose(moved.offset, -2, ROUNDING) &&
       nclose(moved.entryTime, -1, ROUNDING) &&
       nclose(moved.end, 4, ROUNDING),
   );

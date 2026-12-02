@@ -9,7 +9,7 @@ import type {
   IAutoMoviePhysicalSimulationInput,
 } from "@automovie/interface";
 
-import { prepareSplitSolvedHumanAuditSpan } from "./splitSolvedHumanAuditSpan";
+import { prepareSplitSolvedHumanAuditSpan } from "./prepareSplitSolvedHumanAuditSpan";
 import { subtractHumanAuditInterval } from "./subtractHumanAuditInterval";
 
 /*

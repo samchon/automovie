@@ -345,7 +345,8 @@ function prepareLowest(
   shape: IAutoMoviePhysicalShape,
   rest: IAutoMovieRigidTransform,
 ): Lowest {
-  if (part?.transform == null) return (): null => null;
+  const transform: IAutoMovieModelPart["transform"] | undefined = part?.transform;
+  if (transform === null || transform === undefined) return (): null => null;
   const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     rest.rotation,
   );

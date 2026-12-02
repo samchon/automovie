@@ -251,20 +251,21 @@ export namespace AutoMovieMotionHumanAuditGround {
 const LEGS: readonly (AutoMovieHumanSide | undefined)[] =
   AutoMovieEngineBoneNames.map(
     (bone: AutoMovieHumanoidBone): AutoMovieHumanSide | undefined => {
-      switch (bone) {
-        case "leftUpperLeg":
-        case "leftLowerLeg":
-        case "leftFoot":
-        case "leftToes":
-          return "left";
-        case "rightUpperLeg":
-        case "rightLowerLeg":
-        case "rightFoot":
-        case "rightToes":
-          return "right";
-        default:
-          return undefined;
-      }
+      if (
+        bone === "leftUpperLeg" ||
+        bone === "leftLowerLeg" ||
+        bone === "leftFoot" ||
+        bone === "leftToes"
+      )
+        return "left";
+      if (
+        bone === "rightUpperLeg" ||
+        bone === "rightLowerLeg" ||
+        bone === "rightFoot" ||
+        bone === "rightToes"
+      )
+        return "right";
+      return undefined;
     },
   );
 
@@ -350,16 +351,20 @@ function plants(
         let anchor: IAutoMovieVector3;
         switch (contact.key) {
           case "heel":
-            anchor = heel = heel ?? local;
+            heel ??= local;
+            anchor = heel;
             break;
           case "ball":
-            anchor = ball = ball ?? local;
+            ball ??= local;
+            anchor = ball;
             break;
           case "toe":
-            anchor = toe = toe ?? local;
+            toe ??= local;
+            anchor = toe;
             break;
           case "contact":
-            anchor = point = point ?? local;
+            point ??= local;
+            anchor = point;
             break;
         }
         const stood: IAutoMovieVector3 =
