@@ -1,3 +1,4 @@
+import type { IAutoMovieResolveContactEvents } from "../geometry/IAutoMovieResolveContactEvents";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionHumanFlightVelocity } from "./IAutoMovieMotionHumanFlightVelocity";
 import type { IAutoMovieMotionHumanFlightTethered } from "./IAutoMovieMotionHumanFlightTethered";
@@ -81,6 +82,9 @@ export namespace IAutoMovieMotionHumanFlight {
   export interface IWaterEntryPrepared {
     /** Water entry in seconds from action start. */
     time: number;
+
+    /** Closed interval at the analytic wrist crossing, in seconds from action start. */
+    bracket: IAutoMovieResolveContactEvents.IContinuousBracket;
 
     /** The posture placed at the crossing. */
     posture: IAutoMovieMotionHumanPosture;

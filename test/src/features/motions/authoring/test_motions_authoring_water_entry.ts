@@ -125,6 +125,21 @@ export async function test_motions_authoring_water_entry(): Promise<void> {
   }
   const prepared: IAutoMovieMotionHumanFlight.IWaterEntryPrepared =
     AutoMovieMotionHumanFlight.prepareWaterEntry(context, props);
+  const bracket = "bracket" in prepared ? prepared.bracket : undefined;
+  TestValidator.predicate(
+    "the flight hit bracket encloses the descending wrist crossing on the action clock",
+    typeof bracket === "object" &&
+      bracket !== null &&
+      "start" in bracket &&
+      typeof bracket.start === "number" &&
+      "end" in bracket &&
+      typeof bracket.end === "number" &&
+      bracket.start <= props.release + duration + 1e-12 &&
+      bracket.end >= props.release + duration - 1e-12 &&
+      bracket.start <= prepared.time &&
+      prepared.time <= bracket.end &&
+      bracket.end - bracket.start <= 1e-9,
+  );
   const placed: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
     display(prepared.posture),
   );

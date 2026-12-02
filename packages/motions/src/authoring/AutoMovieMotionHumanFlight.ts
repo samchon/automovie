@@ -220,6 +220,7 @@ export namespace AutoMovieMotionHumanFlight {
     );
     return {
       time,
+      bracket: { start: time, end: time },
       posture: prepareHumanPostureRawTranslated(shape)(
         AutoMovieEngineVector3.add(shape.root, delta),
       ),
