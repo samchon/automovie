@@ -9,9 +9,9 @@ export namespace AutoMovieEngineCompositionOutcome {
   /**
    * Audit a declared outcome against measured contacts, failing and never
    * rewriting: every expected contact must be measured between its subjects (and
-   * regions, when named) within its window with at least its impulse, and every
-   * forbidden contact must be absent. The findings name each mismatch; an empty
-   * list means the measurement supports the outcome.
+   * regions, when named) within its inclusive measurement window with at least
+   * its impulse, and every forbidden contact must be absent. The findings name
+   * each mismatch. An empty list means the measurement supports the outcome.
    *
    * @param outcome The outcome's contact expectations.
    * @param contacts The measured contacts, such as physics receipts mapped to
@@ -29,7 +29,7 @@ export namespace AutoMovieEngineCompositionOutcome {
       return contacts.filter(
         (c: IAutoMovieAuditOutcome.IContact): boolean =>
           expectation.window.start <= c.time &&
-          c.time < expectation.window.end &&
+          c.time <= expectation.window.end &&
           [
             [c.a, c.b],
             [c.b, c.a],

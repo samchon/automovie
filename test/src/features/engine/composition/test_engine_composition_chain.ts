@@ -5,13 +5,15 @@ import type {
   IAutoMovieIntent,
   IAutoMovieIntentUntilShare,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanChain } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * `AutoMovieEngineChain` composes immutably: `next` appends to a sequence and
- * `with` to a parallel group, each flattening only a head of its own kind, and
- * every step returns a new chain of the caller's own class.
+ * `AutoMovieEngineChain` immutably appends with `next` or `with`, flattening
+ * only groups of the same kind and returning a chain of the caller's class.
  *
  * Scenarios:
  *
@@ -89,12 +91,14 @@ export function test_engine_composition_chain(): void {
     },
   );
 
-  const human: AutoMovieMotionHumanChain =
-    AutoMovieMotionHumanChain.subject("a").stand();
-  const share: IAutoMovieIntentUntilShare = { type: "share", share: 0.5 };
+  const human = AutoMovieMotionHumanChain.subject("a").play({
+    name: "stand",
+    template: AutoMovieMotionHumanEveryday.stand,
+    params: { hold: 0.3 },
+  });
+  const share: IAutoMovieIntentUntilShare = { type: "share", ratio: 0.5 };
   const cut: IAutoMovieComposition = human.until(share).node;
-  const firstCut: IAutoMovieComposition | undefined =
-    cut.type === "sequence" ? cut.parts[0] : undefined;
+  const firstCut = cut.type === "sequence" ? cut.parts[0] : undefined;
   TestValidator.predicate(
     "the chain keeps the canonical cut it is given",
     firstCut?.type === "intent" && firstCut.intent.until === share,

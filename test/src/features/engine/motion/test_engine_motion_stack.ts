@@ -9,11 +9,8 @@ import { TestValidator } from "@nestia/e2e";
 type Modifier = IAutoMovieMotionModifier<"x", number>;
 
 /**
- * The modifier stack orders modifiers by stage and then list order, weighs each
- * by its influence, and moves the pose so far toward each output by that
- * weight.
- *
- * On a scalar pose, with probe modifiers that set or add a number:
+ * The stack orders scalar modifiers by stage and list order. Each writer
+ * moves the pose toward its output by the modifier's influence.
  *
  * Scenarios:
  *
@@ -24,7 +21,7 @@ type Modifier = IAutoMovieMotionModifier<"x", number>;
  * 3. `apply` blends each output by its weight in run order: from 1, a full
  *    set-to-5 then a half-weight add-4 give 5 + 0.5·4 = 7; with `count` 1 only
  *    the first runs (5); a modifier of weight 0 is never written.
- * 4. A zero-width influence has its peak at the authored instant only.
+ * 4. An empty influence stays off, and the later window owns a shared edge.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the order, the weight's values and the blend.
  * @evidence contracts/development/testing.md#behavioral-verification Orders, weighs and applies probe modifiers on a scalar pose.
@@ -32,8 +29,8 @@ type Modifier = IAutoMovieMotionModifier<"x", number>;
  */
 export function test_engine_motion_stack(): void {
   const window: IAutoMovieMotionInfluence = {
-    from: 1,
-    to: 3,
+    start: 1,
+    end: 3,
     rise: 0.5,
     fall: 0.5,
     peak: 1,
@@ -63,10 +60,12 @@ export function test_engine_motion_stack(): void {
     ["warp", "aim", "layer-a", "layer-b"],
   );
 
-  const weight = (
-    seconds: number,
-    influence: IAutoMovieMotionInfluence = window,
-  ): number => AutoMovieEngineMotionStack.weight(influence, seconds);
+  const weight = AutoMovieEngineMotionStack.prepareWeight(window);
+  const stepped = AutoMovieEngineMotionStack.prepareWeight({
+    ...window,
+    rise: 0,
+    peak: 0.4,
+  });
   TestValidator.predicate(
     "the weight's closed-form values",
     weight(0.5) === 0 &&
@@ -74,21 +73,24 @@ export function test_engine_motion_stack(): void {
       weight(2) === 1 &&
       Math.abs(weight(1.25) - 0.5) < 1e-12 &&
       Math.abs(weight(2.75) - 0.5) < 1e-12 &&
-      weight(1, { ...window, rise: 0, peak: 0.4 }) === 0.4,
+      stepped(1) === 0.4,
   );
-  const instant: IAutoMovieMotionInfluence = {
-    from: 2,
-    to: 2,
-    rise: 0,
-    fall: 0,
-    peak: 0.5,
-  };
+  const step = (start: number, end: number) =>
+    AutoMovieEngineMotionStack.prepareWeight({
+      start,
+      end,
+      rise: 0,
+      fall: 0,
+      peak: 0.5,
+    });
+  const empty = step(2, 2);
+  const before = step(1, 2);
+  const after = step(2, 3);
   TestValidator.predicate(
-    "an instant owns its exact time in shuffled reads",
-    weight(2.25, instant) === 0 &&
-      weight(2, instant) === 0.5 &&
-      weight(1.75, instant) === 0 &&
-      weight(2, instant) === 0.5,
+    "only the later window owns the shared edge",
+    [2.25, 2, 1.75, 2].every((t) => empty(t) === 0) &&
+      before(1.75) === 0.5 && before(2) === 0 &&
+      after(1.75) === 0 && after(2) === 0.5,
   );
 
   let silent: number = 0;
@@ -105,23 +107,24 @@ export function test_engine_motion_stack(): void {
         ++silent;
         return x;
       },
-      { ...window, from: 5, to: 6 },
+      { ...window, start: 5, end: 6 },
     ),
   ];
   const apply = (count?: number): number =>
-    AutoMovieEngineMotionStack.apply<"x", number, Modifier>({
+    AutoMovieEngineMotionStack.prepareApply<"x", number, Modifier>({
       modifiers,
-      posture: 1,
-      seconds: 2,
       ...(count === undefined ? {} : { count }),
-      write: (modifier: Modifier, _: number, posture: number): number =>
-        modifier.write({ posture, seconds: 2, before: (): number => 1 }),
       blend: (
         before: number,
         after: number,
         __: readonly "x"[],
         w: number,
       ): number => before + (after - before) * w,
+    })({
+      posture: 1,
+      time: 2,
+      write: (modifier: Modifier, _: number, posture: number): number =>
+        modifier.write({ posture, time: 2, before: (): number => 1 }),
     });
   TestValidator.predicate(
     "each output blends by its weight in run order",

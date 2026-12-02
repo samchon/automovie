@@ -41,7 +41,7 @@ export function test_engine_motion_trajectory_jerk(): void {
     cruise: 6,
     acceleration: 2,
     deceleration: 3,
-    at: 1,
+    time: 1,
     transition: 4,
   };
   const trapezoid: IAutoMovieMotionTrajectory.IPlan = plan(base);
@@ -74,7 +74,7 @@ export function test_engine_motion_trajectory_jerk(): void {
   const dt: number = 1e-3;
   let jump: number = 0;
   let jerk: number = 0;
-  for (let t: number = t0 - 0.1; t <= capped.duration + 0.1; t += dt) {
+  for (let t: number = t0 - 0.1; t <= capped.end + 0.1; t += dt) {
     jump = Math.max(
       jump,
       Math.abs(capped.at(t + dt).acceleration - capped.at(t).acceleration),
@@ -103,12 +103,12 @@ export function test_engine_motion_trajectory_jerk(): void {
   TestValidator.equals("sets off at the start", capped.at(t0).distance, 0);
   TestValidator.predicate(
     "keeps the distance",
-    nclose(capped.at(capped.duration).distance, trapezoid.length, 1e-9),
+    nclose(capped.at(capped.end).distance, trapezoid.length, 1e-9),
   );
   TestValidator.predicate(
     "comes to rest a window later",
-    nclose(capped.duration, trapezoid.duration + tau, 1e-12) &&
-      capped.at(capped.duration).speed === 0,
+    nclose(capped.end, trapezoid.end + tau, 1e-12) &&
+      capped.at(capped.end).speed === 0,
   );
   const stop: IAutoMovieMotionTrajectory.IPlanInstant = capped.instants.find(
     (instant: IAutoMovieMotionTrajectory.IPlanInstant): boolean =>
@@ -116,7 +116,7 @@ export function test_engine_motion_trajectory_jerk(): void {
   )!;
   TestValidator.predicate(
     "the stop instant",
-    nclose(stop.seconds, capped.duration, 1e-6),
+    nclose(stop.time, capped.end, 1e-6),
   );
   TestValidator.equals("no trapezoid profile", capped.profile, null);
 
@@ -129,11 +129,11 @@ export function test_engine_motion_trajectory_jerk(): void {
     trapezoid.instants.find(
       (instant: IAutoMovieMotionTrajectory.IPlanInstant): boolean =>
         instant.label === "turn2Start",
-    )!.seconds,
+    )!.time,
   ).distance;
   TestValidator.predicate(
     "the turn starts where the averaged motion reaches it",
-    nclose(capped.at(turn.seconds).distance, turnFrom, 1e-6),
+    nclose(capped.at(turn.time).distance, turnFrom, 1e-6),
   );
 
   // 5. Refusals.
@@ -172,7 +172,7 @@ export function test_engine_motion_trajectory_jerk(): void {
   );
 }
 
-/* Plan a trajectory, failing the case on a refusal. */
+/* Plan a trajectory, failing the case on refusal. */
 function plan(
   trajectory: IAutoMovieMotionTrajectory.ITrajectory,
 ): IAutoMovieMotionTrajectory.IPlan {

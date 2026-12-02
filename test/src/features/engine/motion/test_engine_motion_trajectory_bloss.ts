@@ -128,8 +128,8 @@ export function test_engine_motion_trajectory_bloss(): void {
   TestValidator.predicate(
     "the same total heading as with clothoids",
     nclose(
-      heading(bloss.at(bloss.duration)),
-      heading(clothoid.at(clothoid.duration)),
+      heading(bloss.at(bloss.end)),
+      heading(clothoid.at(clothoid.end)),
       1e-9,
     ) && nclose(bloss.length, clothoid.length, 1e-9),
   );
@@ -189,13 +189,13 @@ function plan(
   return result.plan;
 }
 
-/* Forty seconds spread over a plan's window. */
+/* Forty intervals over the plan's window. */
 function sample(trajectory: IAutoMovieMotionTrajectory.IPlan): number[] {
   const from: number = trajectory.knots[0]!;
   return Array.from(
     { length: 41 },
     (_: unknown, i: number): number =>
-      from + ((trajectory.duration - from) * i) / 40,
+      from + ((trajectory.end - from) * i) / 40,
   );
 }
 

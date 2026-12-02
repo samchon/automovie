@@ -115,8 +115,10 @@ export namespace motionProfilePendulum {
         rate: 0,
         acceleration: 0,
       });
+    const releaseAcceleration: number = acceleration * Math.sin(amplitude);
     return (t: number): IAutoMovieMotionProfile.IState => {
-      if (t <= 0) return { value: amplitude, rate: 0, acceleration: 0 };
+      if (t === 0)
+        return { value: amplitude, rate: 0, acceleration: releaseAcceleration };
       let u: number = omega * t;
       u -= period * Math.floor(u / period);
       // Half a period on, cd and sd change sign.
