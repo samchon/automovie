@@ -23,9 +23,8 @@ import type { IAutoMovieSoftWind } from "./IAutoMovieSoftWind";
  * dihedral angles instead (`solver.compliance.dihedral`), `tethers` bound each
  * particle's distance from its nearest anchor, and `skin` ties worn cloth to an
  * actor's bones behind a back stop. With `contact`, colliders exert Coulomb
- * friction and a cord keeps its segments apart; the CPU reference solver
- * provides no finite-element shell, cloth-on-cloth contact or anisotropic air
- * drag.
+ * friction. Self-contact uses discrete segment pairs for cords and swept
+ * point–triangle and edge–edge pairs for sheets.
  *
  * Particle arrays use row-major index `row * lattice.columns + column`.
  * World-space rest positions supply orientation; lattice axes are not fixed to
@@ -103,31 +102,32 @@ export interface IAutoMovieSoftBodyDomain {
   aerodynamics?: IAutoMovieSoftAerodynamics | null;
 
   /**
-   * An enclosed volume's pressure, as in a balloon. Absent or null encloses
-   * none.
+   * An enclosed volume's pressure, as in a balloon. The solver uses the
+   * signed closed volume of the wrapped lattice for each pressure impulse.
+   * The authored rest volume must be positive. The surface needs at least
+   * three columns and two rows for a tube or three rows for a sphere.
    *
-   * @todo Not implemented: the solve does not read it yet.
+   * The inside pressure is the gas amount times its constant and temperature,
+   * divided by the current volume. The outside pressure is `ambient`. A step
+   * with nonpositive volume applies no pressure impulse.
    */
   pressure?: IAutoMovieSoftPressure | null;
 
   /**
    * Whether the author is asking for contact of the body with itself.
    *
-   * On a cord, a one-wide lattice with `contact` declared, the solver projects
-   * detected nonadjacent segment penetrations toward twice the cord's radius
-   * and applies friction. The ordered discrete pass skips coincident closest
-   * points and does not rebuild its grid after each correction, so it does not
-   * guarantee pair separation or prevent tunnelling. Cloth on cloth is not
-   * evaluated: furnishing lowering reports the request as unsupported and
-   * returns the rest configuration, and a sheet with `contact` that asks for it
-   * is refused.
+   * Requires `contact` to project self-contact. A one-wide lattice uses
+   * discrete nonadjacent segment tests and skips coincident closest points.
+   * A sheet uses a swept pass over its lattice triangles and edges. Each pass
+   * refits feature bounds, and later passes can resolve collisions introduced
+   * by its corrections. Furnishing lowering reports unsupported when
+   * `selfCollision` is requested without contact parameters.
    */
   selfCollision: boolean;
 
   /**
-   * The body's thickness and its Coulomb friction, for a cord's contact with
-   * itself and friction at every collider. Absent or null keeps the
-   * frictionless solve with no self-contact.
+   * The body's thickness and Coulomb friction for self-contact and friction at
+   * every collider. Absent or null keeps the frictionless solve.
    */
   contact?: IAutoMovieSoftContact | null;
 

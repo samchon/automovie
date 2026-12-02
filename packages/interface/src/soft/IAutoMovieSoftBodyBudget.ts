@@ -80,10 +80,10 @@ export interface IAutoMovieSoftBodyBudget {
   worstCaseGathers: number;
 
   /**
-   * Segment pairs a worst-case seek checks for a cord's contact with itself:
-   * every pair of segments that share no particle, once per sweep and step;
-   * zero for a body that does not declare it. The grid usually checks far
-   * fewer, but no lower bound holds for a cord coiled on itself.
+   * Upper bound on pairs in the self-contact search, once per sweep and step.
+   * A cord counts nonadjacent segment pairs. A sheet counts disjoint
+   * point–triangle pairs and at most all pairs of distinct edges. Zero without
+   * declared self-contact parameters.
    */
   worstCaseSelfContactPairs?: number;
 

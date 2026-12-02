@@ -42,9 +42,11 @@ import {
   type IAutoMovieSoftWind,
   type IAutoMovieSoftTethers,
   type IAutoMovieSoftNamedState,
+  type IAutoMovieSoftPressure,
 } from "@automovie/interface";
 
-import { pendingKernel } from "../internal/pendingKernel";
+import { prepareSoftBodyPressure } from "./internal/prepareSoftBodyPressure";
+import { prepareSoftClothSelfContact } from "./internal/prepareSoftClothSelfContact";
 import { prepareSoftBodyClosedVolume } from "./internal/softBodyClosedVolume";
 import { AutoMovieEngineSoftBodyNeighbours } from "./AutoMovieEngineSoftBodyNeighbours";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
@@ -72,6 +74,10 @@ import { prepareProjectSoftBodySkin } from "./internal/projectSoftBodySkin";
  * The loads of a solve with no multipliers to read them from.
  */
 const EMPTY: readonly (IAutoMovieVector3 | undefined)[] = [];
+
+function onEndRow(row: number, rows: number): boolean {
+  return row === 0 || row === rows - 1;
+}
 
 /** Public operations for Auto Movie Engine Soft Body. */
 export namespace AutoMovieEngineSoftBody {
@@ -325,22 +331,16 @@ export namespace AutoMovieEngineSoftBody {
   }
 
   /**
-   * Prepare what keeps a sheet from passing through itself over one step, in
-   * place on predicted positions.
+   * Prepare one swept self-contact pass over a sheet.
    *
-   * It stops points at triangles and edges at edges, at their first touch
-   * within the step, with friction. For a cord use
-   * `prepareProjectSoftCordSelfContact`. No refusal.
+   * Project predicted positions at point–triangle and edge–edge contacts with
+   * a gap of twice the half thickness and mass-weighted Coulomb friction. Bounds
+   * are refitted at the start of the pass. Further passes can resolve contacts
+   * introduced by its corrections. Use the cord projector for one-wide lattices.
    *
-   * Skill and seed change nothing here.
-   *
-   * Follows bullet3 d3afe76, `src/BulletSoftBody/btSoftBody.cpp`, zlib, and
-   * Bridson, Fedkiw and Anderson 2002, "Robust treatment of collisions, contact
-   * and friction for cloth animation".
-   *
-   * @param props The sheet's lattice and contact.
-   * @returns The contacts projected, given its particles.
-   * @todo Not implemented: the call throws until its body lands.
+   * @see https://graphics.stanford.edu/papers/cloth-sig02/ Sections 6 and 7.1.
+   * @throws RangeError for dimensions outside the lattice budget, nonpositive
+   * half thickness or negative friction.
    */
   export function prepareProjectSoftClothSelfContact(
     props: Pick<
@@ -353,18 +353,28 @@ export namespace AutoMovieEngineSoftBody {
       "position" | "predicted" | "inverseMass"
     >,
   ) => IAutoMovieProjectSoftClothSelfContact.IResult {
-    return pendingKernel(
-      "AutoMovieEngineSoftBody.prepareProjectSoftClothSelfContact",
-      [props],
-    );
+    if (
+      !Number.isInteger(props.columns) ||
+      !Number.isInteger(props.rows) ||
+      props.columns < 2 ||
+      props.rows < 2 ||
+      props.columns * props.rows > AutoMovieEngineSoftMaxParticles
+    )
+      throw new RangeError(
+        `Cloth self-contact needs at least two rows and columns and at most ${AutoMovieEngineSoftMaxParticles} particles.`,
+      );
+    if (props.thickness <= 0 || props.friction < 0)
+      throw new RangeError(
+        "Cloth self-contact needs a positive half thickness and nonnegative friction.",
+      );
+    return prepareSoftClothSelfContact(props);
   }
 
   /**
    * Prepare the volume a closed sheet encloses, as a balloon's.
    *
-   * Its pressure is `pressure.amount` over this volume. No refusal.
-   *
-   * Skill and seed change nothing here.
+   * Wrap the columns and close the ends using the pressure closure. Without
+   * a pressure declaration, use tube caps. An inside-out surface reads negative.
    *
    * Follows JoltPhysics 7f019b7,
    * `Jolt/Physics/SoftBody/SoftBodyMotionProperties.cpp`, MIT.
@@ -379,6 +389,7 @@ export namespace AutoMovieEngineSoftBody {
     return prepareSoftBodyClosedVolume(
       domain.lattice.columns,
       domain.lattice.rows,
+      domain.pressure?.closure ?? "tube",
     );
   }
 
@@ -406,6 +417,7 @@ export namespace AutoMovieEngineSoftBody {
     const columns: number = domain.lattice.columns;
     const rows: number = domain.lattice.rows;
     if (domain.rest.length !== columns * rows * 3) return Infinity;
+    const sphere: boolean = domain.pressure?.closure === "sphere";
     let shortest: number = Infinity;
     for (let row: number = 0; row < rows; ++row)
       for (let column: number = 0; column < columns; ++column) {
@@ -416,7 +428,11 @@ export namespace AutoMovieEngineSoftBody {
             particle,
             particle + 1,
           );
-          if (length < shortest) shortest = length;
+          if (
+            length < shortest &&
+            !(length === 0 && sphere && onEndRow(row, rows))
+          )
+            shortest = length;
         }
         if (row + 1 < rows) {
           const length: number = softBodyParticleDistance(
@@ -624,14 +640,16 @@ export namespace AutoMovieEngineSoftBody {
             0,
           );
 
-    // A cord's self-contact pairs every two segments that share no particle.
-    const segments: number = particles - 1;
     const selfContact: boolean =
-      (domain.contact ?? null) !== null &&
-      domain.selfCollision &&
-      (columns === 1 || rows === 1);
-    const pairs: number =
-      selfContact && segments > 2 ? ((segments - 1) * (segments - 2)) / 2 : 0;
+      (domain.contact ?? null) !== null && domain.selfCollision;
+    let pairs: number = 0;
+    if (selfContact) {
+      if (sheet) {
+        const edges: number = structural + quads;
+        pairs = 2 * quads * (particles - 3) + (edges * (edges - 1)) / 2;
+      } else if (particles > 3)
+        pairs = ((particles - 2) * (particles - 3)) / 2;
+    }
     return {
       domain: domain.id,
       particles,
@@ -1254,17 +1272,19 @@ export namespace AutoMovieEngineSoftBody {
     // between them is silently dropped by the solver. Refusing it here is what
     // keeps a mis-generated rest mesh from reading as a panel that simply will
     // not hold together.
+    const sphere: boolean = domain.pressure?.closure === "sphere";
     if (domain.rest.length === count * 3)
       for (let row: number = 0; row < rows; ++row)
         for (let column: number = 0; column < columns; ++column) {
           const particle: number = row * columns + column;
-          if (column + 1 < columns)
+          if (column + 1 < columns && !(sphere && onEndRow(row, rows)))
             validateSoftRestCoincidence(out, root, domain, particle, particle + 1);
           if (row + 1 < rows)
             validateSoftRestCoincidence(out, root, domain, particle, particle + columns);
         }
 
     validateSoftCompliance(out, root, domain);
+    validatePressure(out, root, domain);
     const travel: number = softBodyTravelNumber(domain);
     if (travel > 1)
       out.push(
@@ -1427,15 +1447,14 @@ export namespace AutoMovieEngineSoftBody {
   /**
    * Admit a domain's compliance and contact: every compliance not negative, the
    * thickness positive, the friction not negative; and, when a cord asks for
-   * self-collision, a step that cannot carry a segment past another unseen.
+   * self-collision, a step bounded by the cord's thickness.
    *
    * A cord's self-contact is found at the end of a step, so a segment that
    * travels farther than the cord's radius in one step can pass through another
    * between two checks. The domain's declared design speed bounds the travel:
    * `fixedStepSeconds * referenceSpeed <= thickness` is required, the same
-   * declared-speed premise the structural travel number rests on. Self
-   * collision is evaluated only on a cord, a one-wide lattice; a sheet that
-   * asks for it is refused, since the solver does not evaluate cloth on cloth.
+   * declared-speed premise the structural travel number rests on. The sheet
+   * pass checks swept positions, so this additional bound applies to cords.
    *
    * @param out The collector the domain's validation writes to.
    * @param root The domain's path.
@@ -1502,15 +1521,7 @@ export namespace AutoMovieEngineSoftBody {
     if (!domain.selfCollision || contact === null) return;
     const cord: boolean =
       domain.lattice.columns === 1 || domain.lattice.rows === 1;
-    if (!cord) {
-      out.push(
-        "type",
-        `${root}.selfCollision`,
-        "self-collision is evaluated only on a cord, a one-wide lattice",
-        domain.selfCollision,
-      );
-      return;
-    }
+    if (!cord) return;
     const travel: number =
       domain.solver.fixedStepDuration * domain.solver.referenceSpeed;
     if (travel > contact.thickness)
@@ -1521,6 +1532,60 @@ export namespace AutoMovieEngineSoftBody {
         domain.solver.fixedStepDuration,
         travel - contact.thickness,
       );
+  }
+
+  function validatePressure(
+    out: IAutoMovieViolationAppendSink,
+    root: string,
+    domain: IAutoMovieSoftBodyDomain,
+  ): void {
+    const pressure: IAutoMovieSoftPressure | null = domain.pressure ?? null;
+    if (pressure === null) return;
+    validateSoftNumeric(
+      out,
+      `${root}.pressure.amount`,
+      "gas amount times temperature and gas constant",
+      pressure.amount,
+      0,
+      false,
+      Infinity,
+    );
+    validateSoftNumeric(
+      out,
+      `${root}.pressure.ambient`,
+      "ambient pressure",
+      pressure.ambient,
+      0,
+      false,
+      Infinity,
+    );
+    const { columns, rows }: IAutoMovieSoftBodyDomain["lattice"] =
+      domain.lattice;
+    const minimumRows: number = pressure.closure === "sphere" ? 3 : 2;
+    if (columns < 3 || rows < minimumRows) {
+      out.push(
+        "range",
+        `${root}.lattice`,
+        `a pressure ${pressure.closure} needs at least three columns and ${minimumRows} rows`,
+        domain.lattice,
+      );
+      return;
+    }
+    if (
+      Number.isInteger(columns) &&
+      Number.isInteger(rows) &&
+      columns * rows <= AutoMovieEngineSoftMaxParticles &&
+      domain.rest.length === 3 * columns * rows
+    ) {
+      const volume: number = prepareSoftBodyVolume(domain)(domain.rest);
+      if (volume <= 0)
+        out.push(
+          "range",
+          `${root}.rest`,
+          "a pressure surface must enclose positive signed rest volume in cubic metres",
+          volume,
+        );
+    }
   }
 
   /** Report an identity that repeats one of its earlier siblings'. */
@@ -1734,19 +1799,17 @@ export namespace AutoMovieEngineSoftBody {
    * With compliance, each sweep projects the lattice's edges as compliant
    * constraints with their own multipliers
    * (`prepareSolveSoftBodyCompliantSweep`); with contact, a collider's push is
-   * followed by Coulomb friction (`prepareApplySoftBodyFriction`) and a cord
-   * that asks for self-collision keeps its segments apart after each sweep
-   * (`prepareProjectSoftCordSelfContact`). A moving anchor a boundary sample
-   * lists as released regains its mass for that step, leaving with the velocity
-   * its target last moved at. Each position and rate must be representable at
-   * the step boundary. An observer reads every completed step, with the force
-   * each held particle bears from the compliant distance constraints when the
-   * solve is compliant.
+   * followed by Coulomb friction (`prepareApplySoftBodyFriction`). A body with
+   * pressure receives its gas and ambient impulses before position prediction.
+   * A released moving anchor regains its mass and leaves at its last target
+   * velocity. Each position and rate must be representable at the step
+   * boundary. An observer reads completed steps and the held particles' loads
+   * from the compliant distance constraints.
    *
    * A domain's tethers, a sheet's dihedral bends and a skin join each sweep in
-   * a fixed order: dihedral bends, the distance sweep, tethers, the cord's
-   * self-contact, then the skin, so a back stop holds at the end of every
-   * sweep. A skin needs `boundaries`.
+   * a fixed order: dihedral bends, the distance sweep, tethers, self-contact,
+   * then the skin, so a back stop holds at the end of every sweep. A skin needs
+   * `boundaries`.
    */
   export function prepareSimulateSoftBodyCore(
     domain: IAutoMovieSoftBodyDomain,
@@ -1760,6 +1823,11 @@ export namespace AutoMovieEngineSoftBody {
     const rows: number = domain.lattice.rows;
     const count: number = columns * rows;
     const dt: number = domain.solver.fixedStepDuration;
+    const pressure: IAutoMovieSoftPressure | null = domain.pressure ?? null;
+    const preparePressure: ReturnType<typeof prepareSoftBodyPressure> | null =
+      pressure === null || (pressure.amount === 0 && pressure.ambient === 0)
+        ? null
+        : prepareSoftBodyPressure(columns, rows, pressure, dt);
     const damping: number = 1 + dt * domain.solver.drag;
     const stiffness: number[] = [
       domain.solver.stiffness.structural,
@@ -1886,20 +1954,23 @@ export namespace AutoMovieEngineSoftBody {
       moment: Omit<IAutoMovieApplySoftBodyFriction.IProps, "friction">,
     ) => void = prepareApplySoftBodyFriction(friction);
     const projectSelfContact:
-      | ((
-          moment: Pick<
-            IAutoMovieProjectSoftCordSelfContact.IProps,
-            "position" | "predicted" | "inverseMass"
-          >,
-        ) => number)
+      | ReturnType<typeof prepareProjectSoftCordSelfContact>
+      | ReturnType<typeof prepareProjectSoftClothSelfContact>
       | null =
-      contact !== null && domain.selfCollision && (columns === 1 || rows === 1)
-        ? prepareProjectSoftCordSelfContact({
-            count,
-            radius: contact.thickness,
-            friction,
-          })
-        : null;
+      contact === null || !domain.selfCollision
+        ? null
+        : columns === 1 || rows === 1
+          ? prepareProjectSoftCordSelfContact({
+              count,
+              radius: contact.thickness,
+              friction,
+            })
+          : prepareProjectSoftClothSelfContact({
+              columns,
+              rows,
+              thickness: contact.thickness,
+              friction,
+            });
     const projectContacts: (
       capsules: readonly IAutoMovieSoftBodyResolvedCapsule[] | null,
     ) => (
@@ -1978,7 +2049,7 @@ export namespace AutoMovieEngineSoftBody {
       rows,
       restLength,
     ).map((around: ISoftBodyEdge[]): ISoftBodyEdge[] =>
-      around.filter((edge: ISoftBodyEdge): boolean => edge.at < 4),
+      around.filter((edge: ISoftBodyEdge): boolean => edge.at < 4 && edge.rest > 0),
     );
 
     return (
@@ -2007,6 +2078,9 @@ export namespace AutoMovieEngineSoftBody {
     const velocity: Float64Array<ArrayBuffer> = new Float64Array(count * 3);
     const predicted: Float64Array<ArrayBuffer> = new Float64Array(count * 3);
     const inverseMass: Float64Array<ArrayBuffer> = Float64Array.from(anchoredMass);
+    const applyPressure:
+      | ReturnType<ReturnType<typeof prepareSoftBodyPressure>>
+      | undefined = preparePressure?.();
     const lambda: Float64Array<ArrayBuffer> = new Float64Array(
       compliant === null ? 0 : restLength.length,
     );
@@ -2075,6 +2149,7 @@ export namespace AutoMovieEngineSoftBody {
       const impulseY = (gravity.y + draught.y * gust) * dt;
       const impulseZ = (gravity.z + draught.z * gust) * dt;
       contacts = 0;
+      applyPressure?.(position, inverseMass, velocity);
 
       for (let particle: number = 0; particle < count; ++particle) {
         const base: number = particle * 3;

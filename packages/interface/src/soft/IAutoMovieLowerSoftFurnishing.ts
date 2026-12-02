@@ -6,9 +6,9 @@ export namespace IAutoMovieLowerSoftFurnishing {
   /**
    * Borrowed furnishing and domain for deriving fresh cloth state and surface
    * arrays. Domain/reference/named-state failures return not-run with null
-   * geometry. After domain admission, selfCollision requests return unsupported
-   * with the step-zero configuration, even for a cord the core can otherwise
-   * solve; rest mode also uses step zero. Neither path consumes time.
+   * geometry. Self-contact requested without contact parameters returns
+   * unsupported with the step-zero configuration. Rest mode also uses step
+   * zero. Both paths ignore the shot time.
    *
    * Simulated mode quantizes shot seconds to an absolute fixed step and refuses
    * requests past maxSteps. Unknown modes return not-run. The static-boundary

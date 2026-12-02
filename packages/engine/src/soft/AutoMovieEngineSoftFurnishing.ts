@@ -109,8 +109,8 @@ export namespace AutoMovieEngineSoftFurnishing {
         return (): never => { throw error; };
       }
     }
-    if (domain.selfCollision === true) {
-      const reason: string = `soft body "${domain.id}" asks for cloth-on-cloth contact, which this solver tier does not provide; the rest configuration is returned and no solve is claimed`;
+    if (domain.selfCollision && (domain.contact ?? null) === null) {
+      const reason: string = `soft body "${domain.id}" needs contact thickness and friction to compute self-contact`;
       return held(analysis("unsupported", reason, ["self-collision"]));
     }
     if (furnishing.mode === "rest")

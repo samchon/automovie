@@ -80,5 +80,5 @@ function volume(
       pressure: { amount: 1, ambient: 0, closure },
     },
   });
-  return AutoMovieEngineSoftBody.softBodyVolume(domain, position);
+  return AutoMovieEngineSoftBody.prepareSoftBodyVolume(domain)(position);
 }
