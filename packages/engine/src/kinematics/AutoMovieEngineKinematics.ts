@@ -8170,7 +8170,7 @@ function prepareArticulatedJoint(
   if (joint.type === "spherical")
     return {
       type: "spherical",
-      axes: AutoMovieEngineKinematics.normalizeJointAxes(
+      axes: jointAxes.normalizeJointAxes(
         {
           flexion: { ...joint.axes.flexion },
           abduction: { ...joint.axes.abduction },
@@ -8183,6 +8183,7 @@ function prepareArticulatedJoint(
             : { rotationOrder: joint.axes.rotationOrder }),
         },
         `${label}.axes`,
+        RangeError,
       ),
       limit: rotationLimit(joint.limit),
       locked: [...(joint.locked ?? [])],

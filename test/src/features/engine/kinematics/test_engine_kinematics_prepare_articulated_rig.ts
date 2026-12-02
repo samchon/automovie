@@ -137,7 +137,7 @@ export function test_engine_kinematics_prepare_articulated_rig(): void {
   refuses(
     "nonorthogonal basis",
     (): unknown => AutoMovieEngineKinematics.prepareArticulatedRig(skewed),
-    "axes must be orthogonal",
+    "planar-links/tip.axes.abduction flexion and abduction axes must be orthogonal",
   );
   TestValidator.equals("named articulated FK and admission", findings, []);
 
@@ -181,9 +181,8 @@ export function test_engine_kinematics_prepare_articulated_rig(): void {
       findings.push(`${label} was accepted`);
     } catch (error) {
       if (
-        diagnostic === undefined
-          ? !(error instanceof RangeError)
-          : !(error instanceof Error && error.message.includes(diagnostic))
+        !(error instanceof RangeError) ||
+        (diagnostic !== undefined && !error.message.includes(diagnostic))
       )
         findings.push(`${label}: ${String(error)}`);
     }

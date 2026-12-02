@@ -42,12 +42,13 @@ type ClinicalAxisName = "flexion" | "abduction" | "twist";
 export function normalizeJointAxes(
   axes: IAutoMovieJointAxes,
   path: string,
+  Refusal: new (message: string) => Error = Error,
 ): IAutoMovieJointAxes {
   const issues: IAutoMovieJointAxesIssue[] =
     validateJointAxesBasis(axes, path);
   if (issues.length !== 0) {
     const issue: IAutoMovieJointAxesIssue = issues[0]!;
-    throw new Error(`${issue.path} ${issue.expected}`);
+    throw new Refusal(`${issue.path} ${issue.expected}`);
   }
   return {
     flexion: AutoMovieEngineVector3.normalize(axes.flexion),

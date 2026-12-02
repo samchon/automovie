@@ -1,6 +1,5 @@
 import {
   AutoMovieEngineKinematics,
-  AutoMovieEngineMotionProfile,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
@@ -101,17 +100,26 @@ export function test_motions_entity_prop_articulate(): void {
     ),
     [0, 90, held, held],
   );
-  TestValidator.equals("a closer never settles", door.to, Infinity);
+  TestValidator.equals("a closer never settles", door.end, Infinity);
 
   // 2. The collider moves with the leaf.
   const reader: IAutoMovieArticulatedRigReader<"frame" | "leaf"> =
     AutoMovieEngineKinematics.prepareArticulatedRig(entity.rig);
+  const leafSlot: number = reader.bones.indexOf("leaf");
+  const leafDemand: IAutoMovieArticulatedRigReader.IDemand = reader.demand([
+    "leaf",
+  ]);
   const panel: IAutoMoviePhysicalShape = entity.bodies[0]!.shapes[0]!;
   for (const seconds of [0.5, 1.7, 3, 4.6]) {
     const theta: number = door.pose(seconds).travels.leaf!;
-    const frames: ReadonlyMap<"frame" | "leaf", IAutoMovieTransform> =
-      reader.read(undefined, undefined, new Map([["leaf", theta]]));
-    const leaf: IAutoMovieTransform = frames.get("leaf")!;
+    const travels: (number | undefined)[] = [];
+    travels[leafSlot] = theta;
+    const leaf: IAutoMovieTransform = leafDemand.read(
+      undefined,
+      undefined,
+      travels,
+      [leafSlot],
+    )[leafSlot]!;
     const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       leaf.rotation,
       panel.transform.position,
@@ -151,13 +159,11 @@ export function test_motions_entity_prop_articulate(): void {
     (candidate: IAutoMovieMotionCycle): boolean =>
       candidate.name === "swing:leaf",
   )!;
+  // 4 K(sin(15 degrees)) / sqrt(mass * g * arm / moment), with K from
+  // https://dlmf.nist.gov/19.5.E1 and g = 9.80665 m/s².
   TestValidator.predicate(
     "the swing cycle's period is the pendulum's",
-    nclose(
-      cycle.period(0.5),
-      AutoMovieEngineMotionProfile.period(pendulum),
-      1e-12,
-    ),
+    nclose(cycle.period(0.5), 1.5714230836939553, 1e-12),
   );
   const launch: IAutoMovieMotionEntityPlan.IInstant = swinging.instants.find(
     (instant: IAutoMovieMotionEntityPlan.IInstant): boolean =>
@@ -165,8 +171,8 @@ export function test_motions_entity_prop_articulate(): void {
   )!;
   TestValidator.predicate(
     "launch where the leaf first reaches 60 degrees",
-    nclose(swinging.pose(launch.seconds).travels.leaf!, 60, 1e-9) &&
-      swinging.pose(launch.seconds * 0.99).travels.leaf! > 60,
+    nclose(swinging.pose(launch.time).travels.leaf!, 60, 1e-9) &&
+      swinging.pose(launch.time * 0.99).travels.leaf! > 60,
   );
 
   // 4. Refusals.
