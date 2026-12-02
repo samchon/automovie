@@ -222,7 +222,7 @@ function planHumanSabre(context: Context): IAutoMovieMotionHumanActionPlan {
       : AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(aimed.rotation),
           AutoMovieEngineVector3.subtract(
-            context.aim(params.target, engagedAt).point,
+            context.prepareAim(params.target)(engagedAt).point,
             aimed.position,
           ),
         );

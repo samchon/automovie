@@ -69,6 +69,12 @@ export namespace AutoMovieArchetypeQuadrupedRest {
       fore: window(params.windows.fore),
       hind: window(params.windows.hind),
     };
+    const progress: Record<"body" | "fore" | "hind", (value: number) => number> =
+      {
+        body: prepareProgress(windows.body),
+        fore: prepareProgress(windows.fore),
+        hind: prepareProgress(windows.hind),
+      };
     const folded: Record<"fore" | "hind", readonly [number, number]> = {
       fore: directions(params.folded.fore),
       hind: directions(params.folded.hind),
@@ -105,6 +111,11 @@ export namespace AutoMovieArchetypeQuadrupedRest {
         y: -Math.cos((tailAngle * Math.PI) / 180),
         z: Math.sin((tailAngle * Math.PI) / 180),
       });
+    const tailBlend: (ratio: number) => IAutoMovieTransform["rotation"] =
+      AutoMovieEngineQuaternion.prepareSlerp(
+        tailTurn,
+        AutoMovieEngineQuaternion.identity(),
+      );
     const source: ReturnType<typeof QuadrupedJoints.read> =
       QuadrupedJoints.read(animal);
     const parts: Map<string, IAutoMovieModelPart> = new Map(
@@ -118,8 +129,9 @@ export namespace AutoMovieArchetypeQuadrupedRest {
     const cells: AutoMovieArchetype["convexCells"] = animal.convexCells;
     for (const part of animal.parts) QuadrupedRestFloor(part, cells);
     const trunk: IAutoMovieModelPart = bar("trunk");
-    const restTurn: IAutoMovieTransform["rotation"] =
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, pitch);
+    const tilt: (angleDeg: number) => IAutoMovieTransform["rotation"] =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+    const restTurn: IAutoMovieTransform["rotation"] = tilt(pitch);
     // The barrel's cell binds its own geometry, which the clone above copied.
     const rotatedTrunk: IAutoMovieModelPart = {
       ...trunk,
@@ -208,13 +220,10 @@ export namespace AutoMovieArchetypeQuadrupedRest {
           : phase === "resting"
             ? 0
             : (seconds - riseStart) / rising;
-      const body: number = progress(u, windows.body);
+      const body: number = progress.body(u);
       const root: IAutoMovieTransform = {
         translation: { x: 0, y: lowRoot + (highRoot - lowRoot) * body, z: 0 },
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 1, y: 0, z: 0 },
-          pitch * (1 - body),
-        ),
+        rotation: tilt(pitch * (1 - body)),
         scale: { x: 1, y: 1, z: 1 },
       };
       const placed: readonly (IAutoMovieTransform | undefined)[] =
@@ -229,7 +238,7 @@ export namespace AutoMovieArchetypeQuadrupedRest {
         const chain: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
           AutoMovieArchetypeQuadrupedBody.BONES[limb];
         const end: "fore" | "hind" = limb.endsWith("Fore") ? "fore" : "hind";
-        const current: number = progress(u, windows[end]);
+        const current: number = progress[end](u);
         const points: readonly IAutoMovieVector3[] = source.limbs[limb];
         function angle(index: 2 | 3): number {
           const vector: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -275,11 +284,7 @@ export namespace AutoMovieArchetypeQuadrupedRest {
         );
       }
       const tail: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.slerp(
-          tailTurn,
-          AutoMovieEngineQuaternion.identity(),
-          body,
-        ),
+        tailBlend(body),
         neutralTail,
       );
       const axial: ReadonlyMap<
@@ -412,13 +417,16 @@ function directions(
  * A window holds either endpoint outside its movement and follows minimum jerk
  * inside.
  */
-function progress(
-  value: number,
+function prepareProgress(
   span: AutoMovieArchetypeQuadrupedRestPlan.IWindow,
-): number {
-  if (value <= span.startShare) return 0;
-  if (value >= span.endShare) return 1;
-  return AutoMovieEngineMotionSampling.minimumJerk(
-    (value - span.startShare) / (span.endShare - span.startShare),
-  ).s;
+): (value: number) => number {
+  const { profile }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  return (value: number): number => {
+    if (value <= span.startShare) return 0;
+    if (value >= span.endShare) return 1;
+    return profile(
+      (value - span.startShare) / (span.endShare - span.startShare),
+    ).s;
+  };
 }

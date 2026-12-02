@@ -61,7 +61,7 @@ import { humanFramePoint } from "../../posture/internal/humanFramePoint";
  * comes from the wrist side to side and never from rolling it (Guide Dogs UK,
  * "Touch technique with your long cane": "All the movement should be from your
  * wrist. It should be a side-to-side movement rather than a rolling movement");
- * the hand that holds it is placed for that frame (`HumanWornItem.holding`) and
+ * the hand that holds it is placed for that frame (`HumanWornItem.prepareHolding`) and
  * laid as one trajectory (`trajectoryArmGoal`), under a grip window on the cane that
  * keeps it in the hand and a hold that leaves it there; the hand it drives
  * keeps that hold's grip, the fingers it held the cane with as the sweep was
@@ -99,7 +99,7 @@ export const HumanCaneSweep: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHuma
  * comes from the wrist side to side and never from rolling it (Guide Dogs UK,
  * "Touch technique with your long cane": "All the movement should be from your
  * wrist. It should be a side-to-side movement rather than a rolling movement");
- * the hand that holds it is placed for that frame (`HumanWornItem.holding`) and
+ * the hand that holds it is placed for that frame (`HumanWornItem.prepareHolding`) and
  * laid as one trajectory (`trajectoryArmGoal`), under a grip window on the cane that
  * keeps it in the hand and a hold that leaves it there; the hand it drives
  * keeps that hold's grip, the fingers it held the cane with as the sweep was
@@ -301,6 +301,10 @@ function planHumanCaneSweep(
   const hold: IAutoMovieMotionPropHold = humanHeldHold(context, held);
   const grip: IAutoMovieMotionHumanPosture["joints"] = hold.fingers ?? {};
 
+  const holding: ReturnType<typeof HumanWornItem.prepareHolding> =
+    HumanWornItem.prepareHolding(body, side, held);
+  const elbow: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(body, side, 0.2);
   // The held hand is driven only under a grip on its prop, which keeps
   // the cane in it through the sweep and leaves it held after.
   const goals: IAutoMovieMotionHumanActionPlan = {
@@ -334,14 +338,9 @@ function planHumanCaneSweep(
         )
       )
         return base;
-      const target: IAutoMovieMotionHumanArmTarget.ITarget =
-        HumanWornItem.holding(
-          body,
-          side,
-          held,
-          frameAt(t, base),
-          AutoMovieMotionHumanBend.hang(body, base, side, 0.2),
-        );
+      const target: IAutoMovieMotionHumanArmTarget.ITarget = holding(
+        elbow(base),
+      )(frameAt(t, base));
       const arm: IAutoMovieHumanLimbGoal = {
         ...HumanHand.place(body, side, "grip", target.point, target.rotation),
         bend: target.bend,

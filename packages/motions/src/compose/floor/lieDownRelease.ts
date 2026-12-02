@@ -21,7 +21,7 @@ export function prepareLieDownRelease(
   const { body, from, to }: ILieDownReleasePrepared = prepared;
   return prepareFloorEntryBetween(
     body,
-    GymnasticsFlight.frozen(body, from),
+    GymnasticsFlight.prepareFrozen(body)(from),
     to,
   );
 }

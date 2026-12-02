@@ -89,18 +89,21 @@ export namespace touchHold {
   >(context: Context): Context {
     return {
       ...context,
-      aim: (target: IAutoMovieMotionTarget, t: number): IFeltResult => {
-        if (target.kind !== "person") return context.aim(target, t);
+      prepareAim: (
+        target: IAutoMovieMotionTarget,
+      ): ((t: number) => IFeltResult) => {
+        if (target.kind !== "person") return context.prepareAim(target);
         const other: IAutoMovieMotionHumanPerformerReader = context.performer(
           target.subject,
         );
-        return StrikingBody.region(
-          other.body,
-          other.bones(t - HumanPerception.HELD, [
-            other.body.surfaces.regions[target.region].bone,
-          ]),
-          target.region,
-        );
+        const bone: AutoMovieHumanoidBone =
+          other.body.surfaces.regions[target.region].bone;
+        return (t: number): IFeltResult =>
+          StrikingBody.region(
+            other.body,
+            other.bones(t - HumanPerception.HELD, [bone]),
+            target.region,
+          );
       },
     };
   }
@@ -374,7 +377,7 @@ type IFeltResult = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
 /*
  * The alternatives of `Felt`'s site.
  */
-type Felt = "aim" | "performer";
+type Felt = "prepareAim" | "performer";
 /*
  * The alternatives of `RubbedPlace`'s site.
  */

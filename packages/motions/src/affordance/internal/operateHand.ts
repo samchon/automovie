@@ -552,7 +552,7 @@ type IOperateHandResult = {
  */
 type IOperateHandProps = {
   clock: IAutoMovieMotionClock;
-  place: ReturnType<IAutoMovieMotionHumanActionContext["aim"]>;
+  place: ReturnType<ReturnType<IAutoMovieMotionHumanActionContext["prepareAim"]>>;
   part: IAutoMovieMotionHumanOperateDrive.IPart | undefined;
   hinge: IAutoMovieMotionHumanOperateDrive.IHinge | undefined;
   inserted: IAutoMovieMotionHumanStrikingHeld.ITool | undefined;

@@ -12,7 +12,7 @@ export function crawlLanded(prepared: crawlLanded.IPrepared): number {
   const { limbs, centred }: crawlLanded.IPrepared = prepared;
   return (
     limbs
-      .map((limb: IAutoMovieMotionHumanCrawl.Limb): number => centred(limb, 0))
+      .map((limb: IAutoMovieMotionHumanCrawl.Limb): number => centred(limb)(0))
       .reduce((a: number, b: number): number => a + b, 0) / limbs.length
   );
 }
@@ -33,6 +33,6 @@ export namespace crawlLanded {
     /*
      * The `centred` `crawl.plan` prepared.
      */
-    centred: (limb: IAutoMovieMotionHumanCrawl.Limb, j: number) => number;
+    centred: (limb: IAutoMovieMotionHumanCrawl.Limb) => (j: number) => number;
   }
 }

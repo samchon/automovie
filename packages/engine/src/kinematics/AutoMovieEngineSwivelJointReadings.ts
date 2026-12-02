@@ -371,8 +371,7 @@ export namespace AutoMovieEngineSwivelJointReadings {
     axis: Axis,
   ): IAutoMovieAngleRange | null {
     return axis === "abduction"
-      ? AutoMovieEngineKinematics.abductionRange(
-          constraint,
+      ? AutoMovieEngineKinematics.prepareAbductionRange(constraint)(
           constraint.abductionFlexed?.flexion ?? null,
         )
       : constraint[axis];

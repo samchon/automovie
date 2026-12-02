@@ -28,7 +28,7 @@ import { scaleHumanReachVariation } from "./scaleHumanReachVariation";
  * keyed `reach.<effector>`, over the move's distance and the goal's width
  * along it. A move of no length is minimum-jerk.
  * Parameter context: The occurrence's context.
- * Parameter props: The goal, the move's two ends and its duration.
+ * Parameter props: The goal, the move's two ends and its interval.
  * Returns: The progress, 0 at ratio 0 and 1 at ratio 1, and the defaults and the
  * variations it used.
  */
@@ -39,7 +39,8 @@ export function prepareHumanReachVariationAimed(
     rotation: IAutoMovieQuaternion;
     from: IAutoMovieVector3;
     to: IAutoMovieVector3;
-    duration: number;
+    start: number;
+    end: number;
   },
 ): IAimed {
   const move: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -47,7 +48,8 @@ export function prepareHumanReachVariationAimed(
     props.from,
   );
   const distance: number = AutoMovieEngineVector3.length(move);
-  if (distance < HUMAN_REACH_VARIATION_LEAST || !(props.duration > 0))
+  const duration: number = props.end - props.start;
+  if (distance < HUMAN_REACH_VARIATION_LEAST || !(duration > 0))
     return {
       progress: AutoMovieEngineMotionSampling.minimumJerkShare,
       uses: [],
@@ -69,7 +71,7 @@ export function prepareHumanReachVariationAimed(
       target:
         width ??
         2 * (typeof tolerance?.value === "number" ? tolerance.value : 0),
-      duration: props.duration,
+      duration,
     });
   return {
     progress: (ratio: number): number => movement.ratio(ratio),

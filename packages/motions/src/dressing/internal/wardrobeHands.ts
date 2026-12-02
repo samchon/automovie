@@ -22,13 +22,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanArmTargetFromWrist } from "../../compose/internal/humanArmTargetFromWrist";
+import { prepareHumanArmTargetFromWrist } from "../../compose/internal/humanArmTargetFromWrist";
 import { motionHumanTiming } from "../../compose/internal/motionHumanTiming";
 import { prepareHumanElbowPath } from "../../compose/internal/prepareHumanElbowPath";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
  * World hand placements shared by wearable prop actions.
@@ -84,12 +84,16 @@ export namespace wardrobeHands {
   ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform {
     const requested: readonly AutoMovieHumanoidBone[] = [name];
     const index: number = AutoMovieEngineBoneIndex[name];
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body, requested);
+    const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      body,
+      requested,
+    );
     return (posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform => {
       const resolution: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture(body, posture, { requested });
-      return AutoMovieEngineRigidTransform.bone(
-        poseBones(body, resolution.pose, requested)[index]!,
-      );
+        resolve(posture);
+      return AutoMovieEngineRigidTransform.bone(bones(resolution.pose)[index]!);
     };
   }
 
@@ -110,16 +114,20 @@ export namespace wardrobeHands {
       side === "left"
         ? AutoMovieEngineBoneIndex.leftHand
         : AutoMovieEngineBoneIndex.rightHand;
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body, selected);
+    const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      body,
+      selected,
+    );
+    const frame: ReturnType<typeof HumanHand.prepareFrame> =
+      HumanHand.prepareFrame(body, side, "grip");
     return (posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform => {
       const resolution: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture(body, posture, { requested: selected });
-      const posed: IAutoMovieResolvedBones = poseBones(
-        body,
-        resolution.pose,
-        selected,
-      );
+        resolve(posture);
+      const posed: IAutoMovieResolvedBones = bones(resolution.pose);
       return {
-        position: HumanHand.frame(body, posed, side, "grip").point,
+        position: frame(posed).point,
         rotation: posed[hand]!.worldRotation,
       };
     };
@@ -177,7 +185,7 @@ export namespace wardrobeHands {
         aperture.id,
         "the slot supplies no positive opening dimensions",
       );
-    return AutoMovieEngineRigidTransform.compose(f, {
+    return AutoMovieEngineRigidTransform.prepareCompose(f)({
       position: { x: 0, y: aperture.height / 2, z: 0 },
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     });
@@ -196,8 +204,11 @@ export namespace wardrobeHands {
       AutoMovieEngineVector3.prepareLerp(from.position, to.position);
     const rotation: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
       AutoMovieEngineQuaternion.prepareSlerp(from.rotation, to.rotation);
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (ratio: number): IAutoMovieRigidTransform => {
-      const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(ratio);
+      const u: number = share(ratio);
       return { position: position(u), rotation: rotation(u) };
     };
   }
@@ -222,11 +233,21 @@ export namespace wardrobeHands {
   ) => IAutoMovieMotionHumanPosture {
     const limb: "leftArm" | "rightArm" =
       side === "left" ? "leftArm" : "rightArm";
-    const site: IAutoMovieVector3 = HumanHand.offset(body, side, "grip").point;
+    const site: IAutoMovieVector3 = HumanHand.prepareOffset(
+      body,
+      side,
+      "grip",
+    )().point;
     const goal: ReturnType<typeof prepareGripGoal> = prepareGripGoal(
       side,
       site,
     );
+    const solve: ReturnType<typeof AutoMovieMotionHumanBend.prepareSolve> =
+      AutoMovieMotionHumanBend.prepareSolve({
+        body,
+        side,
+        fallback: "hang",
+      });
     return (
       posture: IAutoMovieMotionHumanPosture,
       target: IAutoMovieRigidTransform,
@@ -237,13 +258,10 @@ export namespace wardrobeHands {
         target.position,
         AutoMovieEngineQuaternion.rotateVector(target.rotation, site),
       );
-      const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.solve({
-        body,
+      const bend: IAutoMovieVector3 = solve({
         posture,
-        side,
         point,
         rotation: target.rotation,
-        fallback: "hang",
       });
       return goal(posture, point, target.rotation, bend);
     };
@@ -263,7 +281,11 @@ export namespace wardrobeHands {
     posture: IAutoMovieMotionHumanPosture,
     t: number,
   ) => IAutoMovieMotionHumanPosture {
-    const site: IAutoMovieVector3 = HumanHand.offset(body, side, "grip").point;
+    const site: IAutoMovieVector3 = HumanHand.prepareOffset(
+      body,
+      side,
+      "grip",
+    )().point;
     const goal: ReturnType<typeof prepareGripGoal> = prepareGripGoal(
       side,
       site,
@@ -277,15 +299,13 @@ export namespace wardrobeHands {
     const elbow: (t: number) => IAutoMovieVector3 = prepareHumanElbowPath(
       duration,
       knots,
-      (t: number): Parameters<typeof AutoMovieMotionHumanBend.solve>[0] => {
+      { body, side, fallback: "hang" },
+      (t: number) => {
         const target: IAutoMovieRigidTransform = path(t);
         return {
-          body,
           posture: base(t),
-          side,
           point: wrist(target),
           rotation: target.rotation,
-          fallback: "hang",
         };
       },
     );
@@ -329,6 +349,9 @@ export namespace wardrobeHands {
     displayed?: IAutoMovieRigidTransform,
   ) => IAutoMovieRigidTransform {
     const shown: ReturnType<typeof prepareGrip> = prepareGrip(body, side);
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (
       posture: IAutoMovieMotionHumanPosture,
       desired: IAutoMovieRigidTransform,
@@ -337,17 +360,15 @@ export namespace wardrobeHands {
     ): IAutoMovieRigidTransform => {
       if (ratio <= 0) return STILL;
       const turn: IAutoMovieRigidTransform["rotation"] =
-        AutoMovieEngineRigidTransform.relative(
+        AutoMovieEngineRigidTransform.prepareRelative(
           displayed ?? shown(posture),
-          desired,
-        ).rotation;
+        )(desired).rotation;
       return {
         ...STILL,
-        rotation: AutoMovieEngineQuaternion.slerp(
+        rotation: AutoMovieEngineQuaternion.prepareSlerp(
           STILL.rotation,
           turn,
-          AutoMovieEngineMotionSampling.minimumJerkShare(ratio),
-        ),
+        )(share(ratio)),
       };
     };
   }
@@ -514,14 +535,15 @@ function prepareGripGoal(
   rotation: IAutoMovieRigidTransform["rotation"],
   bend: IAutoMovieVector3,
 ) => IAutoMovieMotionHumanPosture {
+  const target: ReturnType<typeof prepareHumanArmTargetFromWrist> =
+    prepareHumanArmTargetFromWrist(site);
   return (
     posture: IAutoMovieMotionHumanPosture,
     point: IAutoMovieVector3,
     rotation: IAutoMovieRigidTransform["rotation"],
     bend: IAutoMovieVector3,
   ): IAutoMovieMotionHumanPosture => {
-    const goal: ReturnType<typeof humanArmTargetFromWrist> =
-      humanArmTargetFromWrist({ point, rotation }, bend, site);
+    const goal: ReturnType<typeof target> = target({ point, rotation }, bend);
     return {
       ...posture,
       limbs: {

@@ -108,7 +108,7 @@ export namespace EquineComfortRows {
     const toe: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
       flat,
       AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.fromAxisAngle(lateral, REST.tip),
+        AutoMovieEngineQuaternion.prepareAxisAngle(lateral)(REST.tip),
         {
           x: 0,
           y: -1,
@@ -116,9 +116,11 @@ export namespace EquineComfortRows {
         },
       ),
     );
+    const tip: (ratio: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareSlerp({ x: 0, y: 0, z: 0, w: 1 }, toe);
     function tipped(share: number): IAutoMovieVector3 {
       return AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.slerp({ x: 0, y: 0, z: 0, w: 1 }, toe, share),
+        tip(share),
         flat,
       );
     }
@@ -138,7 +140,10 @@ export namespace EquineComfortRows {
         z: 0,
       },
     );
-    const time: number = AutoMovieEngineMotionSampling.minimumJerkTime(LOAD);
+    const time: number =
+      AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(LOAD);
+    const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return {
       cue,
       start,
@@ -155,7 +160,7 @@ export namespace EquineComfortRows {
             trunk: EquineStanceSupport.blend(start.trunk, loaded, share / LOAD),
             limbs: EquineStanceSupport.placed(start.anchors),
           };
-        const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+        const s: number = eased(
           (share - LOAD) / (1 - LOAD),
         );
         return {

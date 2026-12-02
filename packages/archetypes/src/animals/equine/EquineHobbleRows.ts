@@ -139,6 +139,8 @@ export namespace EquineHobbleRows {
     const steps: number = cue.count * PIECES;
     const piece: number = 1 / steps;
     const events: EquineStanceRows.IEvent[] = [];
+    const timeOf: (travel: number) => number =
+      AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
     for (let s: number = 0; s < steps; ++s) {
       const limbs: readonly AutoMovieArchetypeQuadrupedBody.Limb[] =
         s % PIECES === 0
@@ -150,14 +152,12 @@ export namespace EquineHobbleRows {
           {
             label: `${limb}Off`,
             entry: true,
-            time: AutoMovieEngineMotionSampling.minimumJerkTime(off),
+            time: timeOf(off),
           },
           {
             label: `${limb}On`,
             entry: true,
-            time: AutoMovieEngineMotionSampling.minimumJerkTime(
-              (s + 1) * piece,
-            ),
+            time: timeOf((s + 1) * piece),
           },
         );
     }
@@ -182,11 +182,10 @@ export namespace EquineHobbleRows {
         const after: EquineStanceRows.IState = states[s + 1]!;
         if (s % PIECES === 0) {
           // The fores together, the trunk pitched about the hind hooves' middle at the hop's top.
-          const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+          const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
             before.anchors.leftHind,
             before.anchors.rightHind,
-            0.5,
-          );
+          )(0.5);
           const trunk: AutoMovieArchetypeFrame.IMotion =
             EquineStanceSupport.blend(before.trunk, after.trunk, local);
           const pitch: number = PITCH * Math.sin(Math.PI * local);
@@ -194,11 +193,10 @@ export namespace EquineHobbleRows {
           const reach: number = AutoMovieEngineVector3.distance(
             { ...pivot, y: 0 },
             {
-              ...AutoMovieEngineVector3.lerp(
+              ...AutoMovieEngineVector3.prepareLerp(
                 before.anchors.leftFore,
                 before.anchors.rightFore,
-                0.5,
-              ),
+              )(0.5),
               y: 0,
             },
           );
@@ -211,11 +209,10 @@ export namespace EquineHobbleRows {
             return {
               kind: "placed",
               anchor: AutoMovieEngineVector3.add(
-                AutoMovieEngineVector3.lerp(
+                AutoMovieEngineVector3.prepareLerp(
                   before.anchors[limb],
                   after.anchors[limb],
-                  local,
-                ),
+                )(local),
                 { x: 0, y: rise, z: 0 },
               ),
               fold: 0,

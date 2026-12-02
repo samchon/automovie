@@ -21,16 +21,17 @@ export function prepareAdmitPreparedJoint(
     abduction: number | null,
     twist: number | null,
   ) => void = prepareAdmitPreparedAngles(convention);
+  const compose: AutoMovieEngineKinematicsJointRotation.IComposer =
+    AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+      convention.basis,
+      convention.frame,
+    );
   return (
     flexion: number | null,
     abduction: number | null,
     twist: number | null,
   ): IAutoMovieQuaternion => {
     admit(flexion, abduction, twist);
-    return AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
-      { flexion, abduction, twist },
-      convention.basis,
-      convention.frame,
-    );
+    return compose({ flexion, abduction, twist });
   };
 }

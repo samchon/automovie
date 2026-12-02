@@ -14,13 +14,13 @@ import type {
 
 import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
 import { bend } from "../../everyday/internal/bend";
-import { bendLowerLateralTilt } from "../../compose/internal/bendLowerLateralTilt";
+import { prepareBendLowerLateralTilt } from "../../compose/internal/bendLowerLateralTilt";
 import { prepareBendLower } from "../../compose/internal/prepareBendLower";
-import { bendLowerFold } from "../../everyday/internal/bendLowerFold";
+import { prepareBendLowerFold } from "../../everyday/internal/bendLowerFold";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { pickUpPostureLeaned } from "./pickUpPostureLeaned";
 import { preparePickUpPostureShoulder } from "./pickUpPostureShoulder";
-import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * The body a pick up reaches from, and the reach it reads.
@@ -138,14 +138,17 @@ export namespace pickUpPosture {
     // unilateral contact (`bendLowerLateralTilt`); a grip ahead keeps the
     // sagittal trajectory.
     const lateral: number =
-      humanFrameLocal({ origin: entry.root, yaw: entry.yaw }, grip).z <=
+      prepareHumanFrameLocal({ origin: entry.root, yaw: entry.yaw })(grip).z <=
       context.body.rest[
         side === "left"
           ? AutoMovieEngineBoneIndex.leftUpperArm
           : AutoMovieEngineBoneIndex.rightUpperArm
       ]!.z
-        ? bendLowerLateralTilt(context.body, entry, grip, side)
+        ? prepareBendLowerLateralTilt(context.body, side)(entry, grip)
         : 0;
+    const fold: ReturnType<typeof prepareBendLowerFold> = prepareBendLowerFold(
+      context.body,
+    );
     // The lowerings are the law's candidates in its order, the automatic
     // strategy and then the squat, each checked as Algorithm 1 checks a base
     // (`chooseHumanTouchStance`): its arm reaches the grip
@@ -156,23 +159,13 @@ export namespace pickUpPosture {
     function lowering(
       strategy: pickUpPosture.Lowering,
     ): IAutoMovieMotionHumanBendLower.ISolved {
-      const candidate: IAutoMovieMotionHumanBendLower.ISolved = bend.lowering(
-        context.body,
-        entry,
-        grip,
-        side,
-        strategy,
-        reach,
-        undefined,
-        undefined,
-        lateral,
-      );
-      const folded: number = bendLowerFold(
-        context.body,
-        entry,
-        lateral,
-        candidate,
-      );
+      const candidate: IAutoMovieMotionHumanBendLower.ISolved =
+        bend.prepareLowering(
+          context.body,
+          side,
+          strategy,
+        )(entry, grip, reach, undefined, undefined, lateral);
+      const folded: number = fold(entry, lateral, candidate);
       if (folded > AutoMovieEngineFilmTolerance.SELF)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",

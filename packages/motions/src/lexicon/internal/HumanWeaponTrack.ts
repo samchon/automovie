@@ -54,13 +54,15 @@ export namespace HumanWeaponTrack {
     const first: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(aimed, eye),
     );
+    const aim: ReturnType<typeof context.prepareAim> =
+      context.prepareAim(target);
     return (
       _: number,
       t: number,
     ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
       const now: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(
-          context.aim(target, context.offset + t).point,
+          aim(context.offset + t).point,
           eye,
         ),
       );

@@ -181,8 +181,9 @@ function prepareFrames(
     source.end,
     rate,
   );
+  const own: (t: number) => IAutoMovieResolvedBones = source.bones(subject);
   const frames: readonly IAutoMovieResolvedBones[] = times.map(
-    (t: number): IAutoMovieResolvedBones => source.bones(subject, t),
+    (t: number): IAutoMovieResolvedBones => own(t),
   );
   return {
     end: source.end,
@@ -191,12 +192,13 @@ function prepareFrames(
       ? {}
       : { support: source.support.bind(source) }),
     ...(source.water === undefined ? {} : { water: source.water.bind(source) }),
-    bones: (who: string, t: number): IAutoMovieResolvedBones => {
-      // An instant of the grid is its place in it.
-      const place: number = Math.round(t * rate);
-      return who === subject && times[place] === t
-        ? frames[place]!
-        : source.bones(who, t);
+    bones: (who: string): ((t: number) => IAutoMovieResolvedBones) => {
+      if (who !== subject) return source.bones(who);
+      return (t: number): IAutoMovieResolvedBones => {
+        // An instant of the grid is its place in it.
+        const place: number = Math.round(t * rate);
+        return times[place] === t ? frames[place]! : own(t);
+      };
     },
   };
 }

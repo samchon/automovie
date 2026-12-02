@@ -161,6 +161,8 @@ export namespace AutoMovieEngineSwingTwistRange {
       AutoMovieEngineSwingTwistBasis.prepareAzimuth(basis);
     const clinical: (rig: number | null) => number | null =
       AutoMovieEngineKinematics.prepareToClinicalAngle(joint.frame?.twist);
+    const component: (rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion | null =
+      AutoMovieEngineMath.prepareSwingTwistComponent(basis.u);
     return (q: IAutoMovieQuaternion): IAutoMovieSwingTwistRange.IReading => {
       const unit: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(q);
       const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
@@ -168,9 +170,7 @@ export namespace AutoMovieEngineSwingTwistRange {
       );
       // The twist alone (`swingTwist.twist`): the swing is read from the
       // direction, so its product is not formed.
-      const twisted: IAutoMovieQuaternion =
-        AutoMovieEngineMath.swingTwistComponent(unit, basis.u) ??
-        IDENTITY_TWIST;
+      const twisted: IAutoMovieQuaternion = component(unit) ?? IDENTITY_TWIST;
       const rig: number =
         2 *
         Math.atan2(
@@ -219,14 +219,13 @@ export namespace AutoMovieEngineSwingTwistRange {
       q: IAutoMovieQuaternion,
     ) => IAutoMovieSwingTwistRange.IReading = prepareRead(joint);
     const radius: (azimuth: number) => number = prepareRadius(joint);
+    const alias: (angle: number) => number =
+      AutoMovieEngineMath.prepareNearestAngleAlias(twist);
     return (
       q: IAutoMovieQuaternion,
       reading: IAutoMovieSwingTwistRange.IReading = read(q),
     ): number => {
-      const turned: number = AutoMovieEngineMath.nearestAngleAlias(
-        reading.twist,
-        twist,
-      );
+      const turned: number = alias(reading.twist);
       return (
         Math.max(0, reading.swing - radius(reading.azimuth)) +
         Math.max(0, twist.min - turned, turned - twist.max)
@@ -272,14 +271,13 @@ export namespace AutoMovieEngineSwingTwistRange {
       AutoMovieEngineQuaternion.prepareAxisAngle(basis.u);
     const rig: (clinical: number | null) => number | null =
       AutoMovieEngineKinematics.prepareToRigAngle(joint.frame?.twist);
+    const alias: (angle: number) => number =
+      AutoMovieEngineMath.prepareNearestAngleAlias(interval);
     return (
       q: IAutoMovieQuaternion,
       reading: IAutoMovieSwingTwistRange.IReading = read(q),
     ): IAutoMovieQuaternion => {
-      const turned: number = AutoMovieEngineMath.nearestAngleAlias(
-        reading.twist,
-        interval,
-      );
+      const turned: number = alias(reading.twist);
       const twist: number = AutoMovieEngineSwingTwistBasis.clamp(
         turned,
         interval.min,
@@ -321,7 +319,8 @@ export namespace AutoMovieEngineSwingTwistRange {
       q: IAutoMovieQuaternion,
     ) => IAutoMovieSwingTwistRange.IReading = prepareRead(joint);
     const radius: (azimuth: number) => number = prepareRadius(joint);
-    const interval: IAutoMovieAngleRange = constraint.swingTwist!.twist;
+    const alias: (angle: number) => number =
+      AutoMovieEngineMath.prepareNearestAngleAlias(constraint.swingTwist!.twist);
     return (q: IAutoMovieQuaternion): IAutoMovieSwingTwistChartPosition => {
       const reading: IAutoMovieSwingTwistRange.IReading = read(q);
       const k: number = reading.swing / radius(reading.azimuth);
@@ -329,7 +328,7 @@ export namespace AutoMovieEngineSwingTwistRange {
       return {
         x: k * Math.cos(turn),
         y: k * Math.sin(turn),
-        twist: AutoMovieEngineMath.nearestAngleAlias(reading.twist, interval),
+        twist: alias(reading.twist),
       };
     };
   }

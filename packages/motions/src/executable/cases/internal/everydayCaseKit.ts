@@ -152,7 +152,9 @@ export namespace everydayCaseKit {
    */
   export function frame(
     body: IAutoMovieMotionHumanBody,
-  ): Parameters<IAutoMovieMotionHumanPerformance.IView["aim"]>[2] {
+  ): Parameters<
+    ReturnType<IAutoMovieMotionHumanPerformance.IView["prepareAim"]>
+  >[1] {
     return {
       root: { x: 0, y: 0, z: 0 },
       yaw: 0,

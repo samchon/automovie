@@ -49,7 +49,7 @@ import type { IFloorEntryStart } from "./floorEntry";
 import type { FloorSeatKind } from "./floorSeat";
 import type { LieDownPinsPins } from "./lieDownPins";
 import type { LieDownReleaseRelease } from "./lieDownRelease";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 import type { IMotionIntervalPrepared } from "../internal/IMotionIntervalPrepared";
 import type { IPrepareHumanFloorRestRest } from "../../posture/internal/IPrepareHumanFloorRestRest";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
@@ -123,7 +123,7 @@ export function motionHumanLieDown<Instant extends string>(
         ? "side"
         : undefined;
   const stoodPose: IAutoMovieMotionHumanPosture =
-    entered ?? GymnasticsFlight.frozen(body, standing);
+    entered ?? GymnasticsFlight.prepareFrozen(body)(standing);
   const keys: IAutoMovieMotionHumanLieDown.IPose[] = lieDownKeys({
     entered,
     stoodPose,
@@ -146,7 +146,7 @@ export function motionHumanLieDown<Instant extends string>(
     body.rest[AutoMovieEngineBoneIndex.hips]!;
   const lower: (
     posture: IAutoMovieMotionHumanPosture,
-  ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(body);
+  ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(body)();
   const rest: (
     posture: IAutoMovieMotionHumanPosture,
     projection?: IAutoMovieMotionHumanPosture.Projection,
@@ -235,12 +235,19 @@ export function motionHumanLieDown<Instant extends string>(
       },
     };
   }
+  const sockets: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof prepareHumanFootSockets>
+  > = {
+    left: prepareHumanFootSockets(body, "left"),
+    right: prepareHumanFootSockets(body, "right"),
+  };
   // The rolling side's heel of a posture (`rollSide`'s first sole socket).
   function rollHeelOf(
     posture: IAutoMovieMotionHumanPosture,
     side: AutoMovieHumanSide,
   ): IAutoMovieVector3 {
-    return humanFootSockets(body, readFeet(posture), side)[0]!.point;
+    return sockets[side](readFeet(posture))[0]!.point;
   }
   // During the roll the lower heel bears along with the trunk; turning
   // about the pelvis alone would drag that heel across the ground.
@@ -280,14 +287,16 @@ export function motionHumanLieDown<Instant extends string>(
           rooted(
             posture,
             shift(pelvis(posture, current)),
-            (1 - AutoMovieEngineMotionSampling.minimumJerkShare(ratio)) *
-              offset,
+            (1 - minimumJerk.share(ratio)) * offset,
           ),
           current,
         ),
       );
     };
   }
+  const minimumJerk: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   // Each stage's raw route key placed on the floor. The last of a lateral lie
   // rolls on the heel the stage before it ends with.
   const placed: ((ratio: number) => IAutoMovieMotionHumanPosture)[] = [];
@@ -363,7 +372,7 @@ export function motionHumanLieDown<Instant extends string>(
       const ratio: number = progress.progress(t);
       const rested: IAutoMovieMotionHumanPosture = armed(ratio);
       knots.push({
-        seconds: t,
+        time: t,
         posture:
           fold === undefined || ratio <= 0 ? rested : fold(rested, ratio),
       });

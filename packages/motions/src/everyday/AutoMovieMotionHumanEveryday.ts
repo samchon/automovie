@@ -24,6 +24,7 @@ import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPha
 import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../authoring/AutoMovieMotionHumanVariation";
 import { placeHumanRoot } from "../compose/internal/placeHumanRoot";
+import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { STAND_SECONDS } from "../compose/locomotion/stand";
 import { STAND_SETTLE } from "../compose/locomotion/STAND_SETTLE";
@@ -305,7 +306,7 @@ export namespace AutoMovieMotionHumanEveryday {
             ? { hanging: ["left", "right"] as const }
             : {}),
         }),
-        AutoMovieMotionHumanAuthoring.part({
+        prepareHumanPart({
           variations: [
             ...(reacted?.uses ?? []),
             ...(held === undefined ? [] : [held.use]),

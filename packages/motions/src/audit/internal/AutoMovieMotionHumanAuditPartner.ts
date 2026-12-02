@@ -64,10 +64,12 @@ export namespace AutoMovieMotionHumanAuditPartner {
           AutoMovieMotionHumanAuditTangleMargin.prepareEnteringFrame(model);
         const place: ReturnType<typeof prepareHumanColliderPlacement> =
           prepareHumanColliderPlacement(person.body);
+        const bonesAt: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]> =
+          motion.bones(person.subject);
         const frames: AutoMovieMotionHumanAuditTangleMargin.IEnteringFrame[] =
           times.map(
             (t: number): AutoMovieMotionHumanAuditTangleMargin.IEnteringFrame =>
-              frame(place(motion.bones(person.subject, t))),
+              frame(place(bonesAt(t))),
           );
         return {
           person,

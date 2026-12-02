@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionJointTiming,
   IAutoMovieMotionHumanObstacle,
+  IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPreparedPart,
@@ -99,11 +100,14 @@ export function prepareHumanContext(
       : {}),
     time: (at: AutoMovieMotionHumanScheduledInstant): number =>
       HumanPerformanceLayers.instant(self, at, props.entries),
-    aim: (
+    prepareAim: (
       target: IAutoMovieMotionTarget,
-      t: number,
-    ): ReturnType<ReturnType<typeof HumanPerformanceAim.prepareAim>> =>
-      HumanPerformanceAim.prepareAim(self, target, meetings)(t, aiming),
+    ): ((t: number) => IAutoMovieMotionHumanPerformanceAim.IResult) => {
+      const read: ReturnType<typeof HumanPerformanceAim.prepareAim> =
+        HumanPerformanceAim.prepareAim(self, target, meetings);
+      return (t: number): IAutoMovieMotionHumanPerformanceAim.IResult =>
+        read(t, aiming);
+    },
     forces: (from: number, to: number): readonly IAutoMovieMotionHumanForce[] =>
       within(start + from, start + to),
     random: (channel: string): ReturnType<typeof HumanSkill.stream> =>

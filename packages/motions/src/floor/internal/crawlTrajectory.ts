@@ -21,10 +21,12 @@ export function crawlTrajectory(
   for (const limb of props.limbs) {
     const points: IAutoMovieVector3[] = [];
     const intervals: IInterval[] = [];
+    const print: (cycle: number) => IAutoMovieVector3 = props.print(limb);
+    const lift: (cycle: number) => number = props.lift(limb);
     for (let k: number = 0; k <= props.cycles; k++) {
-      points.push(props.print(limb, k));
+      points.push(print(k));
       if (k === 0) continue;
-      const start: number = props.lift(limb, k);
+      const start: number = lift(k);
       // The swing's line from the print it leaves to the one it lands on.
       intervals.push({
         start,
@@ -91,14 +93,13 @@ export namespace crawlTrajectory {
      */
     print(
       limb: IAutoMovieMotionHumanCrawl.Limb,
-      cycle: number,
-    ): IAutoMovieVector3;
+    ): (cycle: number) => IAutoMovieVector3;
 
     /*
      * Seconds of each numbered liftoff, one through cycles. For each limb these
      * times strictly increase, with the same positive swing duration.
      */
-    lift(limb: IAutoMovieMotionHumanCrawl.Limb, cycle: number): number;
+    lift(limb: IAutoMovieMotionHumanCrawl.Limb): (cycle: number) => number;
 
     /*
      * Positive seconds from liftoff to touchdown.

@@ -11,8 +11,8 @@ export interface IHumanPlanOver {
   channels: readonly AutoMovieMotionHumanChannel[];
 
   /* The action second it starts to write. */
-  from: number;
+  start: number;
 
   /* The action second it stops. */
-  to: number;
+  end: number;
 }

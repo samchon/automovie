@@ -7,7 +7,7 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  *
  * The presented pose is turned as one rigid piece about the eye, by the least
  * rotation that takes the first sight line onto the line from the eye to where
- * the target is at that second (`context.aim` at the film second): the muzzle
+ * the target is at that second (`context.prepareAim` at the film second): the muzzle
  * stays on the sight line and the hand keeps the turn about the bore it was
  * presented with, so the pose moves as steadily as the target does. The eye is
  * the presenting posture's and does not move.

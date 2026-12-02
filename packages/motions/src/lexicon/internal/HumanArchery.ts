@@ -284,10 +284,10 @@ function prepareToAnchor(
   if (start === undefined || along === undefined) return context;
   const run: number = AutoMovieEngineVector3.distance(start, along);
   if (run <= Number.EPSILON) return context;
-  const chin: IAutoMovieVector3 = context.aim(
-    { kind: "self", region: "chin" },
-    context.offset,
-  ).point;
+  const chin: IAutoMovieVector3 = context.prepareAim({
+    kind: "self",
+    region: "chin",
+  })(context.offset).point;
   // The drawing hand comes to rest against the chin: the string stops the
   // hand's thumb reach from its grip (in the operation's relaxed slider
   // grip) short of the chin, so the hand meets the jaw rather than entering
@@ -448,37 +448,39 @@ function prepareOnBowArm(
     ...context,
     prop: (subject: string): IAutoMovieMotionHumanPropReader =>
       subject === bow ? { ...reader, frame } : context.prop(subject),
-    aim: (
+    prepareAim: (
       target: IAutoMovieMotionTarget,
-      t: number,
-    ): ReturnType<IAutoMovieMotionHumanActionContext["aim"]> => {
-      if (target.kind !== "prop" || target.subject !== bow)
-        return context.aim(target, t);
-      const posed: readonly IAutoMovieAffordance[] =
-        reader.prop.articulate?.(reader.state?.(t) ?? {}).affordances ??
-        reader.prop.affordances ??
-        [];
-      // The target's point first enters here, so this scan resolves it.
-      const contact: IAutoMovieAffordance | undefined = posed.find(
-        (a: IAutoMovieAffordance): boolean => a.id === target.point,
-      );
-      if (contact === undefined) return context.aim(target, t);
-      const shown: IAutoMovieRigidTransform = frame(t);
-      return {
-        point: AutoMovieEngineVector3.add(
-          shown.position,
-          AutoMovieEngineQuaternion.rotateVector(
-            shown.rotation,
-            contact.frame.translation,
+    ): ReturnType<IAutoMovieMotionHumanActionContext["prepareAim"]> => {
+      const other: ReturnType<IAutoMovieMotionHumanActionContext["prepareAim"]> =
+        context.prepareAim(target);
+      if (target.kind !== "prop" || target.subject !== bow) return other;
+      return (t: number) => {
+        const posed: readonly IAutoMovieAffordance[] =
+          reader.prop.articulate?.(reader.state?.(t) ?? {}).affordances ??
+          reader.prop.affordances ??
+          [];
+        // The target's point first enters here, so this scan resolves it.
+        const contact: IAutoMovieAffordance | undefined = posed.find(
+          (a: IAutoMovieAffordance): boolean => a.id === target.point,
+        );
+        if (contact === undefined) return other(t);
+        const shown: IAutoMovieRigidTransform = frame(t);
+        return {
+          point: AutoMovieEngineVector3.add(
+            shown.position,
+            AutoMovieEngineQuaternion.rotateVector(
+              shown.rotation,
+              contact.frame.translation,
+            ),
           ),
-        ),
-        normal: AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.multiply(
-            shown.rotation,
-            contact.frame.rotation,
+          normal: AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieEngineQuaternion.multiply(
+              shown.rotation,
+              contact.frame.rotation,
+            ),
+            { x: 0, y: 1, z: 0 },
           ),
-          { x: 0, y: 1, z: 0 },
-        ),
+        };
       };
     },
   };

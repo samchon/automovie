@@ -111,9 +111,15 @@ export namespace AutoMovieMotionHumanWeapon {
       ).map(
         (
           weapon: IAutoMovieMotionHumanPreparedWeapon,
+          i: number,
         ): IAutoMovieMotionHumanPreparedWeapon => ({
           ...weapon,
           rides: [ride],
+          // The limb is one weapon of three capsules: its first carries the
+          // strike's record, so a limb offers one record at most.
+          ...(i === 0 && props.record !== undefined
+            ? { record: props.record }
+            : {}),
         }),
       ),
       modifiers: [ride],

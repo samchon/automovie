@@ -282,7 +282,7 @@ export namespace IAutoMovieMotionHumanActionLaw {
    */
   export type IAhead<P = object> = Pick<
     IAutoMovieMotionHumanActionContext<P>,
-    "subject" | "body" | "params" | "skill" | "prop" | "aim"
+    "subject" | "body" | "params" | "skill" | "prop" | "prepareAim"
   > & {
     /**
      * The film second the demand is read at: the earlier action's start, where

@@ -20,7 +20,7 @@ import type { EquineFlightClock } from "../equine/EquineFlightClock";
  * it.
  *
  * The swing's lift is an arc, its apex times the swing's rise at each share
- * (`AutoMovieArchetypeQuadrupedMotion.swing`). The footing bounds the terminal
+ * (`AutoMovieArchetypeQuadrupedMotion.prepareSwing`). The footing bounds the terminal
  * bar by the capsule of its radius about its axis (`QuadrupedObstacleShape`)
  * and a pole by its own capsule, so the two clear where every point of the
  * bar's axis lies at least the sum of both radii from the pole's axis. In the
@@ -84,6 +84,8 @@ export namespace QuadrupedPoleSwing {
     const poles: readonly AutoMovieArchetypeQuadrupedFooting.IPole[] =
       ground.poles;
     const cache: Map<string, number> = new Map();
+    const swing: (u: number) => AutoMovieArchetypeQuadrupedMotion.ISwingResult =
+      AutoMovieArchetypeQuadrupedMotion.prepareSwing();
     return (
       limb: AutoMovieArchetypeQuadrupedBody.Limb,
       index: number,
@@ -108,7 +110,7 @@ export namespace QuadrupedPoleSwing {
           );
           const goal: EquineFlightClock.IAim = aim(
             moment,
-            AutoMovieArchetypeQuadrupedMotion.swing(share).along,
+            swing(share).along,
           );
           const x: number = goal.x ?? chain[0]!.x;
           return {
@@ -124,7 +126,7 @@ export namespace QuadrupedPoleSwing {
           };
         },
         (share: number): number =>
-          AutoMovieArchetypeQuadrupedMotion.swing(share).rise,
+          swing(share).rise,
       );
       cache.set(key, needed);
       return needed;

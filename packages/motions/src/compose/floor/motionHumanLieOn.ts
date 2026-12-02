@@ -22,7 +22,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
+import { prepareCarryHumanPosture } from "../../posture/internal/carryHumanPosture";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
@@ -37,7 +37,7 @@ import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMat
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
-import { humanMaterialContactStill } from "../../posture/internal/humanMaterialContactStill";
+import { prepareHumanMaterialContactStill } from "../../posture/internal/humanMaterialContactStill";
 import { humanMaterialContactPreparePosture } from "../../posture/internal/humanMaterialContactPreparePosture";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 
@@ -97,7 +97,7 @@ export function motionHumanLieOn<Instant extends string>(
     "seat",
   );
   const prepared: IHumanMaterialContactSite | undefined =
-    humanMaterialContactPrepare(reader, surface.id, context.offset);
+    humanMaterialContactPrepare(reader, surface.id)(context.offset);
   if (prepared === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -106,18 +106,15 @@ export function motionHumanLieOn<Instant extends string>(
       reason: "the site does not declare a lying face",
       fix: "use a dimensioned bed or bench surface",
     });
-  const material: IHumanMaterialContactSite = humanMaterialContactStill(
+  const material: IHumanMaterialContactSite = prepareHumanMaterialContactStill(
     reader,
     prepared,
-    context.offset,
-    context.offset + props.phases.end,
-  );
+  )(context.offset, context.offset + props.phases.end);
   const face: IHumanMaterialContactFace = material.at(context.offset);
   const bed: IAutoMovieRigidTransform = face.frame;
-  const seat: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
+  const seat: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(
     reader.frame(context.offset),
-    { position: edge.frame.translation, rotation: edge.frame.rotation },
-  );
+  )({ position: edge.frame.translation, rotation: edge.frame.rotation });
   prepareLieOnSurfaceFits(body, MARGIN)(surface);
 
   // The head end lies along the surface's -Z; the body lies onto the side
@@ -372,8 +369,8 @@ export function motionHumanLieOn<Instant extends string>(
     const rising: (ratio: number) => number = stage.lying
       ? first(
           prepareHumanSampledTrajectory({
-            from: 0,
-            to: 1,
+            start: 0,
+            end: 1,
             sample: (u: number): readonly number[] => [
               left && u === 0 ? from : height(placed(u)),
             ],
@@ -429,8 +426,8 @@ export function motionHumanLieOn<Instant extends string>(
                 region === "upperBack" ? ("back" as const) : ("chest" as const),
               kind: "lie" as const,
               region,
-              from: start,
-              to: until,
+              start,
+              end: until,
               support: material.support,
               ...(exact ? { material: hull } : {}),
             },
@@ -442,8 +439,8 @@ export function motionHumanLieOn<Instant extends string>(
               part: "head" as const,
               kind: "bear" as const,
               region: "headBack" as const,
-              from: start,
-              to: until,
+              start,
+              end: until,
               support: material.support,
               material: cap,
             },
@@ -490,11 +487,10 @@ export function motionHumanLieOn<Instant extends string>(
     contacts,
     posture: (t: number): IAutoMovieMotionHumanPosture => {
       const held: number = Math.min(end, Math.max(0, t));
-      return carryHumanPosture(
+      return prepareCarryHumanPosture(
         staged(held),
         bed,
-        material.at(context.offset + held).frame,
-      );
+      )(material.at(context.offset + held).frame);
     },
     base: rise ? { kind: "seated" } : { kind: "lying" },
   };

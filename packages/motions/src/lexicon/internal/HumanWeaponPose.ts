@@ -99,7 +99,9 @@ export function HumanWeaponPose(
     );
   }
   const aimed: IAutoMovieVector3 | undefined =
-    p.target === undefined ? undefined : context.aim(p.target, start).point;
+    p.target === undefined
+      ? undefined
+      : context.prepareAim(p.target)(start).point;
   // In the saddle the pelvis keeps the horse's heading, so the trunk turns
   // toward a target the arms alone cannot present to (HumanMountedPresentation),
   // by the signed bearing read on the same floor line the arms' bound reads.
@@ -523,4 +525,4 @@ const PASSES: number = 3;
 /*
  * The alternatives of `OfContext`'s site.
  */
-type OfContext = "params" | "body" | "aim";
+type OfContext = "params" | "body" | "prepareAim";

@@ -50,13 +50,15 @@ export function measureHumanAuditDifference(
         options.mirror === undefined ? bone : mirrorHumanBone(bone)
       ],
   );
+  const firstAt: (t: number) => IAutoMovieResolvedBones = a.bones(subject);
+  const secondAt: (t: number) => IAutoMovieResolvedBones = b.bones(other);
   for (const t of AutoMovieMotionHumanAuditMotion.grid(
     0,
     Math.min(a.end, b.end),
     options.rate ?? 24,
   )) {
-    const first: IAutoMovieResolvedBones = a.bones(subject, t);
-    const second: IAutoMovieResolvedBones = b.bones(other, t);
+    const first: IAutoMovieResolvedBones = firstAt(t);
+    const second: IAutoMovieResolvedBones = secondAt(t);
     for (let i: number = 0; i < first.length; ++i) {
       const resolved: IAutoMovieResolvedBone | undefined = first[i];
       if (resolved === undefined) continue;

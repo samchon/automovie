@@ -407,7 +407,7 @@ export function planBendStrategy(
   const braced: IAutoMovieMotionHumanPosture | undefined =
     region === undefined
       ? undefined
-      : prepareAdmitBendBrace(body, free)(trajectory, down);
+      : prepareAdmitBendBrace(body, trajectory, free)(down);
   if (hold === 0 || window !== null)
     return { ...trajectory, ...HumanPhysics.declared(context.params, window) };
 

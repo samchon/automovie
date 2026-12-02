@@ -290,21 +290,18 @@ function prepareClinicalAngles(
 function prepareAlignAngles(
   constraint: IAutoMovieJointConstraint,
 ): (candidate: IAutoMovieResolvedJointAngles) => IAutoMovieResolvedJointAngles {
+  const flexion: (angle: number) => number =
+    AutoMovieEngineMath.prepareNearestAngleAlias(constraint.flexion);
+  const abduction: (angle: number) => number =
+    AutoMovieEngineMath.prepareNearestAngleAlias(constraint.abduction);
+  const twist: (angle: number) => number =
+    AutoMovieEngineMath.prepareNearestAngleAlias(constraint.twist);
   return (
     candidate: IAutoMovieResolvedJointAngles,
   ): IAutoMovieResolvedJointAngles => ({
-    flexion: AutoMovieEngineMath.nearestAngleAlias(
-      candidate.flexion,
-      constraint.flexion,
-    ),
-    abduction: AutoMovieEngineMath.nearestAngleAlias(
-      candidate.abduction,
-      constraint.abduction,
-    ),
-    twist: AutoMovieEngineMath.nearestAngleAlias(
-      candidate.twist,
-      constraint.twist,
-    ),
+    flexion: flexion(candidate.flexion),
+    abduction: abduction(candidate.abduction),
+    twist: twist(candidate.twist),
   });
 }
 

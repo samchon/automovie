@@ -22,7 +22,7 @@ import { prepareHumanTargetFallback } from "./humanTargetFallback";
  * place before its limbs are solved.
  */
 export function prepareResolveHumanTarget(
-  context: Pick<IAutoMovieMotionHumanActionContext, "aim" | "body">,
+  context: Pick<IAutoMovieMotionHumanActionContext, "prepareAim" | "body">,
   target: IAutoMovieMotionTarget | undefined,
   place: IAutoMovieMotionHumanTarget.IDefault,
 ): (
@@ -46,7 +46,7 @@ export function prepareResolveHumanTarget(
   if (target.kind === "self") {
     const region: typeof target.region = target.region;
     const bone: AutoMovieHumanoidBone = body.surfaces.regions[region].bone;
-    if (!HUMAN_TARGET_TRUNK.includes(bone))
+    if (HUMAN_TARGET_TRUNK[bone] === undefined)
       return (): never => {
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
@@ -70,8 +70,10 @@ export function prepareResolveHumanTarget(
     target.kind === "person" ||
     target.kind === "prop" ||
     (target.kind === "point" && target.normal !== undefined);
+  const aim: ReturnType<typeof context.prepareAim> =
+    context.prepareAim(target);
   return (t: number): IAutoMovieMotionHumanTarget.IPlace => ({
-    ...context.aim(target, t),
+    ...aim(t),
     solid,
   });
 }

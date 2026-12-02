@@ -160,8 +160,11 @@ export function motionHumanCrawl(
   // on its stance, the first ones side by side where the limbs land. A
   // stance runs from the swing's end, `CrawlData.PHASES + 1 - CrawlData.DUTY`, for `CrawlData.DUTY` of
   // the cycle, so its middle is `CrawlData.DUTY / 2` before the next swing's start.
-  function centred(limb: IAutoMovieMotionHumanCrawl.Limb, j: number): number {
-    return j + CrawlData.PHASES[limb] - CrawlData.DUTY / 2;
+  function centred(
+    limb: IAutoMovieMotionHumanCrawl.Limb,
+  ): (j: number) => number {
+    const phase: number = CrawlData.PHASES[limb];
+    return (j: number): number => j + phase - CrawlData.DUTY / 2;
   }
   const landed: number = crawlLanded({ limbs, centred });
 
@@ -194,8 +197,7 @@ export function motionHumanCrawl(
   };
   const print: (
     limb: IAutoMovieMotionHumanCrawl.Limb,
-    j: number,
-  ) => IAutoMovieVector3 = crawlPrint({
+  ) => (j: number) => IAutoMovieVector3 = crawlPrint({
     frame,
     nominal,
     stride,
@@ -258,17 +260,22 @@ export function motionHumanCrawl(
   const instants: IAutoMovieMotionClockInstant[] = [
     { name: "down", time: downAt },
   ];
-  function lift(limb: IAutoMovieMotionHumanCrawl.Limb, k: number): number {
-    return downAt + (k - 1 + CrawlData.PHASES[limb]) * period;
+  function lift(
+    limb: IAutoMovieMotionHumanCrawl.Limb,
+  ): (k: number) => number {
+    const phase: number = CrawlData.PHASES[limb];
+    return (k: number): number => downAt + (k - 1 + phase) * period;
   }
-  for (const limb of limbs)
+  for (const limb of limbs) {
+    const liftOf: ReturnType<typeof lift> = lift(limb);
     for (let k: number = 1; k <= cycles; k++) {
-      const lifted: number = lift(limb, k);
+      const lifted: number = liftOf(k);
       instants.push(
         { name: `${limb}Liftoff${k}`, time: lifted },
         { name: `${limb}Touchdown${k}`, time: lifted + swing },
       );
     }
+  }
   const end: number = downAt + cycles * period + 0.3;
   const clock: IAutoMovieMotionClock = motionClock(end, instants);
   const requested: IAutoMovieMotionHumanBalance.Window = HumanPhysics.fromClock(

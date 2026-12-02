@@ -71,9 +71,8 @@ export namespace AutoMovieMotionHumanAuditSpin {
       motion.end,
       rate,
     );
-    const frames: IBones[] = times.map(
-      (t: number): IBones => motion.bones(subject, t),
-    );
+    const bonesAt: (t: number) => IBones = motion.bones(subject);
+    const frames: IBones[] = times.map((t: number): IBones => bonesAt(t));
     const result: IAutoMovieMotionHumanAuditSpin.IResult = {
       turn: { value: 0, time: 0, where: "none" },
       spin: { value: 0, time: 0, where: "none" },
@@ -116,7 +115,7 @@ export namespace AutoMovieMotionHumanAuditSpin {
         let smooth: boolean = false;
         for (let level: number = 0; level < LEVELS; level++) {
           const middle: number = (start + end) / 2;
-          const halfway: IBones = motion.bones(subject, middle);
+          const halfway: IBones = bonesAt(middle);
           const early: number = turned(first, halfway);
           const late: number = turned(halfway, last);
           const larger: number = Math.max(early, late);

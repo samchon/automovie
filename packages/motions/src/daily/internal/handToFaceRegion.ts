@@ -86,7 +86,7 @@ export function prepareHandToFaceRegion(
     // the trunk or a collider asks for them (`touchRegionFrame`).
     const posed: boolean =
       moving &&
-      (placeCollider !== undefined || !HUMAN_TARGET_TRUNK.includes(bone));
+      (placeCollider !== undefined || HUMAN_TARGET_TRUNK[bone] === undefined);
     const frameOf: ReturnType<typeof prepareTouchRegionFrame> =
       prepareTouchRegionFrame(context, target);
     const resolved: ReturnType<typeof prepareResolveHumanPosture> | undefined =

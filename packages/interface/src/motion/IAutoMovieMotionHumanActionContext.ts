@@ -86,13 +86,11 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * A target's world point and outward unit normal at a film second.
    *
    * @param target The target.
-   * @param t Film seconds.
-   * @returns The aim.
+   * @returns The reader of the aim at film seconds `t`.
    */
-  aim(
+  prepareAim(
     target: IAutoMovieMotionTarget,
-    t: number,
-  ): IAutoMovieMotionHumanPerformanceAim.IResult;
+  ): (t: number) => IAutoMovieMotionHumanPerformanceAim.IResult;
 
   /**
    * Another action already placed in the performance, by its anchor: a defence

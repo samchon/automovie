@@ -113,9 +113,8 @@ export function planTreeClimb(
     tree,
     stances,
   );
-  const aim: IAutoMovieMotionHumanActionContext["aim"] = (
+  const prepareAim: IAutoMovieMotionHumanActionContext["prepareAim"] = (
     reference: IAutoMovieMotionTarget,
-    t: number,
   ) => {
     const hold: treeClimbRoute.IHold | undefined =
       reference.kind === "prop" && reference.subject === tree.subject
@@ -125,13 +124,13 @@ export function planTreeClimb(
           )
         : undefined;
     return hold === undefined
-      ? context.aim(reference, t)
-      : { point: hold.point, normal: hold.normal };
+      ? context.prepareAim(reference)
+      : () => ({ point: hold.point, normal: hold.normal });
   };
   const plan: IAutoMovieMotionHumanActionPlan = planSupport({
     ...context,
     params: { stances: route.stances },
-    aim,
+    prepareAim,
   });
   if (drop) return treeClimbDrop(context, plan, tree.bole.foot.y);
   return {

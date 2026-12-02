@@ -30,11 +30,11 @@ import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
-import { resolveHumanTrunk } from "../compose/internal/resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../compose/internal/resolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { poseBones } from "../posture/internal/poseBones";
+import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
@@ -42,7 +42,7 @@ import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanCo
 import { prepareHumanCollidersPlaced } from "../posture/internal/prepareHumanCollidersPlaced";
 import { HUMAN_TRUNK_POSE_CROUCH_ANKLE } from "../compose/internal/HUMAN_TRUNK_POSE_CROUCH_ANKLE";
 import { prepareHumanTrunkPoseCrouch } from "../compose/internal/prepareHumanTrunkPoseCrouch";
-import { humanTrunkPoseCrouched } from "../compose/internal/humanTrunkPoseCrouched";
+import { prepareHumanTrunkPoseCrouched } from "../compose/internal/humanTrunkPoseCrouched";
 
 /**
  * Lowers the head under an overhead edge (a lintel, a car's roof rail, a low
@@ -402,9 +402,10 @@ function sunk(
   keys: readonly IKey[],
   window: { start: number; end: number },
 ): IAutoMovieMotionHumanPreparedTrack[] {
+  const resolve: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
+    AutoMovieMotionHumanPose.prepareResolve(context, context.entry.pose);
   const poses: IAutoMoviePose[] = keys.map(
-    (key: IKey): IAutoMoviePose =>
-      AutoMovieMotionHumanPose.resolve(context, key.posture, context.entry.pose),
+    (key: IKey): IAutoMoviePose => resolve(key.posture),
   );
   const root: IAutoMovieMotionHumanPreparedTrack = prepareHumanRootTrack({
     ...window,
@@ -438,6 +439,10 @@ function sunk(
       const end: number = left
         ? AutoMovieEngineBoneIndex.leftFoot
         : AutoMovieEngineBoneIndex.rightFoot;
+      const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
+        context.body,
+        [knee, ankle],
+      );
       return prepareHumanLimbTrack({
         ...window,
         body: context.body,
@@ -446,11 +451,7 @@ function sunk(
         ...(context.work === undefined ? {} : { work: context.work }),
         keys: keys.map(
           (key: IKey, i: number): IHumanLimbKey => {
-            const bones: IAutoMovieResolvedBones = poseBones(
-              context.body,
-              poses[i]!,
-              [knee, ankle],
-            );
+            const bones: IAutoMovieResolvedBones = posed(poses[i]!);
             const foot: IAutoMovieResolvedBone = bones[end]!;
             return {
               type: "stop",
@@ -486,9 +487,11 @@ function prepareClearance(
     body,
     HEAD,
   );
+  const trunk: ReturnType<typeof prepareResolveHumanTrunk> =
+    prepareResolveHumanTrunk(body, HEAD);
   return (posture: IAutoMovieMotionHumanPosture) => {
     const parts: IHumanColliderPlacementPlaced[] = place(
-      resolveHumanTrunk(body, posture, posture.joints, HEAD),
+      trunk(posture, posture.joints),
     );
     return (edge: IAutoMovieRigidTransform): number => {
       const up: IAutoMovieVector3 = above(edge);
@@ -497,7 +500,10 @@ function prepareClearance(
         for (const shape of part.shapes)
           crown = Math.max(
             crown,
-            AutoMovieEnginePhysics.physicalShapeSpan(part.pose, shape, up)[1],
+            AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape)(
+              part.pose,
+              up,
+            )[1],
           );
       return AutoMovieEngineVector3.dot(edge.position, up) - crown;
     };
@@ -522,14 +528,12 @@ function prepareDucked(
   ): IAutoMovieMotionHumanPosture => {
     const bow: IAutoMovieMotionHumanPosture = bowed(duck.share);
     if (duck.drop === 0) return bow;
-    return humanTrunkPoseCrouched(
+    return prepareHumanTrunkPoseCrouched(
       prepareHumanTrunkPoseCrouch(
         { body, standing: bow, depth: duck.drop, pitch: 0 },
         null,
       ),
-      bow,
-      1,
-    );
+    )(bow, 1);
   };
 }
 

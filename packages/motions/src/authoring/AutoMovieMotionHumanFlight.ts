@@ -230,8 +230,7 @@ export namespace AutoMovieMotionHumanFlight {
     // attitude is the body beneath's, read at each key.
     const times: readonly number[] = placeHumanKeys({
       times: [start, end],
-      error: (keys: readonly number[]): ((t: number) => number) =>
-        prepareHumanPathError(flown, keys),
+      error: prepareHumanPathError(flown),
     });
     const kinds: readonly ("stop" | "pass")[] = times.map(
       (_time: number, i: number): "stop" | "pass" =>
@@ -645,7 +644,7 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IFall<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls AutoMovieEngineMotionBallistic.dragCoast.
+    // Calls AutoMovieEngineMotionBallistic.prepareDragCoast.
     return pendingAuthoringMember("AutoMovieMotionHumanFlight.fall", [
       context,
       props,
@@ -670,7 +669,7 @@ export namespace AutoMovieMotionHumanFlight {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFlight.IMeasureFall,
   ): IAutoMovieMotionHumanFlight.IFallMeasure {
-    // Calls AutoMovieEngineMotionBallistic.dragCoast.
+    // Calls AutoMovieEngineMotionBallistic.prepareDragCoast.
     return pendingAuthoringMember("AutoMovieMotionHumanFlight.measureFall", [
       context,
       props,

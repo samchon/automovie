@@ -25,7 +25,7 @@ import { AutoMovieMotionHumanAuditTangleMargin } from "./AutoMovieMotionHumanAud
 import { AutoMovieMotionHumanAuditTangleModel } from "./AutoMovieMotionHumanAuditTangleModel";
 import type { IAutoMovieMotionHumanAuditExemption } from "./IAutoMovieMotionHumanAuditExemption";
 import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * How deep a displayed body's own parts pass into one another: the tangle a
@@ -122,9 +122,13 @@ export namespace AutoMovieMotionHumanAuditTangle {
     // pair read at an instant is next read at the first instant its margin
     // does not certify (`advanceGrid`); `due` holds that instant
     // per pair, by the pair's index.
+    const place: ReturnType<typeof prepareHumanColliderPlacement> =
+      prepareHumanColliderPlacement(body);
+    const bonesAt: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]> =
+      motion.bones(subject);
     const frames: IAutoMovieMotionHumanColliders.IPlaced[][] = times.map(
       (t: number): IAutoMovieMotionHumanColliders.IPlaced[] =>
-        HumanColliderPlacement(body, motion.bones(subject, t)),
+        place(bonesAt(t)),
     );
     const travelled: Float64Array[] =
       AutoMovieMotionHumanAuditTangleMargin.prepareTravel(m)(frames);
@@ -160,15 +164,13 @@ export namespace AutoMovieMotionHumanAuditTangle {
         recorded[index] = Math.max(recorded[index]!, depth);
         const i: number = Math.floor(index / count);
         const j: number = index % count;
-        due[index] = AutoMovieEngineSchedule.advanceGrid(
-          k,
+        due[index] = AutoMovieEngineSchedule.prepareAdvanceGrid(
           times.length - 1,
-          apart ? base : base + recorded[index]!,
           (from: number, to: number): number =>
             travelled[to]![i]! -
             travelled[from]![i]! +
             (travelled[to]![j]! - travelled[from]![j]!),
-        );
+        )(k, apart ? base : base + recorded[index]!);
         if (pair === undefined) continue;
         const place: number = kept[index]!;
         if (place < 0) {
@@ -218,10 +220,12 @@ export namespace AutoMovieMotionHumanAuditTangle {
       exempt,
     );
     const holds: readonly boolean[] = exempt.map((): boolean => true);
+    const place: ReturnType<typeof prepareHumanColliderPlacement> =
+      prepareHumanColliderPlacement(body);
     return (
       bones: IAutoMovieResolvedBones,
     ): IAutoMovieMotionHumanAuditTangle.IPair[] =>
-      within(HumanColliderPlacement(body, bones), holds).flatMap(
+      within(place(bones), holds).flatMap(
         ({
           pair,
         }: AutoMovieMotionHumanAuditTangleMargin.IReading): IAutoMovieMotionHumanAuditTangle.IPair[] =>
@@ -251,14 +255,15 @@ export namespace AutoMovieMotionHumanAuditTangle {
       body.tangle,
       other.tangle,
     );
+    const place: ReturnType<typeof prepareHumanColliderPlacement> =
+      prepareHumanColliderPlacement(body);
+    const placeOther: ReturnType<typeof prepareHumanColliderPlacement> =
+      prepareHumanColliderPlacement(other);
     return (
       bones: IAutoMovieResolvedBones,
       otherBones: IAutoMovieResolvedBones,
     ): IAutoMovieMotionHumanAuditTangle.IPair[] =>
-      entering(
-        HumanColliderPlacement(body, bones),
-        HumanColliderPlacement(other, otherBones),
-      );
+      entering(place(bones), placeOther(otherBones));
   }
 
   /*
@@ -306,13 +311,15 @@ export namespace AutoMovieMotionHumanAuditTangle {
 
     // The pairs the reading visits, in the order it visits them.
     const pairs: readonly IArmPair[] = armPairs(m, side, among);
+    const place: ReturnType<typeof prepareHumanColliderPlacement> =
+      prepareHumanColliderPlacement(body);
     return (
       bones: IAutoMovieResolvedBones,
       placement?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
       exceeded?: (degrees: number) => boolean,
     ): number => {
       const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-        placement ?? HumanColliderPlacement(body, bones);
+        placement ?? place(bones);
       const shoulder: IAutoMovieVector3 = bones[upper]!.worldPosition;
 
       // A positive depth measures and clamps its lever.

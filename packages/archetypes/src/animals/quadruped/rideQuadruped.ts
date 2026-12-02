@@ -270,6 +270,11 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     EquineRideTerrain.prepare(animal, species, trajectory, plan, gait, rig);
   const footwork: EquineFootwork.IPlan = terrain.footwork;
   const sit: (t: number) => number = EquineFootwork.prepareSit(footwork);
+  const heading: (t: number) => number = EquineLateral.prepareHeading(
+    footwork.lateral,
+  );
+  const stepOf: QuadrupedHoofTrack.StepReader =
+    QuadrupedHoofTrack.prepareStep(departure);
   const ground: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
     terrain.ground;
 
@@ -379,7 +384,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     ): IAutoMovieTransform {
       return EquinePitch.place(
         state.placement,
-        EquineLateral.heading(footwork.lateral, seconds),
+        heading(seconds),
         pitch === undefined ? undefined : EquinePitch.at(pitch, seconds),
       );
     }
@@ -395,7 +400,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     ): IAutoMovieTransform {
       return EquinePitch.place(
         state.placement,
-        EquineLateral.heading(footwork.lateral, seconds),
+        heading(seconds),
         pitch === undefined
           ? undefined
           : {
@@ -549,12 +554,11 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       // The neck and the head, with the tack the species names as riding them, pitch about the neck's root, timed to the footfalls as declared.
       const nod: number =
         going *
-          AutoMovieArchetypeQuadrupedMotion.nod(
+          AutoMovieArchetypeQuadrupedMotion.prepareNod(
             species,
             strides.strideOf(Math.floor(phase)),
-            phase,
             timing.duty,
-          ) +
+          )(phase) +
         (lame?.nod ?? 0);
       return { state, phase, placement, current, sink, nod };
     }
@@ -593,14 +597,12 @@ export function rideQuadruped<Affordance extends string, D extends string>(
               withers,
             ).minimum,
         );
-        const step: ReturnType<typeof QuadrupedHoofTrack.step> =
-          QuadrupedHoofTrack.step(
-            phase,
-            landed,
-            coming,
-            stance(landed, strides.strideOf(m), fore),
-            departure,
-          );
+        const step: QuadrupedSwingGoal.Step = stepOf(
+          phase,
+          landed,
+          coming,
+          stance(landed, strides.strideOf(m), fore),
+        );
         const following: QuadrupedHoofTrack.IStance | undefined = step.planted
           ? undefined
           : stance(coming, strides.strideOf(m + 1), fore);

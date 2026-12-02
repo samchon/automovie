@@ -52,7 +52,7 @@ export function crawlWayDown(
         ): IAutoMovieMotionHumanPosture =>
           kneeling(
             posture,
-            (limb: IAutoMovieMotionHumanCrawl.Limb) => print(limb, 0),
+            (limb: IAutoMovieMotionHumanCrawl.Limb) => print(limb)(0),
             0,
             back,
             lean,
@@ -115,8 +115,7 @@ export namespace crawlWayDown {
      */
     print: (
       limb: IAutoMovieMotionHumanCrawl.Limb,
-      j: number,
-    ) => IAutoMovieVector3;
+    ) => (j: number) => IAutoMovieVector3;
 
     /*
      * The `pitch` `crawl.plan` prepared.

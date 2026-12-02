@@ -313,14 +313,13 @@ export namespace EquineBodyPose {
         if (goal.tail !== undefined && goal.tail !== 0) {
           const tail: IAutoMovieTransform = posed[AutoMovieArchetypeQuadrupedSkeleton.INDEX.tail]!;
           const turn: IAutoMovieQuaternion =
-            AutoMovieEngineQuaternion.fromAxisAngle(
+            AutoMovieEngineQuaternion.prepareAxisAngle(
               AutoMovieEngineQuaternion.rotateVector(goal.trunk.rotation, {
                 x: 1,
                 y: 0,
                 z: 0,
               }),
-              goal.tail,
-            );
+            )(goal.tail);
           posed[AutoMovieArchetypeQuadrupedSkeleton.INDEX.tail] = AutoMovieArchetypeFrame.move(
             {
               rotation: turn,
@@ -411,8 +410,8 @@ export namespace EquineBodyPose {
     heading?: IAutoMovieQuaternion,
   ): AutoMovieArchetypeFrame.IMotion {
     const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, roll),
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, -pitch),
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(roll),
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-pitch),
     );
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
       heading === undefined
@@ -464,7 +463,7 @@ export namespace EquineBodyPose {
     turns.forEach((degrees: number, k: number): void => {
       if (degrees === 0) return;
       const rotation: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, degrees);
+        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(degrees);
       const joint: IAutoMovieVector3 = points[k]!;
       for (let j: number = k + 1; j < points.length; j++)
         points[j] = AutoMovieEngineVector3.add(

@@ -16,13 +16,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { standStance } from "../../compose/locomotion/standStance";
+import { prepareStandStance } from "../../compose/locomotion/standStance";
 import { HumanColliderCorners } from "../../posture/internal/HumanColliderCorners";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { HumanColliderBound } from "../../posture/internal/HumanColliderBound";
 
 /*
@@ -73,11 +73,11 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
         ];
     }
     const bones: IHumanPoseBones = preparePoseBones(body);
-    const rest: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliderPlacement(
-        body,
-        bones({ skeleton: body.skeleton.id, root: null, joints: [] }),
-      );
+    const place: ReturnType<typeof prepareHumanColliderPlacement> =
+      prepareHumanColliderPlacement(body);
+    const rest: IAutoMovieMotionHumanColliders.IPlaced[] = place(
+      bones({ skeleton: body.skeleton.id, root: null, joints: [] }),
+    );
     const parts: IAutoMovieMotionHumanAuditTangleModel.IPart[] = rest.map(
       (
         p: IAutoMovieMotionHumanColliders.IPlaced,
@@ -231,18 +231,15 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
             wrist(b, a),
         ),
     );
-    const stance: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliderPlacement(
-        body,
-        bones(
-          resolveHumanPosture(
-            body,
-            // `stand.posture`'s quiet stance, read from its lower owners: the
-            // stand law prepares its arm swing through this audit (#4191).
-            standStance(body, { x: 0, y: 0, z: 0 }, 0, body.relaxed),
-          ).pose,
-        ),
-      );
+    const stance: IAutoMovieMotionHumanColliders.IPlaced[] = place(
+      bones(
+        prepareResolveHumanPosture(body)(
+          // `stand.posture`'s quiet stance, read from its lower owners: the
+          // stand law prepares its arm swing through this audit (#4191).
+          prepareStandStance(body)({ x: 0, y: 0, z: 0 }, 0, body.relaxed),
+        ).pose,
+      ),
+    );
     function arm(
       upper: AutoMovieHumanoidBone,
       lower: AutoMovieHumanoidBone,

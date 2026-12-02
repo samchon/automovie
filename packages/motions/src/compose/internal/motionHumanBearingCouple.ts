@@ -209,7 +209,7 @@ export function motionHumanBearingCouple<Instant extends string>(
     elbow === undefined
       ? made.plan
       : { ...made.plan, defaults: [...(made.plan.defaults ?? []), elbow.use] },
-    { name: "couple", channels: made.channels, from: at.reach, to: at.back },
+    { name: "couple", channels: made.channels, start: at.reach, end: at.back },
   );
 }
 

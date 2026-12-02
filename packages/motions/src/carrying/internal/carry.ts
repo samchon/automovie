@@ -289,9 +289,14 @@ function places(
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
   // The rest skeleton stands on the rig origin, the root frame's origin on
   // the floor, so a rest joint is already in the root frame.
-  function rested(bone: "UpperArm" | "UpperLeg", side: AutoMovieHumanSide): IAutoMovieVector3 {
-    return body.rest[AutoMovieEngineBoneIndex[`${side}${bone}`]]!;
-  }
+  const shoulders: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
+    left: body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!,
+    right: body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!,
+  };
+  const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
+    left: body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!,
+    right: body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!,
+  };
   function rooted(
     position: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
@@ -346,7 +351,7 @@ function places(
       // The handle's bar runs across (+X), its grip faces up.
       return {
         holds: SIDES.map((side: AutoMovieHumanSide): IHold => {
-          const shoulder: IAutoMovieVector3 = rested("UpperArm", side);
+          const shoulder: IAutoMovieVector3 = shoulders[side];
           const out: number = side === "left" ? 1 : -1;
           return {
             side,
@@ -367,7 +372,7 @@ function places(
     case "hip": {
       // The seat's underside faces down onto the upturned palm, beside the
       // thigh's outer surface.
-      const hip: IAutoMovieVector3 = rested("UpperLeg", loaded);
+      const hip: IAutoMovieVector3 = hips[loaded];
       const out: number = loaded === "left" ? 1 : -1;
       const leading: IAutoMovieMotionHumanDefault.INumbered =
         AutoMovieMotionHumanDefaults.number(context, { key: "carry.hipAhead" });

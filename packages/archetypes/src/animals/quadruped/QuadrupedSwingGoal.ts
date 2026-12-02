@@ -18,9 +18,9 @@ import type { QuadrupedRidePose } from "./QuadrupedRidePose";
 export namespace QuadrupedSwingGoal {
   /*
    * A limb's step at a phase: its stance, whether it is planted, its swing's
-   * progress and rise (`QuadrupedHoofTrack.step`).
+   * progress and rise (`QuadrupedHoofTrack.prepareStep`).
    */
-  export type Step = ReturnType<typeof QuadrupedHoofTrack.step>;
+  export type Step = ReturnType<QuadrupedHoofTrack.StepReader>;
 
   /*
    * The end of the body a limb belongs to, as the gait's lift and fold name it.

@@ -93,8 +93,7 @@ export namespace EquineHeadReach {
       Math.atan2(local.x, local.z) - Math.atan2(current.x, current.z);
     const turn: IAutoMovieQuaternion = toModel(
       bars,
-      AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 1, z: 0 },
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
         yaw * DEGREES,
       ),
     );
@@ -197,8 +196,8 @@ export namespace EquineHeadReach {
       },
     );
     return {
-      neck: AutoMovieEngineQuaternion.fromAxisAngle(lateral, neck),
-      head: AutoMovieEngineQuaternion.fromAxisAngle(lateral, neck + head),
+      neck: AutoMovieEngineQuaternion.prepareAxisAngle(lateral)(neck),
+      head: AutoMovieEngineQuaternion.prepareAxisAngle(lateral)(neck + head),
     };
   }
 
@@ -257,17 +256,14 @@ export namespace EquineHeadReach {
     return toModel(
       bars,
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 0, y: 1, z: 0 },
+        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
           bearing * DEGREES,
         ),
         AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.fromAxisAngle(
-            { x: 1, y: 0, z: 0 },
+          AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
             (rise - elevation) * DEGREES,
           ),
-          AutoMovieEngineQuaternion.fromAxisAngle(
-            { x: 0, y: 1, z: 0 },
+          AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
             -from * DEGREES,
           ),
         ),

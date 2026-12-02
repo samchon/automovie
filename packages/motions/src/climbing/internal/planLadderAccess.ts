@@ -475,14 +475,14 @@ export function planLadderAccess(
     {
       ...context,
       params: { stances: trajectory },
-      aim: (reference: IAutoMovieMotionTarget, t: number) => {
+      prepareAim: (reference: IAutoMovieMotionTarget) => {
         const one: ILadderPoint | undefined =
           reference.kind === "prop"
             ? placed(reference.subject, reference.point)
             : undefined;
         return one === undefined
-          ? context.aim(reference, t)
-          : { point: one.point, normal };
+          ? context.prepareAim(reference)
+          : () => ({ point: one.point, normal });
       },
     },
     {

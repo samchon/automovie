@@ -19,7 +19,7 @@ import { EquineFootwork } from "./EquineFootwork";
  * A quadruped ride's techniques and terrain, prepared once for its route: the
  * admitted equine footwork, the authored footing, each hoof's foothold kept
  * clear of the footing's concave edges by its own pastern (`QuadrupedCorner`),
- * each hoof's goal under the techniques (`EquineFootwork.limbGoal`), and the
+ * each hoof's goal under the techniques (`EquineFootwork.prepareLimbGoal`), and the
  * tail carried over the footing a bank technique meets (`QuadrupedTail`).
  */
 export namespace EquineRideTerrain {

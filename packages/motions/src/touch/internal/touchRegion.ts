@@ -94,7 +94,7 @@ export namespace touchRegion {
       if (
         requested === undefined &&
         surface !== undefined &&
-        !HUMAN_TARGET_TRUNK.includes(surface.bone)
+        HUMAN_TARGET_TRUNK[surface.bone] === undefined
       ) {
         const at: IAutoMovieMotionHumanTouchSite.IFrame =
           AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
@@ -185,7 +185,7 @@ type DiscContext = "body" | "performer";
 /*
  * The alternatives of `ReaderContext`'s site.
  */
-type ReaderContext = "aim" | "body" | "prop" | "series" | "start";
+type ReaderContext = "prepareAim" | "body" | "prop" | "series" | "start";
 
 /*
  * The displacement of a site along a prop's contact, as the prop moves.

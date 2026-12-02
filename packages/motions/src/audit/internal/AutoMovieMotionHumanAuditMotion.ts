@@ -130,9 +130,7 @@ export namespace AutoMovieMotionHumanAuditMotion {
           prepareBearing(motion, w),
       );
     const water: ((t: number) => boolean) | undefined =
-      motion.water === undefined
-        ? undefined
-        : (t: number): boolean => motion.water!(subject, t);
+      motion.water === undefined ? undefined : motion.water(subject);
     return (t: number): number | null => {
       let lowest: number | null = null;
       let borne: boolean = false;

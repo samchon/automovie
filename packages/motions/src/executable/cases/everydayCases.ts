@@ -112,11 +112,11 @@ export function everydayCases(
       );
       const walking = performance.segments("a")[0]!;
       function sternum(subject: string, t: number): IAutoMovieVector3 {
-        return performance.aim(
-          { kind: "person", subject, region: "sternum" },
-          t,
-          frame(body),
-        ).point;
+        return performance.prepareAim({
+          kind: "person",
+          subject,
+          region: "sternum",
+        })(t, frame(body)).point;
       }
       const pa: IAutoMovieVector3 = sternum("a", walking.end);
       const pb: IAutoMovieVector3 = sternum("b", walking.end);

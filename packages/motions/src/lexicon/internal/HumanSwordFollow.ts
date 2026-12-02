@@ -64,7 +64,7 @@ export function HumanSwordFollow(
   // context.
   const point: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
     if (target.kind !== "person")
-      return context.aim(target, context.offset + contact).point;
+      return context.prepareAim(target)(context.offset + contact).point;
     const other: IAutoMovieMotionHumanPerformerReader = context.performer(
       target.subject,
     );

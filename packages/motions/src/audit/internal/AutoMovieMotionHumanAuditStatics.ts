@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
-import { HumanSupportPatch } from "../../posture/internal/HumanSupportPatch";
+import { prepareHumanSupportPatch } from "../../posture/internal/HumanSupportPatch";
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 
 /*
@@ -39,6 +39,21 @@ import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMoti
  * ω0`), so a moving centre's own lead cannot pass for a static error.
  */
 export namespace AutoMovieMotionHumanAuditStatics {
+  /*
+   * An open bearing window with the reader of its patch.
+   */
+  export interface IOpen {
+    /*
+     * The window.
+     */
+    window: IAutoMovieMotionHumanAuditMotion.IWindow;
+
+    /*
+     * Its patch's points on the posed bones and the support's placement.
+     */
+    patch: ReturnType<typeof prepareHumanSupportPatch>;
+  }
+
   /*
    * The bound on the reading, as a share of stature: 2 % (the
    * motion-dynamics-core campaign's acceptance).
@@ -79,17 +94,18 @@ export namespace AutoMovieMotionHumanAuditStatics {
     );
 
     const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
-    const centre: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 = (
-      bones: IAutoMovieResolvedBones,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, bones);
-    const bearing: (t: number) => IAutoMovieMotionHumanAuditMotion.IWindow[] =
-      prepareBearing(motion, windows);
+    const centre: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 =
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
+    const bearing: (t: number) => IOpen[] = prepareBearing(
+      body,
+      motion,
+      windows,
+    );
     const region: (
       bones: IAutoMovieResolvedBones,
-      open: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
+      open: readonly IOpen[],
       t: number,
-    ) => IAutoMovieVector3[] = prepareRegion(body, motion);
+    ) => IAutoMovieVector3[] = prepareRegion(motion);
     let worst: IAutoMovieMotionHumanAuditMeasure = {
       value: 0,
       time: 0,
@@ -97,17 +113,11 @@ export namespace AutoMovieMotionHumanAuditStatics {
     };
     for (let i: number = 0; i < times.length; i++) {
       const t: number = times[i]!;
-      const open: IAutoMovieMotionHumanAuditMotion.IWindow[] = bearing(t);
+      const open: IOpen[] = bearing(t);
       if (
         open.length === 0 ||
-        open.some(
-          (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
-            w.contact.load === undefined,
-        ) ||
-        !open.some(
-          (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
-            w.contact.load! > 0,
-        )
+        open.some((o: IOpen): boolean => o.window.contact.load === undefined) ||
+        !open.some((o: IOpen): boolean => o.window.contact.load! > 0)
       )
         continue;
 
@@ -124,12 +134,12 @@ export namespace AutoMovieMotionHumanAuditStatics {
       if (speed * lead > bound) continue;
 
       const bones: IAutoMovieResolvedBones = motion.bones(subject, t);
+      const here: IAutoMovieVector3 = centre(bones);
       const value: number = Math.max(
         0,
-        -AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
-          centre(bones),
+        -AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
           region(bones, open, t),
-        ),
+        )(here),
       );
       if (value > worst.value)
         worst = {
@@ -137,7 +147,7 @@ export namespace AutoMovieMotionHumanAuditStatics {
           time: t,
           where: open
             .map(
-              (w: IAutoMovieMotionHumanAuditMotion.IWindow): string =>
+              ({ window: w }: IOpen): string =>
                 `${w.action} ${w.contact.part} ${w.contact.load}`,
             )
             .join(", "),
@@ -149,14 +159,17 @@ export namespace AutoMovieMotionHumanAuditStatics {
   /*
    * The bearing windows open at an instant: those of a kind that bears the body
    * (`HumanContactWindow.BEARING`), or of any kind with a declared load.
+   * Parameter body: The body.
    * Parameter motion: The motion.
    * Parameter windows: The person's windows, film seconds.
-   * Returns: The reader of the open bearing windows at a film second.
+   * Returns: The reader of the open bearing windows at a film second, each with
+   * the reader of its patch.
    */
   export function prepareBearing(
+    body: IAutoMovieMotionHumanBody,
     motion: IAutoMovieMotionHumanAuditMotion,
     windows: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
-  ): (t: number) => IAutoMovieMotionHumanAuditMotion.IWindow[] {
+  ): (t: number) => IOpen[] {
     const borne: readonly IAutoMovieMotionHumanAuditMotion.IWindow[] =
       windows.filter(
         (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
@@ -167,45 +180,43 @@ export namespace AutoMovieMotionHumanAuditStatics {
       (w: IAutoMovieMotionHumanAuditMotion.IWindow): ((t: number) => boolean) =>
         AutoMovieMotionHumanAuditMotion.prepareHolds(motion, w),
     );
-    return (t: number): IAutoMovieMotionHumanAuditMotion.IWindow[] =>
-      borne.filter(
-        (
-          _: IAutoMovieMotionHumanAuditMotion.IWindow,
-          index: number,
-        ): boolean => holds[index]!(t),
-      );
+    const patches: readonly IOpen[] = borne.map(
+      (w: IAutoMovieMotionHumanAuditMotion.IWindow): IOpen => ({
+        window: w,
+        patch: prepareHumanSupportPatch(body, w.contact),
+      }),
+    );
+    return (t: number): IOpen[] =>
+      patches.filter((_: IOpen, index: number): boolean => holds[index]!(t));
   }
 
   /*
    * The load-weighted Minkowski sum of the open windows' patches, the shares
    * normalized to sum to one: the hull of the weighted sums of their corners,
    * folded one window at a time.
-   * Parameter body: The body.
    * Parameter motion: The motion.
    * Returns: The reader of the region's corners, world metres, on the displayed
    * bones of a film second, with the windows open there, each with a load, at
    * least one positive.
    */
   function prepareRegion(
-    body: IAutoMovieMotionHumanBody,
     motion: IAutoMovieMotionHumanAuditMotion,
   ): (
     bones: IAutoMovieResolvedBones,
-    open: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
+    open: readonly IOpen[],
     t: number,
   ) => IAutoMovieVector3[] {
     return (
       bones: IAutoMovieResolvedBones,
-      open: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
+      open: readonly IOpen[],
       t: number,
     ): IAutoMovieVector3[] => {
       const total: number = open.reduce(
-        (sum: number, w: IAutoMovieMotionHumanAuditMotion.IWindow): number =>
-          sum + w.contact.load!,
+        (sum: number, o: IOpen): number => sum + o.window.contact.load!,
         0,
       );
       let sum: IAutoMovieVector3[] = [{ x: 0, y: 0, z: 0 }];
-      for (const w of open) {
+      for (const { window: w, patch } of open) {
         const share: number = w.contact.load! / total;
         if (share === 0) continue;
         const material: IAutoMovieRigidTransform | undefined =
@@ -217,12 +228,7 @@ export namespace AutoMovieMotionHumanAuditStatics {
                   rotation: AutoMovieEngineQuaternion.identity(),
                 }
               : motion.support?.(w.contact.support, t);
-        const corners: IAutoMovieVector3[] = HumanSupportPatch(
-          body,
-          bones,
-          w.contact,
-          material,
-        );
+        const corners: IAutoMovieVector3[] = patch(bones, material);
         const next: IAutoMovieVector3[] = [];
         for (const s of sum)
           for (const c of corners)

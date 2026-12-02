@@ -432,17 +432,21 @@ export namespace HumanPerformanceSchedule {
     const bones: ReturnType<typeof HumanPerformanceRead.prepareBones> =
       HumanPerformanceRead.prepareBones(self, intent.subject, demanded);
     const index: number = AutoMovieEngineBoneIndex[frame.bone];
+    const place: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+    > =
+      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+        frame,
+      );
+    const aimCut: ReturnType<typeof segment.context.prepareAim> =
+      segment.context.prepareAim(cut.target);
     function gap(t: number): number {
-      const effector: IAutoMovieVector3 =
-        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-          frame,
-          bones(t)[index]!,
-        ).point;
+      const effector: IAutoMovieVector3 = place(bones(t)[index]!).point;
       return (
         AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(
             effector,
-            segment.context.aim(cut.target, t).point,
+            aimCut(t).point,
           ),
         ) - cut.distance
       );

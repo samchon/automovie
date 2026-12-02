@@ -241,7 +241,9 @@ export namespace AutoMovieMotionHumanReach {
   ): IAutoMovieMotionHumanPreparedPart {
     const left: boolean = props.side === "left";
     const limb: AutoMovieHumanLimb = left ? "leftArm" : "rightArm";
-    const end: number = [props.span, ...(props.transports ?? [])].at(-1)!.end;
+    const spanEnd: number = [props.span, ...(props.transports ?? [])].at(
+      -1,
+    )!.end;
     const over: IAutoMovieMotionHumanActionContext = {
       ...context,
       beneath: [...(context.beneath ?? []), props.part],
@@ -252,18 +254,18 @@ export namespace AutoMovieMotionHumanReach {
       posture: IAutoMovieMotionHumanPosture,
       t: number,
     ) => IAutoMovieHumanLimbGoal = prepareReadHumanArmBeneath(over, props.side);
-    const duration: number = Math.max(
-      end,
+    const end: number = Math.max(
+      spanEnd,
       ...props.part.tracks.map(
-        ({ end: to }: IAutoMovieMotionHumanPreparedTrack): number =>
-          Number.isFinite(to) ? to : end,
+        (track: IAutoMovieMotionHumanPreparedTrack): number =>
+          Number.isFinite(track.end) ? track.end : spanEnd,
       ),
     );
     const traced: IHumanPlan = planHumanAction(
       trajectoryArmGoal({
         context,
         plan: {
-          end: duration,
+          end,
           events: [...props.part.events],
           contacts: [],
           posture: (t: number): IAutoMovieMotionHumanPosture => {
@@ -291,8 +293,8 @@ export namespace AutoMovieMotionHumanReach {
         {
           name: `trajectory.${limb}`,
           channels: [limb],
-          from: props.span.start,
-          to: props.after === "angles" ? duration : end,
+          start: props.span.start,
+          end: props.after === "angles" ? end : spanEnd,
         },
       ),
     ]);
@@ -306,11 +308,11 @@ export namespace AutoMovieMotionHumanReach {
    * each hand has its own goal, and `AutoMovieMotionHumanMeeting.share` for hands
    * of two people.
    *
-   * Both effectors lie exactly on the site from `at.contact` to `at.release`, and
-   * each elbow takes its natural pole.
+   * Both effectors lie exactly on the site from `times.contact` to
+   * `times.release`, and each elbow takes its natural pole.
    *
    * Result: both arms and hands, a contact window between the hands from
-   * `at.contact`, and the events `contact` and `release`. It reports the defaults
+   * `times.contact`, and the events `contact` and `release`. It reports the defaults
    * `contact.touch` and `reach.margin`.
    *
    * Skill sets the arms' smoothness, not the site. The seed changes nothing.
@@ -323,7 +325,7 @@ export namespace AutoMovieMotionHumanReach {
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `reach` (axis `site`) for a site either
    *   arm cannot reach with the body clear: bring it nearer the chest.
-   *   `parameter` (axis `at`) for a release not after the contact: order them.
+   *   `parameter` (axis `times`) for a release not after the contact: order them.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function meet<Instant extends string>(
@@ -349,7 +351,7 @@ export namespace AutoMovieMotionHumanReach {
    * on the lips, a phone's receiver on the ear.
    *
    * Result: the arm, the hand and the head, a contact window at the region from
-   * `at` to `until`, and an event at `at`. It reports the defaults
+   * `start` to `end`, and an event at `start`. It reports the defaults
    * `contact.touch` and `reach.margin`.
    *
    * Skill sets the arm's smoothness. The seed changes nothing.
@@ -385,7 +387,8 @@ export namespace AutoMovieMotionHumanReach {
    * rigid worn prop, and `AutoMovieMotionHumanHand.fasten` for the buttons.
    *
    * The opening stays on the holding hand from the grip to the release. The limb
-   * enters it along its axis at `at.opening` and is through at `at.clear`.
+   * enters it along its axis at `times.opening` and is through at
+   * `times.clear`.
    *
    * Result: the threading limb and the holding arm, the grip's contact window,
    * and the events `opening` and `clear`. It reports the default `reach.margin`.
@@ -402,7 +405,7 @@ export namespace AutoMovieMotionHumanReach {
    * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `opening`) for an
    *   opening the garment lacks, or one narrower than the limb: name one it has.
    *   `reach` (axis `opening`) for an opening the limb cannot reach: hold it
-   *   nearer. `parameter` (axis `at`) for instants out of order: order them.
+   *   nearer. `parameter` (axis `times`) for instants out of order: order them.
    * @todo Not implemented: the call throws until its body lands.
    */
   export function thread<Instant extends string>(
@@ -425,10 +428,10 @@ export namespace AutoMovieMotionHumanReach {
    * `thread` for sleeves.
    *
    * The prop's path stays clear of the head, and of both bodies with a partner.
-   * It is above the head at `at.lifted` and on its site at `at.placed`.
+   * It is above the head at `times.lifted` and on its site at `times.placed`.
    *
-   * Result: both arms and hands, holds from the grip to `at.release`, the wear
-   * from `at.placed`, and the events `lifted`, `placed` and `release`. It reports
+   * Result: both arms and hands, holds from the grip to `times.release`, the
+   * wear from `times.placed`, and the events `lifted`, `placed` and `release`. It reports
    * the default `reach.margin`.
    *
    * Skill and seed change nothing here.
@@ -441,7 +444,7 @@ export namespace AutoMovieMotionHumanReach {
    * @param props The phases, instants, prop, wear site, direction and partner.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis `wear`) for a prop
-   *   with no such site: name one it has. `parameter` (axis `at`) for instants
+   *   with no such site: name one it has. `parameter` (axis `times`) for instants
    *   out of order: order them. `participant` (axis `partner`) for an absent
    *   partner: add it. `reach` (axis `prop`) for a path the arms cannot hold: sit
    *   the partner lower or stand nearer.
@@ -464,11 +467,11 @@ export namespace AutoMovieMotionHumanReach {
    * Use it for an embrace, a clinch or a carry from behind. Use `arm` for a hand
    * laid on a partner, and `AutoMovieMotionHumanMeeting.link` to walk joined.
    *
-   * The forearms lie round the trunk at `height` from `at` to `until`, kept
+   * The forearms lie round the trunk at `height` from `time` to `end`, kept
    * `clearance` off it. With `hands` at `clasp` the hands close on one another.
    *
    * Result: the wrapping arms and hands, contact windows on the partner's trunk
-   * from `at`, and an event at `at`. It reports the defaults `clearance.partner`
+   * from `time`, and an event at `time`. It reports the defaults `clearance.partner`
    * and `reach.margin`.
    *
    * Skill and seed change nothing here.
@@ -503,22 +506,22 @@ export namespace AutoMovieMotionHumanReach {
    * touch one, and `AutoMovieMotionHumanLook` to look where the finger points.
    *
    * The arm is fitted once at each key on the body as the action is entered.
-   * At `at.point` the wrist lies on the line from the shoulder to the target,
+   * At `times.point` the wrist lies on the line from the shoulder to the target,
    * as far out as the elbow's `reach.margin` lets it, the hand turned so the
    * index finger runs along that line, and the elbow on its natural pole (Kim,
    * Li, Milutinović and Rosen 2012). The arm leaves its entry place the
    * minimum-jerk time a daily reach takes over the wrist's travel before
-   * `at.point` (1.875 times the travel over a 0.55 m/s peak), or at the
-   * action's start when that is later, and is back on it by `at.relax`, leaving
+   * `times.point` (1.875 times the travel over a 0.55 m/s peak), or at the
+   * action's start when that is later, and is back on it by `times.relax`, leaving
    * the line that long before; it holds the line to the action's end when
-   * `relax` is absent. The hand turns about the wrist toward the target read
+   * `times.relax` is absent. The hand turns about the wrist toward the target read
    * live at every second, so the index finger's line passes through a moving
    * target, and the fingers take the `point` shape by the same weight.
    *
    * Result: a limb track on the arm, an aim track on the hand and the index
    * finger's first phalanx toward the target, the finger joints of the `point`
    * shape, the target as a live input named `reach.point.<side>`, and the
-   * events `point` and `relax` (the latter only with `at.relax`). It reports
+   * events `point` and `relax` (the latter only with `times.relax`). It reports
    * the default `reach.margin`.
    *
    * Skill and seed change nothing here: the line is exact.
@@ -871,7 +874,7 @@ export namespace AutoMovieMotionHumanReach {
       limb: props.side === "left" ? "leftArm" : "rightArm",
       side: props.side,
       trajectory,
-      duration: props.phases.end,
+      end: props.phases.end,
       command: "AutoMovieMotionHumanReach.arm",
       ...(on === undefined ? {} : { on }),
       ...(props.keep === undefined
@@ -1098,7 +1101,7 @@ export namespace AutoMovieMotionHumanReach {
           limb: left ? "leftLeg" : "rightLeg",
           side: props.side,
           trajectory,
-          duration: props.phases.end,
+          end: props.phases.end,
           command: "AutoMovieMotionHumanReach.leg",
         }).track,
       ],
@@ -1364,7 +1367,7 @@ export namespace AutoMovieMotionHumanReach {
           limb: props.limb,
           side: props.side,
           trajectory,
-          duration: props.phases.end,
+          end: props.phases.end,
           command: "AutoMovieMotionHumanReach.strike",
         }).track,
       ],
@@ -1696,7 +1699,6 @@ function stages(
             reason: `stroke stage ${i} is out of clock order: it runs from ${begins} s to ${ends} s, after ${previous} s and before ${next} s`,
             fix: "list the stages in clock order, each started after the one before is left",
           });
-        const before: number = uses.length;
         const stroked: IHumanStrokeStroked = humanStrokeArm(
           context,
           {
@@ -1726,8 +1728,6 @@ function stages(
           },
         );
         variations.push(...stroked.variations);
-        // The trace's defaults were read before the readers'.
-        uses.splice(before, 0, ...stroked.uses);
         return {
           ...left,
           previous: ends,
@@ -1971,7 +1971,8 @@ function stages(
           rotation,
           from: before,
           to: arrival,
-          duration: reachTime - (held === undefined ? start : held.end),
+          start: held === undefined ? start : held.end,
+          end: reachTime,
         });
       uses.push(...aimed.uses);
       variations.push(...aimed.variations);
@@ -2084,13 +2085,13 @@ function endBone(
 }
 
 /*
- * A trajectory's stroke events as shares of the action's duration.
+ * A trajectory's stroke events as ratios of the action's interval.
  */
-function shared(trajectory: ITrajectory, duration: number): IAutoMovieMotionEvent[] {
+function shared(trajectory: ITrajectory, end: number): IAutoMovieMotionEvent[] {
   return (trajectory.events ?? []).map(
     (event: { name: string; time: number }): IAutoMovieMotionEvent => ({
       name: event.name,
-      ratio: event.time / duration,
+      ratio: event.time / end,
     }),
   );
 }
@@ -2695,7 +2696,7 @@ function keyedLimb(
     limb: IAutoMovieMotionHumanReach.Limb;
     side: AutoMovieHumanSide;
     trajectory: ITrajectory;
-    duration: number;
+    end: number;
     command: string;
     on?: AutoMovieHumanoidBone;
     keep?: (
@@ -2748,7 +2749,7 @@ function keyedLimb(
   return {
     track: prepareHumanLimbTrack({
       start: trajectory.start,
-      end: trajectory.end ?? props.duration,
+      end: trajectory.end ?? props.end,
       body: context.body,
       limb: props.limb,
       ...(input === undefined ? {} : { input: input.name }),
@@ -2808,7 +2809,7 @@ function shaped(
   side: AutoMovieHumanSide,
   shape: IAutoMovieMotionHumanHand.Shape,
   trajectory: ITrajectory,
-  duration: number,
+  end: number,
 ): IAutoMovieMotionHumanPreparedTrack[] {
   const weight: AutoMovieEngineMotionKeyCurve.IKey[] =
     trajectory.ready > trajectory.start
@@ -2821,7 +2822,7 @@ function shaped(
     ([bone, angles]): IAutoMovieMotionHumanPreparedTrack =>
       prepareHumanJointTrack({
         start: trajectory.start,
-        end: trajectory.end ?? duration,
+        end: trajectory.end ?? end,
         weight,
         bone: bone as AutoMovieHumanoidBone,
         angles: [

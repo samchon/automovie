@@ -99,7 +99,7 @@ function planWipe(
     {
       target: {
         kind: "point",
-        at: context.aim(params.on, context.offset).point,
+        at: context.prepareAim(params.on)(context.offset).point,
         frame: "world",
       },
       facing: "entry",

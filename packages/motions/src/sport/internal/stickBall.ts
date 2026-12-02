@@ -222,7 +222,7 @@ export namespace stickBall {
     const target: IAutoMovieVector3 | undefined =
       params.target === undefined
         ? undefined
-        : context.aim(params.target, filmTime).point;
+        : context.prepareAim(params.target)(filmTime).point;
     const delta: IAutoMovieVector3 =
       target === undefined
         ? forward

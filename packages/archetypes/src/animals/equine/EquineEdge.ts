@@ -89,22 +89,37 @@ export namespace EquineEdge {
    * The pitch to add to the trajectory's at a trajectory distance, degrees, positive
    * nose-down.
    * Parameter edges: The edges.
-   * Parameter distance: The root's trajectory distance, metres.
-   * Returns: The correction, zero away from every edge.
+   * Returns: The reader of the root's trajectory distance, metres: the
+   * correction, zero away from every edge.
    */
-  export function pitch(edges: readonly IEdge[], distance: number): number {
-    let correction: number = 0;
-    for (const edge of edges) {
-      const share: number = Math.min(
-        1,
-        Math.max(
-          0,
-          (distance - (edge.at - edge.ahead)) / (edge.ahead + edge.behind),
-        ),
-      );
-      const trajectory: number = distance < edge.at ? edge.before : edge.after;
-      correction += edge.before + (edge.after - edge.before) * share - trajectory;
-    }
-    return correction;
+  export function preparePitch(
+    edges: readonly IEdge[],
+  ): (distance: number) => number {
+    const rows: readonly {
+      at: number;
+      before: number;
+      after: number;
+      begin: number;
+      width: number;
+    }[] = edges.map((edge: IEdge) => ({
+      at: edge.at,
+      before: edge.before,
+      after: edge.after,
+      begin: edge.at - edge.ahead,
+      width: edge.ahead + edge.behind,
+    }));
+    return (distance: number): number => {
+      let correction: number = 0;
+      for (const row of rows) {
+        const share: number = Math.min(
+          1,
+          Math.max(0, (distance - row.begin) / row.width),
+        );
+        const trajectory: number = distance < row.at ? row.before : row.after;
+        correction +=
+          row.before + (row.after - row.before) * share - trajectory;
+      }
+      return correction;
+    };
   }
 }

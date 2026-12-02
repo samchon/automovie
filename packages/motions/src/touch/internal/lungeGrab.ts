@@ -98,10 +98,11 @@ export namespace lungeGrab {
 
     // How far the arms fall short of the region from where the body stands.
     const entry: IAutoMovieMotionHumanEntryState = context.entry;
-    const target: IAutoMovieVector3 = context.aim(
-      { kind: "person", subject: params.partner, region },
-      context.offset,
-    ).point;
+    const target: IAutoMovieVector3 = context.prepareAim({
+      kind: "person",
+      subject: params.partner,
+      region,
+    })(context.offset).point;
     const shoulderBone: AutoMovieHumanoidBone = `${side}UpperArm`;
     const shoulder: IAutoMovieVector3 = poseBones(
       context.body,

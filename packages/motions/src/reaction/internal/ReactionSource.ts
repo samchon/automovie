@@ -67,4 +67,4 @@ export namespace ReactionSource {
 /*
  * The alternatives of `AtContext`'s site.
  */
-type AtContext = "aim" | "body" | "performer";
+type AtContext = "prepareAim" | "body" | "performer";

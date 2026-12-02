@@ -188,12 +188,11 @@ export namespace armPhrase {
     // written for the right hand reads a self region of a side on the arm's
     // own side.
     function aim(side: AutoMovieHumanSide): IPlanArmsAimed {
-      return context.aim(
+      return context.prepareAim(
         p.mirror === true && p.target.kind === "self"
           ? { ...p.target, region: handToFaceMirrored(p.target.region, side) }
           : p.target,
-        context.offset,
-      );
+      )(context.offset);
     }
 
     // Each arm's geometry: its hand's place before and after, an offset in

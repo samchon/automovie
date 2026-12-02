@@ -309,10 +309,11 @@ export namespace HumanPursuit {
         const metres: number =
           context.params.metres ?? FLIGHT * context.body.measure.hipHeight;
         AutoMovieMotionHumanRefusal.Bound.above("metres", metres, 0, "m");
-        const threat: IAutoMovieVector3 = context.aim(
-          { kind: "person", subject: context.params.from, region: "sternum" },
-          context.offset,
-        ).point;
+        const threat: IAutoMovieVector3 = context.prepareAim({
+          kind: "person",
+          subject: context.params.from,
+          region: "sternum",
+        })(context.offset).point;
         const here: IAutoMovieVector3 = context.entry.posture.root;
         const away: number = Math.hypot(here.x - threat.x, here.z - threat.z);
         if (away < 1e-6)

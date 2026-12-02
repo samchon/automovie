@@ -425,12 +425,14 @@ export namespace EquineHarness {
     sag: number,
     count: number,
   ): IAutoMovieVector3[] {
+    const line: (ratio: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(from, to);
     return Array.from(
       { length: count },
       (_: unknown, k: number): IAutoMovieVector3 => {
         const u: number = k / (count - 1);
         return AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.lerp(from, to, u),
+          line(u),
           {
             x: 0,
             y: -4 * sag * u * (1 - u),

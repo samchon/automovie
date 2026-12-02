@@ -90,6 +90,10 @@ export namespace EquineCampOut {
       });
     }
     const half: number = (1 - LOWER) / HINDS.length;
+    const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const timeOf: (travel: number) => number =
+      AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
     return {
       cue,
       start,
@@ -112,14 +116,14 @@ export namespace EquineCampOut {
           {
             label: `${limb}Off`,
             entry: true,
-            time: AutoMovieEngineMotionSampling.minimumJerkTime(
+            time: timeOf(
               LOWER + (k + LOAD) * half,
             ),
           },
           {
             label: `${limb}On`,
             entry: true,
-            time: AutoMovieEngineMotionSampling.minimumJerkTime(
+            time: timeOf(
               LOWER + (k + 1) * half,
             ),
           },
@@ -163,7 +167,7 @@ export namespace EquineCampOut {
               anchor: EquineStanceSupport.arc(
                 before.anchors[limb],
                 states[k + 1]!.anchors[limb],
-                AutoMovieEngineMotionSampling.minimumJerkShare(
+                eased(
                   (local - LOAD) / (1 - LOAD),
                 ),
                 LIFT,

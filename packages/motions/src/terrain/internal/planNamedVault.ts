@@ -180,10 +180,13 @@ export function preparePlanNamedVault(
         step: { kind: "prop", subject: ref.prop, point: footId },
         exit: { left: fixed(exitToe("left")), right: fixed(exitToe("right")) },
       }),
-      aim: (target: IAutoMovieMotionTarget, t: number) =>
+      prepareAim: (target: IAutoMovieMotionTarget) =>
         target.kind === "prop" && target.subject === ref.prop
-          ? { point: target.point === palmId ? palm : step, normal: up }
-          : context.aim(target, t),
+          ? () => ({
+              point: target.point === palmId ? palm : step,
+              normal: up,
+            })
+          : context.prepareAim(target),
     },
     trajectory,
   );

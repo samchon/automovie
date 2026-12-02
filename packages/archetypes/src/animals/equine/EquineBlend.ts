@@ -60,12 +60,14 @@ export function EquineBlend<Id extends string, D extends string>(
   ): IAutoMovieTransform {
     return local({
       ...b,
-      rotation: AutoMovieEngineQuaternion.slerp(a.rotation, b.rotation, share),
-      translation: AutoMovieEngineVector3.lerp(
+      rotation: AutoMovieEngineQuaternion.prepareSlerp(
+        a.rotation,
+        b.rotation,
+      )(share),
+      translation: AutoMovieEngineVector3.prepareLerp(
         a.translation,
         b.translation,
-        share,
-      ),
+      )(share),
     });
   }
   const source: ReadonlyMap<string, IAutoMovieModelPart> = new Map(

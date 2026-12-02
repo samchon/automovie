@@ -55,9 +55,10 @@ export function prepareSwingTwistRefusedArcs(
 
   // The twist past its rig interval, read on the half twist.
   const twist: IAutoMovieAngleRange = gate.twist;
+  const rigTwist: (clinical: number | null) => number | null =
+    AutoMovieEngineKinematics.prepareToRigAngle(joint.frame?.twist);
   const ends: number[] = [twist.min, twist.max].map(
-    (clinical: number): number =>
-      AutoMovieEngineKinematics.toRigAngle(clinical, joint.frame?.twist)!,
+    (clinical: number): number => rigTwist(clinical)!,
   );
   const lo: number =
     (Math.min(...ends) / 2) * AutoMovieEngineQuaternion.DEG2RAD;

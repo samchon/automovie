@@ -221,7 +221,7 @@ function layer(
       const target: IAutoMovieMotionFrameTarget =
         link.type === "target"
           ? prepareHumanBoundTarget(link.target)(
-              context.aim(link.target, start).point,
+              context.prepareAim(link.target)(start).point,
             )
           : { type: "link", link: carrier(limbs) };
       const frame: IAutoMovieRigidTransform =

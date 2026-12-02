@@ -152,11 +152,28 @@ export function planSupport(
         ? prepareSupportContactOnSurface(body, contact)
         : undefined,
   );
+  // The aim of each contact's target, by identity, and of the surface.
+  const aims: readonly (
+    | ReturnType<typeof context.prepareAim>
+    | undefined
+  )[] = Array.from(
+    supportContactsByIdentity(
+      stances.flatMap(
+        (stance: ISupportContactStance): readonly ISupportContactPlaced[] =>
+          stance.contacts,
+      ),
+    ),
+    (contact: ISupportContactPlaced | undefined) =>
+      contact?.target === undefined || contact.target === "on"
+        ? undefined
+        : context.prepareAim(contact.target),
+  );
+  const aimOn: ReturnType<typeof context.prepareAim> | undefined =
+    on === undefined ? undefined : context.prepareAim(on);
   function at(c: ISupportContactPlaced, t: number = 0): Point {
     if (c.target === undefined) return null;
     if (c.target !== "on")
-      return context.aim(
-        c.target,
+      return aims[c.identity]!(
         context.offset + (c.target.kind === "prop" ? t : 0),
       ).point;
     if (on === undefined)
@@ -168,7 +185,7 @@ export function planSupport(
         fix: "give the surface the row's contacts touch as `on`",
       });
     return surfaces[c.identity]!(
-      context.aim(on, context.offset + (on.kind === "prop" ? t : 0)).point,
+      aimOn!(context.offset + (on.kind === "prop" ? t : 0)).point,
       entry.yaw,
     );
   }

@@ -4124,6 +4124,8 @@ export namespace AutoMovieEngineKinematics {
             probe: branch.probe,
             steps: branch.steps,
             refined: branch.refined,
+            brackets: branch.brackets,
+            owns: branch.owns,
             refused: branch.refused,
             bound: bounds[at]!,
           }),
@@ -4243,16 +4245,10 @@ export namespace AutoMovieEngineKinematics {
             branch: IHingedArmSweep,
           ): hingedSwivelPole.IBranch<IHingedArmScored> => ({
             probe: branch.probe,
-            posed: branch.posed,
             refused: null,
           }),
         ),
-        pole: (posed: IHingedArmSweep["posed"]): number | null =>
-          starts[
-            swept.findIndex(
-              (branch: IHingedArmSweep): boolean => branch.posed === posed,
-            )
-          ] ?? null,
+        pole: (at: number): number | null => starts[at] ?? null,
       });
     }
 
@@ -4343,6 +4339,8 @@ export namespace AutoMovieEngineKinematics {
           probe: prober(stop, posed),
           steps: [],
           refined: [],
+          brackets: [],
+          owns: [],
           refused:
             props.excluded?.(
               (angle: number): IAutoMovieQuaternion => posed(angle).upper,
@@ -4420,9 +4418,10 @@ export namespace AutoMovieEngineKinematics {
         }
         if (held !== null) return answer(held);
       }
+      const poleOf: NonNullable<typeof props.pole> = props.pole;
       const poled: IHingedArmScored | null = searchPole({
         branches: swept,
-        pole: props.pole,
+        pole: (at: number): number | null => poleOf(swept[at]!.posed),
       });
       if (
         poled !== null &&
@@ -6877,22 +6876,6 @@ export namespace AutoMovieEngineKinematics {
   }
 
   /**
-   * One unchanged-profile epoch with every segment's bounds measured.
-   */
-  export interface IPreparedHumanoidNeutralBounds {
-    /**
-     * Borrowed unchanged source for identity admission.
-     */
-    readonly profile: IAutoMoviePhysicalProfile;
-
-    /**
-     * One six-coordinate result at each segment's place in the profile; empty
-     * after release.
-     */
-    readonly bounds: IHumanoidNeutralBounds[];
-  }
-
-  /**
    * Exact axis bounds in world metres; every outward copy owns its vectors.
    */
   export interface IHumanoidNeutralBounds {
@@ -7146,14 +7129,13 @@ export namespace AutoMovieEngineKinematics {
     if (support.length === 0)
       throw new Error("The margin of stability needs a support point");
     const hull: IAutoMovieVector3[] = AutoMovieEngineMath.convexHull2D(support);
+    const nearest: ReturnType<typeof AutoMovieEngineMath.prepareNearestHullEdge> =
+      AutoMovieEngineMath.prepareNearestHullEdge(hull);
+    const inside: (point: IAutoMovieVector3) => boolean =
+      AutoMovieEngineMath.preparePointInHull(hull);
     return (point: IAutoMovieVector3): number => {
-      const distance: number = AutoMovieEngineMath.nearestHullEdge(
-        point,
-        hull,
-      ).distance;
-      return hull.length >= 3 && AutoMovieEngineMath.pointInHull(point, hull)
-        ? distance
-        : -distance;
+      const distance: number = nearest(point).distance;
+      return hull.length >= 3 && inside(point) ? distance : -distance;
     };
   }
 
@@ -7402,16 +7384,12 @@ export namespace AutoMovieEngineKinematics {
       w.x *= reciprocal;
       w.y *= reciprocal;
       w.z *= reciprocal;
-      const middle: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
+      const middle: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(
         p0.inertiaRotation,
         p1.inertiaRotation,
-        0.5,
-      );
-      const spin: IAutoMovieVector3 = AutoMovieEnginePhysicalInertiaTensor.spin(
-        p0,
-        middle,
-        w,
-      );
+      )(0.5);
+      const spin: IAutoMovieVector3 =
+        AutoMovieEnginePhysicalInertiaTensor.prepareSpin(p0)(middle, w);
 
       // m ((middle - centre) cross velocity) + spin, followed by the same
       // left-to-right model-order addition as the vector accumulation.
@@ -7441,12 +7419,12 @@ export namespace AutoMovieEngineKinematics {
       bones: IAutoMovieResolvedBones,
     ) => AutoMovieEngineKinematics.IPosedBody =
       AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumPose(model);
+    const compute: ReturnType<
+      typeof AutoMovieEnginePhysicalInertiaTensor.prepareCompute
+    > = AutoMovieEnginePhysicalInertiaTensor.prepareCompute(model.segments);
     return (bones: IAutoMovieResolvedBones): number[][] => {
       const posed: AutoMovieEngineKinematics.IPosedBody = pose(bones);
-      return AutoMovieEnginePhysicalInertiaTensor.compute(
-        posed.parts,
-        posed.centre,
-      );
+      return compute(posed.parts, posed.centre);
     };
   }
   /**
@@ -9253,9 +9231,10 @@ type IExitHull = (
 function prepareExit(hull: readonly IAutoMovieVector3[]): IExitHull {
   const margin: (point: IAutoMovieVector3) => number =
     AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(hull);
+  const inside: (point: IAutoMovieVector3) => boolean =
+    AutoMovieEngineMath.preparePointInHull(hull);
   return (point: IAutoMovieVector3, direction: IAutoMovieVector3): number => {
-  if (hull.length < 3 || !AutoMovieEngineMath.pointInHull(point, hull))
-    return margin(point);
+  if (hull.length < 3 || !inside(point)) return margin(point);
   let best: number = Number.POSITIVE_INFINITY;
   for (let i: number = 0; i < hull.length; i++) {
     const a: IAutoMovieVector3 = hull[i]!;
@@ -9487,7 +9466,11 @@ function prepareConstraintPair(
       abduction: number | null,
       twist: number | null,
     ): IAutoMovieJointPose =>
-      clampJointRomValues(bone, flexion, abduction, twist, constraint, rig),
+      prepareClampJointRomValues(bone, constraint, rig)(
+        flexion,
+        abduction,
+        twist,
+      ),
   };
 }
 
@@ -9555,6 +9538,8 @@ function prepareGate(
   const radius: (azimuth: number) => number =
     AutoMovieEngineSwingTwistRange.prepareRadius(range);
   const twist: IAutoMovieAngleRange = swingTwist.twist;
+  const alias: (angle: number) => number =
+    AutoMovieEngineMath.prepareNearestAngleAlias(twist);
   return (
     rotation: IAutoMovieQuaternion,
     report: AutoMovieEngineKinematics.IRomReport,
@@ -9562,10 +9547,7 @@ function prepareGate(
     const reading: IAutoMovieSwingTwistRange.IReading = read(rotation);
     const reach: number = radius(reading.azimuth);
     const swingExcess: number = Math.max(0, reading.swing - reach);
-    const turned: number = AutoMovieEngineMath.nearestAngleAlias(
-      reading.twist,
-      twist,
-    );
+    const turned: number = alias(reading.twist);
     const twistExcess: number = Math.max(
       0,
       twist.min - turned,

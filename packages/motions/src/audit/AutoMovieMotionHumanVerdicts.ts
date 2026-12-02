@@ -15,6 +15,8 @@ import type {
   IAutoMovieMotionHumanSimulation,
   IAutoMovieMotionHumanVerdicts,
   IAutoMovieMotionHumanWater,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -141,11 +143,10 @@ export namespace AutoMovieMotionHumanVerdicts {
     // Range and unloaded read the canonical pose.
     const posed: IAutoMovieMotionHumanAuditRange.IPosed = {
       end: end - start,
-      pose: (
-        subject: string,
-        t: number,
-      ): ReturnType<IAutoMovieMotionHumanAuditRange.IPosed["pose"]> =>
-        performance.pose(subject, start + t),
+      pose:
+        (subject: string): ((t: number) => IAutoMoviePose) =>
+        (t: number): IAutoMoviePose =>
+          performance.pose(subject, start + t),
     };
     const people: IAutoMovieMotionHumanVerdicts.IPerformance["performers"] =
       performance.performers;
@@ -219,9 +220,11 @@ export namespace AutoMovieMotionHumanVerdicts {
             AutoMovieMotionHumanAuditContact.measure(piece, who, person.body);
           const pose: IAutoMovieMotionHumanAuditRange.IPosed["pose"] = (
             subject: string,
-            t: number,
-          ): ReturnType<IAutoMovieMotionHumanAuditRange.IPosed["pose"]> =>
-            posed.pose(subject, unsolved.start - start + t);
+          ): ((t: number) => IAutoMoviePose) => {
+            const read: (t: number) => IAutoMoviePose = posed.pose(subject);
+            return (t: number): IAutoMoviePose =>
+              read(unsolved.start - start + t);
+          };
           for (const [check, reading, limit] of [
             ["skate", contact.skate, AutoMovieMotionHumanAuditContact.SPEED],
             ["loose", contact.loose, AutoMovieMotionHumanAuditContact.SPEED],
@@ -469,18 +472,23 @@ function prepareMotion(
           ),
     support: (
       support: IAutoMovieMotionHumanContactWindow.ISupport,
-      t: number,
-    ): IAutoMovieRigidTransform => {
-      if (support.kind === "ground")
-        return {
-          position: { x: 0, y: support.height ?? 0, z: 0 },
+    ): ((t: number) => IAutoMovieRigidTransform) => {
+      if (support.kind === "ground") {
+        const height: number = support.height ?? 0;
+        return (): IAutoMovieRigidTransform => ({
+          position: { x: 0, y: height, z: 0 },
           rotation: { x: 0, y: 0, z: 0, w: 1 },
-        };
+        });
+      }
       // A contact on a moving part rides the part's frame, not the prop's.
-      if (support.kind === "prop")
-        return support.point !== undefined && performance.site !== undefined
-          ? performance.site(support.subject, support.point, t)
-          : performance.prop(support.subject, t);
+      if (support.kind === "prop") {
+        const { subject, point }: typeof support = support;
+        return point !== undefined && performance.site !== undefined
+          ? (t: number): IAutoMovieRigidTransform =>
+              performance.site!(subject, point, t)
+          : (t: number): IAutoMovieRigidTransform =>
+              performance.prop(subject, t);
+      }
       const destination: ReturnType<typeof personContactSupport> =
         personContactSupport(support);
       const bone: AutoMovieHumanoidBone =
@@ -491,16 +499,19 @@ function prepareMotion(
                 p: IAutoMovieMotionHumanVerdicts.IPerformance["performers"][number],
               ): boolean => p.subject === support.subject,
             )!.body.surfaces.regions[destination.region].bone;
-      return AutoMovieEngineRigidTransform.bone(
-        performance.bones(support.subject, t)[AutoMovieEngineBoneIndex[bone]]!,
-      );
+      const place: number = AutoMovieEngineBoneIndex[bone];
+      return (t: number): IAutoMovieRigidTransform =>
+        AutoMovieEngineRigidTransform.bone(
+          performance.bones(support.subject, t)[place]!,
+        );
     },
-    water: (subject: string, t: number): boolean =>
-      inWater(performance.segments(subject), t),
-    bones: (
-      subject: string,
-      t: number,
-    ): ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]> =>
-      performance.bones(subject, t),
+    water: (subject: string): ((t: number) => boolean) => {
+      const spans: ReturnType<
+        IAutoMovieMotionHumanVerdicts.IPerformance["segments"]
+      > = performance.segments(subject);
+      return (t: number): boolean => inWater(spans, t);
+    },
+    bones: (subject: string): ((t: number) => IAutoMovieResolvedBones) =>
+      (t: number): IAutoMovieResolvedBones => performance.bones(subject, t),
   };
 }

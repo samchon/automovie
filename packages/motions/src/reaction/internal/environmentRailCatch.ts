@@ -169,7 +169,7 @@ export function environmentRailCatch(
         },
       ],
     },
-    aim: prepareAim(context, rail, goal),
+    prepareAim: prepareAim(context, rail, goal),
   });
   return {
     ...plan,
@@ -189,19 +189,19 @@ export function environmentRailCatch(
  * Parameter context: The response's context.
  * Parameter rail: The rail and the bracing hand.
  * Parameter goal: The grip's nearest point on the bar, world.
- * Returns: The reader of the aim by a target and a second.
+ * Returns: The reader of the aim by a target, at a second.
  */
 function prepareAim(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanEnvironmentRecovery.IParams>,
   rail: IAutoMovieMotionHumanEnvironmentRecovery.IRail,
   goal: IAutoMovieVector3,
-): IAutoMovieMotionHumanActionContext["aim"] {
-  return (target: IAutoMovieMotionTarget, seconds: number) =>
+): IAutoMovieMotionHumanActionContext["prepareAim"] {
+  return (target: IAutoMovieMotionTarget) =>
     target.kind === "prop" &&
     target.subject === rail.prop &&
     target.point === rail.point
-      ? { point: goal, normal: { x: 0, y: 1, z: 0 } }
-      : context.aim(target, seconds);
+      ? () => ({ point: goal, normal: { x: 0, y: 1, z: 0 } })
+      : context.prepareAim(target);
 }
 
 /*

@@ -5,10 +5,8 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPhases,
@@ -42,12 +40,12 @@ import { pourLipTrajectory } from "./pourLipTrajectory";
  */
 export const pour: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPour.IParams> & {
   /**
-   * Prepares the liquid balance in millilitres from this pour's flow events.
-   * The reader's time is relative to the start of the matched `plan`. Transfer
+   * Prepares the liquid balance in millilitres from this pour's flow instants.
+   * The reader's time is relative to the start of the matched plan. Transfer
    * is uniform from `flowStart` to `flowEnd`. The recipient takes only the
    * volume it has room for, and the rest is reported as spill. A `parameter`
    * refusal on `transferMl` asks for feasible authored volumes. A refusal on
-   * `time` asks for the pour's plan with ordered flow events.
+   * `time` asks for the pour's ordered flow instants.
    */
   prepareLiquid: typeof prepareLiquid;
 } = {
@@ -159,35 +157,31 @@ function act(
 /*
  * Prepare the liquid balance of a pour instance's plan: the volume left in
  * each vessel and what overflowed, the transfer spread evenly from `flowStart`
- * to `flowEnd` and clamped outside them. The plan's own events give the
- * interval, so it follows the instance's tempo.
+ * to `flowEnd` and clamped outside them. The two instants come from the
+ * instance's own clock, so it follows the instance's tempo.
  * Parameter params: The authored amounts the pour was planned with.
- * Parameter plan: The pour instance's duration and events.
+ * Parameter end: The pour instance's end, seconds.
+ * Parameter flowing: The seconds of its `flowStart` and `flowEnd` from the
+ * plan's start, when it has them.
  * Returns: The balance at a time from the plan's start: millilitres in both
  * vessels and the cumulative overflow.
- * When a volume is out of range, or the plan's flow events are missing or out
- * of order at the time read.
+ * When a volume is out of range, or the flow instants are missing or out of
+ * order at the time read.
  */
 function prepareLiquid(
   params: IAutoMovieMotionHumanPour.IParams,
-  plan: Pick<IAutoMovieMotionHumanActionPlan, "end" | "events">,
+  end: number,
+  flowing: IFlow | undefined,
 ): (t: number) => IAutoMovieMotionHumanPour.ILiquid {
   volumes(params);
-  const ratioOf = (name: string): number | null =>
-    plan.events.find(
-      (event: IAutoMovieMotionEvent): boolean => event.name === name,
-    )?.ratio ?? null;
-  const startRatio: number | null = ratioOf("flowStart");
-  const endRatio: number | null = ratioOf("flowEnd");
   const flow: IFlow | undefined =
-    plan.end <= 0 ||
-    startRatio === null ||
-    endRatio === null ||
-    startRatio < 0 ||
-    endRatio <= startRatio ||
-    endRatio > 1
+    end <= 0 ||
+    flowing === undefined ||
+    flowing.start < 0 ||
+    flowing.end <= flowing.start ||
+    flowing.end > end
       ? undefined
-      : { start: plan.end * startRatio, end: plan.end * endRatio };
+      : flowing;
   const room: number = params.capacityMl - params.targetMl;
   return (t: number): IAutoMovieMotionHumanPour.ILiquid => {
     if (flow === undefined)

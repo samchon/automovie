@@ -79,7 +79,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
         "ball",
       );
       const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        context.aim(params.target, time).point,
+        context.prepareAim(params.target)(time).point,
         ball.centre,
       );
       const horizontal: IAutoMovieVector3 = { ...toward, y: 0 };
@@ -158,7 +158,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
       const bridge: IAutoMovieVector3 | undefined =
         params.bridge === undefined
           ? undefined
-          : context.aim(params.bridge, time).point;
+          : context.prepareAim(params.bridge)(time).point;
       const bridgeRotation: IAutoMovieQuaternion = HumanHand.rotation(guide, {
         fingers: direction,
         palm: AutoMovieEngineVector3.scale(up, -1),

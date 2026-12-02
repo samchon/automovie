@@ -409,7 +409,7 @@ export function operateLongInsert(
   stands.push(...standing(open, end));
   // The hands keep the grips they entered with through each step's walk.
   const gripping: IAutoMovieMotionHumanPosture["joints"] =
-    operateLongInsertStep.grips(context.entry.posture);
+    operateLongInsertStep.prepareGrips()(context.entry.posture);
   const base: IAutoMovieMotionHumanActionPlan = {
     end,
     events: [],

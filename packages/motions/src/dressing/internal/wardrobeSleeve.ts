@@ -34,12 +34,10 @@ export function wardrobeSleeve(
     name + "Opening",
     "aperture",
   );
-  const middle: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
-    model,
-    wardrobeHands.middle(opening),
-  );
-  const exit: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
-    model,
+  const placed: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
+    AutoMovieEngineRigidTransform.prepareCompose(model);
+  const middle: IAutoMovieRigidTransform = placed(wardrobeHands.middle(opening));
+  const exit: IAutoMovieRigidTransform = placed(
     wardrobeHands.frame(
       wardrobeHands.site(reader.prop, name + "Exit", "socket"),
     ),
@@ -93,11 +91,13 @@ export function wardrobeSleeve(
     -1,
   );
   const turn = AutoMovieEngineQuaternion.prepareAxisAngle(openingOut);
+  const oriented: ReturnType<typeof HumanHand.prepareRotation> =
+    HumanHand.prepareRotation(side);
   const rotations: IAutoMovieQuaternion[] = [
     0, 45, -45, 90, -90, 135, -135, 180,
   ].map(
     (angle: number): IAutoMovieQuaternion =>
-      HumanHand.rotation(side, {
+      oriented({
         fingers,
         palm: AutoMovieEngineQuaternion.rotateVector(turn(angle), facing),
       }),
@@ -128,7 +128,7 @@ export function wardrobeSleeve(
   return {
     before: { position: before, rotation },
     after: { position: after, rotation },
-    passage: AutoMovieEngineMotionSampling.minimumJerkTime(crossing),
+    passage: AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(crossing),
   };
 }
 
@@ -149,7 +149,8 @@ export namespace wardrobeSleeve {
      */
     after: IAutoMovieRigidTransform;
     /*
-     * Time share at which the hand's grip point crosses the opening plane.
+     * Ratio of the passage at which the hand's grip point crosses the opening
+     * plane.
      */
     passage: number;
   }

@@ -15,13 +15,19 @@ export function prepareAdmitPreparedAngles(
   twist: number | null,
 ) => void {
   const frame: IAutoMovieRestFrame | undefined = convention.frame;
+  const rigFlexion: (clinical: number | null) => number | null =
+    AutoMovieEngineKinematics.prepareToRigAngle(frame?.flexion);
+  const rigAbduction: (clinical: number | null) => number | null =
+    AutoMovieEngineKinematics.prepareToRigAngle(frame?.abduction);
+  const rigTwist: (clinical: number | null) => number | null =
+    AutoMovieEngineKinematics.prepareToRigAngle(frame?.twist);
   return (
     flexion: number | null,
     abduction: number | null,
     twist: number | null,
   ): void => {
-    AutoMovieEngineKinematics.toRigAngle(flexion, frame?.flexion);
-    AutoMovieEngineKinematics.toRigAngle(abduction, frame?.abduction);
-    AutoMovieEngineKinematics.toRigAngle(twist, frame?.twist);
+    rigFlexion(flexion);
+    rigAbduction(abduction);
+    rigTwist(twist);
   };
 }

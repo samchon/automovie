@@ -28,10 +28,10 @@ export namespace IAutoMovieMotionHumanAuditRange {
      * A person's displayed pose.
      *
      * @param subject The person.
-     * @param t Film seconds, within the motion.
-     * @returns The pose, joints in clinical degrees.
+     * @returns The reader of the pose, joints in clinical degrees, from film
+     *   seconds within the motion.
      */
-    pose(subject: string, t: number): IAutoMoviePose;
+    pose(subject: string): (t: number) => IAutoMoviePose;
   }
 
   /** What the reading found. */

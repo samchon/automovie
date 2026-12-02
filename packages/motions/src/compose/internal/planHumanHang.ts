@@ -70,19 +70,23 @@ export function planHumanHang(
     planSupport(
       {
         ...context,
-        aim: (
+        prepareAim: (
           target: IAutoMovieMotionTarget,
-          t: number,
-        ): IAutoMovieMotionHumanPerformanceAim.IResult => {
-          if (target.kind !== "prop") return context.aim(target, t);
+        ): ((t: number) => IAutoMovieMotionHumanPerformanceAim.IResult) => {
+          if (target.kind !== "prop") return context.prepareAim(target);
           const place: IStaged | undefined = stagedAt(staged, target.point);
-          if (place === undefined) return context.aim(target, t);
-          const frame: IAutoMovieRigidTransform = place.frame(
-            t - context.offset,
-          );
-          return {
-            point: frame.position,
-            normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP),
+          if (place === undefined) return context.prepareAim(target);
+          return (t: number): IAutoMovieMotionHumanPerformanceAim.IResult => {
+            const frame: IAutoMovieRigidTransform = place.frame(
+              t - context.offset,
+            );
+            return {
+              point: frame.position,
+              normal: AutoMovieEngineQuaternion.rotateVector(
+                frame.rotation,
+                UP,
+              ),
+            };
           };
         },
         params: {

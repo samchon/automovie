@@ -400,11 +400,12 @@ export namespace EquineFootwork {
     const pitch: (t: number) => number = AutoMovieArchetypeEquineBank.preparePitch(
       plan.bank,
     );
+    const edged: ((distance: number) => number) | undefined =
+      plan.edges.length === 0
+        ? undefined
+        : EquineEdge.preparePitch(plan.edges);
     return (t: number): number =>
-      pitch(t) +
-      (plan.edges.length === 0
-        ? 0
-        : EquineEdge.pitch(plan.edges, plan.distance(t)));
+      pitch(t) + (edged === undefined ? 0 : edged(plan.distance(t)));
   }
 
   /*

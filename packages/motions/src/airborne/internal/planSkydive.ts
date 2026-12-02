@@ -165,7 +165,7 @@ export function planSkydive(
               );
           return share(w);
         },
-        joints: ([`${side}UpperArm`, `${side}LowerArm`] as const).map(
+        joints: ARM_BONES[side].map(
           (bone) => ({
             bone,
             from: skydivePoses.HANG.joints[bone]!,
@@ -417,6 +417,17 @@ interface IArm {
     to: readonly [number, number, number];
   }[];
 }
+
+/*
+ * Each arm's upper and lower bones, by side.
+ */
+const ARM_BONES: Record<
+  AutoMovieHumanSide,
+  readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone]
+> = {
+  left: ["leftUpperArm", "leftLowerArm"],
+  right: ["rightUpperArm", "rightLowerArm"],
+};
 
 /*
  * Seconds the exit takes to turn from standing into the arch (provisional).

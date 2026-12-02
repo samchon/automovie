@@ -100,10 +100,20 @@ export function treeClimbDrop(
       ...stand(feet, hang.yaw),
       limbs: {},
     };
-    const joints: (keyof IAutoMovieMotionHumanPosture["joints"])[] = [
-      ...Object.keys(landed.joints),
-      ...Object.keys(stood.joints),
-    ] as (keyof IAutoMovieMotionHumanPosture["joints"])[];
+    // Each joint the absorption blends, with its angles at the landing and in
+    // the stance, read once.
+    const blends: IJointBlend[] = (
+      [
+        ...Object.keys(landed.joints),
+        ...Object.keys(stood.joints),
+      ] as (keyof IAutoMovieMotionHumanPosture["joints"])[]
+    ).map(
+      (bone: keyof IAutoMovieMotionHumanPosture["joints"]): IJointBlend => ({
+        bone,
+        a: landed.joints[bone] ?? [0, 0, 0],
+        b: stood.joints[bone] ?? [0, 0, 0],
+      }),
+    );
     function foot(side: AutoMovieHumanSide): IFoot {
       const { socket, point }: IAutoMovieMotionHumanFoot.ISocket = soles[side];
       const rotation: IAutoMovieQuaternion =
@@ -134,7 +144,7 @@ export function treeClimbDrop(
       landed,
       stood,
       root: AutoMovieEngineVector3.prepareLerp(landed.root, stood.root),
-      joints,
+      blends,
       feet: { left: foot("left"), right: foot("right") },
     };
   }
@@ -167,13 +177,7 @@ export function treeClimbDrop(
     const w: number = share((clamped - touchdown) / ABSORB);
     const dip: number = dipDepth * Math.sin(Math.PI * w);
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...stood.joints };
-    for (const bone of drop.joints) {
-      const a: readonly [number, number, number] = landed.joints[bone] ?? [
-        0, 0, 0,
-      ];
-      const b: readonly [number, number, number] = stood.joints[bone] ?? [
-        0, 0, 0,
-      ];
+    for (const { bone, a, b } of drop.blends) {
       joints[bone] = [
         a[0] + (b[0] - a[0]) * w,
         a[1] + (b[1] - a[1]) * w,
@@ -348,9 +352,10 @@ interface IDrop {
    */
   root: (ratio: number) => IAutoMovieVector3;
   /*
-   * All displayed joints read by the absorption blend.
+   * All displayed joints read by the absorption blend, with their angles at
+   * either end.
    */
-  joints: readonly (keyof IAutoMovieMotionHumanPosture["joints"])[];
+  blends: readonly IJointBlend[];
   /*
    * Contact sockets and landing acquisitions by foot.
    */
@@ -394,4 +399,13 @@ interface IFoot {
    * Seconds after the first touchdown until this foot bears load.
    */
   after: number;
+}
+
+/*
+ * One joint's angles at the landing and in the stance.
+ */
+interface IJointBlend {
+  bone: keyof IAutoMovieMotionHumanPosture["joints"];
+  a: readonly [number, number, number];
+  b: readonly [number, number, number];
 }

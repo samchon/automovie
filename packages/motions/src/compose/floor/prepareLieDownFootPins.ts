@@ -17,7 +17,7 @@ import type {
 
 import { lieDownBearingLowest } from "./lieDownBearing";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 
 /*
@@ -35,19 +35,25 @@ export function prepareLieDownFootPins(
   standing: Bones,
   landing: Bones,
 ): Write {
+  const leftSockets: ReturnType<typeof prepareHumanFootSockets> =
+    prepareHumanFootSockets(body, "left");
+  const rightSockets: ReturnType<typeof prepareHumanFootSockets> =
+    prepareHumanFootSockets(body, "right");
   const left: Pin = preparePin(
     body,
     "left",
     body.bones[AutoMovieEngineBoneIndex.leftToes]?.constraint ?? null,
-    humanFootSockets(body, standing, "left"),
-    humanFootSockets(body, landing, "left"),
+    leftSockets,
+    leftSockets(standing),
+    leftSockets(landing),
   );
   const right: Pin = preparePin(
     body,
     "right",
     body.bones[AutoMovieEngineBoneIndex.rightToes]?.constraint ?? null,
-    humanFootSockets(body, standing, "right"),
-    humanFootSockets(body, landing, "right"),
+    rightSockets,
+    rightSockets(standing),
+    rightSockets(landing),
   );
   return (
     posture: IAutoMovieMotionHumanPosture,
@@ -89,6 +95,7 @@ function preparePin(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   constraint: Parameters<typeof AutoMovieEngineKinematics.getConstraint>[1],
+  sockets: ReturnType<typeof prepareHumanFootSockets>,
   standing: readonly IAutoMovieMotionHumanFoot.ISocket[],
   landing: readonly IAutoMovieMotionHumanFoot.ISocket[],
 ): Pin {
@@ -108,7 +115,7 @@ function preparePin(
           point,
           AutoMovieEngineVector3.subtract(
             ankle.worldPosition,
-            humanFootSockets(body, bones, side)[k]!.point,
+            sockets(bones)[k]!.point,
           ),
         ),
         rotation: ankle.worldRotation,

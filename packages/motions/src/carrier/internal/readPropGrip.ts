@@ -49,11 +49,10 @@ export function prepareReadPropGrip(
       (item: IAutoMovieAffordance): boolean => item.id === id,
     );
   const radius: number = (affordance?.aperture ?? 0) / 2;
+  const aim: ReturnType<typeof context.prepareAim> =
+    context.prepareAim(target);
   return (t: number): IAutoMovieMotionHumanMountRider.IHoldGrip => {
-    const placed: IAutoMovieMotionHumanProp.IPlacedPoint = context.aim(
-      target,
-      t,
-    );
+    const placed: IAutoMovieMotionHumanProp.IPlacedPoint = aim(t);
     const rotation: IAutoMovieQuaternion | undefined =
       affordance === undefined
         ? undefined
@@ -88,7 +87,7 @@ export namespace prepareReadPropGrip {
     /*
      * A target's displayed point and normal at a film second.
      */
-    aim: IAutoMovieMotionHumanActionContext["aim"];
+    prepareAim: IAutoMovieMotionHumanActionContext["prepareAim"];
   }
 
   /*

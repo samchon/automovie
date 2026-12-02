@@ -261,37 +261,50 @@ export namespace QuadrupedHoofTrack {
   }
 
   /*
-   * Read the current planted anchor or its independently sampled swing.
-   * Parameter phase: Current stride coordinate, with trajectory start at zero.
-   * Parameter landed: Previous contact phase, which can precede trajectory start.
-   * Parameter coming: Next real contact phase.
-   * Parameter current: Predicted ordinary stance and its admitted duty.
+   * Prepare the reader of the current planted anchor or its independently
+   * sampled swing.
    * Parameter standing: Starting placement when the rider requests a stand.
-   * Returns: Chosen anchor, contact state, and normalized swing
+   * Returns: The reader of the current stride coordinate, with trajectory start
+   * at zero, the previous contact phase, which can precede trajectory start,
+   * the next real contact phase and the predicted ordinary stance with its
+   * admitted duty: the chosen anchor, contact state, and normalized swing
    * displacement/height.
    */
-  export function step(
+  export function prepareStep(
+    standing: AutoMovieArchetypeTrajectory.IState | undefined,
+  ): StepReader {
+    const swinging: (u: number) => AutoMovieArchetypeQuadrupedMotion.ISwingResult =
+      AutoMovieArchetypeQuadrupedMotion.prepareSwing();
+    return (
+      phase: number,
+      landed: number,
+      coming: number,
+      current: IStance,
+    ): IStepResult => {
+      const initial: boolean = standing !== undefined && landed <= 0;
+      const local: number = phase - landed;
+      const liftOff: number = initial
+        ? Math.max(-landed, current.duty)
+        : current.duty;
+      const planted: boolean = local < liftOff;
+      const swing: number = planted
+        ? 0
+        : (local - liftOff) / (coming - landed - liftOff);
+      return {
+        from: initial ? { ...current, landed: standing!, travel: 0 } : current,
+        planted,
+        ...swinging(swing),
+      };
+    };
+  }
+
+  /** The reader `prepareStep` returns. */
+  export type StepReader = (
     phase: number,
     landed: number,
     coming: number,
     current: IStance,
-    standing: AutoMovieArchetypeTrajectory.IState | undefined,
-  ): IStepResult {
-    const initial: boolean = standing !== undefined && landed <= 0;
-    const local: number = phase - landed;
-    const liftOff: number = initial
-      ? Math.max(-landed, current.duty)
-      : current.duty;
-    const planted: boolean = local < liftOff;
-    const swing: number = planted
-      ? 0
-      : (local - liftOff) / (coming - landed - liftOff);
-    return {
-      from: initial ? { ...current, landed: standing!, travel: 0 } : current,
-      planted,
-      ...AutoMovieArchetypeQuadrupedMotion.swing(swing),
-    };
-  }
+  ) => IStepResult;
 
   /*
    * Convert the fixed world footprint or world swing to the current body frame.

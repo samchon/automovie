@@ -125,11 +125,10 @@ export namespace EquineFlightClock {
     const ends: readonly [IAim, IAim] = [aim(lifted, 0), aim(landed, 1)];
     const from: AutoMovieArchetypeQuadrupedFooting.ISurface = floor(ends[0]);
     const to: AutoMovieArchetypeQuadrupedFooting.ISurface = floor(ends[1]);
-    const carried: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const carried: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       from.point,
       to.point,
-      along,
-    );
+    )(along);
 
     // The ground the hoof left and the ground it lands on, blended in the world and seen from the current body.
     function world(
@@ -147,7 +146,7 @@ export namespace EquineFlightClock {
     const ground: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       inverse,
       AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.lerp(
+        AutoMovieEngineVector3.prepareLerp(
           AutoMovieEngineVector3.add(
             lifted.placement.translation,
             world(lifted, from.point),
@@ -156,19 +155,17 @@ export namespace EquineFlightClock {
             landed.placement.translation,
             world(landed, to.point),
           ),
-          along,
-        ),
+        )(along),
         current.placement.translation,
       ),
     );
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineQuaternion.rotateVector(
         inverse,
-        AutoMovieEngineVector3.lerp(
+        AutoMovieEngineVector3.prepareLerp(
           world(lifted, from.normal),
           world(landed, to.normal),
-          along,
-        ),
+        )(along),
       ),
     );
     // A contact below that ground is raised onto it along its normal.
@@ -188,11 +185,10 @@ export namespace EquineFlightClock {
         ? {}
         : { x: contact.x }),
       z: contact.z,
-      orientation: AutoMovieEngineQuaternion.slerp(
+      orientation: AutoMovieEngineQuaternion.prepareSlerp(
         ends[0].orientation ?? AutoMovieEngineQuaternion.identity(),
         ends[1].orientation ?? AutoMovieEngineQuaternion.identity(),
-        along,
-      ),
+      )(along),
       surface: { point: contact, normal },
     };
   }

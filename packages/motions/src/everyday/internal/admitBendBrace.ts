@@ -24,19 +24,20 @@ import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanP
  * beyond range. A thigh can bear the body only on the palm and between the ends
  * of the femur, a half hand from each end clear of the built tangle allowance.
  * Parameter body: The bending body.
+ * Parameter trajectory: The composed lowering.
  * Parameter free: The bracing hand's side.
- * Returns: The admission of the composed lowering at the descent's end, the
+ * Returns: The admission at a second of the lowering, the descent's end, the
  * deepest second, with the posture there, which the hold keeps.
  * When the palm faces away from the thigh or lies beyond
  * either end of the femur.
  */
 export function prepareAdmitBendBrace(
   body: IAutoMovieMotionHumanBody,
-  free: AutoMovieHumanSide,
-): (
   trajectory: IAutoMovieMotionHumanActionPlan,
-  t: number,
-) => IAutoMovieMotionHumanPosture {
+  free: AutoMovieHumanSide,
+): (t: number) => IAutoMovieMotionHumanPosture {
+  const knees: number = KNEE[free];
+  const hips: number = THIGH[free];
   const resolved: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
@@ -44,16 +45,12 @@ export function prepareAdmitBendBrace(
     HumanHand.prepareFrame(body, free, "palm", "flat");
   const margin: number =
     body.measure.hand / 2 - AutoMovieEngineFilmTolerance.SELF;
-  return (
-    trajectory: IAutoMovieMotionHumanActionPlan,
-    t: number,
-  ): IAutoMovieMotionHumanPosture => {
+  return (t: number): IAutoMovieMotionHumanPosture => {
     const held: IAutoMovieMotionHumanPosture = trajectory.posture(t);
     const shown: IAutoMovieResolvedBones = posed(resolved(held).pose);
-    const knee: IAutoMovieVector3 =
-      shown[AutoMovieEngineBoneIndex[`${free}LowerLeg`]]!.worldPosition;
+    const knee: IAutoMovieVector3 = shown[knees]!.worldPosition;
     const femur: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      shown[AutoMovieEngineBoneIndex[`${free}UpperLeg`]]!.worldPosition,
+      shown[hips]!.worldPosition,
       knee,
     );
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(femur);
@@ -84,3 +81,19 @@ export function prepareAdmitBendBrace(
     return held;
   };
 }
+
+/*
+ * The bracing side's knee bone, by the side.
+ */
+const KNEE: Readonly<Record<AutoMovieHumanSide, number>> = {
+  left: AutoMovieEngineBoneIndex.leftLowerLeg,
+  right: AutoMovieEngineBoneIndex.rightLowerLeg,
+};
+
+/*
+ * The bracing side's thigh bone, by the side.
+ */
+const THIGH: Readonly<Record<AutoMovieHumanSide, number>> = {
+  left: AutoMovieEngineBoneIndex.leftUpperLeg,
+  right: AutoMovieEngineBoneIndex.rightUpperLeg,
+};

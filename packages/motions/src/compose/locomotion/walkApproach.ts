@@ -98,10 +98,9 @@ export function planWalkApproach(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanApproach.IParams>,
 ): IHumanPlan {
   const target: IAutoMovieMotionTarget = context.params.target;
-  const aimed: IAutoMovieMotionHumanApproach.IAim = context.aim(
+  const aimed: IAutoMovieMotionHumanApproach.IAim = context.prepareAim(
     target,
-    context.offset,
-  );
+  )(context.offset);
   if (context.params.track === undefined || context.params.track === false)
     return to(
       context,
@@ -340,10 +339,11 @@ function to(
     WALK_APPROACH_CLEARANCE + body.measure.chestBreadth / 2,
   );
   for (const subject of round) {
-    const at: IAutoMovieVector3 = context.aim(
-      { kind: "person", subject, region: "sternum" },
-      context.offset,
-    ).point;
+    const at: IAutoMovieVector3 = context.prepareAim({
+      kind: "person",
+      subject,
+      region: "sternum",
+    })(context.offset).point;
     const from: IAutoMovieVector3 = via.at(-1) ?? feet;
     const waypoint: IAutoMovieVector3 | undefined = abeam(from, stop.at, at);
     if (waypoint !== undefined) via.push(waypoint);

@@ -33,9 +33,8 @@ export namespace AutoMovieHumanoidNeutralBounds {
     };
     for (const shape of segment.shapes) {
       const next: AutoMovieEngineKinematics.IHumanoidNeutralBounds =
-        physicalShapeBoundsImplementation.physicalShapeBounds(
+        physicalShapeBoundsImplementation.preparePhysicalShapeBounds(shape)(
           segment.neutral,
-          shape,
         );
       for (const axis of AXES) {
         bounds.min[axis] = Math.min(bounds.min[axis], next.min[axis]);

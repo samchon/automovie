@@ -28,6 +28,13 @@ export namespace placeSwingTwistChart {
       AutoMovieEngineMath.prepareRotationBetween(basis.u);
     const turn: (angleDeg: number) => IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareAxisAngle(basis.u);
+    const direction: (
+      swing: number,
+      azimuthDegrees: number,
+    ) => IAutoMovieVector3 =
+      AutoMovieEngineSwingTwistBasis.prepareDirection(basis);
+    const rigTwist: (clinical: number | null) => number | null =
+      AutoMovieEngineKinematics.prepareToRigAngle(joint.frame?.twist);
     return (place: IAutoMovieSwingTwistChartPosition): IAutoMovieQuaternion => {
       const k: number = Math.hypot(place.x, place.y);
       const azimuth: number =
@@ -35,16 +42,9 @@ export namespace placeSwingTwistChart {
           ? Math.atan2(place.y, place.x) * AutoMovieEngineSwingTwistBasis.DEG
           : 0;
       const aimed: IAutoMovieQuaternion = aim(
-        AutoMovieEngineSwingTwistBasis.direction(
-          basis,
-          k * radius(azimuth),
-          azimuth,
-        ),
+        direction(k * radius(azimuth), azimuth),
       );
-      const angle: number = AutoMovieEngineKinematics.toRigAngle(
-        place.twist,
-        joint.frame?.twist,
-      )!;
+      const angle: number = rigTwist(place.twist)!;
       return AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(aimed, turn(angle)),
       );

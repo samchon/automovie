@@ -15,13 +15,13 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../compose/internal/HUMAN_VARIATION_DRAW_TRUNCATE";
-import { humanVariationDrawNormals } from "../compose/internal/humanVariationDrawNormals";
+import { prepareHumanVariationDrawNormals } from "../compose/internal/humanVariationDrawNormals";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../skill/internal/HumanSkill";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { HUMAN_REACTION_BANDS } from "../compose/internal/HUMAN_REACTION_BANDS";
-import { humanReactionSeconds } from "../compose/internal/humanReactionSeconds";
+import { prepareHumanReactionSeconds } from "../compose/internal/humanReactionSeconds";
 
 /**
  * How skill, style and chance shape a performer's movements: every measured
@@ -373,13 +373,10 @@ export namespace AutoMovieMotionHumanVariation {
     const normals: number[] =
       sigma === 0
         ? Array.from({ length: props.dimensions }, (): number => 0)
-        : humanVariationDrawNormals(
-            {
-              random: context.random(`variation/${props.key}/offset`),
-              index: 0,
-            },
-            props.dimensions,
-          );
+        : prepareHumanVariationDrawNormals(props.dimensions)({
+            random: context.random(`variation/${props.key}/offset`),
+            index: 0,
+          });
     const offset: number[] = normals.map((z: number): number => sigma * z);
     return {
       offset,
@@ -553,7 +550,7 @@ export namespace AutoMovieMotionHumanVariation {
    * @returns The submovements and the progress they add up to.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on a negative distance
    *   or goal width (axis `distance` or `target`), or a duration that is not
-   *   positive (axis `seconds`).
+   *   positive (axis `duration`).
    */
   export function submovements(
     context: IAutoMovieMotionHumanActionContext,
@@ -561,7 +558,7 @@ export namespace AutoMovieMotionHumanVariation {
   ): IAutoMovieMotionHumanVariation.IMovement {
     nonNegative("distance", props.distance, "m");
     nonNegative("target", props.target, "m");
-    positive("seconds", props.duration);
+    positive("duration", props.duration);
     const skill: IAutoMovieMotionHumanSkill = props.skill ?? context.skill;
     const own: IAutoMovieMotionHumanVariation.IMechanisms | undefined =
       mechanisms(context, props.discipline);
@@ -641,7 +638,7 @@ export namespace AutoMovieMotionHumanVariation {
    * @returns The gains, onsets and coupling.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on fewer than one
    *   segment (axis `segments`) or a duration that is not positive (axis
-   *   `seconds`).
+   *   `duration`).
    */
   export function coordination(
     context: IAutoMovieMotionHumanActionContext,
@@ -662,7 +659,7 @@ export namespace AutoMovieMotionHumanVariation {
         reason: `a chain of ${props.segments} segments`,
         fix: "give the chain one or more whole segments",
       });
-    positive("seconds", props.duration);
+    positive("duration", props.duration);
     const skill: IAutoMovieMotionHumanSkill = props.skill ?? context.skill;
     const own: IAutoMovieMotionHumanVariation.IMechanisms | undefined =
       mechanisms(context, props.discipline);
@@ -729,7 +726,7 @@ export namespace AutoMovieMotionHumanVariation {
       props.distance,
     );
     return {
-      duration: duration,
+      duration,
       scatter: (k * props.distance) / duration,
       uses: [{ key: impulse.key, value: k, source: impulse.source }, ...fitts.uses],
     };
@@ -853,9 +850,10 @@ export namespace AutoMovieMotionHumanVariation {
         : sense === "heard"
           ? (bands?.heard ?? MECHANISMS.reaction.heard)
           : (bands?.touch ?? MECHANISMS.reaction.touch);
-    const duration: number = humanReactionSeconds(
+    const duration: number = prepareHumanReactionSeconds(
       skill,
       range,
+    )(
       prepareDraw(
         context,
         range,
@@ -1034,18 +1032,15 @@ function style(
   context: IAutoMovieMotionHumanActionContext,
   key: string,
 ): number {
-  return humanVariationDrawNormals(
-    {
-      random:
-        context.styleSeed === undefined
-          ? HumanSkill.stream(context.skill, context.subject, "style", 0, key)
-          : AutoMovieEngineRandom.createRandom(
-              AutoMovieEngineRandom.deriveSeed(context.styleSeed, "style", key),
-            ),
-      index: 0,
-    },
-    1,
-  )[0]!;
+  return prepareHumanVariationDrawNormals(1)({
+    random:
+      context.styleSeed === undefined
+        ? HumanSkill.stream(context.skill, context.subject, "style", 0, key)
+        : AutoMovieEngineRandom.createRandom(
+            AutoMovieEngineRandom.deriveSeed(context.styleSeed, "style", key),
+          ),
+    index: 0,
+  })[0]!;
 }
 
 /*
@@ -1057,11 +1052,10 @@ function prepareInstance(
   context: IAutoMovieMotionHumanActionContext,
   key: string,
 ): (index: number) => number {
+  const normals: ReturnType<typeof prepareHumanVariationDrawNormals> =
+    prepareHumanVariationDrawNormals(1);
   return (index: number): number =>
-    humanVariationDrawNormals(
-      { random: context.random(`variation/${key}/${index}`), index: 0 },
-      1,
-    )[0]!;
+    normals({ random: context.random(`variation/${key}/${index}`), index: 0 })[0]!;
 }
 
 /*
@@ -1102,25 +1096,19 @@ function movement(
   function startAt(index: number): number {
     return strokes[index]!.start;
   }
+  const firstAfter: (ratio: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(strokes.length, startAt);
+  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return {
     strokes,
     ratio: (ratio: number): number => {
-      const i: number = Math.max(
-        0,
-        AutoMovieEngineKeyframeSearch.firstAfter(
-          strokes.length,
-          startAt,
-          ratio,
-        ) - 1,
-      );
-      const { start: start, end: end, amplitude } = strokes[i]!;
+      const i: number = Math.max(0, firstAfter(ratio) - 1);
+      const { start, end, amplitude } = strokes[i]!;
       return (
         before[i]! +
         amplitude *
           (end > start
-            ? AutoMovieEngineMotionSampling.minimumJerkShare(
-                (ratio - start) / (end - start),
-              )
+            ? share((ratio - start) / (end - start))
             : ratio >= start
               ? 1
               : 0)

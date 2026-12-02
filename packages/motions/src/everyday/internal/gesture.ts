@@ -223,10 +223,10 @@ export namespace gesture {
           })
         : undefined;
     const extent: number = mods.extent * (1 - (frozen?.value ?? 0));
+    const aimed: ReturnType<typeof context.prepareAim> | undefined =
+      p.target === undefined ? undefined : context.prepareAim(p.target);
     function target(t: number): IAutoMovieVector3 | undefined {
-      return p.target === undefined
-        ? undefined
-        : context.aim(p.target, context.offset + t).point;
+      return aimed === undefined ? undefined : aimed(context.offset + t).point;
     }
     // This repeat's variation. The arrival its place offset is read from is set
     // once the named place's transport is known (`prepareInput`), so the places

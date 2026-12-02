@@ -99,7 +99,7 @@ export namespace AutoMovieMotionHumanSignature {
     reader: IAutoMovieMotionHumanSignature.IBones,
   ): (t: number) => IAutoMovieResolvedBones {
     const { motion, subject }: IAutoMovieMotionHumanSignature.IBones = reader;
-    return (t: number): IAutoMovieResolvedBones => motion.bones(subject, t);
+    return motion.bones(subject);
   }
 
   /**

@@ -29,7 +29,10 @@ export function HumanToolWork(
   work: IOfWork,
 ): HumanToolWork.IWork {
   if (work.kind !== "stir")
-    return { on: context.aim(work.on, context.offset).point, radius: 0 };
+    return {
+      on: context.prepareAim(work.on)(context.offset).point,
+      radius: 0,
+    };
   if (work.on.kind !== "prop" || work.on.point !== "inside")
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -207,4 +210,4 @@ type IOfWork = {
 /*
  * The alternatives of `OfContext`'s site.
  */
-type OfContext = "aim" | "body" | "prop" | "start";
+type OfContext = "prepareAim" | "body" | "prop" | "start";

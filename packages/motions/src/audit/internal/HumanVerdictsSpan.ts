@@ -25,23 +25,30 @@ export function prepareHumanVerdictsSpan(
         end: end - start,
         bones: (
           subject: string,
-          t: number,
-        ): ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]> =>
-          motion.bones(subject, start + t),
+        ): ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]> => {
+          const read: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]> =
+            motion.bones(subject);
+          return (t: number): ReturnType<typeof read> => read(start + t);
+        },
         ...(motion.support === undefined
           ? {}
           : {
               support: (
                 support: IAutoMovieMotionHumanContactWindow.ISupport,
-                t: number,
-              ): IAutoMovieRigidTransform =>
-                motion.support!(support, start + t),
+              ): ((t: number) => IAutoMovieRigidTransform) => {
+                const read: (t: number) => IAutoMovieRigidTransform =
+                  motion.support!(support);
+                return (t: number): IAutoMovieRigidTransform =>
+                  read(start + t);
+              },
             }),
         ...(motion.water === undefined
           ? {}
           : {
-              water: (subject: string, t: number): boolean =>
-                motion.water!(subject, start + t),
+              water: (subject: string): ((t: number) => boolean) => {
+                const read: (t: number) => boolean = motion.water!(subject);
+                return (t: number): boolean => read(start + t);
+              },
             }),
         segments: (subject: string): IAutoMovieMotionHumanAuditMotion.ISpan[] =>
           motion.segments(subject).map(

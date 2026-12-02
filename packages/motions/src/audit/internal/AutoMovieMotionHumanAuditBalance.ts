@@ -6,13 +6,14 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieResolveCenterOfMass,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
-import { readHumanFoot } from "../../posture/internal/readHumanFoot";
-import { humanSupportPatchPoint } from "../../posture/internal/humanSupportPatchPoint";
+import { prepareReadHumanFoot } from "../../posture/internal/readHumanFoot";
+import { prepareHumanSupportPatchPoint } from "../../posture/internal/humanSupportPatchPoint";
 
 /*
  * Whether a body standing on both feet alone keeps its balance: the margin of
@@ -86,12 +87,18 @@ export namespace AutoMovieMotionHumanAuditBalance {
       for (const interval of HumanPhysics.intervals(span)) {
         // Preserve the exact action-clock comparison at an endpoint even
         // when reversing the offset rounds onto the adjacent grid tick.
-        const from: number = Math.max(0, locate(interval.from, false) - 1);
+        const from: number = Math.max(0, locate(interval.start, false) - 1);
         const to: number = Math.min(
           times.length - 1,
-          locate(interval.to, true),
+          locate(interval.end, true),
         );
-        if (from <= to) candidates.push({ span, from, to });
+        if (from <= to)
+          candidates.push({
+            span,
+            judged: HumanPhysics.prepareJudged(span),
+            from,
+            to,
+          });
       }
     if (candidates.length === 0) return worst;
     candidates.sort(
@@ -103,14 +110,15 @@ export namespace AutoMovieMotionHumanAuditBalance {
       motion,
       windows,
     );
+    const bonesAt: (t: number) => Bones = motion.bones(subject);
     const margin: (
       bones: Bones,
       t: number,
       before: number,
       after: number,
     ) => number = prepareMarginAt(
+      bonesAt,
       motion,
-      subject,
       body,
       body.massModel,
       windows,
@@ -136,10 +144,10 @@ export namespace AutoMovieMotionHumanAuditBalance {
       const t: number = times.at(i);
       if (
         !active.some(
-          ({ span }: ISampledInterval): boolean =>
+          ({ span, judged }: ISampledInterval): boolean =>
             span.entryTime <= t &&
             (t < span.end || span.end >= motion.end) &&
-            HumanPhysics.judged(span, t),
+            judged.at(t),
         )
       )
         continue;
@@ -147,7 +155,7 @@ export namespace AutoMovieMotionHumanAuditBalance {
       // taken: the body is walking there, not standing.
       if (!standing(t, Math.min(motion.end, t + hold))) continue;
       const value: number = -margin(
-        motion.bones(subject, t),
+        bonesAt(t),
         t,
         times.at(Math.max(0, i - 1)),
         times.at(Math.min(times.length - 1, i + 1)),
@@ -174,14 +182,15 @@ export namespace AutoMovieMotionHumanAuditBalance {
     body: IAutoMovieMotionHumanBody,
     model: IAutoMovieResolveCenterOfMass.IModel,
   ): (t: number, before?: number, after?: number) => number {
+    const bonesAt: (t: number) => Bones = motion.bones(subject);
     const margin: (
       bones: Bones,
       t: number,
       before: number,
       after: number,
     ) => number = prepareMarginAt(
+      bonesAt,
       motion,
-      subject,
       body,
       model,
       AutoMovieMotionHumanAuditMotion.windows(motion, subject),
@@ -190,7 +199,7 @@ export namespace AutoMovieMotionHumanAuditBalance {
       t: number,
       before: number = Math.max(0, t - STEP),
       after: number = Math.min(motion.end, t + STEP),
-    ): number => margin(motion.bones(subject, t), t, before, after);
+    ): number => margin(bonesAt(t), t, before, after);
   }
 
   /*
@@ -283,8 +292,8 @@ export namespace AutoMovieMotionHumanAuditBalance {
    * instant.
    */
   function prepareMarginAt(
+    bonesAt: (t: number) => Bones,
     motion: IAutoMovieMotionHumanAuditMotion,
-    subject: string,
     body: IAutoMovieMotionHumanBody,
     model: IAutoMovieResolveCenterOfMass.IModel,
     windows: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
@@ -307,22 +316,31 @@ export namespace AutoMovieMotionHumanAuditBalance {
     const right: readonly IContact[] = grounded.filter(
       (c: IContact): boolean => c.plant && c.foot === "right",
     );
-    const pendulum: number =
+    const bearing: readonly IBorne[] = borne.map(
+      (c: IContact): IBorne => ({
+        contact: c,
+        patch: prepareHumanSupportPatchPoint(body, c.contact),
+      }),
+    );
+    const foot: ReturnType<typeof prepareReadHumanFoot> =
+      prepareReadHumanFoot(body);
+    const extrapolate: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate(
       AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
         body.measure.hipHeight,
-      );
-    const centre: (bones: Bones) => IAutoMovieVector3 = (
-      bones: Bones,
-    ): IAutoMovieVector3 =>
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, bones);
+      ),
+    );
+    const centre: (bones: Bones) => IAutoMovieVector3 =
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
     return (
       bones: Bones,
       t: number,
       before: number,
       after: number,
     ): number => {
-      const open: IContact[] = borne.filter((c: IContact): boolean =>
-        c.holds(t),
+      const open: IBorne[] = bearing.filter((b: IBorne): boolean =>
+        b.contact.holds(t),
       );
       const feet: AutoMovieHumanSide[] = [];
       if (
@@ -336,19 +354,14 @@ export namespace AutoMovieMotionHumanAuditBalance {
       )
         feet.push("right");
       const support: IAutoMovieVector3[] = [
-        ...readHumanFoot(body, bones).base(feet),
-        ...open.map(
-          (c: IContact): IAutoMovieVector3 =>
-            humanSupportPatchPoint(body, bones, c.contact),
-        ),
+        ...foot(bones).base(feet),
+        ...open.map((b: IBorne): IAutoMovieVector3 => b.patch(bones)),
       ];
       const a: IAutoMovieVector3 = centre(
-        before === t ? bones : motion.bones(subject, before),
+        before === t ? bones : bonesAt(before),
       );
       const b: IAutoMovieVector3 =
-        after === before
-          ? a
-          : centre(after === t ? bones : motion.bones(subject, after));
+        after === before ? a : centre(after === t ? bones : bonesAt(after));
       const span: number = after - before;
       const velocity: IAutoMovieVector3 =
         span > 0
@@ -358,13 +371,13 @@ export namespace AutoMovieMotionHumanAuditBalance {
               z: (b.z - a.z) / span,
             }
           : { x: 0, y: 0, z: 0 };
-      return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
-        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassExtrapolate(
+      return AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
+        support,
+      )(
+        extrapolate(
           t === before ? a : t === after ? b : centre(bones),
           velocity,
-          pendulum,
         ),
-        support,
       );
     };
   }
@@ -483,6 +496,14 @@ export namespace AutoMovieMotionHumanAuditBalance {
   }
 
   /*
+   * A bearing contact with the reader of its support point.
+   */
+  interface IBorne {
+    contact: IContact;
+    patch: (bones: Bones) => IAutoMovieVector3;
+  }
+
+  /*
    * A window that takes the body when it opens.
    */
   interface ITaking {
@@ -507,6 +528,7 @@ export namespace AutoMovieMotionHumanAuditBalance {
    */
   interface ISampledInterval {
     span: HumanPhysics.ISpan;
+    judged: ReturnType<typeof HumanPhysics.prepareJudged>;
     from: number;
     to: number;
   }
@@ -515,4 +537,4 @@ export namespace AutoMovieMotionHumanAuditBalance {
 /*
  * The displayed bones as owned by the audit's motion.
  */
-type Bones = ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]>;
+type Bones = IAutoMovieResolvedBones;

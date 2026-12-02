@@ -30,8 +30,8 @@ export function prepareHumanPlan(
   const channels: readonly AutoMovieMotionHumanChannel[] =
     over?.channels ?? HUMAN_CHANNEL_ORDER;
   const name: string = over?.name ?? "base";
-  const start: number = over?.from ?? 0;
-  const end: number = over?.to ?? plan.duration;
+  const start: number = over?.start ?? 0;
+  const end: number = over?.end ?? plan.duration;
   const left: boolean = moves(plan, "left", "leftHand");
   const right: boolean = moves(plan, "right", "rightHand");
   return prepareHumanPart({

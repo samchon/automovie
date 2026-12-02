@@ -76,7 +76,12 @@ export namespace EquineHoofRows {
         },
       };
     }
-    const time: number = AutoMovieEngineMotionSampling.minimumJerkTime(LOAD);
+    const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const swept: (ratio: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(front, back);
+    const time: number =
+      AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(LOAD);
     return {
       cue,
       start,
@@ -100,9 +105,7 @@ export namespace EquineHoofRows {
               EquineStanceSupport.arc(
                 place,
                 back,
-                AutoMovieEngineMotionSampling.minimumJerkShare(
-                  (share - LOAD) / (1 - LOAD),
-                ),
+                eased((share - LOAD) / (1 - LOAD)),
                 PAW.lift / 2,
               ),
             ),
@@ -117,14 +120,10 @@ export namespace EquineHoofRows {
             ? EquineStanceSupport.arc(
                 back,
                 front,
-                AutoMovieEngineMotionSampling.minimumJerkShare(u / 0.5),
+                eased(u / 0.5),
                 PAW.lift,
               )
-            : AutoMovieEngineVector3.lerp(
-                front,
-                back,
-                AutoMovieEngineMotionSampling.minimumJerkShare((u - 0.5) / 0.5),
-              ),
+            : swept(eased((u - 0.5) / 0.5)),
         );
       },
     };
@@ -152,7 +151,10 @@ export namespace EquineHoofRows {
       y: STAMP,
       z: 0,
     });
-    const time: number = AutoMovieEngineMotionSampling.minimumJerkTime(LOAD);
+    const lifting: (ratio: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(place, raised);
+    const time: number =
+      AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(LOAD);
     return {
       cue,
       start,
@@ -178,11 +180,7 @@ export namespace EquineHoofRows {
                 ...EquineStanceSupport.placed(start.anchors),
                 [cue.limb]: {
                   kind: "placed",
-                  anchor: AutoMovieEngineVector3.lerp(
-                    place,
-                    raised,
-                    (share - LOAD) / (1 - LOAD),
-                  ),
+                  anchor: lifting((share - LOAD) / (1 - LOAD)),
                   fold: 0,
                 },
               },
@@ -212,7 +210,8 @@ export namespace EquineHoofRows {
       anchor: start.anchors[limb],
       fold: 0,
     });
-    const time: number = AutoMovieEngineMotionSampling.minimumJerkTime(LOAD);
+    const time: number =
+      AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(LOAD);
     return {
       cue,
       start,

@@ -48,7 +48,7 @@ export namespace ropeLine {
     /*
      * Resolve any unstaged target on its film clock.
      */
-    aim: IAutoMovieMotionHumanActionContext["aim"];
+    prepareAim: IAutoMovieMotionHumanActionContext["prepareAim"];
   }
 
   /*
@@ -191,12 +191,12 @@ export namespace ropeLine {
    * the climber.
    * Returns: The aim the support law reads.
    */
-  export function aim(
+  export function prepareAim(
     context: IAim,
     rope: string,
     staged: readonly IPoint[],
     line: ILine,
-  ): IAutoMovieMotionHumanActionContext["aim"] {
+  ): IAutoMovieMotionHumanActionContext["prepareAim"] {
     // A hand closes round the rope from the climber's side of it: its grip
     // faces from the rope toward the body, square to the rope's axis, so it
     // keeps one attitude wherever along the rope the hand is, never one the
@@ -234,15 +234,15 @@ export namespace ropeLine {
           normal: name.includes("Hand") ? out : { x: 0, y: 1, z: 0 },
         }),
       );
-    return (reference: IAutoMovieMotionTarget, t: number) => {
+    return (reference: IAutoMovieMotionTarget) => {
       const found =
         reference.kind === "prop" && reference.subject === rope
           ? aimed.find(
               ({ name }: { name: string }): boolean => name === reference.point,
             )
           : undefined;
-      if (found === undefined) return context.aim(reference, t);
-      return { point: found.point, normal: found.normal };
+      if (found === undefined) return context.prepareAim(reference);
+      return () => ({ point: found.point, normal: found.normal });
     };
   }
 

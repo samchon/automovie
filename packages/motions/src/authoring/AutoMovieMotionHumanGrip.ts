@@ -45,19 +45,19 @@ import type {
 
 import { operateDrive } from "../affordance/internal/operateDrive";
 import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../compose/internal/HUMAN_GRIP_CANDIDATES_CONTACT";
-import { humanGripOnAt } from "../compose/internal/humanGripOnAt";
+import { prepareHumanGripOnAt } from "../compose/internal/humanGripOnAt";
 import type { IHumanGripOnHeld } from "../compose/internal/IHumanGripOnHeld";
 import { humanCustodyFrame } from "../compose/internal/humanCustodyFrame";
-import { humanCustodyPlaced } from "../compose/internal/humanCustodyPlaced";
+import { prepareHumanCustodyPlaced } from "../compose/internal/humanCustodyPlaced";
 import { motionHumanGripChoice } from "../compose/internal/motionHumanGripChoice";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
-import { readPreparedRotation } from "../perform/internal/readPreparedRotation";
-import { readPreparedVector } from "../perform/internal/readPreparedVector";
+import { prepareReadPreparedRotation } from "../perform/internal/readPreparedRotation";
+import { prepareReadPreparedVector } from "../perform/internal/readPreparedVector";
 import { HUMAN_GRIP_CLOSING } from "../compose/internal/HUMAN_GRIP_CLOSING";
-import { humanGripBones } from "../compose/internal/humanGripBones";
+import { prepareHumanGripBones } from "../compose/internal/humanGripBones";
 import { prepareHumanGripClearance } from "../compose/internal/prepareHumanGripClearance";
 import type { IHumanGripPressed } from "../compose/internal/IHumanGripPressed";
 import { HumanPrehension } from "../handling/internal/HumanPrehension";
@@ -67,7 +67,7 @@ import { HumanHand } from "../posture/internal/HumanHand";
 import { prepareHumanShapeBlend } from "../posture/internal/prepareHumanShapeBlend";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
-import { closeHumanGrip } from "../compose/internal/closeHumanGrip";
+import { prepareCloseHumanGrip } from "../compose/internal/closeHumanGrip";
 import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSlot } from "./AutoMovieMotionHumanSlot";
@@ -77,8 +77,10 @@ import type { IHumanGripChoiceChosen } from "../compose/internal/IHumanGripChoic
 import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { operate as operateLaw } from "../affordance/internal/operate";
-import { prepareHumanHandAlignment } from "../posture/internal/alignHumanHandSurface";
-import { alignHumanHandSurface } from "../posture/internal/alignHumanHandSurface";
+import {
+  prepareAlignHumanHandSurface,
+  prepareHumanHandAlignment,
+} from "../posture/internal/alignHumanHandSurface";
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
 
 /**
@@ -127,7 +129,7 @@ export namespace AutoMovieMotionHumanGrip {
   ) => IAutoMovieMotionHumanGrip.ICylinderTarget {
     // Bind the fixed socket before reading live transforms, as Godot's
     // BoneAttachment3D does in _check_bind and on_skeleton_update.
-    const socket = HumanHand.offset(body, side, "grip");
+    const socket = HumanHand.prepareOffset(body, side, "grip")();
     const align = prepareHumanHandAlignment(socket);
     const contact: IAutoMovieVector3 = { ...socket.point };
     return (centre, orientation, slide) => {
@@ -549,13 +551,12 @@ export namespace AutoMovieMotionHumanGrip {
     const placed: Pick<IAutoMovieMotionHumanPreparedPart, "wears" | "mounts"> =
       props.place === undefined
         ? { wears: [], mounts: [] }
-        : humanCustodyPlaced(
+        : prepareHumanCustodyPlaced(
             context,
             prop!,
             props.place.target,
             props.place.bond,
-            release! / duration,
-          );
+          )(release! / duration);
     return joinHumanParts([
       reach,
       close,
@@ -776,19 +777,19 @@ export namespace AutoMovieMotionHumanGrip {
   ): (t: number) => IAutoMovieMotionHumanGrip.IHeld {
     const subject: string = propOf(props.target);
     const wrist: number = context.body.measure.forearm;
+    const held: (t: number) => IHumanGripOnHeld = prepareHumanGripOnAt(
+      context,
+      context.body,
+      {
+        subject,
+        affordance: props.target.site,
+        side: props.side,
+        ...(props.grip === undefined ? {} : { kind: props.grip }),
+        bend: { x: 0, y: 0, z: 0 },
+      },
+    );
     return (t: number): IAutoMovieMotionHumanGrip.IHeld => {
-      const read: IHumanGripOnHeld = humanGripOnAt(
-        context,
-        context.body,
-        {
-          subject,
-          affordance: props.target.site,
-          side: props.side,
-          ...(props.grip === undefined ? {} : { kind: props.grip }),
-          bend: { x: 0, y: 0, z: 0 },
-        },
-        context.offset + t,
-      );
+      const read: IHumanGripOnHeld = held(context.offset + t);
       const goal: IAutoMovieHumanLimbGoal = {
         ...read.goal,
         bend: {
@@ -797,13 +798,15 @@ export namespace AutoMovieMotionHumanGrip {
           z: read.goal.point.z,
         },
       };
-      const closure: IAutoMovieMotionHumanGrip.ICloseResult = closeHumanGrip(
-        context.body,
-        props.side,
-        props.grip ?? read.target.grip,
-        { point: goal.point, rotation: goal.rotation! },
-        read.target.colliders,
-      );
+      const closure: IAutoMovieMotionHumanGrip.ICloseResult =
+        prepareCloseHumanGrip(
+          context.body,
+          props.side,
+          props.grip ?? read.target.grip,
+        )(
+          { point: goal.point, rotation: goal.rotation! },
+          read.target.colliders,
+        );
       const inside: [string, number] | undefined = Object.entries(
         closure.gaps,
       ).find(
@@ -887,18 +890,13 @@ export namespace AutoMovieMotionHumanGrip {
     // The freedom is in the closed hand's frame, where it is the same at every
     // second, so the grip at the action's start is read.
     return (
-      humanGripOnAt(
-        context,
-        context.body,
-        {
-          subject,
-          affordance: props.target.site,
-          side: props.side,
-          ...(props.grip === undefined ? {} : { kind: props.grip }),
-          bend: { x: 0, y: 0, z: 0 },
-        },
-        0,
-      ).goal.freedom ?? { type: "fixed" }
+      prepareHumanGripOnAt(context, context.body, {
+        subject,
+        affordance: props.target.site,
+        side: props.side,
+        ...(props.grip === undefined ? {} : { kind: props.grip }),
+        bend: { x: 0, y: 0, z: 0 },
+      })(0).goal.freedom ?? { type: "fixed" }
     );
   }
 
@@ -967,18 +965,13 @@ export namespace AutoMovieMotionHumanGrip {
         fix: "name an affordance the prop declares",
       });
     if ((reader.prop.shapes ?? []).length !== 0)
-      return humanGripOnAt(
-        context,
-        context.body,
-        {
-          subject: target.entity!,
-          affordance: target.site,
-          side: props.side,
-          ...(props.grip === undefined ? {} : { kind: props.grip }),
-          bend: { x: 0, y: 0, z: 0 },
-        },
-        context.offset,
-      ).aperture;
+      return prepareHumanGripOnAt(context, context.body, {
+        subject: target.entity!,
+        affordance: target.site,
+        side: props.side,
+        ...(props.grip === undefined ? {} : { kind: props.grip }),
+        bend: { x: 0, y: 0, z: 0 },
+      })(context.offset).aperture;
     const mechanism: IAutoMovieMotionHumanDefault.Key | undefined =
       WIDTHS.find((row): boolean => row.kind === declared.kind)?.width;
     if (mechanism === undefined)
@@ -1454,23 +1447,21 @@ function prepareAffordance<Instant extends string>(
     });
   // The grip socket in the hand, and its turn whose +Y and +Z are the socket's
   // normal and forward, the alignment the reach reads a hand surface's goal by.
-  const gripSocket: () => {
+  const socketRest: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
+    context.body,
+    props.side,
+    "grip",
+  )();
+  const rest: {
     point: IAutoMovieVector3;
     aligned: IAutoMovieQuaternion;
-  } = prepareHeld(() => {
-    const rest: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
-      context.body,
-      props.side,
-      "grip",
-    );
-    return {
-      point: rest.point,
-      aligned: alignHumanHandSurface(
-        { normal: UP, forward: AHEAD },
-        { normal: rest.normal, forward: rest.forward },
-      ),
-    };
-  });
+  } = {
+    point: socketRest.point,
+    aligned: prepareAlignHumanHandSurface({ normal: UP, forward: AHEAD })({
+      normal: socketRest.normal,
+      forward: socketRest.forward,
+    }),
+  };
   const siteFrame: (t: number) => IAutoMovieRigidTransform =
     AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target });
   const propFrame: (t: number) => IAutoMovieRigidTransform =
@@ -1487,6 +1478,8 @@ function prepareAffordance<Instant extends string>(
   // approach is carried into the grip socket's frame the goal is laid in.
   const setback: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "place.setback" });
+  const preshape: ReturnType<typeof HumanPreshape.prepareOpen> =
+    HumanPreshape.prepareOpen(context.body, props.side);
   return (t: number): IGrasp => {
     const rides: IAutoMovieRigidTransform[] = placements(t);
     const chosen: IHumanGripChoiceChosen = motionHumanGripChoice(context, {
@@ -1495,17 +1488,15 @@ function prepareAffordance<Instant extends string>(
       side: props.side,
       ...(props.grip === undefined ? {} : { grip: props.grip }),
       ...(props.use === undefined ? {} : { use: props.use }),
-      seconds: t,
+      time: t,
       ...(rides.length === 0 ? {} : { rides }),
     });
     const closure: IAutoMovieMotionHumanGrip.ICloseResult =
-      closeHumanGrip(
+      prepareCloseHumanGrip(
         context.body,
         props.side,
         chosen.grip,
-        chosen.wrist,
-        chosen.colliders,
-      );
+      )(chosen.wrist, chosen.colliders);
     const inside: [string, number] | undefined = Object.entries(
       closure.gaps,
     ).find(([, gap]: [string, number | undefined]): boolean => (gap ?? 0) < 0) as
@@ -1528,7 +1519,6 @@ function prepareAffordance<Instant extends string>(
       freedom: chosen.freedom,
     };
     const rotation: IAutoMovieQuaternion = held.rotation;
-    const rest: ReturnType<typeof gripSocket> = gripSocket();
     const socket: IAutoMovieRigidTransform = {
       position: AutoMovieEngineVector3.add(
         held.point,
@@ -1540,7 +1530,7 @@ function prepareAffordance<Instant extends string>(
     };
     const site: IAutoMovieRigidTransform = siteFrame(t);
     const taken: IAlong = {
-      offset: AutoMovieEngineRigidTransform.relative(site, socket),
+      offset: AutoMovieEngineRigidTransform.prepareRelative(site)(socket),
       freedom: props.freedom ?? held.freedom,
     };
     const { offset, freedom }: IAlong =
@@ -1560,15 +1550,9 @@ function prepareAffordance<Instant extends string>(
       },
       defaults: [setback.use],
       hand: rotation,
-      socket: AutoMovieEngineRigidTransform.compose(site, offset),
+      socket: AutoMovieEngineRigidTransform.prepareCompose(site)(offset),
       prop: propFrame(t),
-      open: HumanPreshape.open(
-        context.body,
-        props.side,
-        held.joints,
-        held.aperture,
-        margin.value,
-      ).joints,
+      open: preshape(held.joints, held.aperture, margin.value).joints,
       fingers: held.joints,
       colliders: chosen.colliders,
       variations: [margin.use],
@@ -2487,20 +2471,6 @@ function readProp(
     return context.prop(subject);
   } catch {
     return undefined;
-  }
-}
-
-/**
- * A value prepared once; what its preparation refuses is refused by each read.
- */
-function prepareHeld<Value>(prepare: () => Value): () => Value {
-  try {
-    const value: Value = prepare();
-    return (): Value => value;
-  } catch (refusal: unknown) {
-    return (): never => {
-      throw refusal;
-    };
   }
 }
 

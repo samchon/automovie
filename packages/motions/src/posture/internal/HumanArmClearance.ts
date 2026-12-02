@@ -286,19 +286,20 @@ export namespace HumanArmClearance {
    * clears the arm, the turn with the least room is taken.
    * Parameter body: The body.
    * Parameter side: The arm.
-   * Parameter allowed: The room the arm may lack, degrees.
    * Parameter others: Another body's placed colliders in the arm's way; none when
    * absent.
-   * Returns: The reader of the arm's joint angles, the hand's unchanged, at the
-   * pose the arm is read in, the arm's joint angles and what each of the room's
-   * readings may keep; none when absent.
+   * Returns: The stage of the room the arm may lack, degrees, which gives the
+   * reader of the arm's joint angles, the hand's unchanged, at the pose the arm
+   * is read in, the arm's joint angles and what each of the room's readings may
+   * keep; none when absent.
    */
   export function prepareCleared(
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
-    allowed: number,
     others: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
   ): (
+    allowed: number,
+  ) => (
     pose: IAutoMoviePose,
     arm: IAutoMovieMotionHumanArmClearance.IArm,
     baseline?: IAutoMovieMotionHumanArmClearance.IBaseline,
@@ -314,17 +315,18 @@ export namespace HumanArmClearance {
     function range(of: IAutoMovieMotionHumanArmClearance.IArm): number {
       return outside(upper, of.upper) + outside(lower, of.lower);
     }
-    return (
-      pose: IAutoMoviePose,
-      arm: IAutoMovieMotionHumanArmClearance.IArm,
-      baseline: IAutoMovieMotionHumanArmClearance.IBaseline = NONE,
-    ): IAutoMovieMotionHumanArmClearance.IArm =>
-      solveHumanArmClearing({
-        arm,
-        over: (of: IAutoMovieMotionHumanArmClearance.IArm): number =>
-          room(pose, of, baseline) - allowed,
-        range,
-      });
+    return (allowed: number) =>
+      (
+        pose: IAutoMoviePose,
+        arm: IAutoMovieMotionHumanArmClearance.IArm,
+        baseline: IAutoMovieMotionHumanArmClearance.IBaseline = NONE,
+      ): IAutoMovieMotionHumanArmClearance.IArm =>
+        solveHumanArmClearing({
+          arm,
+          over: (of: IAutoMovieMotionHumanArmClearance.IArm): number =>
+            room(pose, of, baseline) - allowed,
+          range,
+        });
   }
 }
 

@@ -101,10 +101,11 @@ function planHeadRest(
   );
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const surface: Pick<IAutoMovieMotionHumanTarget.IPlace, "point"> =
-    context.aim(
-      { kind: "person", subject: p.partner, region: p.region },
-      context.offset,
-    );
+    context.prepareAim({
+      kind: "person",
+      subject: p.partner,
+      region: p.region,
+    })(context.offset);
   const at: IAutoMovieVector3 = surface.point;
   const own: AutoMovieHumanoidRegion = p.own ?? side(context, at);
   // The side of the body the partner's region lies on.

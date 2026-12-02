@@ -37,15 +37,16 @@ export function crawlContacts(
     ["leftFoot", "leftKnee", "left"],
     ["rightFoot", "rightKnee", "right"],
   ];
-  for (const [part, limb, side] of bearing)
+  for (const [part, limb, side] of bearing) {
+    const liftOf: (k: number) => number = lift(limb);
     for (let k: number = 0; k <= cycles; k++) {
       const start: number =
         k === 0
           ? part.endsWith("Foot")
             ? 0
             : handsDown
-          : lift(limb, k) + swing;
-      const end: number = k === cycles ? duration : lift(limb, k + 1);
+          : liftOf(k) + swing;
+      const end: number = k === cycles ? duration : liftOf(k + 1);
       contacts.push({
         part,
         kind: "plant",
@@ -54,17 +55,18 @@ export function crawlContacts(
         support: support[side],
       });
     }
+  }
 
   // On the hands and knees each knee bears on the floor from the instant
   // it lands, as its foot does, while it is in stance; a bear crawl holds
   // its knees over the floor, so they bear nothing. Entered kneeling, the
   // knees already bear; entered crouched, they land with the blend's end.
   if (!bear)
-    for (const side of ["left", "right"] as const)
+    for (const side of ["left", "right"] as const) {
+      const liftOf: (k: number) => number = lift(`${side}Knee`);
       for (let k: number = 0; k <= cycles; k++) {
-        const limb: IAutoMovieMotionHumanCrawl.Limb = `${side}Knee`;
-        const start: number = k === 0 ? kneesDown : lift(limb, k) + swing;
-        const end: number = k === cycles ? duration : lift(limb, k + 1);
+        const start: number = k === 0 ? kneesDown : liftOf(k) + swing;
+        const end: number = k === cycles ? duration : liftOf(k + 1);
         if (end > start)
           contacts.push({
             part: `${side}LowerLeg`,
@@ -75,6 +77,7 @@ export function crawlContacts(
             support: support[side],
           });
       }
+    }
   return contacts;
 }
 
@@ -103,7 +106,7 @@ export namespace crawlContacts {
     /*
      * Seconds a limb lifts off in its `k`-th cycle.
      */
-    lift: (limb: IAutoMovieMotionHumanCrawl.Limb, k: number) => number;
+    lift: (limb: IAutoMovieMotionHumanCrawl.Limb) => (k: number) => number;
 
     /*
      * Seconds a limb's swing takes.

@@ -127,10 +127,9 @@ export namespace bend {
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBend.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
-    const target: IAutoMovieVector3 = context.aim(
+    const target: IAutoMovieVector3 = context.prepareAim(
       context.params.target,
-      context.offset,
-    ).point;
+    )(context.offset).point;
     const requested: IAutoMovieMotionHumanBend.Strategy =
       context.params.strategy ?? "auto";
     if (context.params.target.kind !== "self")

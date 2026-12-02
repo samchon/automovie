@@ -21,18 +21,21 @@ import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
 import type { IPreparedPoseDemand } from "./internal/IPreparedPoseDemand";
 import type { IPreparedRigReaders } from "./internal/IPreparedRigReaders";
 import type { IPreparedSkeletonRig } from "./internal/IPreparedSkeletonRig";
-import { admitPreparedJoint } from "./internal/admitPreparedJoint";
-import { admitPreparedJoints } from "./internal/admitPreparedJoints";
-import { composePreparedPose } from "./internal/composePreparedPose";
+import { prepareAdmitPreparedJoint } from "./internal/admitPreparedJoint";
+import { prepareAdmitPreparedJoints } from "./internal/admitPreparedJoints";
+import { prepareComposePreparedPose } from "./internal/composePreparedPose";
+import type { composePoseFrames } from "./internal/composePoseFrames";
 import { indexResolvedBones } from "./internal/indexResolvedBones";
 import { preparePoseBones } from "./internal/preparePoseBones";
 import { preparePoseDemand } from "./internal/preparePoseDemand";
 import { preparePoseOverlay } from "./internal/preparePoseOverlay";
 import { preparePoseTuples } from "./internal/preparePoseTuples";
 import { prepareSkeletonRig } from "./internal/prepareSkeletonRig";
-import { readJointConvention } from "./internal/readJointConvention";
-import { readPreparedPose } from "./internal/readPreparedPose";
-import { readPreparedPoseBones } from "./internal/readPreparedPoseBones";
+import { prepareReadJointConvention } from "./internal/readJointConvention";
+import { prepareReadPreparedPose } from "./internal/readPreparedPose";
+import { prepareReadPreparedPoseBones } from "./internal/readPreparedPoseBones";
+import type { IPreparedJointConvention } from "./internal/IPreparedJointConvention";
+import type { IPreparedPoseReading } from "./internal/IPreparedPoseReading";
 
 /** Prepared skeleton-pose readers and rigid bone attachments. */
 export namespace AutoMovieEngineSkeletonPose {
@@ -55,9 +58,21 @@ export namespace AutoMovieEngineSkeletonPose {
       topology,
     );
     const complete: IPreparedPoseDemand = preparePoseDemand(rig);
+    const admitJoints: (joints: readonly IAutoMovieJointPose[]) => Float64Array =
+      prepareAdmitPreparedJoints(rig);
+    const readBones: prepareReadPreparedPoseBones.IReaders =
+      prepareReadPreparedPoseBones(rig, complete);
+    const composeWhole: (
+      articulations: Float64Array,
+      root: IAutoMoviePose["root"],
+    ) => composePoseFrames.IFrames = prepareComposePreparedPose(rig);
+    const readPose: (
+      frames: composePoseFrames.IFrames,
+    ) => IPreparedPoseReading = prepareReadPreparedPose(rig);
+    const conventionOf: (bone: number) => IPreparedJointConvention =
+      prepareReadJointConvention(rig);
     function resolve(pose: IAutoMoviePose): IAutoMovieResolvedBone[] {
-      const articulations: Float64Array = admitPreparedJoints(rig, pose.joints);
-      return readPreparedPoseBones(rig, complete, articulations, pose.root);
+      return readBones.list(admitJoints(pose.joints), pose.root);
     }
     function resolveMap(pose: IAutoMoviePose): IAutoMovieResolvedBones {
       return indexResolvedBones(resolve(pose));
@@ -67,13 +82,12 @@ export namespace AutoMovieEngineSkeletonPose {
         return readers;
       },
       jointAxes: rig.axes,
+      // The joint names its bone, so its admission is prepared on that bone's
+      // convention at the read.
       joint: (joint: IAutoMovieJointPose): IAutoMovieQuaternion =>
-        admitPreparedJoint(
-          readJointConvention(rig, joint.bone),
-          joint.flexion,
-          joint.abduction,
-          joint.twist,
-        ),
+        prepareAdmitPreparedJoint(
+          conventionOf(AutoMovieEngineBoneIndex[joint.bone]),
+        )(joint.flexion, joint.abduction, joint.twist),
       prepareTuples: (
         requested?: readonly AutoMovieHumanoidBone[],
       ): IAutoMovieSkeletonPoseResolution.ITupleReader =>
@@ -89,21 +103,13 @@ export namespace AutoMovieEngineSkeletonPose {
         preparePoseBones(rig, requested),
       read: (
         pose: IAutoMoviePose,
-      ): IAutoMovieSkeletonPoseResolution.IReading => {
-        const articulations: Float64Array = admitPreparedJoints(
-          rig,
-          pose.joints,
-        );
-        return readPreparedPose(
-          rig,
-          composePreparedPose(rig, articulations, pose.root),
-        );
-      },
+      ): IAutoMovieSkeletonPoseResolution.IReading =>
+        readPose(composeWhole(admitJoints(pose.joints), pose.root)),
       resolve,
       resolveMap,
       admits: resolveMap,
       admit: (pose: IAutoMoviePose): void => {
-        admitPreparedJoints(rig, pose.joints);
+        admitJoints(pose.joints);
       },
       rests: resolve,
     };

@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
@@ -209,18 +212,21 @@ export namespace EquineLateral {
   /*
    * The body's heading offset from the travel heading at a film second.
    * Parameter windows: The admitted figures.
-   * Parameter seconds: The film second.
-   * Returns: Degrees, positive to the left; zero outside every figure.
+   * Returns: The reader of the film second: degrees, positive to the left;
+   * zero outside every figure.
    */
-  export function heading(
+  export function prepareHeading(
     windows: readonly IWindow[],
-    seconds: number,
-  ): number {
-    for (const window of windows) {
-      if (seconds <= window.from || seconds >= window.to) continue;
-      return window.yaw * entered(window, seconds);
-    }
-    return 0;
+  ): (t: number) => number {
+    const entered: (window: IWindow, t: number) => number = prepareEntered();
+    const holding: (t: number) => ISpan | undefined =
+      AutoMovieEngineKeyframeSearch.prepareFirstContaining(spansOf(windows));
+    return (t: number): number => {
+      // A figure holds the seconds strictly inside both of its ends.
+      const span: ISpan | undefined = holding(t);
+      if (span === undefined || t <= span.start) return 0;
+      return span.window.yaw * entered(span.window, t);
+    };
   }
 
   /*
@@ -265,6 +271,9 @@ export namespace EquineLateral {
         window.kind === "leg-yield" || window.kind === "half-pass",
     );
     if (crossed.length === 0) return undefined;
+    const entered: (window: IWindow, t: number) => number = prepareEntered();
+    const holding: (t: number) => ISpan | undefined =
+      AutoMovieEngineKeyframeSearch.prepareFirstContaining(spansOf(crossed));
 
     /*
      * The pastern radius, metres, of one limb.
@@ -297,11 +306,10 @@ export namespace EquineLateral {
       front: boolean,
     ): QuadrupedHoofTrack.ICross | undefined => {
       const middle: number = (from + to) / 2;
-      const window: IWindow | undefined = crossed.find(
-        (candidate: IWindow): boolean =>
-          middle > candidate.from && middle < candidate.to,
-      );
-      if (window === undefined) return undefined;
+      // A figure holds the seconds strictly inside both of its ends.
+      const span: ISpan | undefined = holding(middle);
+      if (span === undefined || middle <= span.start) return undefined;
+      const window: IWindow = span.window;
       const share: number = entered(window, middle);
       const pair: IPair = front ? fore : hind;
       const lateral: number =
@@ -331,14 +339,33 @@ export namespace EquineLateral {
    * The minimum-jerk share of a figure at a second inside its leg: zero at the
    * leg's ends, one between its ramps.
    */
-  function entered(window: IWindow, seconds: number): number {
-    return AutoMovieEngineMotionSampling.minimumJerk(
-      Math.min(
-        1,
-        (seconds - window.from) / window.blend,
-        (window.to - seconds) / window.blend,
-      ),
-    ).s;
+  function prepareEntered(): (window: IWindow, t: number) => number {
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (window: IWindow, t: number): number =>
+      share(
+        Math.min(1, (t - window.from) / window.blend, (window.to - t) / window.blend),
+      );
+  }
+
+  /*
+   * A figure's span on the film clock.
+   */
+  interface ISpan extends AutoMovieEngineKeyframeSearch.IInterval {
+    window: IWindow;
+  }
+
+  /*
+   * The spans of the figures, in their listed order.
+   */
+  function spansOf(windows: readonly IWindow[]): ISpan[] {
+    return windows.map(
+      (window: IWindow): ISpan => ({
+        start: window.from,
+        end: window.to,
+        window,
+      }),
+    );
   }
 }
 

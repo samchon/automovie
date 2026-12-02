@@ -28,7 +28,7 @@ import { prepareResolveHumanTarget } from "./resolveHumanTarget";
  * pose's, or the posture's own), read only for such a region.
  */
 export function prepareTouchRegionFrame(
-  context: Pick<IAutoMovieMotionHumanActionContext, "aim" | "body">,
+  context: Pick<IAutoMovieMotionHumanActionContext, "prepareAim" | "body">,
   target: IAutoMovieMotionTarget,
 ): (
   t: number,
@@ -38,7 +38,7 @@ export function prepareTouchRegionFrame(
   if (target.kind === "self") {
     const frame: IAutoMovieHumanoidSurfaces.IFrame =
       context.body.surfaces.regions[target.region];
-    if (!HUMAN_TARGET_TRUNK.includes(frame.bone)) {
+    if (HUMAN_TARGET_TRUNK[frame.bone] === undefined) {
       const bone: number = AutoMovieEngineBoneIndex[frame.bone];
       const place: (
         bone: IAutoMovieResolvedBone,

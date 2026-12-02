@@ -50,13 +50,12 @@ export function wardrobeZip(
     entity: prop,
     site: "zip",
   };
-  const reach: number = AutoMovieMotionHumanReach.measure(context, {
+  const reach: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: side === "left" ? "leftArm" : "rightArm",
     side,
     target,
-    seconds: 0,
     effector: { type: "hand", side, surface: "grip" },
-  }).travel;
+  })(0).travel;
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [

@@ -231,6 +231,10 @@ function prepareCleared(
     HumanArmClearance.prepareRoom(body, "left");
   const rightRoom: ReturnType<typeof HumanArmClearance.prepareRoom> =
     HumanArmClearance.prepareRoom(body, "right");
+  const leftCleared: ReturnType<typeof HumanArmClearance.prepareCleared> =
+    HumanArmClearance.prepareCleared(body, "left");
+  const rightCleared: ReturnType<typeof HumanArmClearance.prepareCleared> =
+    HumanArmClearance.prepareCleared(body, "right");
   const leftPosed: ReturnType<typeof HumanArmClearance.preparePosed> =
     HumanArmClearance.preparePosed("left");
   return (
@@ -242,11 +246,7 @@ function prepareCleared(
     const left: IAutoMovieMotionHumanArmClearance.IArm | undefined =
       leftRoom(pose, leftArm) <= allowed.left
         ? undefined
-        : HumanArmClearance.prepareCleared(
-            body,
-            "left",
-            allowed.left,
-          )(pose, leftArm);
+        : leftCleared(allowed.left)(pose, leftArm);
     // The right arm reads the pose the left one was written into.
     const turned: IAutoMoviePose =
       left === undefined ? pose : leftPosed(pose, left);
@@ -255,11 +255,7 @@ function prepareCleared(
     const right: IAutoMovieMotionHumanArmClearance.IArm | undefined =
       rightRoom(turned, rightArm) <= allowed.right
         ? undefined
-        : HumanArmClearance.prepareCleared(
-            body,
-            "right",
-            allowed.right,
-          )(turned, rightArm);
+        : rightCleared(allowed.right)(turned, rightArm);
     return left === undefined && right === undefined
       ? posture
       : {

@@ -181,7 +181,7 @@ export namespace kneel {
       k,
       context.params.at === undefined
         ? undefined
-        : context.aim(context.params.at, 0).point,
+        : context.prepareAim(context.params.at)(0).point,
     );
     const keys: kneelKeys.IKey[] = solved.keys;
     const length: number = m.thigh + m.shank;

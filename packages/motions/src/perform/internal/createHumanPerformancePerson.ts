@@ -14,8 +14,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HumanPerformanceAim } from "./HumanPerformanceAim";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
@@ -137,43 +137,43 @@ export function createHumanPerformancePerson(
         ? {}
         : { attributes: performer.attributes }),
       actions: (): readonly IAutoMovieMotionHumanLayer.IAction[] => [],
-      aim: (target: IAutoMovieMotionTarget, t: number) => {
+      prepareAim: (target: IAutoMovieMotionTarget) => {
+        const read: ReturnType<typeof HumanPerformanceAim.prepareAim> =
+          HumanPerformanceAim.prepareAim(self, target);
         // Only a self target, the aiming performer named as a person, or
         // a prop they may carry reads their bones, resolved from the
         // whole posture; every other target reads at most the root and
         // heading, so only the root channel is evaluated for it.
-        const posture: IAutoMovieMotionHumanPosture =
-          HumanPerformanceRead.posture(
-            self,
-            performer.subject,
+        const channels: readonly "root"[] | undefined =
+          target.kind === "point" ||
+          target.kind === "none" ||
+          (target.kind === "person" && target.subject !== performer.subject)
+            ? ["root"]
+            : undefined;
+        return (t: number) => {
+          const posture: IAutoMovieMotionHumanPosture =
+            HumanPerformanceRead.posture(
+              self,
+              performer.subject,
+              t,
+              channels,
+            );
+          return read(
             t,
-            target.kind === "point" ||
-              target.kind === "none" ||
-              (target.kind === "person" && target.subject !== performer.subject)
-              ? ["root"]
-              : undefined,
-          );
-        return HumanPerformanceAim.aim(
-          self,
-          target,
-          t,
-          HumanPerformanceAim.frame(
-            body,
-            posture,
-            (
-              requested?: readonly AutoMovieHumanoidBone[],
-            ): IAutoMovieResolvedBones =>
-              poseBones(
-                body,
-                resolveHumanPosture(
+            HumanPerformanceAim.frame(
+              body,
+              posture,
+              (
+                requested?: readonly AutoMovieHumanoidBone[],
+              ): IAutoMovieResolvedBones =>
+                preparePoseBones(
                   body,
-                  posture, { requested },
-                ).pose,
-                requested,
-              ),
-            performer.subject,
-          ),
-        );
+                  requested,
+                )(prepareResolveHumanPosture(body, requested)(posture).pose),
+              performer.subject,
+            ),
+          );
+        };
       },
       random: (channel: string) =>
         HumanSkill.stream(skill, performer.subject, "layer", 0, channel),

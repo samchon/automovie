@@ -269,20 +269,21 @@ export function edgeRescueRescuer(
     for (const one of staged) if (one.key === key) found = one;
     return found;
   }
-  const aim: IAutoMovieMotionHumanActionContext["aim"] = (
+  const prepareAim: IAutoMovieMotionHumanActionContext["prepareAim"] = (
     reference: IAutoMovieMotionTarget,
-    t: number,
   ) => {
     const known: IStaged | undefined =
       reference.kind === "prop" && reference.subject === p.ledge
         ? latest(reference.point)
         : undefined;
-    return known === undefined ? context.aim(reference, t) : known;
+    return known === undefined
+      ? context.prepareAim(reference)
+      : () => known;
   };
   const plan: IAutoMovieMotionHumanActionPlan = planSupport({
     ...context,
     params: { stances },
-    aim,
+    prepareAim,
   });
 
   // The shared grip: the right hand on the scene's grip path from the catch to the haul's end.

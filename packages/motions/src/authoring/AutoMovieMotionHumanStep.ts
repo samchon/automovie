@@ -1156,8 +1156,8 @@ export namespace AutoMovieMotionHumanStep {
                   : ("rightHand" as const),
               ]),
         ],
-        from: 0,
-        to: plan.duration,
+        start: 0,
+        end: plan.duration,
       },
     );
   }

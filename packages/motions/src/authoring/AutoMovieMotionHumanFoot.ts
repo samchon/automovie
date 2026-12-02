@@ -23,21 +23,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanLegGoal } from "../compose/internal/humanLegGoal";
+import { prepareHumanLegGoal } from "../compose/internal/humanLegGoal";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../posture/internal/poseBones";
-import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
-import { humanFootOffset } from "../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../posture/internal/prepareHumanFootOffset";
 import { HumanFootRotation } from "../posture/internal/HumanFootRotation";
-import { humanFootSockets } from "../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../posture/internal/humanFootSockets";
 import { humanFootRoll } from "../posture/internal/humanFootRoll";
 import { humanFootHeadingPitch } from "../posture/internal/humanFootHeadingPitch";
 
@@ -175,15 +175,20 @@ export namespace AutoMovieMotionHumanFoot {
   ): (
     posture?: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanFoot.ISocket[] {
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(context.body);
+    const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      context.body,
+    );
+    const sockets: ReturnType<typeof prepareHumanFootSockets> =
+      prepareHumanFootSockets(context.body, props.side);
     return (
       posture?: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanFoot.ISocket[] => {
       const pose: IAutoMoviePose =
-        posture === undefined
-          ? context.entry.pose
-          : resolveHumanPosture(context.body, posture).pose;
-      const bones: IAutoMovieResolvedBones = poseBones(context.body, pose);
-      return humanFootSockets(context.body, bones, props.side);
+        posture === undefined ? context.entry.pose : resolve(posture).pose;
+      const bones: IAutoMovieResolvedBones = posed(pose);
+      return sockets(bones);
     };
   }
 
@@ -259,11 +264,11 @@ export namespace AutoMovieMotionHumanFoot {
     const start: number = props.phases.time(props.start);
     const end: number = props.phases.time(props.end);
     forward(props.end, start, end);
-    const offset: IAutoMovieVector3 = humanFootOffset(
+    const offset: IAutoMovieVector3 = prepareHumanFootOffset(
       context.body,
       props.side,
       props.point ?? "sole",
-    );
+    )();
     const target: (t: number) => IAutoMovieRigidTransform =
       AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target });
     const opening: IAutoMovieRigidTransform = target(start);
@@ -275,22 +280,21 @@ export namespace AutoMovieMotionHumanFoot {
       rotation: opening.rotation,
     };
     prepareReachable(context, props.side)(placed.ankle);
-    const goal: IAutoMovieHumanLimbGoal = humanLegGoal(
+    const goal: IAutoMovieHumanLimbGoal = prepareHumanLegGoal(
       context.body,
-      context.entry.posture,
       props.side,
-      placed,
-      true,
-    );
+    )(context.entry.posture, placed, true);
     const live: boolean = props.track === "live";
     const input: string = `foot.plant ${props.side} ${props.start}-${props.end}`;
     // A live goal is the same goal read in the target's frame at `from`: the
     // ankle at minus the bearing offset, the foot turned as the frame.
+    const local: (world: IAutoMovieVector3) => IAutoMovieVector3 =
+      AutoMovieEngineRigidTransform.prepareLocalPoint(opening);
     const held: IHumanLimbKey["goal"] = live
       ? {
           ...goal,
-          point: AutoMovieEngineRigidTransform.localPoint(opening, goal.point),
-          bend: AutoMovieEngineRigidTransform.localPoint(opening, goal.bend),
+          point: local(goal.point),
+          bend: local(goal.bend),
           rotation: AutoMovieEngineQuaternion.identity(),
         }
       : { ...goal, rotation: placed.rotation };
@@ -368,13 +372,10 @@ export namespace AutoMovieMotionHumanFoot {
           entry.support.kind === "ground",
       );
     if (!foot.planted || support === undefined) return prepareHumanPart({});
-    const goal: IAutoMovieHumanLimbGoal = humanLegGoal(
+    const goal: IAutoMovieHumanLimbGoal = prepareHumanLegGoal(
       context.body,
-      context.entry.posture,
       props.side,
-      foot,
-      true,
-    );
+    )(context.entry.posture, foot, true);
     return prepareHumanPart({
       tracks: [
         prepareHumanLimbTrack({
@@ -601,23 +602,25 @@ function prepareRocked(
   angle: number,
   stops: { start: number; peak: number; fall: number; end: number },
 ): (t: number) => number {
+  // A span of no length refuses where it is read, not before.
+  const span: (from: number, to: number) => (value: number) => number = (
+    from: number,
+    to: number,
+  ): ((value: number) => number) =>
+    from === to
+      ? (value: number): number =>
+          AutoMovieMotionHumanPhases.prepareProgress({ from, to })(value)
+      : AutoMovieMotionHumanPhases.prepareProgress({ from, to });
+  const rise: (value: number) => number = span(stops.start, stops.peak);
+  const fall: (value: number) => number = span(stops.fall, stops.end);
   return (t: number): number =>
     sign *
     angle *
     (t < stops.peak
-      ? AutoMovieMotionHumanPhases.progress({
-          value: t,
-          from: stops.start,
-          to: stops.peak,
-        })
+      ? rise(t)
       : t < stops.fall || stops.fall === stops.end
         ? 1
-        : 1 -
-          AutoMovieMotionHumanPhases.progress({
-            value: t,
-            from: stops.fall,
-            to: stops.end,
-          }));
+        : 1 - fall(t));
 }
 
 /*
@@ -637,9 +640,9 @@ function prepareReachable(
     side === "left"
       ? AutoMovieEngineBoneIndex.leftFoot
       : AutoMovieEngineBoneIndex.rightFoot;
-  const hip: IAutoMovieVector3 = poseBones(context.body, context.entry.pose)[
-    upper
-  ]!.worldPosition;
+  const hip: IAutoMovieVector3 = preparePoseBones(context.body)(
+    context.entry.pose,
+  )[upper]!.worldPosition;
   const length: number = AutoMovieEngineVector3.distance(
     context.body.rest[upper]!,
     context.body.rest[foot]!,
@@ -710,10 +713,14 @@ function turned<Instant extends string>(
       reason: `the ${props.side} foot does not enter planted`,
       fix: "plant the foot first (the base or Foot.plant) or turn the other foot",
     });
-  const offset: IAutoMovieVector3 = humanFootOffset(
+  const offset: IAutoMovieVector3 = prepareHumanFootOffset(
     context.body,
     props.side,
     props.point,
+  )();
+  const leg: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
+    context.body,
+    props.side,
   );
   const attitude: { heading: number; pitch: number } = humanFootHeadingPitch(
     foot.rotation,
@@ -779,10 +786,8 @@ function turned<Instant extends string>(
               type: at.type,
               time: at.time,
               goal: {
-                ...humanLegGoal(
-                  context.body,
+                ...leg(
                   context.entry.posture,
-                  props.side,
                   {
                     rotation,
                     ankle: AutoMovieEngineVector3.subtract(

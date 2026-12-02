@@ -141,12 +141,19 @@ export namespace AutoMovieMotionHumanWarp {
     const opening: IAutoMovieVector3 = path(start);
     const skew: ((t: number) => number) | undefined =
       mode === "skew"
-        ? AutoMovieEngineMotionWarp.skew(path, start, landTime, STEP)
+        ? AutoMovieEngineMotionWarp.prepareSkew(path, start, landTime, STEP)
         : undefined;
     const target: (t: number) => IAutoMovieRigidTransform = prepareHumanFrame(
       context,
       props.target,
     )().at;
+    const displacement: ReturnType<
+      typeof AutoMovieEngineMotionWarp.prepareDisplacement
+    > = AutoMovieEngineMotionWarp.prepareDisplacement(mask, pivoted);
+    const turning: (t: number) => number =
+      AutoMovieEngineMotionWarp.prepareTurn(start, landTime, rate);
+    const about: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
     const moved: IMovedReader = prepareMoved({
       mode,
       opening,
@@ -158,20 +165,14 @@ export namespace AutoMovieMotionHumanWarp {
     // The root's turn and shift at a second: the displacement to the target
     // as it is read there, brought in by the mode's share.
     function carry(t: number): ICarry {
-      const warp: IAutoMovieMotionWarp.IDisplacement =
-        AutoMovieEngineMotionWarp.displacement(
-          landing,
-          target(Math.min(t, landTime)),
-          mask,
-          pivoted,
-        );
+      const warp: IAutoMovieMotionWarp.IDisplacement = displacement(
+        landing,
+        target(Math.min(t, landTime)),
+      );
       const root: IAutoMovieRigidTransform = placed.at(t);
       return {
         root,
-        turn: AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 0, y: 1, z: 0 },
-          warp.yaw * AutoMovieEngineMotionWarp.turn(start, landTime, t, rate),
-        ),
+        turn: about(warp.yaw * turning(t)),
         shift: AutoMovieEngineVector3.subtract(
           moved(root.position, warp.translation, t),
           root.position,
@@ -402,11 +403,11 @@ export namespace AutoMovieMotionHumanWarp {
         ? context.body.surfaces.sockets[
             `${props.effector.point ?? "sole"}${side === "left" ? "Left" : "Right"}`
           ].point
-        : HumanHand.offset(
+        : HumanHand.prepareOffset(
             context.body,
             side,
             props.effector.surface ?? "palm",
-          ).point;
+          )().point;
     const beneath: IHumanLimbBeneath | undefined = prepareHumanLimbBeneath(
       context,
       limb,
@@ -437,7 +438,7 @@ export namespace AutoMovieMotionHumanWarp {
     const opening: IAutoMovieVector3 = point(start);
     const skew: ((t: number) => number) | undefined =
       mode === "skew"
-        ? AutoMovieEngineMotionWarp.skew(point, start, landTime, STEP)
+        ? AutoMovieEngineMotionWarp.prepareSkew(point, start, landTime, STEP)
         : undefined;
     const target: (t: number) => IAutoMovieRigidTransform = prepareHumanFrame(
       context,
@@ -464,23 +465,34 @@ export namespace AutoMovieMotionHumanWarp {
       under,
       landTime,
     );
+    const displacement: ReturnType<
+      typeof AutoMovieEngineMotionWarp.prepareDisplacement
+    > = AutoMovieEngineMotionWarp.prepareDisplacement(translated);
+    const share: (t: number) => number =
+      AutoMovieEngineMotionWarp.prepareShare(start, landTime);
     // The world shift of the effector at a second from where it is then.
     function shift(t: number, now: IAutoMovieVector3): IAutoMovieVector3 {
       const aim: IAutoMovieRigidTransform = target(Math.min(t, landTime));
-      const whole: IAutoMovieVector3 = AutoMovieEngineMotionWarp.displacement(
+      const whole: IAutoMovieVector3 = displacement(
         { position: landing, rotation: aim.rotation },
         aim,
-        translated,
       ).translation;
       return mode !== "scale"
         ? AutoMovieEngineVector3.scale(
             AutoMovieEngineQuaternion.rotateVector(turn(t), whole),
-            skew?.(t) ?? AutoMovieEngineMotionWarp.share(start, landTime, t),
+            skew?.(t) ?? share(t),
           )
         : AutoMovieEngineVector3.subtract(moved(now, whole, t), now);
     }
     const effectorIndex: number =
       AutoMovieEngineBoneIndex[body.chains[limb]!.chain.effector];
+    const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
+      prepareAssembleHumanPosture(body);
+    const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(
+      body,
+      limb,
+    );
+    const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
     // A key's goal moved by what the effector still misses where the limb's fit
     // gives way on the hand's or foot's rotation, on the body beneath it.
     function followed(
@@ -491,14 +503,13 @@ export namespace AutoMovieMotionHumanWarp {
     ): IAutoMovieHumanLimbGoal & { rotation: IAutoMovieQuaternion } {
       if (AutoMovieEngineVector3.length(moved) <= FIT_TOLERANCE) return goal;
       const desired: IAutoMovieVector3 = AutoMovieEngineVector3.add(now, moved);
-      const pose: IAutoMoviePose = assembleHumanPosture(body, under(t)).pose;
+      const pose: IAutoMoviePose = assemble(under(t)).pose;
       let next: IAutoMovieHumanLimbGoal & { rotation: IAutoMovieQuaternion } =
         goal;
       let miss: IAutoMovieVector3 = moved;
       for (let i: number = 0; i < FIT_ROUNDS; ++i) {
-        const end: IAutoMovieResolvedBone = poseBones(
-          body,
-          fitHumanLimb(body, pose, limb, next, []).pose,
+        const end: IAutoMovieResolvedBone = posed(
+          fit(pose, next, []).pose,
         )[effectorIndex]!;
         miss = AutoMovieEngineVector3.subtract(
           desired,
@@ -573,6 +584,12 @@ export namespace AutoMovieMotionHumanWarp {
                         goal.rotation,
                       ),
               });
+              const local:
+                | ((world: IAutoMovieVector3) => IAutoMovieVector3)
+                | undefined =
+                goal.frame === undefined
+                  ? undefined
+                  : AutoMovieEngineRigidTransform.prepareLocalPoint(goal.frame);
               return {
                 type:
                   i === times.length - 1 ||
@@ -581,21 +598,9 @@ export namespace AutoMovieMotionHumanWarp {
                     : "pass",
                 time,
                 goal: {
-                  point:
-                    goal.frame === undefined
-                      ? world.point
-                      : AutoMovieEngineRigidTransform.localPoint(
-                          goal.frame,
-                          world.point,
-                        ),
+                  point: local === undefined ? world.point : local(world.point),
                   rotation: goal.rotation,
-                  bend:
-                    goal.frame === undefined
-                      ? world.bend
-                      : AutoMovieEngineRigidTransform.localPoint(
-                          goal.frame,
-                          world.bend,
-                        ),
+                  bend: local === undefined ? world.bend : local(world.bend),
                 },
                 pose: context.entry.pose,
                 ...(goal.frame === undefined ? {} : { frame: goal.frame }),
@@ -721,8 +726,8 @@ function knotted(
   evaluate: (t: number) => readonly number[],
 ): readonly number[] {
   return prepareHumanAdaptiveKnots({
-    from: start,
-    to: end,
+    start,
+    end,
     evaluate,
     tolerance: {
       kind: "absolute",
@@ -771,10 +776,7 @@ function heldLimbs(
                   limb: track.limb,
                   start: track.start,
                   end: track.end,
-                  read: (t: number): IAutoMovieRigidTransform => ({
-                    position: readPreparedVector(track.position, t),
-                    rotation: readPreparedRotation(track.rotation, t),
-                  }),
+                  read: prepareHeldRead(track),
                 },
               ]
             : track.type === "posture"
@@ -782,6 +784,22 @@ function heldLimbs(
               : [],
       ),
   );
+}
+
+/*
+ * A limb track's wrist or ankle frame by the second.
+ */
+function prepareHeldRead(
+  track: IAutoMovieMotionHumanPreparedLimb,
+): (t: number) => IAutoMovieRigidTransform {
+  const position: (t: number) => IAutoMovieVector3 =
+    prepareReadPreparedVector(track.position);
+  const rotation: (t: number) => IAutoMovieQuaternion =
+    prepareReadPreparedRotation(track.rotation);
+  return (t: number): IAutoMovieRigidTransform => ({
+    position: position(t),
+    rotation: rotation(t),
+  });
 }
 
 /*
@@ -797,6 +815,8 @@ function postureLimbs(
   const goals: IAutoMovieMotionHumanPosture["limbs"] = track.read(
     Math.max(start, track.start),
   ).limbs;
+  const place: ReturnType<typeof preparePlaceHumanBeneath> =
+    preparePlaceHumanBeneath(context);
   return HUMAN_POSTURE_LIMBS.filter(
     (limb: AutoMovieHumanLimb): boolean =>
       track.channels.includes(limb) &&
@@ -805,12 +825,13 @@ function postureLimbs(
   ).map((limb: AutoMovieHumanLimb): IHeldLimb => {
     const effector: AutoMovieHumanoidBone =
       context.body.chains[limb]!.chain.effector;
+    const frame: ReturnType<typeof prepareFrameHumanBone> =
+      prepareFrameHumanBone(context.body, effector);
     return {
       limb,
       start: track.start,
       end: Math.min(end, track.end),
-      read: (t: number): IAutoMovieRigidTransform =>
-        frameHumanBone(placeHumanBeneath(context, t), effector),
+      read: (t: number): IAutoMovieRigidTransform => frame(place(t)),
     };
   });
 }

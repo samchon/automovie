@@ -206,7 +206,7 @@ export namespace kickBall {
       context.params.target === undefined
         ? heading
         : AutoMovieEngineVector3.subtract(
-            context.aim(context.params.target, sampleAt).point,
+            context.prepareAim(context.params.target)(sampleAt).point,
             centre,
           );
     const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({

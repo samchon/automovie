@@ -82,8 +82,10 @@ export function HumanSwingPump(
     subject: on,
     point: seat,
   };
+  const aimSeat: ReturnType<typeof context.prepareAim> =
+    context.prepareAim(target);
   const seatAt = (t: number): IAutoMovieVector3 =>
-    context.aim(target, context.offset + t).point;
+    aimSeat(context.offset + t).point;
   const forward = (t: number): number =>
     AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(

@@ -65,6 +65,18 @@ export namespace hingedSwivelBounded {
     refined: (T | undefined)[];
 
     /*
+     * The one search's list of each admitted step's bracket bound, by sweep
+     * step: a step's bracket is bounded once, whichever visit asks.
+     */
+    brackets: (number | undefined)[];
+
+    /*
+     * The one search's list of each step's own bound, by sweep step: read for
+     * the neighbours of a visited legal step, once.
+     */
+    owns: (number | undefined)[];
+
+    /*
      * Whether every swivel from `low` to `high` degrees is certain to
      * overshoot; none to refuse nothing.
      */
@@ -144,14 +156,15 @@ export namespace hingedSwivelBounded {
       let skipped: boolean = false;
       let best: number = incumbent ?? Infinity;
       for (const branch of branches) {
-        const { steps, refined }: IBranch<T> = branch;
+        const {
+          steps,
+          refined,
+          brackets: bracket,
+          owns: own,
+        }: IBranch<T> = branch;
 
         // The steps the refusal spares, as the sweep spares them.
         const out: boolean[] = [];
-        const bracket: number[] = [];
-        // A step's own bound is read only for the neighbours of a visited
-        // legal step, once.
-        const own: (number | undefined)[] = [];
         const order: number[] = [];
         for (let step: number = 0; step < COUNT; ++step) {
           const angle: number = step * STEP;
@@ -163,7 +176,7 @@ export namespace hingedSwivelBounded {
         // Only admitted brackets enter the visit.
         for (let step: number = 0; step < COUNT; ++step) {
           if (out[step]) continue;
-          bracket[step] = branch.bound(step * STEP - STEP, step * STEP + STEP);
+          bracket[step] ??= branch.bound(step * STEP - STEP, step * STEP + STEP);
           order.push(step);
         }
         order.sort(

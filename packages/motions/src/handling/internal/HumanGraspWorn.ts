@@ -30,7 +30,7 @@ import { humanFreedomChoiceChosen } from "../../posture/internal/HumanFreedomCho
 /*
  * The key pose a grasp taken to wear a thing must also hold
  * (`HumanGraspUse.IUse`, line `worn`): the thing's whole frame where it is worn
- * on the performer's own region (`HumanWorn.frame`, the one `dress` puts it
+ * on the performer's own region (`HumanWorn.prepareSite`, the one `dress` puts it
  * at), the hand following rigidly from the candidate grasp, so the grasp is
  * judged at the very pose it is put on in.
  */
@@ -58,6 +58,8 @@ export namespace HumanGraspWorn {
     const { context, held, world, tip, at, site }: typeof props = props;
     const hand: number = AutoMovieEngineBoneIndex[`${props.side}Hand`];
     const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
+    const wearing: ReturnType<ReturnType<typeof HumanWorn.prepareSite>> =
+      HumanWorn.prepareSite(context.body, held.prop, at)(posture);
     // A turn's elbow is left to the body (`HumanPosture.IGoal.elbow`): the
     // fit takes the least hand error, then the least strain, in its own
     // sweep; the hanging arm's place is only where no place is legal.
@@ -102,13 +104,7 @@ export namespace HumanGraspWorn {
         ),
       );
       function keyed(degrees: number): IAutoMovieMotionHumanHand.IWrist {
-        const worn: IAutoMovieRigidTransform = HumanWorn.frame(
-          context.body,
-          posture,
-          held.prop,
-          at,
-          degrees,
-        );
+        const worn: IAutoMovieRigidTransform = wearing.frame(degrees);
         const rotation: IAutoMovieQuaternion =
           AutoMovieEngineQuaternion.normalize(
             AutoMovieEngineQuaternion.multiply(worn.rotation, turn),

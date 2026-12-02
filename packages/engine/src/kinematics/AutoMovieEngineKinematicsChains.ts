@@ -24,7 +24,7 @@ import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance"
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 import type { Gap } from "./internal/curlColliderGap";
-import { curlColliderGap } from "./internal/curlColliderGap";
+import { prepareCurlColliderGap } from "./internal/curlColliderGap";
 import { indexResolvedBones } from "./internal/indexResolvedBones";
 
 /** Contact-driven chain closure and two-bone articulation. */
@@ -90,7 +90,20 @@ export namespace AutoMovieEngineKinematicsChains {
       colliders: readonly IAutoMovieCurlChainUntilContact.ICollider[],
     ): IAutoMovieCurlChainUntilContact.IResult => {
     for (const collider of colliders) validateCurlChain(collider.shape);
-    const distances: Gap[] = colliders.map(curlColliderGap);
+    // Each collider's gap to a phalanx of a given bone and radius, prepared on
+    // its shape, rest overlap and frame.
+    const distances: ((
+      bone: AutoMovieHumanoidBone,
+      radius: number,
+    ) => Gap)[] = colliders.map(
+      (
+        collider: IAutoMovieCurlChainUntilContact.ICollider,
+      ): ((bone: AutoMovieHumanoidBone, radius: number) => Gap) =>
+        prepareCurlColliderGap(
+          collider.shape,
+          collider.restOverlap,
+        )(collider.frame),
+    );
 
     // FCL's distance broad phase (`segmentBoxBound`): a collider whose box
     // lies no nearer a phalanx's box than the least gap found so far cannot
@@ -106,10 +119,9 @@ export namespace AutoMovieEngineKinematicsChains {
         ): IAutoMoviePhysicalShapeBounds.IResult | null =>
           collider.restOverlap === undefined ||
           collider.shape.kind !== "capsule"
-            ? AutoMovieEnginePhysics.physicalShapeBounds(
-                collider.frame,
+            ? AutoMovieEnginePhysics.preparePhysicalShapeBounds(
                 collider.shape,
-              )
+              )(collider.frame)
             : null,
       );
     // Each bone's joint, the last record of a repeated bone, and the bones'
@@ -153,6 +165,18 @@ export namespace AutoMovieEngineKinematicsChains {
           "A curled chain needs one positive radius for each of its bones",
         );
       const flexion: number[] = [];
+
+      // Each collider's gap to each phalanx of the chain, by the phalanx's
+      // bone and radius.
+      const gaps: readonly (readonly Gap[])[] = distances.map(
+        (
+          prepared: (bone: AutoMovieHumanoidBone, radius: number) => Gap,
+        ): readonly Gap[] =>
+          chain.bones.map(
+            (bone: AutoMovieHumanoidBone, i: number): Gap =>
+              prepared(bone, chain.radii[i]!),
+          ),
+      );
 
       // Admit the first actual trial, after its original overwrite. Earlier
       // admission could expose an initial record that this trial replaces.
@@ -223,14 +247,11 @@ export namespace AutoMovieEngineKinematicsChains {
           if (first >= 0)
             least = Math.min(
               least,
-              distances[first]!(chain.bones[i]!, a, to, radius),
+              gaps[first]![i]!(a, to),
             );
           for (let c: number = 0; c < count; c++)
             if (c !== first && bounds[c]! < least)
-              least = Math.min(
-                least,
-                distances[c]!(chain.bones[i]!, a, to, radius),
-              );
+              least = Math.min(least, gaps[c]![i]!(a, to));
           if (pivot === undefined) pivot = from.worldPosition;
           far = Math.max(
             far,
@@ -537,7 +558,7 @@ function prepareArticulateTwoBones(
   normal = AutoMovieEngineVector3.normalize(normal);
 
   const upperDir: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.fromAxisAngle(normal, target.lift),
+    AutoMovieEngineQuaternion.prepareAxisAngle(normal)(target.lift),
     axis,
   );
   const midJoint: IAutoMovieVector3 = AutoMovieEngineVector3.add(

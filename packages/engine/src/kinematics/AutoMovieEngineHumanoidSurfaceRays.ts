@@ -40,17 +40,20 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
   export function prepareTools(
     skeleton: IAutoMovieSkeleton,
     profile: IAutoMoviePhysicalProfile,
-    neutral?: AutoMovieEngineKinematics.IPreparedHumanoidNeutralBounds,
+    neutral?: readonly AutoMovieEngineKinematics.IHumanoidNeutralBounds[],
   ): ITools {
+    // Each segment's bounds, by its place in the profile.
+    const measured: readonly AutoMovieEngineKinematics.IHumanoidNeutralBounds[] =
+      neutral ?? AutoMovieHumanoidNeutralBounds.prepare(profile);
     // Each bone's first segment, at the bone's index.
     const segments: (ISegmentReading | undefined)[] = [];
-    for (const part of profile.segments) {
+    for (const [place, part] of profile.segments.entries()) {
       const index: number =
         AutoMovieEngineBoneIndex[part.bone as AutoMovieHumanoidBone];
       if (segments[index] !== undefined) continue;
       segments[index] = {
         segment: part,
-        bounds: AutoMovieHumanoidNeutralBounds.read(profile, part, neutral),
+        bounds: measured[place]!,
         shapes: part.shapes.map(
           (shape: IAutoMoviePhysicalShape): IShapeReading => ({
             shape,
@@ -122,11 +125,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
     // at zero, as `measureAutoMovieHumanoidBody` reads it; read by the first
     // station placed by a level.
     let stature: number = -Infinity;
-    for (const part of profile.segments)
-      stature = Math.max(
-        stature,
-        AutoMovieHumanoidNeutralBounds.read(profile, part, neutral).max.y,
-      );
+    for (const known of measured) stature = Math.max(stature, known.max.y);
     function station(
       s: IAutoMovieHumanoidSurfaceRegions.IOrigin,
     ): IAutoMovieVector3 {
@@ -138,7 +137,7 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
           throw new Error(
             `Surfaces place a level of ${s.level} of the stature on the segment from ${s.bone} to ${s.toward}, which spans ${from.y} to ${to.y} m`,
           );
-        return AutoMovieEngineVector3.lerp(from, to, share);
+        return AutoMovieEngineVector3.prepareLerp(from, to)(share);
       }
       if (s.toward === "centre") {
         const b: IBounds = bounds(s.bone);
@@ -151,11 +150,10 @@ export namespace AutoMovieEngineHumanoidSurfaceRays {
         middle.z *= 0.5;
         return middle;
       }
-      return AutoMovieEngineVector3.lerp(
+      return AutoMovieEngineVector3.prepareLerp(
         at(s.bone).worldPosition,
         at(s.toward).worldPosition,
-        s.share,
-      );
+      )(s.share);
     }
     /**
      * Every entry tests all original colliders and the same miss gate.

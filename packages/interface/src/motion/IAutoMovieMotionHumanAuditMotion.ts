@@ -20,13 +20,10 @@ export interface IAutoMovieMotionHumanAuditMotion {
    * A person's displayed bones.
    *
    * @param subject The person.
-   * @param t Film seconds, within the motion.
-   * @returns The bones, world frame.
+   * @returns The reader of the bones, world frame, from film seconds within the
+   *   motion.
    */
-  bones(
-    subject: string,
-    t: number,
-  ): IAutoMovieResolvedBones;
+  bones(subject: string): (t: number) => IAutoMovieResolvedBones;
 
   /**
    * A person's placed actions, in film order.
@@ -45,14 +42,12 @@ export interface IAutoMovieMotionHumanAuditMotion {
    * no props.
    *
    * @param support The support a contact window declares.
-   * @param t Film seconds, within the motion.
-   * @returns The support's frame, world metres; the ground's is the identity
-   *   raised to its height.
+   * @returns The reader of the support's frame, world metres, from film seconds
+   *   within the motion; the ground's is the identity raised to its height.
    */
   support?(
     support: IAutoMovieMotionHumanContactWindow.ISupport,
-    t: number,
-  ): IAutoMovieRigidTransform;
+  ): (t: number) => IAutoMovieRigidTransform;
 
   /**
    * Whether water carries a person at a film second: inside a body of water the
@@ -62,10 +57,10 @@ export interface IAutoMovieMotionHumanAuditMotion {
    * bearing contacts declare.
    *
    * @param subject The person.
-   * @param t Film seconds, within the motion.
-   * @returns Whether the person is in water.
+   * @returns The reader of whether the person is in water, from film seconds
+   *   within the motion.
    */
-  water?(subject: string, t: number): boolean;
+  water?(subject: string): (t: number) => boolean;
 }
 
 /** Companion types and readers of {@link IAutoMovieMotionHumanAuditMotion}. */

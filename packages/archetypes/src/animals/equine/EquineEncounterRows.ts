@@ -97,6 +97,8 @@ export namespace EquineEncounterRows {
             anchor: start.anchors[folded],
             fold: 0,
           });
+    const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return {
       cue,
       start,
@@ -115,9 +117,7 @@ export namespace EquineEncounterRows {
         { label: `${cue.kind}On`, entry: true, time: 1 },
       ],
       goal: (share: number): EquineBodyPose.IGoal => {
-        const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-          Math.max(0, Math.min(1, share)),
-        );
+        const s: number = eased(Math.max(0, Math.min(1, share)));
         const limbs: Record<
           AutoMovieArchetypeQuadrupedBody.Limb,
           EquineBodyPose.Limb
@@ -132,7 +132,7 @@ export namespace EquineEncounterRows {
               LIFT,
             ),
             fold: 0,
-            direction: AutoMovieEngineVector3.lerp(
+            direction: AutoMovieEngineVector3.prepareLerp(
               AutoMovieEngineVector3.subtract(
                 body.chains[limb][4]!,
                 body.chains[limb][3]!,
@@ -144,8 +144,7 @@ export namespace EquineEncounterRows {
                   body.chains[limb][3]!,
                 ),
               ),
-              s,
-            ),
+            )(s),
           };
         if (folded !== undefined && chain !== undefined)
           limbs[folded] = EquineStanceSupport.folded(chain, TUCK, s);

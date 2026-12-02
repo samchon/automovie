@@ -24,8 +24,9 @@ import type {
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { humanGraspAt, humanGraspHand } from "../../compose/internal/HumanGrasp";
-import { pickUpPostureShoulder } from "../../handling/internal/pickUpPostureShoulder";
+import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
+import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
+import { preparePickUpPostureShoulder } from "../../handling/internal/pickUpPostureShoulder";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { wardrobeFootPassage } from "./wardrobeFootPassage";
@@ -79,12 +80,11 @@ export function wardrobeFoot(
   // beside the heel and outside the shin: the side whose outward normal
   // points from the other shoulder toward the working one.
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    pickUpPostureShoulder(context, hand, entry.posture),
-    pickUpPostureShoulder(
+    preparePickUpPostureShoulder(context, hand)(entry.posture),
+    preparePickUpPostureShoulder(
       context,
       hand === "left" ? "right" : "left",
-      entry.posture,
-    ),
+    )(entry.posture),
   );
   function counter(shoe: IAutoMovieRigidTransform): IAutoMovieAffordance {
     const left: number = AutoMovieEngineVector3.dot(
@@ -103,16 +103,23 @@ export function wardrobeFoot(
   }
   // Where the hand grips the footwear: putting on, where it holds it;
   // taking off, the heel counter's side it takes.
+  const pickedParent: ReturnType<
+    typeof AutoMovieEngineRigidTransform.prepareParent
+  > | undefined =
+    picked === undefined
+      ? undefined
+      : AutoMovieEngineRigidTransform.prepareParent(picked.frame);
   const passage: ReturnType<typeof wardrobeFootPassage> = wardrobeFootPassage(
     context,
     side,
     hand,
     remove,
     (shoe: IAutoMovieRigidTransform): IAutoMovieVector3 =>
-      picked === undefined
-        ? AutoMovieEngineRigidTransform.compose(shoe, wardrobeHands.frame(counter(shoe)))
-            .position
-        : AutoMovieEngineRigidTransform.parent(shoe, picked.frame).position,
+      pickedParent === undefined
+        ? AutoMovieEngineRigidTransform.prepareCompose(shoe)(
+            wardrobeHands.frame(counter(shoe)),
+          ).position
+        : pickedParent(shoe).position,
   );
   const foot: AutoMovieHumanoidBone = side === "left" ? "leftFoot" : "rightFoot";
   const gripOf: ReturnType<typeof wardrobeHands.prepareGrip> =
@@ -203,15 +210,16 @@ export function wardrobeFoot(
     // A worn foot determines the approach frame without asking the hand that
     // will take over.
     const wornOffset: IAutoMovieRigidTransform | undefined = remove
-      ? AutoMovieEngineRigidTransform.relative(
-          footBone(entry.posture),
+      ? AutoMovieEngineRigidTransform.prepareRelative(footBone(entry.posture))(
           reader.frame(context.offset - 1e-6),
         )
       : undefined;
     const worn: IAutoMovieRigidTransform =
       wornOffset === undefined
         ? seated
-        : AutoMovieEngineRigidTransform.compose(footBone(atWork), wornOffset);
+        : AutoMovieEngineRigidTransform.prepareCompose(footBone(atWork))(
+            wornOffset,
+          );
     if (
       remove &&
       (AutoMovieEngineVector3.distance(worn.position, seated.position) >
@@ -229,10 +237,10 @@ export function wardrobeFoot(
       armGrip(atWork, removalGrip),
     );
     const offset: IAutoMovieRigidTransform =
-      picked?.frame ?? AutoMovieEngineRigidTransform.relative(caught, worn);
-    function fit(goal: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
-      return AutoMovieEngineRigidTransform.parent(goal, offset);
-    }
+      picked?.frame ??
+      AutoMovieEngineRigidTransform.prepareRelative(caught)(worn);
+    const fit: ReturnType<typeof AutoMovieEngineRigidTransform.prepareParent> =
+      AutoMovieEngineRigidTransform.prepareParent(offset);
     // Putting on, the hand sets the footwear down beside the foot, slides it
     // in under the hovering foot and holds it while the toes and then the
     // heel go in; taking off, it takes the heel counter's side while the heel
@@ -268,10 +276,10 @@ export function wardrobeFoot(
     // `wardrobeHands.verify` makes): a hand that cannot hold the grip where
     // the foot takes the footwear is a reach this body lacks, not a wrong
     // wearable.
-    for (const at of [gripTime, passTime, finish]) {
+    for (const t of [gripTime, passTime, finish]) {
       const miss: number = AutoMovieEngineVector3.distance(
-        gripOf(posture(at)).position,
-        target(at).position,
+        gripOf(posture(t)).position,
+        target(t).position,
       );
       if (miss > wardrobeHands.MISS)
         throw new AutoMovieMotionHumanRefusal({
@@ -284,7 +292,7 @@ export function wardrobeFoot(
             maximum: 1000 * wardrobeHands.MISS,
             unit: "mm",
           },
-          reason: `the ${hand} hand cannot hold ${params.prop} ${remove ? "by its heel counter" : "as it holds it"} where the ${side} foot ${remove ? "leaves" : "enters"} it: the posed grip misses by ${(1000 * miss).toFixed(1)} mm at ${at.toFixed(3)} s`,
+          reason: `the ${hand} hand cannot hold ${params.prop} ${remove ? "by its heel counter" : "as it holds it"} where the ${side} foot ${remove ? "leaves" : "enters"} it: the posed grip misses by ${(1000 * miss).toFixed(1)} mm at ${t.toFixed(3)} s`,
           fix: "work the footwear from a body that reaches its grip beside the heel: a lower seat, or the foot presented nearer the hand",
         });
     }
@@ -297,6 +305,9 @@ export function wardrobeFoot(
     const trajectory: ITrajectory = {};
     const shell: ReturnType<typeof wardrobeHands.preparePath> | undefined =
       remove ? wardrobeHands.preparePath(worn, passage.beside) : undefined;
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     let closureOffset: IAutoMovieRigidTransform = offset;
     function held(t: number): IAutoMovieMotionHumanPosture {
       return trajectory.shown === undefined
@@ -321,39 +332,35 @@ export function wardrobeFoot(
         readGrip?: (t: number) => IAutoMovieRigidTransform,
       ): IAutoMovieRigidTransform => {
         const time: number = start + ratio * (end - start);
-        const at: number = Math.min(time, finish);
+        const t: number = Math.min(time, finish);
         const rollStart: number = remove ? gripTime : holdStart;
         const rollEnd: number = remove ? passTime : gripTime;
-        const turned: number = (at - rollStart) / (rollEnd - rollStart);
-        if (turned <= 0) return roll(entry.posture, target(at), turned);
+        const turned: number = (t - rollStart) / (rollEnd - rollStart);
+        if (turned <= 0) return roll(entry.posture, target(t), turned);
         const prepared: IAutoMovieRigidTransform | undefined =
-          at === time
+          t === time
             ? grip
             : shell === undefined
               ? undefined
-              : readGrip?.(context.offset + at);
+              : readGrip?.(context.offset + t);
         const displayed: IAutoMovieRigidTransform =
-          prepared ?? gripOf(held(at));
+          prepared ?? gripOf(held(t));
         // Custody composes this displacement before its stored closure offset.
         const full: IAutoMovieRigidTransform =
           shell === undefined
-            ? AutoMovieEngineRigidTransform.relative(displayed, target(at))
-            : AutoMovieEngineRigidTransform.parent(
-                AutoMovieEngineRigidTransform.relative(
-                  displayed,
-                  shell((at - passTime) / (finish - passTime)),
+            ? AutoMovieEngineRigidTransform.prepareRelative(displayed)(target(t))
+            : AutoMovieEngineRigidTransform.prepareParent(closureOffset)(
+                AutoMovieEngineRigidTransform.prepareRelative(displayed)(
+                  shell((t - passTime) / (finish - passTime)),
                 ),
-                closureOffset,
               );
-        const u: number =
-          AutoMovieEngineMotionSampling.minimumJerkShare(turned);
+        const u: number = share(turned);
         return {
           position: AutoMovieEngineVector3.scale(full.position, u),
-          rotation: AutoMovieEngineQuaternion.slerp(
+          rotation: AutoMovieEngineQuaternion.prepareSlerp(
             { x: 0, y: 0, z: 0, w: 1 },
             full.rotation,
-            u,
-          ),
+          )(u),
         };
       },
     };
@@ -407,9 +414,12 @@ export function wardrobeFoot(
     if (wornOffset !== undefined) {
       // The admitted wrist may turn differently from the preliminary grip fit.
       const closure: IAutoMovieMotionHumanPosture = shown.posture(gripTime);
-      closureOffset = AutoMovieEngineRigidTransform.relative(
+      closureOffset = AutoMovieEngineRigidTransform.prepareRelative(
         gripOf(closure),
-        AutoMovieEngineRigidTransform.compose(footBone(closure), wornOffset),
+      )(
+        AutoMovieEngineRigidTransform.prepareCompose(footBone(closure))(
+          wornOffset,
+        ),
       );
     }
     return shown;
@@ -468,15 +478,19 @@ function prepareGripFrame(
   shoe: IAutoMovieRigidTransform,
   hold: IAutoMovieAffordance,
 ) => IAutoMovieRigidTransform {
-  const site: IAutoMovieVector3 = HumanHand.offset(body, hand, "grip").point;
+  const site: IAutoMovieVector3 = HumanHand.prepareOffset(
+    body,
+    hand,
+    "grip",
+  )().point;
+  const grasp: ReturnType<typeof prepareHumanGraspHand> =
+    prepareHumanGraspHand(body, hand);
   return (
     shoe: IAutoMovieRigidTransform,
     hold: IAutoMovieAffordance,
   ): IAutoMovieRigidTransform => {
-    const wrist: IAutoMovieMotionHumanHand.IWrist = humanGraspHand(
-      body,
-      hand,
-      humanGraspAt(prop, hold.id, shoe),
+    const wrist: IAutoMovieMotionHumanHand.IWrist = grasp(
+      HumanGraspTarget(prop, hold.id).at(shoe),
     );
     return {
       position: AutoMovieEngineVector3.add(

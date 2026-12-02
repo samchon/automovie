@@ -69,10 +69,9 @@ export function throwObjectAim(
   const places = throwObjectForm.PLACES[style];
   const chamber: IAutoMovieVector3 = place(places.chamber);
   const finish: IAutoMovieVector3 = place(places.finish);
-  const target: IAutoMovieVector3 = context.aim(
+  const target: IAutoMovieVector3 = context.prepareAim(
     context.params.target,
-    context.offset,
-  ).point;
+  )(context.offset).point;
 
   // The palm faces the target across the floor; the release is read from
   // the trunk's release pose ({@link throwObjectRelease}).

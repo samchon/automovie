@@ -18,19 +18,19 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { humanForceExchangeAnswer } from "../compose/internal/humanForceExchangeAnswer";
-import { humanForceExchangeDrawn } from "../compose/internal/humanForceExchangeDrawn";
-import { humanForceExchangeEdge } from "../compose/internal/humanForceExchangeEdge";
-import { humanForceExchangeEntry } from "../compose/internal/humanForceExchangeEntry";
-import { humanForceExchangePartner } from "../compose/internal/humanForceExchangePartner";
+import { prepareHumanForceExchangeAnswer } from "../compose/internal/humanForceExchangeAnswer";
+import { prepareHumanForceExchangeDrawn } from "../compose/internal/humanForceExchangeDrawn";
+import { prepareHumanForceExchangeEdge } from "../compose/internal/humanForceExchangeEdge";
+import { prepareHumanForceExchangeEntry } from "../compose/internal/humanForceExchangeEntry";
+import { prepareHumanForceExchangePartner } from "../compose/internal/humanForceExchangePartner";
 import { humanForceExchangeSustained } from "../compose/internal/humanForceExchangeSustained";
-import { humanForceExchangeThrown } from "../compose/internal/humanForceExchangeThrown";
+import { prepareHumanForceExchangeThrown } from "../compose/internal/humanForceExchangeThrown";
 import type { IHumanForceExchangeAnswer } from "../compose/internal/IHumanForceExchangeAnswer";
 import type { IHumanForceExchangeStance } from "../compose/internal/IHumanForceExchangeStance";
 import type { IHumanForceExchangeThrow } from "../compose/internal/IHumanForceExchangeThrow";
 import type { IHumanPathKey } from "../compose/prepared/IHumanPathKey";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
-import { keyHumanPath } from "../compose/prepared/keyHumanPath";
+import { prepareKeyHumanPath } from "../compose/prepared/keyHumanPath";
 import { placeHumanKeys } from "../compose/prepared/placeHumanKeys";
 import type { IHumanChangeKey } from "../compose/prepared/IHumanChangeKey";
 import { prepareHumanChange } from "../compose/prepared/prepareHumanChange";
@@ -45,7 +45,7 @@ import { AutoMovieMotionHumanBalance } from "./AutoMovieMotionHumanBalance";
 import type { IInfluenceKeyTime } from "./internal/IInfluenceKeyTime";
 import { influenceKeyTimes } from "./internal/influenceKeyTimes";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
-import { readHumanStance } from "./internal/readHumanStance";
+import { prepareReadHumanStance } from "./internal/readHumanStance";
 
 /**
  * A force exchanged through grips: the pull one performer exerts on another,
@@ -161,8 +161,8 @@ export namespace AutoMovieMotionHumanForce {
           sites: props.sites,
           direction,
           force: props.force,
-          from: start,
-          to: end,
+          start,
+          end,
         }),
       }),
     ]);
@@ -206,10 +206,9 @@ export namespace AutoMovieMotionHumanForce {
         fix: "name a break instant after the start",
       });
     const direction: IAutoMovieVector3 = horizontal(props.direction);
-    const partner: IHumanForceExchangeStance = humanForceExchangePartner(
+    const partner: IHumanForceExchangeStance = prepareHumanForceExchangePartner(
       context.performer(props.subject),
-      context.offset + start,
-    );
+    )(context.offset + start);
     return pull(context, {
       phases: props.phases,
       subject: props.subject,
@@ -219,7 +218,10 @@ export namespace AutoMovieMotionHumanForce {
       force: breaking({
         mass: partner.model.mass,
         frequency: partner.frequency,
-        edge: humanForceExchangeEdge(partner.centre, direction, partner.base),
+        edge: prepareHumanForceExchangeEdge(
+          partner.centre,
+          partner.base,
+        )(direction),
         duration: end - start,
       }),
       start: props.start,
@@ -282,13 +284,11 @@ export namespace AutoMovieMotionHumanForce {
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const entered: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       entry.root,
-      humanForceExchangeEntry(context, {
-        posture: entry,
-        seconds: context.offset + start,
+      prepareHumanForceExchangeEntry(context, {
         partner: props.partner,
         fulcrum: props.fulcrum,
         on: props.on,
-      }),
+      })(entry, context.offset + start),
     );
     const keys: readonly { time: number; value: IAutoMovieVector3 }[] = [
       { time: start, value: entry.root },
@@ -363,7 +363,7 @@ export namespace AutoMovieMotionHumanForce {
   ): IAutoMovieMotionHumanPreparedPart {
     const start: number = props.phases.time(props.start);
     const end: number = props.phases.time(props.end);
-    const answered: IHumanForceExchangeAnswer = humanForceExchangeAnswer(
+    const answered: IHumanForceExchangeAnswer = prepareHumanForceExchangeAnswer(
       context,
       start,
       props.outcome,
@@ -389,6 +389,8 @@ export namespace AutoMovieMotionHumanForce {
     // The answer is read on the body beneath at each key, the feet it
     // stands on kept, and rides that body as a change between keys.
     const decided: number = start + decisive;
+    const stance: (t: number) => IAutoMovieMotionHumanPosture =
+      prepareReadHumanStance(context);
     return prepareHumanPart({
       tracks: prepareHumanChange(
         context,
@@ -402,10 +404,7 @@ export namespace AutoMovieMotionHumanForce {
             true,
           ).slice(1),
         ].map((key: IInfluenceKeyTime): IHumanChangeKey => {
-          const beneath: IAutoMovieMotionHumanPosture = readHumanStance(
-            context,
-            key.time,
-          );
+          const beneath: IAutoMovieMotionHumanPosture = stance(key.time);
           return {
             ...key,
             beneath,
@@ -444,7 +443,7 @@ export namespace AutoMovieMotionHumanForce {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IResponseProps,
   ): IAutoMovieMotionHumanForce.IResponse {
-    const answered: IHumanForceExchangeAnswer = humanForceExchangeAnswer(
+    const answered: IHumanForceExchangeAnswer = prepareHumanForceExchangeAnswer(
       context,
       props.start,
       props.pivot === undefined ? props.outcome : "drawn",
@@ -457,7 +456,7 @@ export namespace AutoMovieMotionHumanForce {
       broken: answered.broken,
     };
     if (props.pivot === undefined) return read;
-    const thrown: IHumanForceExchangeThrow = humanForceExchangeThrown(
+    const thrown: IHumanForceExchangeThrow = prepareHumanForceExchangeThrown(
       context,
       answered,
       props.pivot,
@@ -499,12 +498,12 @@ export namespace AutoMovieMotionHumanForce {
   ): IAutoMovieMotionHumanPreparedPart {
     const start: number = props.phases.time(props.start);
     const duration: number = props.phases.end;
-    const answered: IHumanForceExchangeAnswer = humanForceExchangeAnswer(
+    const answered: IHumanForceExchangeAnswer = prepareHumanForceExchangeAnswer(
       context,
       start,
       "drawn",
     );
-    const thrown: IHumanForceExchangeThrow = humanForceExchangeThrown(
+    const thrown: IHumanForceExchangeThrow = prepareHumanForceExchangeThrown(
       context,
       answered,
       props,
@@ -535,15 +534,13 @@ export namespace AutoMovieMotionHumanForce {
       thrown,
       broken,
     );
-    const keys: readonly IHumanPathKey[] = keyHumanPath(
-      path,
+    const keys: readonly IHumanPathKey[] = prepareKeyHumanPath(path)(
       placeHumanKeys({
         times: [broken, broken + thrown.release, land, duration].filter(
           (time: number, i: number, times: readonly number[]): boolean =>
             i === 0 || time > times[i - 1]!,
         ),
-        error: (times: readonly number[]): ((t: number) => number) =>
-          prepareHumanPathError(path, times),
+        error: prepareHumanPathError(path),
       }),
     );
     return prepareHumanPart({
@@ -733,8 +730,7 @@ export namespace AutoMovieMotionHumanForce {
       "mass" | "frequency" | "force"
     >,
   ): (t: number) => IAutoMovieMotionHumanForce.IDrawnResult {
-    return (t: number): IAutoMovieMotionHumanForce.IDrawnResult =>
-      humanForceExchangeDrawn({ ...props, seconds: t });
+    return prepareHumanForceExchangeDrawn(props);
   }
 
   /**
@@ -759,7 +755,7 @@ export namespace AutoMovieMotionHumanForce {
   ): number {
     const { mass, frequency, edge, duration: seconds } = props;
     const positive: readonly {
-      axis: keyof IAutoMovieMotionHumanForce.IBreakingProps;
+      axis: string;
       value: number;
       unit: string;
     }[] = [

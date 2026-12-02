@@ -112,10 +112,9 @@ export namespace operate {
     );
     const at: IAutoMovieMotionTarget =
       mechanism.kind === "insert" ? mechanism.into : mechanism.at;
-    const place: IAutoMovieMotionHumanPerformanceAim.IResult = context.aim(
+    const place: IAutoMovieMotionHumanPerformanceAim.IResult = context.prepareAim(
       at,
-      context.offset,
-    );
+    )(context.offset);
 
     // On a prop that articulates, the hand follows the part the prop poses
     // and the operation drives that articulation; a held prop inserted into

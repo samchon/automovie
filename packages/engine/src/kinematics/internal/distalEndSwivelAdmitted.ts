@@ -40,6 +40,8 @@ export function prepareDistalEndSwivelAdmitted(
   resolution: number = 0,
 ): (swivel: number) => IAutoMovieSwivelArcs.IArc | null {
   if (arcs === "all") return (): null => null;
+  const nearest: (swivel: number) => number | null =
+    AutoMovieEngineKinematics.prepareDistalEndSwivelNearest(arcs, range);
   // A hoisted function declaration does not see the narrowing above.
   const refusals: readonly IAutoMovieSwivelArcs.IArc[] = arcs;
   function admitted(at: number): boolean {
@@ -61,10 +63,9 @@ export function prepareDistalEndSwivelAdmitted(
     // the admitted one nearest it within the resolution.
     let around: number = swivel;
     if (!admitted(swivel)) {
-      const nearest: number | null =
-        AutoMovieEngineKinematics.distalEndSwivelNearest(arcs, range, swivel);
-      if (nearest === null || !admitted(nearest)) return null;
-      const turn: number = nearest - swivel;
+      const close: number | null = nearest(swivel);
+      if (close === null || !admitted(close)) return null;
+      const turn: number = close - swivel;
       const offset: number = turn - 360 * Math.round(turn / 360);
       if (Math.abs(offset) > resolution) return null;
       around = swivel + offset;

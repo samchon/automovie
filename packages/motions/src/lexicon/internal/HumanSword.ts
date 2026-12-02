@@ -213,7 +213,7 @@ export namespace HumanSword {
     const given: IAutoMovieVector3 | undefined =
       p.target === undefined
         ? undefined
-        : context.aim(p.target, context.offset).point;
+        : context.prepareAim(p.target)(context.offset).point;
     const line: IAutoMovieVector3 = StrikingTarget.line(
       root,
       given ??

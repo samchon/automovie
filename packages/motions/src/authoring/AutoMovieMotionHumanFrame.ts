@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_DEFAULTS } from "../compose/internal/HUMAN_TARGET_DEFAULTS";
-import { resolveHumanTarget } from "../compose/internal/resolveHumanTarget";
+import { prepareResolveHumanTarget } from "../compose/internal/resolveHumanTarget";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import type { IHumanFrameReader } from "./internal/IHumanFrameReader";
@@ -395,9 +395,12 @@ export namespace AutoMovieMotionHumanFrame {
     return prepareHeld(
       (): ((t: number) => IAutoMovieMotionHumanFrame.IFace | null) => {
         const prop: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
+        const sited: (t: number) => IHumanMaterialContactSite | undefined =
+          humanMaterialContactPrepare(prop, props.site);
         return (t: number): IAutoMovieMotionHumanFrame.IFace | null => {
-          const site: IHumanMaterialContactSite | undefined =
-            humanMaterialContactPrepare(prop, props.site, context.offset + t);
+          const site: IHumanMaterialContactSite | undefined = sited(
+            context.offset + t,
+          );
           if (site === undefined) return null;
           const read: IHumanMaterialContactFace = site.at(context.offset + t);
           return {
@@ -464,7 +467,7 @@ export namespace AutoMovieMotionHumanFrame {
    * The derivatives are the carrier's own closed form for the acting
    * performer's root over a carrier that states one, and central differences of
    * the frame at the engine's plan step otherwise
-   * (`AutoMovieEngineMotionFrame.sample`), whose error is second order in that
+   * (`AutoMovieEngineMotionFrame.prepareSample`), whose error is second order in that
    * step. Use it for a command that moves with its frame (a give, a warp to a
    * moving target, a ride's lean, a grip released at speed); for the frame
    * alone, `prepareAt` is cheaper. Skill and seed change nothing here.
@@ -520,7 +523,7 @@ export namespace AutoMovieMotionHumanFrame {
     });
     return (t: number): IAutoMovieRigidTransform => {
       const of: IAutoMovieRigidTransform = target(t);
-      return AutoMovieEngineRigidTransform.relative(base(t), of);
+      return AutoMovieEngineRigidTransform.prepareRelative(base(t))(of);
     };
   }
 
@@ -566,6 +569,8 @@ export namespace AutoMovieMotionHumanFrame {
   ) => IAutoMovieRigidTransform {
     const distance: number = props.distance ?? 1;
     const subject: string = props.entity ?? context.subject;
+    const cast: ReturnType<typeof humanFrameScope.prepareCast> =
+      humanFrameScope.prepareCast(context, { ...props, reach: distance });
     return (
       ray: Pick<
         IAutoMovieMotionHumanFrame.IHit,
@@ -588,13 +593,7 @@ export namespace AutoMovieMotionHumanFrame {
           reason: "a ray runs some distance",
           fix: "give a positive length in metres",
         });
-      const found = humanFrameScope.cast(context, {
-        ...props,
-        from: ray.from,
-        direction: ray.direction,
-        seconds: ray.time,
-        reach: distance,
-      });
+      const found = cast(ray.time, ray.from, ray.direction);
       if (found === undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
@@ -660,19 +659,18 @@ export namespace AutoMovieMotionHumanFrame {
         return {
           type: "world",
           transform: {
-            position: resolveHumanTarget(
+            position: prepareResolveHumanTarget(
               context,
               target,
-              0,
-              context.entry.posture,
               HUMAN_TARGET_DEFAULTS.ahead,
-            ).point,
+            )(0, context.entry.posture).point,
             rotation:
               props.facing === "entry"
-                ? AutoMovieEngineQuaternion.fromAxisAngle(
-                    { x: 0, y: 1, z: 0 },
-                    context.entry.posture.yaw,
-                  )
+                ? AutoMovieEngineQuaternion.prepareAxisAngle({
+                    x: 0,
+                    y: 1,
+                    z: 0,
+                  })(context.entry.posture.yaw)
                 : AutoMovieEngineQuaternion.identity(),
           },
         };

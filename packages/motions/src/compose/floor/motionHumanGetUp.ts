@@ -19,15 +19,14 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_TOES } from "../../posture/internal/HUMAN_BONES_TOES";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { standQuietKey } from "../locomotion/standQuietKey";
 import { floorEntryDisplayed } from "./floorEntry";
 import { getUpPosesHalfKneeling } from "./getUpPoses";
 import { planSupport } from "../locomotion/support";
 import { GET_UP_POSES_POSES } from "./getUpPoses";
 import { LIE_DOWN_POSES_POSES } from "./lieDownPoses";
-import type { IHumanPlan } from "../prepared/IHumanPlan";
 
 /*
  * The base plan of a rise from the floor (`AutoMovieMotionHumanBase.getUp`):
@@ -55,7 +54,7 @@ import type { IHumanPlan } from "../prepared/IHumanPlan";
 export function motionHumanGetUp<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IGetUp<Instant>,
-): IHumanPlan {
+): IAutoMovieMotionHumanActionPlan {
   const kind: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
   if (
     kind === "standing" ||
@@ -256,24 +255,24 @@ function prepareSymmetricFeet(
   entry: IAutoMovieMotionHumanPosture,
   stood: IAutoMovieMotionHumanLieDown.IPose,
 ) => FootTargets {
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const toes: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    HUMAN_BONES_TOES,
+  );
   return (
     entry: IAutoMovieMotionHumanPosture,
     stood: IAutoMovieMotionHumanLieDown.IPose,
   ): FootTargets => {
-    const sitting = poseBones(
-      body,
-      resolveHumanPosture(body, {
+    const sitting = toes(
+      resolve({
         ...entry,
         ...GET_UP_POSES_POSES.sit,
         limbs: {},
       }).pose,
-      HUMAN_BONES_TOES,
     );
-    const standing = poseBones(
-      body,
-      resolveHumanPosture(body, { ...entry, ...stood, limbs: {} }).pose,
-      HUMAN_BONES_TOES,
-    );
+    const standing = toes(resolve({ ...entry, ...stood, limbs: {} }).pose);
     const centre = AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.add(
         sitting[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,

@@ -17,21 +17,24 @@ import { humanFramePoint } from "../../posture/internal/humanFramePoint";
  */
 export function crawlPrint(
   prepared: crawlPrint.IPrepared,
-): (limb: IAutoMovieMotionHumanCrawl.Limb, j: number) => IAutoMovieVector3 {
+): (limb: IAutoMovieMotionHumanCrawl.Limb) => (j: number) => IAutoMovieVector3 {
   const { frame, nominal, stride, landed, centred }: crawlPrint.IPrepared =
     prepared;
   return (
     limb: IAutoMovieMotionHumanCrawl.Limb,
-    j: number,
-  ): IAutoMovieVector3 =>
-    humanFramePoint(
-      frame,
-      AutoMovieEngineVector3.add(nominal[limb], {
-        x: 0,
-        y: 0,
-        z: stride * (j === 0 ? landed : centred(limb, j)),
-      }),
-    );
+  ): ((j: number) => IAutoMovieVector3) => {
+    const at: IAutoMovieVector3 = nominal[limb];
+    const centredAt: (j: number) => number = centred(limb);
+    return (j: number): IAutoMovieVector3 =>
+      humanFramePoint(
+        frame,
+        AutoMovieEngineVector3.add(at, {
+          x: 0,
+          y: 0,
+          z: stride * (j === 0 ? landed : centredAt(j)),
+        }),
+      );
+  };
 }
 
 /*
@@ -65,6 +68,6 @@ export namespace crawlPrint {
     /*
      * The `centred` `crawl.plan` prepared.
      */
-    centred: (limb: IAutoMovieMotionHumanCrawl.Limb, j: number) => number;
+    centred: (limb: IAutoMovieMotionHumanCrawl.Limb) => (j: number) => number;
   }
 }

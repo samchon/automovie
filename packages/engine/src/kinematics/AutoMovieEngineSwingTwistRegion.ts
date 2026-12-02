@@ -130,18 +130,14 @@ function reach(
   // antipode is reached on every great circle, in an interval far narrower
   // than a step, and the scan passed it by a hundred steps on half of them.
   const bound:
-    | ((
-        cosine: number,
-        sine: number,
-        span?: swingTwistReachBound.ISpan,
-      ) => number)
-    | null = swingTwistReachBound.prepare(constraint, frame, basis, across);
-  const span: swingTwistReachBound.ISpan = {
-    grid: SCAN,
-    cell: 0,
-    low: null,
-    high: null,
-  };
+    | ((cosine: number, sine: number) => swingTwistReachBound.IReach)
+    | null = swingTwistReachBound.prepare(
+    constraint,
+    frame,
+    basis,
+    across,
+    SCAN,
+  );
 
   // Where the swing cone removes no direction the intervals reach, the
   // reached swings on a ray are the closed form's own intervals, so the one
@@ -172,15 +168,12 @@ function reach(
       return reached(direction(swing));
     }
     const angle: number = azimuth / AutoMovieEngineSwingTwistBasis.DEG;
-    const farthest: number =
-      bound === null ? 180 : bound(Math.cos(angle), Math.sin(angle), span);
+    const span: swingTwistReachBound.IReach | null =
+      bound === null ? null : bound(Math.cos(angle), Math.sin(angle));
+    const farthest: number = span === null ? 180 : span.most;
     if (free) {
-      const placed: number | null = latticed(
-        inside,
-        span.cell,
-        span.low,
-        span.high,
-      );
+      const placed: number | null =
+        span === null ? null : latticed(inside, span.cell, span.low, span.high);
       if (placed !== null) {
         table[ray] = placed;
         continue;
@@ -189,7 +182,7 @@ function reach(
     const start: number = Math.min(
       180 - SCAN,
       Math.ceil(farthest / SCAN) * SCAN,
-      bound === null ? Infinity : span.cell,
+      span === null ? Infinity : span.cell,
     );
     let hi: number = start + SCAN;
     let lo: number = 0;
@@ -218,7 +211,7 @@ function reach(
  * `HALVINGS` times, so its answer is that step plus a whole number of `SCAN / 2
  * ** HALVINGS`: the farthest point of that lattice that is inside with the next
  * one outside, wherever the cell is inside up to one swing and outside past it.
- * The closed form gives that (`swingTwistReachBound.ISpan`): `cell` is the
+ * The closed form gives that (`swingTwistReachBound.IReach`): `cell` is the
  * farthest grid step an interval of reached swings holds, that interval covers
  * the cell from the step when it begins at least `COVERED` before it, nothing
  * is reached past the interval's end `ended` inside the cell, and the cell's
@@ -435,6 +428,8 @@ function prepareReached(
   );
   const rigAbduction: (clinical: number | null) => number | null =
     AutoMovieEngineKinematics.prepareToRigAngle(frame?.abduction);
+  const flexionAlias: (angle: number) => number =
+    AutoMovieEngineMath.prepareNearestAngleAlias(flexion);
   return (direction: IAutoMovieVector3): boolean => {
     const first: number =
       Math.asin(
@@ -447,10 +442,7 @@ function prepareReached(
     const projected: IAutoMovieVector3 = flat(direction, basis.a);
     for (const f of [first, 180 - first]) {
       // A branch outside the flexion interval is unreachable for every abduction.
-      const clinical: number = AutoMovieEngineMath.nearestAngleAlias(
-        clinicalFlexion(f)!,
-        flexion,
-      );
+      const clinical: number = flexionAlias(clinicalFlexion(f)!);
       if (clinical < flexion.min || clinical > flexion.max) continue;
       const swung: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         flexed(f),
@@ -497,11 +489,10 @@ function prepareAdmits(
 ): (f: number, rigAbduction: number) => boolean {
   const clinical: (rig: number | null) => number | null =
     AutoMovieEngineKinematics.prepareToClinicalAngle(frame?.abduction);
+  const alias: (angle: number) => number =
+    AutoMovieEngineMath.prepareNearestAngleAlias(abduction);
   return (f: number, rigAbduction: number): boolean => {
-    const a: number = AutoMovieEngineMath.nearestAngleAlias(
-      clinical(rigAbduction)!,
-      abduction,
-    );
+    const a: number = alias(clinical(rigAbduction)!);
     return (
       a >= abduction.min &&
       a <= abduction.max &&

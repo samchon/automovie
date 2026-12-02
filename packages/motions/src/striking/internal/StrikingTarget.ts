@@ -227,8 +227,11 @@ export namespace StrikingTarget {
     target: IAutoMovieMotionTarget,
     range: (height: number) => number,
   ): (t: number) => IAutoMovieVector3 {
-    if (target.kind !== "none")
-      return (t: number): IAutoMovieVector3 => context.aim(target, t).point;
+    if (target.kind !== "none") {
+      const aim: ReturnType<typeof context.prepareAim> =
+        context.prepareAim(target);
+      return (t: number): IAutoMovieVector3 => aim(t).point;
+    }
     const virtual: IAutoMovieVector3 = unaimed(
       context.body.measure,
       target,

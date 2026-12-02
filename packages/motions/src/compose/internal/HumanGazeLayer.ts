@@ -106,7 +106,9 @@ export function prepareHumanGazeLayer(
       for (let k: number = first; k <= last; k++) {
         const { request, end, recruit, split, turned }: IRequest = readers[k]!;
         if (end !== undefined && t - end >= longest) continue;
-        const point: IAutoMovieVector3 = context.aim(request.target, t).point;
+        const point: IAutoMovieVector3 = context.prepareAim(request.target)(
+          t,
+        ).point;
         const towards: IAutoMovieMotionHumanGaze.IDirectionResult =
           humanGazeDirection(context.body, posture, point);
         const parts: IAutoMovieMotionHumanGaze.ISplit = split(

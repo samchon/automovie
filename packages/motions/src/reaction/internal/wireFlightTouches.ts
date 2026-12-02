@@ -88,10 +88,8 @@ export namespace wireFlightTouches {
         const time: number = touch.ratio * duration;
         const part: ITouching = touching(touch.part);
         const { leg }: ITouching = part;
-        const aim: ReturnType<typeof context.aim> = context.aim(
-          touch.target,
-          context.offset + time,
-        );
+        const aim: ReturnType<ReturnType<typeof context.prepareAim>> =
+          context.prepareAim(touch.target)(context.offset + time);
         // The hip or the shoulder, from the root along the body's axis.
         const base: IAutoMovieVector3 = AutoMovieEngineVector3.add(root(time), {
           x: 0,
@@ -433,4 +431,4 @@ export namespace wireFlightTouches {
 /*
  * The flight stage and its typed target reader.
  */
-type TouchContext = "body" | "aim" | "start";
+type TouchContext = "body" | "prepareAim" | "start";

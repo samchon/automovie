@@ -317,7 +317,9 @@ export namespace operateDrive {
     part: IAutoMovieMotionHumanOperateDrive.IPart | undefined,
   ): IAutoMovieMotionHumanOperateDrive.IHinge {
     if (mechanism.hinge !== undefined)
-      return { point: context.aim(mechanism.hinge, context.offset).point };
+      return {
+        point: context.prepareAim(mechanism.hinge)(context.offset).point,
+      };
     if (part?.line !== undefined) return part.line;
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",

@@ -93,10 +93,11 @@ export function HumanSurfaceBoard(
           reason: `${params.on} has no point named ${id}`,
           fix: "name a point of the support the hand holds",
         });
-      const placed: IAutoMovieMotionHumanProp.IPlacedPoint = context.aim(
-        { kind: "prop", subject: params.on, point: id },
-        context.offset,
-      );
+      const placed: IAutoMovieMotionHumanProp.IPlacedPoint = context.prepareAim({
+        kind: "prop",
+        subject: params.on,
+        point: id,
+      })(context.offset);
       const affordance: IAutoMovieAffordance | undefined =
         support.prop.affordances?.find(
           (item: IAutoMovieAffordance): boolean => item.id === id,

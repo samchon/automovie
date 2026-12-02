@@ -1,5 +1,3 @@
-import type { IAutoMovieQuaternion } from "@automovie/interface";
-
 /*
  * The swivel of a hinged two-bone chain found from its pole: the swivel at
  * which the mid joint lies toward the bend hint, which two-bone IK takes as the
@@ -15,7 +13,7 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
  * strictly ahead under the caller's ordering, then halving back to one step,
  * trying the walk's direction first and then the other at each size; and
  * refines the two-step bracket around the swivel reached by the golden-section
- * search (`refineHingedSwivel`). Every choice is made by the scores alone,
+ * search (`prepareRefineHingedSwivel`). Every choice is made by the scores alone,
  * never by a preferred direction, so a mirrored request, whose swivel runs the
  * other way, takes the mirrored path. When the caller's score is the start's
  * own term alone (`direct`) and nothing refused the start, the start is the
@@ -38,12 +36,6 @@ export namespace hingedSwivelPole {
     probe: (angle: number) => T;
 
     /*
-     * The branch's bone-local root and mid rotations at a swivel, degrees,
-     * which the start reads.
-     */
-    posed: (angle: number) => IBranchPosedResult;
-
-    /*
      * Whether every swivel from `low` to `high` degrees certainly overshoots;
      * null when nothing is refused.
      */
@@ -54,8 +46,8 @@ export namespace hingedSwivelPole {
    * Prepare the search of every branch from its pole.
    * Parameter fixed: The ordering, the refinement, the step and whether the score
    * is the start's term alone.
-   * Returns: A reader of the branches and the start (read from each branch's
-   * poser): the best branch result; null when a branch has no pole (a straight
+   * Returns: A reader of the branches and the start (read by each branch's
+   * place): the best branch result; null when a branch has no pole (a straight
    * limb), so the caller's general search decides.
    */
   export function prepareSearch<T>(
@@ -64,8 +56,8 @@ export namespace hingedSwivelPole {
     const { better, refine, step, direct }: ISearchFixed<T> = fixed;
     return (props: ISearchProps<T>): T | null => {
       let best: T | null = null;
-      for (const branch of props.branches) {
-        const peak: number | null = props.pole(branch.posed);
+      for (const [place, branch] of props.branches.entries()) {
+        const peak: number | null = props.pole(place);
         if (peak === null) return null;
 
         // The nearest swivel from the peak whose two-step bracket the range does
@@ -146,16 +138,12 @@ export namespace hingedSwivelPole {
     };
   }
 
-  /** The result of `posed` of `IBranch`. */
-  export interface IBranchPosedResult {
-    upper: IAutoMovieQuaternion;
-    lower: IAutoMovieQuaternion;
-  }
-
   /** The argument of the prepared search. */
   export interface ISearchProps<T> {
     branches: readonly IBranch<T>[];
-    pole: (posed: IBranch<T>["posed"]) => number | null;
+
+    /** The swivel a branch starts at, by the branch's place; null for none. */
+    pole: (branch: number) => number | null;
   }
 
   /** The argument of `prepareSearch`. */

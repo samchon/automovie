@@ -14,8 +14,8 @@ export function humanForceExchangeSustained(props: {
   sites: readonly IAutoMovieHumanForceSite.Input[];
   direction: IAutoMovieVector3;
   force: number;
-  from: number;
-  to: number;
+  start: number;
+  end: number;
 }): IAutoMovieMotionHumanForceSustainedInput[] {
   const each: number =
     props.sites.length === 0 ? 0 : props.force / props.sites.length;
@@ -26,8 +26,8 @@ export function humanForceExchangeSustained(props: {
       kind: "sustained",
       subject: props.subject,
       at: site,
-      start: props.from,
-      end: props.to,
+      start: props.start,
+      end: props.end,
       force: {
         type: "constant",
         value: AutoMovieEngineVector3.scale(props.direction, each),

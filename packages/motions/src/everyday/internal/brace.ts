@@ -195,7 +195,7 @@ export namespace brace {
     const source: IAutoMovieVector3 =
       p.target === undefined
         ? humanFramePoint({ origin: middle, yaw }, { x: 0, y: 0, z: 1 })
-        : context.aim(p.target, context.offset).point;
+        : context.prepareAim(p.target)(context.offset).point;
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
       x: source.x - middle.x,
       y: 0,

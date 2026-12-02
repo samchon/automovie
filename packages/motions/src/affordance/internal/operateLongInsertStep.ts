@@ -150,23 +150,29 @@ export namespace operateLongInsertStep {
   /*
    * The finger joints a posture holds in both hands, for a walk spliced into an
    * act whose hands keep their grips: the walk shapes its hands relaxed.
-   * Parameter posture: The posture whose fingers are kept.
-   * Returns: Its finger and thumb joints.
+   * Returns: The reader of the finger and thumb joints a posture holds.
    */
-  export function grips(
+  export function prepareGrips(): (
     posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture["joints"] {
-    const joints: Record<
-      string,
-      IAutoMovieMotionHumanPosture["joints"]["hips"]
-    > = {};
-    const heldJoints: Readonly<typeof joints> = posture.joints;
-    for (const hand of HumanHand.SIDES)
-      for (const bone of Object.keys(HumanHandShape(hand, "relaxed"))) {
+  ) => IAutoMovieMotionHumanPosture["joints"] {
+    const bones: readonly string[] = HumanHand.SIDES.flatMap(
+      (hand: (typeof HumanHand.SIDES)[number]): string[] =>
+        Object.keys(HumanHandShape(hand, "relaxed")),
+    );
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanPosture["joints"] => {
+      const joints: Record<
+        string,
+        IAutoMovieMotionHumanPosture["joints"]["hips"]
+      > = {};
+      const heldJoints: Readonly<typeof joints> = posture.joints;
+      for (const bone of bones) {
         const held: readonly [number, number, number] | undefined =
           heldJoints[bone];
         if (held !== undefined) joints[bone] = held;
       }
-    return joints;
+      return joints;
+    };
   }
 }
