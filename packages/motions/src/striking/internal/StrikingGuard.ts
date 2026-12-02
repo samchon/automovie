@@ -47,6 +47,12 @@ export function prepareStrikingGuard(
     "face",
   );
   const faceBone: number = AutoMovieEngineBoneIndex[faceFrame.bone];
+  const facing: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceNormal
+  > =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceNormal(
+      faceFrame,
+    );
   const boxing: boolean = style === "boxing";
   // The elbow's hint hangs this far below the shoulder.
   const hung: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -76,12 +82,7 @@ export function prepareStrikingGuard(
     bones: IAutoMovieResolvedBones,
     leadBlend: number = 0,
   ): Pick<IAutoMovieMotionHumanPosture["limbs"], StrikingGuardResult> => {
-    const forward: IAutoMovieVector3 = horizontal(
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaceNormal(
-        faceFrame,
-        bones[faceBone]!,
-      ),
-    );
+    const forward: IAutoMovieVector3 = horizontal(facing(bones[faceBone]!));
     const arms: IAutoMovieHumanLimbGoal[] = sides.map(
       (one: IGuardSide): IAutoMovieHumanLimbGoal => {
     const jaw: ReturnType<typeof one.jaw> = one.jaw(bones);

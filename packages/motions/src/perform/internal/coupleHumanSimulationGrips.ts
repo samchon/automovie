@@ -89,7 +89,7 @@ export namespace prepareCoupleHumanSimulationGrips {
  * Whether a grip holds at a step, neither performer released.
  */
 function holds({ start, end, release }: IHeld, step: number): boolean {
-  return start <= step && step <= end && step < release;
+  return start <= step && step < end && step < release;
 }
 
 /*

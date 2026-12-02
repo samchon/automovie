@@ -21,7 +21,7 @@ export interface IHumanArmTrajectoryLayScope {
   x: number[][][];
 
   /*
-   * The waypoints' seconds.
+   * The waypoints' times.
    */
   times: readonly number[];
 }

@@ -227,8 +227,8 @@ export namespace HumanPerformanceSimulation {
     // the solver hands every segment back over the last handoff interval.
     const end: number =
       window.start + duration < performance.end - 1e-9
-        ? count - Math.ceil(planHumanSimulationBody.HANDOFF * RATE)
-        : count;
+        ? count + 1 - Math.ceil(planHumanSimulationBody.HANDOFF * RATE)
+        : count + 1;
     // Kinematic mode shows the authored motion, whose grips already close,
     // so it asks the solver for no binding fit.
     const grips: bindHumanSimulationGrips.IGrip[] =

@@ -20,10 +20,10 @@ export function releaseHumanContacts(
 ): IAutoMovieMotionHumanPreparedContact[] {
   const closings: readonly IClosing[] = tracks
     .flatMap((track: IAutoMovieMotionHumanPreparedTrack): IClosing[] => {
-      const span: IClosing["span"] = [
-        track.start / duration,
-        track.end / duration,
-      ];
+      const span: IClosing["span"] = {
+        start: track.start / duration,
+        end: track.end / duration,
+      };
       return track.type === "limb"
         ? [{ channel: track.limb, span }]
         : track.type === "posture" && track.over
@@ -35,7 +35,7 @@ export function releaseHumanContacts(
             )
           : [];
     })
-    .sort((a: IClosing, b: IClosing): number => a.span[0] - b.span[0]);
+    .sort((a: IClosing, b: IClosing): number => a.span.start - b.span.start);
   return windows.flatMap(
     (
       window: IAutoMovieMotionHumanPreparedContact,
@@ -67,5 +67,5 @@ interface IClosing {
   channel: AutoMovieMotionHumanChannel;
 
   /* The span, ratios of the duration. */
-  span: readonly [number, number];
+  span: { start: number; end: number };
 }

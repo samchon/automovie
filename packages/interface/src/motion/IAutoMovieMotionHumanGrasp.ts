@@ -136,26 +136,31 @@ export namespace IAutoMovieMotionHumanGrasp {
     departure: number;
 
     /**
-     * The error the arm leaves at the grasp and then at each key of its stroke,
-     * in the stroke's order, counted as `miss` is.
+     * The grasp's reading, then each key of its stroke's, in the stroke's
+     * order: what a law reads to say which pose of a use the grasp cannot hold.
      */
-    keys: readonly number[];
-
-    /**
-     * Each of those keys' own judgement (`IKey.judge`), metres, in the same
-     * order; `NaN` for a key that has none, the grasp's always: what a law
-     * reads to say which pose of a use the grasp cannot hold.
-     */
-    judged: readonly number[];
-
-    /**
-     * The bound each of those keys holds its judgement to (`IKey.bound`),
-     * metres, in the same order; `NaN` where none.
-     */
-    bounds: readonly number[];
+    keys: readonly IKeyReading[];
 
     /** The posed body at the grasp. */
     pose: IAutoMoviePose;
+  }
+
+  /** What the arm leaves at one key of a grasp and its stroke. */
+  export interface IKeyReading {
+    /** The error the arm leaves at the key, counted as `IReach.miss` is. */
+    miss: number;
+
+    /**
+     * The key's own judgement (`IKey.judge`), metres; `NaN` for a key that has
+     * none, the grasp's always.
+     */
+    judged: number;
+
+    /**
+     * The bound the key holds its judgement to (`IKey.bound`), metres; `NaN`
+     * where none.
+     */
+    bound: number;
   }
 
   /**
@@ -191,17 +196,13 @@ export namespace IAutoMovieMotionHumanGrasp {
      */
     bound: number;
     /**
-     * Synchronous candidate score over aligned grasp-then-stroke arrays. keys
-     * contains the existing composite degree/millimetre arm-fit scores; judged
-     * and bounds are metres, with NaN where no explicit judge/bound exists
-     * (including the first grasp). The caller defines score units and must
-     * handle sentinels and validity. Its result is compared with bound;
-     * callback exceptions propagate, and the borrowed arrays are call-local.
+     * Synchronous candidate score over the grasp-then-stroke readings. Each
+     * reading holds the existing composite degree/millimetre arm-fit score and
+     * the judgement and bound in metres, with NaN where no explicit judge/bound
+     * exists (including the first grasp). The caller defines score units and
+     * must handle sentinels and validity. Its result is compared with bound;
+     * callback exceptions propagate, and the borrowed list is call-local.
      */
-    measure: (
-      keys: readonly number[],
-      judged: readonly number[],
-      bounds: readonly number[],
-    ) => number;
+    measure: (keys: readonly IKeyReading[]) => number;
   }
 }

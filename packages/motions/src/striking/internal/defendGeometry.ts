@@ -20,11 +20,14 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { StrikingBody } from "./StrikingBody";
+import { prepareStrikingGuard } from "./StrikingGuard";
 import { StrikingGuardBones } from "./StrikingGuardBones";
+import { StrikingLegGoals } from "./StrikingLegGoals";
 import { StrikingQuality } from "./StrikingQuality";
 import { StrikingStance } from "./StrikingStance";
 import { StrikingTarget } from "./StrikingTarget";
@@ -80,8 +83,10 @@ export namespace defendGeometry {
     start: number,
     length: number,
   ): (t: number) => number {
-    return (t: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare((t - start) / length);
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (t: number): number => share((t - start) / length);
   }
 
   /*
@@ -135,9 +140,9 @@ export namespace defendGeometry {
     recovery: number;
 
     /*
-     * The whole defence.
+     * The whole defence's end.
      */
-    duration: number;
+    end: number;
 
     /*
      * Film second the defender reads the strike.
@@ -190,22 +195,22 @@ export namespace defendGeometry {
 
     // What the defender sees: the attacker's limb moving most toward the
     // struck region, and the line from it to the region.
-    const own = StrikingBody.trunk(body, entry, [
+    const own: IAutoMovieResolvedBones = StrikingBody.prepareTrunk(body, [
       body.surfaces.regions[timing.region].bone,
-    ]);
+    ])(entry);
     // The point within the region is the strike's own, so the defence goes
     // where the strike is aimed.
-    const aimed = timing.attack.plan.aimed;
+    const aimed: IAutoMovieHumanoidSurfaces.ITangent | undefined =
+      timing.attack.motion.aimed;
     const frame: IAutoMovieHumanoidSurfaces.IFrame = StrikingBody.frame(
       body,
       timing.region,
       aimed,
     );
     const regionAt: IAutoMovieHumanoidSurfaces.IPlaceResult =
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
         frame,
-        own[AutoMovieEngineBoneIndex[frame.bone]]!,
-      );
+      )(own[AutoMovieEngineBoneIndex[frame.bone]]!);
     const attacker: IAutoMovieMotionHumanPerformerReader = context.performer(
       timing.attack.subject,
     );
@@ -371,11 +376,17 @@ export namespace defendGeometry {
       shownBones.push(`${attackedSide}UpperLeg`);
     const trunk: ReturnType<typeof StrikingBody.prepareTrunk> =
       StrikingBody.prepareTrunk(body, shownBones);
-    const legs: ReturnType<typeof StrikingStance.prepareLegs> =
-      StrikingStance.prepareLegs(body, feet, {
+    const legs: ReturnType<typeof StrikingLegGoals.prepare> =
+      StrikingLegGoals.prepare(body, feet, {
         left: checking !== "left",
         right: checking !== "right",
       });
+    // The guard's gloves on the trunk the defence shows.
+    const guard: ReturnType<typeof prepareStrikingGuard> = prepareStrikingGuard(
+      body,
+      { lead },
+      {},
+    );
     function base(k: number, t: number): IAutoMovieMotionHumanPosture {
       return {
         root: AutoMovieEngineVector3.add(
@@ -398,12 +409,7 @@ export namespace defendGeometry {
       ): IAutoMovieMotionHumanPosture => {
         const k: number = w(t);
         const posture: IAutoMovieMotionHumanPosture = base(k, t);
-        const bones: ReturnType<typeof StrikingBody.trunk> = trunk(
-          posture,
-          projection,
-        );
-        const guard: ReturnType<typeof StrikingStance.guard> =
-          StrikingStance.guard(body, posture, { lead }, {}, bones);
+        const bones: IAutoMovieResolvedBones = trunk(posture, projection);
 
         // Arms and the checking leg as goals on the defender's own body.
         const target: Partial<IAutoMovieMotionHumanPosture["limbs"]> = goals(
@@ -412,29 +418,34 @@ export namespace defendGeometry {
         );
         const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
           ...posture.limbs,
-          ...guard,
+          ...guard(bones),
         };
         for (const { limb, leg } of REACHED) {
           const goal: IAutoMovieHumanLimbGoal | undefined = target[limb];
           const from: IAutoMovieHumanLimbGoal | undefined = limbs[limb];
           if (goal === undefined || from === undefined) continue;
-          const share: number =
+          const ratio: number =
             leg && releasing !== undefined
               ? releasing(t) - recovering(t)
               : k;
+          // Each goal starts from the guard of this moment.
           limbs[limb] = {
-            point: AutoMovieEngineVector3.lerp(from.point, goal.point, share),
-            bend: AutoMovieEngineVector3.lerp(from.bend, goal.bend, share),
+            point: AutoMovieEngineVector3.prepareLerp(
+              from.point,
+              goal.point,
+            )(ratio),
+            bend: AutoMovieEngineVector3.prepareLerp(from.bend, goal.bend)(
+              ratio,
+            ),
             ...(from.rotation !== undefined && goal.rotation !== undefined
               ? {
-                  rotation: AutoMovieEngineQuaternion.slerp(
+                  rotation: AutoMovieEngineQuaternion.prepareSlerp(
                     from.rotation,
                     goal.rotation,
-                    share,
-                  ),
+                  )(ratio),
                 }
               : {}),
-            ...(share <= 1e-9 && from.planted === true
+            ...(ratio <= 1e-9 && from.planted === true
               ? {
                   planted: true,
                   ...(from.contact === undefined
@@ -482,10 +493,10 @@ export namespace defendGeometry {
   ): IAutoMovieMotionHumanContactWindow[] {
     return (["left", "right"] as const).flatMap(
       (side): IAutoMovieMotionHumanContactWindow[] => {
-        const from: number = (support?.touchdown[side] ?? 0) / timing.duration;
+        const from: number = (support?.touchdown[side] ?? 0) / timing.end;
         const to: number =
           side === checking
-            ? (support?.release ?? timing.begin) / timing.duration
+            ? (support?.release ?? timing.begin) / timing.end
             : 1;
         function plant(
           from: number,
@@ -537,4 +548,4 @@ const REACHED: readonly {
 /*
  * The alternatives of `WindowsTiming`'s site.
  */
-type WindowsTiming = "begin" | "duration";
+type WindowsTiming = "begin" | "end";

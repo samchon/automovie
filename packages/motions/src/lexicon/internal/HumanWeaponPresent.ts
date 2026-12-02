@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanStrikingBlade,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanWeaponHeld,
   IAutoMovieMotionHumanWeaponPresent,
@@ -187,16 +188,13 @@ export namespace HumanWeaponPresent {
           s,
           context.entry.base.kind === "seated",
         );
-        StrikingRoll.reachable(
+        StrikingRoll.prepareReachable(
           context,
           tool,
-          pose,
           carriage === "aim" ? tool.length : back,
-          bladed,
           "face the target, or present the weapon at a ready position",
-        );
-        const set: number = HumanSkill.jitter(
-          context.skill,
+        )(pose, bladed);
+        const set: number = HumanSkill.prepareJitter(context.skill)(
           context.random("present"),
           HumanSkill.quantity(context.skill, "speed", PRESENT[0], PRESENT[1]),
         );
@@ -227,10 +225,10 @@ export namespace HumanWeaponPresent {
               }
             : undefined;
         // At the recover the left hand holds the firelock above the lock.
-        const support: ReturnType<typeof HumanWeaponHeld.supported> =
+        const support: IAutoMovieMotionHumanStrikingBlade.ISupport | null =
           carriage === "recover" && s.lock !== undefined
             ? s.lock
-            : HumanWeaponHeld.supported(context, s, pose, bladed);
+            : HumanWeaponHeld.prepareSupported(context, s)(pose, bladed);
         const presented: IAutoMovieMotionHumanActionPlan =
           HumanWeaponHeld.carried(
             context,
@@ -256,16 +254,14 @@ export namespace HumanWeaponPresent {
                       const to: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
                         aimed(ratio, t);
                       return {
-                        point: AutoMovieEngineVector3.lerp(
+                        point: AutoMovieEngineVector3.prepareLerp(
                           ready.point,
                           to.point,
-                          ratio,
-                        ),
-                        rotation: AutoMovieEngineQuaternion.slerp(
+                        )(ratio),
+                        rotation: AutoMovieEngineQuaternion.prepareSlerp(
                           ready.rotation,
                           to.rotation,
-                          ratio,
-                        ),
+                        )(ratio),
                       };
                     },
               back,
@@ -374,10 +370,10 @@ export namespace HumanWeaponPresent {
             const lying: IAutoMovieRigidTransform = ahead
               .prop(p.gun)
               .frame(ahead.time);
-            const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.parent(
-              lying,
-              s.tool.held!.frame,
-            );
+            const frame: IAutoMovieRigidTransform =
+              AutoMovieEngineRigidTransform.prepareParent(s.tool.held!.frame)(
+                lying,
+              );
             return [
               {
                 posture: grip.posture,

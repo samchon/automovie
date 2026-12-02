@@ -105,6 +105,8 @@ export function prepareWalkReachSwing(
       ): ReturnType<typeof prepareHumanFootPoint> =>
         prepareHumanFootPoint(body, side, socket),
     );
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (
     settled: IWalkReachGround,
     foot: IAutoMovieMotionHumanWalkFoot.IFoot,
@@ -304,12 +306,8 @@ export function prepareWalkReachSwing(
     // inside the unloaded limit (`walkReachStance`), so a quickly folding knee
     // cannot carry it past the limit while the reach ranges come in.
     const held: number = Math.min(
-      AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, Math.max(0, ratio) / fade),
-      ),
-      AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, Math.max(0, 1 - ratio) / fade),
-      ),
+      share(Math.min(1, Math.max(0, ratio) / fade)),
+      share(Math.min(1, Math.max(0, 1 - ratio) / fade)),
     );
     // A backward swing's flexion bound holds from its toe-off, where the
     // departure meets it, so it does not fade in with the ranges.
@@ -341,7 +339,7 @@ export function prepareWalkReachSwing(
     // twice that height), it keeps the horizontal place the swing gave it,
     // so a foot the range turns still lifts before it travels.
     const contact: number = HUMAN_FOOT_BEARING;
-    const risen: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+    const risen: number = share(
       Math.min(
         1,
         Math.max(

@@ -85,7 +85,7 @@ export namespace StrikingBlade {
     return prepareResolveHumanTrunk(context.body)(
       advance === "none"
         ? context.entry.posture
-        : StrikingAdvance.stood(context, side, line, travel, null),
+        : StrikingAdvance.prepareStood(context, side, line)(travel, null),
     )[
       side === "left"
         ? AutoMovieEngineBoneIndex.leftUpperArm
@@ -155,7 +155,7 @@ export namespace StrikingBlade {
   ): IAutoMovieMotionHumanActionPlan {
     const { tool, clock }: IAutoMovieMotionHumanStrikingBlade.IStroke = stroke;
     const body: IAutoMovieMotionHumanBody = context.body;
-    const duration: number = clock.end;
+    const end: number = clock.end;
     const left: boolean = tool.side === "left";
     const other: AutoMovieHumanSide = left ? "right" : "left";
     const upperArm: number = left
@@ -190,7 +190,7 @@ export namespace StrikingBlade {
     const elbowBones: readonly AutoMovieHumanoidBone[] = [
       left ? "leftLowerArm" : "rightLowerArm",
     ];
-    const base: IAutoMovieMotionHumanActionPlan = StrikingAdvance.base(
+    const base: IAutoMovieMotionHumanActionPlan = StrikingAdvance.prepareBase(
       context,
       stroke,
     );
@@ -267,11 +267,11 @@ export namespace StrikingBlade {
     // family's preferred member.
     const family: IAutoMovieMotionHumanStrikingBlade.IFamily | undefined =
       stroke.family;
-    let taken: readonly number[] | undefined;
-    function member(values: readonly number[] | undefined): typeof onPath {
-      if (family === undefined || values === undefined) return onPath;
+    // The member of the choice the planner has made, built where it is made.
+    let chosen: typeof onPath | undefined;
+    function member(values: readonly number[]): typeof onPath {
       return StrikingBladeOnPath({
-        stroke: { ...stroke, path: family.path(values) },
+        stroke: { ...stroke, path: family!.path(values) },
         shoulderOf,
         borne: ends,
       });
@@ -287,9 +287,12 @@ export namespace StrikingBlade {
       t: number,
       weight: number,
       read?: () => IAutoMovieResolvedBones,
-      values: readonly number[] | undefined = taken,
+      values?: readonly number[],
     ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-      const pathOf: typeof onPath = member(values);
+      const pathOf: typeof onPath =
+        values !== undefined && family !== undefined
+          ? member(values)
+          : (chosen ?? onPath);
       if (along === true && weight < 1 && t > relaxAt)
         return pathOf(posture, t, read, recovered * weight);
       const at: IAutoMovieMotionHumanStrikingHeld.IHandFrame = pathOf(
@@ -299,17 +302,16 @@ export namespace StrikingBlade {
         progressAt(t),
       );
       if (weight >= 1) return at;
+      // The blend runs from the hold at the root of this moment to the path.
       return {
-        point: AutoMovieEngineVector3.lerp(
+        point: AutoMovieEngineVector3.prepareLerp(
           AutoMovieEngineVector3.add(posture.root, held.point),
           at.point,
-          weight,
-        ),
-        rotation: AutoMovieEngineQuaternion.slerp(
+        )(weight),
+        rotation: AutoMovieEngineQuaternion.prepareSlerp(
           held.rotation,
           at.rotation,
-          weight,
-        ),
+        )(weight),
       };
     }
 
@@ -417,7 +419,7 @@ export namespace StrikingBlade {
       };
     }
     return {
-      end: duration,
+      end,
       events: clock.events(),
       contacts: [
         ...base.contacts,
@@ -442,7 +444,7 @@ export namespace StrikingBlade {
         _channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
-        const t: number = Math.min(duration, Math.max(0, asked));
+        const t: number = Math.min(end, Math.max(0, asked));
         const weight: number = present(t);
         const posture: IAutoMovieMotionHumanPosture = turnedBy(
           base.posture(t, undefined, projection),
@@ -487,7 +489,7 @@ export namespace StrikingBlade {
                       key: family.key,
                       axes: family.axes,
                       choose: (values: readonly number[]): void => {
-                        taken = [...values];
+                        chosen = member([...values]);
                       },
                       at: (values: readonly number[]): IAutoMovieHumanLimbGoal =>
                         goalAt(frame(posture, t, weight, read, values)),

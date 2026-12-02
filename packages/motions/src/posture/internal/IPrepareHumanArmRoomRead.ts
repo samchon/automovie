@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 /*
- * A pose's bones and placed segments, as `poseBones` and
+ * A pose's bones and placed segments, as `preparePoseBones` and
  * `HumanColliderPlacement` give them.
  */
 export interface IPrepareHumanArmRoomRead {

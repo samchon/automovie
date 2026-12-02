@@ -13,7 +13,7 @@ export interface IHumanPostureSolved {
   assembled: IAutoMovieMotionHumanPosture.IAssembled;
 
   /*
-   * What `fitHumanPosture` returned for that assembly's own goals, with no
+   * What `prepareFitHumanPosture` returned for that assembly's own goals, with no
    * nearby seed.
    */
   seeded: IAutoMovieMotionHumanResolveHumanPosture.ISeeded;

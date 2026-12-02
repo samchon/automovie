@@ -28,21 +28,18 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanTimingAimed } from "../../compose/internal/humanTimingAimed";
-import { motionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
+import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import {
-  humanGraspAround,
-  humanGraspAt,
-} from "../../compose/internal/HumanGrasp";
-import { closeHumanGrip } from "../../compose/internal/closeHumanGrip";
-import { humanGripBones } from "../../compose/internal/humanGripBones";
-import { humanGripFingers } from "../../compose/internal/humanGripFingers";
+import { prepareHumanGraspReachAround } from "../../compose/internal/humanGraspReachAround";
+import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
+import { prepareCloseHumanGrip } from "../../compose/internal/closeHumanGrip";
+import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
+import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
 import { HumanPrehension } from "./HumanPrehension";
 import { HumanPreshape } from "./HumanPreshape";
 import { pickUpAdjust } from "./pickUpAdjust";
@@ -107,7 +104,7 @@ export namespace planPickUpGrasp {
       return undefined;
     const target = pickUpAlong(
       context,
-      humanGraspAt(prop, params.handle, reader.frame(context.offset)),
+      HumanGraspTarget(prop, params.handle).at(reader.frame(context.offset)),
     );
     if (Math.abs(target.width - 2 * prop.shapes[0].radius) >= 1e-8)
       return undefined;
@@ -182,15 +179,14 @@ function plan(
   );
   const collider =
     authored.colliders.length === 1 ? authored.colliders[0] : undefined;
+  const close: ReturnType<typeof prepareCloseHumanGrip> = prepareCloseHumanGrip(
+    body,
+    side,
+    authored.grip,
+  );
   const first =
     interception === undefined
-      ? closeHumanGrip(
-          body,
-          side,
-          authored.grip,
-          original.found.chosen.shown,
-          authored.colliders,
-        )
+      ? close(original.found.chosen.shown, authored.colliders)
       : undefined;
   const aperture = HumanPrehension.aperture(authored.width);
   const candidate =
@@ -219,13 +215,7 @@ function plan(
       carried,
       interception?.frame,
     );
-    const held = closeHumanGrip(
-      body,
-      side,
-      authored.grip,
-      settled.found.chosen.shown,
-      authored.colliders,
-    );
+    const held = close(settled.found.chosen.shown, authored.colliders);
     const corrected = candidate.close(
       settled.found.chosen.shown,
       held.joints,
@@ -242,10 +232,8 @@ function plan(
   const { found, lowered, raise }: pickUpStance.IChosen = chosenStance;
   const { chosen, bend, stance }: pickUpSearch.ISearched = found;
   const held: IAutoMovieMotionHumanPosture = stance.posture;
-  const target: IAutoMovieMotionHumanGrasp.ITarget = humanGraspAround(
-    authored,
-    chosen.turn,
-  );
+  const target: IAutoMovieMotionHumanGrasp.ITarget =
+    prepareHumanGraspReachAround(authored)(chosen.turn);
   const grasp: IAutoMovieMotionHumanHand.IWrist = chosen.wrist;
   const reachable: ReturnType<
     ReturnType<typeof pickUpPosture.prepareReachable>
@@ -291,7 +279,7 @@ function plan(
   // follows the grasp's and the lift's (`pickUpSearch`); the next
   // action's demands after it are judged by that action's own plan.
   // A key the search never built leaves its demand wholly unmet.
-  const unmet: number = chosen.judged[lift > 0 ? 2 : 1] ?? Infinity;
+  const unmet: number = chosen.keys[lift > 0 ? 2 : 1]?.judged ?? Infinity;
   if (context.params.use !== undefined && unmet > StrikingRoll.MISS)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
@@ -324,16 +312,14 @@ function plan(
   );
 
   const closed =
-    fingers ??
-    closeHumanGrip(body, side, target.grip, chosen.shown, target.colliders)
-      .joints;
+    fingers ?? close(chosen.shown, target.colliders).joints;
   const open: IAutoMovieMotionHumanPosture["joints"] = HumanPreshape.prepareOpen(
     body,
     side,
   )(closed, target.width).joints;
-  const entry: IAutoMovieResolvedBone = poseBones(body, context.entry.pose, [
+  const entry: IAutoMovieResolvedBone = preparePoseBones(body, [
     `${side}Hand`,
-  ])[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
+  ])(context.entry.pose)[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
 
   // Timing: reach, load, lift.
   const reach: number =
@@ -348,7 +334,9 @@ function plan(
     );
   if (carried !== undefined)
     reachable(AutoMovieEngineVector3.add(grasp.point, carried));
-  const rise: number = lift > 0 ? humanTimingAimed(lift, 0) : 0;
+  const aimed: ReturnType<typeof prepareHumanTimingAimed> =
+    prepareHumanTimingAimed(0);
+  const rise: number = lift > 0 ? aimed(lift) : 0;
   // A body lowered for the grip, or inclined for the lift, straightens
   // over as long as the reach after the lift, as a bend descends and
   // rises in one time.
@@ -357,10 +345,9 @@ function plan(
   const carry =
     preparedDigits === undefined || lift === 0
       ? undefined
-      : AutoMovieMotionHumanFrame.at(context, {
+      : AutoMovieMotionHumanFrame.prepareAt(context, {
           target: { type: "place", name: "carry", side },
-          seconds: 0,
-        }).position;
+        })(0).position;
   const wristAtLift = { ...grasp.point, y: grasp.point.y + lift };
   const carryWrist =
     carry === undefined
@@ -373,10 +360,7 @@ function plan(
     lowered === null && !rising ? 0 : reach,
     carryWrist === undefined
       ? 0
-      : humanTimingAimed(
-          AutoMovieEngineVector3.distance(wristAtLift, carryWrist),
-          0,
-        ),
+      : aimed(AutoMovieEngineVector3.distance(wristAtLift, carryWrist)),
   );
   const duration: number = end + up;
   const transport: IAutoMovieMotionHumanPrehension.ITransport =
@@ -395,13 +379,15 @@ function plan(
   function prepareInterceptionOffset(
     velocity: IAutoMovieVector3,
   ): (t: number) => IAutoMovieVector3 {
+    const progress: ReturnType<typeof prepareMotionIntervalProgress> =
+      prepareMotionIntervalProgress(peak, 1);
     return (t: number): IAutoMovieVector3 => {
       const sinceReach: number = t - reach;
       const load: number = Math.min(loading, sinceReach);
       return AutoMovieEngineVector3.scale(
         velocity,
         sinceReach < 0
-          ? sinceReach * motionIntervalProgress(peak, 1, t / reach)
+          ? sinceReach * progress(t / reach)
           : load * (1 - load / (2 * loading)),
       );
     };
@@ -411,7 +397,7 @@ function plan(
       ? undefined
       : prepareInterceptionOffset(interception.velocity);
   const shapes: Parameters<typeof HumanPrehension.prepareShape>[0] = {
-    entry: humanGripFingers(context.entry.pose, side),
+    entry: prepareHumanGripFingers(side)(context.entry.pose),
     open,
     closed,
   };
@@ -420,12 +406,16 @@ function plan(
     | undefined;
   const shapeAt: ReturnType<typeof HumanPrehension.prepareShape> =
     HumanPrehension.prepareShape(shapes, peak);
-  const rest: IAutoMovieMotionHumanArmAngles.IAngles = humanArmAnglesAngles(
-    context.entry.pose,
-    side,
-  );
+  const rest: IAutoMovieMotionHumanArmAngles.IAngles =
+    prepareHumanArmAnglesAngles(side)(context.entry.pose);
   const hand: IAutoMovieMotionHumanContactWindow["part"] =
     side === "left" ? "leftHand" : "rightHand";
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const toCarry: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> | undefined =
+    carryWrist === undefined
+      ? undefined
+      : AutoMovieEngineVector3.prepareLerp(wristAtLift, carryWrist);
   // The feet the entry bears on, and the frame each bears on.
   const planted: pickUpAdjust.IPlanted = {};
   for (const s of context.entry.supports)
@@ -437,10 +427,10 @@ function plan(
       { name: "gripClosed", ratio: reach / duration },
       ...(preparedDigits === undefined
         ? []
-        : [{ name: "grip", share: reach / duration }]),
+        : [{ name: "grip", ratio: reach / duration }]),
       ...(preparedDigits !== undefined && lift === 0
         ? []
-        : [{ name: "liftOff", share: liftOff / duration }]),
+        : [{ name: "liftOff", ratio: liftOff / duration }]),
       {
         name: "lifted",
         ratio:
@@ -448,7 +438,7 @@ function plan(
       },
       ...(preparedDigits === undefined && up === 0
         ? []
-        : [{ name: "upright", share: 1 }]),
+        : [{ name: "upright", ratio: 1 }]),
     ],
     contacts: [
       // Each foot keeps the contact the entry has it in: a seated body's
@@ -508,22 +498,15 @@ function plan(
       let base: IAutoMovieMotionHumanPosture = held;
       if (clamped < reach) {
         if (lowered !== null)
-          base = lowered.at(
-            AutoMovieEngineMotionSampling.minimumJerkShare(clamped / reach),
-            projection,
-          );
+          base = lowered.at(share(clamped / reach), projection);
       } else if (clamped <= end) {
         const k: number =
           rising && rise > 0
-            ? AutoMovieEngineMotionSampling.minimumJerkShare(
-                Math.min(1, Math.max(0, (clamped - liftOff) / rise)),
-              )
+            ? share(Math.min(1, Math.max(0, (clamped - liftOff) / rise)))
             : 0;
         if (k > 0) base = raisedAt(1 - (1 - raise.share) * k, k, projection);
       } else {
-        const m: number =
-          1 -
-          AutoMovieEngineMotionSampling.minimumJerkShare((clamped - end) / up);
+        const m: number = 1 - share((clamped - end) / up);
         base = rising
           ? raisedAt(raise.share * m, m, projection)
           : way(m, projection);
@@ -532,12 +515,8 @@ function plan(
        * The wrist's transport, lift and optional conveyor displacement.
        */
       function point(time: number): IAutoMovieVector3 {
-        if (carryWrist !== undefined && time > end)
-          return AutoMovieEngineVector3.lerp(
-            wristAtLift,
-            carryWrist,
-            AutoMovieEngineMotionSampling.minimumJerkShare((time - end) / up),
-          );
+        if (toCarry !== undefined && time > end)
+          return toCarry(share((time - end) / up));
         const wrist: IAutoMovieVector3 =
           time < reach
             ? transport.wrist(time)
@@ -546,10 +525,7 @@ function plan(
                 y:
                   grasp.point.y +
                   (rise > 0
-                    ? lift *
-                      AutoMovieEngineMotionSampling.minimumJerkShare(
-                        Math.min(1, (time - liftOff) / rise),
-                      )
+                    ? lift * share(Math.min(1, (time - liftOff) / rise))
                     : 0),
               };
         return interceptionOffset === undefined
@@ -623,14 +599,20 @@ function plan(
   const wristDemand: readonly AutoMovieHumanoidBone[] = [handBone];
   // No bone twice: `humanGripBones` names a digit's three bones by that
   // digit's own name, and no digit is the hand.
+  const bonesOf: ReturnType<typeof prepareHumanGripBones> =
+    prepareHumanGripBones(side);
   const handDemand: readonly AutoMovieHumanoidBone[] = [
     handBone,
     ...(["Thumb", "Index", "Middle", "Ring", "Little"] as const).flatMap(
-      (digit) => humanGripBones(side, digit),
+      (digit) => bonesOf(digit),
     ),
   ];
   const readWrist = preparePoseBones(body, wristDemand);
   const readHand = preparePoseBones(body, handDemand);
+  const resolveWrist: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, wristDemand);
+  const resolveHand: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, handDemand);
   // The traced posture with the fingers a trajectory shapes, none while it is
   // being fitted.
   function shaped(
@@ -680,11 +662,8 @@ function plan(
           | undefined,
         wristOnly = false,
       ) {
-        const demand = wristOnly ? wristDemand : handDemand;
-        const laid = resolveHumanPosture(
-          body,
+        const laid = (wristOnly ? resolveWrist : resolveHand)(
           shaped(digits, ratio * reach),
-          { requested: demand },
         ).pose;
         return (wristOnly ? readWrist : readHand)(laid);
       }

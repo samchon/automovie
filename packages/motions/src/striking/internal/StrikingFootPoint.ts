@@ -26,8 +26,8 @@ export function prepareStrikingFootPoint(
   placement: IAutoMovieMotionHumanFoot.IPlacement,
   bump: number,
 ) => IAutoMovieMotionHumanFoot.IPlacement {
-  const toeAt: ReturnType<typeof prepareHumanFootPoint> =
-    prepareHumanFootPoint(body, side, "toe");
+  const toeAt: ReturnType<ReturnType<typeof prepareHumanFootPoint>> =
+    prepareHumanFootPoint(body, side, "toe")();
   function toe(attitude: IAutoMovieQuaternion): number {
     return toeAt({
       ankle: { x: 0, y: 0, z: 0 },

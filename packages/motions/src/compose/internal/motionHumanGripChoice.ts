@@ -137,20 +137,19 @@ export function motionHumanGripChoice(
       : {
           bound: 1,
           measure: (
-            _keys: readonly number[],
-            judged: readonly number[],
-            bounds: readonly number[],
+            keys: readonly IAutoMovieMotionHumanGrasp.IKeyReading[],
           ): number =>
-            judged.reduce(
-              (worst: number, j: number, i: number): number =>
-                Number.isNaN(j)
+            keys.reduce(
+              (
+                worst: number,
+                { judged, bound }: IAutoMovieMotionHumanGrasp.IKeyReading,
+              ): number =>
+                Number.isNaN(judged)
                   ? worst
                   : Math.max(
                       worst,
-                      j /
-                        (bounds[i] === Infinity
-                          ? StrikingRoll.MISS
-                          : bounds[i]!),
+                      judged /
+                        (bound === Infinity ? StrikingRoll.MISS : bound),
                     ),
               0,
             ),
@@ -377,8 +376,7 @@ export function motionHumanGripChoice(
   if (
     required !== undefined &&
     props.use !== undefined &&
-    required.measure(reached.keys, reached.judged, reached.bounds) >
-      required.bound
+    required.measure(reached.keys) > required.bound
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -399,7 +397,7 @@ export function motionHumanGripChoice(
   // `kinematics_base.hpp`). A hand farther off is the planner's to refuse.
   const { shown }: IAutoMovieMotionHumanGrasp.IReach = reached;
   const wrist: IAutoMovieMotionHumanHand.IWrist =
-    reached.keys[0]! > tolerance &&
+    reached.keys[0]!.miss > tolerance &&
     AutoMovieEngineVector3.distance(shown.point, reached.wrist.point) <=
       AutoMovieEngineFilmTolerance.SITE &&
     AutoMovieEngineQuaternion.angle(shown.rotation, reached.wrist.rotation) <=

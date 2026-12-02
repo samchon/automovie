@@ -195,9 +195,9 @@ function deliver(
   const from: IAutoMovieMotionHumanActionContext["entry"]["from"] =
     context.entry.from;
   if (from === undefined || from.family !== "kick") return delivery;
-  const contact: number | undefined = from.plan.events.find(
+  const contact: number | undefined = from.motion.events.find(
     (event): boolean => event.name === "impact",
-  )?.share;
+  )?.ratio;
   if (contact === undefined) return delivery;
-  return Math.max(SHORTEST, (contact - from.share) * from.plan.duration);
+  return Math.max(SHORTEST, (contact - from.share) * from.motion.end);
 }

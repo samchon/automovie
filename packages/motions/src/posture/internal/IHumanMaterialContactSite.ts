@@ -10,7 +10,7 @@ export interface IHumanMaterialContactSite {
    */
   support: IAutoMovieMotionHumanContactWindow.ISupport;
   /*
-   * The face's origin, rotation and fixed finite perimeter at a second.
+   * The face's origin, rotation and fixed finite perimeter at `t`.
    */
   at(t: number): IHumanMaterialContactFace;
 }

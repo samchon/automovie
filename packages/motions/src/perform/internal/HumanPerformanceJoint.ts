@@ -55,7 +55,15 @@ export namespace HumanPerformanceJoint {
         return [...self.timings].reverse().find(
           (record: IJointTimingRecord): boolean =>
             record.act === act &&
-            HumanPerformanceMeeting.plays(record.cast, played),
+            HumanPerformanceMeeting.plays(
+              record.roles.map(
+                ({
+                  subject: of,
+                }: IAutoMovieMotionHumanPerformanceState.IJointRole): string =>
+                  of,
+              ),
+              played,
+            ),
         );
       }
       const own: IAutoMovieMotionHumanPerformanceState.IJointNeeds = {
@@ -108,47 +116,43 @@ export namespace HumanPerformanceJoint {
       // alone where a record is already agreed (this role's own earlier
       // agreement, or a past repeat of the act).
       const kept: IJointTimingRecord | undefined = latest();
-      const stated: IJointTimingRecord["needs"] = played.map(
+      const stated: IJointTimingRecord["roles"] = played.map(
         (
           of: string,
           i: number,
-        ): IAutoMovieMotionHumanPerformanceState.IJointNeeds | undefined =>
-          of === subject
-            ? own
-            : kept === undefined || kept.agreed !== undefined
-              ? undefined
-              : kept.needs[i],
+        ): IAutoMovieMotionHumanPerformanceState.IJointRole => ({
+          subject: of,
+          needs:
+            of === subject
+              ? own
+              : kept === undefined || kept.agreed !== undefined
+                ? undefined
+                : kept.roles[i]!.needs,
+        }),
       );
-      self.timings.push({ act, cast: played, needs: stated });
+      self.timings.push({ act, roles: stated });
       HumanPerformanceMeeting.place(self, others);
       const planned: IAutoMovieMotionJointTiming | undefined = agreed();
       if (planned !== undefined) return fits(planned);
 
       // Agree from every role stated; a partner that stated nothing yet sets
       // out where its placed actions end.
-      const all: IJointTimingRecord["needs"] = latest()?.needs ?? stated;
+      const all: IJointTimingRecord["roles"] = latest()?.roles ?? stated;
       const record: IAutoMovieMotionJointTiming = agreeMotionJointTiming(
-        cast.map(
-          (of: string): IAgreeMotionJointTimingRole =>
-            all[played.indexOf(of)] === undefined
-              ? {
-                  subject: of,
-                  start: HumanPerformanceMeeting.prepareSetsOut(
-                    self,
-                    of,
-                  )(start),
-                  needs: [],
-                }
-              : { subject: of, ...all[played.indexOf(of)]! },
-        ),
+        cast.map((of: string): IAgreeMotionJointTimingRole => {
+          const needs:
+            | IAutoMovieMotionHumanPerformanceState.IJointNeeds
+            | undefined = all[played.indexOf(of)]!.needs;
+          return needs === undefined
+            ? {
+                subject: of,
+                start: HumanPerformanceMeeting.prepareSetsOut(self, of)(start),
+                needs: [],
+              }
+            : { subject: of, ...needs };
+        }),
       );
-      self.timings.push({
-        act,
-        cast: played,
-        needs: all,
-        agreed: record,
-        by: subject,
-      });
+      self.timings.push({ act, roles: all, agreed: record, by: subject });
       return record;
     };
   }

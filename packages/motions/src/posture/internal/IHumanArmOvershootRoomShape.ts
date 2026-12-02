@@ -28,7 +28,7 @@ export interface IHumanArmOvershootRoomShape {
   rest: boolean;
 
   /*
-   * Its bounding sphere and hull frame (`HumanShapeFraming.of`).
+   * Its bounding sphere and hull frame (`prepareHumanShapeFraming`).
    */
   framed: IHumanShapeFramingFramed;
 }

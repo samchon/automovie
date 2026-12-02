@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 
 /*
  * Authored stance leg goals and fixed-foot preparation, without a pose solve.
@@ -34,21 +34,19 @@ export namespace StrikingLegGoals {
   ): () => Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareResult> {
     const left: ISeed = seed(body, "left", feet.left, planted.left);
     const right: ISeed = seed(body, "right", feet.right, planted.right);
+    // Each goal owns its records, as the goals it replaces did.
+    function own(seed: ISeed): IAutoMovieHumanLimbGoal {
+      return goal(
+        { ...seed.point },
+        { ...seed.bend },
+        { ...seed.rotation },
+        seed.planted,
+        seed.contact === undefined ? undefined : { ...seed.contact },
+      );
+    }
     return (): Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareResult> => ({
-      leftLeg: goal(
-        left.point,
-        left.bend,
-        left.rotation,
-        left.planted,
-        left.contact,
-      ),
-      rightLeg: goal(
-        right.point,
-        right.bend,
-        right.rotation,
-        right.planted,
-        right.contact,
-      ),
+      leftLeg: own(left),
+      rightLeg: own(right),
     });
   }
 
@@ -129,7 +127,7 @@ export namespace StrikingLegGoals {
       bend: bend(body, foot),
       planted: bearing,
       contact: bearing
-        ? { ...humanFootOffset(body, side, "mtp") }
+        ? { ...prepareHumanFootOffset(body, side, "mtp")() }
         : undefined,
     };
   }

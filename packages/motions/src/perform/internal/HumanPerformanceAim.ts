@@ -196,7 +196,11 @@ export namespace HumanPerformanceAim {
       const placed: IAutoMovieHumanoidSurfaces.IPlaceResult =
         AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           region,
-        )(frame.bones([region.bone])[AutoMovieEngineBoneIndex[region.bone]]!);
+        )(
+          frame.prepareBones([region.bone])()[
+            AutoMovieEngineBoneIndex[region.bone]
+          ]!,
+        );
       return { point: placed.point, normal: placed.normal };
     };
   }
@@ -254,7 +258,7 @@ export namespace HumanPerformanceAim {
         t,
         frame.subject === undefined
           ? undefined
-          : { subject: frame.subject, bones: frame.bones },
+          : { subject: frame.subject, prepareBones: frame.prepareBones },
       );
       return {
         point: AutoMovieEngineVector3.add(
@@ -357,7 +361,7 @@ export namespace HumanPerformanceAim {
     subject?: string,
   ): (
     posture: Pick<IAutoMovieMotionHumanPosture, FramePosture>,
-    bones: IAutoMovieMotionHumanPerformanceAim.IFrame["bones"],
+    prepareBones: IAutoMovieMotionHumanPerformanceAim.IFrame["prepareBones"],
   ) => IAutoMovieMotionHumanPerformanceAim.IFrame {
     const heights: IAutoMovieMotionHumanPerformanceAim.IFrame["heights"] = {
       low: body.measure.hipHeight - body.measure.thigh / 2,
@@ -368,14 +372,14 @@ export namespace HumanPerformanceAim {
       body.measure.upperArm + body.measure.forearm + body.measure.hand;
     return (
       posture: Pick<IAutoMovieMotionHumanPosture, FramePosture>,
-      bones: IAutoMovieMotionHumanPerformanceAim.IFrame["bones"],
+      prepareBones: IAutoMovieMotionHumanPerformanceAim.IFrame["prepareBones"],
     ): IAutoMovieMotionHumanPerformanceAim.IFrame => ({
       root: posture.root,
       yaw: posture.yaw,
       heights,
       range,
       body,
-      bones,
+      prepareBones,
       ...(subject === undefined ? {} : { subject }),
     });
   }

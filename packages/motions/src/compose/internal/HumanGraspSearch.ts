@@ -123,24 +123,26 @@ export function prepareHumanGraspSearch(
         );
         let miss: number = grasp.miss;
         let departure: number = grasp.departure;
-        const keys: number[] = [grasp.miss];
-        const judged: number[] = [0];
-        const bounds: number[] = [Infinity];
+        const keys: IAutoMovieMotionHumanGrasp.IKeyReading[] = [
+          { miss: grasp.miss, judged: 0, bound: Infinity },
+        ];
 
         // The keys are built as they are reached, so a key a candidate never
         // reaches, beaten by an earlier one, is never built.
         for (const key of stroke?.(wrist, grasp.shown) ?? []) {
           const fitted: IFitted = fit(key, reference, false);
-          keys.push(fitted.miss);
-          judged.push(fitted.judged);
-          bounds.push(key.bound ?? Infinity);
+          keys.push({
+            miss: fitted.miss,
+            judged: fitted.judged,
+            bound: key.bound ?? Infinity,
+          });
           miss = Math.max(miss, fitted.miss);
           departure = Math.max(departure, fitted.departure);
           if (best.held && miss + preference >= best.least) return best;
         }
         const cost: number = miss + preference;
         const measured: number =
-          required === undefined ? 0 : required.measure(keys, judged, bounds);
+          required === undefined ? 0 : required.measure(keys);
         const holds: boolean =
           required === undefined || measured <= required.bound;
         if (
@@ -165,8 +167,6 @@ export function prepareHumanGraspSearch(
             miss,
             departure,
             keys,
-            judged,
-            bounds,
             pose: grasp.pose,
           },
         };
@@ -460,11 +460,7 @@ interface IRequired {
    * The measure of a candidate's per-key errors, judgements and declared
    * bounds.
    */
-  measure: (
-    keys: readonly number[],
-    judged: readonly number[],
-    bounds: readonly number[],
-  ) => number;
+  measure: (keys: readonly IAutoMovieMotionHumanGrasp.IKeyReading[]) => number;
 }
 
 /*

@@ -79,14 +79,17 @@ export namespace IAutoMovieMotionHumanCrowd {
 
   /** Steer the crowd. A steered crowd. */
   export interface IResult {
-    /**
-     * Each member's trajectory frame, by member index; a grouped member's is its
-     * group's.
-     */
-    frames: readonly IAutoMovieMotionHumanFormationTrajectory[];
+    /** Each member's trajectory, by member index. */
+    trajectories: readonly ITrajectory[];
+  }
 
-    /** Each member's arrival second, or null when it does not arrive by `until`. */
-    arrivals: readonly (number | null)[];
+  /** One member's steered way and its arrival. */
+  export interface ITrajectory {
+    /** The member's trajectory frame; a grouped member's is its group's. */
+    frame: IAutoMovieMotionHumanFormationTrajectory;
+
+    /** The arrival second, or null when the member does not arrive by `end`. */
+    arrival: number | null;
   }
 
   /**

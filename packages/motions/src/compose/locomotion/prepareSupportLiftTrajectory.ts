@@ -22,9 +22,9 @@ export function prepareSupportLiftTrajectory(
   exact: PrepareSupportLiftTrajectoryExact,
 ): IPrepareSupportLiftTrajectoryTrajectory {
   const trajectory: (ratio: number) => number[] = prepareHumanSampledTrajectory({
-    from: 0,
-    to: 1,
-    sample: (ratio: number): number[] => [exact(ratio)],
+    start: 0,
+    end: 1,
+    sample: (t: number): number[] => [exact(t)],
     tolerance: {
       kind: "absolute",
       absolute: HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,

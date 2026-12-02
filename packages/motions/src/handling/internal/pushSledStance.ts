@@ -15,10 +15,10 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { humanTrunkPoseSunk } from "../../compose/internal/humanTrunkPoseSunk";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanTrunkPoseSunk } from "../../compose/internal/humanTrunkPoseSunk";
 
 /*
  * The stance a sled push (`pushSled`) takes its handles from: how far the trunk
@@ -114,9 +114,11 @@ export namespace pushSledStance {
         walk.posture(t, ROOT_CHANNELS).root.y - standing.root.y,
       );
     const asked: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: HumanHand.reach(body, "left", "grip", handles.left, "fist").point,
-      right: HumanHand.reach(body, "right", "grip", handles.right, "fist")
+      left: HumanHand.prepareReach(body, "left", "grip", "fist")(handles.left)
         .point,
+      right: HumanHand.prepareReach(body, "right", "grip", "fist")(
+        handles.right,
+      ).point,
     };
 
     // The measured incline at the handles' height.
@@ -143,13 +145,14 @@ export namespace pushSledStance {
       "leftUpperArm",
       "rightUpperArm",
     ];
-    const bones: IAutoMovieResolvedBones = poseBones(
+    const bones: IAutoMovieResolvedBones = preparePoseBones(
       body,
-      resolveHumanPosture(
-        body,
-        humanTrunkPoseSunk(body, standing, 0, inclined, 0), { requested },
-      ).pose,
       requested,
+    )(
+      prepareResolveHumanPosture(
+        body,
+        requested,
+      )(prepareHumanTrunkPoseSunk(body)(standing, 0, inclined, 0)).pose,
     );
     let sink: number = 0;
     for (const side of ["left", "right"] as const) {
@@ -185,7 +188,7 @@ export namespace pushSledStance {
           feet[foot].ankle.y +
           AutoMovieEngineQuaternion.rotateVector(
             feet[foot].rotation,
-            humanFootOffset(body, foot, "sole"),
+            prepareHumanFootOffset(body, foot, "sole")(),
           ).y,
       ),
     );

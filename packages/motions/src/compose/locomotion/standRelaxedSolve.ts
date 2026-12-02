@@ -16,7 +16,7 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareHumanDigitHanging } from "../../posture/internal/prepareHumanDigitHanging";
-import { testHumanDigitPenetration } from "../../posture/internal/testHumanDigitPenetration";
+import { prepareTestHumanDigitPenetration } from "../../posture/internal/testHumanDigitPenetration";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareStandStance } from "./standStance";
@@ -45,6 +45,8 @@ export function standRelaxedSolve(
     0,
     {},
   );
+  const penetrates: ReturnType<typeof prepareTestHumanDigitPenetration> =
+    prepareTestHumanDigitPenetration(body);
   const hanging: ReturnType<typeof prepareHanging> = prepareHanging(
     HumanHandShape("left", "relaxed"),
     HumanHandShape("right", "relaxed"),
@@ -95,7 +97,7 @@ export function standRelaxedSolve(
   // Read the stated shape before the posture resolver's digit clearing.
   function sinks(abduction: number): boolean {
     if (parts === undefined || carriedOf === undefined)
-      return testHumanDigitPenetration(body, resolved(abduction).bones);
+      return penetrates(resolved(abduction).bones);
     const turned: IAutoMoviePose = {
       ...first.pose,
       joints: first.pose.joints.map(
@@ -115,7 +117,7 @@ export function standRelaxedSolve(
       if (status !== undefined) return status;
     }
     const moved: IAutoMovieResolvedBones = carriedOf(turned);
-    return testHumanDigitPenetration(body, moved, [
+    return penetrates(moved, [
       ...parts.still,
       ...parts.placeCarried(moved),
     ]);
@@ -124,8 +126,8 @@ export function standRelaxedSolve(
   let hi: number = range.max;
   if (
     parts === undefined
-      ? testHumanDigitPenetration(body, first.bones)
-      : testHumanDigitPenetration(body, first.bones, parts.placed)
+      ? penetrates(first.bones)
+      : penetrates(first.bones, parts.placed)
   )
     while (hi - lo > AutoMovieEngineRomTolerance) {
       const mid: number = (lo + hi) / 2;
@@ -218,6 +220,8 @@ function prepareHangingParts(
   const right: readonly AutoMovieHumanoidBone[] = below(body, [
     "rightUpperArm",
   ]);
+  const clearanceOf: ReturnType<typeof prepareHumanDigitHanging> =
+    prepareHumanDigitHanging(body, left, right);
   return (bones: IAutoMovieResolvedBones): IHangingParts => {
     const still: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
       placeStill(bones);
@@ -230,7 +234,7 @@ function prepareHangingParts(
       still,
       placeCarried,
       placed,
-      clearance: prepareHumanDigitHanging(body, bones, placed, left, right),
+      clearance: clearanceOf(bones, placed),
     };
   };
 }

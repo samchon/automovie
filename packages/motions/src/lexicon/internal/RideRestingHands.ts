@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * Read the resting hands where the ride is entered.
@@ -37,15 +37,14 @@ export function RideRestingHands(
   sides: readonly AutoMovieHumanSide[],
 ): RideRestingHands.Rests {
   if (sides.length === 0) return {};
-  const bones: IAutoMovieResolvedBones = poseBones(
+  const bones: IAutoMovieResolvedBones = preparePoseBones(
     body,
-    entry,
     sides.flatMap((side: AutoMovieHumanSide): AutoMovieHumanoidBone[] =>
       side === "left"
         ? ["leftLowerArm", "leftHand"]
         : ["rightLowerArm", "rightHand"],
     ),
-  );
+  )(entry);
   const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     humanPostureHeading(seated),
   );

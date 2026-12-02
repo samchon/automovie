@@ -228,7 +228,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
       throw new Error(
         `connector "${connectorId}" of built environment "${environment.id}" has no operating state "${stateId}"`,
       );
-    const matrices: number[][] = worldMatrices(environment, stateId, []);
+    const matrices: number[][] = environmentWorldMatrices(environment, stateId);
     return operation.carriages.map(
       (
         carriage: IAutoMovieConnectorCarriage,
@@ -928,7 +928,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     );
     return placedPartBoxes(
       model,
-      worldMatrices(environment, undefined, [])[place]!,
+      environmentWorldMatrices(environment)[place]!,
     );
   }
 
@@ -1050,7 +1050,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
   export function environmentPartBoxes(
     environment: IAutoMovieBuiltEnvironment,
   ): (IAutoMovieSubjectBox[] | undefined)[] {
-    const matrices: number[][] = worldMatrices(environment, undefined, []);
+    const matrices: number[][] = environmentWorldMatrices(environment);
     return environment.elements.map(
       (
         element: IAutoMovieBuiltElement,
@@ -1400,7 +1400,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
   ): IAutoMovieSubjectBox | null {
     AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
     const included: string[] = spaceSubtree(environment.spaces, spaceId);
-    const matrices: number[][] = worldMatrices(environment, undefined, []);
+    const matrices: number[][] = environmentWorldMatrices(environment);
     const boxes: IAutoMovieSubjectBox[] = [];
     environment.elements.forEach(
       (element: IAutoMovieBuiltElement, place: number): void => {
@@ -1871,32 +1871,12 @@ export namespace AutoMovieEngineBuiltEnvironment {
    *
    * Parents must resolve and be acyclic: an unresolved parent throws a
    * TypeError and a cycle or sufficiently deep chain can exhaust the call
-   * stack. Returned keys are element ids, with one world matrix per id under
-   * the validated unique-id premise.
+   * stack. The result holds one world matrix per element, by the element's
+   * place in `environment.elements`.
    */
   export function environmentWorldMatrices(
     environment: IAutoMovieBuiltEnvironment,
     stateId?: IAutoMovieBuiltEnvironment.StateSelection,
-  ): Map<string, number[]> {
-    const order: number[] = [];
-    const matrices: number[][] = worldMatrices(environment, stateId, order);
-    return new Map(
-      order.map((place: number): [string, number[]] => [
-        environment.elements[place]!.id,
-        matrices[place]!,
-      ]),
-    );
-  }
-
-  /**
-   * The world matrix of every element, aligned to `environment.elements`, as
-   * `environmentWorldMatrices` stages them. `order` receives the places in the
-   * order their matrices are first composed, parents before children.
-   */
-  function worldMatrices(
-    environment: IAutoMovieBuiltEnvironment,
-    stateId: IAutoMovieBuiltEnvironment.StateSelection | undefined,
-    order: number[],
   ): number[][] {
     const matrices: number[][] = [];
     const joints: (number[] | undefined)[] = operationDeltas(
@@ -1928,7 +1908,6 @@ export namespace AutoMovieEngineBuiltEnvironment {
               local,
             );
       matrices[place] = world;
-      order.push(place);
       return world;
     }
     environment.elements.forEach(
@@ -2112,7 +2091,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
       throw new Error(
         `opening "${openingId}" of built environment "${environment.id}" has no operating state "${stateId}"`,
       );
-    const matrices: number[][] = worldMatrices(environment, stateId, []);
+    const matrices: number[][] = environmentWorldMatrices(environment, stateId);
     return operation.panels.map(
       (panel: IAutoMovieMovablePanel): IAutoMovieOpeningPanelPlacement => {
         const matrix: number[] | undefined =
@@ -2182,7 +2161,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     );
     const operation: IAutoMovieBuiltOpening["operation"] = opening.operation;
     if (operation === undefined) return [];
-    const staged: number[][] = worldMatrices(environment, undefined, []);
+    const staged: number[][] = environmentWorldMatrices(environment);
     return operation.panels.map(
       (panel: IAutoMovieMovablePanel): IAutoMovieOpeningSweep => {
         requireEnumerableTravel(environment, panel);

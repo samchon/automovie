@@ -269,12 +269,10 @@ export function prepareRunStanceAirborne(
 ): (u: number) => number {
   const left: number = ends[0];
   const gap: number = ends[1] - ends[0];
-  return (u: number): number => {
-    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, Math.max(0, u)),
-    );
-    return left + gap * s;
-  };
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  return (u: number): number =>
+    left + gap * share(Math.min(1, Math.max(0, u)));
 }
 
 /*

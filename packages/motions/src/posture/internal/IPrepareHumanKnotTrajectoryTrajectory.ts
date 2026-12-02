@@ -5,28 +5,28 @@ import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
  */
 export interface IPrepareHumanKnotTrajectoryTrajectory {
   /*
-   * The curve's first second: the first arrival for a fixed timing, zero for
-   * an optimal one.
+   * The curve's start: the first arrival for a fixed timing, zero for an
+   * optimal one.
    */
   start: number;
 
   /*
-   * The second its last hold ends.
+   * The `t` its last hold ends at.
    */
   end: number;
 
   /*
-   * The position at a second, the first knot's before the start and the
-   * last's after the end.
-   * Parameter t: The instant, seconds.
+   * The position at `t`, the first knot's before the start and the last's
+   * after the end.
+   * Parameter t: The instant.
    * Returns: Each coordinate's position.
    */
   position(t: number): number[];
 
   /*
-   * The position, velocity, acceleration and jerk at a second, at rest before
-   * the start, after the end and in a hold.
-   * Parameter t: The instant, seconds.
+   * The position, velocity, acceleration and jerk at `t`, at rest before the
+   * start, after the end and in a hold.
+   * Parameter t: The instant.
    * Returns: The state there.
    */
   state(t: number): IHumanQuinticSegmentState;

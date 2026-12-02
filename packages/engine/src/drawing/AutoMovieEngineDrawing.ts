@@ -1908,21 +1908,6 @@ export namespace AutoMovieEngineDrawing {
       unresolvedModels,
     };
   }
-  /**
-   * Index one validated built environment for a drawing derivation.
-   *
-   * Builds the id lookups every derivation needs, stages every element with
-   * `builtEnvironmentWorldMatrices` in its current operating state, and wraps
-   * part tessellation in a per-index memo. A derivation builds one index and
-   * passes it to every helper, so no lookup scans the environment twice and no
-   * part is tessellated twice.
-   *
-   * The environment must be valid: parents must resolve and be acyclic, as
-   * `validateBuiltEnvironment` enforces, or staging throws.
-   *
-   * @param environment Validated design to index.
-   * @returns The index, owned by the caller for one derivation.
-   */
   function elementOf(
     design: IAutoMovieDrawingDesignIndex,
     id: string,
@@ -1950,6 +1935,21 @@ export namespace AutoMovieEngineDrawing {
     );
   }
 
+  /**
+   * Index one validated built environment for a drawing derivation.
+   *
+   * Builds the id lookups every derivation needs, stages every element with
+   * `builtEnvironmentWorldMatrices` in its current operating state, and wraps
+   * part tessellation in a per-index memo. A derivation builds one index and
+   * passes it to every helper, so no lookup scans the environment twice and no
+   * part is tessellated twice.
+   *
+   * The environment must be valid: parents must resolve and be acyclic, as
+   * `validateBuiltEnvironment` enforces, or staging throws.
+   *
+   * @param environment Validated design to index.
+   * @returns The index, owned by the caller for one derivation.
+   */
   export function indexAutoMovieDrawingDesign(
     environment: IAutoMovieBuiltEnvironment,
   ): IAutoMovieDrawingDesignIndex {

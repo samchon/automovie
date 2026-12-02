@@ -35,11 +35,15 @@ export function prepareCarExitAnkleAt(
     1 - liftShare,
     1,
   );
+  const toSill: (ratio: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(start, sill);
+  const toEnd: (ratio: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(sill, end);
   return (ratio: number): IAutoMovieVector3 => {
     const first: boolean = ratio < 0.5;
     const at: IAutoMovieVector3 = first
-      ? AutoMovieEngineVector3.lerp(start, sill, inward(ratio))
-      : AutoMovieEngineVector3.lerp(sill, end, outward(ratio));
+      ? toSill(inward(ratio))
+      : toEnd(outward(ratio));
     const height: number = first
       ? start.y + rise * lifting(ratio)
       : end.y + drop * (1 - lowering(ratio));

@@ -15,7 +15,7 @@ export interface IHumanFreeCurveFitScope {
 
   /*
    * The curve's authoring at a phase in [0,1].
-   * Parameter share: The phase.
+   * Parameter ratio: The phase.
    * Returns: The authored posture.
    */
   at: (ratio: number) => IAutoMovieMotionHumanPosture;

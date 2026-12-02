@@ -38,14 +38,25 @@ export function strikingStepSupport(
       : undefined;
 
   // The lower of the heel and ball is the sole's floor contact height.
+  const heels: Record<
+    AutoMovieHumanSide,
+    ReturnType<ReturnType<typeof prepareHumanFootPoint>>
+  > = {
+    left: prepareHumanFootPoint(body, "left", "heel")(),
+    right: prepareHumanFootPoint(body, "right", "heel")(),
+  };
+  const balls: Record<
+    AutoMovieHumanSide,
+    ReturnType<ReturnType<typeof prepareHumanFootPoint>>
+  > = {
+    left: prepareHumanFootPoint(body, "left", "ball")(),
+    right: prepareHumanFootPoint(body, "right", "ball")(),
+  };
   function soleHeight(
     side: AutoMovieHumanSide,
     foot: IAutoMovieMotionHumanFoot.IPlacement,
   ): number {
-    return Math.min(
-      prepareHumanFootPoint(body, side, "heel")(foot).y,
-      prepareHumanFootPoint(body, side, "ball")(foot).y,
-    );
+    return Math.min(heels[side](foot).y, balls[side](foot).y);
   }
   const floor: number =
     bearing === undefined ? 0 : soleHeight(bearing, entry.feet[bearing]);
@@ -91,11 +102,11 @@ export namespace strikingStepSupport {
     rise: number,
     touchdown: number,
   ): (t: number) => number {
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (t: number): number =>
-      touchdown <= t
-        ? 0
-        : rise *
-          (1 - AutoMovieEngineMotionSampling.minimumJerkShare(t / touchdown));
+      touchdown <= t ? 0 : rise * (1 - share(t / touchdown));
   }
 
   /*

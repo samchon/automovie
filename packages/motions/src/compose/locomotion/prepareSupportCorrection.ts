@@ -21,7 +21,7 @@ import type {
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HumanSupportPatch } from "../../posture/internal/HumanSupportPatch";
+import { prepareHumanSupportPatch } from "../../posture/internal/HumanSupportPatch";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanFootBones } from "../../posture/internal/humanFootBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -84,20 +84,24 @@ export function prepareSupportCorrection(
       resolve(posture);
     const bones: IAutoMovieResolvedBones = frames(solved.pose);
     const hull: IAutoMovieVector3[] = hullOf(
-      bearing.flatMap(({ contact }: IContact): IAutoMovieVector3[] =>
-        HumanSupportPatch(body, bones, contact),
+      bearing.flatMap(({ patch }: IContact): IAutoMovieVector3[] =>
+        patch(bones),
       ),
     );
     if (hull.length === 0) return posture;
     const centre: IAutoMovieVector3 = centreOf(bones);
-    if (hull.length >= 3 && AutoMovieEngineMath.pointInHull(centre, hull))
+    if (
+      hull.length >= 3 &&
+      AutoMovieEngineMath.preparePointInHull(hull)(centre)
+    )
       return posture;
-    const edge: IAutoMovieHullEdge = AutoMovieEngineMath.nearestHullEdge(
-      centre,
-      hull,
-    );
+    const edge: IAutoMovieHullEdge =
+      AutoMovieEngineMath.prepareNearestHullEdge(hull)(centre);
     const target: IAutoMovieVector3 =
-      AutoMovieEngineMath.closestPointOnSegmentXZ(centre, edge.start, edge.end);
+      AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(
+        edge.start,
+        edge.end,
+      )(centre);
     const joints: IAutoMovieMotionHumanPosture["joints"] = {};
     for (const joint of solved.pose.joints)
       joints[joint.bone] = [
@@ -145,6 +149,7 @@ export function prepareSupportCorrection(
  */
 interface IContact {
   contact: IAutoMovieMotionHumanContactWindow;
+  patch: ReturnType<typeof prepareHumanSupportPatch>;
   open: (ratio: number) => boolean;
   bears: boolean;
   frame: IAutoMovieHumanoidSurfaces.IFrame;
@@ -234,6 +239,7 @@ function prepareContact(
         : [];
   return {
     contact,
+    patch: prepareHumanSupportPatch(body, contact),
     open:
       contact.end >= 1
         ? (ratio) => contact.start <= ratio

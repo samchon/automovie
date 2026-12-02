@@ -1,5 +1,5 @@
 /*
- * One interval of measured contact, seconds on the caller's clock.
+ * One interval of measured contact, `t` on the caller's clock.
  */
 export interface IHumanMaterialContactInterval {
   /*

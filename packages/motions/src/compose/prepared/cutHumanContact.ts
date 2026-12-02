@@ -5,11 +5,11 @@ import type { IAutoMovieMotionHumanPreparedContact } from "@automovie/interface"
  */
 export function cutHumanContact(
   window: IAutoMovieMotionHumanPreparedContact,
-  spans: readonly (readonly [number, number])[],
+  spans: readonly { start: number; end: number }[],
 ): IAutoMovieMotionHumanPreparedContact[] {
   const kept: IAutoMovieMotionHumanPreparedContact[] = [];
   let from: number = window.start;
-  for (const [start, end] of spans) {
+  for (const { start, end } of spans) {
     if (end <= from || start >= window.end) continue;
     if (start > from) kept.push({ ...window, start: from, end: start });
     from = end;

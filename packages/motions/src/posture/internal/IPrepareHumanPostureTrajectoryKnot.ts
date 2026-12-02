@@ -5,7 +5,7 @@ import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
  */
 export interface IPrepareHumanPostureTrajectoryKnot {
   /*
-   * Its second on the trajectory's clock.
+   * Its `t` on the trajectory's clock.
    */
   time: number;
 

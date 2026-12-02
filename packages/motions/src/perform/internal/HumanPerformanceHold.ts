@@ -357,7 +357,7 @@ export namespace HumanPerformanceHold {
         const hand: IAutoMovieRigidTransform = HumanPropHold.prepareFrame(
           body,
           w,
-        )(own.bones([bone]));
+        )(own.prepareBones([bone])());
         return { offset: moved(w), hand };
       }
       // Taken in both of the performer's hands at once, it is one rigid thing

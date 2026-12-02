@@ -18,7 +18,8 @@ import { refuseHumanMissing } from "./refuseHumanMissing";
  * being solved.
  * Parameter self: The resolving performance.
  * Parameter own: The placed action's performer.
- * Parameter ownBones: The performer's own entry bones.
+ * Parameter prepareOwnBones: The preparation of the reader of the performer's own
+ * entry bones.
  * Parameter meetings: The partners read no later than their placed actions' end.
  * Parameter named: The parameter an id was named through, for a refusal.
  * Returns: The reader by performer.
@@ -27,9 +28,9 @@ import { refuseHumanMissing } from "./refuseHumanMissing";
 export function HumanPerformancePlacePerformer(
   self: IAutoMovieMotionHumanPerformanceState,
   own: string,
-  ownBones: (
+  prepareOwnBones: (
     requested?: readonly AutoMovieHumanoidBone[],
-  ) => IAutoMovieResolvedBones,
+  ) => () => IAutoMovieResolvedBones,
   meetings: readonly (number | undefined)[] | undefined,
   named: (id: string, otherwise: string) => string,
 ): (subject: string) => IAutoMovieMotionHumanPerformerReader {
@@ -58,7 +59,7 @@ export function HumanPerformancePlacePerformer(
         requested?: readonly AutoMovieHumanoidBone[],
       ): IAutoMovieResolvedBones =>
         subject === own
-          ? ownBones(requested)
+          ? prepareOwnBones(requested)()
           : HumanPerformanceRead.prepareBones(
               self,
               subject,

@@ -166,7 +166,7 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
           (element: IAutoMovieBuiltElement): boolean =>
             element.model !== null && `${environment.id}/${element.id}` === node,
         );
-      const staged: Map<string, number[]> =
+      const staged: number[][] =
         AutoMovieEngineBuiltEnvironment.environmentWorldMatrices(environment);
       const others: IPiece[] = pieces.filter(
         (piece: IPiece): boolean => !owns(piece.node),
@@ -505,27 +505,31 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
       );
     }
 
-    const matrices: Map<string, number[]> =
+    const matrices: number[][] =
       AutoMovieEngineBuiltEnvironment.environmentWorldMatrices(environment);
     const populations: IAutoMovieBuiltPopulation[] =
       environment.populations ?? [];
     return {
       models: environment.models,
-      set: environment.elements
-        .filter(
-          (element: IAutoMovieBuiltElement): boolean => element.model !== null,
-        )
-        .map((element: IAutoMovieBuiltElement): IAutoMovieStageSetPiece => {
+      set: environment.elements.flatMap(
+        (
+          element: IAutoMovieBuiltElement,
+          place: number,
+        ): IAutoMovieStageSetPiece[] => {
+          if (element.model === null) return [];
           const world: ILowerBuiltEnvironmentWorld =
-            AutoMovieEngineMatrix4.decompose(matrices.get(element.id)!);
-          return {
-            node: `${environment.id}/${element.id}`,
-            model: element.model!,
-            position: world.position,
-            rotation: AutoMovieEngineQuaternion.normalize(world.rotation),
-            scale: world.scale,
-          };
-        }),
+            AutoMovieEngineMatrix4.decompose(matrices[place]!);
+          return [
+            {
+              node: `${environment.id}/${element.id}`,
+              model: element.model,
+              position: world.position,
+              rotation: AutoMovieEngineQuaternion.normalize(world.rotation),
+              scale: world.scale,
+            },
+          ];
+        },
+      ),
       spaces: stageSpaces(environment),
       builtEnvironments: [environment],
       ...(populations.length === 0
@@ -745,7 +749,7 @@ type Sweep = (piece: IPiece) => number | null;
  */
 function restingFrame(
   elements: readonly IAutoMovieBuiltElement[],
-  staged: ReadonlyMap<string, number[]>,
+  staged: readonly number[][],
   panel: IAutoMovieMovablePanel,
 ): number[] {
   const element: IAutoMovieBuiltElement = elements.find(
@@ -759,7 +763,15 @@ function restingFrame(
   );
   return element.parent === null
     ? rest
-    : AutoMovieEngineMatrix4.multiply(staged.get(element.parent)!, rest);
+    : AutoMovieEngineMatrix4.multiply(
+        staged[
+          elements.findIndex(
+            (candidate: IAutoMovieBuiltElement): boolean =>
+              candidate.id === element.parent,
+          )
+        ]!,
+        rest,
+      );
 }
 
 /*

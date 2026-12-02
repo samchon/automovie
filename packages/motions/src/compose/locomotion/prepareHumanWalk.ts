@@ -267,19 +267,21 @@ function prepareHeight(
 }
 
 /*
- * A foot's last key at or before a second, the first before every key; the
- * keys' seconds ascend strictly.
+ * A foot's first key at a second, or the last key before it where none is
+ * there, the first before every key; the keys' seconds ascend.
  */
 function prepareBefore(
   keys: readonly IHumanWalkFootKey[],
-): (time: number) => IHumanWalkFootKey {
-  const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+): (t: number) => IHumanWalkFootKey {
+  const from: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
       keys.length,
       (index: number): number => keys[index]!.time,
     );
-  return (time: number): IHumanWalkFootKey =>
-    keys[Math.max(0, after(time) - 1)]!;
+  return (t: number): IHumanWalkFootKey => {
+    const at: number = from(t);
+    return keys[at]?.time === t ? keys[at]! : keys[Math.max(0, at - 1)]!;
+  };
 }
 
 /*

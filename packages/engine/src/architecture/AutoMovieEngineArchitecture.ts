@@ -1127,7 +1127,7 @@ export namespace AutoMovieEngineArchitecture {
               },
             );
             if (claims.length === 0) return;
-            const matrices: Map<string, number[]> = AutoMovieEngineBuiltEnvironment.environmentWorldMatrices(
+            const matrices: number[][] = AutoMovieEngineBuiltEnvironment.environmentWorldMatrices(
               environment,
               (
                 member: IAutoMovieBuiltOpening | IAutoMovieBuiltConnector,
@@ -1139,7 +1139,12 @@ export namespace AutoMovieEngineArchitecture {
                 claim.carriage,
               )!;
               const point: IAutoMovieVector3 = AutoMovieEngineMatrix4.position(
-                matrices.get(carriage.element)!,
+                matrices[
+                  environment.elements.findIndex(
+                    (element: IAutoMovieBuiltElement): boolean =>
+                      element.id === carriage.element,
+                  )
+                ]!,
               );
               if (
                 AutoMovieEngineBuiltEnvironment.environmentContainsPoint(environment, claim.space, point) ===
@@ -2217,7 +2222,7 @@ export namespace AutoMovieEngineArchitecture {
     hulls: ReadonlyMap<number, IAutoMoviePlanarPoint[]>,
     collector: IAutoMovieViolationAppendSink,
   ): void {
-    const matrices: Map<string, number[]> = AutoMovieEngineBuiltEnvironment.environmentWorldMatrices(
+    const matrices: number[][] = AutoMovieEngineBuiltEnvironment.environmentWorldMatrices(
       environment,
       (): null => null,
     );
@@ -2235,7 +2240,13 @@ export namespace AutoMovieEngineArchitecture {
         );
         operation.panels.forEach(
           (panel: IAutoMovieMovablePanel, panelIndex: number): void => {
-            const world: number[] = matrices.get(panel.element)!;
+            const world: number[] =
+              matrices[
+                environment.elements.findIndex(
+                  (element: IAutoMovieBuiltElement): boolean =>
+                    element.id === panel.element,
+                )
+              ]!;
             const corners: IAutoMovieVector3[] = [
               { x: 0, y: 0, z: 0 },
               { x: panel.width, y: 0, z: 0 },
@@ -2574,11 +2585,11 @@ export namespace AutoMovieEngineArchitecture {
     root: string,
     collector: IAutoMovieViolationAppendSink,
   ): void {
-    const base: Map<string, number[]> =
+    const base: number[][] =
       AutoMovieEngineBuiltEnvironment.environmentWorldMatrices(environment);
     environment.elements.forEach(
       (element: IAutoMovieBuiltElement, index: number): void => {
-        if (cannotRepresentWorldTrs(base.get(element.id)!))
+        if (cannotRepresentWorldTrs(base[index]!))
           collector.push(
             "type",
             `${root}.elements[${index}].transform`,
@@ -2596,13 +2607,21 @@ export namespace AutoMovieEngineArchitecture {
       moved: readonly string[],
       path: string,
     ): void {
-      const matrices: Map<string, number[]> = AutoMovieEngineBuiltEnvironment.environmentWorldMatrices(
+      const matrices: number[][] = AutoMovieEngineBuiltEnvironment.environmentWorldMatrices(
         environment,
         (other: IAutoMovieBuiltOpening | IAutoMovieBuiltConnector): string =>
           other === member ? state : other.operation!.state,
       );
       for (const id of AutoMovieEngineBuiltEnvironment.elementSubtree(environment.elements, moved))
-        if (cannotRepresentWorldTrs(matrices.get(id)!)) {
+        if (
+          cannotRepresentWorldTrs(
+            matrices[
+              environment.elements.findIndex(
+                (element: IAutoMovieBuiltElement): boolean => element.id === id,
+              )
+            ]!,
+          )
+        ) {
           collector.push(
             "type",
             path,
@@ -4952,13 +4971,22 @@ function appendCombinedStateDefects(
         return;
       }
       if (changed < 2) return;
-      const matrices: Map<string, number[]> = AutoMovieEngineBuiltEnvironment.environmentWorldMatrices(
+      const matrices: number[][] = AutoMovieEngineBuiltEnvironment.environmentWorldMatrices(
         environment,
         (member: IAutoMovieBuiltOpening | IAutoMovieBuiltConnector): string =>
           selected.get(member) ?? member.operation!.state,
       );
       for (const element of group.elements)
-        if (cannotRepresentWorldTrs(matrices.get(element)!)) {
+        if (
+          cannotRepresentWorldTrs(
+            matrices[
+              environment.elements.findIndex(
+                (candidate: IAutoMovieBuiltElement): boolean =>
+                  candidate.id === element,
+              )
+            ]!,
+          )
+        ) {
           const assignment: IAppendCombinedStateDefectsAssignmentItem[] =
             group.indexes.map(
               (index: number): { member: string; state: string } => ({

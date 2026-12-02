@@ -159,11 +159,14 @@ export function createHumanPerformancePerson(
               posture,
               (
                 requested?: readonly AutoMovieHumanoidBone[],
-              ): IAutoMovieResolvedBones =>
-                preparePoseBones(
-                  body,
-                  requested,
-                )(prepareResolveHumanPosture(body, requested)(posture).pose),
+              ): (() => IAutoMovieResolvedBones) => {
+                const bones: ReturnType<typeof preparePoseBones> =
+                  preparePoseBones(body, requested);
+                const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+                  prepareResolveHumanPosture(body, requested);
+                return (): IAutoMovieResolvedBones =>
+                  bones(resolve(posture).pose);
+              },
             ),
           );
         };

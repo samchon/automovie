@@ -95,15 +95,16 @@ export function preparePickUpSearch(
       : {
           bound: 1,
           measure: (
-            _keys: readonly number[],
-            judged: readonly number[],
-            bounds: readonly number[],
+            keys: readonly IAutoMovieMotionHumanGrasp.IKeyReading[],
           ): number =>
-            judged.reduce(
-              (worst: number, j: number, i: number): number =>
+            keys.reduce(
+              (
+                worst: number,
+                { judged, bound }: IAutoMovieMotionHumanGrasp.IKeyReading,
+              ): number =>
                 Math.max(
                   worst,
-                  j / (bounds[i] === Infinity ? StrikingRoll.MISS : bounds[i]!),
+                  judged / (bound === Infinity ? StrikingRoll.MISS : bound),
                 ),
               0,
             ),
@@ -282,8 +283,7 @@ export function preparePickUpSearch(
               declared,
             );
             return required === undefined ||
-              required.measure(first.keys, first.judged, first.bounds) <=
-                required.bound
+              required.measure(first.keys) <= required.bound
               ? first
               : search(HumanGraspUse.OBLIQUE, HumanGraspUse.AROUND);
           })();

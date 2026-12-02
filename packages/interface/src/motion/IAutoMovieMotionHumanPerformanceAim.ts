@@ -37,10 +37,13 @@ export namespace IAutoMovieMotionHumanPerformanceAim {
     /** Their body. */
     body: IAutoMovieMotionHumanBody;
 
-    /** Their bones. */
-    bones: (
+    /**
+     * Prepare the reader of their bones, at least those `requested` (every
+     * bone when absent), as the posture of this frame has them.
+     */
+    prepareBones: (
       requested?: readonly AutoMovieHumanoidBone[],
-    ) => IAutoMovieResolvedBones;
+    ) => () => IAutoMovieResolvedBones;
 
     /** Their subject id. */
     subject?: string;

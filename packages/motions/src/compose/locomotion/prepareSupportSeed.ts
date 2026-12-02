@@ -19,7 +19,7 @@ import type {
 
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
+import { prepareHumanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
 
 /*
  * Start a static support solve from its predecessor aligned onto the new keyed
@@ -42,6 +42,8 @@ export function prepareSupportSeed(
 ) => Seed {
   const whole: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
+  const lowest: ReturnType<typeof prepareHumanCollidersLowest> =
+    prepareHumanCollidersLowest(body);
   return (from, contacts, targets) => {
     const effectors: IEffector[] = [];
     for (let i: number = 0; i < contacts.length; ++i) {
@@ -82,7 +84,7 @@ export function prepareSupportSeed(
     const moved: readonly IMoved[] = effectors.map(
       (effector: IEffector): IMoved => ({
         effector,
-        correction: corrected(body, bones, effector),
+        correction: corrected(lowest, bones, effector),
       }),
     );
     let x: number = 0;
@@ -331,7 +333,7 @@ interface IMoved {
  * How far an effector lies from its target on posed bones.
  */
 function corrected(
-  body: IAutoMovieMotionHumanBody,
+  lowest: ReturnType<typeof prepareHumanCollidersLowest>,
   bones: IAutoMovieResolvedBones,
   { target, index, limb, floor, x, y, z }: IEffector,
 ): IAutoMovieVector3 {
@@ -349,10 +351,7 @@ function corrected(
   return {
     x: x ? target.goal.x - current.x : 0,
     y: floor
-      ? -humanCollidersLowest(
-          body,
-          listResolvedBones([frame, bones[limb!.endAt]!]),
-        )
+      ? -lowest(listResolvedBones([frame, bones[limb!.endAt]!]))
       : y
         ? target.goal.y - current.y
         : 0,

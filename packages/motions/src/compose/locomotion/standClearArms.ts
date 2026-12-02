@@ -15,10 +15,10 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { readHumanDigitDepth } from "../../posture/internal/readHumanDigitDepth";
+import { prepareReadHumanDigitDepth } from "../../posture/internal/readHumanDigitDepth";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The relaxed hanging arms of a body over the stance it actually stands in: the
@@ -122,6 +122,12 @@ function prepareSinking(
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const placement: ReturnType<typeof prepareHumanColliderPlacement> =
+    prepareHumanColliderPlacement(body);
+  const depthLeft: ReturnType<typeof prepareReadHumanDigitDepth> =
+    prepareReadHumanDigitDepth(body, "left", body.colliders.segments);
+  const depthRight: ReturnType<typeof prepareReadHumanDigitDepth> =
+    prepareReadHumanDigitDepth(body, "right", body.colliders.segments);
   return (stance) => {
     const hung: IAutoMovieMotionHumanPosture = {
       ...stance,
@@ -193,20 +199,14 @@ function prepareSinking(
       side: AutoMovieHumanSide,
     ): (abduction: number) => boolean {
       const posed: (abduction: number) => IAutoMoviePose = preparePosed(side);
+      const depth: ReturnType<typeof prepareReadHumanDigitDepth> =
+        side === "left" ? depthLeft : depthRight;
       return (abduction: number): boolean => {
         const bones: IAutoMovieResolvedBones = bonesOf(posed(abduction));
         // A positive witness answers the query. As in Godot's bounded
         // GodotPhysicsDirectSpaceState3D::intersect_shape (MIT), later contacts
         // cannot change that answer.
-        return (
-          readHumanDigitDepth(
-            body,
-            bones,
-            HumanColliderPlacement(body, bones),
-            side,
-            0,
-          ) > 0
-        );
+        return depth(bones, placement(bones), 0) > 0;
       };
     }
     return { left: prepareSinks("left"), right: prepareSinks("right") };

@@ -14,7 +14,7 @@ export function prepareHumanPlacedTiming(
     "end" | "decisive" | "events"
   >,
 ): (ratio: number) => IAutoMovieIntentTiming {
-  const { end: duration, decisive } = motion;
+  const { end, decisive } = motion;
 
   // The decisive event's last share; none where the motion has no such event.
   const last: number = motion.events.reduce(
@@ -23,7 +23,7 @@ export function prepareHumanPlacedTiming(
     -Infinity,
   );
   return (ratio: number): IAutoMovieIntentTiming => {
-    const active: number = (1 - ratio) * duration;
+    const active: number = (1 - ratio) * end;
     return {
       duration: active,
       ...(last >= ratio ? { contact: decisive } : {}),

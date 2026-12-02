@@ -74,9 +74,10 @@ export function HumanPerformancePlaceProp(
           ? undefined
           : {
               subject: own,
-              bones: (
+              prepareBones: (
                 requested?: readonly AutoMovieHumanoidBone[],
-              ): IAutoMovieResolvedBones => laid(t, requested),
+              ): (() => IAutoMovieResolvedBones) =>
+                (): IAutoMovieResolvedBones => laid(t, requested),
             },
       );
     const travels: (t: number) => Readonly<Record<string, number>> =

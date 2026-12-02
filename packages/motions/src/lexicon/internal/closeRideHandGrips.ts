@@ -82,14 +82,11 @@ export function closeRideHandGrips(
       };
     }
     const closed: IAutoMovieMotionHumanPosture["joints"] =
-      HumanMountRider.closed(
+      HumanMountRider.prepareClosed(
         body,
         side,
-        posture,
-        closureGrip,
         support.prop.shapes!,
-        origin,
-      );
+      )(posture, closureGrip, origin);
     if (side === "left") closures.left = closed;
     else closures.right = closed;
   }

@@ -222,7 +222,7 @@ function prepareHold(
         own !== undefined &&
         read !== undefined &&
         grip.subject === own.subject
-          ? read(own.bones(requested))
+          ? read(own.prepareBones(requested)())
           : carrier(t, own, path),
     }),
   };

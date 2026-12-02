@@ -14,7 +14,7 @@ export function admitHumanEvents(
   motion: IAutoMovieMotionHumanPrepared,
 ): void {
   for (const event of motion.events)
-    if (!(event.ratio >= -1e-9 && event.ratio <= 1 + 1e-9))
+    if (event.ratio < -1e-9 || event.ratio > 1 + 1e-9)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "events",

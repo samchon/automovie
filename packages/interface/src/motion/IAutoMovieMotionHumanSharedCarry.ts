@@ -56,11 +56,11 @@ export namespace IAutoMovieMotionHumanSharedCarry {
     /** First film second at which both hands grip. */
     start: number;
 
-    /** Last film second at which both hands grip, up to 5 seconds after from. */
+    /** Last film second at which both hands grip, up to 5 seconds after `start`. */
     end: number;
 
     /**
-     * Pure prop world-frame track at film seconds in [from, to]. At from it
+     * Pure prop world-frame track at film seconds in [start, end]. At start it
      * starts at prop.frame.
      */
     path: (t: number) => IAutoMovieRigidTransform;

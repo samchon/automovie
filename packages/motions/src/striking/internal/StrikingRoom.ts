@@ -20,10 +20,10 @@ import { HumanObstacle } from "../../perform/internal/HumanObstacle";
 import { StrikingStance } from "./StrikingStance";
 import { StrikingTarget } from "./StrikingTarget";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { humanWeaponPosed } from "../../compose/internal/humanWeaponPosed";
-import { humanWeaponGirth } from "../../compose/internal/HumanWeaponGirth";
+import { prepareHumanWeaponPosed } from "../../compose/internal/humanWeaponPosed";
+import { prepareHumanWeaponGirth } from "../../compose/internal/HumanWeaponGirth";
 import { humanWeaponGirthArmRadii } from "../../compose/internal/humanWeaponGirthArmRadii";
-import { humanCollidersReading } from "../../posture/internal/HumanColliders";
+import { prepareHumanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
  * The room a striker has to close on another person: how far its body may
@@ -157,16 +157,29 @@ export namespace StrikingRoom {
   ) => number {
     const radii: ReturnType<typeof humanWeaponGirthArmRadii> =
       humanWeaponGirthArmRadii(props.body);
+    const reading: ReturnType<typeof prepareHumanCollidersReading> =
+      prepareHumanCollidersReading(props.other);
+    const posed: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof prepareHumanWeaponPosed>
+    > = {
+      left: prepareHumanWeaponPosed(props.body, "left"),
+      right: prepareHumanWeaponPosed(props.body, "right"),
+    };
+    // Each arm capsule's girth along its axis.
+    const girths: ReturnType<typeof prepareHumanWeaponGirth>[] = radii.map(
+      (radius): ReturnType<typeof prepareHumanWeaponGirth> =>
+        prepareHumanWeaponGirth(radius),
+    );
     return (
       bones: IAutoMovieResolvedBones,
       others: IAutoMovieResolvedBones,
     ): number => {
-      const geometry: ReturnType<typeof humanCollidersReading> =
-        humanCollidersReading(props.other, others);
+      const geometry: ReturnType<typeof reading> = reading(others);
       // Read both arm axes before distance queries so missing frames still fail first.
       const axes: readonly [IAutoMovieVector3[], IAutoMovieVector3[]] = [
-        humanWeaponPosed(props.body, bones, "left"),
-        humanWeaponPosed(props.body, bones, "right"),
+        posed.left(bones),
+        posed.right(bones),
       ];
       function gap(
         point: IAutoMovieVector3,
@@ -186,14 +199,13 @@ export namespace StrikingRoom {
       const samples: ISample[] = [];
       for (const ends of axes)
         for (let segment: number = 0; segment < radii.length; segment++)
-          for (const share of SHARES)
+          for (const ratio of SHARES)
             samples.push({
-              point: AutoMovieEngineVector3.lerp(
+              point: AutoMovieEngineVector3.prepareLerp(
                 ends[segment]!,
                 ends[segment + 1]!,
-                share,
-              ),
-              radius: humanWeaponGirth(radii[segment]!, share),
+              )(ratio),
+              radius: girths[segment]!(ratio),
             });
       return room(samples, gap, props.limit);
     };
@@ -287,10 +299,10 @@ export namespace StrikingRoom {
     };
     const heels: readonly [
       AutoMovieHumanSide,
-      ReturnType<typeof prepareHumanFootPoint>,
+      ReturnType<ReturnType<typeof prepareHumanFootPoint>>,
     ][] = [
-      ["left", prepareHumanFootPoint(context.body, "left", "heel")],
-      ["right", prepareHumanFootPoint(context.body, "right", "heel")],
+      ["left", prepareHumanFootPoint(context.body, "left", "heel")()],
+      ["right", prepareHumanFootPoint(context.body, "right", "heel")()],
     ];
     return (
       feet: Readonly<
@@ -300,13 +312,12 @@ export namespace StrikingRoom {
       let room: number = limit;
       for (const [side, heelAt] of heels) {
         const heel: IAutoMovieVector3 = heelAt(feet[side]);
+        // The scene's solids as they stand at this read.
         const block: IAutoMovieMotionHumanObstacle.IBlock | null =
-          HumanObstacle.blocking(
+          HumanObstacle.prepareBlocking(
             context.obstacles(),
-            heel,
-            AutoMovieEngineVector3.subtract(heel, back),
             size,
-          );
+          )(heel, AutoMovieEngineVector3.subtract(heel, back));
         if (block !== null) room = Math.min(room, block.distance);
       }
       return room;

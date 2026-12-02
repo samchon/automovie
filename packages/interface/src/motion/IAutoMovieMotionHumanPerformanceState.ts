@@ -302,20 +302,23 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     /** The act. */
     act: string;
 
-    /** Every performer's subject id, in code-unit order. */
-    cast: readonly string[];
-
-    /** Each role's stated needs so far, in the cast's order. */
-    needs: readonly (
-      | IAutoMovieMotionHumanPerformanceState.IJointNeeds
-      | undefined
-    )[];
+    /** Every performer with the needs it has stated so far, in code-unit order. */
+    roles: readonly IAutoMovieMotionHumanPerformanceState.IJointRole[];
 
     /** The agreed timing every role reads, once a role has agreed it. */
     agreed?: IAutoMovieMotionJointTiming;
 
     /** The subject id of the performer that agreed it. */
     by?: string;
+  }
+
+  /** One performer of a mutual act and the needs it has stated. */
+  export interface IJointRole {
+    /** The performer's subject id. */
+    subject: string;
+
+    /** The needs it has stated; none while it has stated nothing. */
+    needs: IJointNeeds | undefined;
   }
 
   /** One role's stated needs of a mutual act's phases. */
@@ -409,7 +412,7 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     /**
      * The travel at a film second inside the window.
      *
-     * @param t Film seconds within `from` to `to`.
+     * @param t Film seconds within `start` to `end`.
      * @returns The coordinate's travel, in the articulation's own unit.
      */
     travel(t: number): number;

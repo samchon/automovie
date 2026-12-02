@@ -22,7 +22,7 @@ import type {
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareCarryCrutchHands } from "./carryCrutchHands";
+import { carryCrutchHands } from "./carryCrutchHands";
 import { prepareCrutchHeldLeg } from "./crutchHeldLeg";
 import { crutchWalkTrajectory } from "./crutchWalkTrajectory";
 import { prepareReadCrutchToePositions } from "./readCrutchToePositions";
@@ -288,14 +288,12 @@ export function HumanCrutchWalkPlan(
   // that key; between the keys of an advance the crutch rises over its own
   // lift, so each hand is carried by the grip's offset from the support's
   // minimum-jerk chord (the same share the advance blends by).
-  const carryHands: ReturnType<typeof prepareCarryCrutchHands> =
-    prepareCarryCrutchHands();
   const carried: IAutoMovieMotionHumanActionPlan["posture"] = (
     t,
     channels,
     projection,
   ): IAutoMovieMotionHumanPosture =>
-    carryHands(
+    carryCrutchHands(
       plan.posture(t, channels, projection),
       (side: AutoMovieHumanSide): IAutoMovieVector3 =>
         crutches[side].gripOffset(t),

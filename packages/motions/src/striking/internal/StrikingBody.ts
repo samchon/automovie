@@ -26,7 +26,7 @@ import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanP
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * The body facts striking laws read: where a posture puts the shoulders, hips
@@ -98,13 +98,15 @@ export namespace StrikingBody {
       tangent,
     );
     const bone: number = AutoMovieEngineBoneIndex[local.bone];
+    const place: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal
+    > =
+      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+        local,
+      );
     return (
       bones: IAutoMovieResolvedBones,
-    ): IAutoMovieMotionHumanStrikingBody.IRegionResult =>
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
-        local,
-        bones[bone]!,
-      );
+    ): IAutoMovieMotionHumanStrikingBody.IRegionResult => place(bones[bone]!);
   }
   /*
    * A region's fixed bone-local frame, including an authored tangent offset.
@@ -121,12 +123,11 @@ export namespace StrikingBody {
   ): IAutoMovieHumanoidSurfaces.IFrame {
     return tangent === undefined || (tangent.up === 0 && tangent.out === 0)
       ? body.surfaces.regions[region]
-      : AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaceOffset(
+      : AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset(
           body.skeleton,
           body.profile,
           region,
-          tangent,
-        );
+        )(tangent);
   }
 
   /*
@@ -199,33 +200,37 @@ export namespace StrikingBody {
           : AutoMovieEngineBoneIndex.rightHand
       ]!,
     );
+    const align: ReturnType<typeof prepareAlignHumanHandSurface> =
+      prepareAlignHumanHandSurface({
+        normal: fingers,
+        forward: { x: 0, y: -1, z: 0 },
+      });
     return (
       knuckles: IAutoMovieVector3,
       palm: IAutoMovieVector3,
-    ): IAutoMovieQuaternion =>
-      alignHumanHandSurface(
-        { normal: fingers, forward: { x: 0, y: -1, z: 0 } },
-        { normal: knuckles, forward: palm },
-      );
+    ): IAutoMovieQuaternion => align({ normal: knuckles, forward: palm });
   }
 
   /*
    * The foot's world rotation that points the toes along a direction with the
    * top of the foot (the instep) facing a second direction: the rest toe axis
    * (+Z) onto `toes`, the rest instep normal (+Y) toward `instep`.
-   * Parameter toes: Where the toes point, world direction.
-   * Parameter instep: Where the instep faces, world direction (not parallel to
-   * `toes`).
-   * Returns: The rotation.
+   * Returns: A reader of the rotation at where the toes point, world direction,
+   * and where the instep faces, world direction (not parallel to `toes`).
    */
-  export function foot(
+  export function prepareFoot(): (
     toes: IAutoMovieVector3,
     instep: IAutoMovieVector3,
-  ): IAutoMovieQuaternion {
-    return alignHumanHandSurface(
-      { normal: { x: 0, y: 0, z: 1 }, forward: { x: 0, y: 1, z: 0 } },
-      { normal: toes, forward: instep },
-    );
+  ) => IAutoMovieQuaternion {
+    const align: ReturnType<typeof prepareAlignHumanHandSurface> =
+      prepareAlignHumanHandSurface({
+        normal: { x: 0, y: 0, z: 1 },
+        forward: { x: 0, y: 1, z: 0 },
+      });
+    return (
+      toes: IAutoMovieVector3,
+      instep: IAutoMovieVector3,
+    ): IAutoMovieQuaternion => align({ normal: toes, forward: instep });
   }
 
   /*

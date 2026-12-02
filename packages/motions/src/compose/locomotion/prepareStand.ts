@@ -48,18 +48,20 @@ export function prepareStand(
     context.body,
     SIDES,
   );
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (duration: number): IAutoMovieMotionHumanActionPlan => {
     AutoMovieMotionHumanRefusal.Bound.above("hold", duration, 0, "s");
     const settle: number = Math.min(STAND_SETTLE, duration);
     admit(settle);
     const across: (ratio: number) => number =
-      AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(
+      AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(
         context.random("swayX"),
         duration,
         STAND_SWAY_FREQUENCY,
       );
     const along: (ratio: number) => number =
-      AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(
+      AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(
         context.random("swayZ"),
         duration,
         STAND_SWAY_FREQUENCY,
@@ -76,7 +78,7 @@ export function prepareStand(
     function write(t: number): IAutoMovieMotionHumanPosture {
       const inside: number = Math.min(duration, Math.max(0, t));
       return pose(
-        AutoMovieEngineMotionSampling.minimumJerkShare(inside / settle),
+        share(inside / settle),
         sway(across(inside / duration), along(inside / duration)),
         carry?.(context.offset + inside),
       );

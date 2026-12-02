@@ -73,10 +73,9 @@ export namespace HumanWeaponTrack {
         Math.PI;
       if (degrees <= 0.001) return pose;
       const turn: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.fromAxisAngle(
+        AutoMovieEngineQuaternion.prepareAxisAngle(
           AutoMovieEngineVector3.scale(axis, 1 / sine),
-          degrees,
-        );
+        )(degrees);
       return {
         point: AutoMovieEngineVector3.add(
           eye,

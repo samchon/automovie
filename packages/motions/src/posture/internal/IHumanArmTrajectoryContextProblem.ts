@@ -14,7 +14,7 @@ export interface IHumanArmTrajectoryContextProblem {
   body: IAutoMovieMotionHumanBody;
 
   /*
-   * The waypoints' seconds.
+   * The waypoints' times.
    */
   times: readonly number[];
 

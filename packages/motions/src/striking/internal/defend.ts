@@ -19,6 +19,7 @@ import type {
 import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { StrikingLegGoals } from "./StrikingLegGoals";
 import { StrikingSkill } from "./StrikingSkill";
 import { StrikingStance } from "./StrikingStance";
 import { StrikingTarget } from "./StrikingTarget";
@@ -139,16 +140,15 @@ export namespace defend {
     const attack: IAutoMovieMotionHumanPlacedAction = context.action(p.against);
 
     // A feint has no contact: the defender bites on the moment the strike it
-    // shows would have landed, which the feint declares, and which is how a
-    // defence spent on the feint leaves the real strike open. A strike that
-    // declares neither is read at its shown peak.
-    const shown: number | undefined = attack.plan.events.find(
+    // shows would have landed, which is how a defence spent on the feint
+    // leaves the real strike open. A strike with no contact is read at its
+    // shown peak.
+    const shown: number | undefined = attack.motion.events.find(
       (e) => e.name === "shown" || e.name === "chamber",
-    )?.share;
+    )?.ratio;
     const decisive: number | undefined =
-      humanContactSeconds(attack.plan) ??
-      attack.plan.feigned ??
-      (shown === undefined ? undefined : shown * attack.plan.duration);
+      humanContactSeconds(attack.motion) ??
+      (shown === undefined ? undefined : shown * attack.motion.end);
     if (decisive === undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "participant",
@@ -174,8 +174,8 @@ export namespace defend {
     const region: AutoMovieHumanoidRegion = at.region;
     const launch: number =
       attack.offset +
-      (attack.plan.events.find((e) => e.name === "launch")?.share ?? 0) *
-        attack.plan.duration;
+      (attack.motion.events.find((e) => e.name === "launch")?.ratio ?? 0) *
+        attack.motion.end;
     const hit: number = attack.offset + decisive;
     const movement: number = StrikingSkill.defence(context.skill);
     const decided: IAutoMovieMotionHumanDefenceOutcome.IDecision =
@@ -189,11 +189,11 @@ export namespace defend {
     const hold: number = Math.max(begin + movement, contact + 0.05);
     const recovery: number =
       StrikingSkill.HAND_RECOVERY * StrikingSkill.recovery(context.skill);
-    const duration: number = hold + recovery;
+    const end: number = hold + recovery;
     const events: IAutoMovieMotionEvent[] = [
-      { name: "read", ratio: begin / duration },
-      { name: "set", ratio: Math.min(1, (begin + movement) / duration) },
-      { name: "contact", ratio: Math.min(1, Math.max(0, contact / duration)) },
+      { name: "read", ratio: begin / end },
+      { name: "set", ratio: Math.min(1, (begin + movement) / end) },
+      { name: "contact", ratio: Math.min(1, Math.max(0, contact / end)) },
       { name: "recovered", ratio: 1 },
     ];
     const timing: defendGeometry.ITiming = {
@@ -203,7 +203,7 @@ export namespace defend {
       movement,
       hold,
       recovery,
-      duration,
+      end,
       read: Math.max(context.offset, decided.start),
     };
     const lead: AutoMovieHumanSide = StrikingTarget.lead(context.entry);
@@ -236,7 +236,7 @@ export namespace defend {
       support,
     );
     const out: IAutoMovieMotionHumanActionPlan = {
-      end: duration,
+      end,
       events,
       contacts,
       posture: (
@@ -245,7 +245,7 @@ export namespace defend {
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         // The last instant of the defence is read by clamping.
-        const clamped: number = Math.min(duration, Math.max(0, t));
+        const clamped: number = Math.min(end, Math.max(0, t));
         return clamped < begin
           ? waiting(clamped, channels, projection)
           : geometry().posture(clamped, channels, projection);
@@ -264,8 +264,8 @@ export namespace defend {
     lead: AutoMovieHumanSide,
     support: defendFootwork.ISupport | undefined,
   ): IAutoMovieMotionHumanActionPlan["posture"] {
-    const legs: ReturnType<typeof StrikingStance.prepareLegs> =
-      StrikingStance.prepareLegs(
+    const legs: ReturnType<typeof StrikingLegGoals.prepare> =
+      StrikingLegGoals.prepare(
         context.body,
         StrikingTarget.feet(context.entry),
       );

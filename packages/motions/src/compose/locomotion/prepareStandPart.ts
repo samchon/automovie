@@ -72,11 +72,14 @@ export function prepareStandPart(
   );
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(context.body);
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const keys: readonly IKey[] = SHARES.map((ratio: number): IKey => {
-    const written: IAutoMovieMotionHumanPosture = pose(
-      AutoMovieEngineMotionSampling.minimumJerkShare(ratio),
-      { x: 0, y: 0, z: 0 },
-    );
+    const written: IAutoMovieMotionHumanPosture = pose(share(ratio), {
+      x: 0,
+      y: 0,
+      z: 0,
+    });
     const posture: IAutoMovieMotionHumanPosture =
       ratio === 1 ? written : clear(written);
     return {
@@ -108,7 +111,7 @@ export function prepareStandPart(
   }
   return prepareHumanPart({
     tracks: [
-      root(context, stand, pose, props, settle, window, frame),
+      root(context, stand, pose, props, settle, share, window, frame),
       leg(context, "left", keys, window, frame),
       leg(context, "right", keys, window, frame),
       ...joints(keys, end),
@@ -140,17 +143,18 @@ function root(
   pose: ReturnType<typeof preparePoseStand>,
   props: IStandPartProps,
   settle: number,
+  share: (u: number) => number,
   window: IWindow,
   frame: IAutoMovieRigidTransform | undefined,
 ): IAutoMovieMotionHumanPreparedTrack {
   const across: (ratio: number) => number =
-    AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(
+    AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(
       context.random("swayX"),
       props.end,
       STAND_SWAY_FREQUENCY,
     );
   const along: (ratio: number) => number =
-    AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(
+    AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(
       context.random("swayZ"),
       props.end,
       STAND_SWAY_FREQUENCY,
@@ -185,11 +189,8 @@ function root(
     position: times.map(
       (time: number, i: number): AutoMovieEngineMotionKeyCurve.IVectorKey => {
         const place: IAutoMovieVector3 = pose(
-          AutoMovieEngineMotionSampling.minimumJerkShare(time / settle),
-          sway(
-            across(time / props.end),
-            along(time / props.end),
-          ),
+          share(time / settle),
+          sway(across(time / props.end), along(time / props.end)),
         ).root;
         return {
           type: i === 0 || i === times.length - 1 ? "stop" : "pass",
@@ -273,18 +274,13 @@ function joints(
   keys: readonly IKey[],
   end: number,
 ): IAutoMovieMotionHumanPreparedTrack[] {
-  const bones: readonly AutoMovieHumanoidBone[] = keys
-    .flatMap(
-      (key: IKey): AutoMovieHumanoidBone[] =>
-        Object.keys(key.posture.joints) as AutoMovieHumanoidBone[],
-    )
-    .filter(
-      (
-        value: AutoMovieHumanoidBone,
-        at: number,
-        list: readonly AutoMovieHumanoidBone[],
-      ): boolean => list.indexOf(value) === at,
-    );
+  // Every bone the keys write, in the order each first appears.
+  const bones: readonly AutoMovieHumanoidBone[] = Object.keys(
+    Object.assign(
+      {},
+      ...keys.map((key: IKey): IAutoMovieMotionHumanPosture["joints"] => key.posture.joints),
+    ),
+  ) as AutoMovieHumanoidBone[];
   return [...bones].map(
     (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedTrack =>
       prepareHumanJointTrack({

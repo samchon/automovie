@@ -22,13 +22,13 @@ import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajecto
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type {
   fixedSeatWorkingPostures,
   prepareFixedSeatWorkingPostures,
 } from "./fixedSeatWorkingPostures";
-import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";
-import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { prepareFitHumanPosture } from "../../posture/internal/fitHumanPosture";
+import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 
 /*
  * The native working-seat ride. It proposes torso articulation only when
@@ -61,10 +61,12 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
    * The same selected posture and carrier frame for a composed ride action.
    */
   readonly postureWithFrame: Frame;
-  readonly #body: IAutoMovieMotionHumanBody;
   readonly #leg: number;
   readonly #design: Design;
   readonly #frame: Frame;
+  readonly #assemble: ReturnType<typeof prepareAssembleHumanPosture>;
+  readonly #fit: ReturnType<typeof prepareFitHumanPosture>;
+  readonly #feet: ReturnType<typeof preparePoseBones>;
 
   constructor(
     plan: IAutoMovieMotionHumanActionPlan,
@@ -72,11 +74,13 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
     design: Design,
     frame: Frame,
   ) {
-    this.duration = plan.end;
+    this.end = plan.end;
     this.events = plan.events;
     this.contacts = plan.contacts;
     this.base = plan.base;
-    this.#body = body;
+    this.#assemble = prepareAssembleHumanPosture(body);
+    this.#fit = prepareFitHumanPosture(body, undefined, { assembled: true });
+    this.#feet = preparePoseBones(body, HUMAN_BONES_FEET);
     this.#leg = body.measure.thigh + body.measure.shank;
     this.#design = design;
     this.#frame = frame;
@@ -148,10 +152,9 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
       let violation: number = Infinity;
       let neck: boolean = false;
       const assembled: IAutoMovieMotionHumanPosture.IAssembled =
-        assembleHumanPosture(this.#body, candidate);
+        this.#assemble(candidate);
       const fit: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        fitHumanPosture(this.#body, assembled, {}, undefined, {
-          assembled: true,
+        this.#fit(assembled, {}, {
           assess: {
             analytic: !next.done,
             inspect: (
@@ -195,11 +198,7 @@ export class WorkingSeatRidePlan implements WorkingSeatRidePlan.IPlan {
     raw: IAutoMovieMotionHumanPosture,
     solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded,
   ): boolean {
-    const bones: IAutoMovieResolvedBones = poseBones(
-      this.#body,
-      solved.pose,
-      HUMAN_BONES_FEET,
-    );
+    const bones: IAutoMovieResolvedBones = this.#feet(solved.pose);
     const legs: readonly (readonly [
       IAutoMovieHumanLimbGoal | undefined,
       IAutoMovieResolvedBone | undefined,

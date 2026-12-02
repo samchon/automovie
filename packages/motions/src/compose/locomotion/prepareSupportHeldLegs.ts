@@ -32,11 +32,11 @@ export function prepareSupportHeldLegs(
 ): IPrepareSupportHeldLegsReader | null {
   const left: boolean = frames.some(
     ({ limb }: IPrepareSupportHeldFramesHeldFrames): boolean =>
-      limb === "leftLeg",
+      limb.limb === "leftLeg",
   );
   const right: boolean = frames.some(
     ({ limb }: IPrepareSupportHeldFramesHeldFrames): boolean =>
-      limb === "rightLeg",
+      limb.limb === "rightLeg",
   );
   const requested: readonly AutoMovieHumanoidBone[] = [
     ...(left ? LEFT : []),

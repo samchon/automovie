@@ -32,7 +32,7 @@ export interface IHumanPostureRoute {
   >;
 
   /*
-   * The paired arms' assessment (`HumanLimbPair.fitted`); its default when
+   * The paired arms' assessment (`HumanLimbPair.prepareFitted`); its default when
    * absent.
    */
   assess?: HumanLimbPair.Assessment;

@@ -55,8 +55,8 @@ export namespace StrikingSkill {
   ): (path: number, cross: number) => number {
     const factor: number = strike(skill);
     return (path: number, cross: number): number => {
-      const share: number = cross > 1e-9 ? path / cross : 1;
-      return CROSS_DELIVERY * share * factor;
+      const ratio: number = cross > 1e-9 ? path / cross : 1;
+      return CROSS_DELIVERY * ratio * factor;
     };
   }
 

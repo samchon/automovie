@@ -151,7 +151,7 @@ export namespace IAutoMovieMotionHumanPlaced {
      * nothing. Its wrist keeps following the place's path, but its turn, its
      * contact and its task limits are no longer held, so the arm planner
      * leaves the hand free to relax. The ball is held for the whole span
-     * when absent. It must lie within the arm's `from` to `to`.
+     * when absent. It must lie within the arm's `start` to `end`.
      */
     end?: number;
   }

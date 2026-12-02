@@ -30,11 +30,10 @@ export function admitCarExitSill(
     const landed: IAutoMovieVector3 = (
       side === "left" ? landing.limbs.leftLeg : landing.limbs.rightLeg
     )!.point;
-    return AutoMovieEngineVector3.lerp(
+    return AutoMovieEngineVector3.prepareLerp(
       ankle,
       landed,
-      inside / (inside + outward(landed)),
-    );
+    )(inside / (inside + outward(landed)));
   }
   if (outward(starts.left.ankle) >= 0 || outward(starts.right.ankle) >= 0)
     throw new AutoMovieMotionHumanRefusal({

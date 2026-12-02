@@ -236,11 +236,11 @@ function prepareHand(
     c.target !== "on" &&
     c.target?.kind === "person" &&
     (c.target.region === "palmLeft" || c.target.region === "palmRight");
-  const surface: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+  const surface: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
     body,
     side.hand === "leftHand" ? "left" : "right",
     c.kind === "grip" && !clasp ? "grip" : "palm",
-  );
+  )();
   const bears: boolean = normals && c.kind === "bear";
   return ({ point, floor, axes }) => ({
     target: {

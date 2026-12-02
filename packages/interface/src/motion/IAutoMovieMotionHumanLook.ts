@@ -304,7 +304,7 @@ export namespace IAutoMovieMotionHumanLook {
     /** The window's start, film seconds. */
     start: number;
 
-    /** The window's end, film seconds, after `from`. */
+    /** The window's end, film seconds, after `start`. */
     end: number;
   }
 }

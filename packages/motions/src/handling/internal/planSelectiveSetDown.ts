@@ -42,15 +42,15 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HUMAN_GRIP_PAD } from "../../compose/internal/HUMAN_GRIP_PAD";
-import { humanGripBones } from "../../compose/internal/humanGripBones";
-import { humanGripFingers } from "../../compose/internal/humanGripFingers";
+import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
+import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
 import { prepareHumanGripClearance } from "../../compose/internal/prepareHumanGripClearance";
 import type { IHumanGripPressed } from "../../compose/internal/IHumanGripPressed";
-import { humanTimingAimed } from "../../compose/internal/humanTimingAimed";
+import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { HumanPrehension } from "./HumanPrehension";
 import { HumanPreshape } from "./HumanPreshape";
 import { pickUpAdjust } from "./pickUpAdjust";
@@ -58,14 +58,14 @@ import { pickUpLift } from "./pickUpLift";
 import type { pickUpPosture } from "./pickUpPosture";
 import { prepareSelectiveSetDownGrip } from "./prepareSelectiveSetDownGrip";
 import { putDown } from "./putDown";
-import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
-import { humanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
-import { humanMaterialContactLocal } from "../../posture/internal/humanMaterialContactLocal";
-import { humanMaterialContactPoint } from "../../posture/internal/humanMaterialContactPoint";
+import { prepareHumanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
+import { prepareHumanMaterialContactLocal } from "../../posture/internal/humanMaterialContactLocal";
+import { prepareHumanMaterialContactPoint } from "../../posture/internal/humanMaterialContactPoint";
 
 /*
  * Plan one hand's selective set-down: pinch the retained item, lift it and
@@ -91,6 +91,8 @@ export function planSelectiveSetDown(
   const loading: number = AutoMovieMotionHumanDefaults.number(context, {
     key: "grip.load",
   }).value;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const hand: typeof stage.hand = stage.hand;
   if (context.subject !== stage.performer || entry.holds[hand] !== undefined)
     throw refusal(
@@ -107,7 +109,7 @@ export function planSelectiveSetDown(
     table.prop.fixed === true &&
     table.prop.motion === undefined &&
     !articulated(table.prop)
-      ? humanMaterialContactPrepare(table, stage.table.face, start)?.at(start)
+      ? humanMaterialContactPrepare(table, stage.table.face)(start)?.at(start)
       : undefined;
   const tableShapes: readonly IAutoMoviePhysicalShape[] =
     table.snapshot?.(start).posed.shapes ?? table.prop.shapes ?? [];
@@ -139,12 +141,10 @@ export function planSelectiveSetDown(
       "start each item on its own exposed face on the named table",
     );
   if (
-    AutoMovieEnginePhysics.physicalShapePairDistance(
-      chosen.frame,
+    AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
       chosen.shape,
-      keeper.frame,
       keeper.shape,
-    ) <= prepareSelectiveSetDownGrip.CONTACT
+    )(chosen.frame, keeper.frame) <= prepareSelectiveSetDownGrip.CONTACT
   )
     throw refusal(
       "items",
@@ -173,9 +173,9 @@ export function planSelectiveSetDown(
   const storing: prepareSelectiveSetDownGrip.IGrip = swapped;
 
   const wristName: "leftHand" | "rightHand" = `${hand}Hand`;
-  const wristBone: IAutoMovieResolvedBone = poseBones(body, entry.pose, [
+  const wristBone: IAutoMovieResolvedBone = preparePoseBones(body, [
     wristName,
-  ])[AutoMovieEngineBoneIndex[wristName]]!;
+  ])(entry.pose)[AutoMovieEngineBoneIndex[wristName]]!;
   const home: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.bone(wristBone);
   const lift: number =
@@ -200,28 +200,25 @@ export function planSelectiveSetDown(
     };
   }
 
-  const entryDigits: IAutoMovieMotionHumanPosture["joints"] = humanGripFingers(
-    entry.pose,
-    hand,
-  );
+  const entryDigits: IAutoMovieMotionHumanPosture["joints"] =
+    prepareHumanGripFingers(hand)(entry.pose);
   const flat: IAutoMovieMotionHumanPosture["joints"] = HumanHandShape(
     hand,
     "flat",
   );
+  const bonesOf: ReturnType<typeof prepareHumanGripBones> =
+    prepareHumanGripBones(hand);
   const pinch: readonly AutoMovieHumanoidBone[] = [
-    ...humanGripBones(hand, "Thumb"),
-    ...humanGripBones(hand, "Index"),
+    ...bonesOf("Thumb"),
+    ...bonesOf("Index"),
   ];
   const pocket: readonly AutoMovieHumanoidBone[] = [
-    ...humanGripBones(hand, "Ring"),
-    ...humanGripBones(hand, "Little"),
+    ...bonesOf("Ring"),
+    ...bonesOf("Little"),
   ];
   // The idle middle finger stays tucked throughout, clear of the table the
   // pinch works over (`prepareSelectiveSetDownGrip`).
-  const tucked: readonly AutoMovieHumanoidBone[] = humanGripBones(
-    hand,
-    "Middle",
-  );
+  const tucked: readonly AutoMovieHumanoidBone[] = bonesOf("Middle");
   // The hand's three shapes: the retained item pinched alone, the middle,
   // ring and little fingers tucked into the fist out of the pinch's way, as a
   // tip pinch keeps them (`retainedDigits`); the retained item stored in the
@@ -239,15 +236,12 @@ export function planSelectiveSetDown(
     ...grip.joints,
   };
   const limb: AutoMovieHumanLimb = hand === "left" ? "leftArm" : "rightArm";
-  const reference: IAutoMovieHumanLimbReference = humanLimbReference(
-    entry.pose,
-    limb,
-  );
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+  const reference: IAutoMovieHumanLimbReference =
+    prepareHumanLimbReference(limb)(entry.pose);
+  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
     body,
-    entry.posture,
     hand,
-  );
+  )(entry.posture);
   const base: IAutoMovieMotionHumanPosture = { ...entry.posture };
   if (base.digits !== undefined) {
     base.digits = { ...base.digits };
@@ -264,9 +258,7 @@ export function planSelectiveSetDown(
   // digit's own name.
   const touching: readonly AutoMovieHumanoidBone[] = (
     ["Thumb", "Index", "Middle", "Ring", "Little"] as const
-  ).flatMap((digit): readonly AutoMovieHumanoidBone[] =>
-    humanGripBones(hand, digit),
-  );
+  ).flatMap((digit): readonly AutoMovieHumanoidBone[] => bonesOf(digit));
 
   // The table is an obstacle every goal of the hand keeps clear of
   // (`clearExternal`), its solids as it stands, so the arm's fit at each
@@ -294,18 +286,17 @@ export function planSelectiveSetDown(
   // contacts by less than an item's corner shows. The phase names what the
   // hand holds: the retained item pinched, the retained item stored, or both.
   const retainedPinchCentre: IAutoMovieVector3 =
-    AutoMovieEngineRigidTransform.compose(
-      storing.selected,
+    AutoMovieEngineRigidTransform.prepareCompose(storing.selected)(
       keeper.shape.transform,
     ).position;
-  const storedCentre: IAutoMovieVector3 = AutoMovieEngineRigidTransform.compose(
-    grip.retained,
-    keeper.shape.transform,
-  ).position;
-  const pinchCentre: IAutoMovieVector3 = AutoMovieEngineRigidTransform.compose(
-    grip.selected,
-    chosen.shape.transform,
-  ).position;
+  const storedCentre: IAutoMovieVector3 =
+    AutoMovieEngineRigidTransform.prepareCompose(grip.retained)(
+      keeper.shape.transform,
+    ).position;
+  const pinchCentre: IAutoMovieVector3 =
+    AutoMovieEngineRigidTransform.prepareCompose(grip.selected)(
+      chosen.shape.transform,
+    ).position;
   type Phase = "retained" | "stored" | "both";
   const CENTRES: Record<Phase, readonly IAutoMovieVector3[]> = {
     retained: [retainedPinchCentre],
@@ -353,10 +344,10 @@ export function planSelectiveSetDown(
     from: IAutoMovieQuaternion,
     admits: (candidate: IWay) => boolean,
   ): IWay[] {
-    const box: IAutoMovieQuaternion = AutoMovieEngineRigidTransform.compose(
-      item.frame,
-      item.shape.transform,
-    ).rotation;
+    const box: IAutoMovieQuaternion =
+      AutoMovieEngineRigidTransform.prepareCompose(item.frame)(
+        item.shape.transform,
+      ).rotation;
     const upright: number = Math.max(
       ...AXES.map((axis: IAxisEntry): number =>
         Math.abs(
@@ -367,13 +358,16 @@ export function planSelectiveSetDown(
         ),
       ),
     );
+    const onto: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
+      AutoMovieEngineRigidTransform.prepareCompose(offset);
     return turnsOnto(item.shape)
       .map((turn: IAutoMovieRigidTransform): IWay => {
-        const turned: IAutoMovieRigidTransform =
-          AutoMovieEngineRigidTransform.compose(offset, turn);
+        const turned: IAutoMovieRigidTransform = onto(turn);
         return {
           offset: turned,
-          wrist: AutoMovieEngineRigidTransform.parent(item.frame, turned),
+          wrist: AutoMovieEngineRigidTransform.prepareParent(turned)(
+            item.frame,
+          ),
         };
       })
       .filter(
@@ -381,13 +375,11 @@ export function planSelectiveSetDown(
           Math.abs(
             AutoMovieEngineVector3.dot(
               AutoMovieEngineQuaternion.rotateVector(
-                AutoMovieEngineRigidTransform.compose(
-                  AutoMovieEngineRigidTransform.compose(
+                AutoMovieEngineRigidTransform.prepareCompose(
+                  AutoMovieEngineRigidTransform.prepareCompose(
                     candidate.wrist,
-                    offset,
-                  ),
-                  item.shape.transform,
-                ).rotation,
+                  )(offset),
+                )(item.shape.transform).rotation,
                 AXES[0]!.unit,
               ),
               normal,
@@ -432,18 +424,20 @@ export function planSelectiveSetDown(
     const about: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
       AutoMovieEngineQuaternion.prepareAxisAngle(AXES[0]!.unit);
     const back: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.relative(shape.transform, {
+      AutoMovieEngineRigidTransform.prepareRelative(shape.transform)({
         position: { x: 0, y: 0, z: 0 },
         rotation: AutoMovieEngineQuaternion.identity(),
       });
+    const turnShape: ReturnType<
+      typeof AutoMovieEngineRigidTransform.prepareCompose
+    > = AutoMovieEngineRigidTransform.prepareCompose(shape.transform);
     return (degrees: number): IAutoMovieRigidTransform =>
-      AutoMovieEngineRigidTransform.compose(
-        AutoMovieEngineRigidTransform.compose(shape.transform, {
+      AutoMovieEngineRigidTransform.prepareCompose(
+        turnShape({
           position: { x: 0, y: 0, z: 0 },
           rotation: about(degrees),
         }),
-        back,
-      );
+      )(back);
   }
   const retainedSpun: (degrees: number) => IAutoMovieRigidTransform =
     prepareSpun(keeper.shape);
@@ -455,8 +449,9 @@ export function planSelectiveSetDown(
   ): IAutoMovieHumanLimbGoalAxisRange {
     const far: number =
       AutoMovieEngineVector3.length(
-        AutoMovieEngineRigidTransform.compose(offset, item.shape.transform)
-          .position,
+        AutoMovieEngineRigidTransform.prepareCompose(offset)(
+          item.shape.transform,
+        ).position,
       ) + AutoMovieEngineVector3.length(item.shape.halfExtents);
     return {
       from: 0,
@@ -543,13 +538,14 @@ export function planSelectiveSetDown(
         )
           continue;
         const offset: IAutoMovieRigidTransform =
-          AutoMovieEngineRigidTransform.compose(
-            way.offset,
+          AutoMovieEngineRigidTransform.prepareCompose(way.offset)(
             spinOf(degrees),
           );
         const candidate: IWay = {
           offset,
-          wrist: AutoMovieEngineRigidTransform.parent(item.frame, offset),
+          wrist: AutoMovieEngineRigidTransform.prepareParent(offset)(
+            item.frame,
+          ),
         };
         if (
           !admits(candidate) ||
@@ -623,6 +619,12 @@ export function planSelectiveSetDown(
   // farthest any limit point of the fitted hand lies past its bound. A pinch
   // the arm holds at no turn is refused here, naming the nearest.
   const tolerance: number = HUMAN_ARM_TRAJECTORY_TOLERANCE;
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const placeWrist: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    [wristName],
+  );
   function missOn(
     posture: IAutoMovieMotionHumanPosture,
     wrist: IAutoMovieRigidTransform,
@@ -630,29 +632,30 @@ export function planSelectiveSetDown(
     digits: IAutoMovieMotionHumanPosture["joints"],
   ): number {
     const asked: IAutoMovieHumanLimbGoal = goal(wrist, phase);
-    const resolved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      resolveHumanPosture(body, {
-        ...fingered(posture, digits),
-        limbs:
-          hand === "left"
-            ? { ...posture.limbs, leftArm: asked }
-            : { ...posture.limbs, rightArm: asked },
-      });
+    const resolved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = resolve({
+      ...fingered(posture, digits),
+      limbs:
+        hand === "left"
+          ? { ...posture.limbs, leftArm: asked }
+          : { ...posture.limbs, rightArm: asked },
+    });
     const shown: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
-      poseBones(body, resolved.pose, [wristName])[
-        AutoMovieEngineBoneIndex[wristName]
-      ]!,
+      placeWrist(resolved.pose)[AutoMovieEngineBoneIndex[wristName]]!,
     );
+    const atShown: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
+      AutoMovieEngineRigidTransform.prepareCompose(shown);
+    const atWrist: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
+      AutoMovieEngineRigidTransform.prepareCompose(wrist);
     return Math.max(
       ...(asked.limits ?? []).map(
         (limit: IAutoMovieHumanEffectorPointLimit): number =>
           1000 *
           (AutoMovieEngineVector3.distance(
-            AutoMovieEngineRigidTransform.compose(shown, {
+            atShown({
               position: limit.contact,
               rotation: AutoMovieEngineQuaternion.identity(),
             }).position,
-            AutoMovieEngineRigidTransform.compose(wrist, {
+            atWrist({
               position: limit.contact,
               rotation: AutoMovieEngineQuaternion.identity(),
             }).position,
@@ -716,13 +719,12 @@ export function planSelectiveSetDown(
     bothDigits,
     (way: IWay): boolean =>
       keeperGap(
-        AutoMovieEngineRigidTransform.compose(way.wrist, grip.retained),
+        AutoMovieEngineRigidTransform.prepareCompose(way.wrist)(grip.retained),
       ) > prepareSelectiveSetDownGrip.CONTACT &&
       keeperGap(
-        AutoMovieEngineRigidTransform.compose(
+        AutoMovieEngineRigidTransform.prepareCompose(
           landing(way.offset, way.wrist, 0, grip.retained),
-          grip.retained,
-        ),
+        )(grip.retained),
       ) > prepareSelectiveSetDownGrip.CONTACT,
     (way: IWay): number => {
       const raised: pickUpLift.IRaise | null = pickUpLift.raise(
@@ -753,16 +755,14 @@ export function planSelectiveSetDown(
 
   // Each pinch at a choice: its turn and spin.
   function retainedAt(choice: IChoice): IAutoMovieRigidTransform {
-    return AutoMovieEngineRigidTransform.compose(
+    return AutoMovieEngineRigidTransform.prepareCompose(
       retainedWays[choice.retained]!.offset,
-      retainedSpun(choice.retainedSpin),
-    );
+    )(retainedSpun(choice.retainedSpin));
   }
   function pinchAt(choice: IChoice): IAutoMovieRigidTransform {
-    return AutoMovieEngineRigidTransform.compose(
+    return AutoMovieEngineRigidTransform.prepareCompose(
       pinches[choice.pinch]!.offset,
-      chosenSpun(choice.spin),
-    );
+    )(chosenSpun(choice.spin));
   }
 
   // The wrist that lands the selected item: of its faces as the pinch holds
@@ -783,10 +783,13 @@ export function planSelectiveSetDown(
     const free: readonly IAxisEntry[] = AXES.filter(
       (candidate: IAxisEntry): boolean => candidate.extent !== "x",
     );
-    const markAt: IAutoMovieVector3 = humanMaterialContactWorld(tabletop, mark);
+    const markAt: IAutoMovieVector3 =
+      prepareHumanMaterialContactWorld(tabletop)(mark);
     const aboutNormal: ReturnType<
       typeof AutoMovieEngineQuaternion.prepareAxisAngle
     > = AutoMovieEngineQuaternion.prepareAxisAngle(normal);
+    const inShape: ReturnType<typeof AutoMovieEngineRigidTransform.prepareParent> =
+      AutoMovieEngineRigidTransform.prepareParent(chosen.shape.transform);
     return (
       offset: IAutoMovieRigidTransform,
       holding: IAutoMovieRigidTransform,
@@ -794,10 +797,9 @@ export function planSelectiveSetDown(
       kept?: IAutoMovieRigidTransform,
     ): IAutoMovieRigidTransform => {
       const box: IAutoMovieRigidTransform =
-        AutoMovieEngineRigidTransform.compose(
-          AutoMovieEngineRigidTransform.compose(holding, offset),
-          chosen.shape.transform,
-        );
+        AutoMovieEngineRigidTransform.prepareCompose(
+          AutoMovieEngineRigidTransform.prepareCompose(holding)(offset),
+        )(chosen.shape.transform);
       const faces: { axis: IAutoMovieVector3; extent: number }[] = free
         .map((candidate: IAxisEntry) => ({
           axis: AutoMovieEngineQuaternion.rotateVector(
@@ -816,31 +818,27 @@ export function planSelectiveSetDown(
         axis: IAutoMovieVector3;
         extent: number;
       }): IAutoMovieRigidTransform {
-        const placed: IAutoMovieRigidTransform =
-          AutoMovieEngineRigidTransform.parent(
-            {
-              position: AutoMovieEngineVector3.addScaled(
-                markAt,
-                normal,
-                laid.extent,
-              ),
-              rotation: AutoMovieEngineQuaternion.multiply(
-                heading,
-                AutoMovieEngineQuaternion.multiply(
-                  AutoMovieEngineMath.rotationBetween(laid.axis, downward),
-                  box.rotation,
-                ),
-              ),
-            },
-            chosen.shape.transform,
-          );
-        return AutoMovieEngineRigidTransform.parent(placed, offset);
+        const placed: IAutoMovieRigidTransform = inShape({
+          position: AutoMovieEngineVector3.addScaled(
+            markAt,
+            normal,
+            laid.extent,
+          ),
+          rotation: AutoMovieEngineQuaternion.multiply(
+            heading,
+            AutoMovieEngineQuaternion.multiply(
+              AutoMovieEngineMath.rotationBetween(laid.axis, downward),
+              box.rotation,
+            ),
+          ),
+        });
+        return AutoMovieEngineRigidTransform.prepareParent(offset)(placed);
       }
       if (kept !== undefined)
         for (const laid of faces) {
           const at: IAutoMovieRigidTransform = wrist(laid);
           if (
-            keeperGap(AutoMovieEngineRigidTransform.compose(at, kept)) >
+            keeperGap(AutoMovieEngineRigidTransform.prepareCompose(at)(kept)) >
             prepareSelectiveSetDownGrip.CONTACT
           )
             return at;
@@ -856,11 +854,10 @@ export function planSelectiveSetDown(
   function keysAt(choice: IChoice): IKeys {
     const offset: IAutoMovieRigidTransform = pinchAt(choice);
     const second: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.parent(chosen.frame, offset);
+      AutoMovieEngineRigidTransform.prepareParent(offset)(chosen.frame);
     return {
-      first: AutoMovieEngineRigidTransform.parent(
+      first: AutoMovieEngineRigidTransform.prepareParent(retainedAt(choice))(
         keeper.frame,
-        retainedAt(choice),
       ),
       second,
       destination: landing(offset, second, choice.heading, grip.retained),
@@ -996,7 +993,7 @@ export function planSelectiveSetDown(
         position: AutoMovieEngineVector3.addScaled(
           at.position,
           normal,
-          lift * AutoMovieEngineMotionSampling.minimumJerkShare(t / duration),
+          lift * share(t / duration),
         ),
         rotation: at.rotation,
       });
@@ -1021,11 +1018,7 @@ export function planSelectiveSetDown(
     const blend: ReturnType<typeof prepareHumanShapeBlend> =
       prepareHumanShapeBlend(from, to);
     return (t: number): IAutoMovieMotionHumanPosture["joints"] =>
-      blend(
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          Math.min(1, Math.max(0, t / duration)),
-        ),
-      );
+      blend(share(Math.min(1, Math.max(0, t / duration))));
   }
   const atFirst = (keys: IKeys): IAutoMovieRigidTransform => keys.first;
   const atSecond = (keys: IKeys): IAutoMovieRigidTransform => keys.second;
@@ -1036,7 +1029,9 @@ export function planSelectiveSetDown(
   const overSecond = (keys: IKeys): IAutoMovieRigidTransform =>
     raised(keys.second);
   const peak: number = HumanPrehension.peak(context.random("peak"));
-  const rise: number = humanTimingAimed(lift, 0);
+  const timingOf: ReturnType<typeof prepareHumanTimingAimed> =
+    prepareHumanTimingAimed(0);
+  const rise: number = timingOf(lift);
   const preshape: ReturnType<typeof HumanPreshape.prepareOpen> =
     HumanPreshape.prepareOpen(body, hand);
 
@@ -1093,9 +1088,12 @@ export function planSelectiveSetDown(
   // nearest the pinch's is stored, so the item turns least in the hand. The
   // move lasts as a straight transport over its distance does, the lift's own
   // law (`humanTimingAimed`).
+  const inPocket: ReturnType<
+    typeof AutoMovieEngineRigidTransform.prepareCompose
+  > = AutoMovieEngineRigidTransform.prepareCompose(grip.retained);
   const pockets: IAutoMovieRigidTransform[] = turnsOnto(keeper.shape).map(
     (turned: IAutoMovieRigidTransform): IAutoMovieRigidTransform =>
-      AutoMovieEngineRigidTransform.compose(grip.retained, turned),
+      inPocket(turned),
   );
   function pocketFor(
     pinched: IAutoMovieRigidTransform,
@@ -1111,12 +1109,11 @@ export function planSelectiveSetDown(
             : a,
       );
   }
-  const translating: number = humanTimingAimed(
+  const translating: number = timingOf(
     AutoMovieEngineVector3.distance(
       retainedAt(choice).position,
       pocketFor(retainedAt(choice)).position,
     ),
-    0,
   );
   const storedLeg: ILeg = leg(
     retainedLifted,
@@ -1132,20 +1129,23 @@ export function planSelectiveSetDown(
   function moved(t: number): IAutoMovieMotionHumanContactWindow.IInHandResult {
     const pinched: IAutoMovieRigidTransform = retainedAt(choice);
     const pocket: IAutoMovieRigidTransform = pocketFor(pinched);
-    const ratio: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+    const ratio: number = share(
       Math.min(1, Math.max(0, (t - retainedLifted) / lasting)),
     );
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-      AutoMovieEngineQuaternion.identity(),
-      AutoMovieEngineQuaternion.multiply(
-        pocket.rotation,
-        AutoMovieEngineQuaternion.inverse(pinched.rotation),
-      ),
-      ratio,
-    );
+    const rotation: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareSlerp(
+        AutoMovieEngineQuaternion.identity(),
+        AutoMovieEngineQuaternion.multiply(
+          pocket.rotation,
+          AutoMovieEngineQuaternion.inverse(pinched.rotation),
+        ),
+      )(ratio);
     return {
       position: AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.lerp(pinched.position, pocket.position, ratio),
+        AutoMovieEngineVector3.prepareLerp(
+          pinched.position,
+          pocket.position,
+        )(ratio),
         AutoMovieEngineQuaternion.rotateVector(rotation, pinched.position),
       ),
       rotation,
@@ -1360,9 +1360,7 @@ export function planSelectiveSetDown(
   ): (t: number) => number {
     const span: number = end - start;
     return (t: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, Math.max(0, (t - start) / span)),
-      );
+      share(Math.min(1, Math.max(0, (t - start) / span)));
   }
   const towardRetained: (t: number) => number = prepareInclinedRatio(
     0,
@@ -1390,7 +1388,7 @@ export function planSelectiveSetDown(
     const current: ILeg = legAt(clamped);
     // The trunk's turn toward the first grip comes in over the reach to it,
     // as the grips' inclination does, and is kept.
-    const turning: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+    const turning: number = share(
       Math.min(1, Math.max(0, clamped / retainedClosed)),
     );
     const shown: IAutoMovieMotionHumanPosture = fingered(
@@ -1405,6 +1403,10 @@ export function planSelectiveSetDown(
           : { ...shown.limbs, rightArm: aimed(clamped) },
     };
   };
+  const localOnFace: ReturnType<typeof prepareHumanMaterialContactLocal> =
+    prepareHumanMaterialContactLocal(tabletop);
+  const measure: ReturnType<typeof prepareSelectiveSetDownGrip.prepareMeasure> =
+    prepareSelectiveSetDownGrip.prepareMeasure(body, hand);
   const plan: IAutoMovieMotionHumanActionPlan = {
     end: duration,
     events: [
@@ -1473,12 +1475,11 @@ export function planSelectiveSetDown(
       // Each item's offset in the wrist from the instant its grip closes, the
       // retained item's carried along its in-hand path from there.
       function offset(object: ILoose, time: number): IAutoMovieRigidTransform {
-        return AutoMovieEngineRigidTransform.relative(
+        return AutoMovieEngineRigidTransform.prepareRelative(
           AutoMovieEngineRigidTransform.bone(
             sample(start + time)[AutoMovieEngineBoneIndex[wristName]]!,
           ),
-          object.frame,
-        );
+        )(object.frame);
       }
       const firstOffset: IAutoMovieRigidTransform = offset(
         chosen,
@@ -1505,16 +1506,15 @@ export function planSelectiveSetDown(
         };
       }
       const landed: IAutoMovieRigidTransform =
-        AutoMovieEngineRigidTransform.compose(
+        AutoMovieEngineRigidTransform.prepareCompose(
           AutoMovieEngineRigidTransform.bone(
             sample(start + settled)[AutoMovieEngineBoneIndex[wristName]]!,
           ),
-          firstOffset,
-        );
-      const landedCentre: IAutoMovieVector3 = humanMaterialContactLocal(
-        face,
-        AutoMovieEngineRigidTransform.compose(landed, chosen.shape.transform)
-          .position,
+        )(firstOffset);
+      const landedCentre: IAutoMovieVector3 = localOnFace(
+        AutoMovieEngineRigidTransform.prepareCompose(landed)(
+          chosen.shape.transform,
+        ).position,
       );
       if (
         !supported(chosen.shape, landed, face, chosenGap) ||
@@ -1548,14 +1548,15 @@ export function planSelectiveSetDown(
           t < selectedClosed
             ? chosen.frame
             : t <= settled
-              ? AutoMovieEngineRigidTransform.compose(wrist, firstOffset)
+              ? AutoMovieEngineRigidTransform.prepareCompose(wrist)(firstOffset)
               : landed;
         const secondary: IAutoMovieRigidTransform =
           t < retainedClosed
             ? keeper.frame
-            : AutoMovieEngineRigidTransform.compose(wrist, secondOffset(t));
-        const actual: prepareSelectiveSetDownGrip.IMeasure =
-          prepareSelectiveSetDownGrip.measure(body, hand, bones);
+            : AutoMovieEngineRigidTransform.prepareCompose(wrist)(
+                secondOffset(t),
+              );
+        const actual: prepareSelectiveSetDownGrip.IMeasure = measure(bones);
         if (
           !actual.clear(chosen.shape, primary, pressing) ||
           !actual.clear(keeper.shape, secondary, pressing) ||
@@ -1563,12 +1564,10 @@ export function planSelectiveSetDown(
             (shape: IAutoMoviePhysicalShape): boolean =>
               !actual.clear(shape, tableFrame, pressing),
           ) ||
-          AutoMovieEnginePhysics.physicalShapePairDistance(
-            primary,
+          AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
             chosen.shape,
-            secondary,
             keeper.shape,
-          ) <= prepareSelectiveSetDownGrip.CONTACT
+          )(primary, secondary) <= prepareSelectiveSetDownGrip.CONTACT
         )
           throw refusal(
             "clearance",
@@ -1688,18 +1687,20 @@ function turnsOnto(
     shape.halfExtents.y,
     shape.halfExtents.z,
   ];
-  const back: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.relative(
-    shape.transform,
-    {
+  const back: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareRelative(shape.transform)({
       position: { x: 0, y: 0, z: 0 },
       rotation: AutoMovieEngineQuaternion.identity(),
-    },
-  );
+    });
+  const onShape: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
+    AutoMovieEngineRigidTransform.prepareCompose(shape.transform);
+  const aboutUp: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const out: IAutoMovieRigidTransform[] = [];
   for (const pitch of CUBE_PITCHES)
     for (const yaw of [0, 90, 180, 270]) {
       const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, yaw),
+        aboutUp(yaw),
         pitch,
       );
       const image: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -1716,13 +1717,12 @@ function turnsOnto(
         )
       )
         out.push(
-          AutoMovieEngineRigidTransform.compose(
-            AutoMovieEngineRigidTransform.compose(shape.transform, {
+          AutoMovieEngineRigidTransform.prepareCompose(
+            onShape({
               position: { x: 0, y: 0, z: 0 },
               rotation: turn,
             }),
-            back,
-          ),
+          )(back),
         );
     }
   return out;
@@ -1733,11 +1733,11 @@ const CUBE_PITCHES: readonly IAutoMovieQuaternion[] = [
   AutoMovieEngineQuaternion.identity(),
   ...[90, -90, 180].map(
     (degrees: number): IAutoMovieQuaternion =>
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, degrees),
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(degrees),
   ),
   ...[90, -90].map(
     (degrees: number): IAutoMovieQuaternion =>
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, degrees),
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(degrees),
   ),
 ];
 
@@ -1792,8 +1792,10 @@ function preparePlaneGap(
     HUMAN_MATERIAL_CONTACT_NORMAL,
   );
   const level: number = AutoMovieEngineVector3.dot(face.frame.position, normal);
+  const span: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan> =
+    AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape);
   return (frame: IAutoMovieRigidTransform): number =>
-    AutoMovieEnginePhysics.physicalShapeSpan(frame, shape, normal)[0] - level;
+    span(frame, normal)[0] - level;
 }
 
 function supported(
@@ -1802,25 +1804,27 @@ function supported(
   face: IHumanMaterialContactFace,
   gap: ReturnType<typeof preparePlaneGap>,
 ): boolean {
-  const box: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.compose(
-    frame,
-    shape.transform,
-  );
+  const box: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareCompose(frame)(shape.transform);
+  const atBox: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
+    AutoMovieEngineRigidTransform.prepareCompose(box);
   const points: IAutoMovieVector3[] = [];
   for (const x of [-shape.halfExtents.x, shape.halfExtents.x])
     for (const y of [-shape.halfExtents.y, shape.halfExtents.y])
       for (const z of [-shape.halfExtents.z, shape.halfExtents.z])
         points.push(
-          AutoMovieEngineRigidTransform.compose(box, {
+          atBox({
             position: { x, y, z },
             rotation: AutoMovieEngineQuaternion.identity(),
           }).position,
         );
   if (gap(frame) < -prepareSelectiveSetDownGrip.CONTACT) return false;
+  const onFace: ReturnType<typeof prepareHumanMaterialContactPoint> =
+    prepareHumanMaterialContactPoint(face);
   return (
     points.filter((point: IAutoMovieVector3): boolean => {
-      const hit: ReturnType<typeof humanMaterialContactPoint> =
-        humanMaterialContactPoint(face, point);
+      const hit: ReturnType<ReturnType<typeof prepareHumanMaterialContactPoint>> =
+        onFace(point);
       return (
         hit !== undefined &&
         Math.abs(hit.clearance) <= prepareSelectiveSetDownGrip.CONTACT

@@ -88,7 +88,7 @@ export function planHumanSimulationBody(
   // Whether a grip binds at a step: inside its span, its partner not yet
   // released.
   function binds({ grip, release: freed }: IBound, step: number): boolean {
-    return grip.start <= step && step <= grip.end && step < freed;
+    return grip.start <= step && step < grip.end && step < freed;
   }
 
   // The steps where the struck set or the bindings can change, each the first
@@ -98,7 +98,7 @@ export function planHumanSimulationBody(
       ...struck.map(({ step }: IStruck): number => Math.max(1, step)),
       ...own.flatMap(({ grip, release: freed }: IBound): number[] => [
         Math.max(1, grip.start),
-        grip.end + 1,
+        grip.end,
         freed,
       ]),
   ]
@@ -149,7 +149,7 @@ export function planHumanSimulationBody(
   // The span a step lies in: the last whose first step is at or before it.
   let span: number = 0;
   for (const [step, segments] of props.targets.entries()) {
-    if (step === 0 || step > props.end) {
+    if (step === 0 || step >= props.end) {
       targets.push({ strength: 1, segments, dynamicSegments: still });
       continue;
     }
@@ -382,7 +382,8 @@ export namespace planHumanSimulationBody {
     releases: readonly number[];
 
     /*
-     * The last step the solver may own a segment; later steps hand back.
+     * The step after the last the solver may own a segment; it and later steps
+     * hand back.
      */
     end: number;
   }

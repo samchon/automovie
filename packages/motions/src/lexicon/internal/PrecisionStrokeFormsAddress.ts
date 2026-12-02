@@ -14,15 +14,15 @@ import type {
 } from "@automovie/interface";
 import type { FitClearArmPoseVerdict } from "../../compose/internal/FitClearArmPoseVerdict";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { PRECISION_STROKE_FORMS } from "./PRECISION_STROKE_FORMS";
 import { PrecisionStrokeForms } from "./PrecisionStrokeForms";
 import { prepareAddressPrecisionStroke } from "./addressPrecisionStroke";
 import { precisionStrokeTool } from "./precisionStrokeTool";
-import { standPosture } from "../../compose/locomotion/stand";
-import { humanTrunkPoseFooting } from "../../compose/internal/humanTrunkPoseFooting";
+import { prepareStandPosture } from "../../compose/locomotion/stand";
+import { prepareHumanTrunkPoseFooting } from "../../compose/internal/humanTrunkPoseFooting";
 
 /*
  * Where a striker stands to play a row at a ball: the floor point under the
@@ -74,14 +74,18 @@ export function PrecisionStrokeFormsAddress(
   // lies from the body, so the stance is placed, the pose read, and the
   // stance placed again until the shoulder stands on its place.
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const stance: IAutoMovieMotionHumanPosture = standPosture(
-    props.body,
+  const stance: IAutoMovieMotionHumanPosture = prepareStandPosture(props.body)(
     origin,
     props.yaw,
   );
   const feet: Readonly<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>
-  > = humanTrunkPoseFooting(props.body, stance);
+  > = prepareHumanTrunkPoseFooting(props.body)(stance);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(props.body);
+  const readBones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    props.body,
+  );
   // The stroke's own tool and its hand frame at the contact, as the stroke
   // reads them (`precisionStrokeTool`): the grip lies where the tool's
   // working point meets the ball with its face toward the shot.
@@ -90,21 +94,20 @@ export function PrecisionStrokeFormsAddress(
     props.side,
     form,
     props.held,
-    resolveHumanPosture(props.body, stance).pose,
+    resolve(stance).pose,
   );
-  const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame = StrikingHeld.hand(
-    stroke.tool,
-    0,
-    contact,
-    working,
-    form.point === "tip" ? { x: 0, y: 1, z: 0 } : direction,
-  );
+  const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
+    StrikingHeld.prepareHand(
+      stroke.tool,
+      0,
+      working,
+      form.point === "tip" ? { x: 0, y: 1, z: 0 } : direction,
+    )(contact);
   const grip: IAutoMovieVector3 = frame.point;
   const sign: number = PrecisionStrokeForms.handed(form, props.side);
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
     { x: 0, y: 1, z: 0 },
-    sign * form.turn,
-  );
+  )(sign * form.turn);
   const span: number =
     PrecisionStrokeForms.ARM * PrecisionStrokeForms.reach(props.body);
   const back: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
@@ -128,10 +131,7 @@ export function PrecisionStrokeFormsAddress(
             0,
             Infinity,
           )(stance, 1);
-    const bones: IAutoMovieResolvedBones = poseBones(
-      props.body,
-      resolveHumanPosture(props.body, posture).pose,
-    );
+    const bones: IAutoMovieResolvedBones = readBones(resolve(posture).pose);
     const left: IAutoMovieVector3 =
       bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
     const right: IAutoMovieVector3 =

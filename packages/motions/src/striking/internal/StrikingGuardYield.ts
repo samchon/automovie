@@ -22,14 +22,14 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerception } from "../../law/internal/HumanPerception";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingLegGoals } from "./StrikingLegGoals";
 import { StrikingStance } from "./StrikingStance";
 import { StrikingTarget } from "./StrikingTarget";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { humanCollidersReading } from "../../posture/internal/HumanColliders";
+import { prepareHumanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
  * How far a guard facing a person steps back so that the two fighters' guards,
@@ -105,10 +105,9 @@ export namespace StrikingGuardYield {
       region.bone,
     ])(context.entry.pose);
     const face: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
         region,
-        mine[AutoMovieEngineBoneIndex[region.bone]]!,
-      ).point;
+      )(mine[AutoMovieEngineBoneIndex[region.bone]]!).point;
     const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
       left: shown[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
       right: shown[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
@@ -138,13 +137,17 @@ export namespace StrikingGuardYield {
         ),
       ).pose,
     );
-    const otherDistance = humanCollidersReading(other.body, theirs).segment;
+    const otherDistance = prepareHumanCollidersReading(other.body)(
+      theirs,
+    ).segment;
     const bonesAt: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
     const resolveAt: ReturnType<typeof prepareResolveHumanPosture> =
       prepareResolveHumanPosture(body);
+    const reading: ReturnType<typeof prepareHumanCollidersReading> =
+      prepareHumanCollidersReading(body);
     return (own: IAutoMovieMotionHumanPosture): IAutoMovieVector3 | null => {
       const ours: IAutoMovieResolvedBones = bonesAt(resolveAt(own).pose);
-      const ownDistance = humanCollidersReading(body, ours).segment;
+      const ownDistance = reading(ours).segment;
 
       // Translate each query point instead of placing either body's colliders
       // again. The two poses remain fixed throughout the separation search.
@@ -239,28 +242,26 @@ export namespace StrikingGuardYield {
     );
     const neck: readonly [number, number, number] = joints.neck ?? [0, 0, 0];
     const head: readonly [number, number, number] = joints.head ?? [0, 0, 0];
-    const lowered: IAutoMovieMotionHumanPosture = lowerHumanPosture(
+    const lowered: IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(
       body,
-      {
-        root: {
-          ...root,
-          y: StrikingStance.prepareSink(body)(root, heading, {
-            left: to.left.ankle,
-            right: to.right.ankle,
-          }),
-        },
-        yaw: heading,
-        pitch: 0,
-        roll: 0,
-        joints: {
-          ...joints,
-          neck: [neck[0], neck[1], faced],
-          head: [head[0], head[1], faced],
-        },
-        limbs: StrikingLegGoals.prepare(body, to)(),
+    )(HUMAN_POSTURE_KNEE)({
+      root: {
+        ...root,
+        y: StrikingStance.prepareSink(body)(root, heading, {
+          left: to.left.ankle,
+          right: to.right.ankle,
+        }),
       },
-      HUMAN_POSTURE_KNEE,
-    );
+      yaw: heading,
+      pitch: 0,
+      roll: 0,
+      joints: {
+        ...joints,
+        neck: [neck[0], neck[1], faced],
+        head: [head[0], head[1], faced],
+      },
+      limbs: StrikingLegGoals.prepare(body, to)(),
+    });
     return {
       ...lowered,
       limbs: {

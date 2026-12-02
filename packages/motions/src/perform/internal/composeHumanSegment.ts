@@ -810,7 +810,10 @@ function prepareEvaluation(
         .map(
           (
             track: IAutoMovieMotionHumanPreparedTrack,
-          ): readonly [number, number] => [track.start, track.end],
+          ): { start: number; end: number } => ({
+            start: track.start,
+            end: track.end,
+          }),
         ),
       frame: prepareHumanFrame(segment.context, input.target, input.delay),
     }),
@@ -872,7 +875,7 @@ function prepareEvaluation(
  */
 function live({ spans }: IInput, t: number): boolean {
   return spans.some(
-    ([start, end]: readonly [number, number]): boolean =>
+    ({ start, end }: { start: number; end: number }): boolean =>
       start <= t && t < end,
   );
 }
@@ -1556,7 +1559,7 @@ interface IInput {
   own: boolean;
 
   /* The film seconds its tracks read it in, both ends included. */
-  spans: readonly (readonly [number, number])[];
+  spans: readonly { start: number; end: number }[];
 
   /*
    * Its frame, read at a second of its action on the body's posture so far when

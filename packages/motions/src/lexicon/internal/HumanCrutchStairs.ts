@@ -23,7 +23,7 @@ import { crawl } from "../../floor/internal/crawl";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanCrutchStairsRefuse } from "./HumanCrutchStairsRefuse";
-import { prepareCarryCrutchHands } from "./carryCrutchHands";
+import { carryCrutchHands } from "./carryCrutchHands";
 import { crutchHeldLeg, prepareCrutchHeldLeg } from "./crutchHeldLeg";
 import { crutchStairsFlight } from "./crutchStairsFlight";
 import { prepareReadCrutchToePositions } from "./readCrutchToePositions";
@@ -421,15 +421,13 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
       stairs: flight,
       knots: bears.flatMap((at: number): number[] => [at, at + settle]),
     });
-    const carryHands: ReturnType<typeof prepareCarryCrutchHands> =
-      prepareCarryCrutchHands();
     const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
       t,
       channels,
       projection,
     ): IAutoMovieMotionHumanPosture =>
       hold(
-        carryHands(
+        carryCrutchHands(
           plan.posture(t, channels, projection),
           (side: AutoMovieHumanSide): IAutoMovieVector3 => offset(t, side),
         ),

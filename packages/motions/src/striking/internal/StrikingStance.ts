@@ -20,7 +20,7 @@ import { prepareStrikingGuard } from "./StrikingGuard";
 import { StrikingGuardBones } from "./StrikingGuardBones";
 import { StrikingReach } from "./StrikingReach";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The fighting stance uses separate tracks, soft knees, a leading shoulder and
@@ -122,6 +122,8 @@ export namespace StrikingStance {
       yaw: stance.line,
     };
     const half: number = length(body) / 2;
+    const place: ReturnType<typeof prepareHumanFramePoint> =
+      prepareHumanFramePoint(frame);
     const out = {} as Record<
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement
@@ -129,7 +131,7 @@ export namespace StrikingStance {
     for (const side of ["left", "right"] as const) {
       const lead: boolean = side === stance.lead;
       const x: number = (side === "left" ? 1 : -1) * body.measure.hipHalfWidth;
-      const ankle: IAutoMovieVector3 = humanFramePoint(frame, {
+      const ankle: IAutoMovieVector3 = place({
         x,
         y: body.measure.ankleHeight,
         z: lead ? half : -half,
@@ -183,14 +185,14 @@ export namespace StrikingStance {
       ankles: Record<AutoMovieHumanSide, IAutoMovieVector3>,
     ): number => {
       let lowest: number = 0;
+      // The root's frame of this moment, both hips read in it.
+      const place: ReturnType<typeof prepareHumanFramePoint> =
+        prepareHumanFramePoint({ origin: { ...root, y: 0 }, yaw });
       for (const [side, rest] of [
         ["left", leftHip],
         ["right", rightHip],
       ] as const) {
-        const hip: IAutoMovieVector3 = humanFramePoint(
-          { origin: { ...root, y: 0 }, yaw },
-          rest,
-        );
+        const hip: IAutoMovieVector3 = place(rest);
         const dx: number = hip.x - ankles[side].x;
         const dz: number = hip.z - ankles[side].z;
         const vertical: number = Math.sqrt(
@@ -315,13 +317,13 @@ export namespace StrikingStance {
     joints: IAutoMovieMotionHumanPosture["joints"],
     turned: number,
   ): IAutoMovieMotionHumanPosture["joints"] {
-    const share: number = Math.max(-FACING, Math.min(FACING, 0.5 * turned));
+    const back: number = Math.max(-FACING, Math.min(FACING, 0.5 * turned));
     const neck: readonly [number, number, number] = joints.neck ?? [0, 0, 0];
     const head: readonly [number, number, number] = joints.head ?? [0, 0, 0];
     return {
       ...joints,
-      neck: [neck[0], neck[1], neck[2] - share],
-      head: [head[0], head[1], head[2] - share],
+      neck: [neck[0], neck[1], neck[2] - back],
+      head: [head[0], head[1], head[2] - back],
     };
   }
 }

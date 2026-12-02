@@ -59,10 +59,14 @@ export function prepareHumanContext(
     self,
     intent.subject,
   );
-  function ownBones(
+  function prepareOwnBones(
     requested?: readonly AutoMovieHumanoidBone[],
-  ): IAutoMovieResolvedBones {
-    return preparePoseBones(body, requested)(entry.pose);
+  ): () => IAutoMovieResolvedBones {
+    const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      body,
+      requested,
+    );
+    return (): IAutoMovieResolvedBones => bones(entry.pose);
   }
   function named(id: string, otherwise: string): string {
     return (
@@ -75,7 +79,7 @@ export function prepareHumanContext(
     ReturnType<typeof HumanPerformanceAim.prepareFrame>
   > = HumanPerformanceAim.prepareFrame(body, intent.subject)(
     entry.posture,
-    ownBones,
+    prepareOwnBones,
   );
   const within: ReturnType<typeof HumanForce.prepareWithin> =
     HumanForce.prepareWithin(self.forces, intent.subject);
@@ -134,7 +138,7 @@ export function prepareHumanContext(
     performer: HumanPerformancePlacePerformer(
       self,
       intent.subject,
-      ownBones,
+      prepareOwnBones,
       meetings,
       named,
     ),
@@ -236,7 +240,15 @@ export function settleHumanContext(
                   record: IAutoMovieMotionHumanPerformanceState.IJointTimingRecord,
                 ): boolean =>
                   record.act === act &&
-                  HumanPerformanceMeeting.plays(record.cast, played) &&
+                  HumanPerformanceMeeting.plays(
+                    record.roles.map(
+                      ({
+                        subject: of,
+                      }: IAutoMovieMotionHumanPerformanceState.IJointRole): string =>
+                        of,
+                    ),
+                    played,
+                  ) &&
                   (record.agreed?.phases.at(-1)?.end ?? -Infinity) > start,
               )?.agreed ?? timing(act, role, partner, needs)
             );

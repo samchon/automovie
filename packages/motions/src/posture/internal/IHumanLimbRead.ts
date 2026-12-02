@@ -7,7 +7,7 @@ import type { IHumanLimbView } from "./IHumanLimbView";
 
 /*
  * A limb's request as the fit reads it: on the records the chain reads
- * (`HumanLimbView`), a left limb's in their mirror image, its goal carried into
+ * (`prepareHumanLimbView`), a left limb's in their mirror image, its goal carried into
  * the world; the whole pose admitted first.
  */
 export interface IHumanLimbRead {

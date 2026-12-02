@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareWalkLegHeelRise } from "./walkLeg";
@@ -135,7 +135,7 @@ interface ISide {
   toes: (
     posture: IAutoMovieMotionHumanPosture,
   ) => readonly [number, number, number] | undefined;
-  hip: (hips: ReturnType<typeof hipJoints>) => IAutoMovieVector3;
+  hip: (hips: ReturnType<ReturnType<typeof prepareHipJoints>>) => IAutoMovieVector3;
   written: (
     posture: IAutoMovieMotionHumanPosture,
     toes: readonly [number, number, number],
@@ -175,15 +175,15 @@ function prepareHip(
   side: AutoMovieHumanSide,
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
   const { hip }: ISide = prepareSide(side);
-  return (posture) => {
-    const hips: ReturnType<typeof hipJoints> = hipJoints(
-      body,
-      posture.root,
-      humanPostureHeading(posture),
-      posture.joints.hips,
+  const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
+  return (posture) =>
+    hip(
+      hipsOf(
+        posture.root,
+        humanPostureHeading(posture),
+        posture.joints.hips,
+      ),
     );
-    return hip(hips);
-  };
 }
 
 /*

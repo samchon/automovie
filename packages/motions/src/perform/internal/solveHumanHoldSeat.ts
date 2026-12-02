@@ -41,7 +41,12 @@ export function solveHumanHoldSeat(
   // closure, never by an earlier grasp's offset, so the prop does not step at
   // the handover.
   const handed: IAutoMovieMotionHumanPerformanceState.IGrip | undefined =
-    prepareSelectHumanCustody(grips)(w.start - 1e-6, false).active;
+    prepareSelectHumanCustody(
+      grips.filter(
+        (g: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
+          g.start < w.start,
+      ),
+    )(w.start, false).active;
   const taken: boolean =
     handed !== undefined &&
     handed !== w &&
@@ -67,7 +72,7 @@ export function solveHumanHoldSeat(
             g.subject === w.subject &&
             g.side === w.side &&
             g.start < w.start &&
-            g.end >= w.start - 1e-6 &&
+            g.end >= w.start &&
             !episodes?.some(
               (
                 episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode,
@@ -99,7 +104,7 @@ export function solveHumanHoldSeat(
     HumanPerformanceHold.prepareProp(
       self,
       subject,
-    )(w.caught === undefined && !afterSharedCarry ? w.start - 1e-6 : w.start);
+    )(w.start);
   const hand: IAutoMovieRigidTransform = prepareHumanHoldCarrier(self, w)(
     w.start,
     undefined,

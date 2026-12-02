@@ -459,9 +459,9 @@ type RootAxis = () => string;
  */
 type IPropOwn = {
   subject: string;
-  bones: (
+  prepareBones: (
     requested?: readonly AutoMovieHumanoidBone[],
-  ) => IAutoMovieResolvedBones;
+  ) => () => IAutoMovieResolvedBones;
 };
 
 /*

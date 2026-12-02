@@ -62,14 +62,16 @@ export namespace HumanPerformanceTether {
         `the prop ${subject} declares no line named ${id}`,
       );
     const near: Point = preparePoint(owner, tether.from);
+    const target: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
+      findHumanProp(self, tether.to.prop);
     const far: Point = preparePoint(
-      prop(self, tether.to.prop),
+      declared(target, tether.to.prop),
       tether.to.point,
     );
     const out: (t: number) => number = prepareOut(
       self,
       tether,
-      findHumanProp(self, tether.to.prop)?.tethered.find(
+      target?.tethered.find(
         (tied: IAutoMovieMotionHumanPerformanceState.ITethered): boolean =>
           tied.tether === tether,
       ),
@@ -375,10 +377,19 @@ function prop(
   self: IAutoMovieMotionHumanPerformanceState,
   subject: string,
 ): IAutoMovieMotionHumanProp {
-  const found: IAutoMovieMotionHumanProp | undefined = findHumanProp(self, subject)?.prop;
-  if (found === undefined)
+  return declared(findHumanProp(self, subject), subject);
+}
+
+/*
+ * The prop of a state a prop's name found, or a refusal.
+ */
+function declared(
+  state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined,
+  subject: string,
+): IAutoMovieMotionHumanProp {
+  if (state === undefined)
     throw refuse("tether", subject, `no prop is named ${subject}`);
-  return found;
+  return state.prop;
 }
 
 type RefuseValue = string | number;

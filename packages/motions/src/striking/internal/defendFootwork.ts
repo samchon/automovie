@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
 
-import { StrikingStance } from "./StrikingStance";
+import { StrikingLegGoals } from "./StrikingLegGoals";
 import { StrikingTarget } from "./StrikingTarget";
 import type { defendGeometry } from "./defendGeometry";
 import { strikingStepSupport } from "./strikingStepSupport";
@@ -54,13 +54,13 @@ export function defendFootwork(
       "left",
       { touchdown, release },
       checking,
-      timing.duration,
+      timing.end,
     ),
     right: defendFootwork.prepareDown(
       "right",
       { touchdown, release },
       checking,
-      timing.duration,
+      timing.end,
     ),
   };
   // A foot lifted by the height it still hangs above its landing.
@@ -78,15 +78,16 @@ export function defendFootwork(
   return {
     touchdown,
     release,
-    legs: (t: number): ReturnType<typeof StrikingStance.legs> =>
-      StrikingStance.legs(
+    // The leg goals follow the moment's lifted feet.
+    legs: (t: number): ReturnType<ReturnType<typeof StrikingLegGoals.prepare>> =>
+      StrikingLegGoals.prepare(
         context.body,
         {
           left: lifted(feet.left, rising.left(t)),
           right: lifted(feet.right, rising.right(t)),
         },
         { left: bearing.left(t), right: bearing.right(t) },
-      ),
+      )(),
   };
 }
 
@@ -143,19 +144,19 @@ export namespace defendFootwork {
    * Parameter side: The foot.
    * Parameter schedule: The touchdowns and the release.
    * Parameter checking: The checking leg, if any.
-   * Parameter duration: The defence's seconds in all.
+   * Parameter end: The defence's end, seconds.
    * Returns: For the defence's seconds, whether it bears.
    */
   export function prepareDown(
     side: AutoMovieHumanSide,
     schedule: ISchedule,
     checking: AutoMovieHumanSide | undefined,
-    duration: number,
+    end: number,
   ): (t: number) => boolean {
     const landed: number = schedule.touchdown[side];
     const waits: boolean = side === checking;
     return (t: number): boolean =>
-      landed <= t && (!waits || t < schedule.release || duration <= t);
+      landed <= t && (!waits || t < schedule.release || end <= t);
   }
 
   /*
@@ -178,6 +179,6 @@ export namespace defendFootwork {
     /*
      * The displayed leg goals at a second of the defence.
      */
-    legs(t: number): ReturnType<typeof StrikingStance.legs>;
+    legs(t: number): ReturnType<ReturnType<typeof StrikingLegGoals.prepare>>;
   }
 }

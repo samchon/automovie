@@ -20,8 +20,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanGripBones } from "../../compose/internal/humanGripBones";
-import { humanGripChain } from "../../compose/internal/humanGripChain";
+import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
+import { prepareHumanGripChain } from "../../compose/internal/humanGripChain";
 import { prepareHumanGripAperture } from "../../compose/internal/prepareHumanGripAperture";
 import { pickUpDigitProjection } from "./pickUpDigitProjection";
 
@@ -34,19 +34,33 @@ export function preparePickUpDigitTrajectory(
   collider: IAutoMovieCurlChainUntilContact.ICollider,
 ): preparePickUpDigitTrajectory.IModel {
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
-  const thumb = humanGripBones(side, "Thumb") as [
+  const bonesOf: ReturnType<typeof prepareHumanGripBones> =
+    prepareHumanGripBones(side);
+  const chainOf: ReturnType<typeof prepareHumanGripChain> =
+    prepareHumanGripChain(body, side);
+  const thumb = bonesOf("Thumb") as [
     AutoMovieHumanoidBone,
     AutoMovieHumanoidBone,
     AutoMovieHumanoidBone,
   ];
-  const index = humanGripBones(side, "Index") as typeof thumb;
+  const index = bonesOf("Index") as typeof thumb;
   const others = (["Middle", "Ring", "Little"] as const).map((d) =>
-    humanGripBones(side, d),
+    bonesOf(d),
   );
   // No bone twice: `humanGripBones` names a digit's three bones by that
   // digit's own name, and no digit is the hand.
   const bones = [hand, ...thumb, ...index, ...others.flat()];
   const bind = body.poseResolution.prepareTuples(bones);
+  // Each bone's joint admitted by the skeleton, by its place in the pose.
+  const clamps: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareClampJointToSkeletonOf
+  >[] = [];
+  for (const bone of bones)
+    clamps[AutoMovieEngineBoneIndex[bone]] =
+      AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+        bone,
+        body.skeleton,
+      );
   // The closed-hand check measures every pose against the collider as it
   // stands, so its distance is prepared once.
   const touching = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
@@ -80,15 +94,12 @@ export function preparePickUpDigitTrajectory(
     for (const bone of bones) {
       const tuple = joints[bone];
       if (tuple === undefined) continue;
-      const j = AutoMovieEngineKinematics.clampJointToSkeleton(
-        {
-          bone,
-          flexion: tuple[0],
-          abduction: tuple[1],
-          twist: tuple[2],
-        },
-        body.skeleton,
-      );
+      const j = clamps[AutoMovieEngineBoneIndex[bone]]!({
+        bone,
+        flexion: tuple[0],
+        abduction: tuple[1],
+        twist: tuple[2],
+      });
       admitted[bone] = [j.flexion ?? 0, j.abduction ?? 0, j.twist ?? 0];
     }
     return bind(admitted)({ skeleton: body.skeleton.id, root: null });
@@ -131,8 +142,8 @@ export function preparePickUpDigitTrajectory(
       ];
     });
   }
-  const thumbTip = humanGripChain(body, side, "Thumb").tip;
-  const indexTip = humanGripChain(body, side, "Index").tip;
+  const thumbTip = chainOf("Thumb").tip;
+  const indexTip = chainOf("Index").tip;
   function tip(
     f: IAutoMovieResolvedBone,
     x: IAutoMovieVector3,

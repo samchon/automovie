@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 
 /*
  * A foot goal turned toes-down about its contact until its ankle is within the
@@ -126,7 +126,11 @@ export namespace ankleRidePedalFoot {
     const reach: number = length * Math.cos((knee * Math.PI) / 360);
     const reach2: number = reach * reach;
     const most: number = (ankling * Math.PI) / 180;
-    const footBall: IAutoMovieVector3 = humanFootOffset(body, side, "ball");
+    const footBall: IAutoMovieVector3 = prepareHumanFootOffset(
+      body,
+      side,
+      "ball",
+    )();
     return (
       goal: IAutoMovieHumanLimbGoal,
       hip: IAutoMovieVector3,
@@ -166,7 +170,7 @@ export namespace ankleRidePedalFoot {
     }
     function result(degrees: number): ITurn {
       const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(across, degrees),
+        AutoMovieEngineQuaternion.prepareAxisAngle(across)(degrees),
         rotation,
       );
       const distance: number = Math.sqrt(

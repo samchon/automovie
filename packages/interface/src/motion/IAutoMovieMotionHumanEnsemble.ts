@@ -110,14 +110,7 @@ export namespace IAutoMovieMotionHumanEnsemble {
     | readonly IPlace[]
     | IAutoMovieMotionHumanEnsemblePlaceRule;
 
-  /**
-   * A member's desired speed and delay as the pass draws them: its gait's speed
-   * at its leg length scaled by its keyed normal draw (floored at `SLOWEST`,
-   * its spread widened in flight by low morale's fluctuation,
-   * `HUMAN_ATTRIBUTE_EFFECTS.morale.fluctuation`), by fatigue and in flight by
-   * morale, and its response latency when the request names one. One resolved
-   * member.
-   */
+  /** One resolved member of an ensemble. */
   export interface IMember {
     /** Its index, from 0. */
     index: number;
@@ -184,14 +177,7 @@ export namespace IAutoMovieMotionHumanEnsemble {
     members: readonly number[];
   }
 
-  /**
-   * A member's desired speed and delay as the pass draws them: its gait's speed
-   * at its leg length scaled by its keyed normal draw (floored at `SLOWEST`,
-   * its spread widened in flight by low morale's fluctuation,
-   * `HUMAN_ATTRIBUTE_EFFECTS.morale.fluctuation`), by fatigue and in flight by
-   * morale, and its response latency when the request names one. A resolved
-   * ensemble.
-   */
+  /** A resolved ensemble: the input and the members it gave. */
   export interface IEnsemble {
     /** The input it was resolved from. */
     input: IAutoMovieMotionHumanEnsemble.IInput;

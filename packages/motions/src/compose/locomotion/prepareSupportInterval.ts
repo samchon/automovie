@@ -331,6 +331,8 @@ function preparePinned(
     chains.seeds(placed(1, b.time, project)),
   );
   const span: number = b.time - a.time;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return {
     placed,
     material,
@@ -341,9 +343,7 @@ function preparePinned(
     // share, and the root raised by what they still sink, at most LIFTS times.
     lift: (ratio: number): number => {
       // Material travels on the action clock, not on the eased pose share.
-      const s: number = material
-        ? AutoMovieEngineMotionSampling.minimumJerkShare(ratio)
-        : ratio;
+      const s: number = material ? share(ratio) : ratio;
       const start: IAutoMovieMotionHumanPosture = placed(
         s,
         a.time + ratio * span,

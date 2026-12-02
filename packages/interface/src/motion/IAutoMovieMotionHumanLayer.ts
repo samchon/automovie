@@ -28,7 +28,7 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * keyed by the performer and the layer's name.
  *
  * A layer runs for the whole film, or inside a window the performance is given
- * with it ({@link IAutoMovieMotionHumanLayer.IScheduled}): from and to a film
+ * with it ({@link IAutoMovieMotionHumanLayer.IScheduled}): start and end at a film
  * second or an instant of an action or of a cue track, entered and left over a
  * fade so neither end steps.
  */
@@ -144,9 +144,9 @@ export namespace IAutoMovieMotionHumanLayer {
    *
    * The layer is given as it is, or as a function of the window's seconds for
    * one that times itself inside it: a sigh when a partner's exit ends is `{
-   * from: { of: "exit", event: "end" }, layer: (w) =>
+   * start: { of: "exit", event: "end" }, layer: (w) =>
    * AutoMovieMotionHumanSecondary.affect([{
-   * kind: "sigh", at: w.from }]) }`.
+   * kind: "sigh", at: w.start }]) }`.
    */
   export type IScheduled =
     | IAutoMovieMotionHumanLayerWindowSource
@@ -181,12 +181,12 @@ export namespace IAutoMovieMotionHumanLayer {
   }
 
   /**
-   * Excludes `from`, `to`, `fade`, `anchor` and `factory` from a whole-film
+   * Excludes `start`, `end`, `fade`, `anchor` and `factory` from a whole-film
    * layer.
    */
   export interface IWholeFilmOptions {
-    from?: never;
-    to?: never;
+    start?: never;
+    end?: never;
     fade?: never;
     anchor?: never;
     factory?: never;
@@ -203,7 +203,7 @@ export namespace IAutoMovieMotionHumanLayer {
     end?: AutoMovieMotionHumanScheduledInstant;
 
     /**
-     * Seconds over which it comes in after `from` and goes out before `to`; an
+     * Seconds over which it comes in after `start` and goes out before `end`; an
      * overlay's fade when absent.
      */
     fade?: number;
@@ -215,7 +215,7 @@ export namespace IAutoMovieMotionHumanLayer {
      * window names them (`{ of: anchor, event: "full" }`), and
      * `AutoMovieMotionHumanPerformance.instant` reads them. An action is synced
      * to them or cut on them only when the window does not itself wait for an
-     * action: its `from` and `to` are then film seconds or instants of cue
+     * action: its `start` and `end` are then film seconds or instants of cue
      * tracks, known before any action is placed. The name is unique among
      * anchors, cue tracks and other layers.
      */

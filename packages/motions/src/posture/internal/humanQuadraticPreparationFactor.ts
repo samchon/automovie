@@ -4,10 +4,8 @@ import { prepareHumanQuadraticBandFactor } from "./humanQuadraticBandFactor";
 
 /*
  * The initial ADMM factor for these scaled matrices, row step sizes and
- * proximal term. A fixed model keeps the factor it is given
- * (`IHumanQuadraticWorkspaceMemory.initialFactor`) and asks again only when
- * its bound classification changes rho. Adaptive factors and polishing belong
- * to their separate one-shot or persistent workspace owner.
+ * proximal term. A solve asks again only when its bound classification
+ * changes rho. Adaptive factors and polishing are made by their own readers.
  * Parameter s: The scaled program with this solve's bounds and weights.
  * Parameter sigma: The positive proximal term.
  * Returns: The reader of the immutable initial Cholesky factor from this solve's

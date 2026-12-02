@@ -282,12 +282,11 @@ export namespace HumanCrowd {
         byLeader[grouped[m.index]?.members[0] ?? m.index]!,
     );
     return {
-      frames: agentOf.map(
-        (agent: number): IAutoMovieMotionHumanFormationTrajectory =>
-          frames[agent]!,
-      ),
-      arrivals: agentOf.map(
-        (agent: number): number | null => pass.trajectories[agent]!.arrival,
+      trajectories: agentOf.map(
+        (agent: number): IAutoMovieMotionHumanCrowd.ITrajectory => ({
+          frame: frames[agent]!,
+          arrival: pass.trajectories[agent]!.arrival,
+        }),
       ),
     };
   }

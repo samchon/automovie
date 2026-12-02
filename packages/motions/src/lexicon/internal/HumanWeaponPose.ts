@@ -113,10 +113,10 @@ export function HumanWeaponPose(
       aimed,
       entry.yaw,
     );
-    const left: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-      { x: 1, y: 0, z: 0 },
-    );
+    const left: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw: entry.yaw,
+    })({ x: 1, y: 0, z: 0 });
     const bearing: number =
       (Math.atan2(
         AutoMovieEngineVector3.dot(floor, left),
@@ -129,31 +129,31 @@ export function HumanWeaponPose(
       turn,
     );
   })();
-  const bladed: IAutoMovieMotionHumanPosture = StrikingBlade.turned(
-    entry,
+  const bladed: IAutoMovieMotionHumanPosture = StrikingBlade.prepareTurned(
     turn + mounted,
-  );
+  )(entry);
 
   // Both arms are judged where the presentation will put them. Leaving
   // the previous support goal here makes that old hand an obstacle to a
   // feasible two-handed presentation.
   const holding = HumanWeaponHeld.prepareSupported(context, s);
+  const supportAt: ReturnType<typeof StrikingSupport.preparePosture> =
+    StrikingSupport.preparePosture(context.body, s.tool);
   const supported = (
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
   ): IAutoMovieMotionHumanPosture =>
-    StrikingSupport.posture(
-      context.body,
+    supportAt(
       bladed,
-      s.tool,
       frame,
       carriage === "recover" && s.lock !== undefined
         ? s.lock
         : holding(frame, bladed),
     );
-  const bones: ReturnType<typeof resolveHumanTrunk> = resolveHumanTrunk(
+  const bones: IAutoMovieResolvedBones = prepareResolveHumanTrunk(
     context.body,
-    bladed,
-  );
+  )(bladed);
+  const placeGrip: ReturnType<typeof HumanHand.preparePlace> =
+    HumanHand.preparePlace(context.body, s.tool.side, "grip", "relaxed");
   const upper: number =
     s.tool.side === "left"
       ? AutoMovieEngineBoneIndex.leftUpperArm
@@ -177,8 +177,9 @@ export function HumanWeaponPose(
           }
         : anchor === "arm"
           ? shoulder
-          : AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+          : AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
               context.body.surfaces.regions.mouth,
+            )(
               bones[
                 AutoMovieEngineBoneIndex[
                   context.body.surfaces.regions.mouth.bone
@@ -236,19 +237,21 @@ export function HumanWeaponPose(
         const sight: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.subtract(target, eye),
         );
+        const holdAim: ReturnType<typeof StrikingRollHand> = StrikingRollHand(
+          context,
+          s.tool,
+          s.tool.length,
+          sight,
+          0,
+        );
         function held(
           out: number,
         ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-          return StrikingRoll.hand(
-            context,
-            s.tool,
-            s.tool.length,
+          return holdAim(
             AutoMovieEngineVector3.add(
               eye,
               AutoMovieEngineVector3.scale(sight, out),
             ),
-            sight,
-            0,
             supported,
           );
         }
@@ -276,14 +279,7 @@ export function HumanWeaponPose(
           let laid: IAutoMovieMotionHumanStrikingHeld.IHandFrame = held(out);
           for (let pass: number = 0; pass < PASSES; ++pass) {
             const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-              HumanHand.place(
-                context.body,
-                s.tool.side,
-                "grip",
-                laid.point,
-                laid.rotation,
-                "relaxed",
-              ).point,
+              placeGrip(laid.point, laid.rotation).point,
               shoulder,
             );
             const excess: number =
@@ -331,17 +327,14 @@ export function HumanWeaponPose(
             eye,
             s.arm +
               AutoMovieEngineVector3.length(
-                HumanHand.offset(context.body, s.tool.side, "grip").point,
+                HumanHand.prepareOffset(context.body, s.tool.side, "grip")()
+                  .point,
               ),
           ),
         );
-        const wrist: IAutoMovieVector3 = HumanHand.place(
-          context.body,
-          s.tool.side,
-          "grip",
+        const wrist: IAutoMovieVector3 = placeGrip(
           chosen.point,
           chosen.rotation,
-          "relaxed",
         ).point;
         return {
           point: AutoMovieEngineVector3.add(
@@ -370,19 +363,16 @@ export function HumanWeaponPose(
           context.body.surfaces.regions[hipName].bone,
           context.body.surfaces.regions[shoulderName].bone,
         ];
-        const shown: IAutoMovieResolvedBones = poseBones(
+        const shown: IAutoMovieResolvedBones = preparePoseBones(
           context.body,
-          resolveHumanPosture(context.body, bladed, { requested: names })
-            .pose,
           names,
-        );
+        )(prepareResolveHumanPosture(context.body, names)(bladed).pose);
         function surface(id: AutoMovieHumanoidRegion): IAutoMovieVector3 {
           const region: typeof context.body.surfaces.regions.mouth =
             context.body.surfaces.regions[id];
-          return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+          return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
             region,
-            shown[AutoMovieEngineBoneIndex[region.bone]]!,
-          ).point;
+          )(shown[AutoMovieEngineBoneIndex[region.bone]]!).point;
         }
         const hip: IAutoMovieVector3 = surface(hipName);
         const before: IAutoMovieVector3 = surface(shoulderName);
@@ -390,27 +380,21 @@ export function HumanWeaponPose(
           AutoMovieEngineVector3.subtract(before, hip),
         );
         const held: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
-          StrikingRoll.hand(
+          StrikingRollHand(
             context,
             shoulderTool,
             shoulderTool.length,
-            hip,
             along,
             0,
-            supported,
-          );
+          )(hip, supported);
         // "As low down as can be admitted without constraint": the lowest
         // place along the body's side, from the hip toward the shoulder,
         // where the holding hand's wrist lies within the arm's length less
         // the audit's skin, the frame slid up the line by the smaller root
         // of `|w + s u - c|^2 = r^2`.
-        const wrist: IAutoMovieVector3 = HumanHand.place(
-          context.body,
-          s.tool.side,
-          "grip",
+        const wrist: IAutoMovieVector3 = placeGrip(
           held.point,
           held.rotation,
-          "relaxed",
         ).point;
         const lift: number | undefined = HumanWeaponHeld.rise(
           AutoMovieEngineVector3.subtract(wrist, shoulder),
@@ -451,10 +435,9 @@ export function HumanWeaponPose(
             s.tool.side === "right" ? "chestLeft" : "chestRight"
           ];
         const breast: IAutoMovieVector3 =
-          AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+          AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
             region,
-            bones[AutoMovieEngineBoneIndex[region.bone]]!,
-          ).point;
+          )(bones[AutoMovieEngineBoneIndex[region.bone]]!).point;
         // "The Firelock perpendicular" is read as the whole piece upright,
         // the line from its butt to its muzzle: the manual places the piece
         // by its butt ("close to the left breast") and the face, names no
@@ -466,7 +449,7 @@ export function HumanWeaponPose(
           s.butt === undefined
             ? undefined
             : AutoMovieEngineVector3.subtract(s.tool.tip, s.butt);
-        return StrikingRoll.hand(
+        return StrikingRollHand(
           context,
           piece === undefined
             ? s.tool
@@ -474,11 +457,9 @@ export function HumanWeaponPose(
           piece === undefined
             ? s.tool.length
             : AutoMovieEngineVector3.length(piece),
-          breast,
           { x: 0, y: 1, z: 0 },
           0,
-          supported,
-        );
+        )(breast, supported);
       }
       // A ready position is a region the doctrine describes, and the arm
       // holds the weapon where in it it can.
@@ -526,4 +507,4 @@ const PASSES: number = 3;
 /*
  * The alternatives of `OfContext`'s site.
  */
-type OfContext = "params" | "body" | "pr
+type OfContext = "params" | "body" | "prepareAim";

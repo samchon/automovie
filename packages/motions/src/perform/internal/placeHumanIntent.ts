@@ -26,6 +26,7 @@ import { HumanSegmentCut } from "./HumanSegmentCut";
 import { admitHumanEvents } from "./admitHumanEvents";
 import { composeHumanPerson } from "./composeHumanPerson";
 import { composeHumanSegment } from "./composeHumanSegment";
+import { prepareFindEnteredHumanSegment } from "./findEnteredHumanSegment";
 import { prepareHumanPlacedTiming } from "./humanPlacedTiming";
 import { preparePaceHumanMotion } from "./paceHumanMotion";
 import { prepareHumanContext, settleHumanContext } from "./prepareHumanContext";
@@ -233,9 +234,12 @@ function prepareCarrier(
   const name: AutoMovieMotionHumanActionKey = intent.capability;
   if (over) {
     const admit: ICarrier["admit"] = prepareAdmitStart(name, undefined, 0);
+    const entered: ReturnType<
+      typeof prepareFindEnteredHumanSegment<IAutoMovieMotionHumanSegment>
+    > = prepareFindEnteredHumanSegment(person.segments);
     return (start: number): ICarrier => {
       const previous: IAutoMovieMotionHumanSegment = carrier(
-        person,
+        entered,
         intent,
         start,
       );
@@ -314,13 +318,13 @@ function prepareAgain(
   self: IAutoMovieMotionHumanPerformanceState,
   { template }: IAutoMovieMotionHumanPlaying,
   context: IAutoMovieMotionHumanActionContext,
-  { end: duration, events, decisive }: IAutoMovieMotionHumanPrepared,
+  { end, events, decisive }: IAutoMovieMotionHumanPrepared,
   located: ReturnType<ReturnType<typeof prepareLocate>>,
 ): NonNullable<IAutoMovieMotionHumanSegment["prepare"]> {
   return (): IAutoMovieMotionHumanPrepared =>
     located({
       ...template(settleHumanContext(self, context)),
-      end: duration,
+      end,
       events,
       ...(decisive === undefined ? {} : { decisive }),
     });
@@ -329,16 +333,12 @@ function prepareAgain(
  * The action an intent performed over one rides at its start.
  */
 function carrier(
-  person: IAutoMovieMotionHumanSegment.IPerson,
+  entered: (t: number) => IAutoMovieMotionHumanSegment | undefined,
   intent: IAutoMovieIntent,
   start: number,
 ): IAutoMovieMotionHumanSegment {
   const name: AutoMovieMotionHumanActionKey = intent.capability;
-  const found: IAutoMovieMotionHumanSegment | undefined =
-    [...person.segments].reverse().find(
-      (segment: IAutoMovieMotionHumanSegment): boolean =>
-        segment.entryTime <= start + 1e-9,
-    );
+  const found: IAutoMovieMotionHumanSegment | undefined = entered(start);
   if (found === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",

@@ -66,7 +66,7 @@ export function bindHumanSimulationGrips(
         if (gripped === -1 || support.subject === subject) continue;
         const partner: IGripping = gripping[gripped]!;
         const span: readonly [number, number] = steps(segment, window, clock);
-        if (span[0] > span[1]) continue;
+        if (span[0] >= span[1]) continue;
         const arm: IArm = window.part === "leftHand" ? LEFT : RIGHT;
         for (const bone of arm.chain)
           if (own.places[AutoMovieEngineBoneIndex[bone]] === undefined)
@@ -200,15 +200,15 @@ export namespace bindHumanSimulationGrips {
     start: number;
 
     /*
-     * Last step the grip holds.
+     * The step after the last the grip holds.
      */
     end: number;
   }
 }
 
 /*
- * The first and last steps of a contact window inside the window's grid; the
- * first exceeds the last when it holds at none.
+ * The first step of a contact window inside the window's grid and the step
+ * after its last; the two meet when it holds at none.
  */
 function steps(
   segment: IAutoMovieMotionHumanSegment,
@@ -227,11 +227,11 @@ function steps(
     1,
     Math.ceil((start - clock.start) * clock.rate),
   );
-  const last: number = Math.min(
-    clock.count,
-    Math.floor((end - clock.start) * clock.rate),
+  const after: number = Math.min(
+    clock.count + 1,
+    Math.ceil((end - clock.start) * clock.rate),
   );
-  return [first, last];
+  return [first, after];
 }
 
 /*

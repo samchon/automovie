@@ -1,9 +1,9 @@
 /*
- * One knot: its second and its exact value there.
+ * One knot: its time and its exact value there.
  */
 export interface IPrepareHumanSampledTrajectoryKnot {
   /*
-   * The knot's second.
+   * The knot's time.
    */
   time: number;
 

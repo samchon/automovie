@@ -260,8 +260,9 @@ function preparePeriod(
   if (gait.called === true) return (period: number): number => period;
   const jitter: ReturnType<typeof HumanSkill.prepareJitter> =
     HumanSkill.prepareJitter(context.skill);
-  return (period: number): number =>
-    jitter(walkStepsTempo(context), period);
+  // The stream is stateless by index, so one stream serves every period.
+  const tempo: ReturnType<typeof walkStepsTempo> = walkStepsTempo(context);
+  return (period: number): number => jitter(tempo, period);
 }
 
 /*
