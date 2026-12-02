@@ -14,12 +14,12 @@ import type {
   IAutoMovieMotionMeetingRole,
 } from "@automovie/interface";
 
-import { motionMeeting } from "../../compose/internal/motionMeeting";
+import { prepareMotionMeeting } from "../../compose/internal/motionMeeting";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPerformanceStyle } from "./HumanPerformanceStyle";
-import { placeDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
+import { preparePlaceDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
 
 /*
  * The action context's meeting reader (`IHumanActionContext.meeting`): one
@@ -87,7 +87,7 @@ export namespace HumanPerformanceMeeting {
       const others: readonly IPartner[] =
         partner === undefined ? [] : "subject" in partner ? [partner] : partner;
       if (others.length === 0)
-        return motionMeeting(kind, [own], context, window);
+        return prepareMotionMeeting(kind)([own], context, window);
 
       // The role planned first computes the meeting; every other reads
       // that record while it still lies ahead of its own start.
@@ -121,8 +121,7 @@ export namespace HumanPerformanceMeeting {
       HumanPerformanceMeeting.place(self, others);
       const planned: IAutoMovieMotionMeeting | undefined = reused();
       if (planned !== undefined) return planned;
-      const meeting: IAutoMovieMotionMeeting = motionMeeting(
-        kind,
+      const meeting: IAutoMovieMotionMeeting = prepareMotionMeeting(kind)(
         [
           own,
           ...others.map(
@@ -203,14 +202,13 @@ export namespace HumanPerformanceMeeting {
     others: readonly IPartner[],
   ): void {
     for (const other of others)
-      placeDemandedHumanPerformer(
+      preparePlaceDemandedHumanPerformer(
         self,
         HumanPerformanceRead.person(self, other.subject),
         other.subject,
-        Infinity,
         (): string => "partner",
         true,
-      );
+      )(Infinity);
   }
 
   /*

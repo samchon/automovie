@@ -300,7 +300,12 @@ export namespace IAutoMovieMotionHumanProp {
 
   /** A prop posed in its own frame. */
   export interface IPosed {
-    /** Its contacts, with the moved parts' contacts moved. */
+    /**
+     * Its contacts, with the moved parts' contacts moved: the prop's own
+     * `affordances` at the same places, each contact at its rest place with
+     * its id kept, so a reader finds a contact's place once at the rest list
+     * and reads that place at each state.
+     */
     affordances: readonly IAutoMovieAffordance[];
 
     /**

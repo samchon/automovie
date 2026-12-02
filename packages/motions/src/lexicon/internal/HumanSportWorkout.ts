@@ -4,11 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import { stand } from "../../actions/internal/stand";
-import { run } from "../../compose/locomotion/run";
 import { exercise } from "../../exercise/internal/exercise";
+import { exercisePlan } from "../../exercise/internal/exercisePlan";
 import { workout } from "../../exercise/internal/workout";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HUMAN_STANCE_MOUNTAIN_POSE } from "../presets/HUMAN_STANCE_MOUNTAIN_POSE";
+import { run } from "./HumanGait";
 import { HumanSportWorkoutBarSwing } from "./HumanSportWorkoutBarSwing";
 
 /*
@@ -268,9 +269,13 @@ export namespace HumanSportWorkout {
    */
   export const aSkip: IAutoMovieMotionHumanActionLaw<
     IAutoMovieMotionHumanLexiconParams["sportWorkout"]["aSkip"]
-  > = AutoMovieMotionHumanActionRow.of("aSkip", exercise, {
-    kind: "highKnees",
-  });
+  > = AutoMovieMotionHumanActionRow.of(
+    "aSkip",
+    { ...exercise, plan: exercisePlan },
+    {
+      kind: "highKnees",
+    },
+  );
 
   /*
    * The B-skip in place. Default 6 repetitions of 0.65 s after a 0 s entry;

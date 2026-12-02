@@ -102,17 +102,19 @@ export namespace AutoMovieEngineCoupling {
     };
     const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand | undefined =
       props.poseResolution?.prepareBones([props.bone]);
-    function boneAt(pose: IAutoMoviePose): IAutoMovieTransform {
-      return AutoMovieEngineSkeletonPose.resolveAttachment(
-        pose,
+    const boneAt: (pose: IAutoMoviePose) => IAutoMovieTransform =
+      AutoMovieEngineSkeletonPose.prepareResolveAttachment(
         props.parentSkeleton,
         attachment,
         props.jointAxes,
         props.restFrames,
         demand,
       );
-    }
     const parentMotion: IAutoMovieMotion | undefined = props.parentMotion;
+    const parentPoseAt: ((t: number) => IAutoMoviePose) | undefined =
+      parentMotion === undefined
+        ? undefined
+        : AutoMovieEngineMotionSampling.prepareSamplePose(parentMotion);
     const restBone: IAutoMovieTransform | null =
       parentMotion === undefined
         ? boneAt({ skeleton: props.parentSkeleton.id, root: null, joints: [] })
@@ -125,7 +127,7 @@ export namespace AutoMovieEngineCoupling {
       const t: number = props.start + (i / count) * props.duration;
       const local: IAutoMovieTransform =
         restBone ??
-        boneAt(AutoMovieEngineMotionSampling.samplePose(parentMotion!, t));
+        boneAt(parentPoseAt!(t));
       const parentWorld: IAutoMovieTransform =
         props.parentTransformAt?.(t) ?? props.parentTransform;
       const worldPos: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -280,8 +282,7 @@ export namespace AutoMovieEngineCoupling {
         const baked: IAutoMovieClip[] | undefined = bakedByNode.get(parent);
         return baked === undefined
           ? undefined
-          : (t: number): IAutoMovieTransform | null =>
-              AutoMovieEngineBeat.bakedTransformFromClipsAt(baked, parent, t);
+          : AutoMovieEngineBeat.prepareBakedTransformFromClipsAt(baked, parent);
       },
       keep: (child: string, clip: IAutoMovieClip): void => {
         const list: IAutoMovieClip[] = bakedByNode.get(child) ?? [];

@@ -220,12 +220,11 @@ export function measureGeometryFormation(
       `Shot "${selectedShot}" has no current compiled camera "${compiled.shot.camera}".`,
     );
 
-  const resolvedCamera: IAutoMovieResolvedCamera = AutoMovieEngineCamera.resolveCameraAt(
+  const resolvedCamera: IAutoMovieResolvedCamera = AutoMovieEngineCamera.prepareResolveCameraAt(
     camera.transform,
     compiled.shot.cameraMotion,
     camera.id,
-    request.time ?? 0,
-  );
+  )(request.time ?? 0);
 
   const halfY: number = Math.tan((camera.fovY * Math.PI) / 360);
 

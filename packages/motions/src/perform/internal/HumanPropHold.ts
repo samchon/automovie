@@ -51,11 +51,10 @@ export namespace HumanPropHold {
    * Returns: The prop's world frame.
    */
   export function fit(a: IHand, b: IHand): IAutoMovieRigidTransform {
-    const blended: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
+    const blended: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(
       turn(a),
       turn(b),
-      0.5,
-    );
+    )(0.5);
     const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       blended,
       AutoMovieEngineVector3.subtract(local(b.offset), local(a.offset)),
@@ -78,14 +77,12 @@ export namespace HumanPropHold {
         : AutoMovieEngineQuaternion.normalize(
             AutoMovieEngineQuaternion.multiply(
               sine < 1e-9
-                ? AutoMovieEngineQuaternion.fromAxisAngle(
+                ? AutoMovieEngineQuaternion.prepareAxisAngle(
                     across(blended, along),
-                    180,
-                  )
-                : AutoMovieEngineQuaternion.fromAxisAngle(
+                  )(180)
+                : AutoMovieEngineQuaternion.prepareAxisAngle(
                     AutoMovieEngineVector3.scale(axis, 1 / sine),
-                    (Math.atan2(sine, cosine) * 180) / Math.PI,
-                  ),
+                  )((Math.atan2(sine, cosine) * 180) / Math.PI),
               blended,
             ),
           );
@@ -126,14 +123,16 @@ export namespace HumanPropHold {
     const socket: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["gripLeft"] =
       body.surfaces.sockets[grip.side === "left" ? "gripLeft" : "gripRight"];
     const index: number = AutoMovieEngineBoneIndex[socket.bone];
+    const place: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+    > =
+      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+        socket,
+      );
     return (bones: IAutoMovieResolvedBones): IAutoMovieRigidTransform => {
       const bone: IAutoMovieResolvedBone = bones[index]!;
       return {
-        position:
-          AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-            socket,
-            bone,
-          ).point,
+        position: place(bone).point,
         rotation: bone.worldRotation,
       };
     };

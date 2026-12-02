@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanSword,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -20,7 +21,7 @@ import { HumanSword } from "./HumanSword";
 import { HumanSwordFollow } from "./HumanSwordFollow";
 import { HumanSwordLanding } from "./HumanSwordLanding";
 import { HumanSwordTiming } from "./HumanSwordTiming";
-import { turnedHandFrame } from "./turnedHandFrame";
+import { prepareTurnedHandFrame } from "./turnedHandFrame";
 
 /*
  * Cut along one of the eight lines at a given speed of the striking part: the
@@ -81,14 +82,12 @@ export function HumanSwordCutAt(
           posture: a.posture,
         });
       if (context.params.target !== undefined)
-        StrikingRoll.reachable(
+        StrikingRoll.prepareReachable(
           context,
           s.tool,
-          chosen,
           back,
-          a.posture,
           HumanSword.FIX,
-        );
+        )(chosen, a.posture);
       // The cut states its edge, so only the blade's lean about its travel
       // through the target is free, inside the cone (`leanReach`). The arm
       // is laid from its entry hold through the cut as one admitted trajectory
@@ -99,6 +98,8 @@ export function HumanSwordCutAt(
       const asked: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(a.target, a.reach),
       );
+      const turned: ReturnType<typeof prepareTurnedHandFrame> =
+        prepareTurnedHandFrame(a.target, along);
       const leans: number = prepareLeanReach(
         along,
         asked,
@@ -140,19 +141,20 @@ export function HumanSwordCutAt(
           landed.point,
           chamber,
         );
+        const swing: (degrees: number) => IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.prepareAxisAngle(about);
+        const approach: (ratio: number) => IAutoMovieVector3 =
+          AutoMovieEngineVector3.prepareLerp(chamber, landed.point);
         return (
           ratio: number,
         ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => ({
           rotation: AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.fromAxisAngle(
-              about,
-              -HumanSword.SWING * (1 - ratio),
-            ),
+            swing(-HumanSword.SWING * (1 - ratio)),
             landed.rotation,
           ),
           point:
             ratio <= 1
-              ? AutoMovieEngineVector3.lerp(chamber, landed.point, ratio)
+              ? approach(ratio)
               : AutoMovieEngineVector3.add(
                   landed.point,
                   AutoMovieEngineVector3.scale(lift, ratio - 1),
@@ -250,9 +252,7 @@ export function HumanSwordCutAt(
                       },
                     ],
                     path: (values: readonly number[]) =>
-                      pathOf(
-                        turnedHandFrame(landed, a.target, along, values[0]!),
-                      ),
+                      pathOf(turned(landed, values[0]!)),
                   },
                 }
               : {}),

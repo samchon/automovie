@@ -20,11 +20,9 @@ import type {
 import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanSeatedReach } from "../../touch/internal/HumanSeatedReach";
-import {
-  humanGraspAt,
-  humanGraspSpan,
-} from "../../compose/internal/HumanGrasp";
-import { humanTimingAimed } from "../../compose/internal/humanTimingAimed";
+import { prepareHumanGraspSpan } from "../../compose/internal/HumanGrasp";
+import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
+import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { handshake } from "./handshake";
 
 /*
@@ -86,6 +84,9 @@ export namespace HumanHandoverMeeting {
     giver: Pick<IAutoMovieMotionHumanHandover.IPerson, PersonBody>,
     receiver: Pick<IAutoMovieMotionHumanHandover.IPerson, PersonBody>,
   ) => (input: Pick<IAutoMovieMotionHumanHandover.IInput, GoalInput>) => IGoal {
+    const span: ReturnType<typeof prepareHumanGraspSpan> = prepareHumanGraspSpan(
+      { x: 0, y: 1, z: 0 },
+    );
     return (
       giver: Pick<IAutoMovieMotionHumanHandover.IPerson, PersonBody>,
       receiver: Pick<IAutoMovieMotionHumanHandover.IPerson, PersonBody>,
@@ -94,44 +95,52 @@ export namespace HumanHandoverMeeting {
         handshake.prepareArm(giver.body, giver.side);
       const receiverArm: ReturnType<typeof handshake.prepareArm> =
         handshake.prepareArm(receiver.body, receiver.side);
+      const giverSternum: ReturnType<
+        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+      > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+        giver.body.surfaces.regions.sternum,
+      );
+      const receiverSternum: ReturnType<
+        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+      > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+        receiver.body.surfaces.regions.sternum,
+      );
+      const giverPalm: ReturnType<typeof HumanHand.prepareFrame> =
+        HumanHand.prepareFrame(giver.body, giver.side, "palm");
       return (
         input: Pick<IAutoMovieMotionHumanHandover.IInput, GoalInput>,
       ): IGoal => {
-      const atStart: IAutoMovieMotionHumanGrasp.ITarget = humanGraspAt(
+      const atStart: IAutoMovieMotionHumanGrasp.ITarget = HumanGraspTarget(
         input.prop,
         input.handle,
-        input.frame,
-      );
-      function sternum(person: IAutoMovieMotionHumanHandover.IPerson): number {
-        return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-          person.body.surfaces.regions.sternum,
-          person.bones[
-            AutoMovieEngineBoneIndex[person.body.surfaces.regions.sternum.bone]
-          ]!,
-        ).point.y;
-      }
-      const [bottom, top]: readonly [number, number] = humanGraspSpan(
-        atStart.colliders,
-        { x: 0, y: 1, z: 0 },
-      );
+      ).at(input.frame);
+      const [bottom, top]: readonly [number, number] = span(atStart.colliders);
       // An object offered by a hook grip hangs from the hooked fingers (a
       // tote by its strap, Napier 1956's hook grip, which carries a hanging
       // load): the hands meet at the exchange height and the object hangs
       // below them. Any other is handed with its middle there.
       const exchanged: number =
-        (exchange * (sternum(input.giver) + sternum(input.receiver))) / 2;
+        (exchange *
+          (giverSternum(
+            input.giver.bones[
+              AutoMovieEngineBoneIndex[giver.body.surfaces.regions.sternum.bone]
+            ]!,
+          ).point.y +
+            receiverSternum(
+              input.receiver.bones[
+                AutoMovieEngineBoneIndex[
+                  receiver.body.surfaces.regions.sternum.bone
+                ]
+              ]!,
+            ).point.y)) /
+        2;
       // The receiver's palm comes to the receiving grip, but the giver's holds
       // the prop elsewhere and goes with it, the prop offered unturned
       // (`HumanHandover.plan` moves the giver's hand by the grip's shift). So
       // the giver's reach bounds that palm, a fixed offset from the grip: the
       // mutual goal reads the giver's shoulder moved back by it.
       const held: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        HumanHand.frame(
-          input.giver.body,
-          input.giver.bones,
-          input.giver.side,
-          "palm",
-        ).point,
+        giverPalm(input.giver.bones).point,
         atStart.point,
       );
       return {

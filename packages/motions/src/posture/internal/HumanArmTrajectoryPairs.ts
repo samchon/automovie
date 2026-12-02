@@ -9,7 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { resolveHumanArmChain } from "./resolveHumanArmChain";
 import { prepareHumanArmShapeBoxDistance } from "./HumanArmShapeBox";
 import { HumanArmShapes } from "./HumanArmShapes";
 import type { IHumanArmExcess } from "./IHumanArmExcess";
@@ -21,7 +20,7 @@ import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLin
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
-import { humanLinkCertificateCertify } from "./humanLinkCertificateCertify";
+import { prepareHumanLinkCertificateCertify } from "./humanLinkCertificateCertify";
 import { prepareHumanContactFreedomHeld } from "./humanContactFreedomHeld";
 import { prepareHumanContactFreedomPoint } from "./humanContactFreedomPoint";
 import type { HumanArmSegment } from "./HumanArmSegment";
@@ -235,7 +234,7 @@ export namespace HumanArmTrajectoryPairs {
           link.radius -
           s.radius;
         if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
-          noteHumanArmExcess(excess, bucket, -1000 * apart);
+          note(excess, bucket, -1000 * apart);
           continue;
         }
 
@@ -244,12 +243,9 @@ export namespace HumanArmTrajectoryPairs {
         // The link pair's certificate: every allowance is no more than zero,
         // so a bound past the cut leaves every probe of the pair beyond it.
         if (certifies && !rested && link.solids.length !== 0) {
-          const least: number = humanLinkCertificateCertify(
-            link.solids,
+          const least: number = prepareHumanLinkCertificateCertify(
             link.offset,
-            HumanArmShapes.prepareFixedSolid(frame, shape),
-            floor,
-          );
+          )(link.solids, HumanArmShapes.prepareFixedSolid(frame, shape), floor);
           if (least > floor) {
             const short: number = -1000 * least;
             out.push({
@@ -258,7 +254,7 @@ export namespace HumanArmTrajectoryPairs {
               short,
               rested: false,
             });
-            noteHumanArmExcess(excess, bucket, -1000 * Math.max(least, apart));
+            note(excess, bucket, -1000 * Math.max(least, apart));
             if (stop?.(short)) return out;
             continue;
           }
@@ -287,7 +283,7 @@ export namespace HumanArmTrajectoryPairs {
                 r));
           if (known !== undefined && bound <= known.short) continue;
           if (bound < -cut && !rested) {
-            noteHumanArmExcess(excess, bucket, bound);
+            note(excess, bucket, bound);
             if (known === undefined) {
               known = { probe, shape, short: bound, rested: false };
               out.push(known);
@@ -297,7 +293,7 @@ export namespace HumanArmTrajectoryPairs {
           }
           const gap: number = query(p, p) - r;
           const short: number = 1000 * (allowance - gap);
-          noteHumanArmExcessExact(excess, bucket, short, gap);
+          noteExact(excess, bucket, short, gap);
           if (known === undefined || short > known.short) {
             if (known !== undefined) out.pop();
             known = { probe, shape, short, rested };
@@ -353,9 +349,22 @@ export namespace HumanArmTrajectoryPairs {
         site.rotation,
         site.freedom,
       );
-      const padOf: (
-        placed: ReturnType<typeof resolveHumanArmChain>,
-      ) => IAutoMovieVector3 = preparePad(site.contact);
+      const padOf: ReturnType<typeof preparePad> = preparePad(site.contact);
+      const distance: ReturnType<
+        typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
+      > | undefined =
+        shape === undefined
+          ? undefined
+          : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+              shape.pose,
+              shape.shape,
+            );
+      const normalOf: ReturnType<
+        typeof AutoMovieEnginePhysics.preparePhysicalShapeNormal
+      > | undefined =
+        shape === undefined
+          ? undefined
+          : AutoMovieEnginePhysics.preparePhysicalShapeNormal(shape.shape);
       const fixed: ILocated = {
         point: site.point,
         ...(normal === undefined ? {} : { normal }),
@@ -363,23 +372,11 @@ export namespace HumanArmTrajectoryPairs {
         ...(shape === undefined ? {} : { shape }),
         ...(height === undefined ? {} : { height }),
         gap: (p: IAutoMovieVector3): number =>
-          shape === undefined
-            ? 0
-            : AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-                shape.pose,
-                shape.shape,
-                p,
-                p,
-              ),
+          distance === undefined ? 0 : distance(p, p),
         normalAt: (p: IAutoMovieVector3): IAutoMovieVector3 =>
-          shape === undefined
+          shape === undefined || normalOf === undefined
             ? normal!
-            : AutoMovieEnginePhysics.physicalShapeNormal(
-                shape.pose,
-                shape.shape,
-                p,
-                normal!,
-              ),
+            : normalOf(shape.pose, p, normal!),
       };
       return (placed: LocatedPlaced): ILocated => {
         if (!slides) return fixed;
@@ -426,29 +423,32 @@ export namespace HumanArmTrajectoryPairs {
       turn,
       on.normal,
     );
+    const distance: ReturnType<
+      typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
+    > | undefined =
+      shape === undefined
+        ? undefined
+        : AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+            shape.pose,
+            shape.shape,
+          );
+    const normalOf: ReturnType<
+      typeof AutoMovieEnginePhysics.preparePhysicalShapeNormal
+    > | undefined =
+      shape === undefined
+        ? undefined
+        : AutoMovieEnginePhysics.preparePhysicalShapeNormal(shape.shape);
     return {
       point,
       normal,
       ...rotation,
       ...(shape === undefined ? {} : { shape }),
       gap: (p: IAutoMovieVector3): number =>
-        shape === undefined
-          ? 0
-          : AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-              shape.pose,
-              shape.shape,
-              p,
-              p,
-            ),
+        distance === undefined ? 0 : distance(p, p),
       normalAt: (p: IAutoMovieVector3): IAutoMovieVector3 =>
-        shape === undefined
+        shape === undefined || normalOf === undefined
           ? normal
-          : AutoMovieEnginePhysics.physicalShapeNormal(
-              shape.pose,
-              shape.shape,
-              p,
-              normal,
-            ),
+          : normalOf(shape.pose, p, normal),
       on: { arm: on.arm, owner: on.owner, origin },
     };
     };
@@ -462,11 +462,9 @@ export namespace HumanArmTrajectoryPairs {
    */
   export function preparePad(
     contact: IAutoMovieVector3,
-  ): (
-    placed: ReturnType<typeof resolveHumanArmChain>,
-  ) => IAutoMovieVector3 {
+  ): (placed: Pick<IAutoMovieMotionHumanArmGeometry.IPlaced, "wrist" | "hand">) => IAutoMovieVector3 {
     return (
-      placed: ReturnType<typeof resolveHumanArmChain>,
+      placed: Pick<IAutoMovieMotionHumanArmGeometry.IPlaced, "wrist" | "hand">,
     ): IAutoMovieVector3 =>
       AutoMovieEngineVector3.add(
         placed.wrist,
@@ -535,6 +533,32 @@ export namespace HumanArmTrajectoryPairs {
     const theta: number = (2 * Math.atan2(s, q.w) * 180) / Math.PI;
     return { x: (q.x / s) * theta, y: (q.y / s) * theta, z: (q.z / s) * theta };
   }
+}
+
+/*
+ * Note a bound a probe is settled by in a receiver's bucket, the receiver
+ * absent when no one asks.
+ */
+function note(
+  into: IHumanArmExcess | undefined,
+  at: number,
+  value: number,
+): void {
+  if (into !== undefined)
+    into.values[at] = noteHumanArmExcess(into.values[at]!, value);
+}
+
+/*
+ * Note an exact reading's bound the same way.
+ */
+function noteExact(
+  into: IHumanArmExcess | undefined,
+  at: number,
+  short: number,
+  gap: number,
+): void {
+  if (into !== undefined)
+    into.values[at] = noteHumanArmExcessExact(into.values[at]!, short, gap);
 }
 
 /*

@@ -86,11 +86,11 @@ export namespace AutoMovieEngineMotionCycle {
     );
     const offset: number = props.offset ?? 0;
     const phases: readonly IAutoMovieSpeedProfile.IPhase[] = profile.phases;
-    const total: number = prepared.before[phases.length]!;
+    const total: number = prepared.total;
     const phaseOf: (turns: number) => number =
       AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
         phases.length,
-        (phase: number): number => prepared.before[phase + 1]!,
+        (phase: number): number => prepared.phases[phase]!.after,
       );
     const turned: (t: number) => number =
       motionCycleDistance.prepareTurns(prepared);

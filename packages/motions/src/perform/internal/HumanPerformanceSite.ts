@@ -56,14 +56,19 @@ export function prepareHumanPerformanceSite(
   const stated: IAutoMovieVector3 | undefined = prop.points[id]?.point;
   const moves: ReturnType<NonNullable<typeof prop.point>> | undefined =
     prop.point?.(id);
+  const displayed: ReturnType<typeof HumanPerformanceRead.prepareProp> =
+    HumanPerformanceRead.prepareProp(self, subject);
+  const state: ReturnType<typeof HumanPerformanceObject.prepareState> =
+    HumanPerformanceObject.prepareState(self, prop);
+  const driven: ReturnType<typeof HumanPerformanceObject.prepareDriven> =
+    HumanPerformanceObject.prepareDriven(self, prop);
   return (t: number): IAutoMovieRigidTransform => {
-    const world: IAutoMovieRigidTransform =
-      frame?.(t) ?? HumanPerformanceRead.prop(self, subject, t);
+    const world: IAutoMovieRigidTransform = frame?.(t) ?? displayed(t);
     // A part the prop itself moves (a pedal on its crank, a stirrup on a
     // trotting horse) is where the prop places it, in the world, with the
     // articulations the performance has moved composed on it.
     const placed: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-      moves?.(t, HumanPerformanceObject.state(self, prop, t));
+      moves?.(t, state(t));
     if (placed !== undefined)
       return {
         position: placed.point,
@@ -72,10 +77,9 @@ export function prepareHumanPerformanceSite(
         ),
       };
     const external: IAutoMovieMotionHumanProp.IPosed | undefined =
-      prop.poseAt?.(t, HumanPerformanceObject.state(self, prop, t));
+      prop.poseAt?.(t, state(t));
     const posed: readonly IAutoMovieAffordance[] | undefined =
-      external?.affordances ??
-      HumanPerformanceObject.driven(self, prop, t)?.affordances;
+      external?.affordances ?? driven(t)?.affordances;
     const site: IAutoMovieAffordance | undefined =
       posed === undefined ? rest : named(posed, id);
     const translation: IAutoMovieVector3 | undefined =

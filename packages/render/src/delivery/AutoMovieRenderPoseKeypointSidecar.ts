@@ -246,12 +246,11 @@ function cameraDepth(
   point: IAutoMovieVector3,
 ): number {
   return AutoMovieEngineProjection.projectToNdc(
-    AutoMovieEngineCamera.resolveCameraAt(
+    AutoMovieEngineCamera.prepareResolveCameraAt(
       camera.transform,
       cameraMotion,
       camera.id,
-      time,
-    ),
+    )(time),
     point,
     1,
     1,

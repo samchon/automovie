@@ -234,12 +234,19 @@ export namespace AutoMovieEngineResolve {
   export function resolveFrame(
     input: IAutoMovieResolveInput,
   ): IAutoMovieResolveOutput {
-    const sampled: Map<string, IAutoMovieSampledChannel> =
-      input.clip === null
-        ? new Map()
-        : Array.isArray(input.clip)
-          ? AutoMovieEngineSequence.sampleClipSequence(input.clip, input.seconds)
-          : AutoMovieEngineSequence.sampleClip(input.clip as IAutoMovieClip, input.seconds);
+    const sampled: Map<string, IAutoMovieSampledChannel> = new Map();
+    if (input.clip !== null) {
+      const source: AutoMovieEngineSequence.ISampleClipSequence | AutoMovieEngineSequence.ISampleClip =
+        Array.isArray(input.clip)
+          ? AutoMovieEngineSequence.prepareSampleClipSequence(input.clip)
+          : AutoMovieEngineSequence.prepareSampleClip(input.clip as IAutoMovieClip);
+      const channels: (IAutoMovieSampledChannel | undefined)[] =
+        source.sample(input.seconds);
+      source.keys.forEach((key: string, place: number): void => {
+        const channel: IAutoMovieSampledChannel | undefined = channels[place];
+        if (channel !== undefined) sampled.set(key, channel);
+      });
+    }
 
     // Bind applied profiles and merge: profile-bound limits/drivers first, the
     // caller's direct inputs after (the caller's word is final: a direct limit
@@ -353,7 +360,9 @@ export namespace AutoMovieEngineResolve {
     >();
 
     for (const clip of input.clips)
-      for (const { channel, value } of AutoMovieEngineSequence.sampleClip(clip, input.seconds).values()) {
+      for (const { channel, value } of AutoMovieEngineSequence.prepareSampleClip(
+        clip,
+      ).sample(input.seconds)) {
         const target: IAutoMovieLightPointer | null =
           channel.kind === "pointer" ? parseLightPointer(channel.pointer) : null;
         if (target === null)
@@ -1166,7 +1175,7 @@ export namespace AutoMovieEngineResolve {
       const dec: IWriteChainDec = AutoMovieEngineMatrix4.decompose(matrices[j]!);
       const rotation: IAutoMovieQuaternion =
         j < tip
-          ? AutoMovieEngineQuaternion.slerp(
+          ? AutoMovieEngineQuaternion.prepareSlerp(
               dec.rotation,
               AutoMovieEngineQuaternion.multiply(
                 AutoMovieEngineMath.rotationBetween(
@@ -1179,8 +1188,7 @@ export namespace AutoMovieEngineResolve {
                 ),
                 dec.rotation,
               ),
-              t,
-            )
+            )(t)
           : dec.rotation;
       world.set(
         d.chain[j]!,
@@ -1537,11 +1545,10 @@ export namespace AutoMovieEngineResolve {
       d.upAxis,
       d.worldUp,
     );
-    const blended: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
+    const blended: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(
       dec.rotation,
       aimed,
-      d.influence,
-    );
+    )(d.influence);
     world.set(
       d.owner,
       AutoMovieEngineMatrix4.compose(dec.position, blended, dec.scale),
@@ -1650,7 +1657,7 @@ export namespace AutoMovieEngineResolve {
     if (AutoMovieEngineVector3.length(axis) < 1e-8) axis = anyPerp(dir);
     if (d.pole !== null && d.pole.angle !== 0)
       axis = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.fromAxisAngle(dir, d.pole.angle),
+        AutoMovieEngineQuaternion.prepareAxisAngle(dir)(d.pole.angle),
         axis,
       );
     axis = AutoMovieEngineVector3.normalize(axis);
@@ -1660,8 +1667,7 @@ export namespace AutoMovieEngineResolve {
       -1,
       1,
     );
-    const bend: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      axis,
+    const bend: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
       (Math.acos(cosRoot) * 180) / Math.PI,
     );
     const newMid: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -1698,11 +1704,10 @@ export namespace AutoMovieEngineResolve {
       rootId,
       AutoMovieEngineMatrix4.compose(
         rootP,
-        AutoMovieEngineQuaternion.slerp(
+        AutoMovieEngineQuaternion.prepareSlerp(
           rootDec.rotation,
           AutoMovieEngineQuaternion.multiply(rootDelta, rootDec.rotation),
-          t,
-        ),
+        )(t),
         rootDec.scale,
       ),
     );
@@ -1710,11 +1715,10 @@ export namespace AutoMovieEngineResolve {
       midId,
       AutoMovieEngineMatrix4.compose(
         blendVec(midP, newMid, t),
-        AutoMovieEngineQuaternion.slerp(
+        AutoMovieEngineQuaternion.prepareSlerp(
           midDec.rotation,
           AutoMovieEngineQuaternion.multiply(midDelta, midDec.rotation),
-          t,
-        ),
+        )(t),
         midDec.scale,
       ),
     );
@@ -1794,8 +1798,7 @@ export namespace AutoMovieEngineResolve {
       AutoMovieEngineVector3.cross(cu, du),
       f,
     );
-    const r2: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      f,
+    const r2: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(f)(
       (Math.atan2(sin, cos) * 180) / Math.PI,
     );
     return AutoMovieEngineQuaternion.multiply(r2, r1);

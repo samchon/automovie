@@ -37,7 +37,6 @@ import { StrikingSupport } from "./StrikingSupport";
 import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
 import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HUMAN_TRUNK_POSE_CHEST";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { prepareMotionClockThrough } from "../../compose/internal/motionClockThrough";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
@@ -241,7 +240,7 @@ export namespace StrikingBlade {
     // How far the tool is from the entry hold to its path, in [0, 1].
     const present: (t: number) => number = stroke.stay
       ? prepareMotionClock(clock, "start", "ready").progress
-      : prepareMotionClockEnvelope(clock, ["start", "ready"], ["relax", "end"]);
+      : clock.envelope(["start", "ready"], ["relax", "end"]);
     function shoulderOf(
       posture: IAutoMovieMotionHumanPosture,
       read?: () => IAutoMovieResolvedBones,

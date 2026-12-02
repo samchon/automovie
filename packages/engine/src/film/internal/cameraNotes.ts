@@ -20,15 +20,13 @@ export function cameraNotes(props: ICameraNotesProps): IAutoMovieReviewNote[] {
   const notes: IAutoMovieReviewNote[] = [];
   const camera: IAutoMovieCamera = props.camera;
   const halfY: number = Math.tan((camera.fovY * Math.PI) / 360);
-  const cameras: IAutoMovieResolvedCamera[] = props.times.map(
-    (time: number): IAutoMovieResolvedCamera =>
-      AutoMovieEngineCamera.resolveCameraAt(
-        camera.transform,
-        props.shot.cameraMotion,
-        camera.id,
-        time,
-      ),
-  );
+  const cameraAt: (time: number) => IAutoMovieResolvedCamera =
+    AutoMovieEngineCamera.prepareResolveCameraAt(
+      camera.transform,
+      props.shot.cameraMotion,
+      camera.id,
+    );
+  const cameras: IAutoMovieResolvedCamera[] = props.times.map(cameraAt);
   const roots: IAutoMovieVector3[][] = props.performers.map(
     (performer: IPerformer): IAutoMovieVector3[] =>
       props.times.map(

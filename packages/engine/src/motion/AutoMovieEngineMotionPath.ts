@@ -202,17 +202,19 @@ export namespace AutoMovieEngineMotionPath {
       );
     const bake: IPathBake = bakeMotionPath(segments, up);
     const twist: number = closed ? closingTwist(bake) : 0;
-    const samples: readonly ILeafSample[] = bake.leaves.map(
-      (leaf: IPathLeaf): ILeafSample =>
-        prepareLeafSample(bake, tilt, twist, leaf),
+    const placed: readonly IPlacedLeaf[] = bake.leaves.map(
+      (leaf: IPathLeaf): IPlacedLeaf => ({
+        leaf,
+        sample: prepareLeafSample(bake, tilt, twist, leaf),
+      }),
     );
     return {
       success: true,
       value: {
         length: bake.length,
         closed,
-        at: prepareSample(bake, closed, samples),
-        nearest: prepareNearest(segments, bake, samples),
+        at: prepareSample(bake.length, closed, placed),
+        nearest: prepareNearest(segments, bake, placed),
       },
     };
   }
@@ -247,6 +249,14 @@ export namespace AutoMovieEngineMotionPath {
  */
 interface ILeafSample {
   (u: number, distance: number): AutoMovieEngineMotionPath.ISample;
+}
+
+/*
+ * One leaf with its sample reader.
+ */
+interface IPlacedLeaf {
+  leaf: IPathLeaf;
+  sample: ILeafSample;
 }
 
 /*
@@ -296,22 +306,21 @@ function closingTwist(bake: IPathBake): number {
 }
 
 function prepareSample(
-  bake: IPathBake,
+  length: number,
   closed: boolean,
-  samples: readonly ILeafSample[],
+  placed: readonly IPlacedLeaf[],
 ): (distance: number) => AutoMovieEngineMotionPath.ISample {
-  const { leaves, length }: IPathBake = bake;
   const after: (distance: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-      leaves.length,
-      (index: number): number => leaves[index]!.from,
+      placed.length,
+      (index: number): number => placed[index]!.leaf.from,
     );
   const sampleLeaf = (
     index: number,
     distance: number,
   ): AutoMovieEngineMotionPath.ISample => {
-    const leaf: IPathLeaf = leaves[index]!;
-    return samples[index]!(leaf.ratio(distance - leaf.from), distance);
+    const { leaf, sample }: IPlacedLeaf = placed[index]!;
+    return sample(leaf.ratio(distance - leaf.from), distance);
   };
   const inside = (distance: number): AutoMovieEngineMotionPath.ISample =>
     sampleLeaf(Math.max(0, after(distance) - 1), distance);
@@ -320,7 +329,7 @@ function prepareSample(
       inside(AutoMovieEngineMath.positiveModulo(distance, length));
   const start: AutoMovieEngineMotionPath.ISample = sampleLeaf(0, 0);
   const end: AutoMovieEngineMotionPath.ISample = sampleLeaf(
-    leaves.length - 1,
+    placed.length - 1,
     length,
   );
   return (distance: number): AutoMovieEngineMotionPath.ISample =>
@@ -398,31 +407,33 @@ function prepareLeafSample(
 function prepareNearest(
   segments: readonly IPathCubic[],
   bake: IPathBake,
-  samples: readonly ILeafSample[],
+  placed: readonly IPlacedLeaf[],
 ): (point: IAutoMovieVector3) => AutoMovieEngineMotionPath.INearest {
-  const { cubics, leaves }: IPathBake = bake;
-  const hulls: readonly ((point: IAutoMovieVector3) => number)[] =
-    segments.map(prepareHullDistanceSquared);
-  const quintics: readonly ((point: IAutoMovieVector3) => number[])[] =
-    segments.map(prepareNormalQuintic);
-  // The first leaf of each segment.
-  const starts: number[] = [];
-  leaves.forEach(({ segment }: IPathLeaf, index: number): void => {
-    if (index === 0 || leaves[index - 1]!.segment !== segment)
-      starts.push(index);
+  // Each segment's cubic, hull and quintic readers, and its first leaf.
+  const lines: ISegmentLine[] = segments.map(
+    (segment: IPathCubic, k: number): ISegmentLine => ({
+      cubic: bake.cubics[k]!,
+      hull: prepareHullDistanceSquared(segment),
+      quintic: prepareNormalQuintic(segment),
+      first: 0,
+    }),
+  );
+  placed.forEach(({ leaf }: IPlacedLeaf, index: number): void => {
+    if (index === 0 || placed[index - 1]!.leaf.segment !== leaf.segment)
+      lines[leaf.segment]!.first = index;
   });
   return (point: IAutoMovieVector3): AutoMovieEngineMotionPath.INearest => {
     let best: number = Infinity;
     let segment: number = 0;
     let ratio: number = 0;
-    for (let k: number = 0; k < cubics.length; ++k) {
-      if (hulls[k]!(point) >= best) continue;
+    for (const [k, line] of lines.entries()) {
+      if (line.hull(point) >= best) continue;
       for (const u of [
         0,
-        ...AutoMovieEngineMath.polynomialUnitRoots(quintics[k]!(point)),
+        ...AutoMovieEngineMath.polynomialUnitRoots(line.quintic(point)),
         1,
       ]) {
-        const place: IAutoMovieVector3 = cubics[k]!.point(u);
+        const place: IAutoMovieVector3 = line.cubic.point(u);
         const x: number = place.x - point.x;
         const y: number = place.y - point.y;
         const z: number = place.z - point.z;
@@ -433,22 +444,29 @@ function prepareNearest(
         ratio = u;
       }
     }
-    let index: number = starts[segment]!;
+    let index: number = lines[segment]!.first;
     while (
-      index + 1 < leaves.length &&
-      leaves[index + 1]!.segment === segment &&
-      leaves[index]!.high <= ratio
+      index + 1 < placed.length &&
+      placed[index + 1]!.leaf.segment === segment &&
+      placed[index]!.leaf.high <= ratio
     )
       ++index;
-    const leaf: IPathLeaf = leaves[index]!;
+    const { leaf, sample }: IPlacedLeaf = placed[index]!;
     return {
-      ...samples[index]!(
-        ratio,
-        leaf.from + cubics[segment]!.length(leaf.low, ratio),
-      ),
+      ...sample(ratio, leaf.from + lines[segment]!.cubic.length(leaf.low, ratio)),
       gap: Math.sqrt(best),
     };
   };
+}
+
+/*
+ * One segment's cubic, its hull and normal-quintic readers and its first leaf.
+ */
+interface ISegmentLine {
+  cubic: IPreparedCubic;
+  hull: (point: IAutoMovieVector3) => number;
+  quintic: (point: IAutoMovieVector3) => number[];
+  first: number;
 }
 
 /*

@@ -5,8 +5,8 @@ import {
 } from "@automovie/interface";
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { actorState } from "./actorState";
-import { bakedTransformFromChannels } from "./bakedTransformFromChannels";
-import { bakedVelocity } from "./bakedVelocity";
+import { prepareBakedTransform } from "./prepareBakedTransform";
+import { prepareBakedVelocity } from "./bakedVelocity";
 import type { IAuthoredMotion } from "./IAuthoredMotion";
 import type { IPerformanceEntry } from "./IPerformanceEntry";
 import type { IBeatSnapshotContext } from "./IBeatSnapshotContext";
@@ -30,16 +30,16 @@ export function actorAt(
   const bakedTransform: IAutoMovieTransform | null = context.bakedNodes.has(
     node.id,
   )
-    ? bakedTransformFromChannels(context.channelsAt(context.instant), node.id)
+    ? prepareBakedTransform(context.keys, node.id)(context.channels)
     : null;
   const world: IWorldOverride | null =
     bakedTransform === null
       ? null
       : {
           transform: bakedTransform,
-          rootVelocity: bakedVelocity(
+          rootVelocity: prepareBakedVelocity(context.keys, node.id)(
+            context.channels,
             context.channelsAt,
-            node.id,
             context.instant,
             Math.max(0, performed?.performance.startOffset ?? 0),
           ),

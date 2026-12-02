@@ -29,7 +29,12 @@ export function workoutTurn(
     ): IAutoMovieMotionHumanWorkoutKind.IStep[] => [
       WorkoutKind.step(ExerciseKey.standing(body), 0, "reset", "stood"),
       WorkoutKind.step(
-        ExerciseKey.from(body, { yaw: 180 }, arms, {}, { hip: 25, knee: 50 }),
+        ExerciseKey.prepareFrom(body)(
+          { yaw: 180 },
+          arms,
+          {},
+          { hip: 25, knee: 50 },
+        ),
         duration,
         "turn",
         "half",

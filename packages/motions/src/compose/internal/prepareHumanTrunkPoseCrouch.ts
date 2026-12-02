@@ -1,11 +1,11 @@
 import type { IAutoMovieMotionHumanBalance, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { humanBalanceShift } from "./humanBalanceShift";
+import { prepareHumanBalanceShift } from "./humanBalanceShift";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import type { IHumanTrunkPoseShape } from "./IHumanTrunkPoseShape";
 import type { IHumanTrunkPoseCrouchFit } from "./IHumanTrunkPoseCrouchFit";
-import { humanTrunkPoseFooting } from "./humanTrunkPoseFooting";
-import { humanTrunkPoseCrouchBack } from "./humanTrunkPoseCrouchBack";
+import { prepareHumanTrunkPoseFooting } from "./humanTrunkPoseFooting";
+import { prepareHumanTrunkPoseCrouchBack } from "./humanTrunkPoseCrouchBack";
 
 /*
  * Prepare one crouch's planted feet and full-depth balance shift so repeated
@@ -31,22 +31,22 @@ export function prepareHumanTrunkPoseCrouch(
     throw new Error("A crouch's depth and pitch are not negative");
   const fit: IHumanTrunkPoseCrouchFit = {
     body: props.body,
-    feet: humanTrunkPoseFooting(props.body, props.standing),
+    feet: prepareHumanTrunkPoseFooting(props.body)(props.standing),
     legs: props.legs ?? ["left", "right"],
     depth: props.depth,
     pitch: props.pitch,
     displacement: props.back ?? 0,
     back: 0,
   };
+  if (window === undefined || window === null) return fit;
   // Optional balance adds one prepared correction to the geometric path.
-  return window === undefined || window === null
-    ? fit
-    : {
-        ...fit,
-        back: humanBalanceShift(
-          props.body,
-          (back: number): IAutoMovieMotionHumanPosture =>
-            humanTrunkPoseCrouchBack(fit, props.standing, 1, back),
-        ),
-      };
+  const lowered: ReturnType<typeof prepareHumanTrunkPoseCrouchBack> =
+    prepareHumanTrunkPoseCrouchBack(fit);
+  return {
+    ...fit,
+    back: prepareHumanBalanceShift(props.body)(
+      (back: number): IAutoMovieMotionHumanPosture =>
+        lowered(props.standing, 1, back),
+    ),
+  };
 }

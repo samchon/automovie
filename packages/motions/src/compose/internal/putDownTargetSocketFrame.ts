@@ -18,11 +18,11 @@ export function preparePutDownTargetSocketFrame(
   const subject: string = prop.subject;
   const rigid: (frame: IAutoMovieRigidTransform, t: number) => void =
     preparePutDownTargetRequireRigid(`${subject}.${id}`);
-  function find(
-    contacts: readonly IAutoMovieAffordance[],
-  ): IAutoMovieAffordance | undefined {
-    return contacts.find((a: IAutoMovieAffordance): boolean => a.id === id);
-  }
+  // The contact's place in the prop's own list, which each posed list keeps
+  // (`IAutoMovieMotionHumanProp.IPosed.affordances`).
+  const place: number = (prop.affordances ?? []).findIndex(
+    (a: IAutoMovieAffordance): boolean => a.id === id,
+  );
   function framed(
     found: IAutoMovieAffordance | undefined,
     contacts: readonly IAutoMovieAffordance[],
@@ -49,13 +49,13 @@ export function preparePutDownTargetSocketFrame(
   }
   if (prop.articulate === undefined) {
     const contacts: readonly IAutoMovieAffordance[] = prop.affordances ?? [];
-    const found: IAutoMovieAffordance | undefined = find(contacts);
+    const found: IAutoMovieAffordance | undefined = contacts[place];
     return (t: number): IAutoMovieRigidTransform => framed(found, contacts, t);
   }
   return (t: number): IAutoMovieRigidTransform => {
     const contacts: readonly IAutoMovieAffordance[] = prop.articulate!(
       reader.state?.(t) ?? {},
     ).affordances;
-    return framed(find(contacts), contacts, t);
+    return framed(contacts[place], contacts, t);
   };
 }

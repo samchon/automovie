@@ -6,6 +6,7 @@ import type {
   IAutoMovieHumanLimbGoal,
 } from "@automovie/interface";
 import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
+import type { IHumanArmPlannedReadsArm } from "./IHumanArmPlannedReadsArm";
 
 /*
  * What the readings of an arms' plan read and what they are.
@@ -25,9 +26,9 @@ export interface IHumanArmPlannedReadsScope {
   span: IAutoMovieMotionHumanArmPlanned.ISpan;
 
   /*
-   * The arms.
+   * The arms, each with the place of its goal's family among the chosen ones.
    */
-  carries: readonly IAutoMovieMotionHumanArmPlanned.IPlanned[];
+  arms: readonly IHumanArmPlannedReadsArm[];
 
   /*
    * The prefix posture at any second.
@@ -47,8 +48,6 @@ export interface IHumanArmPlannedReadsScope {
    */
   choice?: {
     families: readonly IAutoMovieHumanLimbGoal.IFamily[];
-    /** Each arm's family's place among the families; -1 for an arm with none. */
-    places: readonly number[];
     values: readonly (readonly number[])[];
   };
 

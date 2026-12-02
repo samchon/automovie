@@ -6,7 +6,7 @@ import type {
 
 import { prepareHumanArmBranch } from "./HumanArmBranch";
 import { prepareDecodeHumanArm } from "./decodeHumanArm";
-import { solveHumanArmShoulder } from "./solveHumanArmShoulder";
+import { prepareSolveHumanArmShoulder } from "./solveHumanArmShoulder";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 
 /*
@@ -52,10 +52,12 @@ export function prepareHumanArmTrajectoryPlayback(
     prepareDecodeHumanArm(setup);
   const branch: ReturnType<typeof prepareHumanArmBranch> =
     prepareHumanArmBranch(setup);
+  const shoulder: ReturnType<typeof prepareSolveHumanArmShoulder> =
+    prepareSolveHumanArmShoulder(setup);
   // Each knot's shoulder reading, each the nearest the knot before it.
   const known: [number, number, number][] = [];
   rows.forEach((c: readonly number[], i: number): void => {
-    const turned: IAutoMovieQuaternion = solveHumanArmShoulder(setup, c);
+    const turned: IAutoMovieQuaternion = shoulder(c);
     const alone: readonly [number, number, number] = decode(c, turned).upper;
     known.push(
       i === 0
@@ -66,7 +68,7 @@ export function prepareHumanArmTrajectoryPlayback(
   const last: number = known.length - 1;
   return (t: number): IAutoMovieMotionHumanArmClearance.IArm => {
     const { knot, coordinates: c }: ReturnType<typeof curve> = curve(t);
-    const turned: IAutoMovieQuaternion = solveHumanArmShoulder(setup, c);
+    const turned: IAutoMovieQuaternion = shoulder(c);
     const read: IAutoMovieMotionHumanArmClearance.IArm = decode(c, turned);
     if (last < 0) return read;
     return {

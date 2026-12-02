@@ -99,7 +99,7 @@ export namespace HumanSwordGuard {
       ): IAutoMovieMotionHumanActionPlan => {
         const s: IAutoMovieMotionHumanSword.ISetup = HumanSword.setup(context);
         const set: number = 0.5 * StrikingSkill.recovery(context.skill);
-        const seconds: number = Math.max(set, context.params.duration ?? 1);
+        const duration: number = Math.max(set, context.params.duration ?? 1);
         AutoMovieMotionHumanRefusal.Bound.least("duration", context.params.duration ?? 1, 0, "s");
         const row: (typeof GUARDS)[IAutoMovieMotionHumanSwordGuard.Guard] =
           GUARDS[context.params.guard ?? "middle"];
@@ -113,16 +113,17 @@ export namespace HumanSwordGuard {
           forward: 1,
         });
         // The guard's pose with the hilt stood `advance` forward of its row.
-        function posed(
-          advance: number,
-        ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-          return StrikingHeld.hand(
+        const framed: ReturnType<typeof StrikingHeld.prepareHand> =
+          StrikingHeld.prepareHand(
             s.tool,
             s.tool.length,
-            AutoMovieEngineVector3.addScaled(hilt, forward, advance),
             s.world(row.point),
             s.world(row.edge),
           );
+        function posed(
+          advance: number,
+        ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
+          return framed(AutoMovieEngineVector3.addScaled(hilt, forward, advance));
         }
         const pose: IAutoMovieMotionHumanStrikingHeld.IHandFrame = posed(0);
         // The row places the hilt in arm lengths from the shoulder, which
@@ -157,7 +158,7 @@ export namespace HumanSwordGuard {
               motionClockPhrase({
                 prepare: set,
                 attack: 0,
-                hold: seconds - set,
+                hold: duration - set,
                 retract: 0,
               }),
               motionManner(context, context.params.manner),

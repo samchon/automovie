@@ -13,7 +13,10 @@ export namespace WorkoutBodyweightData {
   export function supine(
     body: IAutoMovieMotionHumanBody,
   ): IAutoMovieMotionHumanExerciseKey.IKey {
-    return ExerciseKey.from(body, { pitch: -90 }, { ankle: -20, elbow: 5 });
+    return ExerciseKey.prepareFrom(body)(
+      { pitch: -90 },
+      { ankle: -20, elbow: 5 },
+    );
   }
 
   /*

@@ -267,19 +267,13 @@ function admitBindings(
 function admitEdge(
   board: IAutoMovieMotionHumanPropReader,
   edge: IAutoMovieMotionHumanScene.ISnowboardRide["edge"],
-  seconds: number,
+  t: number,
   snow: number,
 ): void {
   const other: IAutoMovieMotionHumanScene.ISnowboardRide["edge"] =
     edge === "leftEdge" ? "rightEdge" : "leftEdge";
-  const biting: IAutoMovieRigidTransform | undefined = board.site?.(
-    edge,
-    seconds,
-  );
-  const free: IAutoMovieRigidTransform | undefined = board.site?.(
-    other,
-    seconds,
-  );
+  const biting: IAutoMovieRigidTransform | undefined = board.site?.(edge, t);
+  const free: IAutoMovieRigidTransform | undefined = board.site?.(other, t);
   if (
     biting === undefined ||
     free === undefined ||
@@ -293,7 +287,7 @@ function admitEdge(
       reason:
         biting === undefined || free === undefined
           ? `${board.prop.subject} has no ${edge} and ${other}`
-          : `at ${seconds.toFixed(3)} s the board's ${edge} is ${AutoMovieEngineVector3.distance(
+          : `at ${t.toFixed(3)} s the board's ${edge} is ${AutoMovieEngineVector3.distance(
               biting.position,
               { ...biting.position, y: snow },
             ).toFixed(

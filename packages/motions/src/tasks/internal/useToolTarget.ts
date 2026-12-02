@@ -167,13 +167,13 @@ export namespace useToolTarget {
    * segment between the two knots around it (`humanMinimumJerkSplineQuintic`),
    * the wrap segment from the last knot to the first.
    * Parameter x: The knots' places, world metres.
-   * Parameter path: The knots' velocities and accelerations on the periodic path.
+   * Parameter path: Each knot's velocity and acceleration on the periodic path.
    * Parameter h: The ratio between two knots.
    * Returns: A reader of the elbow's place, world metres, by the ratio, in [0, 1).
    */
   export function prepareTrajectory(
     x: readonly (readonly number[])[],
-    path: IHumanMinimumJerkSplineDerivatives,
+    path: readonly IHumanMinimumJerkSplineDerivatives[],
     h: number,
   ): (ratio: number) => IAutoMovieVector3 {
     const segments: readonly ((u: number) => number[])[] = x.map(
@@ -182,10 +182,10 @@ export namespace useToolTarget {
         return prepareHumanMinimumJerkSplineQuintic(
           place,
           x[next]!,
-          path.velocities[k]!,
-          path.velocities[next]!,
-          path.accelerations[k]!,
-          path.accelerations[next]!,
+          path[k]!.velocity,
+          path[next]!.velocity,
+          path[k]!.acceleration,
+          path[next]!.acceleration,
           h,
         );
       },

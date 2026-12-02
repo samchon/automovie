@@ -78,7 +78,16 @@ export namespace HumanWater {
         if (v <= 0) return [];
         const s: IBody["massModel"]["segments"][number] = model.segments[i]!;
         return [
-          { volume: v, bone: AutoMovieEngineBoneIndex[s.bone], point: s.point },
+          {
+            volume: v,
+            bone: AutoMovieEngineBoneIndex[s.bone],
+            point: s.point,
+            force: AutoMovieEngineMotionHydrodynamics.prepareResolve({
+              volume: v,
+              surface: water.surface,
+              density: water.density,
+            }),
+          },
         ];
       },
     );
@@ -91,15 +100,11 @@ export namespace HumanWater {
       let drag: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       let submerged: number = 0;
       let volume: number = 0;
-      for (const { volume: v, bone, point } of volumes) {
-        const force: IAutoMovieResolveHydrodynamicForce.IForce =
-          AutoMovieEngineMotionHydrodynamics.resolve({
-            volume: v,
-            centre: centre(bones[bone]!, point),
-            velocity,
-            surface: water.surface,
-            density: water.density,
-          });
+      for (const { volume: v, bone, point, force: resolve } of volumes) {
+        const force: IAutoMovieResolveHydrodynamicForce.IForce = resolve({
+          centre: centre(bones[bone]!, point),
+          velocity,
+        });
         buoyancy = AutoMovieEngineVector3.add(buoyancy, force.buoyancy);
         drag = AutoMovieEngineVector3.add(drag, force.drag);
         submerged += force.submerged;
@@ -247,6 +252,11 @@ export namespace HumanWater {
      * Its centre of mass on that bone.
      */
     point: IAutoMovieVector3;
+
+    /*
+     * The water's force on it, from where its centre stands and how it moves.
+     */
+    force: ReturnType<typeof AutoMovieEngineMotionHydrodynamics.prepareResolve>;
   }
 
   /*
@@ -280,6 +290,23 @@ export namespace HumanWater {
       AutoMovieEngineMotionHydrodynamics.volume,
     );
     const segments: IBody["massModel"]["segments"] = body.massModel.segments;
+    const resists: readonly (
+      | ReturnType<typeof AutoMovieEngineMotionHydrodynamics.prepareResolve>
+      | undefined
+    )[] = volumes.map(
+      (
+        volume: number,
+      ):
+        | ReturnType<typeof AutoMovieEngineMotionHydrodynamics.prepareResolve>
+        | undefined =>
+        volume <= 0
+          ? undefined
+          : AutoMovieEngineMotionHydrodynamics.prepareResolve({
+              volume,
+              surface: water.surface,
+              density: water.density,
+            }),
+    );
     const centres: (readonly IAutoMovieVector3[])[] = [];
     const coefficients: (readonly number[])[] = [];
     for (let index: number = 0; index <= intervals; ++index) {
@@ -294,14 +321,10 @@ export namespace HumanWater {
         positions.map((position: IAutoMovieVector3, i: number): number => {
           const volume: number = volumes[i]!;
           if (volume <= 0) return 0;
-          const force: IAutoMovieResolveHydrodynamicForce.IForce =
-            AutoMovieEngineMotionHydrodynamics.resolve({
-              volume,
-              centre: position,
-              velocity: direction,
-              surface: water.surface,
-              density: water.density,
-            });
+          const force: IAutoMovieResolveHydrodynamicForce.IForce = resists[i]!({
+            centre: position,
+            velocity: direction,
+          });
           return -AutoMovieEngineVector3.dot(force.drag, direction);
         }),
       );

@@ -41,7 +41,7 @@ export namespace sceneAttempt {
     const hand: AutoMovieHumanSide = reach.hand ?? "right";
     return chain
       .act("pickUp", pickup(reach.first, hand))
-      .until({ type: "share", share: reach.change })
+      .until({ type: "share", ratio: reach.change })
       .act("pickUp", pickup(reach.second, hand));
   }
 

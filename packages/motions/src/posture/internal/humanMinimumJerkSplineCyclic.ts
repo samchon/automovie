@@ -8,13 +8,13 @@ import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSpli
  * Parameter times: The points' seconds within one period, strictly ascending.
  * Parameter x: Each point's coordinates.
  * Parameter period: The period, seconds, longer than the points' span.
- * Returns: The velocities and accelerations.
+ * Returns: Each point's velocity and acceleration.
  */
 export function humanMinimumJerkSplineCyclic(
   times: readonly number[],
   x: readonly (readonly number[])[],
   period: number,
-): IHumanMinimumJerkSplineDerivatives {
+): IHumanMinimumJerkSplineDerivatives[] {
   const m: number = times.length;
   const d: number = x[0]?.length ?? 0;
   const size: number = 2 * m;
@@ -91,12 +91,12 @@ export function humanMinimumJerkSplineCyclic(
         s -= matrix[row]![k]! * z[k]![c]!;
       z[row]![c] = s / matrix[row]![row]!;
     }
-  return {
-    velocities: times.map((_: number, k: number): number[] => z[2 * k]!),
-    accelerations: times.map(
-      (_: number, k: number): number[] => z[2 * k + 1]!,
-    ),
-  };
+  return times.map(
+    (_: number, k: number): IHumanMinimumJerkSplineDerivatives => ({
+      velocity: z[2 * k]!,
+      acceleration: z[2 * k + 1]!,
+    }),
+  );
 }
 
 /*

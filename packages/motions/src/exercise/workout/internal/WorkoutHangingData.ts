@@ -10,8 +10,8 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { poseBones } from "../../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../posture/internal/resolveHumanPosture";
 import { ExerciseKey } from "../../internal/ExerciseKey";
 
 export namespace WorkoutHangingData {
@@ -48,8 +48,7 @@ export namespace WorkoutHangingData {
   export function hang(
     body: IAutoMovieMotionHumanBody,
   ): IAutoMovieMotionHumanExerciseKey.IKey {
-    return ExerciseKey.from(
-      body,
+    return ExerciseKey.prepareFrom(body)(
       {},
       { shoulder: SHOULDER, raise: grip(body), elbow: ELBOW },
     );
@@ -95,20 +94,25 @@ export namespace WorkoutHangingData {
     body: IAutoMovieMotionHumanBody,
     shoulder: number,
   ): (raise: number) => boolean {
+    const readBones: ReturnType<typeof preparePoseBones> =
+      preparePoseBones(body);
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
+    const keyed: ReturnType<typeof ExerciseKey.prepareFrom> =
+      ExerciseKey.prepareFrom(body);
+    const left: ReturnType<typeof ExerciseKey.prepareAt> =
+      ExerciseKey.prepareAt(body, "gripLeft");
+    const right: ReturnType<typeof ExerciseKey.prepareAt> =
+      ExerciseKey.prepareAt(body, "gripRight");
     return (raise: number): boolean => {
-      const bones: IAutoMovieResolvedBones = poseBones(
-        body,
-        resolveHumanPosture(
-          body,
-          ExerciseKey.posed(
-            ExerciseKey.from(body, {}, { shoulder, raise, elbow: ELBOW }),
-            0,
-          ),
+      const bones: IAutoMovieResolvedBones = readBones(
+        resolve(
+          ExerciseKey.posed(keyed({}, { shoulder, raise, elbow: ELBOW }), 0),
         ).pose,
       );
       const hands: number = AutoMovieEngineVector3.distance(
-        ExerciseKey.at(body, bones, "gripLeft"),
-        ExerciseKey.at(body, bones, "gripRight"),
+        left(bones),
+        right(bones),
       );
       const shoulders: number = AutoMovieEngineVector3.distance(
         bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,

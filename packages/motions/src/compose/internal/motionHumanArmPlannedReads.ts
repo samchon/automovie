@@ -29,6 +29,7 @@ import { prepareFitHumanLimb } from "../../posture/internal/fitHumanLimb";
 import type { IHumanArmPlannedAtResult } from "./IHumanArmPlannedAtResult";
 import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
 import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
+import type { IHumanArmPlannedReadsArm } from "./IHumanArmPlannedReadsArm";
 import type { IHumanArmPlannedReadsScope } from "./IHumanArmPlannedReadsScope";
 
 /*
@@ -48,10 +49,15 @@ export function motionHumanArmPlannedReads(
   const {
     body,
     span,
-    carries,
+    arms: members,
     before,
     projection,
   }: IHumanArmPlannedReadsScope = scope;
+  const carries: readonly IAutoMovieMotionHumanArmPlanned.IPlanned[] =
+    members.map(
+      ({ carry }: IHumanArmPlannedReadsArm): IAutoMovieMotionHumanArmPlanned.IPlanned =>
+        carry,
+    );
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   // A posture with the planned arms left out.
@@ -130,7 +136,7 @@ export function motionHumanArmPlannedReads(
       const goal: IAutoMovieHumanLimbGoal = at(t).goals[a]!;
       const family: IAutoMovieHumanLimbGoal.IFamily | undefined = goal.family;
       if (family === undefined) return goal;
-      const place: number = choice.places[a]!;
+      const place: number = members[a]!.place;
       const values: readonly number[] | undefined =
         place < 0 ? undefined : choice.values[place];
       return values === undefined ? goal : family.at(values);

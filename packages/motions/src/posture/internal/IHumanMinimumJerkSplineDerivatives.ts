@@ -1,14 +1,15 @@
 /*
- * Each via point's velocity and acceleration, per coordinate.
+ * A via point's velocity and acceleration on the minimum-jerk path, per
+ * coordinate.
  */
 export interface IHumanMinimumJerkSplineDerivatives {
   /*
-   * Each point's velocity, coordinate units per second.
+   * The point's velocity, coordinate units per second.
    */
-  velocities: number[][];
+  velocity: number[];
 
   /*
-   * Each point's acceleration, coordinate units per second squared.
+   * The point's acceleration, coordinate units per second squared.
    */
-  accelerations: number[][];
+  acceleration: number[];
 }

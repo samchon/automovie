@@ -14,9 +14,21 @@ export interface IBeatSnapshotContext {
   instant: number;
 
   /*
-   * Per-call lazy object-channel samples, shared at each exact shot instant.
+   * The channel keys of the object-motion clips, in sampled order.
    */
-  channelsAt: (time: number) => ReadonlyMap<string, IAutoMovieSampledChannel>;
+  keys: readonly string[];
+
+  /*
+   * The object channels sampled at the snapshot instant, by place among `keys`.
+   */
+  channels: readonly (IAutoMovieSampledChannel | undefined)[];
+
+  /*
+   * The object channels sampled at any shot instant, by place among `keys`.
+   */
+  channelsAt: (
+    time: number,
+  ) => readonly (IAutoMovieSampledChannel | undefined)[];
 
   /*
    * Nodes some object-motion track translates; only these can be baked.

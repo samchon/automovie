@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanCustody } from "./IHumanCustody";
-import { selectHumanCustody } from "./selectHumanCustody";
+import { prepareSelectHumanCustody } from "./selectHumanCustody";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { prepareReadHumanGrips } from "./readHumanGrips";
 import { prepareGuideHumanSharedCarry } from "./guideHumanSharedCarry";
@@ -88,7 +88,7 @@ export namespace HumanPerformanceHold {
     return (
       t: number,
     ): Pick<IAutoMovieMotionHumanProp.IMounted, MountResult> | undefined => {
-      const custody: IHumanCustody = selectHumanCustody(grips(), t, false);
+      const custody: IHumanCustody = prepareSelectHumanCustody(grips())(t, false);
       const { active, since } = custody;
       return active?.mount !== undefined &&
         guided(t, custody) === undefined &&
@@ -123,7 +123,7 @@ export namespace HumanPerformanceHold {
     return (
       t: number,
     ): IAutoMovieMotionHumanPropReader.IHolder | undefined => {
-      const custody: IHumanCustody = selectHumanCustody(grips(), t, false);
+      const custody: IHumanCustody = prepareSelectHumanCustody(grips())(t, false);
       const { active, since } = custody;
       const episode:
         | IAutoMovieMotionHumanSharedCarry.IPreparedEpisode
@@ -297,11 +297,9 @@ export namespace HumanPerformanceHold {
       if (prop.motion !== undefined) return prop.motion(t);
       const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
         collected();
-      const custody: IHumanCustody = selectHumanCustody(
-        grips,
-        t,
-        own !== undefined,
-      );
+      const select: ReturnType<typeof prepareSelectHumanCustody> =
+        prepareSelectHumanCustody(grips);
+      const custody: IHumanCustody = select(t, own !== undefined);
       const { active, steady, released, since } = custody;
 
       // A launch after the latest grip's start sets the prop flying, and it
@@ -378,7 +376,7 @@ export namespace HumanPerformanceHold {
         window.bone === undefined &&
         window.mount === undefined
       ) {
-        const ending: IHumanCustody = selectHumanCustody(grips, time, false);
+        const ending: IHumanCustody = select(time, false);
         if (
           ending.active?.end === time &&
           ending.steady?.end === time &&

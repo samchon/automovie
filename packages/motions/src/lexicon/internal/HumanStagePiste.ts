@@ -150,7 +150,7 @@ export namespace HumanStagePiste {
      * Absolute film seconds of the decisive instant that scores or closes the
      * exchange.
      */
-    seconds: number;
+    time: number;
 
     /*
      * Result from the screenplay.
@@ -282,7 +282,7 @@ export namespace HumanStagePiste {
           if (other === undefined || Math.abs(other - time) > DOUBLE)
             return undefined;
         }
-        return { seconds: time, result: take.result };
+        return { time, result: take.result };
       },
     };
   }

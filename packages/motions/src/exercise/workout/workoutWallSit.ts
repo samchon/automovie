@@ -19,17 +19,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { WorkoutWallSitData } from "./internal/WorkoutWallSitData";
-import { readHumanFoot } from "../../posture/internal/readHumanFoot";
+import { prepareReadHumanFoot } from "../../posture/internal/readHumanFoot";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
-import { humanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
+import { prepareHumanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
 import { humanMaterialContactPreparePosture } from "../../posture/internal/humanMaterialContactPreparePosture";
 
 /*
@@ -47,7 +47,7 @@ export function workoutWallSit(
   if (context.params.kind !== "wallSit" || on === undefined) return plan;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(on.prop);
   const site: IHumanMaterialContactSite | undefined =
-    humanMaterialContactPrepare(reader, on.affordance, context.offset);
+    humanMaterialContactPrepare(reader, on.affordance)(context.offset);
   const source: IAutoMovieMotionHumanPosture = plan.posture(ready);
   const face: IHumanMaterialContactFace | undefined = site?.at(context.offset);
   if (
@@ -82,14 +82,13 @@ export function workoutWallSit(
   );
   const fit: ReturnType<typeof prepareFit> = prepareFit(delta);
   const held: IAutoMovieMotionHumanPosture = fit(source, 1);
-  const original: IAutoMovieResolvedBones = poseBones(
+  const readBones: ReturnType<typeof preparePoseBones> = preparePoseBones(
     context.body,
-    resolveHumanPosture(context.body, source).pose,
   );
-  const shown: IAutoMovieResolvedBones = poseBones(
-    context.body,
-    resolveHumanPosture(context.body, held).pose,
-  );
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(context.body);
+  const original: IAutoMovieResolvedBones = readBones(resolve(source).pose);
+  const shown: IAutoMovieResolvedBones = readBones(resolve(held).pose);
   for (const index of [
     AutoMovieEngineBoneIndex.leftFoot,
     AutoMovieEngineBoneIndex.rightFoot,
@@ -110,22 +109,19 @@ export function workoutWallSit(
   if (bearing === undefined || Math.abs(bearing.clearance) > 1e-5)
     throw refusal(on.affordance, "the held back misses the wall");
   const center: IAutoMovieVector3 =
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
       context.body.massModel,
-      shown,
-    );
-  const floor: IAutoMovieVector3[] = readHumanFoot(context.body, shown).base([
-    "left",
-    "right",
-  ]);
+    )(shown);
+  const floor: IAutoMovieVector3[] = prepareReadHumanFoot(context.body)(
+    shown,
+  ).base(["left", "right"]);
   const foot: readonly [number, number] | undefined = pressureRange(
     floor,
     center,
     normal,
   );
   const lever: number = foot === undefined ? Infinity : Math.max(0, foot[0]);
-  const touch: IAutoMovieVector3 = humanMaterialContactWorld(
-    face,
+  const touch: IAutoMovieVector3 = prepareHumanMaterialContactWorld(face)(
     bearing.point,
   );
   const floorHeight: number = Math.min(
@@ -148,13 +144,11 @@ export function workoutWallSit(
   // The share of the offset carried at a second: in over the ready, out over
   // the release to the end.
   const tail: number = duration - release;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const envelope: (t: number) => number = (t: number): number =>
-    AutoMovieEngineMotionSampling.minimumJerkShare(
-      ready > 0 ? t / ready : 1,
-    ) *
-    (release >= duration
-      ? 1
-      : 1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - release) / tail));
+    share(ready > 0 ? t / ready : 1) *
+    (release >= duration ? 1 : 1 - share((t - release) / tail));
   return {
     ...plan,
     contacts: [

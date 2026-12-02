@@ -19,7 +19,7 @@ export function prepareHumanArmHermite(
   const n: number = times.length;
   const start: number = times[0]!;
   const end: number = times[n - 1]!;
-  const solved: IHumanMinimumJerkSplineDerivatives =
+  const solved: readonly IHumanMinimumJerkSplineDerivatives[] =
     humanMinimumJerkSplineDerivatives(times, x);
   const knot = prepareHumanLastAtOrBelow(times, n - 1);
   const segments = times.slice(1).map((time: number, i: number) => {
@@ -29,10 +29,10 @@ export function prepareHumanArmHermite(
       read: prepareHumanMinimumJerkSplineQuintic(
         x[i]!,
         x[i + 1]!,
-        solved.velocities[i]!,
-        solved.velocities[i + 1]!,
-        solved.accelerations[i]!,
-        solved.accelerations[i + 1]!,
+        solved[i]!.velocity,
+        solved[i + 1]!.velocity,
+        solved[i]!.acceleration,
+        solved[i + 1]!.acceleration,
         h,
       ),
     };

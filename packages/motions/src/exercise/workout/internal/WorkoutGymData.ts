@@ -11,11 +11,11 @@ import { WorkoutStance } from "../WorkoutStance";
 export namespace WorkoutGymData {
   /*
    * A key from the whole body's part and the limbs' angles, on the body it is
-   * built for (`ExerciseKey.from`).
+   * built for (`ExerciseKey.prepareFrom`).
    */
   export function key(trunk: IAutoMovieMotionHumanExerciseKey.ITrunk, both: IAutoMovieMotionHumanExerciseKey.ILimb): Keyed {
     return (body: IAutoMovieMotionHumanBody): IAutoMovieMotionHumanExerciseKey.IKey =>
-      ExerciseKey.from(body, trunk, both);
+      ExerciseKey.prepareFrom(body)(trunk, both);
   }
 
   /*

@@ -435,27 +435,31 @@ export namespace AutoMovieEngineMotionCrowd {
       });
 
     // Arrivals and contacts at the knots.
-    const slot: number[] = new Array<number>(n);
+    const seated: steerCrowdContacts.ISeated[] = agents.map(
+      (agent: steerAutoMovieCrowdGeometry.IAgent): steerCrowdContacts.ISeated => ({
+        agent,
+        slot: 0,
+      }),
+    );
     order.forEach((i: number, k: number): void => {
-      slot[i] = k;
+      seated[i]!.slot = k;
     });
     const { arrival, contacts }: steerCrowdContacts.IResult =
       steerCrowdContacts(
-        agents,
+        seated,
         obstacles,
-        slot,
         trajectory,
         props.start,
         props.end,
       );
 
     return {
-      trajectories: agents.map(
+      trajectories: seated.map(
         (
-          _: IAutoMovieCrowdAgent,
+          { slot }: steerCrowdContacts.ISeated,
           i: number,
         ): IAutoMovieCrowdAgent.ITrajectory => ({
-          at: prepareAt(trajectory, slot[i]!),
+          at: prepareAt(trajectory, slot),
           arrival: arrival[i]!,
         }),
       ),

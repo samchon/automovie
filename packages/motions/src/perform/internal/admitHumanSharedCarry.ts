@@ -82,11 +82,10 @@ export function admitHumanSharedCarry(
           episode,
           "place the prop's launch outside the shared interval",
         );
-      const previous: IAutoMovieRigidTransform = HumanPerformanceHold.prop(
+      const previous: IAutoMovieRigidTransform = HumanPerformanceHold.prepareProp(
         self,
         episode.prop,
-        episode.start,
-      );
+      )(episode.start);
       const first: IAutoMovieRigidTransform = episode.frame(episode.start);
       if (
         AutoMovieEngineVector3.distance(previous.position, first.position) >

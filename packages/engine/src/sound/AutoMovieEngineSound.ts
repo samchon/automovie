@@ -472,6 +472,12 @@ export namespace AutoMovieEngineSound {
         const view: IAutoMovieCamera = camera;
         const motion: IAutoMovieCompiledShotSource["shot"]["cameraMotion"] =
           compiled.shot.cameraMotion;
+        const listenerAt: (time: number) => IAutoMovieResolvedCamera =
+          AutoMovieEngineCamera.prepareResolveCameraAt(
+            view.transform,
+            motion,
+            view.id,
+          );
         // Every audible occurrence lowers through the same listener, spatial
         // spread and propagation, whether a contract declared it or the
         // performance recorded a footfall.
@@ -486,12 +492,7 @@ export namespace AutoMovieEngineSound {
             return;
           const frame: number =
             segment.startFrame + sourceFrame - segment.sourceInFrame;
-          const listener: IAutoMovieResolvedCamera = AutoMovieEngineCamera.resolveCameraAt(
-            view.transform,
-            motion,
-            view.id,
-            occurrence.time,
-          );
+          const listener: IAutoMovieResolvedCamera = listenerAt(occurrence.time);
           const mass: IAutoMovieSoundMass = occurrence.mass();
           const emitter: IAutoMovieVector3 = mass.centroid;
           const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(

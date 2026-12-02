@@ -53,13 +53,14 @@ export namespace ropeHolds {
       entity: rope,
       site: id,
     };
-    const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+    const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
       context,
-      { target: site, seconds: 0 },
-    );
+      { target: site },
+    )(0);
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       frame.rotation,
     );
+    const turnUp: ReturnType<typeof prepareTurnUp> = prepareTurnUp();
     return {
       at: (
         point: IAutoMovieVector3,
@@ -83,35 +84,34 @@ export namespace ropeHolds {
    * where a hand closes round the rope from; straight up when the point lies
    * on the line.
    */
-  export function prepareToward(
+  export function toward(
     line: ropeLine.ILine,
-  ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
-    return (point: IAutoMovieVector3): IAutoMovieVector3 => {
-      const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        point,
-        line.low,
-      );
-      const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        d,
-        AutoMovieEngineVector3.scale(
-          line.axis,
-          AutoMovieEngineVector3.dot(d, line.axis),
-        ),
-      );
-      return AutoMovieEngineVector3.length(across) > 1e-6
-        ? AutoMovieEngineVector3.normalize(across)
-        : UP;
-    };
+    point: IAutoMovieVector3,
+  ): IAutoMovieVector3 {
+    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      point,
+      line.low,
+    );
+    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      d,
+      AutoMovieEngineVector3.scale(
+        line.axis,
+        AutoMovieEngineVector3.dot(d, line.axis),
+      ),
+    );
+    return AutoMovieEngineVector3.length(across) > 1e-6
+      ? AutoMovieEngineVector3.normalize(across)
+      : UP;
   }
 
   /*
-   * One stance of a crossing and the seconds the move into it takes.
+   * One stance of a crossing and the duration of the move into it, seconds.
    */
   export interface IStep {
     stance: IAutoMovieMotionHumanBase.IHangStance<string>;
-    seconds: number;
+    duration: number;
     /*
-     * Whether the move keeps its seconds under the manner (a speed bound).
+     * Whether the move keeps its duration under the manner (a speed bound).
      */
     fixed?: boolean;
   }
@@ -136,7 +136,7 @@ export namespace ropeHolds {
         phases: steps.map(
           (step: IStep, i: number): IAutoMovieMotionHumanPhases.IPhase<string> => ({
             name: i === 0 ? OPEN : names[i - 1]!,
-            length: step.seconds,
+            length: step.duration,
             ...(i === 0 ? { event: false } : {}),
             ...(step.fixed === true ? { fixed: true } : {}),
           }),
@@ -231,18 +231,24 @@ function foot(
 }
 
 /*
- * The shortest turn that takes +Y onto the unit `to`.
+ * Prepare the shortest turn that takes +Y onto a unit direction: its axis is
+ * the direction's own, and the half turn of a direction straight down is about
+ * +X.
  */
-function turnUp(to: IAutoMovieVector3): IAutoMovieQuaternion {
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(UP, to);
-  const sine: number = AutoMovieEngineVector3.length(axis);
-  const degrees: number =
-    (Math.atan2(sine, AutoMovieEngineVector3.dot(UP, to)) * 180) / Math.PI;
-  return sine > 1e-9
-    ? AutoMovieEngineQuaternion.fromAxisAngle(axis, degrees)
-    : degrees > 90
-      ? AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 180)
-      : AutoMovieEngineQuaternion.identity();
+function prepareTurnUp(): (to: IAutoMovieVector3) => IAutoMovieQuaternion {
+  const flip: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  return (to: IAutoMovieVector3): IAutoMovieQuaternion => {
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(UP, to);
+    const sine: number = AutoMovieEngineVector3.length(axis);
+    const degrees: number =
+      (Math.atan2(sine, AutoMovieEngineVector3.dot(UP, to)) * 180) / Math.PI;
+    return sine > 1e-9
+      ? AutoMovieEngineQuaternion.prepareAxisAngle(axis)(degrees)
+      : degrees > 90
+        ? flip(180)
+        : AutoMovieEngineQuaternion.identity();
+  };
 }
 
 /*

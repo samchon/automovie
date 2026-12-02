@@ -21,7 +21,7 @@ import { HumanPerformanceTether } from "./HumanPerformanceTether";
 import { HumanPropHold } from "./HumanPropHold";
 import type { IHumanFrame } from "./IHumanFrame";
 import { prepareReadHumanFrame } from "./readHumanFrame";
-import { placeDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
+import { preparePlaceDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
 import { findHumanPerson } from "./findHumanPerson";
 
 /*
@@ -380,14 +380,13 @@ export namespace HumanPerformanceRead {
       const meeting: boolean =
         met !== undefined &&
         person.intended.length > person.segments.length;
-      const held: boolean = placeDemandedHumanPerformer(
+      const held: boolean = preparePlaceDemandedHumanPerformer(
         self,
         person,
         subject,
-        t,
         axis,
         meeting,
-      );
+      )(t);
       const last: IAutoMovieMotionHumanSegment | undefined =
         person.segments.at(-1);
       const waits: boolean =

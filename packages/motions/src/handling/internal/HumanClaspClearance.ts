@@ -16,9 +16,9 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_GRIP_CLOSING } from "../../compose/internal/HUMAN_GRIP_CLOSING";
-import { humanGripBones } from "../../compose/internal/humanGripBones";
-import { humanGripChain } from "../../compose/internal/humanGripChain";
-import { humanCollidersReading } from "../../posture/internal/HumanColliders";
+import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
+import { prepareHumanGripChain } from "../../compose/internal/humanGripChain";
+import { prepareHumanCollidersReading } from "../../posture/internal/HumanColliders";
 
 /*
  * The geometry of the clasp's clearance test (`HumanClasp.prepareChoose`): each
@@ -58,12 +58,13 @@ export namespace HumanClaspClearance {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
   ): (bones: IAutoMovieResolvedBones) => readonly IPhalanx[] {
+    const chainOf: ReturnType<typeof prepareHumanGripChain> =
+      prepareHumanGripChain(body, side);
     return preparePlacedDigits(
       HUMAN_GRIP_CLOSING.power.map(
         (
           digit: IAutoMovieMotionHumanGrip.Digit,
-        ): IAutoMovieCurlChainUntilContact.IChain =>
-          humanGripChain(body, side, digit),
+        ): IAutoMovieCurlChainUntilContact.IChain => chainOf(digit),
       ),
     );
   }
@@ -79,12 +80,14 @@ export namespace HumanClaspClearance {
   ): readonly AutoMovieHumanoidBone[] {
     // No bone twice: `humanGripBones` names a digit's three bones by that
     // digit's own name, and no digit is the forearm or the hand.
+    const bonesOf: ReturnType<typeof prepareHumanGripBones> =
+      prepareHumanGripBones(side);
     return [
       `${side}LowerArm`,
       `${side}Hand`,
       ...HUMAN_GRIP_CLOSING.power.flatMap(
         (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
-          humanGripBones(side, digit),
+          bonesOf(digit),
       ),
     ];
   }
@@ -101,12 +104,14 @@ export namespace HumanClaspClearance {
     side: AutoMovieHumanSide,
   ): (
     bones: IAutoMovieResolvedBones,
-  ) => ReturnType<typeof humanCollidersReading> {
+  ) => ReturnType<ReturnType<typeof prepareHumanCollidersReading>> {
     const index: number = AutoMovieEngineBoneIndex[`${side}LowerArm`];
+    const reading: ReturnType<typeof prepareHumanCollidersReading> =
+      prepareHumanCollidersReading(body);
     return (
       bones: IAutoMovieResolvedBones,
-    ): ReturnType<typeof humanCollidersReading> =>
-      humanCollidersReading(body, listResolvedBones([bones[index]!]));
+    ): ReturnType<ReturnType<typeof prepareHumanCollidersReading>> =>
+      reading(listResolvedBones([bones[index]!]));
   }
 
   /*
@@ -117,7 +122,7 @@ export namespace HumanClaspClearance {
    */
   export function between(
     phalanges: readonly IPhalanx[],
-    geometry: ReturnType<typeof humanCollidersReading>,
+    geometry: ReturnType<ReturnType<typeof prepareHumanCollidersReading>>,
   ): number {
     let least: number = Infinity;
     for (const phalanx of phalanges)

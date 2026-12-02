@@ -286,7 +286,9 @@ export namespace HumanPerformanceAim {
       ): IAutoMovieMotionHumanPerformanceAim.IResult => ({
         point: target.at,
         normal:
-          normal ?? AutoMovieEngineVector3.scale(heading(frame.yaw), -1),
+          normal === undefined
+            ? AutoMovieEngineVector3.scale(heading(frame.yaw), -1)
+            : { ...normal },
       });
     }
     const stature: boolean = target.frame === "stature";

@@ -29,14 +29,29 @@ export namespace motionCycleDistance {
     /* The profile read. */
     profile: IAutoMovieSpeedProfile.IProfile;
 
-    /* Turns over the first seconds of each phase, by `t` from its start. */
-    spans: readonly ((t: number) => number)[];
+    /* The profile's phases, each with its turns, in the profile's order. */
+    phases: readonly IPhase[];
 
-    /* Turns completed at each phase's start, one more entry for the end. */
-    before: readonly number[];
+    /* Turns completed at the end of the last phase; 0 without a phase. */
+    total: number;
+  }
 
-    /* Latest phase end reached at each index, for first-arrival lookup. */
-    ends: readonly number[];
+  /* One phase of the profile with the turns it carries. */
+  export interface IPhase {
+    /* The phase's first second. */
+    start: number;
+
+    /* Turns over the first seconds of the phase, by `t` from its start. */
+    span: (t: number) => number;
+
+    /* Turns completed at its start. */
+    before: number;
+
+    /* Turns completed at its end. */
+    after: number;
+
+    /* Latest phase end reached at or before it, for first-arrival lookup. */
+    end: number;
   }
 
   /*
@@ -60,23 +75,22 @@ export namespace motionCycleDistance {
     });
     const turnsBetween: ITurnsBetween = prepareTurnsBetween(strides);
     const length: (speed: number) => number = prepareLength(strides);
-    const before: number[] = [0];
-    const spans: ((t: number) => number)[] = [];
-    const ends: number[] = [];
+    const phases: IPhase[] = [];
+    let total: number = 0;
     let latest: number = -Infinity;
     for (const phase of profile.phases) {
       // A nominally empty cruise can end just before the preceding phase
       // by rounding. The earlier phase still owns that exact boundary.
       if (phase.end > latest) latest = phase.end;
-      ends.push(latest);
       const span: (t: number) => number = prepareSpan(
         bake(strides, phase, turnsBetween, length),
         turnsBetween,
       );
-      spans.push(span);
-      before.push(before[before.length - 1]! + span(phase.end - phase.start));
+      const before: number = total;
+      total = before + span(phase.end - phase.start);
+      phases.push({ start: phase.start, span, before, after: total, end: latest });
     }
-    return { profile, spans, before, ends };
+    return { profile, phases, total };
   }
 
   /*
@@ -86,24 +100,23 @@ export namespace motionCycleDistance {
    */
   export function prepareTurns({
     profile,
-    spans,
-    before,
-    ends,
+    phases: laid,
+    total,
   }: IPrepared): (t: number) => number {
     const { phases, start, end }: IAutoMovieSpeedProfile.IProfile = profile;
     if (phases.length === 0) return (): number => 0;
-    const total: number = before[phases.length]!;
     const last: number = phases.length - 1;
     const locate: (t: number) => number =
       AutoMovieEngineKeyframeSearch.prepareFirstAfter(
         last,
-        (index: number): number => ends[index]!,
+        (index: number): number => laid[index]!.end,
       );
     return (t: number): number => {
       if (t <= start) return 0;
       if (t >= end) return total;
       const index: number = locate(t);
-      return before[index]! + spans[index]!(t - phases[index]!.start);
+      const found: IPhase = laid[index]!;
+      return found.before + found.span(t - found.start);
     };
   }
 

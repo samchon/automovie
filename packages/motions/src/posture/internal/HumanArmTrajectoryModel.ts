@@ -318,7 +318,7 @@ export namespace HumanArmTrajectoryModel {
      * links that grasp an object. As the hands close on it and part from it, it
      * is the segment's own depth in that shape with both arms on the hold (the
      * goal's own solution, `guess`), read at that waypoint's base as the rest
-     * reference is, scaled by the share of the reach made, so it falls to the
+     * reference is, scaled by the ratio of the reach made, so it falls to the
      * margin every pair keeps at rest and a parting hand cannot pass through
      * the other arm. Clearance against the body stays.
      */

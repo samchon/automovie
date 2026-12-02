@@ -60,17 +60,16 @@ export function preparePutDownTargetCheckContact(
   return (posture: IAutoMovieMotionHumanPosture, t: number): void => {
     rigid(offset, context.offset);
     const prop: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.compose(
+      AutoMovieEngineRigidTransform.prepareCompose(
         AutoMovieEngineRigidTransform.bone(
           posed(resolve(posture).pose)[hand]!,
         ),
-        offset,
-      );
+      )(offset);
     const filmTime: number = context.offset + t;
     const source: IAutoMovieRigidTransform =
       via === undefined
         ? prop
-        : AutoMovieEngineRigidTransform.compose(prop, via(filmTime));
+        : AutoMovieEngineRigidTransform.prepareCompose(prop)(via(filmTime));
     check(source, socket(filmTime));
   };
 }

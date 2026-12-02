@@ -67,13 +67,6 @@ export namespace motionTrajectoryJerk {
     window: number,
   ): ISmoothed {
     const phases: readonly IAutoMovieSpeedProfile.IPhase[] = profile.phases;
-    // Each phase's speed at its start, and the distance integral before it.
-    const speeds: number[] = phases.map(
-      (phase: IAutoMovieSpeedProfile.IPhase): number =>
-        phase.anchor === "start"
-          ? phase.speed
-          : phase.speed - phase.acceleration * (phase.end - phase.start),
-    );
     if (window === 0)
       return {
         window,
@@ -82,17 +75,20 @@ export namespace motionTrajectoryJerk {
         when: (distance: number): number =>
           profile.when(Math.min(profile.length, Math.max(0, distance))),
       };
-    const areas: readonly ((span: number) => number)[] = phases.map(
-      (
-        phase: IAutoMovieSpeedProfile.IPhase,
-        k: number,
-      ): ((span: number) => number) => prepareArea(phase, speeds[k]!),
-    );
-    const before: number[] = [0];
-    phases.forEach((phase: IAutoMovieSpeedProfile.IPhase, k: number): void => {
-      before.push(before[k]! + areas[k]!(phase.end - phase.start));
-    });
-    const total: number = before[phases.length]!;
+    // Each phase's distance integral over its first seconds, and the one before
+    // it, from its speed at its start.
+    const laid: IArea[] = [];
+    let total: number = 0;
+    for (const phase of phases) {
+      const area: (span: number) => number = prepareArea(
+        phase,
+        phase.anchor === "start"
+          ? phase.speed
+          : phase.speed - phase.acceleration * (phase.end - phase.start),
+      );
+      laid.push({ start: phase.start, area, before: total });
+      total += area(phase.end - phase.start);
+    }
     // The phase holding a second: the last whose start is at or before it.
     const locate: (t: number) => number =
       AutoMovieEngineKeyframeSearch.prepareSegment(
@@ -108,7 +104,8 @@ export namespace motionTrajectoryJerk {
             if (t >= profile.end)
               return total + profile.length * (t - profile.end);
             const k: number = locate(t);
-            return before[k]! + areas[k]!(t - phases[k]!.start);
+            const found: IArea = laid[k]!;
+            return found.before + found.area(t - found.start);
           };
     const end: number = profile.end + window;
     function at(t: number): IState {
@@ -155,6 +152,16 @@ export namespace motionTrajectoryJerk {
       },
     };
   }
+}
+
+/*
+ * One phase's start second, its distance integral by seconds into it, and the
+ * integral before it.
+ */
+interface IArea {
+  start: number;
+  area: (span: number) => number;
+  before: number;
 }
 
 /*

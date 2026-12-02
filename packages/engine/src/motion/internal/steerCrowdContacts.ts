@@ -15,9 +15,9 @@ import { steerAutoMovieCrowdGeometry } from "./steerAutoMovieCrowdGeometry";
  *
  * Moved unchanged out of `steerCrowd` to keep that file under the
  * repository's 500-line limit.
- * Parameter agents: The agents in the order given.
+ * Parameter seated: The agents in the order given, each with its index in the
+ * stacked state's canonical order.
  * Parameter obstacles: The obstacles.
- * Parameter slot: Each given agent's index in the stacked state's canonical order.
  * Parameter trajectory: The integrated crowd.
  * Parameter start: The interval's first second.
  * Parameter end: The interval's last second.
@@ -25,14 +25,13 @@ import { steerAutoMovieCrowdGeometry } from "./steerAutoMovieCrowdGeometry";
  * in knot order.
  */
 export function steerCrowdContacts(
-  agents: readonly steerAutoMovieCrowdGeometry.IAgent[],
+  seated: readonly steerCrowdContacts.ISeated[],
   obstacles: readonly IAutoMovieCrowdAgent.IObstacle[],
-  slot: readonly number[],
   trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory,
   start: number,
   end: number,
 ): steerCrowdContacts.IResult {
-  const n: number = agents.length;
+  const n: number = seated.length;
 
   // The crowd and each obstacle's distance reader at every knot.
   const footprints: readonly ((t: number) => IAutoMovieVector3[])[] =
@@ -57,14 +56,14 @@ export function steerCrowdContacts(
   );
 
   // Each agent's destination is its own constant.
-  const arrival: IAutoMovieCrowdAgent.ITrajectory["arrival"][] = agents.map(
-    (
-      agent: steerAutoMovieCrowdGeometry.IAgent,
-      i: number,
-    ): IAutoMovieCrowdAgent.ITrajectory["arrival"] => {
+  const arrival: IAutoMovieCrowdAgent.ITrajectory["arrival"][] = seated.map(
+    ({
+      agent,
+      slot,
+    }: steerCrowdContacts.ISeated): IAutoMovieCrowdAgent.ITrajectory["arrival"] => {
       const destination: IAutoMovieVector3 =
         steerAutoMovieCrowdGeometry.finalGoal(agent);
-      const a: number = 4 * slot[i]!;
+      const a: number = 4 * slot;
       for (const { time, x } of knots)
         if (
           Math.hypot(destination.x - x[a]!, destination.z - x[a + 1]!) <=
@@ -92,14 +91,14 @@ export function steerCrowdContacts(
   };
   for (let s: number = 1; s < knots.length; ++s)
     for (let i: number = 0; i < n; ++i) {
-      const a: number = 4 * slot[i]!;
+      const a: number = 4 * seated[i]!.slot;
       for (let j: number = i + 1; j < n; ++j) {
-        const b: number = 4 * slot[j]!;
+        const b: number = 4 * seated[j]!.slot;
         touch(
           s,
           ({ x }: IKnot): number =>
-            agents[i]!.radius +
-            agents[j]!.radius -
+            seated[i]!.agent.radius +
+            seated[j]!.agent.radius -
             Math.hypot(x[b]! - x[a]!, x[b + 1]! - x[a + 1]!),
           i,
           { kind: "agent", index: j },
@@ -109,7 +108,7 @@ export function steerCrowdContacts(
         touch(
           s,
           ({ x, distances }: IKnot): number =>
-            agents[i]!.radius - distances[k]!(x[a]!, x[a + 1]!),
+            seated[i]!.agent.radius - distances[k]!(x[a]!, x[a + 1]!),
           i,
           { kind: "obstacle", index: k },
         );
@@ -146,6 +145,14 @@ interface IKnot {
  * Companion types of steerCrowdContacts.
  */
 export namespace steerCrowdContacts {
+  /*
+   * An agent with its index in the stacked state's canonical order.
+   */
+  export interface ISeated {
+    agent: steerAutoMovieCrowdGeometry.IAgent;
+    slot: number;
+  }
+
   /*
    * The pass's readings.
    */

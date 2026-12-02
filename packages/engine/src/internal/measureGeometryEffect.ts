@@ -89,12 +89,11 @@ export function measureGeometryEffect(
       "Effect measurement requires current production frame format. Restore production design and compile.",
     );
 
-  const cameraTransform: IAutoMovieResolvedCamera = AutoMovieEngineCamera.resolveCameraAt(
+  const cameraTransform: IAutoMovieResolvedCamera = AutoMovieEngineCamera.prepareResolveCameraAt(
     camera.transform,
     compiled.shot.cameraMotion,
     camera.id,
-    request.time,
-  );
+  )(request.time);
 
   const center: IAutoMovieVector3 = {
     x: (effect.bounds.min.x + effect.bounds.max.x) / 2,

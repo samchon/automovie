@@ -14,7 +14,7 @@ import { mirrorHumanArmTrajectory } from "./mirrorHumanArmTrajectory";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
 import { readHumanArmFrameGrid } from "./readHumanArmFrameGrid";
-import { readHumanArmPaceSlower } from "./readHumanArmPaceSlower";
+import { prepareReadHumanArmPaceSlower } from "./readHumanArmPaceSlower";
 import { prepareHumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
@@ -456,8 +456,8 @@ export namespace HumanArmTrajectoryStretch {
         minimum: closeHumanArmPaceDuration(
           span *
             Math.max(
-              readHumanArmPaceSlower(last.context, last.x),
-              readHumanArmPaceSlower(grid.fine, last.played.x),
+              prepareReadHumanArmPaceSlower(last.context)(last.x),
+              prepareReadHumanArmPaceSlower(grid.fine)(last.played.x),
             ),
         ),
         maximum: null,

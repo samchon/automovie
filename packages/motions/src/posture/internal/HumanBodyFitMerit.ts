@@ -13,7 +13,7 @@ import type { IHumanFitPairsGap } from "./IHumanFitPairsGap";
 import { prepareHumanFitPairGap } from "./humanFitPairGap";
 import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
 import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
-import { humanBodyFitLowest } from "./humanBodyFitLowest";
+import { prepareHumanBodyFitLowest } from "./humanBodyFitLowest";
 import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
 import { HUMAN_BODY_FIT_TOLERANCE } from "./HUMAN_BODY_FIT_TOLERANCE";
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "./HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
@@ -63,8 +63,12 @@ export function prepareHumanBodyFitMerit(
   );
   const write: (x: Float64Array) => IAutoMovieMotionHumanPosture =
     prepareHumanFitVariablesWritten(variables, posture);
-  const floorAt: ReturnType<typeof prepareHumanFloorReading> =
+  const floored: ReturnType<typeof prepareHumanFloorReading> =
     prepareHumanFloorReading(body, bearing, targets);
+  const floorAt: (posture: IAutoMovieMotionHumanPosture) => IHumanFloorReadingReading =
+    floored.read;
+  const lowestAt: ReturnType<typeof prepareHumanBodyFitLowest> =
+    prepareHumanBodyFitLowest(floored.members);
   const goalsAt: ReturnType<typeof prepareHumanFitGoalsRead> =
     prepareHumanFitGoalsRead(body, props.angles, props.centre);
   const balanceAt: ReturnType<typeof prepareHumanFitBalance> =
@@ -213,7 +217,7 @@ export function prepareHumanBodyFitMerit(
   return {
     evaluate: (x: Float64Array): IHumanBodyFitMeritEvaluation => {
       const r: IHumanBodyFitRowsReading = read(x);
-      const touching: number[] = humanBodyFitLowest(r);
+      const touching: number[] = lowestAt(r);
       const gaps: readonly IHumanFitPairsGap[] = gapsAt.map(
         (gap): IHumanFitPairsGap => gap(r.bones),
       );

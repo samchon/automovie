@@ -14,7 +14,10 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandrimStroke } from "../../lexicon/internal/HumanHandrimStroke";
-import { humanTravelDoorWay } from "../../lexicon/internal/humanTravelDoorWay";
+import {
+  type humanTravelDoorWay,
+  prepareHumanTravelDoorWay,
+} from "../../lexicon/internal/humanTravelDoorWay";
 
 /*
  * Mobility aids in shared everyday spaces: a manual wheelchair through a
@@ -180,11 +183,10 @@ function admitDoorway(
       reason: `${stroke.on} names no rim sites ${stroke.rims.left} and ${stroke.rims.right}`,
       fix: "stage a manual wheelchair with both handrim affordances",
     });
-  const way: humanTravelDoorWay.IWay = humanTravelDoorWay(
+  const way: humanTravelDoorWay.IWay = prepareHumanTravelDoorWay(
     context.obstacles(),
     { through, ...(aperture === undefined ? {} : { aperture }) },
-    context.entry.posture.root,
-  );
+  )(context.entry.posture.root);
   const span: number = AutoMovieEngineVector3.distance(
     left.position,
     right.position,

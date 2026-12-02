@@ -15,7 +15,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { poseBones } from "./poseBones";
+import { readHumanBone } from "../../body/internal/readHumanBone";
+import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./resolveHumanPosture";
 import type { IHumanFloorReadingReading } from "./IHumanFloorReadingReading";
 import { prepareHumanColliderPlacement } from "./HumanColliderPlacement";
@@ -26,16 +27,18 @@ import { prepareHumanColliderPlacement } from "./HumanColliderPlacement";
  * Parameter bearing: Each bearing part, as the bones it bears through.
  * Parameter targets: The points read: each a bone and a point in its frame, its
  * origin when absent.
- * Returns: The reader of the reading at the posture, written by its joint angles
- * alone.
+ * Returns: Each bearing part's shapes, by their order among the shapes of the
+ * bones the body has, the same at every posture, and the reader of the reading
+ * at the posture, written by its joint angles alone.
  */
 export function prepareHumanFloorReading(
   body: IAutoMovieMotionHumanBody,
   bearing: readonly RegExp[],
   targets: readonly IOfTargetsItem[],
-): (posture: IAutoMovieMotionHumanPosture) => IHumanFloorReadingReading {
+): IHumanFloorReader {
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
+  const posing: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   const place: ReturnType<typeof prepareHumanColliderPlacement> =
     prepareHumanColliderPlacement(body);
   const segments: readonly ISegment[] = body.colliders.segments.map(
@@ -52,26 +55,40 @@ export function prepareHumanFloorReading(
       ),
     }),
   );
+  // The segments of the bones the body has, and each bearing part's shapes
+  // among theirs: the skeleton fixes both, whatever the posture.
+  const present: readonly ISegment[] = segments.filter(
+    (_: ISegment, s: number): boolean =>
+      readHumanBone(
+        body,
+        body.colliders.segments[s]!.bone as AutoMovieHumanoidBone,
+      ) !== undefined,
+  );
+  const members: number[][] = bearing.map((): number[] => []);
+  let count: number = 0;
+  for (const { bears, candidates } of present)
+    for (let i: number = 0; i < candidates.length; ++i) {
+      for (const k of bears) members[k]!.push(count);
+      ++count;
+    }
   const read: readonly ITarget[] = targets.map(
     ({ bone, point }: IOfTargetsItem): ITarget => ({
       bone: AutoMovieEngineBoneIndex[bone],
       point,
     }),
   );
-  return (
+  return {
+    members,
+    read: (
     posture: IAutoMovieMotionHumanPosture,
   ): IHumanFloorReadingReading => {
-  const bones: IAutoMovieResolvedBones = poseBones(body, resolve(posture).pose);
-  const present: readonly ISegment[] = segments.filter(
-    ({ bone }: ISegment): boolean => bones[bone] !== undefined,
-  );
+  const bones: IAutoMovieResolvedBones = posing(resolve(posture).pose);
   const lows: number[] = [];
   const owners: AutoMovieHumanoidBone[] = [];
   const heights: number[] = [];
   const spots: IAutoMovieVector3[] = [];
   const of: number[] = [];
   const parts: number[] = bearing.map((): number => Infinity);
-  const members: number[][] = bearing.map((): number[] => []);
   place(bones).forEach((segment, s: number): void => {
     const { bears, candidates }: ISegment = present[s]!;
     segment.shapes.forEach((shape, i: number): void => {
@@ -109,10 +126,7 @@ export function prepareHumanFloorReading(
         spots.push(c.point);
         of.push(lows.length - 1);
       }
-      for (const k of bears) {
-        parts[k] = Math.min(parts[k]!, box.min.y);
-        members[k]!.push(lows.length - 1);
-      }
+      for (const k of bears) parts[k] = Math.min(parts[k]!, box.min.y);
     });
   });
   return {
@@ -141,7 +155,25 @@ export function prepareHumanFloorReading(
     of,
     bones,
   };
+    },
   };
+}
+
+/*
+ * A body's floor reading: each bearing part's shapes and the reader of a
+ * posture.
+ */
+export interface IHumanFloorReader {
+  /*
+   * Each bearing part's shapes, by their order among the shapes of the bones
+   * the body has.
+   */
+  members: number[][];
+
+  /*
+   * The reading of a posture.
+   */
+  read: (posture: IAutoMovieMotionHumanPosture) => IHumanFloorReadingReading;
 }
 
 /*

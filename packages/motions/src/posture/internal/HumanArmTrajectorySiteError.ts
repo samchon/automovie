@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { placeHumanArm } from "./placeHumanArm";
+import { preparePlaceHumanArm } from "./placeHumanArm";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 
@@ -264,6 +264,15 @@ export namespace HumanArmTrajectorySiteError {
       const pad: ReturnType<typeof HumanArmTrajectoryPairs.preparePad> =
         HumanArmTrajectoryPairs.preparePad(site.contact);
       const disc: number = 1000 * site.disc;
+      // The arms a step of one coordinate moves, each placed in its frame at
+      // the waypoint without surface probes.
+      const placing: ReturnType<ReturnType<typeof preparePlaceHumanArm>>[] =
+        [];
+      for (const arm of site.on === undefined ? [a] : [a, site.on.arm])
+        placing[arm] = preparePlaceHumanArm(
+          c.setups[arm]!,
+          false,
+        )(c.frames[arm]![k]!);
       return (
         placed: HumanArmTrajectoryModel.IEvaluation["placed"],
         x: readonly (readonly (readonly number[])[])[],
@@ -276,7 +285,7 @@ export namespace HumanArmTrajectorySiteError {
       q[coordinate] = q[coordinate]! + EPSILON;
       // The site uses the chain frames. Its finite difference needs no
       // surface probe positions or copies of the other waypoints.
-      moved = placeHumanArm(c.setups[arm]!, c.frames[arm]![k]!, q, false);
+      moved = placing[arm]!(q);
     }
     function read(b: number): IAutoMovieMotionHumanArmGeometry.IPlaced {
       return b === variable?.arm && moved !== undefined

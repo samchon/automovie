@@ -15,10 +15,9 @@ import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { humanMinimumJerkSplineDerivatives } from "../../posture/internal/humanMinimumJerkSplineDerivatives";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import { humanQuinticSegmentPosition } from "../../posture/internal/humanQuinticSegmentPosition";
+import { prepareHumanQuinticSegmentPosition } from "../../posture/internal/humanQuinticSegmentPosition";
 import { humanQuinticSegmentPrepare } from "../../posture/internal/humanQuinticSegmentPrepare";
 import type { IHumanMinimumJerkSplineDerivatives } from "../../posture/internal/IHumanMinimumJerkSplineDerivatives";
-import type { IHumanQuinticSegmentSegment } from "../../posture/internal/IHumanQuinticSegmentSegment";
 import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import type { IHumanSettle } from "./IHumanSettle";
 
@@ -60,7 +59,7 @@ export function prepareHumanSettle(
     }),
     { time: end, at: coordinates(landed) },
   ];
-  const slopes: IHumanMinimumJerkSplineDerivatives =
+  const slopes: readonly IHumanMinimumJerkSplineDerivatives[] =
     humanMinimumJerkSplineDerivatives(
       stops.map(({ time }: IStop): number => time),
       stops.map(({ at }: IStop): number[] => at),
@@ -71,18 +70,20 @@ export function prepareHumanSettle(
       const last: IStop = stops[i]!;
       return {
         time: last.time,
-        curve: humanQuinticSegmentPrepare(
-          {
-            position: last.at,
-            velocity: slopes.velocities[i]!,
-            acceleration: slopes.accelerations[i]!,
-          },
-          {
-            position: next.at,
-            velocity: slopes.velocities[i + 1]!,
-            acceleration: slopes.accelerations[i + 1]!,
-          },
-          next.time - last.time,
+        along: prepareHumanQuinticSegmentPosition(
+          humanQuinticSegmentPrepare(
+            {
+              position: last.at,
+              velocity: slopes[i]!.velocity,
+              acceleration: slopes[i]!.acceleration,
+            },
+            {
+              position: next.at,
+              velocity: slopes[i + 1]!.velocity,
+              acceleration: slopes[i + 1]!.acceleration,
+            },
+            next.time - last.time,
+          ),
         ),
       };
     });
@@ -96,8 +97,8 @@ export function prepareHumanSettle(
     const now: IAutoMovieMotionHumanPosture = expressed(frame(t));
     if (t >= end) return now;
     const weight: number = ratio(t);
-    const { time, curve }: IPiece = pieces[after(t) - 1]!;
-    const along: number[] = humanQuinticSegmentPosition(curve, t - time);
+    const piece: IPiece = pieces[after(t) - 1]!;
+    const along: number[] = piece.along(t - piece.time);
     const leaving: IAutoMovieMotionHumanPosture = before(t);
     const fade: number = 1 - weight;
     return {
@@ -126,10 +127,10 @@ interface IStop {
   at: number[];
 }
 
-/* The root's curve from a second on. */
+/* The root's curve from a second on, read from the second since it. */
 interface IPiece {
   time: number;
-  curve: IHumanQuinticSegmentSegment;
+  along: (t: number) => number[];
 }
 
 /*

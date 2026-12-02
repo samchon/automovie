@@ -306,10 +306,12 @@ function preparePaid(
   const owner: IAutoMovieMotionHumanProp = prop(self, length.articulation.prop);
   const { point }: IAutoMovieMotionHumanTetherDriven["articulation"] =
     length.articulation;
+  const state: ReturnType<typeof HumanPerformanceObject.prepareState> =
+    HumanPerformanceObject.prepareState(self, owner);
   return (t: number): number =>
     (tied?.start ?? beginHumanTether(self, tether)) > t
       ? 0
-      : (HumanPerformanceObject.state(self, owner, t)[point] ?? 0);
+      : (state(t)[point] ?? 0);
 }
 
 /*

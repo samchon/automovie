@@ -543,13 +543,10 @@ function prepareSimulation(
         },
       };
       if (upto > 0)
-        AutoMovieEngineSoftBody.simulateSoftBodyWithBoundaries(
+        AutoMovieEngineSoftBody.prepareSimulateSoftBodyWithBoundaries(
           anchored,
-          upto,
-          [...boundaries],
           null,
-          observer,
-        );
+        )(upto, [...boundaries], observer);
       return { hands: bearing, steps, loads };
     };
   };

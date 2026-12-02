@@ -11,7 +11,7 @@ import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColli
 import type { IHumanTrunkReading } from "./IHumanTrunkReading";
 import type { IHumanTrunkReadingInput } from "./IHumanTrunkReadingInput";
 import type { IHumanTrunkSurface } from "./IHumanTrunkSurface";
-import { humanTrunkSurfaceOf } from "./humanTrunkSurfaceOf";
+import { prepareHumanTrunkSurfaceOf } from "./humanTrunkSurfaceOf";
 import { prepareHumanTrunkBones } from "./solveHumanTrunkBones";
 
 /*
@@ -28,6 +28,8 @@ export function prepareHumanTrunkReading(
     (region: AutoMovieHumanoidRegion): IAutoMovieHumanoidSurfaces.IFrame =>
       body.surfaces.regions[region],
   );
+  const surfaceOf: readonly ReturnType<typeof prepareHumanTrunkSurfaceOf>[] =
+    frames.map(prepareHumanTrunkSurfaceOf);
   const surfaces: (
     posture: IAutoMovieMotionHumanPosture,
   ) => readonly IAutoMovieResolvedBone[] = prepareHumanTrunkBones({
@@ -49,11 +51,11 @@ export function prepareHumanTrunkReading(
     const solved: readonly IAutoMovieResolvedBone[] = surfaces(posture);
     return {
       regions,
-      surfaces: frames.map(
+      surfaces: surfaceOf.map(
         (
-          frame: IAutoMovieHumanoidSurfaces.IFrame,
+          read: ReturnType<typeof prepareHumanTrunkSurfaceOf>,
           i: number,
-        ): IHumanTrunkSurface => humanTrunkSurfaceOf(frame, solved[i]!),
+        ): IHumanTrunkSurface => read(solved[i]!),
       ),
       // The posture owner's collider placement reads its frames by bone name.
       colliders: casts

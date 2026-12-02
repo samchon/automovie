@@ -34,7 +34,6 @@ import { humanFootOffset } from "../../posture/internal/humanFootOffset";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { humanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
@@ -113,8 +112,7 @@ export function MartialArtStancePhrase(
     manner,
   );
 
-  const open: (seconds: number) => number = prepareMotionClockEnvelope(
-    clock,
+  const open: (seconds: number) => number = clock.envelope(
     ["start", "ready"],
     ["relax", "end"],
   );

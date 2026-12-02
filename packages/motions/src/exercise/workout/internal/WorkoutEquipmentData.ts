@@ -20,7 +20,10 @@ export namespace WorkoutEquipmentData {
   export function flat(
     body: IAutoMovieMotionHumanBody,
   ): IAutoMovieMotionHumanPosture {
-    return ExerciseKey.posed(ExerciseKey.from(body, { pitch: -90 }, {}), 0);
+    return ExerciseKey.posed(
+      ExerciseKey.prepareFrom(body)({ pitch: -90 }, {}),
+      0,
+    );
   }
 
   /*
@@ -30,7 +33,7 @@ export namespace WorkoutEquipmentData {
     const lying: IAutoMovieMotionHumanPosture = flat(body);
     return (
       humanFloorRestHeight(body)(lying) +
-      ExerciseKey.mean(body, lying, BACK).y
+      ExerciseKey.prepareMean(body, BACK)(lying).y
     );
   }
 }

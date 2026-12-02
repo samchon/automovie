@@ -340,14 +340,13 @@ export namespace AutoMovieEngineProjection {
     const joints: readonly AutoMovieHumanoidBone[] =
       props.joints ?? AutoMovieEngineDefaultKeypointBones;
     const rigByBone: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map(
-      AutoMovieEngineKinematics.resolvePose(
-        props.pose,
+      AutoMovieEngineKinematics.prepareResolvePose(
         props.skeleton,
         undefined,
         undefined,
         undefined,
         joints,
-      ).map(
+      )(props.pose).map(
         (
           bone: IAutoMovieResolvedBone,
         ): [AutoMovieHumanoidBone, IAutoMovieVector3] => [
@@ -361,12 +360,11 @@ export namespace AutoMovieEngineProjection {
       props.node.transform.rotation,
       props.node.transform.scale,
     );
-    const lens: IAutoMovieResolvedCamera = AutoMovieEngineCamera.resolveCameraAt(
+    const lens: IAutoMovieResolvedCamera = AutoMovieEngineCamera.prepareResolveCameraAt(
       props.camera.transform,
       props.cameraMotion ?? null,
       props.camera.id,
-      props.time ?? 0,
-    );
+    )(props.time ?? 0);
     const halfY: number = Math.tan((props.camera.fovY * Math.PI) / 360);
     const aspect: number = props.aspect ?? DEFAULT_ASPECT;
 

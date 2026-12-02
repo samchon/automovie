@@ -70,8 +70,9 @@ export function HumanSwordFollow(
     );
     const region: IAutoMovieHumanoidSurfaces.IFrame =
       other.body.surfaces.regions[target.region];
-    return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+    return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       region,
+    )(
       other.bones(context.offset + contact, [region.bone])[
         AutoMovieEngineBoneIndex[region.bone]
       ]!,
@@ -82,15 +83,14 @@ export function HumanSwordFollow(
     start: 0,
     duration: contact,
   };
+  const course: ReturnType<
+    typeof AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition
+  > = AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition([
+    unit,
+  ]);
   return {
     at: (t: number): IAutoMovieVector3 =>
-      t < unit.start
-        ? { x: 0, y: 0, z: 0 }
-        : AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
-            { x: 0, y: 0, z: 0 },
-            [unit],
-            t,
-          ),
+      t < unit.start ? { x: 0, y: 0, z: 0 } : course({ x: 0, y: 0, z: 0 }, t),
   };
 }
 

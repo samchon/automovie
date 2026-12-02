@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
@@ -30,12 +30,12 @@ export function workoutFloorClearance(
   const frames: IHumanPoseBones = preparePoseBones(body, requested);
   const minimum: ReturnType<typeof prepareHumanColliderMinima> =
     prepareHumanColliderMinima(body, [requested]);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): number => {
-    const bones: IAutoMovieResolvedBones = frames(
-      resolveHumanPosture(body, posture).pose,
-    );
+    const bones: IAutoMovieResolvedBones = frames(resolve(posture).pose);
     return -Math.min(0, minimum(bones)[0]!);
   };
 }

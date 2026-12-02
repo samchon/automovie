@@ -20,8 +20,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { humanGripBones } from "../../compose/internal/humanGripBones";
-import { poseBones } from "../../posture/internal/poseBones";
+import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
 /*
  * A one-handed handling plan performed over a carrier: the hand's work of a
@@ -54,7 +54,7 @@ export namespace HumanCarriedHand {
     const at: IAutoMovieResolvedBone | undefined =
       frame === undefined
         ? undefined
-        : poseBones(context.body, context.entry.pose, [frame])[
+        : preparePoseBones(context.body, [frame])(context.entry.pose)[
             AutoMovieEngineBoneIndex[frame]
           ];
     const inverse: IAutoMovieQuaternion =
@@ -75,11 +75,11 @@ export namespace HumanCarriedHand {
     );
     // The hand's finger bones: no bone twice, as `humanGripBones` names a
     // digit's three bones by that digit's own name.
+    const bonesOf: ReturnType<typeof prepareHumanGripBones> =
+      prepareHumanGripBones(side);
     const fingers: AutoMovieHumanoidBone[] = (
       ["Thumb", "Index", "Middle", "Ring", "Little"] as const
-    ).flatMap(
-      (digit): AutoMovieHumanoidBone[] => humanGripBones(side, digit),
-    );
+    ).flatMap((digit): AutoMovieHumanoidBone[] => bonesOf(digit));
     return {
       ...plan,
       contacts: [

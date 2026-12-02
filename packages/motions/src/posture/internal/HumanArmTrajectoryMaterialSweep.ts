@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
-import { placeHumanArm } from "./placeHumanArm";
+import { preparePlaceHumanArm } from "./placeHumanArm";
 import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import { prepareHumanArmShapeBoxDistance } from "./HumanArmShapeBox";
 import type { IHumanRelativePlace } from "./IHumanRelativePlace";
@@ -59,6 +59,9 @@ export function prepareHumanArmTrajectoryMaterialSweep(
     return (): HumanArmTrajectorySweep.ISwept[] => [];
   const start: number = c.times[k]!;
   const end: number = c.times[n]!;
+  const place: ReturnType<typeof preparePlaceHumanArm> = preparePlaceHumanArm(
+    c.setups[a]!,
+  );
   const resting: boolean =
     frame.resting.some((part: number): boolean => part === support) &&
     c.frames[a]![n]!.resting.some((part: number): boolean => part === support);
@@ -76,6 +79,9 @@ export function prepareHumanArmTrajectoryMaterialSweep(
         : {
             shape,
             gap: HumanArmShapes.prepareGap(frame, s),
+            nearest: AutoMovieEnginePhysics.preparePhysicalShapeNearest(
+              shape.shape,
+            ),
             box: prepareHumanArmShapeBoxDistance(shape),
             carry: HumanArmTrajectoryHalfStep.prepareCarry(c, a, k, n, s),
           },
@@ -136,7 +142,8 @@ export function prepareHumanArmTrajectoryMaterialSweep(
     }
     const encounters: IEncounter[] = [];
     for (const pair of active) {
-      const { shape, gap, box, carry }: IObstacle = obstacles[pair.shape]!;
+      const { shape, gap, nearest: nearestOf, box, carry }: IObstacle =
+        obstacles[pair.shape]!;
       const first: number = starts[placeOf(pair)]?.short ?? Infinity;
       const last: number = ends[placeOf(pair)]?.short ?? Infinity;
       if (
@@ -172,11 +179,10 @@ export function prepareHumanArmTrajectoryMaterialSweep(
             c.allowed(a, n, probe, pair.shape),
           ) -
           HUMAN_ARM_TRAJECTORY_SKIN / 1000;
-        const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+        const centre: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
           point,
           moved.point,
-          0.5,
-        );
+        )(0.5);
         const margin: number = lower + radius + travel / 2 - worst / 1000;
         if (
           AutoMovieEngineVector3.distance(centre, shape.centre) - shape.radius >
@@ -205,12 +211,7 @@ export function prepareHumanArmTrajectoryMaterialSweep(
       if (witness === undefined) continue;
       const [startPoint, radius] = from.probes[witness.probe]!;
       const endPoint: IAutoMovieVector3 = witness.to;
-      const nearest = AutoMovieEnginePhysics.physicalShapeNearest(
-        shape.pose,
-        shape.shape,
-        startPoint,
-        endPoint,
-      );
+      const nearest = nearestOf(shape.pose, startPoint, endPoint);
       const travel: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         endPoint,
         startPoint,
@@ -246,9 +247,7 @@ export function prepareHumanArmTrajectoryMaterialSweep(
           actual.shapes[sweep.shape];
         if (obstacle?.part !== shape.part || obstacle.bone !== shape.bone)
           return [];
-        const arm: IAutoMovieMotionHumanArmGeometry.IPlaced = placeHumanArm(
-          c.setups[a]!,
-          actual,
+        const arm: IAutoMovieMotionHumanArmGeometry.IPlaced = place(actual)(
           curve(time).coordinates,
         );
         const point: IAutoMovieVector3 = arm.probes[sweep.probe]![0];
@@ -275,6 +274,11 @@ interface IObstacle {
    * A segment's signed distance to it.
    */
   gap: ReturnType<typeof HumanArmShapes.prepareGap>;
+
+  /*
+   * The nearest point of it to a segment.
+   */
+  nearest: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest>;
 
   /*
    * A lower bound on a point's signed distance to it.

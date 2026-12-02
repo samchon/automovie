@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanSurfaceSnowGlide,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { HumanIceGlide } from "../../carrier/internal/HumanIceGlide";
 import { HumanMediumWalk } from "../../carrier/internal/HumanMediumWalk";
 import { HumanRoundaboutPush } from "../../carrier/internal/HumanRoundaboutPush";
@@ -18,7 +17,7 @@ import { HumanSupportStep } from "../../carrier/internal/HumanSupportStep";
 import { HumanSurfaceBoard } from "../../carrier/internal/HumanSurfaceBoard";
 import { HumanSwingLeap } from "../../carrier/internal/HumanSwingLeap";
 import { HumanSwingPump } from "../../carrier/internal/HumanSwingPump";
-import { swungArms } from "../../carrier/internal/swungArms";
+import { prepareSwungArms } from "../../carrier/internal/swungArms";
 import { normalizeSnowGlide } from "../../carrier/snow/internal/normalizeSnowGlide";
 import { planSnowGlide } from "../../carrier/snow/internal/planSnowGlide";
 import { HumanSurfaceData } from "./HumanSurfaceData";
@@ -44,7 +43,7 @@ export namespace HumanSurface {
       interrupts: HumanSurfaceData.AT_END,
       yields: HumanSurfaceData.YIELDS,
       plan: (context: Parameters<typeof HumanIceGlide.skate>[0]) =>
-        swungArms(HumanIceGlide.skate(context), context.body),
+        prepareSwungArms(HumanIceGlide.skate(context), context.body),
     };
 
   /*
@@ -80,7 +79,7 @@ export namespace HumanSurface {
       interrupts: HumanSurfaceData.AT_END,
       yields: HumanSurfaceData.YIELDS,
       plan: (context: Parameters<typeof HumanSurfaceBoard>[0]) =>
-        swungArms(HumanSurfaceBoard(context), context.body),
+        prepareSwungArms(HumanSurfaceBoard(context), context.body),
     };
 
   /*
@@ -104,7 +103,10 @@ export namespace HumanSurface {
     plan: (
       context: Parameters<typeof HumanSurfaceBoard.skateboardPhrase.plan>[0],
     ) =>
-      swungArms(HumanSurfaceBoard.skateboardPhrase.plan(context), context.body),
+      prepareSwungArms(
+        HumanSurfaceBoard.skateboardPhrase.plan(context),
+        context.body,
+      ),
   };
 
   /*
@@ -140,12 +142,12 @@ export namespace HumanSurface {
    * Run alongside a roundabout with a hand on its moving grab bar.
    */
   export const roundaboutPush: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPlayground.IRoundaboutPushParams> =
-    AutoMovieMotionHumanAuthoring.law({
+    {
       name: "roundaboutPush",
       interrupts: HumanSurfaceData.AT_END,
       yields: HumanSurfaceData.YIELDS,
       plan: HumanRoundaboutPush,
-    });
+    };
 
   /*
    * Leap off a moving swing seat on its velocity and land standing.
@@ -196,7 +198,7 @@ function planSnow(
   );
   const poleHand: AutoMovieHumanSide | undefined =
     params.type === "nordic" ? params.nordic.hand : undefined;
-  return swungArms(
+  return prepareSwungArms(
     planSnowGlide({ ...context, params }),
     context.body,
     (["left", "right"] as const).filter(

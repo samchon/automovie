@@ -122,10 +122,9 @@ export namespace HumanPropSweepColliders {
     contact: IAutoMovieResolveContactEvents.IInitialContact,
     surface: Surface,
   ): IAutoMovieResolveContactEvents.IDeparture | undefined {
-    const state: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
+    const state: IAutoMovieProjectileState = AutoMovieEngineAir.prepareProjectile(
       projectile,
-      contact.start,
-    );
+    )(contact.start);
     const end: IAutoMovieVector3 =
       options.tail === undefined || state.rotation === undefined
         ? state.position
@@ -146,11 +145,10 @@ export namespace HumanPropSweepColliders {
       return undefined;
     const t: number =
       contact.start +
-      AutoMovieEnginePhysicalProjectile.contactStep(
+      AutoMovieEnginePhysicalProjectile.prepareContactStep(
         projectile,
-        { from: contact.start, to: contact.end },
         options,
-      );
+      )({ start: contact.start, end: contact.end });
     if (t <= contact.start || t > contact.end) return undefined;
     const gap: number = contact.at(t);
     return gap > 0 && gap < Infinity
@@ -266,12 +264,9 @@ export namespace HumanPropSweepColliders {
           AutoMovieEngineVector3.scale(sum, 1 / shape.points.length),
         ),
       );
-      const depth: number = -AutoMovieEnginePhysics.physicalShapeNearest(
-        ORIGIN,
+      const depth: number = -AutoMovieEnginePhysics.preparePhysicalShapeNearest(
         shape,
-        centre,
-        centre,
-      ).distance;
+      )(ORIGIN, centre, centre).distance;
       if (depth > 0) found = 2 * depth;
     }
     return found;

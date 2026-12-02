@@ -80,7 +80,7 @@ export function parametrizeHumanKnots(
     if (chord <= 0) throw new Error("Consecutive knots of a piece must differ");
     stations.push(stations[j]! + chord / segments[j]!.velocity);
   }
-  const derived: IHumanMinimumJerkSplineDerivatives =
+  const derived: readonly IHumanMinimumJerkSplineDerivatives[] =
     humanMinimumJerkSplineDerivatives(stations, positions);
   const path: IHumanQuinticSegmentSegment[] = [];
   for (let j: number = 0; j + 1 < positions.length; ++j)
@@ -88,13 +88,13 @@ export function parametrizeHumanKnots(
       humanQuinticSegmentPrepare(
         {
           position: positions[j]!,
-          velocity: derived.velocities[j]!,
-          acceleration: derived.accelerations[j]!,
+          velocity: derived[j]!.velocity,
+          acceleration: derived[j]!.acceleration,
         },
         {
           position: positions[j + 1]!,
-          velocity: derived.velocities[j + 1]!,
-          acceleration: derived.accelerations[j + 1]!,
+          velocity: derived[j + 1]!.velocity,
+          acceleration: derived[j + 1]!.acceleration,
         },
         stations[j + 1]! - stations[j]!,
       ),

@@ -129,18 +129,17 @@ export function prepareReadHumanCarriedCouplingRigid(
     }
   }
   const registered: IAutoMovieQuaternion =
-    AutoMovieEngineMath.fitRigidMeshTransform({
-      reference: directions.flatMap((d: IDirection): number[] =>
-        mirrored(restB, d.mine),
-      ),
-      target: directions.flatMap((d: IDirection): number[] =>
-        mirrored(restT, d.theirs),
-      ),
-      vertices: Array.from(
+    AutoMovieEngineMath.prepareFitRigidMeshTransform(
+      directions.flatMap((d: IDirection): number[] => mirrored(restB, d.mine)),
+      Array.from(
         { length: 2 * directions.length },
         (_: unknown, i: number): number => i,
       ),
-    }).rotation;
+    )(
+      directions.flatMap((d: IDirection): number[] =>
+        mirrored(restT, d.theirs),
+      ),
+    ).rotation;
   const turn: IAutoMovieQuaternion =
     swivel === 0
       ? registered

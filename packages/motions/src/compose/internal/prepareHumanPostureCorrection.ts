@@ -88,8 +88,8 @@ export function prepareHumanPostureCorrection(
     }),
   );
   const trajectory: (t: number) => number[] = prepareHumanSampledTrajectory({
-    from: start,
-    to: end,
+    start,
+    end,
     marks,
     sample: (t: number): number[] => {
       const known: IPair | undefined = forced[next(t)];
@@ -128,7 +128,7 @@ export function prepareHumanPostureCorrection(
     posture: IAutoMovieMotionHumanPosture,
     t: number,
   ): IAutoMovieMotionHumanPosture => {
-    if (!(start <= t && t < end)) return posture;
+    if (t < start || t > end) return posture;
     const d: number[] = trajectory(t);
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,

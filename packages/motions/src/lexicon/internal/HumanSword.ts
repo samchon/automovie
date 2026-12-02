@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { StrikingAdvance } from "../../striking/internal/StrikingAdvance";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
@@ -26,7 +26,7 @@ import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { HumanSwordCutAt } from "./HumanSwordCutAt";
 import { HumanSwordTiming } from "./HumanSwordTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Blade work with the blade as the effector: the cut on the eight lines, and
@@ -162,6 +162,8 @@ export namespace HumanSword {
     // The frame's origin and the heading the entry stands with, fixed by the entry.
     const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     const entered: number = context.entry.posture.yaw;
+    const framedAtEntry: ReturnType<typeof prepareHumanFramePoint> =
+      prepareHumanFramePoint({ origin, yaw: entered });
     return {
       tool,
       support:
@@ -187,10 +189,13 @@ export namespace HumanSword {
         parts: IAutoMovieMotionHumanSword.IParts,
         yaw: number = entered,
       ): IAutoMovieVector3 =>
-        humanFramePoint(
-          { origin, yaw },
-          { x: sign * parts.out, y: parts.up, z: parts.forward },
-        ),
+        (yaw === entered
+          ? framedAtEntry
+          : prepareHumanFramePoint({ origin, yaw }))({
+          x: sign * parts.out,
+          y: parts.up,
+          z: parts.forward,
+        }),
       skill: (pair: readonly [number, number]): number =>
         HumanSkill.quantity(context.skill, "speed", pair[0], pair[1]),
     };
@@ -307,7 +312,7 @@ export namespace HumanSword {
       posture:
         advance === "none"
           ? context.entry.posture
-          : StrikingAdvance.stood(context, s.tool.side, line, travel, null),
+          : StrikingAdvance.prepareStood(context, s.tool.side, line)(travel, null),
     };
   }
 
@@ -324,12 +329,11 @@ export namespace HumanSword {
     context: Pick<IAutoMovieMotionHumanActionContext, HeldContext>,
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-    const bones: IAutoMovieResolvedBones = poseBones(
-      context.body,
+    const bones: IAutoMovieResolvedBones = preparePoseBones(context.body)(
       context.entry.pose,
     );
     return {
-      point: HumanHand.frame(context.body, bones, side, "grip").point,
+      point: HumanHand.prepareFrame(context.body, side, "grip")(bones).point,
       rotation:
         bones[
           side === "left"

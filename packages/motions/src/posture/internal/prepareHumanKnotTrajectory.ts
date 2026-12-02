@@ -146,7 +146,7 @@ function prepareFixed(
   times: readonly number[],
   positions: readonly (readonly number[])[],
 ): ISpan {
-  const derived: IHumanMinimumJerkSplineDerivatives =
+  const derived: readonly IHumanMinimumJerkSplineDerivatives[] =
     humanMinimumJerkSplineDerivatives(times, positions);
   const segments: IHumanQuinticSegmentSegment[] = times
     .slice(1)
@@ -155,13 +155,13 @@ function prepareFixed(
         humanQuinticSegmentPrepare(
           {
             position: positions[j]!,
-            velocity: derived.velocities[j]!,
-            acceleration: derived.accelerations[j]!,
+            velocity: derived[j]!.velocity,
+            acceleration: derived[j]!.acceleration,
           },
           {
             position: positions[j + 1]!,
-            velocity: derived.velocities[j + 1]!,
-            acceleration: derived.accelerations[j + 1]!,
+            velocity: derived[j + 1]!.velocity,
+            acceleration: derived[j + 1]!.acceleration,
           },
           time - times[j]!,
         ),

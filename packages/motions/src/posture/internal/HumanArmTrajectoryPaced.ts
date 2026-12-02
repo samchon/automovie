@@ -2,7 +2,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
-import { readHumanArmPaceSlower } from "./readHumanArmPaceSlower";
+import { prepareReadHumanArmPaceSlower } from "./readHumanArmPaceSlower";
 import { HumanArmTrajectoryRetime } from "./HumanArmTrajectoryRetime";
 import { HumanArmTrajectoryStretch } from "./HumanArmTrajectoryStretch";
 
@@ -59,7 +59,10 @@ export function HumanArmTrajectoryPaced(
       feasible: {
         kind: "range",
         minimum: closeHumanArmPaceDuration(
-          Math.max(least, span * readHumanArmPaceSlower(grid.fine, loose.played.x)),
+          Math.max(
+            least,
+            span * prepareReadHumanArmPaceSlower(grid.fine)(loose.played.x),
+          ),
         ),
         maximum: null,
         unit: "s",

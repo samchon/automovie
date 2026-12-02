@@ -73,8 +73,8 @@ function planHumanSittingVolley(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSittingVolley.ISittingVolley>,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params }: typeof context = context;
-  const { hand, lateral, duration: seconds, target }: typeof params = params;
-  AutoMovieMotionHumanRefusal.Bound.above("duration", seconds, 0, "s");
+  const { hand, lateral, duration, target }: typeof params = params;
+  AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s");
   AutoMovieMotionHumanRefusal.Bound.within(
     "lateral",
     lateral,
@@ -284,7 +284,7 @@ function planHumanSittingVolley(
     },
   );
   const posture = (t: number): IAutoMovieMotionHumanPosture => {
-    const ratio: number = Math.min(1, Math.max(0, t / seconds));
+    const ratio: number = Math.min(1, Math.max(0, t / duration));
     if (ratio === 0) return low;
     const { moving, reaching, platform }: humanSittingVolleyPhases.IPhases =
       phasesAt(ratio);
@@ -423,7 +423,7 @@ function planHumanSittingVolley(
       HumanSittingVolleyData.SIDES,
     ],
   ] as const) {
-    const sample: IAutoMovieMotionHumanPosture = posture(ratio * seconds);
+    const sample: IAutoMovieMotionHumanPosture = posture(ratio * duration);
     const displayed: IAutoMovieResolvedBones = readBones(
       resolve(sample).pose,
     );
@@ -468,7 +468,7 @@ function planHumanSittingVolley(
     });
 
   return {
-    end: seconds,
+    end: duration,
     base: entry.base,
     events: [
       { name: "palmPlant", ratio: HumanSittingVolleyData.PLANT },

@@ -181,6 +181,8 @@ function prepareAnchor(
   if (binding.kind === "node") {
     const first: boolean = particle === 0;
     const last: boolean = particle === domain.lattice.rows - 1;
+    const displayed: ReturnType<typeof HumanPerformanceRead.prepareProp> =
+      HumanPerformanceRead.prepareProp(state, binding.node);
     return (
       _k: number,
       t: number,
@@ -189,10 +191,7 @@ function prepareAnchor(
       particle,
       position:
         (first ? spanEnds?.from : last ? spanEnds?.to : undefined) ??
-        place(
-          HumanPerformanceRead.prop(state, binding.node, t),
-          binding.offset,
-        ),
+        place(displayed(t), binding.offset),
     });
   }
   const read: (k: number) => IAutoMovieResolvedBones = bones(binding.actor);
@@ -303,6 +302,8 @@ export namespace HumanPerformanceSoftBoundary {
             (window: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
               window.subject === subject,
           );
+        const shown: ReturnType<typeof HumanPerformanceRead.prepareBones> =
+          HumanPerformanceRead.prepareBones(state, subject);
         return {
           subject,
           bones: Array.from(
@@ -317,7 +318,7 @@ export namespace HumanPerformanceSoftBoundary {
                   Math.max(0, Math.floor(from / dt)) <= k &&
                   k <= Math.min(count, Math.ceil(to / dt)),
               )
-                ? HumanPerformanceRead.bones(state, subject, k * dt)
+                ? shown(k * dt)
                 : undefined,
           ),
         };
@@ -477,16 +478,15 @@ export namespace HumanPerformanceSoftBoundary {
       domain.anchors[0]?.binding;
     const to: IAutoMovieSoftAnchorBinding | undefined =
       domain.anchors[1]?.binding;
+    const displayed: ReturnType<typeof HumanPerformanceRead.prepareProp> =
+      HumanPerformanceRead.prepareProp(state, binding.owner);
+    const driven: ReturnType<typeof HumanPerformanceObject.prepareDriven> | undefined =
+      owner === undefined
+        ? undefined
+        : HumanPerformanceObject.prepareDriven(state, owner);
     return (t: number): IAutoMovieMotionHumanObject.ISpanEnds => {
-      const frame: IAutoMovieRigidTransform = HumanPerformanceRead.prop(
-        state,
-        binding.owner,
-        t,
-      );
-      const posed: IAutoMovieMotionHumanProp.IPosed | undefined =
-        owner === undefined
-          ? undefined
-          : HumanPerformanceObject.driven(state, owner, t);
+      const frame: IAutoMovieRigidTransform = displayed(t);
+      const posed: IAutoMovieMotionHumanProp.IPosed | undefined = driven?.(t);
       if (posed !== undefined) {
         if (posed.span === undefined)
           throw new Error(

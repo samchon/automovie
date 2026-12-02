@@ -91,7 +91,7 @@ function prepareFlight(
   for (const shape of shapes)
     height = Math.min(
       height,
-      AutoMovieEnginePhysics.physicalShapeBounds(frame, shape).min.y,
+      AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(frame).min.y,
     );
   if (height < 0 || height === Infinity)
     throw new RangeError(

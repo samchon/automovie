@@ -30,8 +30,8 @@ import { collectHumanGrips } from "./collectHumanGrips";
 import { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropSweepColliders } from "./HumanPropSweepColliders";
 import { HumanPropSweepHands } from "./HumanPropSweepHands";
-import { humanCollidersNearest } from "../../posture/internal/humanCollidersNearest";
-import { humanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
+import { prepareHumanCollidersNearest } from "../../posture/internal/humanCollidersNearest";
+import { prepareHumanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
 
 /*
  * The one sweep of a flying prop (`HumanPropFlight`): its flight from a film
@@ -209,10 +209,8 @@ export namespace HumanPropSweep {
 
       // A moving surface's velocity at the contact, which the bounce leaves
       // relative to; the floor and a prop standing still are at rest.
-      const state: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
-        projectile,
-        hit.time,
-      );
+      const state: IAutoMovieProjectileState =
+        AutoMovieEngineAir.prepareProjectile(projectile)(hit.time);
       return {
         hit,
         struck: struck(hit.point, zero + hit.time),
@@ -263,12 +261,16 @@ export namespace HumanPropSweep {
       );
     const omit: ReturnType<typeof HumanPropCatchHands.prepareOmit> =
       HumanPropCatchHands.prepareOmit(reserved);
+    const shown: ReturnType<typeof HumanPerformanceRead.prepareBones> =
+      HumanPerformanceRead.prepareBones(self, subject);
+    const rooted: ReturnType<typeof HumanPerformanceRead.prepareProjectileRoot> =
+      HumanPerformanceRead.prepareProjectileRoot(self, subject);
+    const nearestOf: ReturnType<typeof prepareHumanCollidersNearest> =
+      prepareHumanCollidersNearest(body);
+    const segmentOf: ReturnType<typeof prepareHumanCollidersDistanceToSegment> =
+      prepareHumanCollidersDistanceToSegment(body);
     function bones(t: number): IAutoMovieResolvedBones {
-      const read: IAutoMovieResolvedBones = HumanPerformanceRead.bones(
-        self,
-        subject,
-        t,
-      );
+      const read: IAutoMovieResolvedBones = shown(t);
       return reserved.length === 0 ? read : omit(t, read);
     }
     // The struck bone's motion carries the surface point, read on the displayed
@@ -278,23 +280,24 @@ export namespace HumanPropSweep {
     ): (t: number) => IAutoMovieRigidTransform {
       const only: readonly AutoMovieHumanoidBone[] = [bone];
       const index: number = AutoMovieEngineBoneIndex[bone];
+      const read: ReturnType<typeof HumanPerformanceRead.prepareBones> =
+        HumanPerformanceRead.prepareBones(self, subject, only);
       return (t: number): IAutoMovieRigidTransform =>
-        AutoMovieEngineRigidTransform.bone(
-          HumanPerformanceRead.bones(self, subject, t, only)[index]!,
-        );
+        AutoMovieEngineRigidTransform.bone(read(t)[index]!);
     }
     return ({ zero }: ISpan): readonly IMet[] => {
       // The root-based rejection, with its centre for a full witness.
       function root(t: number): IAutoMovieVector3 {
-        return HumanPerformanceRead.projectileRoot(self, subject, zero + t);
+        return rooted(zero + t);
       }
       const surface: HumanPropSweepColliders.Surface = (
         a: IAutoMovieVector3,
         b: IAutoMovieVector3,
         t: number,
       ): HumanPropSweepColliders.ISurface => {
-        const near: ReturnType<typeof humanCollidersNearest> =
-          humanCollidersNearest(body, bones(zero + t), a, b);
+        const near: ReturnType<ReturnType<typeof nearestOf>> = nearestOf(
+          bones(zero + t),
+        )(a, b);
         return {
           normal: near.normal,
           velocity: HumanPropSweepColliders.preparePointVelocity(
@@ -319,12 +322,7 @@ export namespace HumanPropSweep {
             ): number => {
               const bound: number = distanceFromRoot(a, b, root(t), reach);
               if (bound > (radius ?? 0)) return bound;
-              return humanCollidersDistanceToSegment(
-                body,
-                bones(zero + t),
-                a,
-                b,
-              ).distance;
+              return segmentOf(bones(zero + t))(a, b).distance;
             },
             nearest: (
               a: IAutoMovieVector3,
@@ -339,8 +337,9 @@ export namespace HumanPropSweep {
                   point: centre,
                   normal: { x: 0, y: 1, z: 0 },
                 };
-              const near: ReturnType<typeof humanCollidersNearest> =
-                humanCollidersNearest(body, bones(zero + t), a, b);
+              const near: ReturnType<ReturnType<typeof nearestOf>> = nearestOf(
+                bones(zero + t),
+              )(a, b);
               return {
                 distance: near.distance,
                 point: near.point,
@@ -355,7 +354,7 @@ export namespace HumanPropSweep {
           ): IAutoMovieMotionHumanPropFlight.IStruck => ({
             kind: "person",
             subject,
-            bone: humanCollidersNearest(body, bones(t), point, point).bone,
+            bone: nearestOf(bones(t))(point, point).bone,
           }),
           surface,
           shape: undefined,
@@ -412,9 +411,8 @@ export namespace HumanPropSweep {
           g.end >= handback.time - 1e-6,
       );
     const extent: number = 2 * HumanPropSweepColliders.reach(shapes);
-    function frame(t: number): IAutoMovieRigidTransform {
-      return HumanPerformanceRead.prop(self, subject, t);
-    }
+    const frame: ReturnType<typeof HumanPerformanceRead.prepareProp> =
+      HumanPerformanceRead.prepareProp(self, subject);
     const velocity: ReturnType<
       typeof HumanPropSweepColliders.preparePointVelocity
     > = HumanPropSweepColliders.preparePointVelocity(frame);
@@ -455,6 +453,10 @@ export namespace HumanPropSweep {
                 grip,
                 reach: HumanPerformanceRead.person(self, grip.subject).performer
                   .body.measure.stature,
+                root: HumanPerformanceRead.prepareProjectileRoot(
+                  self,
+                  grip.subject,
+                ),
               }),
             )
           : [];
@@ -472,11 +474,7 @@ export namespace HumanPropSweep {
           : distanceFromRoot(
               a,
               b,
-              HumanPerformanceRead.projectileRoot(
-                self,
-                holder.grip.subject,
-                zero + t,
-              ),
+              holder.root(zero + t),
               holder.reach,
             ) - extent;
       };
@@ -583,6 +581,11 @@ export namespace HumanPropSweep {
      * How far its holder reaches, metres.
      */
     reach: number;
+
+    /*
+     * Where its holder's root stands at a film second.
+     */
+    root: ReturnType<typeof HumanPerformanceRead.prepareProjectileRoot>;
   }
 
   /*

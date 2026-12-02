@@ -5,12 +5,12 @@ import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSpli
  * Each via point's velocity and acceleration on the minimum-jerk path.
  * Parameter times: The points' seconds, strictly ascending.
  * Parameter x: Each point's coordinates.
- * Returns: The velocities and accelerations, zero at both ends.
+ * Returns: Each point's velocity and acceleration, zero at both ends.
  */
 export function humanMinimumJerkSplineDerivatives(
   times: readonly number[],
   x: readonly (readonly number[])[],
-): IHumanMinimumJerkSplineDerivatives {
+): IHumanMinimumJerkSplineDerivatives[] {
   const n: number = times.length;
   const d: number = x[0]?.length ?? 0;
   const velocities: number[][] = times.map((): number[] =>
@@ -20,7 +20,14 @@ export function humanMinimumJerkSplineDerivatives(
     new Array<number>(d).fill(0),
   );
   const m: number = n - 2;
-  if (m < 1) return { velocities, accelerations };
+  const records = (): IHumanMinimumJerkSplineDerivatives[] =>
+    times.map(
+      (_: number, k: number): IHumanMinimumJerkSplineDerivatives => ({
+        velocity: velocities[k]!,
+        acceleration: accelerations[k]!,
+      }),
+    );
+  if (m < 1) return records();
 
   // Row i is interior point k = i + 1: its jerk and its snap continuity,
   // A z(k-1) + B z(k) + C z(k+1) = r, z = (velocity, acceleration).
@@ -102,7 +109,7 @@ export function humanMinimumJerkSplineDerivatives(
       accelerations[k]![c] = inv[1][0] * s0 + inv[1][1] * s1;
     }
   }
-  return { velocities, accelerations };
+  return records();
 }
 
 /*

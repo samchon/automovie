@@ -26,9 +26,9 @@ import { HUMAN_ARM_TRAJECTORY_DEPTH } from "./HUMAN_ARM_TRAJECTORY_DEPTH";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
 import { prepareHumanShapeFramingSphere } from "./humanShapeFramingSphere";
 import type { HumanArmTrajectoryShapeOwnersOwner } from "./HumanArmTrajectoryShapeOwnersOwner";
-import { reachesHumanArmCluster } from "./HumanArmTrajectoryClusters";
+import { prepareReachesHumanArmCluster } from "./HumanArmTrajectoryClusters";
 import type { IHumanArmTrajectoryClustersCluster } from "./IHumanArmTrajectoryClustersCluster";
-import { humanLinkCertificateCertify } from "./humanLinkCertificateCertify";
+import { prepareHumanLinkCertificateCertify } from "./humanLinkCertificateCertify";
 import type { HumanArmPart } from "./HumanArmPart";
 import type { HumanArmSegment } from "./HumanArmSegment";
 import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
@@ -58,6 +58,7 @@ interface ICrossingArm {
 interface IClusterPart {
   part: number;
   offset: number;
+  certify: ReturnType<typeof prepareHumanLinkCertificateCertify>;
   related: readonly boolean[];
   shapes: readonly number[];
 }
@@ -269,7 +270,7 @@ export namespace HumanArmTrajectoryOverlap {
                 i: number,
               ): void => {
                 if (!mine[i]) {
-                  noteHumanArmExcess(
+                  note(
                     excess,
                     HUMAN_ARM_EXCESS_CROSSING,
                     -1000 * gaps[i]!,
@@ -297,12 +298,9 @@ export namespace HumanArmTrajectoryOverlap {
                 // The link pair's certificate: every allowance is no more than
                 // zero, so a bound past the cut leaves every probe beyond it.
                 if (certifies && !rested && link.solids.length !== 0) {
-                  const least: number = humanLinkCertificateCertify(
-                    link.solids,
+                  const least: number = prepareHumanLinkCertificateCertify(
                     link.offset,
-                    solids[i]!,
-                    floor,
-                  );
+                  )(link.solids, solids[i]!, floor);
                   if (least > floor) {
                     if (row[i]! < 0)
                       keep(out, row, i, {
@@ -314,7 +312,7 @@ export namespace HumanArmTrajectoryOverlap {
                         short: -1000 * least,
                         rested: false,
                       });
-                    noteHumanArmExcess(
+                    note(
                       excess,
                       HUMAN_ARM_EXCESS_CROSSING,
                       -1000 * Math.max(least, gaps[i]!),
@@ -332,7 +330,7 @@ export namespace HumanArmTrajectoryOverlap {
                     shape.radius -
                     r;
                   if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
-                    noteHumanArmExcess(
+                    note(
                       excess,
                       HUMAN_ARM_EXCESS_CROSSING,
                       -1000 * apart,
@@ -351,7 +349,7 @@ export namespace HumanArmTrajectoryOverlap {
                     1000 * (allowance - Math.max(apart, boxes[i]!(p) - r));
                   if (known !== undefined && bound <= known.short) continue;
                   if (bound < -cut && !rested) {
-                    noteHumanArmExcess(
+                    note(
                       excess,
                       HUMAN_ARM_EXCESS_CROSSING,
                       bound,
@@ -376,7 +374,7 @@ export namespace HumanArmTrajectoryOverlap {
                       p,
                     );
                   const short: number = 1000 * (allowance - (distance - r));
-                  noteHumanArmExcessExact(
+                  noteExact(
                     excess,
                     HUMAN_ARM_EXCESS_CROSSING,
                     short,
@@ -475,6 +473,32 @@ export namespace HumanArmTrajectoryOverlap {
         frame.colliders.flatMap((collider) =>
           collider.shapes.map(() => collider),
         );
+      // Each external solid's convex distance to each of the arm's shapes.
+      const contacts: readonly (
+        | readonly ReturnType<
+            typeof AutoMovieEnginePhysics.prepareShapePairContact
+          >[]
+        | undefined
+      )[] = frame.shapes.map(
+        (
+          s: IAutoMovieMotionHumanArmGeometry.IShape,
+          index: number,
+        ):
+          | readonly ReturnType<
+              typeof AutoMovieEnginePhysics.prepareShapePairContact
+            >[]
+          | undefined =>
+          exact(index)
+            ? frame.colliders.flatMap((collider) =>
+                collider.shapes.map((armShape) =>
+                  AutoMovieEnginePhysics.prepareShapePairContact(
+                    s.shape,
+                    armShape,
+                  ),
+                ),
+              )
+            : undefined,
+      );
       // How deep each arm shape may sink into each solid pressed under it.
       const pressed: readonly (readonly number[])[] = frame.shapes.map((s) =>
         colliders.map((collider) =>
@@ -500,9 +524,11 @@ export namespace HumanArmTrajectoryOverlap {
         (cluster): IClusterPart => {
           const part: number = frame.body[cluster.start]!.part;
           const modelled: boolean = certifies && part < model.parts.length;
+          const offset: number = modelled ? model.parts[part]!.offset : 0;
           return {
             part,
-            offset: modelled ? model.parts[part]!.offset : 0,
+            offset,
+            certify: prepareHumanLinkCertificateCertify(offset),
             related: colliders.map(
               (collider) => frame.related[part]?.[collider.part] === true,
             ),
@@ -556,7 +582,7 @@ export namespace HumanArmTrajectoryOverlap {
       if (excess !== undefined)
         for (let o: number = 0; o < OWNERS.length; ++o)
           if (!close[o])
-            noteHumanArmExcess(
+            note(
               excess,
               buckets[o]!,
               -1000 * (gap[o]! - fixed.overhang[o]!),
@@ -571,7 +597,7 @@ export namespace HumanArmTrajectoryOverlap {
               AutoMovieEngineVector3.subtract(corner.point, shape.centre),
             ) - shape.radius;
           if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
-            noteHumanArmExcess(excess, held[j]!, -1000 * apart);
+            note(excess, held[j]!, -1000 * apart);
             return;
           }
           if (part.related[j]) return;
@@ -590,7 +616,7 @@ export namespace HumanArmTrajectoryOverlap {
                 short: -1000 * least,
                 rested: false,
               });
-            noteHumanArmExcess(
+            note(
               excess,
               held[j]!,
               -1000 * Math.max(least, apart),
@@ -607,7 +633,7 @@ export namespace HumanArmTrajectoryOverlap {
             1000 * (allowance - Math.max(apart, boxes[j]!(corner.point)));
           if (known !== undefined && bound <= known.short) return;
           if (bound < -cut && !rested) {
-            noteHumanArmExcess(excess, held[j]!, bound);
+            note(excess, held[j]!, bound);
             if (known === undefined)
               keep(out, row, j, {
                 corner: i,
@@ -629,7 +655,7 @@ export namespace HumanArmTrajectoryOverlap {
               corner.point,
             );
           const short: number = 1000 * (allowance - distance);
-          noteHumanArmExcessExact(excess, held[j]!, short, distance);
+          noteExact(excess, held[j]!, short, distance);
           if (known === undefined || short > known.short) {
             keep(out, row, j, {
               corner: i,
@@ -665,7 +691,7 @@ export namespace HumanArmTrajectoryOverlap {
               s.radius -
               shape.radius;
             if (apart >= HUMAN_ARM_TRAJECTORY_REACH) {
-              noteHumanArmExcess(excess, held[j]!, -1000 * apart);
+              note(excess, held[j]!, -1000 * apart);
               return;
             }
             const rested: boolean = c.lying(a, k, own[j]!, s.bone);
@@ -681,7 +707,7 @@ export namespace HumanArmTrajectoryOverlap {
             const bound: number = 1000 * (allowance - apart);
             if (known !== undefined && bound <= known.short) return;
             if (bound < -cut && !rested) {
-              noteHumanArmExcess(excess, held[j]!, bound);
+              note(excess, held[j]!, bound);
               if (known === undefined)
                 keep(out, row, j, {
                   corner,
@@ -695,15 +721,11 @@ export namespace HumanArmTrajectoryOverlap {
                 });
               return;
             }
-            const contact: IAutoMoviePhysicalShapePairContact =
-              AutoMovieEnginePhysics.shapePairContact(
-                s.pose,
-                s.shape,
-                shape.pose,
-                shape.shape,
-              );
+            const contact: IAutoMoviePhysicalShapePairContact = contacts[
+              index
+            ]![j]!(s.pose, shape.pose);
             const short: number = 1000 * (allowance - contact.distance);
-            noteHumanArmExcessExact(excess, held[j]!, short, contact.distance);
+            noteExact(excess, held[j]!, short, contact.distance);
             if (known === undefined || short > known.short)
               keep(out, row, j, {
                 corner,
@@ -731,10 +753,12 @@ export namespace HumanArmTrajectoryOverlap {
             cluster: IHumanArmTrajectoryClustersCluster,
             index: number,
           ): void => {
+            const reaches: ReturnType<typeof prepareReachesHumanArmCluster> =
+              fixed.reaches[index]!;
             if (
               centres.every(
                 (centre: IAutoMovieVector3, o: number): boolean =>
-                  !reachesHumanArmCluster(cluster, centre, bounds[o]!.radius),
+                  !reaches(centre, bounds[o]!.radius),
               )
             ) {
               // Every corner of the cluster stands at least its sphere's gap
@@ -742,7 +766,7 @@ export namespace HumanArmTrajectoryOverlap {
               // overhang.
               if (excess !== undefined)
                 for (let o: number = 0; o < OWNERS.length; ++o)
-                  noteHumanArmExcess(
+                  note(
                     excess,
                     buckets[o]!,
                     -1000 *
@@ -764,7 +788,7 @@ export namespace HumanArmTrajectoryOverlap {
               ): boolean =>
                 part.shapes.length !== 0 &&
                 !part.related[j] &&
-                reachesHumanArmCluster(cluster, shape.centre, shape.radius),
+                reaches(shape.centre, shape.radius),
             );
             const body: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] =
               reached.some((met: boolean): boolean => met)
@@ -777,12 +801,7 @@ export namespace HumanArmTrajectoryOverlap {
                 met
                   ? Math.min(
                       ...body.map((solid) =>
-                        humanLinkCertificateCertify(
-                          [solids[j]!],
-                          part.offset,
-                          solid,
-                          floor,
-                        ),
+                        part.certify([solids[j]!], solid, floor),
                       ),
                     )
                   : undefined,
@@ -831,6 +850,10 @@ export namespace HumanArmTrajectoryOverlap {
 interface IReverseFrame {
   clusters: readonly IHumanArmTrajectoryClustersCluster[];
   /*
+   * Whether a segment's sphere reaches each cluster, by the cluster.
+   */
+  reaches: readonly ReturnType<typeof prepareReachesHumanArmCluster>[];
+  /*
    * How far each segment's shapes reach past its screening sphere
    * (`IFrame.bounds`, a sphere about its probes), metres, in the order of
    * `OWNERS`; zero where every shape lies inside. A reading's margin
@@ -844,8 +867,16 @@ function prepareReverseFrame(
 ): IReverseFrame {
   const bounds: readonly IAutoMovieMotionHumanArmGeometry.IFrameBoundsEntry[] =
     boundsOf(frame);
+  const clusters: readonly IHumanArmTrajectoryClustersCluster[] =
+    prepareHumanArmTrajectoryClusters(frame.body);
   return {
-    clusters: prepareHumanArmTrajectoryClusters(frame.body),
+    clusters,
+    reaches: clusters.map(
+      (
+        cluster: IHumanArmTrajectoryClustersCluster,
+      ): ReturnType<typeof prepareReachesHumanArmCluster> =>
+        prepareReachesHumanArmCluster(cluster),
+    ),
     overhang: OWNERS.map((owner: HumanArmSegment, o: number): number => {
       const screen: IAutoMovieMotionHumanArmGeometry.IFrameBoundsEntry =
         bounds[o]!;
@@ -907,8 +938,35 @@ function prepareCentres(
 }
 
 /*
+ * Note a bound a probe or a corner is settled by in a receiver's bucket, the
+ * receiver absent when no one asks.
+ */
+function note(
+  into: IHumanArmExcess | undefined,
+  at: number,
+  value: number,
+): void {
+  if (into !== undefined)
+    into.values[at] = noteHumanArmExcess(into.values[at]!, value);
+}
+
+/*
+ * Note an exact reading's bound the same way.
+ */
+function noteExact(
+  into: IHumanArmExcess | undefined,
+  at: number,
+  short: number,
+  gap: number,
+): void {
+  if (into !== undefined)
+    into.values[at] = noteHumanArmExcessExact(into.values[at]!, short, gap);
+}
+
+/*
  * Keep a pair at its place in a reading, the end of it when it has none yet:
- * the place its row holds for the shape.
+ * the place its row holds for the shape. Both its indices are small integers
+ * the readings know, so the places are a table by them, not a search.
  */
 function keep<T>(out: T[], row: number[], shape: number, pair: T): void {
   const at: number = row[shape]! < 0 ? out.length : row[shape]!;

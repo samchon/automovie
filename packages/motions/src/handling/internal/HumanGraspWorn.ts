@@ -22,8 +22,8 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanWorn } from "../../dressing/internal/HumanWorn";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanFreedomChoiceTurns } from "../../posture/internal/humanFreedomChoiceTurns";
 import { humanFreedomChoiceChosen } from "../../posture/internal/HumanFreedomChoice";
 
@@ -63,10 +63,15 @@ export namespace HumanGraspWorn {
     // A turn's elbow is left to the body (`HumanPosture.IGoal.elbow`): the
     // fit takes the least hand error, then the least strain, in its own
     // sweep; the hanging arm's place is only where no place is legal.
-    const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+    const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
       context.body,
-      posture,
       props.side,
+    )(posture);
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(context.body);
+    const placeHand: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      context.body,
+      [`${props.side}Hand`],
     );
     // A round thing's turn about the region is a wrapped freedom of the
     // shared chooser, tried every `ROUND` degrees round, nearest facing
@@ -133,10 +138,8 @@ export namespace HumanGraspWorn {
           props.side === "left"
             ? { ...posture.limbs, leftArm: goal }
             : { ...posture.limbs, rightArm: goal };
-        const fitted: IAutoMovieResolvedBone = poseBones(
-          context.body,
-          resolveHumanPosture(context.body, { ...posture, limbs }).pose,
-          [`${props.side}Hand`],
+        const fitted: IAutoMovieResolvedBone = placeHand(
+          resolve({ ...posture, limbs }).pose,
         )[hand]!;
         const kept: number =
           props.clear === undefined ? 0 : Math.min(0, props.clear(keyedWrist));
@@ -206,4 +209,4 @@ type IKeyProps = {
 /*
  * The alternatives of `KeyPropsContext`'s site.
  */
-type KeyPropsContext = "body" | "entry" | "start";
+type KeyPropsContext = "body" | "entry";

@@ -2,8 +2,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IAutoMovieMotionHumanJacobian } from "@automovie/interface";
 import { prepareHumanFitBalanceVelocities } from "./humanFitBalanceVelocities";
 import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
-import { humanFitBalanceAt } from "./humanFitBalanceAt";
-import { humanFitBalanceSlopes } from "./humanFitBalanceSlopes";
+import { prepareHumanFitBalanceAt } from "./humanFitBalanceAt";
+import { prepareHumanFitBalanceSlopes } from "./humanFitBalanceSlopes";
 import type { IHumanBodyFitRowsRead } from "./IHumanBodyFitRowsRead";
 import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
@@ -11,7 +11,7 @@ import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
 import { prepareHumanFitTargetsRows } from "./humanFitTargetsRows";
 import { prepareHumanFitGoalsRows } from "./humanFitGoalsRows";
 import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
-import { humanBodyFitRowsLow } from "./humanBodyFitRowsLow";
+import { prepareHumanBodyFitRowsLow } from "./humanBodyFitRowsLow";
 
 /*
  * A step's rows, but the floor's under the colliders.

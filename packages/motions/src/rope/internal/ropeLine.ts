@@ -142,11 +142,10 @@ export namespace ropeLine {
   ): (height: number) => IAutoMovieVector3 {
     // A level line has one place at every height: its middle.
     if (Math.abs(line.axis.y) < 1e-6) {
-      const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
         line.low,
         line.high,
-        0.5,
-      );
+      )(0.5);
       return (): IAutoMovieVector3 => middle;
     }
     return (height: number): IAutoMovieVector3 => {

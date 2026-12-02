@@ -272,20 +272,20 @@ export namespace HumanArmTrajectoryKnots {
     knots: readonly number[],
   ): (x: readonly (readonly (readonly number[])[])[]) => IRates {
     return (x: readonly (readonly (readonly number[])[])[]): IRates => {
-      const solved: IHumanMinimumJerkSplineDerivatives[] = x.map(
+      const solved: (readonly IHumanMinimumJerkSplineDerivatives[])[] = x.map(
         (
           arm: readonly (readonly number[])[],
-        ): IHumanMinimumJerkSplineDerivatives =>
+        ): readonly IHumanMinimumJerkSplineDerivatives[] =>
           humanMinimumJerkSplineDerivatives(knots, arm),
       );
       return {
         velocities: solved.map(
-          (s: IHumanMinimumJerkSplineDerivatives): number[][] =>
-            s.velocities.map((v: readonly number[]): number[] => [...v]),
+          (s: readonly IHumanMinimumJerkSplineDerivatives[]): number[][] =>
+            s.map(({ velocity }): number[] => [...velocity]),
         ),
         accelerations: solved.map(
-          (s: IHumanMinimumJerkSplineDerivatives): number[][] =>
-            s.accelerations.map((v: readonly number[]): number[] => [...v]),
+          (s: readonly IHumanMinimumJerkSplineDerivatives[]): number[][] =>
+            s.map(({ acceleration }): number[] => [...acceleration]),
         ),
       };
     };

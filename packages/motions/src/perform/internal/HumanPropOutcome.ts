@@ -242,11 +242,10 @@ export namespace HumanPropOutcome {
                   }),
             };
       const next: IAutoMovieProjectileContinue.ISegment = shift(
-        AutoMovieEnginePhysicalProjectile.continueFlight(
+        AutoMovieEnginePhysicalProjectile.prepareContinueFlight(
           projectile,
-          meeting.hit,
           outcome,
-        ),
+        )(meeting.hit),
         base,
       );
       if (next.kind === "rest") return out;
@@ -297,7 +296,7 @@ export namespace HumanPropOutcome {
         // the roll's state there, a ball turning as it rolled: its contact
         // point at rest on the ground, `w = n x v / r`.
         const state: IAutoMovieProjectileState =
-          AutoMovieEnginePhysicalProjectile.continuedAt(next, end);
+          AutoMovieEnginePhysicalProjectile.prepareContinued(next)(end);
         if (props.sphereRadius !== undefined)
           spin = AutoMovieEngineVector3.scale(
             AutoMovieEngineVector3.cross(

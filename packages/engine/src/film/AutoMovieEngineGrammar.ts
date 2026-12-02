@@ -300,7 +300,8 @@ export namespace AutoMovieEngineGrammar {
               return performer === null ? [] : [performer];
             },
           ),
-          times: AutoMovieEngineMotionSampling.sampleTimes(
+          times: AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+            0,
             props.shot.duration,
             props.sampleRate ?? DEFAULT_SAMPLE_RATE,
           ),

@@ -312,7 +312,7 @@ export namespace HumanPerformanceSimulation {
           profile,
           read: prepareReadHumanSimulatedPose(
             body,
-            AutoMovieEngineKinematics.poseJointCodec({
+            AutoMovieEngineKinematics.preparePoseJointCodec({
               skeleton: body.skeleton,
               jointAxes: AutoMovieEngineHumanoidJointAxes,
               restFrames: AutoMovieEngineHumanoidRestFrame,

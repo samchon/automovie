@@ -38,10 +38,9 @@ export function preparePutDownTarget(
     const bone: number = AutoMovieEngineBoneIndex[on.bone];
     const frames: IHumanPoseBones = preparePoseBones(context.body, [on.bone]);
     return (pose: OfPose): IAutoMovieRigidTransform =>
-      AutoMovieEngineRigidTransform.compose(
+      AutoMovieEngineRigidTransform.prepareCompose(
         AutoMovieEngineRigidTransform.bone(frames(pose())[bone]!),
-        on.offset,
-      );
+      )(on.offset);
   }
 
   const destination: IAutoMovieRigidTransform = preparePutDownTargetWorldSocket(

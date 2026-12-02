@@ -72,12 +72,11 @@ export function measureGeometryCamera(
       "Camera measurement requires current production frame format. Restore production design and compile.",
     );
 
-  const resolvedCamera: IAutoMovieResolvedCamera = AutoMovieEngineCamera.resolveCameraAt(
+  const resolvedCamera: IAutoMovieResolvedCamera = AutoMovieEngineCamera.prepareResolveCameraAt(
     camera.transform,
     compiled.shot.cameraMotion,
     camera.id,
-    request.time,
-  );
+  )(request.time);
 
   const halfY: number = Math.tan((camera.fovY * Math.PI) / 360);
 

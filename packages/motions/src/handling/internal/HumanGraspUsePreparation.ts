@@ -19,7 +19,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanGraspUse } from "./HumanGraspUse";
 import { graspUseRegion } from "./graspUseRegion";
 
@@ -98,26 +98,21 @@ export function HumanGraspUsePreparation(
     | IAutoMovieMotionHumanBody["surfaces"]["regions"]["mouth"]
     | undefined =
     at === undefined ? undefined : context.body.surfaces.regions[at];
-  const bones: IAutoMovieResolvedBones = poseBones(
-    context.body,
-    context.entry.pose,
-    [
-      `${props.side}UpperArm`,
-      `${props.side}LowerArm`,
-      `${props.side}Hand`,
-      ...(region === undefined ? [] : [region.bone]),
-    ],
-  );
+  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body, [
+    `${props.side}UpperArm`,
+    `${props.side}LowerArm`,
+    `${props.side}Hand`,
+    ...(region === undefined ? [] : [region.bone]),
+  ])(context.entry.pose);
   const bearer: IAutoMovieResolvedBone | undefined =
     region === undefined
       ? undefined
       : bones[AutoMovieEngineBoneIndex[region.bone]];
   const placed: IOfPlaced | undefined =
     region !== undefined && bearer !== undefined
-      ? AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      ? AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           region,
-          bearer,
-        )
+        )(bearer)
       : undefined;
   const site: IAutoMovieVector3 | undefined = placed?.point;
   if (
@@ -179,8 +174,9 @@ export function HumanGraspUsePreparation(
     AutoMovieEngineVector3.length(across) > 1e-9
       ? AutoMovieEngineVector3.normalize(across)
       : { x: Math.cos(yaw), y: 0, z: -Math.sin(yaw) };
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
     axis,
+  )(
     (Math.acos(
       Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(from, asked))),
     ) *
@@ -194,11 +190,11 @@ export function HumanGraspUsePreparation(
     props.side,
     context.entry.posture.yaw,
   );
-  const socket: IAutoMovieVector3 = HumanHand.offset(
+  const socket: IAutoMovieVector3 = HumanHand.prepareOffset(
     context.body,
     props.side,
     "grip",
-  ).point;
+  )().point;
 
   return {
     context,

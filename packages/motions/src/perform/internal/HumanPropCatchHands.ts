@@ -18,7 +18,7 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
 import { catchObjectSphereHands } from "../../throwing/internal/catchObjectSphereHands";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
-import { humanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
+import { prepareHumanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
 
 /*
  * Assign a spherical prop's receiving hands to its staged capture during their
@@ -136,16 +136,15 @@ export namespace HumanPropCatchHands {
       return (frame: IAutoMovieRigidTransform): boolean => touch(time, frame);
     }
     const { body } = HumanPerformanceRead.person(self, subject).performer;
-    const bones: IAutoMovieResolvedBones = HumanPerformanceRead.bones(
+    const bones: IAutoMovieResolvedBones = HumanPerformanceRead.prepareBones(
       self,
       subject,
-      time,
       catchObjectSphereHands.parts(body, side),
-    );
+    )(time);
+    const inspect: ReturnType<typeof catchObjectSphereHands.prepareInspect> =
+      catchObjectSphereHands.prepareInspect(body, side);
     return (frame: IAutoMovieRigidTransform): boolean =>
-      catchObjectSphereHands.inspect(
-        body,
-        side,
+      inspect(
         AutoMovieEngineVector3.add(
           frame.position,
           AutoMovieEngineQuaternion.rotateVector(frame.rotation, sphere.centre),
@@ -169,9 +168,12 @@ export namespace HumanPropCatchHands {
     const index: number = AutoMovieEngineBoneIndex[hand];
     const requested: readonly AutoMovieHumanoidBone[] = [hand];
     const collides: boolean = body.colliders.bones.includes(hand);
+    const shown: ReturnType<typeof HumanPerformanceRead.prepareBones> =
+      HumanPerformanceRead.prepareBones(self, subject, requested);
+    const distanceOf: ReturnType<typeof prepareHumanCollidersDistance> =
+      prepareHumanCollidersDistance(body);
     return (t: number, frame: IAutoMovieRigidTransform): boolean => {
-      const fitted: IAutoMovieResolvedBone | undefined =
-        HumanPerformanceRead.bones(self, subject, t, requested)[index];
+      const fitted: IAutoMovieResolvedBone | undefined = shown(t)[index];
       if (fitted === undefined || !collides) return false;
 
       const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -181,7 +183,7 @@ export namespace HumanPropCatchHands {
       const only: (IAutoMovieResolvedBone | undefined)[] = [];
       only[index] = fitted;
       return (
-        humanCollidersDistance(body, only, centre).distance <=
+        distanceOf(only)(centre).distance <=
         sphere.radius + HUMAN_ARM_TRAJECTORY_TOUCH / 1000
       );
     };

@@ -23,7 +23,9 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
-import { humanHeldGrasped } from "../../compose/internal/humanHeldGrasped";
+import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
+import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
+import { prepareHumanHeldGrasped } from "../../compose/internal/humanHeldGrasped";
 
 /*
  * A grip judged by what the performer's next action on the prop will do with it
@@ -66,24 +68,19 @@ export namespace HumanGraspDemand {
       closure ?? held.frame(context.offset);
     const affordances: readonly IAutoMovieAffordance[] =
       held.prop.affordances ?? [];
+    const grasp: ReturnType<typeof prepareHumanHeldGrasped> =
+      prepareHumanHeldGrasped(context.body, side, prop, world, affordances);
     return (
       shown: IAutoMovieMotionHumanHand.IWrist,
     ): IAutoMovieMotionHumanActionLaw.IGrip => {
-      const grasped: IAutoMovieMotionHumanHeld.IHeld = humanHeldGrasped(
-        context.body,
-        side,
-        prop,
-        world,
-        affordances,
-        shown,
-      );
+      const grasped: IAutoMovieMotionHumanHeld.IHeld = grasp(shown);
       return {
         prop,
         side,
         tool: (
           points: IAutoMovieMotionHumanStrikingHeld.IPoints,
         ): IAutoMovieMotionHumanStrikingHeld.ITool =>
-          StrikingHeld.read(grasped, points),
+          StrikingHeldFrame.read(grasped, points),
         posture,
       };
     };
@@ -112,13 +109,15 @@ export namespace HumanGraspDemand {
     demand: IAutoMovieMotionHumanActionLaw.IDemand,
   ) => IAutoMovieMotionHumanGrasp.IKey {
     const hand: number = AutoMovieEngineBoneIndex[`${side}Hand`];
-    const socket: IAutoMovieVector3 = HumanHand.offset(
+    const socket: IAutoMovieVector3 = HumanHand.prepareOffset(
       body,
       side,
       "grip",
-    ).point;
+    )().point;
     const point: ReturnType<typeof HumanHand.preparePoint> =
       HumanHand.preparePoint(body, side, "grip");
+    const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+      AutoMovieMotionHumanBend.prepareHang(body, side);
     return (
       demand: IAutoMovieMotionHumanActionLaw.IDemand,
     ): IAutoMovieMotionHumanGrasp.IKey => {
@@ -135,34 +134,27 @@ export namespace HumanGraspDemand {
 
       // The hanging arm's elbow, only the fallback of a fit that finds no
       // legal swivel: the goal leaves the elbow to the body.
-      const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-        body,
-        demand.posture,
-        side,
-      );
+      const bend: IAutoMovieVector3 = hang(demand.posture);
+      const strayed: ReturnType<typeof StrikingHeld.prepareStrayed> =
+        StrikingHeld.prepareStrayed(demand.tool, demand.back);
       return {
         posture: demand.posture,
         wrist,
         bend,
-        goal: StrikingHeld.goal(
-          { body },
-          demand.tool,
+        goal: StrikingHeldGoal.prepare({ body }, demand.tool, demand.back)(
           demand.frame,
-          demand.back,
           bend,
         ),
         reference: false,
         judge: (bones: IAutoMovieResolvedBones): number =>
           Math.max(
             demand.least ?? 0,
-            StrikingHeld.strayed(
-              demand.tool,
+            strayed(
               {
                 point: point(bones),
                 rotation: bones[hand]!.worldRotation,
               },
               demand.frame,
-              demand.back,
             ),
           ),
         bound: demand.bound,
@@ -174,4 +166,4 @@ export namespace HumanGraspDemand {
 /*
  * The alternatives of `GripContext`'s site.
  */
-type GripContext = "body" | "prop" | "start";
+type GripContext = "body" | "prop" | "offset";

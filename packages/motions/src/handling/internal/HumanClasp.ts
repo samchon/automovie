@@ -22,13 +22,13 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanClaspCandidateFrames } from "./HumanClaspCandidateFrames";
 import { HumanClaspClearance } from "./HumanClaspClearance";
-import { HumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
-import { closeHumanGrip } from "../../compose/internal/closeHumanGrip";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
+import { prepareCloseHumanGrip } from "../../compose/internal/closeHumanGrip";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
@@ -145,10 +145,10 @@ export namespace HumanClasp {
       const bone: AutoMovieHumanoidBone =
         `${side}Thumb${part}` as AutoMovieHumanoidBone;
       joints[bone] = [
-        AutoMovieEngineKinematics.clampJointToSkeleton(
-          { bone, flexion: -180, abduction: 0, twist: 0 },
+        AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+          bone,
           body.skeleton,
-        ).flexion ?? 0,
+        )({ bone, flexion: -180, abduction: 0, twist: 0 }).flexion ?? 0,
         0,
         0,
       ];
@@ -213,27 +213,24 @@ export namespace HumanClasp {
         ...hand.posture,
         joints: { ...hand.posture.joints, ...open(hand.body, side) },
       };
-      const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+      const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
         hand.body,
-        posture,
         side,
-      );
-      const search: ReturnType<typeof HumanGraspSearch> = HumanGraspSearch(
-        hand.body,
-        posture,
-        side,
-        bend,
-      );
-      const facing: IAutoMovieQuaternion = HumanHand.rotation(side, {
+      )(posture);
+      const search: ReturnType<ReturnType<typeof prepareHumanGraspSearch>> =
+        prepareHumanGraspSearch(hand.body, side)(posture, bend);
+      const facing: IAutoMovieQuaternion = HumanHand.prepareRotation(side)({
         fingers: hand.fingers,
         palm: hand.palm,
       });
-      const palm: IAutoMovieVector3 = HumanHand.offset(
+      const palm: IAutoMovieVector3 = HumanHand.prepareOffset(
         hand.body,
         side,
         "palm",
         "flat",
-      ).point;
+      )().point;
+      const placeOf: ReturnType<typeof preparePlaceHumanHandSurface> =
+        preparePlaceHumanHandSurface(palm);
       const about: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
         AutoMovieEngineQuaternion.prepareAxisAngle(hand.palm);
       return (
@@ -244,8 +241,7 @@ export namespace HumanClasp {
           (turn: number): IAutoMovieMotionHumanGrasp.IReach =>
             search(
               (angle: number): IAutoMovieMotionHumanHand.IWrist =>
-                placeHumanHandSurface(
-                  palm,
+                placeOf(
                   meet,
                   AutoMovieEngineQuaternion.normalize(
                     AutoMovieEngineQuaternion.multiply(about(angle), facing),
@@ -380,17 +376,26 @@ export namespace HumanClasp {
       two.body,
       side,
     );
+    const closeOne: ReturnType<typeof prepareCloseHumanGrip> =
+      prepareCloseHumanGrip(one.body, side, "power");
+    const closeTwo: ReturnType<typeof prepareCloseHumanGrip> =
+      prepareCloseHumanGrip(two.body, side, "power");
+    const readOne: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      one.body,
+      requested,
+    );
+    const readTwo: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      two.body,
+      requested,
+    );
     return (choice: IChoice): IAutoMovieMotionHumanPosture["joints"] => {
       const [a, b]: [
         IAutoMovieMotionHumanGrasp.IReach,
         IAutoMovieMotionHumanGrasp.IReach,
       ] = swapped ? [choice.theirs, choice.mine] : [choice.mine, choice.theirs];
-      const first: IAutoMovieMotionHumanPosture["joints"] = closeHumanGrip(
-        one.body,
-        side,
-        "power",
+      const first: IAutoMovieMotionHumanPosture["joints"] = closeOne(
         a.shown,
-        collidersTwo(poseBones(two.body, b.pose, requested)),
+        collidersTwo(readTwo(b.pose)),
         openOne,
       ).joints;
       if (!swapped) return first;
@@ -415,12 +420,9 @@ export namespace HumanClasp {
           ),
         ],
       };
-      return closeHumanGrip(
-        two.body,
-        side,
-        "power",
+      return closeTwo(
         b.shown,
-        collidersOne(poseBones(one.body, closed, requested)),
+        collidersOne(readOne(closed)),
         openTwo,
       ).joints;
     };
@@ -440,10 +442,12 @@ export namespace HumanClasp {
   ): (
     bones: IAutoMovieResolvedBones,
   ) => IAutoMovieCurlChainUntilContact.ICollider[] {
+    const place: ReturnType<typeof prepareHumanColliderPlacement> =
+      prepareHumanColliderPlacement(body);
     return (
       bones: IAutoMovieResolvedBones,
     ): IAutoMovieCurlChainUntilContact.ICollider[] =>
-      HumanColliderPlacement(body, bones).flatMap(
+      place(bones).flatMap(
         (
           p: IAutoMovieMotionHumanColliders.IPlaced,
         ): IAutoMovieCurlChainUntilContact.ICollider[] =>

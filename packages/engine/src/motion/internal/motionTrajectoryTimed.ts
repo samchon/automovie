@@ -152,114 +152,6 @@ export namespace motionTrajectoryTimed {
     const first: number = times[0]!;
     const last: number = times[n - 1]!;
 
-    // Position, velocity, acceleration and jerk inside an interval.
-    const intervals: readonly ((u: number) => IEvaluation)[] = held.map(
-      (still: boolean, i: number): ((u: number) => IEvaluation) => {
-        if (still)
-          return (): IEvaluation => ({
-            point: points[i]!,
-            velocity: zero,
-            acceleration: zero,
-            jerk: zero,
-            interval: i,
-          });
-        const h: number = times[i + 1]! - times[i]!;
-        const mix = prepareMix(
-          points[i]!,
-          AutoMovieEngineVector3.scale(tangents[i]!, h),
-          points[i + 1]!,
-          AutoMovieEngineVector3.scale(tangents[i + 1]!, h),
-        );
-        const first: number = 1 / h;
-        const second: number = 1 / (h * h);
-        const jerk: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-          mix(12, 6, -12, 6),
-          1 / (h * h * h),
-        );
-        return (u: number): IEvaluation => {
-          const u2: number = u * u;
-          const u3: number = u2 * u;
-          return {
-            point: mix(
-              2 * u3 - 3 * u2 + 1,
-              u3 - 2 * u2 + u,
-              -2 * u3 + 3 * u2,
-              u3 - u2,
-            ),
-            velocity: AutoMovieEngineVector3.scale(
-              mix(
-                6 * u2 - 6 * u,
-                3 * u2 - 4 * u + 1,
-                -6 * u2 + 6 * u,
-                3 * u2 - 2 * u,
-              ),
-              first,
-            ),
-            acceleration: AutoMovieEngineVector3.scale(
-              mix(12 * u - 6, 6 * u - 4, -12 * u + 6, 6 * u - 2),
-              second,
-            ),
-            jerk,
-            interval: i,
-          };
-        };
-      },
-    );
-    const clamp = (t: number): number => Math.max(first, Math.min(last, t));
-    const locate: (t: number) => number =
-      AutoMovieEngineKeyframeSearch.prepareSegment(
-        n,
-        (index: number): number => times[index]!,
-        "next",
-      );
-    function evaluate(t: number): IEvaluation {
-      const inside: number = clamp(t);
-      const i: number = locate(inside);
-      return intervals[i]!((inside - times[i]!) / (times[i + 1]! - times[i]!));
-    }
-    function speedAt(t: number): number {
-      return AutoMovieEngineVector3.length(evaluate(t).velocity);
-    }
-    // The signed curvature seen from above, zero where the root stands.
-    function curvatureOf(at: IEvaluation): number {
-      const v: IAutoMovieVector3 = at.velocity;
-      const a: IAutoMovieVector3 = at.acceleration;
-      const ground: number = Math.hypot(v.x, v.z);
-      return ground > 1e-9
-        ? (a.x * v.z - a.z * v.x) / (ground * ground * ground)
-        : 0;
-    }
-
-    // The arc length at the end of every piece, by Gauss-Legendre quadrature of the speed.
-    function integrate(start: number, end: number): number {
-      const half: number = (end - start) / 2;
-      const middle: number = (end + start) / 2;
-      let sum: number = 0;
-      for (const [node, weight] of GAUSS)
-        sum += weight * speedAt(middle + half * node);
-      return sum * half;
-    }
-    const knots: number[] = [];
-    for (let i: number = 0; i < n - 1; i++)
-      for (let k: number = 0; k < PIECES; k++)
-        knots.push(times[i]! + ((times[i + 1]! - times[i]!) * k) / PIECES);
-    knots.push(times[n - 1]!);
-    const arcs: number[] = [0];
-    for (let k: number = 1; k < knots.length; k++)
-      arcs.push(arcs[k - 1]! + integrate(knots[k - 1]!, knots[k]!));
-    const total: number = arcs[arcs.length - 1]!;
-    const locatePiece: (t: number) => number =
-      AutoMovieEngineKeyframeSearch.prepareSegment(
-        knots.length,
-        (index: number): number => knots[index]!,
-        "next",
-      );
-    function distanceAt(t: number): number {
-      const inside: number = clamp(t);
-      const piece: number = locatePiece(inside);
-      return arcs[piece]! + integrate(knots[piece]!, inside);
-    }
-
     // A heading for every second: the velocity's, or, at rest, the chord's the root rests on, the nearest moving chord, or the start's facing of +Z.
     const chordHeadings: readonly number[] = held.map(
       (_: boolean, i: number): number => {
@@ -360,10 +252,131 @@ export namespace motionTrajectoryTimed {
           ? facingOf(holdDirections[i - 1]!)
           : facing,
     );
-    const besideHold: readonly boolean[] = held.map(
-      (_: boolean, i: number): boolean =>
-        held[i - 1] === true || held[i + 1] === true,
+
+    // Position, velocity, acceleration and jerk inside an interval.
+    const intervals: readonly ((u: number) => IEvaluation)[] = held.map(
+      (still: boolean, i: number): ((u: number) => IEvaluation) => {
+        if (still)
+          return (): IEvaluation => ({
+            point: points[i]!,
+            velocity: zero,
+            acceleration: zero,
+            jerk: zero,
+            interval: i,
+          });
+        const h: number = times[i + 1]! - times[i]!;
+        const mix = prepareMix(
+          points[i]!,
+          AutoMovieEngineVector3.scale(tangents[i]!, h),
+          points[i + 1]!,
+          AutoMovieEngineVector3.scale(tangents[i + 1]!, h),
+        );
+        const first: number = 1 / h;
+        const second: number = 1 / (h * h);
+        const jerk: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+          mix(12, 6, -12, 6),
+          1 / (h * h * h),
+        );
+        return (u: number): IEvaluation => {
+          const u2: number = u * u;
+          const u3: number = u2 * u;
+          return {
+            point: mix(
+              2 * u3 - 3 * u2 + 1,
+              u3 - 2 * u2 + u,
+              -2 * u3 + 3 * u2,
+              u3 - u2,
+            ),
+            velocity: AutoMovieEngineVector3.scale(
+              mix(
+                6 * u2 - 6 * u,
+                3 * u2 - 4 * u + 1,
+                -6 * u2 + 6 * u,
+                3 * u2 - 2 * u,
+              ),
+              first,
+            ),
+            acceleration: AutoMovieEngineVector3.scale(
+              mix(12 * u - 6, 6 * u - 4, -12 * u + 6, 6 * u - 2),
+              second,
+            ),
+            jerk,
+            interval: i,
+          };
+        };
+      },
     );
+    // Each interval with its seconds, its evaluator and its facings, joined
+    // once where all of them are known.
+    const spans: readonly ISpan[] = intervals.map(
+      (evaluate: (u: number) => IEvaluation, i: number): ISpan => ({
+        start: times[i]!,
+        end: times[i + 1]!,
+        still: held[i]!,
+        evaluate,
+        stands: stands[i]!,
+        arrives: arrives[i]!,
+        beside: held[i - 1] === true || held[i + 1] === true,
+      }),
+    );
+    const clamp = (t: number): number => Math.max(first, Math.min(last, t));
+    const locate: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareSegment(
+        n,
+        (index: number): number => times[index]!,
+        "next",
+      );
+    function evaluate(t: number): IEvaluation {
+      const inside: number = clamp(t);
+      const span: ISpan = spans[locate(inside)]!;
+      return span.evaluate((inside - span.start) / (span.end - span.start));
+    }
+    function speedAt(t: number): number {
+      return AutoMovieEngineVector3.length(evaluate(t).velocity);
+    }
+    // The signed curvature seen from above, zero where the root stands.
+    function curvatureOf(at: IEvaluation): number {
+      const v: IAutoMovieVector3 = at.velocity;
+      const a: IAutoMovieVector3 = at.acceleration;
+      const ground: number = Math.hypot(v.x, v.z);
+      return ground > 1e-9
+        ? (a.x * v.z - a.z * v.x) / (ground * ground * ground)
+        : 0;
+    }
+
+    // The arc length at the end of every piece, by Gauss-Legendre quadrature of the speed.
+    function integrate(start: number, end: number): number {
+      const half: number = (end - start) / 2;
+      const middle: number = (end + start) / 2;
+      let sum: number = 0;
+      for (const [node, weight] of GAUSS)
+        sum += weight * speedAt(middle + half * node);
+      return sum * half;
+    }
+    const knots: number[] = [];
+    for (let i: number = 0; i < n - 1; i++)
+      for (let k: number = 0; k < PIECES; k++)
+        knots.push(times[i]! + ((times[i + 1]! - times[i]!) * k) / PIECES);
+    knots.push(times[n - 1]!);
+    // Each piece's first second and the arc length before it.
+    const pieces: IPiece[] = [{ time: knots[0]!, arc: 0 }];
+    for (let k: number = 1; k < knots.length; k++)
+      pieces.push({
+        time: knots[k]!,
+        arc: pieces[k - 1]!.arc + integrate(pieces[k - 1]!.time, knots[k]!),
+      });
+    const total: number = pieces[pieces.length - 1]!.arc;
+    const locatePiece: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareSegment(
+        pieces.length,
+        (index: number): number => pieces[index]!.time,
+        "next",
+      );
+    function distanceAt(t: number): number {
+      const inside: number = clamp(t);
+      const piece: IPiece = pieces[locatePiece(inside)]!;
+      return piece.arc + integrate(piece.time, inside);
+    }
 
     const yawed: (degrees: number) => IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
@@ -378,12 +391,13 @@ export namespace motionTrajectoryTimed {
 
       // A moving root, or one leaving a hold, faces its velocity; a held one
       // its hold's facing, also at the second the hold ends; else its chord.
+      const span: ISpan = spans[at.interval]!;
       const facing: IFacing =
-        moving || (besideHold[at.interval]! && ground > 0)
+        moving || (span.beside && ground > 0)
           ? facingOf(v)
-          : t === times[at.interval]
-            ? arrives[at.interval]!
-            : stands[at.interval]!;
+          : t === span.start
+            ? span.arrives
+            : span.stands;
       const yaw: IAutoMovieQuaternion = yawed(facing.heading);
       const climb: number = facing.climb;
       const distance: number = distanceAt(t);
@@ -448,14 +462,14 @@ export namespace motionTrajectoryTimed {
     // Each interval's hardest bend and worst balance on the piece grid, and the fastest speed.
     const bends: IAutoMovieMotionTrajectory.IBend[] = [];
     let peak: number = 0;
-    for (let i: number = 0; i < n - 1; i++) {
+    for (const [i, span] of spans.entries()) {
       let sharpest: IAutoMovieMotionTrajectory.IState | null = null;
-      let sharpestTime: number = times[i]!;
+      let sharpestTime: number = span.start;
       let pulling: IAutoMovieMotionTrajectory.IState | null = null;
-      let pullingTime: number = times[i]!;
+      let pullingTime: number = span.start;
       for (let k: number = 0; k <= PIECES; k++) {
         const time: number =
-          times[i]! + ((times[i + 1]! - times[i]!) * k) / PIECES;
+          span.start + ((span.end - span.start) * k) / PIECES;
         const s: IAutoMovieMotionTrajectory.IState = state(time);
         peak = Math.max(peak, s.speed);
         if (
@@ -494,15 +508,15 @@ export namespace motionTrajectoryTimed {
     // The interior knots where the cubic pieces meet with different curvature.
     const steps: IAutoMovieMotionTrajectory.IStep[] = [];
     for (let i: number = 1; i < n - 1; i++) {
-      if (held[i - 1] || held[i]) continue;
-      const left: IEvaluation = intervals[i - 1]!(1);
-      const right: IEvaluation = intervals[i]!(0);
+      if (spans[i - 1]!.still || spans[i]!.still) continue;
+      const left: IEvaluation = spans[i - 1]!.evaluate(1);
+      const right: IEvaluation = spans[i]!.evaluate(0);
       const before: number = curvatureOf(left);
       const after: number = curvatureOf(right);
       if (before !== after)
         steps.push({
           field: `samples[${i}]`,
-          distance: arcs[i * PIECES]!,
+          distance: pieces[i * PIECES]!.arc,
           time: times[i]!,
           before,
           after,
@@ -513,21 +527,21 @@ export namespace motionTrajectoryTimed {
     // Newton's method on the arc length, inside the piece that holds the distance.
     const locateArc: (distance: number) => number =
       AutoMovieEngineKeyframeSearch.prepareSegment(
-        knots.length,
-        (index: number): number => arcs[index]!,
+        pieces.length,
+        (index: number): number => pieces[index]!.arc,
         "previous",
       );
     function when(distance: number): number {
       if (distance > total) return last;
       const d: number = Math.max(0, distance);
-      const low: number = locateArc(d);
-      const high: number = low + 1;
-      let left: number = knots[low]!;
-      let right: number = knots[high]!;
+      const at: number = locateArc(d);
+      const low: IPiece = pieces[at]!;
+      const high: IPiece = pieces[at + 1]!;
+      let left: number = low.time;
+      let right: number = high.time;
       let t: number =
-        arcs[high]! > arcs[low]!
-          ? left +
-            ((right - left) * (d - arcs[low]!)) / (arcs[high]! - arcs[low]!)
+        high.arc > low.arc
+          ? left + ((right - left) * (d - low.arc)) / (high.arc - low.arc)
           : left;
       for (let step: number = 0; step < 50; step++) {
         const error: number = distanceAt(t) - d;
@@ -572,6 +586,21 @@ export namespace motionTrajectoryTimed {
     jerk: IAutoMovieVector3;
     interval: number;
   }
+
+  /*
+   * One interval between two samples: its seconds, its evaluator, the facings
+   * it keeps where its root stands and at its first second, and whether a hold
+   * lies beside it.
+   */
+  interface ISpan {
+    start: number;
+    end: number;
+    still: boolean;
+    evaluate: (u: number) => IEvaluation;
+    stands: IFacing;
+    arrives: IFacing;
+    beside: boolean;
+  }
 }
 
 /*
@@ -599,6 +628,12 @@ function prepareMix(
 
 /* Radians per degree. */
 const DEGREE: number = Math.PI / 180;
+
+/* One piece of the arc-length table: its first second and the arc before it. */
+interface IPiece {
+  time: number;
+  arc: number;
+}
 
 /* What mends samples that make no timed trajectory. */
 const FIX: string =

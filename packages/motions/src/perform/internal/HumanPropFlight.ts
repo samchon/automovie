@@ -428,11 +428,10 @@ export namespace HumanPropFlight {
       superseded = grip.start;
       if (grip.caught?.launch === launch) capture = grip.start;
     }
-    const shown: IAutoMovieRigidTransform = HumanPerformanceRead.prop(
+    const shown: IAutoMovieRigidTransform = HumanPerformanceRead.prepareProp(
       self,
       prop.subject,
-      time,
-    );
+    )(time);
     const projectile: IAutoMovieProjectile = prepareLaunchPropProjectile(
       launch,
       HumanPropOutcome.drag(prop),

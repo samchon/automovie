@@ -96,10 +96,9 @@ export namespace HumanPropFlightFrame {
       projectile: IAutoMovieProjectile,
       zero: number,
     ): IAutoMovieMotionHumanPropFlight.IContact => {
-      const state: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
+      const state: IAutoMovieProjectileState = AutoMovieEngineAir.prepareProjectile(
         projectile,
-        meeting.hit.time,
-      );
+      )(meeting.hit.time);
       const world: IAutoMovieRigidTransform = origin(
         rest(meeting.struck, state),
         state.rotation!,
@@ -116,7 +115,7 @@ export namespace HumanPropFlightFrame {
         offset:
           carrier === undefined
             ? world
-            : AutoMovieEngineRigidTransform.relative(carrier, world),
+            : AutoMovieEngineRigidTransform.prepareRelative(carrier)(world),
         outcome: decide(meeting.struck)?.kind ?? "stick",
       };
     };
@@ -139,7 +138,7 @@ export namespace HumanPropFlightFrame {
         const placed: IAutoMovieRigidTransform | undefined = carrier(t);
         return placed === undefined
           ? offset
-          : AutoMovieEngineRigidTransform.compose(placed, offset);
+          : AutoMovieEngineRigidTransform.prepareCompose(placed)(offset);
       },
     };
   }
@@ -179,14 +178,13 @@ export namespace HumanPropFlightFrame {
     switch (struck.kind) {
       case "person": {
         const index: number = AutoMovieEngineBoneIndex[struck.bone];
+        const shown: ReturnType<typeof HumanPerformanceRead.prepareBones> =
+          HumanPerformanceRead.prepareBones(self, struck.subject);
         return (t: number): IAutoMovieRigidTransform =>
-          AutoMovieEngineRigidTransform.bone(
-            HumanPerformanceRead.bones(self, struck.subject, t)[index]!,
-          );
+          AutoMovieEngineRigidTransform.bone(shown(t)[index]!);
       }
       case "prop":
-        return (t: number): IAutoMovieRigidTransform =>
-          HumanPerformanceRead.prop(self, struck.subject, t);
+        return HumanPerformanceRead.prepareProp(self, struck.subject);
       case "ground":
         return (): undefined => undefined;
     }

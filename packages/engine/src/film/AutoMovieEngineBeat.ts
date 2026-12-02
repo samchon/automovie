@@ -22,7 +22,7 @@ import type { IPerformanceEntry } from "./internal/IPerformanceEntry";
 import type { IAuthoredMotion } from "./internal/IAuthoredMotion";
 import type { IBeatSnapshotContext } from "./internal/IBeatSnapshotContext";
 import { actorAt } from "./internal/actorAt";
-import { bakedTransformFromChannels } from "./internal/bakedTransformFromChannels";
+import { prepareBakedTransform } from "./internal/prepareBakedTransform";
 import { translatedNodes } from "./internal/translatedNodes";
 
 /** Resolve a beat's opening, end and snapshot states. */
@@ -171,24 +171,15 @@ export namespace AutoMovieEngineBeat {
       },
     );
 
-    const channelsByTime: Map<
-      number,
-      Map<string, IAutoMovieSampledChannel>
-    > = new Map();
-    function channelsAt(
-      time: number,
-    ): ReadonlyMap<string, IAutoMovieSampledChannel> {
-      let channels: Map<string, IAutoMovieSampledChannel> | undefined =
-        channelsByTime.get(time);
-      if (channels === undefined) {
-        channels = AutoMovieEngineSequence.sampleClipSequence(props.shot.objectMotions, time);
-        channelsByTime.set(time, channels);
-      }
-      return channels;
-    }
+    const objects: AutoMovieEngineSequence.ISampleClipSequence =
+      AutoMovieEngineSequence.prepareSampleClipSequence(
+        props.shot.objectMotions,
+      );
     const context: IBeatSnapshotContext = {
       instant,
-      channelsAt,
+      keys: objects.keys,
+      channels: objects.sample(instant),
+      channelsAt: objects.sample,
       bakedNodes: translatedNodes(props.shot.objectMotions),
       motionById,
       performanceByNode,
@@ -233,10 +224,10 @@ export namespace AutoMovieEngineBeat {
   }
 
   /**
-   * Resolve a node's baked world transform from a sequence of object-motion
-   * clips at one shot-local instant, the way playback reads them.
+   * Prepare the resolution of a node's baked world transform from a sequence of object-motion
+   * clips at shot-local instants, the way playback reads them.
    *
-   * Channels are selected by {@link sampleClipSequence}: per channel, the track
+   * Channels are selected by {@link AutoMovieEngineSequence.prepareSampleClipSequence}: per channel, the track
    * whose first key started latest by `t` wins, ties going to the later clip,
    * and a track that has not started writes nothing. Translation and rotation
    * are therefore chosen independently, so disjoint producer clips compose and
@@ -249,16 +240,15 @@ export namespace AutoMovieEngineBeat {
    * bakers write no scale, and the staged scale of a set piece is not known
    * here, so a caller that needs it reads it from the scene node.
    */
-  export function bakedTransformFromClipsAt(
+  export function prepareBakedTransformFromClipsAt(
     clips: readonly IAutoMovieClip[],
     node: string,
-    t: number,
-  ): IAutoMovieTransform | null {
-    const sampled: Map<string, IAutoMovieSampledChannel> = AutoMovieEngineSequence.sampleClipSequence(
-      clips,
-      t,
-    );
-    return bakedTransformFromChannels(sampled, node);
+  ): (t: number) => IAutoMovieTransform | null {
+    const objects: AutoMovieEngineSequence.ISampleClipSequence =
+      AutoMovieEngineSequence.prepareSampleClipSequence(clips);
+    const baked: ReturnType<typeof prepareBakedTransform> =
+      prepareBakedTransform(objects.keys, node);
+    return (t: number): IAutoMovieTransform | null => baked(objects.sample(t));
   }
 
   /**

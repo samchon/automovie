@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanBodyFitTypesBalance,
   IAutoMovieMotionHumanFitGoals,
   IAutoMovieMotionHumanJacobian,
@@ -14,7 +15,7 @@ import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareHumanBodyFitMerit } from "./HumanBodyFitMerit";
 import { prepareHumanBodyFitRows } from "./HumanBodyFitRows";
 import { HumanFitPairs } from "./HumanFitPairs";
-import { HumanQuadraticValue } from "./HumanQuadraticValue";
+import { prepareHumanQuadraticValue } from "./HumanQuadraticValue";
 import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
 import { prepareHumanFitPairRow } from "./humanFitPairRow";
 import { prepareReadHumanJacobian } from "./readHumanJacobian";
@@ -23,12 +24,12 @@ import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
 import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
 import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
-import { humanBodyFitFloorRows } from "./humanBodyFitFloorRows";
+import { prepareHumanBodyFitFloorRows } from "./humanBodyFitFloorRows";
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "./HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
 import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
 import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
-import { HumanQuadraticInterior } from "./HumanQuadraticInterior";
+import { prepareHumanQuadraticInterior } from "./HumanQuadraticInterior";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 import { HUMAN_FOOT_BEARING } from "./HUMAN_FOOT_BEARING";
 import { prepareHumanFitTargetsResidual } from "./humanFitTargetsResidual";
@@ -47,7 +48,7 @@ import { prepareHumanFitExteriorRow } from "./humanFitExteriorRow";
 import { HUMAN_BODY_FIT_PRICE } from "./HUMAN_BODY_FIT_PRICE";
 import type { IHumanQuadraticInteriorSessionSession } from "./HumanQuadraticInteriorSession";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "./HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
-import { humanSequentialConvexMinimise } from "./HumanSequentialConvex";
+import { prepareHumanSequentialConvexMinimise } from "./HumanSequentialConvex";
 
 /*
  * The fit and what it misses by.
@@ -82,6 +83,8 @@ export function prepareHumanBodyFitFit(
   );
   const jacobian: ReturnType<typeof prepareReadHumanJacobian> =
     prepareReadHumanJacobian(body, variables);
+  const floorRows: ReturnType<typeof prepareHumanBodyFitFloorRows> =
+    prepareHumanBodyFitFloorRows({ units, index });
   const pairRows: readonly ReturnType<typeof prepareHumanFitPairRow>[] =
     pairs.map((pair: IHumanFitPairsPair) =>
       prepareHumanFitPairRow(
@@ -169,10 +172,22 @@ export function prepareHumanBodyFitFit(
         exterior.bones.some((asked): boolean => asked === bone) &&
         readHumanBone(body, bone as AutoMovieHumanoidBone) !== undefined,
     );
+    const moving: readonly Pick<
+      IAutoMovieMotionHumanColliders.IPlaced,
+      "bone" | "shapes"
+    >[] = segments.map(
+      ({
+        bone,
+        shapes,
+      }): Pick<IAutoMovieMotionHumanColliders.IPlaced, "bone" | "shapes"> => ({
+        bone: bone as AutoMovieHumanoidBone,
+        shapes,
+      }),
+    );
     exteriorRow = prepareHumanFitExteriorRow(
       { units, index },
       jacobian.moves,
-      segments.map(({ bone }) => bone as AutoMovieHumanoidBone),
+      moving.map(({ bone }) => bone),
       HUMAN_BODY_FIT_MM,
     );
     const read: HumanFitExteriorReader = humanFitExteriorPrepare(
@@ -185,7 +200,7 @@ export function prepareHumanBodyFitFit(
             bones: exterior.clearanceBones,
             distance: HUMAN_BODY_FIT_REQUIRED_TOLERANCE,
           },
-    )(segments);
+    )(moving);
     evaluate = (x: Float64Array): IEvaluation => {
       const current: IHumanBodyFitMeritEvaluation = merit.evaluate(x);
       const gaps: IHumanFitExteriorPair[] = read(place(current.r.bones));
@@ -228,7 +243,7 @@ export function prepareHumanBodyFitFit(
       // scales, its scratch, and its last converged point as the start of the
       // next program of the same rows (a smaller box). A new linearisation has
       // other rows and is scaled on its own.
-      const session: IHumanQuadraticInteriorSessionSession = {};
+      let session: IHumanQuadraticInteriorSessionSession = {};
       const step: IHumanBodyFitRowsStep = {
         body,
         at,
@@ -251,7 +266,7 @@ export function prepareHumanBodyFitFit(
       );
       const rows: IAutoMovieMotionHumanQuadraticProgram.IRow[] = [
         ...stepRows(step),
-        ...humanBodyFitFloorRows(step, rowed),
+        ...floorRows(step, rowed),
       ].map(
         (
           r: IHumanBodyFitRowsRead,
@@ -284,8 +299,11 @@ export function prepareHumanBodyFitFit(
             q,
             rows: [...rows, ...bounds(x, box)],
           };
-          const solved: Float64Array | undefined =
-            HumanQuadraticInterior(qp, session)?.x;
+          const ended: ReturnType<
+            ReturnType<typeof prepareHumanQuadraticInterior>
+          > = prepareHumanQuadraticInterior(qp)(session);
+          session = ended.session ?? session;
+          const solved: Float64Array | undefined = ended.state?.x;
           if (solved === undefined)
             return { trial: x, merit: Infinity, failed: true };
 
@@ -295,7 +313,7 @@ export function prepareHumanBodyFitFit(
           return {
             trial: moved(x, solved),
             merit:
-              e.objective + HumanQuadraticValue(qp, solved, undefined, 0),
+              e.objective + prepareHumanQuadraticValue(qp, 0)(solved),
             failed: false,
           };
         },
@@ -306,11 +324,10 @@ export function prepareHumanBodyFitFit(
   const solved: IAutoMovieMotionHumanSequentialConvex.IResult<
     Float64Array,
     IEvaluation
-  > = humanSequentialConvexMinimise(
+  > = prepareHumanSequentialConvexMinimise(
     problem,
-    vector(props.start ?? posture),
     HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
-  );
+  )(vector(props.start ?? posture));
   const r: IHumanBodyFitRowsReading = solved.evaluation.r;
   let exteriorClear: boolean = true;
   let closest: IHumanFitExteriorPair | undefined;

@@ -116,10 +116,7 @@ export function ropeTraverse(
       effector: { type: "foot", side },
       target: {
         type: "surface",
-        under: AutoMovieMotionHumanFrame.at(context, {
-          target: { type: "link", link: `${side}Toes` },
-          seconds: 0,
-        }).position,
+        under: toes[side],
       },
     };
   }
@@ -132,15 +129,23 @@ export function ropeTraverse(
   const monkey: boolean = p.style === "monkey";
   function shoulder(side: AutoMovieHumanSide): number {
     return AutoMovieEngineVector3.dot(
-      AutoMovieMotionHumanFrame.at(context, {
+      AutoMovieMotionHumanFrame.prepareAt(context, {
         target: { type: "link", link: `${side}UpperArm` },
-        seconds: 0,
-      }).position,
+      })(0).position,
       line.axis,
     );
   }
   const leads: AutoMovieHumanSide =
     sign * (shoulder("left") - shoulder("right")) > 0 ? "left" : "right";
+  // Where each foot stands at entry, read once.
+  const toes: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
+    left: AutoMovieMotionHumanFrame.prepareAt(context, {
+      target: { type: "link", link: "leftToes" },
+    })(0).position,
+    right: AutoMovieMotionHumanFrame.prepareAt(context, {
+      target: { type: "link", link: "rightToes" },
+    })(0).position,
+  };
   // Each hand's place along the rope, passed on from one step to the next.
   const start: Record<AutoMovieHumanSide, number> = {
     left: here + ((leads === "left" ? 1 : -1) * sign * step) / 2,
@@ -236,7 +241,7 @@ export function ropeTraverse(
           stance: IAutoMovieMotionHumanBase.IHangStance<string>,
         ): ropeHolds.IStep => ({
           stance,
-          seconds: beat.value,
+          duration: beat.value,
         }),
       ),
     ),

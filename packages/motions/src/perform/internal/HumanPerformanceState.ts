@@ -63,7 +63,7 @@ export class HumanPerformanceState {
   /*
    * Seconds from 0 to the last action's end.
    */
-  public readonly duration: number;
+  public readonly end: number;
 
   /*
    * The people, as the performance was given them.
@@ -227,6 +227,7 @@ export class HumanPerformanceState {
     this.props = props.map(
       (
         prop: IAutoMovieMotionHumanProp,
+        index: number,
       ): IAutoMovieMotionHumanPerformanceState.IPropState => {
         const state: IAutoMovieMotionHumanPerformanceState.IPropState = {
           prop,
@@ -243,7 +244,7 @@ export class HumanPerformanceState {
             own?: IAutoMovieMotionHumanPerformanceHold.IPropOwn,
             path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[] = [],
           ): IAutoMovieRigidTransform =>
-            HumanPerformanceHold.placed(this, prop.subject, t, own, path),
+            placed[index]!(t, own, path),
         };
         const sweep: ReturnType<typeof HumanPropFlight.prepareSweep> =
           HumanPropFlight.prepareSweep(this, state);
@@ -302,6 +303,18 @@ export class HumanPerformanceState {
         findHumanPerson(this, node.intent.subject)?.intended.push(node.intent);
     };
     list(input.composition);
+
+    // Each prop's displayed frame, prepared once the props, their shared
+    // carries and the people stand, before anything reads a frame.
+    const placed: readonly ReturnType<
+      typeof HumanPerformanceHold.preparePlaced
+    >[] = this.props.map(
+      ({
+        prop,
+      }: IAutoMovieMotionHumanPerformanceState.IPropState): ReturnType<
+        typeof HumanPerformanceHold.preparePlaced
+      > => HumanPerformanceHold.preparePlaced(this, prop.subject),
+    );
 
     // An anchored layer whose window waits for no action has its instants
     // before anything is placed, so actions can be synced to them: they are
@@ -368,11 +381,11 @@ export class HumanPerformanceState {
     }
     // Every action ends where it is placed, so the props' drives are known.
     HumanPerformanceObject.admit(this);
-    this.duration = this.schedule.end;
+    this.end = this.schedule.end;
     admitHumanSharedCarry(this);
     for (const { prop } of this.props)
       if (prop.soft !== undefined)
-        HumanPerformanceSoftBudget(prop.subject, prop.soft, this.duration);
+        HumanPerformanceSoftBudget(prop.subject, prop.soft, this.end);
 
     // Everything is resolved: every record a read evaluates is solved once
     // here, so every later read is a pure function of its film second.

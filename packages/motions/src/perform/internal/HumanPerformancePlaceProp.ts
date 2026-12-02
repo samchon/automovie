@@ -18,7 +18,7 @@ import { prepareHumanPerformanceRest } from "./HumanPerformanceRest";
 import { prepareHumanPerformanceSite } from "./HumanPerformanceSite";
 import type { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropFlight } from "./HumanPropFlight";
-import { placeDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
+import { preparePlaceDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
 import { findHumanProp } from "./findHumanProp";
 
 /*
@@ -99,14 +99,13 @@ export function HumanPerformancePlaceProp(
       if (self.demand !== undefined && state!.flying === undefined)
         for (const actor of self.people)
           if (actor.performer.subject !== own)
-            placeDemandedHumanPerformer(
+            preparePlaceDemandedHumanPerformer(
               self,
               actor,
               actor.performer.subject,
-              t,
               (): string => named(subject, "prop"),
               self.meeting?.(actor.performer.subject) !== undefined,
-            );
+            )(t);
 
       return HumanPropFlight.prepareApproach(
         self,

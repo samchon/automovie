@@ -99,14 +99,14 @@ function rates(
           : before[0]! + turn - 360 * Math.round(turn / 360);
       values.push(twisted ? [swivel, seed.twist!] : [swivel]);
     }
-    const derived: IHumanMinimumJerkSplineDerivatives =
+    const derived: readonly IHumanMinimumJerkSplineDerivatives[] =
       humanMinimumJerkSplineDerivatives(times, values);
     out.push(
       ...values.map(
         (value: number[], i: number): ITrajectoryLimbSwivelKnotsRate => ({
           values: value,
-          velocities: derived.velocities[i]!,
-          accelerations: derived.accelerations[i]!,
+          velocities: derived[i]!.velocity,
+          accelerations: derived[i]!.acceleration,
         }),
       ),
     );

@@ -23,15 +23,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { StrikingHeld } from "../../striking/internal/StrikingHeld";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanGraspDemand } from "./HumanGraspDemand";
 import { HumanGraspUsePreparation } from "./HumanGraspUsePreparation";
 import { HumanGraspWorn } from "./HumanGraspWorn";
-import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
-import { humanHeldGrasped } from "../../compose/internal/humanHeldGrasped";
+import { prepareFitHumanLimb } from "../../posture/internal/fitHumanLimb";
+import { prepareHumanHeldGrasped } from "../../compose/internal/humanHeldGrasped";
 import { humanFreedomChoiceTurns } from "../../posture/internal/humanFreedomChoiceTurns";
 import { humanFreedomChoiceChosen } from "../../posture/internal/HumanFreedomChoice";
 
@@ -219,14 +219,13 @@ export namespace HumanGraspUse {
     // fit takes the place of least strain among those that turn the hand
     // best, in its own sweep, and the hanging arm's place is only where no
     // place is legal, as the least-strain place falls back to it.
-    const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+    const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
       context.body,
-      posture,
       props.side,
-    );
+    )(posture);
     // The entry resolved without the presenting arm, for every candidate (it
     // reads no wrist).
-    const base: IAutoMoviePose = resolveHumanPosture(context.body, {
+    const base: IAutoMoviePose = prepareResolveHumanPosture(context.body)({
       ...posture,
       limbs: ((): IAutoMovieMotionHumanPosture["limbs"] => {
         if (props.side === "left") {
@@ -237,6 +236,22 @@ export namespace HumanGraspUse {
         return without;
       })(),
     }).pose;
+    const grasp: ReturnType<typeof prepareHumanHeldGrasped> =
+      prepareHumanHeldGrasped(
+        context.body,
+        props.side,
+        props.prop,
+        world,
+        affordances,
+      );
+    const fit: ReturnType<typeof prepareFitHumanLimb> = prepareFitHumanLimb(
+      context.body,
+      limb,
+    );
+    const placeHand: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      context.body,
+      [`${props.side}Hand`],
+    );
     // The hand's own order of rolls, and its refinement's first sense with it.
     const seeds: number[] = humanFreedomChoiceTurns(ROLL, props.side);
     const demand: ReturnType<typeof HumanGraspDemand.prepareKey> =
@@ -264,17 +279,7 @@ export namespace HumanGraspUse {
     const tool: IAutoMovieMotionHumanStrikingHeld.ITool | undefined =
       props.use.line === "along"
         ? undefined
-        : StrikingHeld.read(
-            humanHeldGrasped(
-              context.body,
-              props.side,
-              props.prop,
-              world,
-              affordances,
-              wrist,
-            ),
-            { tip: props.use.tip },
-          );
+        : StrikingHeldFrame.read(grasp(wrist), { tip: props.use.tip });
     const back: number =
       tool === undefined || site !== undefined
         ? 0
@@ -374,18 +379,10 @@ export namespace HumanGraspUse {
         bend: hang,
         elbow: "strain",
       };
-      const arm: IAutoMovieSeededChainFit = fitHumanLimb(
-        context.body,
-        base,
-        limb,
-        goal,
-        ["left", "right"],
-      );
+      const arm: IAutoMovieSeededChainFit = fit(base, goal, ["left", "right"]);
       // Both judges read the hand bone alone (the grip socket and the held
       // point ride it), so only the hand is placed.
-      const bones: IAutoMovieResolvedBones = poseBones(context.body, arm.pose, [
-        `${props.side}Hand`,
-      ]);
+      const bones: IAutoMovieResolvedBones = placeHand(arm.pose);
       const fitted: IAutoMovieResolvedBone = bones[hand]!;
       const kept: number =
         props.clear === undefined

@@ -35,7 +35,6 @@ import { courtRacketWrist } from "./courtRacketWrist";
 import { courtStrokeFeet } from "./courtStrokeFeet";
 import { motionClockThrough } from "../../compose/internal/motionClockThrough";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { prepareMotionClockEnvelope } from "../../compose/internal/prepareMotionClockEnvelope";
 import { motionMannerTime } from "../../compose/internal/motionMannerTime";
 import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
 
@@ -140,18 +139,15 @@ export function courtStroke(
       ? AutoMovieEngineGravity.STANDARD * 0.5 * (t - takeoff) * (landing - t)
       : 0;
   }
-  const extent: (s: number) => number = prepareMotionClockEnvelope(
-    clock,
+  const extent: (s: number) => number = clock.envelope(
     ["start", "ready"],
     ["relax", "end"],
   );
-  const transfer: (s: number) => number = prepareMotionClockEnvelope(
-    clock,
+  const transfer: (s: number) => number = clock.envelope(
     ["stepStart", "stroke"],
     ["relax", "end"],
   );
-  const compression: (s: number) => number = prepareMotionClockEnvelope(
-    clock,
+  const compression: (s: number) => number = clock.envelope(
     ["start", "ready"],
     [
       halfFlight > 0 ? "ready" : "strokeStart",
@@ -165,11 +161,7 @@ export function courtStroke(
   ).progress;
   const absorbing: ((t: number) => number) | undefined =
     halfFlight > 0
-      ? prepareMotionClockEnvelope(
-          clock,
-          ["landing", "relax"],
-          ["relax", "end"],
-        )
+      ? clock.envelope(["landing", "relax"], ["relax", "end"])
       : undefined;
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: 0,
@@ -236,11 +228,7 @@ export function courtStroke(
       : 0;
   const settle: ((s: number) => number) | undefined =
     drop > 0
-      ? prepareMotionClockEnvelope(
-          clock,
-          ["stroke", "landing"],
-          ["relax", "end"],
-        )
+      ? clock.envelope(["stroke", "landing"], ["relax", "end"])
       : undefined;
   function postureAt(
     posture: IAutoMovieMotionHumanPosture,
@@ -326,8 +314,7 @@ export function courtStroke(
           face,
           local([0.4, -0.5, -0.2], 1),
         );
-  const aim: (s: number) => number = prepareMotionClockEnvelope(
-    clock,
+  const aim: (s: number) => number = clock.envelope(
     ["start", "stroke"],
     ["stroke", "relax"],
   );
@@ -433,8 +420,7 @@ export function courtStroke(
           start: 0,
           end: duration,
           rest,
-          weight: prepareMotionClockEnvelope(
-            gripClock,
+          weight: gripClock.envelope(
             ["start", "contactStart"],
             ["contactEnd", "end"],
           ),

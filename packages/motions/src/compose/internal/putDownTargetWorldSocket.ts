@@ -42,6 +42,6 @@ export function preparePutDownTargetWorldSocket(
     }
     const world: IAutoMovieRigidTransform = reader.frame(t);
     rigidProp(world, t);
-    return AutoMovieEngineRigidTransform.compose(world, socket(t));
+    return AutoMovieEngineRigidTransform.prepareCompose(world)(socket(t));
   };
 }

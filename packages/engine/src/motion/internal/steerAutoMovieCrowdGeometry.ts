@@ -611,8 +611,8 @@ export namespace steerAutoMovieCrowdGeometry {
    * point.
    *
    * The footprint grows by the radius with mitred corners, which covers the
-   * rounded sum and exceeds it at a corner by at most `r (sec(罐 / 2) - 1)` for
-   * a turn `罐`. An agent already inside the grown footprint is sent out through
+   * rounded sum and exceeds it at a corner by at most `r (sec(θ / 2) - 1)` for
+   * a turn `θ`. An agent already inside the grown footprint is sent out through
    * its nearest side within one step.
    *
    * Coordinates are the floor's `x` and `z` as the plane's two; a returned
@@ -676,6 +676,7 @@ export namespace steerAutoMovieCrowdGeometry {
             nx: n1.x + n2.x,
             nz: n1.z + n2.z,
             divisor: 1 + n1.x * n2.x + n1.z * n2.z,
+            own: n2,
           };
         },
       );
@@ -711,17 +712,15 @@ export namespace steerAutoMovieCrowdGeometry {
         let outside: number = -Infinity;
         let side: number = 0;
         for (let e: number = 0; e < m; ++e) {
-          const distance: number = -(
-            normals[e]!.x * q[e]!.x +
-            normals[e]!.z * q[e]!.z
-          );
+          const own: IObstacleNormal = mitres[e]!.own;
+          const distance: number = -(own.x * q[e]!.x + own.z * q[e]!.z);
           if (distance > outside) {
             outside = distance;
             side = e;
           }
         }
         if (outside <= 0) {
-          const n: { x: number; z: number } = normals[side]!;
+          const n: IObstacleNormal = mitres[side]!.own;
           return line((n.x * -outside) / step, (n.z * -outside) / step, n.x, n.z);
         }
 
@@ -741,7 +740,7 @@ export namespace steerAutoMovieCrowdGeometry {
         }
         const pieces: IObstaclePiece[] = [];
         for (let e: number = 0; e < m; ++e) {
-          const n: { x: number; z: number } = normals[e]!;
+          const n: IObstacleNormal = mitres[e]!.own;
           const ax: number = s0 * q[e]!.x;
           const az: number = s0 * q[e]!.z;
           if (n.x * ax + n.z * az >= 0) continue;
@@ -854,6 +853,11 @@ export namespace steerAutoMovieCrowdGeometry {
     nx: number;
     nz: number;
     divisor: number;
+
+    /*
+     * The outward unit normal of the edge that leaves the corner.
+     */
+    own: IObstacleNormal;
   }
 
   /** The result of `follow`. */

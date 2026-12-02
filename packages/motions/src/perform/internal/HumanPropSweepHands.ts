@@ -134,7 +134,7 @@ export namespace HumanPropSweepHands {
       )
     )
       return undefined;
-    return HumanPerformanceRead.prop(self, prop.subject, start);
+    return HumanPerformanceRead.prepareProp(self, prop.subject)(start);
   }
 
   /*

@@ -1,24 +1,27 @@
 import type {
   IAutoMovieCameraClearanceObstacleState,
   IAutoMovieCameraClearanceSample,
-  IAutoMovieEvaluateCameraClearanceBox,
 } from "@automovie/interface";
 import { assertBox } from "./assertBox";
 
 /*
- * Map a sample's obstacles by id, refusing a repeated id or a bad box.
+ * Admit a sample's obstacles, refusing a repeated id or a bad box.
  */
-export function obstaclesByNode(
+export function admitObstacles(
   sample: IAutoMovieCameraClearanceSample,
   sampleIndex: number,
-): Map<string, IAutoMovieEvaluateCameraClearanceBox> {
-  const result: Map<string, IAutoMovieEvaluateCameraClearanceBox> = new Map();
+): readonly IAutoMovieCameraClearanceObstacleState[] {
   sample.obstacles.forEach(
     (
       obstacle: IAutoMovieCameraClearanceObstacleState,
       obstacleIndex: number,
     ): void => {
-      if (result.has(obstacle.node))
+      if (
+        sample.obstacles.some(
+          (earlier: IAutoMovieCameraClearanceObstacleState, index: number): boolean =>
+            index < obstacleIndex && earlier.node === obstacle.node,
+        )
+      )
         throw new Error(
           `$input.samples[${sampleIndex}].obstacles[${obstacleIndex}].node duplicates "${obstacle.node}"`,
         );
@@ -26,8 +29,7 @@ export function obstaclesByNode(
         obstacle.bounds,
         `$input.samples[${sampleIndex}].obstacles[${obstacleIndex}].bounds`,
       );
-      result.set(obstacle.node, obstacle.bounds);
     },
   );
-  return result;
+  return sample.obstacles;
 }

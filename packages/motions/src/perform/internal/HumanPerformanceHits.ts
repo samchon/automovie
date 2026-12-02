@@ -27,7 +27,7 @@ import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPropFlight } from "./HumanPropFlight";
-import { humanCollidersNearest } from "../../posture/internal/humanCollidersNearest";
+import { prepareHumanCollidersNearest } from "../../posture/internal/humanCollidersNearest";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
 
 /*
@@ -322,6 +322,8 @@ export namespace HumanPerformanceHits {
       HumanPerformanceRead.prepareBones(self, subject, owners);
     const nearestRegion: ReturnType<typeof prepareNearestRegion> =
       prepareNearestRegion(frames);
+    const nearestOf: ReturnType<typeof prepareHumanCollidersNearest> =
+      prepareHumanCollidersNearest(body);
     return {
       subject,
       nearest: (
@@ -330,7 +332,7 @@ export namespace HumanPerformanceHits {
         b: IAutoMovieVector3,
       ): IPersonResult => {
         const bones: IAutoMovieResolvedBones = contact(t);
-        const near = humanCollidersNearest(body, bones, a, b);
+        const near = nearestOf(bones)(a, b);
         const region: AutoMovieHumanoidRegion | undefined = nearestRegion(
           bones,
           near.point,
@@ -354,9 +356,13 @@ export namespace HumanPerformanceHits {
     people: readonly IStruck[],
     subject: string,
   ): IStruck {
-    return people[
-      self.people.indexOf(HumanPerformanceRead.person(self, subject))
-    ]!;
+    const place: number = self.people.findIndex(
+      ({ performer }: IAutoMovieMotionHumanSegment.IPerson): boolean =>
+        performer.subject === subject,
+    );
+    // A subject no person of the performance has is refused by the owner.
+    if (place < 0) HumanPerformanceRead.person(self, subject);
+    return people[place]!;
   }
 
   /*
@@ -371,6 +377,13 @@ export namespace HumanPerformanceHits {
     const indices: readonly number[] = frames.map(
       ([, frame]): number => AutoMovieEngineBoneIndex[frame.bone],
     );
+    const points: readonly ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
+    >[] = frames.map(([, frame]) =>
+      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+        frame,
+      ),
+    );
     return (
       bones: IAutoMovieResolvedBones,
       point: IAutoMovieVector3,
@@ -378,14 +391,11 @@ export namespace HumanPerformanceHits {
       let best: AutoMovieHumanoidRegion | undefined;
       let nearest: number = Infinity;
       for (let i: number = 0; i < frames.length; ++i) {
-        const [region, frame] = frames[i]!;
+        const [region] = frames[i]!;
         const bone: IAutoMovieResolvedBone | undefined = bones[indices[i]!];
         if (bone === undefined) continue;
         const distance: number = AutoMovieEngineVector3.distance(
-          AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-            frame,
-            bone,
-          ),
+          points[i]!(bone),
           point,
         );
         if (best === undefined || distance < nearest) {

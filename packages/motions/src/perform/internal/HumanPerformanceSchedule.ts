@@ -31,7 +31,7 @@ import { HumanHitTrack } from "./HumanHitTrack";
 import { HumanPerformanceActionEvents } from "./HumanPerformanceActionEvents";
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
 import { HumanPerformanceOverlays } from "./HumanPerformanceOverlays";
-import { placeHumanIntent } from "./placeHumanIntent";
+import { preparePlaceHumanIntent } from "./placeHumanIntent";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPerformanceReadWhere } from "./HumanPerformanceReadWhere";
 import { HumanScheduleRefusal } from "./HumanScheduleRefusal";
@@ -82,13 +82,12 @@ export namespace HumanPerformanceSchedule {
             return AutoMovieMotionHumanRefusal.located(
               where,
               (): IAutoMovieIntentTiming =>
-                placeHumanIntent(
+                preparePlaceHumanIntent(
                   self,
                   intent,
-                  context.start,
                   context.entries,
                   false,
-                ),
+                )(context.start),
             );
           } finally {
             self.demand = outer;
@@ -310,13 +309,12 @@ export namespace HumanPerformanceSchedule {
     return (start: number): number => {
       const meetings: number = self.meetings.length;
       const timings: number = self.timings.length;
-      const timing: IAutoMovieIntentTiming = placeHumanIntent(
+      const timing: IAutoMovieIntentTiming = preparePlaceHumanIntent(
         self,
         intent,
-        start,
         entries,
         true,
-      );
+      )(start);
       self.meetings.length = meetings;
       self.timings.length = timings;
       const share: number | undefined =

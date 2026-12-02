@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { placeHumanArm } from "./placeHumanArm";
+import { preparePlaceHumanArm } from "./placeHumanArm";
 import { HumanArmShapes } from "./HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
@@ -35,6 +35,12 @@ export function prepareHumanArmTrajectoryWaypoint(
   frames: IAutoMovieMotionHumanArmGeometry.IFrame[],
   sites: (HumanArmTrajectoryModel.ISite | undefined)[],
 ) => IHumanArmTrajectoryWaypoint {
+  const places: readonly ReturnType<typeof preparePlaceHumanArm>[] =
+    setups.map(
+      (
+        setup: IAutoMovieMotionHumanArmGeometry.ISetup,
+      ): ReturnType<typeof preparePlaceHumanArm> => preparePlaceHumanArm(setup),
+    );
   return (
     resting: readonly (readonly number[])[],
     frames: IAutoMovieMotionHumanArmGeometry.IFrame[],
@@ -42,10 +48,10 @@ export function prepareHumanArmTrajectoryWaypoint(
   ): IHumanArmTrajectoryWaypoint => {
   const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = setups.map(
     (
-      setup: IAutoMovieMotionHumanArmGeometry.ISetup,
+      _: IAutoMovieMotionHumanArmGeometry.ISetup,
       a: number,
     ): IAutoMovieMotionHumanArmGeometry.IPlaced =>
-      placeHumanArm(setup, frames[a]!, resting[a]!),
+      places[a]!(frames[a]!)(resting[a]!),
   );
   const colliders: IAutoMovieMotionHumanArmGeometry.IShape[][] = frames.map(
     (
@@ -99,9 +105,8 @@ export function prepareHumanArmTrajectoryWaypoint(
       return {
         touched: best,
         height: on === undefined ? least : undefined,
-        normal: AutoMovieEnginePhysics.physicalShapeNormal(
+        normal: AutoMovieEnginePhysics.preparePhysicalShapeNormal(s.shape)(
           s.pose,
-          s.shape,
           site.point,
           AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(site.point, s.centre)),
         ),

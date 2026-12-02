@@ -1,4 +1,5 @@
 import { placeHumanArmFamily } from "./placeHumanArmFamily";
+import type { IHumanArmPlannedReadsArm } from "./IHumanArmPlannedReadsArm";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -242,7 +243,12 @@ export function humanArmPlannedPlanned(
   const written: IHumanArmPlannedReads = motionHumanArmPlannedReads({
     body,
     span,
-    carries,
+    arms: carries.map(
+      (carry: IAutoMovieMotionHumanArmPlanned.IPlanned): IHumanArmPlannedReadsArm => ({
+        carry,
+        place: -1,
+      }),
+    ),
     before,
     projection,
   });
@@ -255,10 +261,10 @@ export function humanArmPlannedPlanned(
         : motionHumanArmPlannedReads({
             body,
             span,
-            carries,
+            arms: members,
             before,
             projection,
-            choice: { families, places, values: choice },
+            choice: { families, values: choice },
             known: written.read,
           });
     return {
@@ -348,17 +354,18 @@ export function humanArmPlannedPlanned(
   // or the laid trajectory (`motionHumanArmPlannedChoice`), and tells each
   // family its choice.
   const families: IAutoMovieHumanLimbGoal.IFamily[] = [];
-  const places: number[] = [];
-  for (let a: number = 0; a < carries.length; ++a) {
+  const members: IHumanArmPlannedReadsArm[] = [];
+  for (const [a, carry] of carries.entries()) {
     const family: IAutoMovieHumanLimbGoal.IFamily | undefined = written.aimed(
       a,
     )(span.ready).family;
     if (family !== undefined && placeHumanArmFamily(families, family) < 0)
       families.push(family);
-    // Each arm's family held by its place among them, where it is chosen.
-    places.push(
-      family === undefined ? -1 : placeHumanArmFamily(families, family),
-    );
+    // Each arm holds the place of its family among them, where it is chosen.
+    members.push({
+      carry,
+      place: family === undefined ? -1 : placeHumanArmFamily(families, family),
+    });
   }
   let chosen: IChosen;
   let laid: ReturnType<typeof prepareHumanArmTrajectoryTrajectory>;

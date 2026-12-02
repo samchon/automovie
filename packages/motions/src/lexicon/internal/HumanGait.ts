@@ -54,12 +54,13 @@ export const walk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWalkParam
     yields: WALK_YIELDS,
     plan: planWalk,
   };
-const run: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRun.IParams> = {
-  name: RUN_NAME,
-  interrupts: RUN_INTERRUPTS,
-  yields: RUN_YIELDS,
-  plan: planRun,
-};
+export const run: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRun.IParams> =
+  {
+    name: RUN_NAME,
+    interrupts: RUN_INTERRUPTS,
+    yields: RUN_YIELDS,
+    plan: planRun,
+  };
 
 /*
  * Named ways of going somewhere on foot; the composition gives the destination.

@@ -65,11 +65,10 @@ export namespace AutoMovieMotionHumanHandling {
     const side: AutoMovieHumanSide = context.params.hand ?? "right";
     const pinched: IAutoMovieMotionFrameTargetSite =
       fastener.type === "zip" ? fastener.pull[0] : fastener.button;
-    const reach: number = AutoMovieMotionHumanFrame.distance(context, {
+    const reach: number = AutoMovieMotionHumanFrame.prepareDistance(context, {
       from: { type: "link", link: `${side}Hand` },
       to: pinched,
-      seconds: 0,
-    });
+    })(0);
     const phases: IAutoMovieMotionHumanPhases<
       "start" | "approach" | "stroke" | "relax" | "end"
     > = AutoMovieMotionHumanPhases.sequence(context, {
@@ -166,11 +165,10 @@ export namespace AutoMovieMotionHumanHandling {
           name: "approach",
           length: {
             type: "aimed",
-            reach: AutoMovieMotionHumanFrame.distance(context, {
+            reach: AutoMovieMotionHumanFrame.prepareDistance(context, {
               from: { type: "link", link: `${first.side}Hand` },
               to: { type: "site", entity: instrument.prop, site: first.site },
-              seconds: 0,
-            }),
+            })(0),
             target: 0,
           },
           event: false,

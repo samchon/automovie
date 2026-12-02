@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanDescriptor,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStep,
@@ -15,7 +14,7 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
 
 /**
  * The gait templates: going somewhere on foot. Each returns its prepared
- * motion, and a `describe` function what the grammar reads of it.
+ * motion.
  */
 export namespace AutoMovieMotionHumanGait {
   /**
@@ -98,35 +97,5 @@ export namespace AutoMovieMotionHumanGait {
       }),
       parts: [],
     });
-  }
-
-  /**
-   * What the grammar reads about {@link walk} before it prepares one.
-   *
-   * Another gait, a stop or a jump may cut a walk at any second, since a stance
-   * foot is always planted and each plans from the entry's feet. A standing
-   * action waits for the last landing. An overlay may take the head, the hands
-   * and the arms it would swing. No refusal.
-   *
-   * @returns The descriptor.
-   */
-  export function describeWalk(): IAutoMovieMotionHumanDescriptor<IAutoMovieMotionHumanWalkParams> {
-    return {
-      name: "walk",
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [
-          { target: "stand", window: "anytime", blend: "deliberate" },
-          { target: "walk", window: "anytime", blend: "deliberate" },
-          { target: "run", window: "anytime", blend: "deliberate" },
-          { target: "approach", window: "anytime", blend: "deliberate" },
-          { target: "jump", window: "anytime", blend: 0.15 },
-          { target: "look", window: { start: 1, end: 1 }, blend: "deliberate" },
-          { target: "gesture", window: { start: 1, end: 1 }, blend: "deliberate" },
-          { target: "rest", window: { start: 1, end: 1 }, blend: "deliberate" },
-          { target: "sit", window: { start: 1, end: 1 }, blend: "deliberate" },
-        ],
-      }),
-      yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm"],
-    };
   }
 }

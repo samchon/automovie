@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 
 /*
  * Keep the toes of each planted foot that bears on its toe's own socket at the
@@ -34,6 +34,7 @@ export function prepareBearPreparedToes(
       side,
       leg: `${side}Leg`,
       toes: `${side}Toes`,
+      offset: prepareHumanFootOffset(body, side, "toe"),
     }),
   );
   return (
@@ -44,12 +45,12 @@ export function prepareBearPreparedToes(
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...offset.joints,
     };
-    for (const { side, leg, toes } of feet) {
+    for (const { leg, toes, offset: socket } of feet) {
       const held: readonly [number, number, number] | undefined =
         before.joints[toes];
       const goal: IAutoMovieHumanLimbGoal | undefined = plants[leg];
       if (held === undefined || goal?.contact === undefined) continue;
-      const toe: IAutoMovieVector3 = humanFootOffset(body, side, "toe", held[0]);
+      const toe: IAutoMovieVector3 = socket(held[0]);
       if (
         Math.hypot(
           toe.x - goal.contact.x,
@@ -75,6 +76,9 @@ interface IFoot {
 
   /* Its toes' bone. */
   toes: Extract<AutoMovieHumanoidBone, "leftToes" | "rightToes">;
+
+  /* Where its toe's socket lies, at the toes' flexion. */
+  offset: ReturnType<typeof prepareHumanFootOffset>;
 }
 
 /*

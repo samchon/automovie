@@ -1,11 +1,17 @@
 import type {
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanJump,
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
 
-import { jump } from "../../compose/airborne/jump";
+import {
+  JUMP_INTERRUPTS,
+  JUMP_PHYSICAL,
+  JUMP_YIELDS,
+  planJump,
+} from "../../compose/airborne/jump";
 import { kickBall } from "../../ballStrike/internal/kickBall";
-import { run } from "../../compose/locomotion/run";
+import { run } from "./HumanGait";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import {
   bowlingSlideHumanSportThrow,
@@ -27,6 +33,19 @@ import { HUMAN_THROWCATCH_RUGBY_PASS } from "../presets/HUMAN_THROWCATCH_RUGBY_P
 import { HUMAN_THROWCATCH_SOFTBALL_WINDMILL } from "../presets/HUMAN_THROWCATCH_SOFTBALL_WINDMILL";
 import { HUMAN_THROWCATCH_TWO_HAND_CATCH } from "../presets/HUMAN_THROWCATCH_TWO_HAND_CATCH";
 import { HUMAN_THROWCATCH_UNDERARM_PITCH } from "../presets/HUMAN_THROWCATCH_UNDERARM_PITCH";
+
+/*
+ * The jump as the action the named rows are rows of: its name, cancel table,
+ * balance judgement, yields and plan.
+ */
+const jump: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanJump.IParams> =
+  {
+    name: "jump",
+    interrupts: JUMP_INTERRUPTS,
+    physical: JUMP_PHYSICAL,
+    yields: JUMP_YIELDS,
+    plan: planJump,
+  };
 
 /*
  * Throws, catches, kicks, jumps and runs of sport under their names, each a row

@@ -34,7 +34,7 @@ import { conductTip } from "./conductTip";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
-import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
+import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
 
 /*
  * Beat time with a held baton. Register as `conduct`.
@@ -101,8 +101,8 @@ function plan(
     ),
   );
   const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    HumanHand.offset(context.body, side, "grip").point,
-    humanHeldPoint(held, "tip").point,
+    HumanHand.prepareOffset(context.body, side, "grip")().point,
+    prepareHumanHeldPoint(held)("tip").point,
   );
   const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     rotation,
@@ -135,11 +135,10 @@ function plan(
     ConductData.REBOUND * conductFigure.HALF,
     p.lock?.mode === "exact",
   );
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
     context.body,
-    posture,
     side,
-  );
+  )(posture);
   const kept: IAutoMovieMotionPropHold = humanHeldHold(context, held);
   const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,

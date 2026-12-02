@@ -67,17 +67,16 @@ export function prepareSecondaryChain(
     Math.ceil((props.end - props.start) / step),
   );
   const spacing: number = (props.end - props.start) / count;
-  const times: readonly number[] = Array.from(
-    { length: count + 1 },
-    (_: unknown, knot: number): number =>
-      knot === count ? props.end : props.start + knot * spacing,
-  );
   const centreAt: (t: number) => IAutoMovieTransform = props.centre ?? world;
-  const anchors: IAutoMovieTransform[] = [];
-  const centres: IAutoMovieTransform[] = [];
-  for (const time of times) {
-    anchors.push(props.anchor(time));
-    centres.push(centreAt(time));
+  const knots: IKnot[] = [];
+  for (let knot: number = 0; knot <= count; ++knot) {
+    const time: number =
+      knot === count ? props.end : props.start + knot * spacing;
+    knots.push({
+      time,
+      anchor: props.anchor(time),
+      centre: centreAt(time),
+    });
   }
   const placeRoot: (frame: IAutoMovieTransform) => IAutoMovieVector3 =
     preparePlace(props.root);
@@ -88,8 +87,8 @@ export function prepareSecondaryChain(
       return {
         place,
         displacement: prepareDisplacement(
-          respond(joint, place, anchors, centres, times),
-          times,
+          respond(joint, place, knots),
+          knots,
           spacing,
         ),
         project: prepareProjectSecondaryCollider(joint.radius),
@@ -201,18 +200,27 @@ interface IResponse {
  */
 function prepareDisplacement(
   { start, intervals, settling }: IResponse,
-  times: readonly number[],
+  knots: readonly IKnot[],
   spacing: number,
 ): (t: number) => IAutoMovieVector3 {
-  const first: number = times[0]!;
-  const last: number = times[times.length - 1]!;
+  const first: number = knots[0]!.time;
+  const last: number = knots[knots.length - 1]!.time;
   const final: number = intervals.length - 1;
   return (t: number): IAutoMovieVector3 => {
     if (t <= first) return start;
     if (t >= last) return settling(t - last).value;
     const knot: number = Math.min(final, Math.floor((t - first) / spacing));
-    return intervals[knot]!(t - times[knot]!).value;
+    return intervals[knot]!(t - knots[knot]!.time).value;
   };
+}
+
+/*
+ * One knot: its second and the anchor and centre space read there.
+ */
+interface IKnot {
+  time: number;
+  anchor: IAutoMovieTransform;
+  centre: IAutoMovieTransform;
 }
 
 /*
@@ -221,29 +229,25 @@ function prepareDisplacement(
 function respond(
   joint: IAutoMovieSecondaryChain.IJoint,
   place: (frame: IAutoMovieTransform) => IAutoMovieVector3,
-  anchors: readonly IAutoMovieTransform[],
-  centres: readonly IAutoMovieTransform[],
-  times: readonly number[],
+  knots: readonly IKnot[],
 ): IResponse {
-  const count: number = times.length - 1;
+  const count: number = knots.length - 1;
   const acceleration: (
     points: readonly IAutoMovieVector3[],
     knot: number,
-  ) => IAutoMovieVector3 = prepareAcceleration(count, times);
-  const carriage: IAutoMovieVector3[] = anchors.map(
-    (anchor: IAutoMovieTransform, knot: number): IAutoMovieVector3 => {
-      const centre: IAutoMovieTransform = centres[knot]!;
-      return AutoMovieEngineQuaternion.rotateVector(
+  ) => IAutoMovieVector3 = prepareAcceleration(count, knots);
+  const carriage: IAutoMovieVector3[] = knots.map(
+    ({ anchor, centre }: IKnot): IAutoMovieVector3 =>
+      AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse(centre.rotation),
         AutoMovieEngineVector3.subtract(
           place(anchor),
           centre.translation,
         ),
-      );
-    },
+      ),
   );
-  const pulls: IAutoMovieVector3[] = centres.map(
-    (centre: IAutoMovieTransform): IAutoMovieVector3 =>
+  const pulls: IAutoMovieVector3[] = knots.map(
+    ({ centre }: IKnot): IAutoMovieVector3 =>
       AutoMovieEngineQuaternion.rotateVector(
         AutoMovieEngineQuaternion.inverse(centre.rotation),
         { x: 0, y: -joint.gravity, z: 0 },
@@ -275,7 +279,7 @@ function respond(
   };
   let state: dampedOscillator.IState = start;
   for (let knot: number = 0; knot < count; ++knot) {
-    const tau: number = times[knot + 1]! - times[knot]!;
+    const tau: number = knots[knot + 1]!.time - knots[knot]!.time;
     const slope: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.subtract(drives[knot + 1]!, drives[knot]!),
       1 / tau,
@@ -303,9 +307,9 @@ function respond(
  */
 function prepareAcceleration(
   count: number,
-  times: readonly number[],
+  knots: readonly IKnot[],
 ): (points: readonly IAutoMovieVector3[], knot: number) => IAutoMovieVector3 {
-  const spacing: number = times[1]! - times[0]!;
+  const spacing: number = knots[1]!.time - knots[0]!.time;
   const inverse: number = 1 / (spacing * spacing);
   return (
     points: readonly IAutoMovieVector3[],

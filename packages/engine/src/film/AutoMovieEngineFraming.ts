@@ -38,7 +38,7 @@ import { AutoMovieEngineDefaultSubjectHeight } from "./AutoMovieEngineDefaultSub
 import type { IInterval } from "./internal/IInterval";
 import type { IGroupNodeFraming } from "./internal/IGroupNodeFraming";
 import { actorMovementOf } from "./internal/actorMovementOf";
-import { bakedTransformFromChannels } from "./internal/bakedTransformFromChannels";
+import { prepareBakedTransform } from "./internal/prepareBakedTransform";
 import { resolvedPerformShotPoint } from "./internal/resolvedPerformShotPoint";
 import { skeletonRestFrames } from "./internal/skeletonRestFrames";
 import { AutoMovieEngineBeat } from "./AutoMovieEngineBeat";
@@ -475,6 +475,10 @@ export namespace AutoMovieEngineFraming {
       for (const track of clip.tracks)
         if (track.channel.kind === "node" && track.channel.path === "translation")
           drivenNodes.push(track.channel.node);
+    const objects: AutoMovieEngineSequence.ISampleClipSequence | undefined =
+      drivenNodes.length === 0
+        ? undefined
+        : AutoMovieEngineSequence.prepareSampleClipSequence(props.objectMotions);
     /*
      * Prepare a node's model-space extent, with a rig fallback when the model has
      * no measured extent.
@@ -546,19 +550,31 @@ export namespace AutoMovieEngineFraming {
         /*
          * Evaluate all group boxes on one freshly sampled shot instant.
          */
+        const bakedOf: (
+          | ((
+              sampled: readonly (IAutoMovieSampledChannel | undefined)[],
+            ) => IAutoMovieTransform | null)
+          | undefined
+        )[] = nodes.map(
+          ({ node }: IGroupNodeFraming) =>
+            objects !== undefined && drivenNodes.includes(node)
+              ? prepareBakedTransform(objects.keys, node)
+              : undefined,
+        );
         function groupBox(seconds: number): IAutoMovieSubjectBox | null {
           const channels:
-            | ReadonlyMap<string, IAutoMovieSampledChannel>
-            | undefined = movingNodes
-            ? AutoMovieEngineSequence.sampleClipSequence(props.objectMotions, seconds)
-            : undefined;
+            | readonly (IAutoMovieSampledChannel | undefined)[]
+            | undefined = movingNodes ? objects!.sample(seconds) : undefined;
           return unionSubjectBoxes([
             ...nodes.map(
-              ({ node, extent, at }: IGroupNodeFraming): IAutoMovieSubjectBox =>
+              (
+                { extent, at }: IGroupNodeFraming,
+                place: number,
+              ): IAutoMovieSubjectBox =>
                 nodeSubjectBox(
-                  (channels !== undefined && drivenNodes.includes(node)
-                    ? bakedTransformFromChannels(channels, node)
-                    : null) ?? placement(node, at(seconds)),
+                  (channels !== undefined && bakedOf[place] !== undefined
+                    ? bakedOf[place]!(channels)
+                    : null) ?? placement(nodes[place]!.node, at(seconds)),
                   extent,
                 ),
             ),
@@ -607,13 +623,13 @@ export namespace AutoMovieEngineFraming {
         node === null ? null : actorMovementOf(props, node, point);
       if (node !== null && drivenNodes.includes(node)) {
         const driven: string = node;
+        const bakedAt: ReturnType<typeof prepareBakedTransform> =
+          prepareBakedTransform(objects!.keys, driven);
         function frameAt(seconds: number): IAutoMovieFramedBox {
           return framedBoxOf(
             nodeSubjectBox(
-              bakedTransformFromChannels(
-                AutoMovieEngineSequence.sampleClipSequence(props.objectMotions, seconds),
-                driven,
-              ) ?? placement(driven, actorAt?.(seconds) ?? point),
+              bakedAt(objects!.sample(seconds)) ??
+                placement(driven, actorAt?.(seconds) ?? point),
               extent,
             ),
           );

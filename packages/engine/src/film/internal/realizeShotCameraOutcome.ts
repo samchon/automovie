@@ -53,12 +53,11 @@ export function realizeShotCameraOutcome(
       readableSubjects: 0,
       passed: false,
     };
-  const resolved: IAutoMovieResolvedCamera = AutoMovieEngineCamera.resolveCameraAt(
+  const resolved: IAutoMovieResolvedCamera = AutoMovieEngineCamera.prepareResolveCameraAt(
     camera.transform,
     input.cameraMotion,
     camera.id,
-    time,
-  );
+  )(time);
   const halfY: number = Math.tan((camera.fovY * Math.PI) / 360);
   const aspect: number = frameFormat.width / frameFormat.height;
   let resolvedSubjects: number = 0;

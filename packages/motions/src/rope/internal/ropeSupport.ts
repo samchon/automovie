@@ -87,15 +87,19 @@ export namespace ropeSupport {
     const floor: number = line.floor;
     const start: number = floor + measure.shoulderHeight + 0.5 * arm;
     function entered(link: string): IAutoMovieVector3 {
-      return AutoMovieMotionHumanFrame.at(context, {
+      return AutoMovieMotionHumanFrame.prepareAt(context, {
         target: { type: "link", link },
-        seconds: 0,
-      }).position;
+      })(0).position;
     }
+    // A descent starts from where the entering hands hold the rope.
+    const hands: Record<AutoMovieHumanSide, IAutoMovieVector3> | undefined =
+      p.kind === "descend"
+        ? { left: entered("leftHand"), right: entered("rightHand") }
+        : undefined;
     const top: number =
       p.kind === "climb"
         ? start + Math.max(0, p.rise)
-        : Math.max(entered("leftHand").y, entered("rightHand").y);
+        : Math.max(hands!.left.y, hands!.right.y);
     if (top > line.high.y)
       throw ropeLine.refusal(
         p.kind === "climb" ? "rise" : "line",
@@ -112,7 +116,8 @@ export namespace ropeSupport {
     const holds: ropeHolds.IOn = ropeHolds.on(context, p.rope, p.line);
     const atHeight: ReturnType<typeof ropeLine.prepareAtHeight> =
       ropeLine.prepareAtHeight(line);
-    const toBody: IAutoMovieVector3 = ropeHolds.prepareToward(line)(
+    const toBody: IAutoMovieVector3 = ropeHolds.toward(
+      line,
       context.entry.posture.root,
     );
     function hand(
@@ -154,8 +159,8 @@ export namespace ropeSupport {
         target: {
           type: "surface",
           under:
-            p.kind === "climb"
-              ? entered(`${side}Toes`)
+            toes !== undefined
+              ? toes[side]
               : AutoMovieEngineVector3.add(
                   { ...atHeight(floor), y: floor },
                   AutoMovieEngineVector3.add(
@@ -173,7 +178,7 @@ export namespace ropeSupport {
       at: string,
       held: readonly IAutoMovieMotionHumanBase.IHold[],
       prefer: IAutoMovieMotionHumanLieDown.IPose | undefined,
-      seconds: number = beat,
+      duration: number = beat,
       fixed?: boolean,
     ): ropeHolds.IStep {
       return {
@@ -182,11 +187,16 @@ export namespace ropeSupport {
           holds: held,
           ...(prefer === undefined ? {} : { prefer }),
         },
-        seconds,
+        duration,
         ...(fixed === true ? { fixed } : {}),
       };
     }
 
+    // A climb stands on the floor where it stood: its feet's places at entry.
+    const toes: Record<AutoMovieHumanSide, IAutoMovieVector3> | undefined =
+      p.kind === "climb"
+        ? { left: entered("leftToes"), right: entered("rightToes") }
+        : undefined;
     const steps: ropeHolds.IStep[] = [];
     if (p.kind === "climb") {
       // Grip, lock, then each cycle the lower hand passes the upper by a
@@ -237,9 +247,9 @@ export namespace ropeSupport {
           speed,
           "a descent needs a positive speed bound",
         );
-      const seconds: number = Math.max(beat, (2 * step) / speed);
-      let right: number = entered("rightHand").y;
-      let left: number = entered("leftHand").y;
+      const duration: number = Math.max(beat, (2 * step) / speed);
+      let right: number = hands!.right.y;
+      let left: number = hands!.left.y;
       // The feet's holds of the last stance, the left then the right.
       let feet: IAutoMovieMotionHumanBase.IHold[] = locked(right, left);
       steps.push(
@@ -259,14 +269,14 @@ export namespace ropeSupport {
             `hand${steps.length}`,
             [hand("right", right), hand("left", left), ...held],
             CLIMB,
-            seconds,
+            duration,
             true,
           ),
           stance(
             `lock${steps.length + 1}`,
             [hand("right", right), hand("left", left), ...feet],
             CLIMB,
-            seconds,
+            duration,
             true,
           ),
         );
@@ -283,14 +293,14 @@ export namespace ropeSupport {
             hand("left", left),
           ],
           undefined,
-          seconds,
+          duration,
           true,
         ),
         stance(
           "floor",
           [ground("left"), ground("right"), hand("right", right), hand("left", left)],
           undefined,
-          seconds,
+          duration,
           true,
         ),
         stance("release", [ground("left"), ground("right")], UPRIGHT),
