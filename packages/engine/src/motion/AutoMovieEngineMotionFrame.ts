@@ -12,12 +12,12 @@ import type {
 import { pendingKernel } from "../internal/pendingKernel";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMotionTrajectory } from "./AutoMovieEngineMotionTrajectory";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import {
   prepareMotionFrameSurfaceNearest,
   prepareMotionFrameSurfaceOffset,
 } from "./internal/motionFrameSurfacePatch";
+import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "./internal/trajectory/motionTrajectoryIntegrationStep";
 
 /**
  * Frames named by what carries them, read at film seconds with their motion:
@@ -34,8 +34,7 @@ export namespace AutoMovieEngineMotionFrame {
    * The step of the central differences, seconds: the engine's plan step
    * (`AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep`).
    */
-  export const STEP: number =
-    AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
+  export const STEP: number = MOTION_TRAJECTORY_INTEGRATION_STEP;
 
   /** An entity reader that can use an input supplied with each timed read. */
   export interface IReader<Input> extends IAutoMovieMotionEntityReader {

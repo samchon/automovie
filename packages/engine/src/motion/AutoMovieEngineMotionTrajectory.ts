@@ -30,6 +30,7 @@ import { AutoMovieEngineLocomoteGroundEpsilon } from "./AutoMovieEngineLocomoteG
 import { MotionTrajectoryRead } from "./internal/trajectory/MotionTrajectoryRead";
 import { MotionTrajectoryRotation } from "./internal/trajectory/MotionTrajectoryRotation";
 import { MotionTrajectoryStepper } from "./internal/trajectory/MotionTrajectoryStepper";
+import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "./internal/trajectory/motionTrajectoryIntegrationStep";
 
 /** Public operations for Auto Movie Engine Motion Trajectory. */
 export namespace AutoMovieEngineMotionTrajectory {
@@ -445,7 +446,7 @@ export namespace AutoMovieEngineMotionTrajectory {
   export function integrateMotionTrajectory(
     props: IAutoMovieIntegrateMotionTrajectory.IProps,
   ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
-    const h: number = props.h ?? INTEGRATION_STEP;
+    const h: number = props.h ?? MOTION_TRAJECTORY_INTEGRATION_STEP;
     const { start, end: requestedEnd } = props;
     if (requestedEnd <= start)
       throw new Error(
@@ -715,7 +716,7 @@ export namespace AutoMovieEngineMotionTrajectory {
 
   /** Return the default fixed integration step in seconds. */
   export function integrateMotionTrajectoryStep(): number {
-    return INTEGRATION_STEP;
+    return MOTION_TRAJECTORY_INTEGRATION_STEP;
   }
 
   /** The actual fixed Hermite knot data retained by an integrated trajectory. */
@@ -1233,13 +1234,6 @@ function prepareUnitRatio({
     };
   return (t: number): number => (t - start) / duration;
 }
-
-/*
- * The default step, seconds: a sixtieth of a second, under which the
- * classical method's error stays far below a millimetre for the motions
- * planned (#3424).
- */
-const INTEGRATION_STEP: number = 1 / 60;
 
 const IDENTITY_ROT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
