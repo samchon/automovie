@@ -276,6 +276,13 @@ export async function test_motions_perform_displayed_performer(): Promise<void> 
     ["hips"],
   );
   assert.equal(actor.handSurfaces?.length, 1);
+  const displayedGrip = AutoMovieMotionHumanHandFrame.prepareAt(
+    performance,
+    subject,
+    "right",
+    "grip",
+  );
+  assert.deepEqual(displayedGrip(first.time), actor.handSurfaces[0]);
   assert.ok(
     AutoMovieEngineVector3.distance(
       actor.handSurfaces![0]!.point,

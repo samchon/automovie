@@ -1,20 +1,21 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanJacobian,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanPosture } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareHumanBodyFitFit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
-import { HUMAN_BODY_FIT_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_BODY_FIT_TOLERANCE";
-import { humanBodyFitFit } from "../../../../../packages/motions/src/posture/internal/HumanBodyFit";
 
 /** The left arm's clinical angles: the variables the fit moves. */
 const ARM: readonly IAutoMovieMotionHumanJacobian.IVariable[] = [
@@ -25,11 +26,10 @@ const ARM: readonly IAutoMovieMotionHumanJacobian.IVariable[] = [
 ];
 
 /**
- * `humanBodyFitFit` is the whole-body static fit: the posture nearest the
- * preferred one in joint space whose targets, joint ranges and floor hold, an
- * elastic l1 sequential quadratic program over the posed body's analytic
- * Jacobian; its residuals are each target's miss in millimetres, `feasible`
- * says every row holds to the tolerance, `converged` that the loop ended so.
+ * Pins the static solver's feasibility, convergence and target residual in
+ * millimetres when only the left arm's angles can move. The public
+ * `AutoMovieMotionHumanPose.fit` requires at least one hold, chooses the
+ * variables for the whole body and returns the authored posture and draws.
  *
  * The body is built whole (`humanFixtureBody`): the fit reads its rig, ranges
  * and colliders. The average man stands with his arms 25 degrees out; only the
@@ -60,21 +60,23 @@ export async function test_motions_posture_body_fit(): Promise<void> {
     joints: { leftUpperArm: [0, 25, 0], rightUpperArm: [0, 25, 0] },
     limbs: {},
   };
+  const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
+    AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const readFit: ReturnType<typeof prepareHumanBodyFitFit> =
+    prepareHumanBodyFitFit({ body, variables: ARM });
   function bones(
     posture: IAutoMovieMotionHumanPosture,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    return poseBones(body, resolveHumanPosture(body, posture).pose);
+  ): IAutoMovieResolvedBones {
+    return body.poseResolution.resolveMap(display(posture));
   }
-  const rest: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    bones(standing);
-  const wrist: IAutoMovieVector3 = rest.get("leftHand")!.worldPosition;
+  const rest: IAutoMovieResolvedBones = bones(standing);
+  const wrist: IAutoMovieVector3 =
+    rest[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
   function fit(
     goal?: IAutoMovieVector3,
   ): IAutoMovieMotionHumanBodyFitTypes.IResult {
-    return humanBodyFitFit({
-      body,
+    return readFit({
       posture: standing,
-      variables: ARM,
       targets: goal === undefined ? [] : [{ bone: "leftHand", goal }],
     });
   }
@@ -84,7 +86,11 @@ export async function test_motions_posture_body_fit(): Promise<void> {
   TestValidator.predicate(
     "no target keeps the preferred posture",
     still.feasible &&
-      vclose(bones(still.posture).get("leftHand")!.worldPosition, wrist, 1e-9),
+      vclose(
+        bones(still.posture)[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
+        wrist,
+        1e-9,
+      ),
   );
 
   // 2. A reachable goal.
@@ -94,22 +100,19 @@ export async function test_motions_posture_body_fit(): Promise<void> {
     z: wrist.z + 0.2,
   };
   const reached: IAutoMovieMotionHumanBodyFitTypes.IResult = fit(goal);
-  const shown: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = bones(
-    reached.posture,
-  );
+  const shown: IAutoMovieResolvedBones = bones(reached.posture);
   TestValidator.predicate(
     "the wrist on its goal, the other arm still",
     reached.feasible &&
       reached.converged &&
-      reached.residuals[0]!.point <= HUMAN_BODY_FIT_TOLERANCE * 1000 &&
-      vclose(
-        shown.get("leftHand")!.worldPosition,
+      reached.residuals[0]!.point <= 0.5 &&
+      AutoMovieEngineVector3.distance(
+        shown[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
         goal,
-        HUMAN_BODY_FIT_TOLERANCE,
-      ) &&
+      ) <= 0.0005 &&
       vclose(
-        shown.get("rightHand")!.worldPosition,
-        rest.get("rightHand")!.worldPosition,
+        shown[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+        rest[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
         1e-9,
       ),
   );
