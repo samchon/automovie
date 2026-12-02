@@ -38,6 +38,6 @@ export namespace preparedMotion {
   export function of(
     tracks: IAutoMovieMotionHumanPrepared["tracks"],
   ): IAutoMovieMotionHumanPrepared {
-    return { ...part({ tracks }), duration: 1 };
+    return { ...part({ tracks }), end: 1, interrupts: {} };
   }
 }

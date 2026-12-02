@@ -37,7 +37,7 @@ function storyClip(
     id,
     name: null,
     duration: SPAN,
-    loop: false,
+    loop: "none",
     tracks: [{ channel, times, values, interpolation: "linear" }],
   };
 }

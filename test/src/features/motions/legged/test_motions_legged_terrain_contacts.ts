@@ -118,6 +118,7 @@ export function test_motions_legged_terrain_contacts(): void {
     },
   });
   if (!terrain.success) throw new Error(terrain.reason);
+  const terrainPlan = terrain.plan;
   let splitHeights: number = 0;
   let splitNormals: number = 0;
   const split = AutoMovieMotionLegged.move({
@@ -205,7 +206,7 @@ export function test_motions_legged_terrain_contacts(): void {
   );
   TestValidator.equals(
     "terrain normals keep every motion instant",
-    terrain.plan.instants,
+    terrainPlan.instants,
     heightOnly.plan.instants,
   );
 
@@ -221,7 +222,7 @@ export function test_motions_legged_terrain_contacts(): void {
   const earlier: number = stance.start + duration / 4;
   const later: number = stance.end - duration / 4;
   function foreContact(seconds: number): IAutoMovieRigidTransform {
-    return reader.pose(terrain.plan.pose(seconds)).effectors.leftFore!;
+    return reader.pose(terrainPlan.pose(seconds)).effectors.leftFore!;
   }
   const early: IAutoMovieRigidTransform = foreContact(earlier);
   const late: IAutoMovieRigidTransform = foreContact(later);
@@ -296,7 +297,7 @@ export function test_motions_legged_terrain_contacts(): void {
   ];
   TestValidator.equals(
     "paired and split terrain lookups produce the same poses",
-    seconds.map((second: number) => terrain.plan.pose(second)),
+    seconds.map((second: number) => terrainPlan.pose(second)),
     seconds.map((second: number) => split.plan.pose(second)),
   );
   TestValidator.equals(

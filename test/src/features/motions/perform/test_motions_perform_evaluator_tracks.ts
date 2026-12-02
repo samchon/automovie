@@ -6,10 +6,15 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanEvaluator } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPose,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { preparedCurve } from "../../internal/prepared/preparedCurve";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
@@ -131,6 +136,24 @@ export async function test_motions_perform_evaluator_tracks(): Promise<void> {
   TestValidator.predicate(
     "a weight blends a replacing hinge",
     nclose(prepareKnee([base, joint(60, "replace", 0.5)])(0.5)!, 50),
+  );
+  const context = motionActionContext(body, {});
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [{ name: "steady", length: 1, fixed: true }],
+  });
+  const added = AutoMovieMotionHumanPose.add(context, {
+    phases,
+    start: "start",
+    end: "end",
+    rise: 0.25,
+    fall: 0.25,
+    peak: 0.5,
+    angles: { rightLowerLeg: [20, 0, 0] },
+  });
+  const authored = prepareKnee([base, ...added.tracks]);
+  TestValidator.predicate(
+    "an authored add reaches half weight at the end of its rise",
+    nclose(authored(0.25)!, 50) && nclose(authored(0.75)!, 50),
   );
   const windowed: (t: number) => number | undefined = prepareKnee([
     joint(20, "replace"),

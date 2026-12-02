@@ -44,7 +44,7 @@ export function test_engine_validation_motion_track_shape(): void {
       id: "clip",
       name: null,
       duration: 1,
-      loop: false,
+      loop: "none",
       tracks: [{ ...base, ...patch }],
       ...envelope,
     };
@@ -86,7 +86,7 @@ export function test_engine_validation_motion_track_shape(): void {
       values: [0, 0, 0, 1, 0, 0, 0, 1],
     }),
     clip({ channel: { ...channel, path: "weights" }, values: [0, 1, 1, 0] }),
-    clip({}, { loop: true }),
+    clip({}, { loop: "repeat" }),
   ])
     TestValidator.predicate(
       "valid payload is admitted and sampled",

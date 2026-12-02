@@ -1,8 +1,6 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -15,9 +13,8 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedTrack,
-  IAutoMovieMotionHumanWork,
-  IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -28,12 +25,13 @@ import { TestValidator } from "@nestia/e2e";
 
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { nclose } from "../../internal/nclose";
 import { preparedCurve } from "../../internal/prepared/preparedCurve";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 
 /**
- * `AutoMovieMotionHumanEvaluator.sample` closes limbs on their frames and aims
- * chains, without a solve.
+ * `AutoMovieMotionHumanEvaluator.prepareRead` closes limbs on their frames and aims
+ * chains.
  *
  * Scenarios, on an average man and a small woman:
  *
@@ -42,7 +40,8 @@ import { preparedMotion } from "../../internal/prepared/preparedMotion";
  * 2. A wrist stays on its place in a live input that moves, at every frame,
  *    whatever its swivel and twist.
  * 3. Every written joint lies in the body's range at every frame.
- * 4. A read of one leg equals the whole read there, and no solve is made.
+ * 4. A read of one leg preserves its full-read angles and leaves the arm at
+ *    projected rest, with its wrist away from the live target.
  * 5. A target out of reach leaves the leg straight toward it.
  * 6. A head aimed at an input points at it.
  */
@@ -53,41 +52,56 @@ export async function test_motions_perform_evaluator_limb(): Promise<void> {
 
 function closes(name: string, body: IAutoMovieMotionHumanBody): void {
   function rest(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-    return body.rest.get(bone)!;
+    return body.rest[AutoMovieEngineBoneIndex[bone]]!;
   }
   const reach: number = body.measure.upperArm + body.measure.forearm;
   const shoulder: IAutoMovieVector3 = rest("rightUpperArm");
-  const work: IAutoMovieMotionHumanWork[] = [];
-  const motion: IAutoMovieMotionHumanPrepared = preparedMotion.of([
-    {
-      type: "root",
-      from: 0,
-      to: 1,
-      position: preparedCurve.line(1, [0, 0, 0], [0, -0.12, 0.02]),
-      rotation: preparedCurve.yaw(1, 0),
-    },
-    {
-      type: "joint",
-      bone: "chest",
-      from: 0,
-      to: 1,
-      blend: "replace",
-      angles: preparedCurve.line(1, [0, 0, 0], [20, 0, 0]),
-    },
-    planted(rest("leftFoot"), "leftLeg"),
-    planted(rest("rightFoot"), "rightLeg"),
-    {
-      type: "limb",
-      limb: "rightArm",
-      from: 0,
-      to: 1,
-      input: "tray",
-      position: preparedCurve.held(0, 0, 0.02),
-      rotation: preparedCurve.yaw(1, 0),
-      swivel: preparedCurve.line(1, [0], [0.1]),
-      twist: preparedCurve.line(1, [0], [0.3]),
-    },
-  ]);
+  const inputs: IAutoMovieMotionHumanPrepared["inputs"] = [
+    { name: "tray", target: { type: "root", entity: "tray" } },
+  ];
+  const motion: IAutoMovieMotionHumanPrepared = {
+    ...preparedMotion.of([
+      {
+        type: "root",
+        start: 0,
+        end: 1,
+        position: preparedCurve.line(1, [0, 0, 0], [0, -0.12, 0.02]),
+        rotation: preparedCurve.yaw(1, 0),
+      },
+      {
+        type: "joint",
+        bone: "chest",
+        start: 0,
+        end: 1,
+        blend: "replace",
+        angles: preparedCurve.line(1, [0, 0, 0], [20, 0, 0]),
+      },
+      planted(rest("leftFoot"), "leftLeg"),
+      planted(rest("rightFoot"), "rightLeg"),
+      {
+        type: "limb",
+        limb: "rightArm",
+        start: 0,
+        end: 1,
+        input: "tray",
+        source: 0,
+        position: preparedCurve.held(0, 0, 0.02),
+        rotation: preparedCurve.yaw(1, 0),
+        swivel: preparedCurve.line(1, [0], [0.1]),
+        twist: preparedCurve.line(1, [0], [0.3]),
+      },
+    ]),
+    inputs,
+  };
+  const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
+    AutoMovieMotionHumanPosture.prepareDisplay(body);
+  function bonesAt(
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieResolvedBones {
+    return body.poseResolution.resolveMap(display(posture));
+  }
+  const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+    AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   function tray(seconds: number): IAutoMovieMotionFrameSample {
     return {
       transform: {
@@ -103,36 +117,26 @@ function closes(name: string, body: IAutoMovieMotionHumanBody): void {
       acceleration: ZERO,
     };
   }
-  function read(
-    seconds: number,
-    moved: IAutoMovieMotionHumanPrepared,
-  ): IAutoMovieMotionHumanPosture {
-    return AutoMovieMotionHumanEvaluator.sample({
-      motion: moved,
-      body,
-      seconds,
-      inputs: { tray: tray(seconds) },
-      work: (done: IAutoMovieMotionHumanWork): void => {
-        work.push(done);
-      },
-    });
-  }
-  for (let frame: number = 0; frame <= 30; ++frame) {
+  for (let frame: number = 0; frame < 30; ++frame) {
     const seconds: number = frame / 30;
-    const posture: IAutoMovieMotionHumanPosture = read(seconds, motion);
-    const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      placed(body, posture);
+    const sample: IAutoMovieMotionFrameSample = tray(seconds);
+    const posture: IAutoMovieMotionHumanPosture = read(seconds, [sample]);
+    const bones: IAutoMovieResolvedBones = bonesAt(posture);
     const label: string = `${name} at ${seconds.toFixed(3)} s`;
     for (const foot of ["leftFoot", "rightFoot"] as const)
-      near(`${label}: ${foot}`, bones.get(foot)!.worldPosition, rest(foot));
+      near(
+        `${label}: ${foot}`,
+        bones[AutoMovieEngineBoneIndex[foot]]!.worldPosition,
+        rest(foot),
+      );
+    const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      sample.transform.position,
+      { x: 0, y: 0, z: 0.02 },
+    );
     near(
       `${label}: wrist`,
-      bones.get("rightHand")!.worldPosition,
-      AutoMovieEngineVector3.add(tray(seconds).transform.position, {
-        x: 0,
-        y: 0,
-        z: 0.02,
-      }),
+      bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+      target,
     );
     for (const bone of Object.keys(posture.joints) as AutoMovieHumanoidBone[])
       TestValidator.predicate(
@@ -141,59 +145,67 @@ function closes(name: string, body: IAutoMovieMotionHumanBody): void {
           AutoMovieEngineFilmTolerance.RANGE,
       );
     const leg: IAutoMovieMotionHumanPosture =
-      AutoMovieMotionHumanEvaluator.sample({
-        motion,
-        body,
-        seconds,
-        channels: ["leftLeg"],
-        inputs: { tray: tray(seconds) },
-      });
+      read(seconds, [sample], ["leftLeg"]);
     for (const bone of ["leftUpperLeg", "leftLowerLeg", "leftFoot"] as const)
-      TestValidator.equals(
+      TestValidator.predicate(
         `${label}: ${bone} read alone`,
-        leg.joints[bone],
-        posture.joints[bone],
+        leg.joints[bone]!.every((angle: number, axis: number): boolean =>
+          nclose(angle, posture.joints[bone]![axis]!),
+        ),
       );
-    TestValidator.equals(
-      `${label}: the arm is not read with the leg`,
-      leg.joints.rightUpperArm,
-      undefined,
+    for (const bone of ["rightUpperArm", "rightLowerArm", "rightHand"] as const) {
+      const restAngles: IAutoMovieJointPose = body.projection.values(bone, 0, 0, 0);
+      const angles: readonly [number, number, number] = leg.joints[bone]!;
+      TestValidator.predicate(
+        `${label}: ${bone} stays at projected rest`,
+        nclose(angles[0], restAngles.flexion ?? 0) &&
+          nclose(angles[1], restAngles.abduction ?? 0) &&
+          nclose(angles[2], restAngles.twist ?? 0),
+      );
+    }
+    TestValidator.predicate(
+      `${label}: the unrequested wrist stays away from the target`,
+      AutoMovieEngineVector3.distance(
+        bonesAt(leg)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
+        target,
+      ) > AutoMovieEngineFilmTolerance.REFINEMENT,
     );
   }
-  TestValidator.equals(`${name}: nothing is solved`, work.length, 0);
 
   // Half a metre below the floor, straight under the hip.
   const hip: IAutoMovieVector3 = rest("leftUpperLeg");
-  const ankle: IAutoMovieVector3 = placed(
+  const readLow = AutoMovieMotionHumanEvaluator.prepareRead(
     body,
-    read(
-      0,
-      preparedMotion.of([planted({ ...hip, y: -0.5 }, "leftLeg")]),
-    ),
-  ).get("leftFoot")!.worldPosition;
+    preparedMotion.of([planted({ ...hip, y: -0.5 }, "leftLeg")]),
+  );
+  const ankle: IAutoMovieVector3 =
+    bonesAt(readLow(0, []))[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
   near(
     `${name}: out of reach, straight toward the target`,
     ankle,
     { ...hip, y: ankle.y },
   );
 
-  const head: IAutoMovieResolvedBone = placed(
-    body,
-    read(
-      0.5,
-      preparedMotion.of([
+  const aim: IAutoMovieMotionFrameSample = tray(0.5);
+  const head: IAutoMovieResolvedBone = bonesAt(
+    AutoMovieMotionHumanEvaluator.prepareRead(body, {
+      ...preparedMotion.of([
         {
           type: "aim",
-          from: 0,
-          to: 1,
+          start: 0,
+          end: 1,
           input: "tray",
-          bones: ["neck", "head"],
-          weights: [0.5, 1],
+          source: 0,
+          chain: [
+            { bone: "neck", weight: 0.5 },
+            { bone: "head", weight: 1 },
+          ],
           axis: { x: 0, y: 0, z: 1 },
         },
       ]),
-    ),
-  ).get("head")!;
+      inputs,
+    })(0.5, [aim]),
+  )[AutoMovieEngineBoneIndex.head]!;
   TestValidator.predicate(
     `${name}: the head points at its input`,
     AutoMovieEngineVector3.distance(
@@ -204,7 +216,7 @@ function closes(name: string, body: IAutoMovieMotionHumanBody): void {
       }),
       AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.subtract(
-          tray(0.5).transform.position,
+          aim.transform.position,
           head.worldPosition,
         ),
       ),
@@ -223,8 +235,8 @@ function planted(
   return {
     type: "limb",
     limb,
-    from: 0,
-    to: 1,
+    start: 0,
+    end: 1,
     position: preparedCurve.held(ankle.x, ankle.y, ankle.z),
     rotation: preparedCurve.yaw(1, 0),
     swivel: preparedCurve.held(0),
@@ -243,32 +255,6 @@ function past(
     Math.abs((kept.flexion ?? 0) - angles[0]),
     Math.abs((kept.abduction ?? 0) - angles[1]),
     Math.abs((kept.twist ?? 0) - angles[2]),
-  );
-}
-
-/** The displayed posture's bones. */
-function placed(
-  body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-  const pose: IAutoMoviePose = AutoMovieMotionHumanPosture.display(
-    body,
-    posture,
-  );
-  return new Map(
-    AutoMovieEngineKinematics.resolvePose(
-      pose,
-      body.skeleton,
-      AutoMovieEngineHumanoidJointAxes,
-      AutoMovieEngineHumanoidRestFrame,
-    ).map(
-      (
-        bone: IAutoMovieResolvedBone,
-      ): readonly [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
-        bone.bone,
-        bone,
-      ],
-    ),
   );
 }
 
