@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
 
-import { pendingKernel } from "../internal/pendingKernel";
 import type { AutoMovieEngineMotionPath } from "./AutoMovieEngineMotionPath";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { prepareMotionTraffic } from "./internal/prepareMotionTraffic";
 
 /**
  * Vehicles on a street that follow the one ahead, change lanes and obey
@@ -61,7 +61,7 @@ export namespace AutoMovieEngineMotionTraffic {
     /** Its width, metres, positive. */
     width: number;
 
-    /** The lanes it takes at each fork, in order; the first when absent. */
+    /** The lanes it takes at successive forks. Omitted choices take the first. */
     route?: readonly string[];
 
     /** The speed it wants, as a share of the limit; 1 when absent. */
@@ -178,7 +178,7 @@ export namespace AutoMovieEngineMotionTraffic {
     /** The vehicle's id. */
     id: string;
 
-    /** Its lane at a film second. */
+    /** Its origin lane during a change and its destination from completion. */
     lane: (t: number) => string;
 
     /** Its front's distance along that lane, metres. */
@@ -206,27 +206,35 @@ export namespace AutoMovieEngineMotionTraffic {
   /**
    * Plans a street's traffic once over its window.
    *
-   * No two vehicles overlap. The seed varies each driver's figures by `spread`,
-   * and without one every driver is alike. It claims each vehicle's frame and
-   * events.
+   * Each integrator span advances fronts without overlapping a vehicle ahead
+   * in any occupied lane. Authors align connected lane ends and declare all
+   * shared crossing spans. A change reserves space in both neighboring lanes
+   * until the minimum-jerk blend ends. Red lights stop at the line. Yellow
+   * stops when the driver has room to brake comfortably.
    *
-   * Follows Treiber, Hennecke and Helbing 2000, Phys. Rev. E 62:1805, the
-   * intelligent driver model, and Kesting, Treiber and Helbing 2007, MOBIL, for
-   * lane changes.
+   * Each frame is placed at the vehicle's front. Reads binary-search retained
+   * spans and sample their prepared lane paths. Signal callbacks and decisions
+   * are evaluated at planning keys. A seed varies a driver's figures within
+   * `spread`, from 0 inclusive to 1 exclusive.
+   *
+   * Uses the intelligent driver model for car following and MOBIL for lane
+   * changes. Semi-implicit advances use the stepping described by Eclipse SUMO.
+   *
+   * @see {@link https://arxiv.org/abs/cond-mat/0002177 | Treiber, Hennecke and Helbing, 2000}
+   * @see {@link https://arxiv.org/abs/0805.0300 | Kesting, Treiber and Helbing, 2007}
+   * @see {@link https://sumo.dlr.de/docs/Simulation/Basic_Definition.html | SUMO time stepping}
    *
    * @param props The lanes, vehicles, signals and window.
-   * @returns Each drive in the vehicles' order, or a refusal: `lanes` (axis
-   *   `lanes`) unknown or none: fix the id; `vehicles` (axis
-   *   `vehicles[i].distance`) off its lane: move it on; `overlap` (axis
-   *   `vehicles[i].distance`) at the start: move it into `feasible`; `seconds`
-   *   (axis `to`) not after `from`: move it later.
-   * @todo Not implemented: the call throws until its body lands.
+   * @returns A drive per vehicle in input order, or a refusal with its input
+   *   axis and a fix. `lanes` covers invalid geometry and lane references.
+   *   `vehicles` covers invalid driver, vehicle or route data. `overlap` covers
+   *   occupied entry positions. `seconds` covers invalid bounds, step or entry.
    */
   export function prepare(
     props: IProps,
   ):
     | IAutoMovieMotionPreparationSuccess<IDrive[]>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    return pendingKernel("AutoMovieEngineMotionTraffic.prepare", [props]);
+    return prepareMotionTraffic(props, DRIVER);
   }
 }
