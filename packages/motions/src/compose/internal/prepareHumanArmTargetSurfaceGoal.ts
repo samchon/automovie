@@ -40,7 +40,7 @@ export function prepareHumanArmTargetSurfaceGoal(
     assembleHumanArmTarget(
       place(target.point, target.rotation),
       target.bend,
-      hasContact ? { ...contact } : contact,
+      contact,
       hasContact,
     );
 }

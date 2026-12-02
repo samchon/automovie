@@ -503,7 +503,7 @@ export namespace AutoMovieArchetypeEquineExpression {
           cue: AutoMovieArchetypeEquineExpressionCue.IVocalize,
         ): AutoMovieArchetypeEquineExpressionCue.IMark => ({
           call: cue.call,
-          seconds: cue.at,
+          time: cue.at,
           label: `vocal:${cue.call}`,
         }),
       )
@@ -517,7 +517,7 @@ export namespace AutoMovieArchetypeEquineExpression {
       ...ride.instants,
       ...marks.map(
         (mark: AutoMovieArchetypeEquineExpressionCue.IMark): Instant => ({
-          seconds: mark.seconds,
+          time: mark.time,
           label: mark.label,
         }),
       ),

@@ -99,7 +99,7 @@ export namespace QuadrupedRideClock {
       const marked = (label: string): number | undefined => {
         for (let k: number = plan.instants.length - 1; k >= 0; --k)
           if (plan.instants[k]!.label === label)
-            return plan.instants[k]!.seconds;
+            return plan.instants[k]!.time;
         return undefined;
       };
       trajectory.legs.forEach(
@@ -160,11 +160,11 @@ export namespace QuadrupedRideClock {
       return plan.instants
         .filter(
           (instant: { time: number; label: string }): boolean =>
-            pattern.test(instant.label) && plan.at(instant.seconds).speed === 0,
+            pattern.test(instant.label) && plan.at(instant.time).speed === 0,
         )
         .map(
-          (instant: { seconds: number }): number =>
-            plan.at(instant.seconds).distance,
+          (instant: { time: number }): number =>
+            plan.at(instant.time).distance,
         );
     }
     const departures: number[] = boundaries(/^depart\d*$/);

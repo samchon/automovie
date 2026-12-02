@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { authoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
+import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/authoredHumanTrunkPose";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
@@ -26,7 +26,8 @@ export function prepareHumanTrunkPoseShoulder(
     side === "left"
       ? AutoMovieEngineBoneIndex.leftUpperArm
       : AutoMovieEngineBoneIndex.rightUpperArm;
+  const authored: ReturnType<typeof prepareAuthoredHumanTrunkPose> =
+    prepareAuthoredHumanTrunkPose(body);
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    bones(authoredHumanTrunkPose(body, posture, posture.joints))[shoulder]!
-      .worldPosition;
+    bones(authored(posture, posture.joints))[shoulder]!.worldPosition;
 }

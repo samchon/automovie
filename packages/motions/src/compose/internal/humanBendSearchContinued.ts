@@ -7,8 +7,8 @@ import type {
   IAutoMovieSwivelNear,
 } from "@automovie/interface";
 
-import { motionHumanBendChain } from "./motionHumanBendChain";
-import { motionHumanBendSweep } from "./motionHumanBendSweep";
+import { prepareHumanBendChain } from "./motionHumanBendChain";
+import { prepareHumanBendSweep } from "./motionHumanBendSweep";
 import type { IHumanBendChain } from "./IHumanBendChain";
 import type { IHumanBendSearchAngles } from "./IHumanBendSearchAngles";
 import { humanBendSearchStrained } from "./humanBendSearchStrained";
@@ -32,6 +32,10 @@ export function prepareHumanBendSearchContinued(
   request: Pick<IAutoMovieMotionHumanBend.ISolve, "posture" | "point" | "rotation">,
 ) => (near?: IAutoMovieSwivelNear) => IHumanBendSearchContinued | string {
   const neutral: IHumanBendSearchAngles | null = body.hanging[side];
+  const trunkOf: ReturnType<typeof prepareHumanBendTrunk> =
+    prepareHumanBendTrunk(body);
+  const chainOf: ReturnType<typeof prepareHumanBendChain> =
+    prepareHumanBendChain(body, side);
   return ({
     posture,
     point,
@@ -40,11 +44,7 @@ export function prepareHumanBendSearchContinued(
     IAutoMovieMotionHumanBend.ISolve,
     "posture" | "point" | "rotation"
   >): ((near?: IAutoMovieSwivelNear) => IHumanBendSearchContinued | string) => {
-    const chain: IHumanBendChain | null = motionHumanBendChain(
-      body,
-      prepareHumanBendTrunk(body, posture),
-      side,
-    );
+    const chain: IHumanBendChain | null = chainOf(trunkOf(posture));
     if (chain === null || neutral === null)
       return (): string => "the rig has no arm chain";
     if (
@@ -53,17 +53,10 @@ export function prepareHumanBendSearchContinued(
       ) > chain.span
     )
       return (): string => "the wrist is beyond the arm's span";
+    const sweep: ReturnType<typeof prepareHumanBendSweep> =
+      prepareHumanBendSweep(chain, body, side, neutral, true);
     return (near?: IAutoMovieSwivelNear): IHumanBendSearchContinued | string =>
-      motionHumanBendSweep(
-        chain,
-        body,
-        side,
-        point,
-        rotation,
-        neutral,
-        humanBendSearchStrained,
-        near,
-        true,
-      ) ?? "the arm chain is degenerate";
+      sweep(point, rotation, humanBendSearchStrained, near) ??
+      "the arm chain is degenerate";
   };
 }

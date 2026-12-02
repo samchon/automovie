@@ -119,7 +119,7 @@ export function createTrackedRide(
   );
   const seconds: number[] = samples.map((key) => key.seconds);
   const instants: IAutoMovieMotionEntityPlan.IInstant[] = seconds.map(
-    (time, index) => ({ name: `railKey${index + 1}`, seconds: time }),
+    (time, index) => ({ name: `railKey${index + 1}`, time }),
   );
   return (
     context: IAutoMovieEnvironmentModule.IContext,

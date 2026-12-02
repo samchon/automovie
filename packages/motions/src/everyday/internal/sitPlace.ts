@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
+import { prepareHumanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
@@ -49,8 +49,7 @@ export namespace sitPlace {
     side: AutoMovieHumanSide,
   ): readonly [number, number] {
     const m: Pick<IAutoMovieBodyMeasure, "thigh" | "shank"> = body.measure;
-    const limit: number | null = humanRangeLimit(
-      `${side}LowerLeg`,
+    const limit: number | null = prepareHumanRangeLimit(`${side}LowerLeg`)(
       "flexion",
     );
     if (limit === null) throw new Error(`${side}LowerLeg has no flexion limit`);

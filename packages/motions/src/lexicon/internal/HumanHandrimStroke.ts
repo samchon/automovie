@@ -24,12 +24,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
+import { prepareMotionIntervalProgress } from "../../compose/internal/motionIntervalProgress";
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HandrimMaterialTransfer } from "./HandrimMaterialTransfer";
 import { HumanHandrimStrokeData } from "./HumanHandrimStrokeData";
 import { HumanHandrimStrokeForm } from "./HumanHandrimStrokeForm";
@@ -138,11 +138,11 @@ function planHumanHandrimStroke(
     return { side, rim, geometry };
   });
 
-  const chairSeat: ReturnType<typeof AutoMovieMotionHumanObject.seat> =
-    AutoMovieMotionHumanObject.seat(
-      { affordances: chair.prop.affordances ?? [] },
-      chair.frame(context.offset),
-    );
+  const chairSeat: ReturnType<
+    ReturnType<typeof AutoMovieMotionHumanObject.prepareSeat>
+  > = AutoMovieMotionHumanObject.prepareSeat({
+    affordances: chair.prop.affordances ?? [],
+  })(chair.frame(context.offset));
   const support: IAutoMovieMotionHumanContactWindow.ISupport | undefined =
     context.entry.supports.find(
       (entry: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
@@ -150,15 +150,18 @@ function planHumanHandrimStroke(
     )?.support;
   const seatBone: IAutoMovieMotionHumanBody["surfaces"]["sockets"]["seat"] =
     context.body.surfaces.sockets.seat;
-  const hips: IAutoMovieResolvedBone = poseBones(
+  const poseBody: ReturnType<typeof preparePoseBones> = preparePoseBones(
     context.body,
-    context.entry.pose,
-  )[AutoMovieEngineBoneIndex[seatBone.bone]]!;
+  );
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(context.body);
+  const hips: IAutoMovieResolvedBone = poseBody(context.entry.pose)[
+    AutoMovieEngineBoneIndex[seatBone.bone]
+  ]!;
   const socket: IAutoMovieVector3 =
-    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       seatBone,
-      hips,
-    ).point;
+    )(hips).point;
   const seatGap: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(
       socket,
@@ -285,16 +288,14 @@ function planHumanHandrimStroke(
       ),
     };
     const closed: IAutoMovieMotionHumanPosture["joints"] =
-      HumanMountRider.closed(
+      HumanMountRider.prepareClosed(
         context.body,
         side,
-        catchPosture,
-        caught,
         chair.prop.shapes ?? [],
-        catchFrame,
-      );
+      )(catchPosture, caught, catchFrame);
     return {
       side,
+      hold: HumanMountRider.prepareHold(context.body, side),
       gripAt,
       caught,
       released,
@@ -326,6 +327,12 @@ function planHumanHandrimStroke(
   /*
    * Compose the carried seated posture and the selected wrist targets.
    */
+  const approaching: (t: number) => number = prepareMotionIntervalProgress(
+    0,
+    approach,
+  );
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   function posture(t: number): IAutoMovieMotionHumanPosture {
     const clamped: number = Math.max(0, Math.min(duration, t));
     if (clamped === 0 || clamped === duration) return base.posture(clamped);
@@ -333,9 +340,7 @@ function planHumanHandrimStroke(
       postureWithFrame(clamped);
     const recovering: number = Math.max(0, (clamped - release) / recovery);
     const weight: number =
-      clamped < approach
-        ? motionIntervalProgress(0, approach, clamped)
-        : 1 - AutoMovieEngineMotionSampling.minimumJerkShare(recovering);
+      clamped < approach ? approaching(clamped) : 1 - share(recovering);
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
       ...riding.limbs,
     };
@@ -371,15 +376,8 @@ function planHumanHandrimStroke(
           ),
         );
       }
-      const held: ReturnType<typeof HumanMountRider.hold> =
-        HumanMountRider.hold(
-          context.body,
-          hand.side,
-          riding,
-          grip,
-          weight,
-          hand.closed,
-        );
+      const held: ReturnType<ReturnType<typeof HumanMountRider.prepareHold>> =
+        hand.hold(riding, grip, weight, hand.closed);
       const arm: IAutoMovieHumanLimbGoal = {
         ...held.arm,
         planted: clamped >= approach && clamped < release,
@@ -403,10 +401,7 @@ function planHumanHandrimStroke(
         ? release
         : approach + (push * sample) / HumanHandrimStrokeForm.PUSH_INTERVALS;
     const posed: IAutoMovieMotionHumanPosture = posture(t);
-    const bones: IAutoMovieResolvedBones = poseBones(
-      context.body,
-      resolveHumanPosture(context.body, posed).pose,
-    );
+    const bones: IAutoMovieResolvedBones = poseBody(resolve(posed).pose);
     for (const side of active) {
       const wrist: IAutoMovieVector3 =
         bones[
@@ -481,6 +476,10 @@ interface IHand {
    * Finger joint angles fitted to the chair's coarse collider.
    */
   closed: IAutoMovieMotionHumanPosture["joints"];
+  /*
+   * The hand's hold on a grip.
+   */
+  hold: ReturnType<typeof HumanMountRider.prepareHold>;
 }
 
 /*

@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
+import { planHumanGait } from "../../compose/locomotion/planHumanGait";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { walkCuts } from "../../compose/locomotion/walkCuts";
@@ -157,7 +157,7 @@ export namespace HumanFrailWalk {
             ? {}
             : { manner: context.params.manner }),
         };
-        return AutoMovieMotionHumanStep.gait({ ...context, params }, { gait });
+        return planHumanGait({ ...context, params }, { gait });
       },
     };
 }

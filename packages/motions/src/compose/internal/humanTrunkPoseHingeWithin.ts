@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { minimizeHumanBrent } from "../../posture/internal/minimizeHumanBrent";
+import { prepareMinimizeHumanBrent } from "../../posture/internal/minimizeHumanBrent";
 import type { IMinimizeHumanBrentMinimum } from "../../posture/internal/IMinimizeHumanBrentMinimum";
 import type { IHumanTrunkPoseWrist } from "./IHumanTrunkPoseWrist";
 import { prepareHumanTrunkPoseHingeRoom } from "./humanTrunkPoseHingeRoom";
@@ -49,6 +49,8 @@ export function prepareHumanTrunkPoseHingeWithin(
     side === null ? undefined : prepareHumanTrunkPoseShoulder(body, side),
   );
   const length: number = body.measure.upperArm + body.measure.forearm;
+  const minimize: ReturnType<typeof prepareMinimizeHumanBrent> =
+    prepareMinimizeHumanBrent(OFFSET_RADIANS);
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): ((wrists: readonly IHumanTrunkPoseWrist[]) => number) => {
@@ -117,6 +119,7 @@ export function prepareHumanTrunkPoseHingeWithin(
             w,
             arm,
             admitted,
+            minimize,
           );
           throw new AutoMovieMotionHumanRefusal({
             kind: "reach",
@@ -156,6 +159,7 @@ function feasibleOffset(
   goal: IHumanTrunkPoseWrist,
   reach: number,
   admitted: readonly [number, number],
+  minimize: ReturnType<typeof prepareMinimizeHumanBrent>,
 ): number {
   const side: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
     hip.axis,
@@ -224,14 +228,13 @@ function feasibleOffset(
     return -AutoMovieEngineVector3.dot(c, direction);
   }
   if (step === 0) return most;
-  const found: IMinimizeHumanBrentMinimum = minimizeHumanBrent(
+  const found: IMinimizeHumanBrentMinimum = minimize(
     (theta: number): number => {
       const value: number = largest(theta);
       return value === -Infinity ? -most : -value;
     },
     lo + Math.max(0, best - 1) * step,
     lo + Math.min(OFFSET_GRID, best + 1) * step,
-    OFFSET_RADIANS,
   );
   return Math.max(most, -found.value);
 }

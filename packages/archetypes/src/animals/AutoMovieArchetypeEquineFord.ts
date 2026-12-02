@@ -227,6 +227,8 @@ function equineFord<Id extends string, D extends string>(
           ),
         ),
     );
+  const headFloor: (transform: IAutoMovieTransform | null) => number =
+    prepareQuadrupedRestFloor(EquineFordBarReads.part(animal, "head"));
   const sweep: number =
     level +
     Math.min(
@@ -326,7 +328,7 @@ function equineFord<Id extends string, D extends string>(
   const instants: AutoMovieArchetypeEquineFordPlan.IInstant[] = [
     ...entry.instants.filter(
       (instant: AutoMovieArchetypeEquineFordPlan.IInstant): boolean =>
-        instant.seconds < float,
+        instant.time < float,
     ),
     { time: float, label: "float" },
     { time: swimAt, label: "swim" },
@@ -337,13 +339,13 @@ function equineFord<Id extends string, D extends string>(
         (
           instant: AutoMovieArchetypeEquineFordPlan.IInstant,
         ): AutoMovieArchetypeEquineFordPlan.IInstant => ({
-          seconds: instant.seconds + land,
+          time: instant.time + land,
           label: instant.label,
         }),
       )
       .filter(
         (instant: AutoMovieArchetypeEquineFordPlan.IInstant): boolean =>
-          instant.seconds > climbAt,
+          instant.time > climbAt,
       ),
   ];
   for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS)
@@ -354,7 +356,7 @@ function equineFord<Id extends string, D extends string>(
       k++
     )
       instants.push({
-        seconds:
+        time:
           float +
           (k + AutoMovieArchetypeEquineFordPlan.PHASES[limb]) * swim.cycle,
         label: `${limb}Stroke`,
@@ -547,7 +549,7 @@ function equineFord<Id extends string, D extends string>(
     placement: IAutoMovieTransform,
   ): void {
     const solid: IAutoMovieModelPart = EquineFordBarReads.part(model, "head");
-    const lowest: number = prepareQuadrupedRestFloor(solid)(
+    const lowest: number = headFloor(
       AutoMovieArchetypeFrame.compose(placement, solid.transform!),
     );
     if (lowest <= water)

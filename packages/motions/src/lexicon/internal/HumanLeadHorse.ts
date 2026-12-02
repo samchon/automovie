@@ -15,13 +15,16 @@ import type {
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import { HumanRideHands } from "./HumanRideHands";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 import { admitLeadReach } from "./admitLeadReach";
-import { humanRideGripTiming } from "./humanRideGripTiming";
+import {
+  humanRideGripTiming,
+  prepareHumanRideGripTiming,
+} from "./humanRideGripTiming";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
@@ -105,9 +108,17 @@ function planHumanLeadHorse(
   const channels = [`${side}Arm`, `${side}Hand`] as const;
   const wrist: AutoMovieHumanoidBone = `${side}Hand`;
   const requested: readonly AutoMovieHumanoidBone[] = [wrist];
-  const timing: humanRideGripTiming.ITiming = humanRideGripTiming(
+  const timing: humanRideGripTiming.ITiming = prepareHumanRideGripTiming(
     transition,
     duration,
+  );
+  const holdHand: ReturnType<typeof HumanMountRider.prepareHold> =
+    HumanMountRider.prepareHold(context.body, side);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(context.body, requested);
+  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    context.body,
+    requested,
   );
   const onShare: number = timing.on;
   const offShare: number = timing.off;
@@ -139,15 +150,13 @@ function planHumanLeadHorse(
         projection,
       );
       const weight: number = timing.closure(clamped);
-      const time: number = context.offset + clamped;
+      const film: number = context.offset + clamped;
       const grip: HumanRideHands.IMaterialGrip = gripsAt(
-        time,
-        support.frame(time),
+        film,
+        support.frame(film),
       )[side]!;
-      const hand: ReturnType<typeof HumanMountRider.hold> =
-        HumanMountRider.hold(
-          context.body,
-          side,
+      const hand: ReturnType<ReturnType<typeof HumanMountRider.prepareHold>> =
+        holdHand(
           torso,
           grip,
           1,
@@ -175,20 +184,14 @@ function planHumanLeadHorse(
       };
       if (weight === 1) {
         const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-          resolveHumanPosture(
-            context.body,
-            shown, { requested },
-          );
-        const actual: IAutoMovieResolvedBone = poseBones(
-          context.body,
-          pose.pose,
-          requested,
-        )[AutoMovieEngineBoneIndex[wrist]]!;
+          resolve(shown);
+        const actual: IAutoMovieResolvedBone =
+          posed(pose.pose)[AutoMovieEngineBoneIndex[wrist]]!;
         admitLeadReach(actual, hand.arm.contact, grip, {
           side,
           subject: on,
           point,
-          film: time,
+          film,
         });
       }
       return shown;

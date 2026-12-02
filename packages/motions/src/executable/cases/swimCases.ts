@@ -79,16 +79,19 @@ export function swimCases(
         out.push(FamilyCaseKit.refused(name, error));
         continue;
       }
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return performance.bones("a")(t)[AutoMovieEngineBoneIndex[bone]]!
-          .worldPosition;
+        return bonesOf(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
       }
+      const mouthAt: ReturnType<typeof TouchVerdicts.preparePlace> =
+        TouchVerdicts.preparePlace(performance, {
+          subject: "a",
+          body,
+          region: "mouth",
+        });
       function mouth(t: number): number {
-        return TouchVerdicts.place(
-          performance,
-          { subject: "a", body, region: "mouth" },
-          t,
-        ).point.y;
+        return mouthAt(t).point.y;
       }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         everydayVerdicts.within(

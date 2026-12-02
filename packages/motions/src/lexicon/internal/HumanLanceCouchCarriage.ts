@@ -133,7 +133,7 @@ export function prepareHumanLanceCouchCarriage(
       point: grip,
       rotation: AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.fromAxisAngle(f, (roll * 180) / Math.PI),
+          AutoMovieEngineQuaternion.prepareAxisAngle(f)((roll * 180) / Math.PI),
           onto,
         ),
       ),
@@ -204,13 +204,11 @@ function between(
     if (dot > 0) return AutoMovieEngineQuaternion.identity();
     const side: IAutoMovieVector3 =
       Math.abs(u.x) < 0.9 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 };
-    return AutoMovieEngineQuaternion.fromAxisAngle(
+    return AutoMovieEngineQuaternion.prepareAxisAngle(
       AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.cross(u, side)),
-      180,
-    );
+    )(180);
   }
-  return AutoMovieEngineQuaternion.fromAxisAngle(
+  return AutoMovieEngineQuaternion.prepareAxisAngle(
     AutoMovieEngineVector3.normalize(axis),
-    (Math.acos(dot) * 180) / Math.PI,
-  );
+  )((Math.acos(dot) * 180) / Math.PI);
 }

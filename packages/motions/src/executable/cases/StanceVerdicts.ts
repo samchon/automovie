@@ -143,30 +143,32 @@ export namespace StanceVerdicts {
    * Parameter a: The proximal joint's bone.
    * Parameter b: The middle joint's bone.
    * Parameter c: The distal joint's bone.
-   * Parameter t: Film seconds.
-   * Returns: Degrees.
+   * Returns: The reader of the angle at a film second, degrees.
    */
-  export function included(
+  export function prepareIncluded(
     performance: Pick<IAutoMovieMotionHumanPerformance.IView, "bones">,
     subject: string,
     a: AutoMovieHumanoidBone,
     b: AutoMovieHumanoidBone,
     c: AutoMovieHumanoidBone,
-    t: number,
-  ): number {
-    const bones = performance.bones(subject)(t);
-    const p: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex[a]]!.worldPosition;
-    const q: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex[b]]!.worldPosition;
-    const r: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex[c]]!.worldPosition;
-    const u = { x: p.x - q.x, y: p.y - q.y, z: p.z - q.z };
-    const v = { x: r.x - q.x, y: r.y - q.y, z: r.z - q.z };
-    const cos: number =
-      (u.x * v.x + u.y * v.y + u.z * v.z) /
-      (Math.hypot(u.x, u.y, u.z) * Math.hypot(v.x, v.y, v.z));
-    return (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI;
+  ): (t: number) => number {
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones(subject);
+    const first: number = AutoMovieEngineBoneIndex[a];
+    const middle: number = AutoMovieEngineBoneIndex[b];
+    const last: number = AutoMovieEngineBoneIndex[c];
+    return (t: number): number => {
+      const bones = bonesOf(t);
+      const p: IAutoMovieVector3 = bones[first]!.worldPosition;
+      const q: IAutoMovieVector3 = bones[middle]!.worldPosition;
+      const r: IAutoMovieVector3 = bones[last]!.worldPosition;
+      const u = { x: p.x - q.x, y: p.y - q.y, z: p.z - q.z };
+      const v = { x: r.x - q.x, y: r.y - q.y, z: r.z - q.z };
+      const cos: number =
+        (u.x * v.x + u.y * v.y + u.z * v.z) /
+        (Math.hypot(u.x, u.y, u.z) * Math.hypot(v.x, v.y, v.z));
+      return (Math.acos(Math.max(-1, Math.min(1, cos))) * 180) / Math.PI;
+    };
   }
 }
 

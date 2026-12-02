@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 
-import { HUMAN_ARM_CLEARING_SHARES } from "./HUMAN_ARM_CLEARING_SHARES";
+import { HUMAN_ARM_CLEARING_RATIOS } from "./HUMAN_ARM_CLEARING_RATIOS";
 
 /*
  * The turn one key of a carry's clearing gives its arm: shoulder abduction
@@ -9,12 +9,12 @@ import { HUMAN_ARM_CLEARING_SHARES } from "./HUMAN_ARM_CLEARING_SHARES";
  * Parameter input: The arm the turn is solved on (`planned`) and the clearing
  * of an arm at a ratio (`clear`).
  * Returns: The reader of the abduction and flexion turns, degrees, from the
- * key's index in `HUMAN_ARM_CLEARING_SHARES`.
+ * key's index in `HUMAN_ARM_CLEARING_RATIOS`.
  */
 export function prepareSolveHumanArmClearingTurn(
   input: ISolveHumanArmClearingTurnInput,
 ): (key: number) => readonly [number, number] {
-  const ratios: readonly number[] = HUMAN_ARM_CLEARING_SHARES;
+  const ratios: readonly number[] = HUMAN_ARM_CLEARING_RATIOS;
   return (key: number): readonly [number, number] => {
     if (key <= 0 || key >= ratios.length - 1) return [0, 0];
     const ratio: number = ratios[key]!;

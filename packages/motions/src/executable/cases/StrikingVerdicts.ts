@@ -498,9 +498,9 @@ export namespace StrikingVerdicts {
     let when: number = start;
     let samples: number = 0;
     for (let t: number = start; t <= end + 1e-9; t += 1 / 48) {
-      // The goal the motion asks, read under the overlays on film seconds.
-      const asked: IAutoMovieHumanLimbGoal | undefined = g.composed.leaf(t)
-        .posture.limbs[`${side}Leg`];
+      // The goal the action itself asks, read on its own motion alone.
+      const asked: IAutoMovieHumanLimbGoal | undefined = g.composed.own(t)
+        .limbs[`${side}Leg`];
       if (asked === undefined) continue;
       samples++;
       const d: number = AutoMovieEngineVector3.length(

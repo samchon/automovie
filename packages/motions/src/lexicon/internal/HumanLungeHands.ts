@@ -18,8 +18,8 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { HumanLungePivot } from "./HumanLungePivot";
 import type { HumanRideHands } from "./HumanRideHands";
 
@@ -42,14 +42,14 @@ export namespace HumanLungeHands {
   ): IAutoMovieMotionHumanContactWindow[] {
     const windows: IAutoMovieMotionHumanContactWindow[] = [];
     for (const side of SIDES) {
-      let from: number = 0;
+      let start: number = 0;
       for (const pivot of schedule.steps) {
         const lift: number =
           pivot.start + (side === pivot.lead ? 0 : schedule.swing);
-        windows.push(plant(side, from / duration, lift / duration));
-        from = lift + schedule.swing;
+        windows.push(plant(side, start / duration, lift / duration));
+        start = lift + schedule.swing;
       }
-      windows.push(plant(side, from / duration, 1));
+      windows.push(plant(side, start / duration, 1));
     }
     return windows;
   }
@@ -70,10 +70,9 @@ export namespace HumanLungeHands {
     const sign: number = side === "left" ? 1 : -1;
     const hip: number = body.measure.hipHeight;
     const down: number = (WHIP.down * Math.PI) / 180;
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
       UP,
-      sign * WHIP.turn,
-    );
+    )(sign * WHIP.turn);
     return (
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanMountRider.IHoldGrip => {
@@ -142,19 +141,25 @@ export namespace HumanLungeHands {
         ? AutoMovieEngineBoneIndex.leftHand
         : AutoMovieEngineBoneIndex.rightHand;
     const requested: readonly AutoMovieHumanoidBone[] = [wrist];
-    const palm: IAutoMovieVector3 = HumanHand.offset(body, side, "palm").point;
+    const palm: IAutoMovieVector3 = HumanHand.prepareOffset(
+      body,
+      side,
+      "palm",
+    )().point;
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body, requested);
+    const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      body,
+      requested,
+    );
     return (
       posture: IAutoMovieMotionHumanPosture,
       grip: HumanRideHands.IMaterialGrip,
       t: number,
     ): void => {
       const pose: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture(body, posture, { requested });
-      const actual: IAutoMovieResolvedBone = poseBones(
-        body,
-        pose.pose,
-        requested,
-      )[bone]!;
+        resolve(posture);
+      const actual: IAutoMovieResolvedBone = posed(pose.pose)[bone]!;
       const effector: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         actual.worldPosition,
         AutoMovieEngineQuaternion.rotateVector(actual.worldRotation, palm),
@@ -187,14 +192,14 @@ export namespace HumanLungeHands {
    */
   function plant(
     side: AutoMovieHumanSide,
-    from: number,
-    to: number,
+    start: number,
+    end: number,
   ): IAutoMovieMotionHumanContactWindow {
     return {
       part: `${side}Foot`,
       kind: "plant",
-      start: from,
-      end: Math.max(from, to),
+      start,
+      end: Math.max(start, end),
       support: { kind: "ground" },
     };
   }

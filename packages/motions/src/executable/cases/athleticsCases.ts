@@ -1,6 +1,7 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieResolveCenterOfMass,
@@ -10,8 +11,8 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { humanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
-import { humanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
+import { prepareHumanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { athletics } from "../../sport/internal/athletics";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -80,64 +81,59 @@ export function athleticsCases(
         body.skeleton,
         body.profile,
       );
+    const legs: Record<
+      AutoMovieHumanSide,
+      [AutoMovieHumanoidBone, AutoMovieHumanoidBone, AutoMovieHumanoidBone]
+    > = {
+      left: ["leftUpperLeg", "leftLowerLeg", "leftFoot"],
+      right: ["rightUpperLeg", "rightLowerLeg", "rightFoot"],
+    };
     function knee(
       side: AutoMovieHumanSide,
       want: number,
       limit: number,
     ): IMotionCaptureCase.IVerdict {
+      const included: ReturnType<typeof StanceVerdicts.prepareIncluded> =
+        StanceVerdicts.prepareIncluded(performance, "a", ...legs[side]);
       return everydayVerdicts.within(
         `${side} knee's included angle off ${want} deg through the set`,
         Math.max(
-          ...window.map((t: number): number =>
-            Math.abs(
-              StanceVerdicts.included(
-                performance,
-                "a",
-                `${side}UpperLeg`,
-                `${side}LowerLeg`,
-                `${side}Foot`,
-                t,
-              ) - want,
-            ),
-          ),
+          ...window.map((t: number): number => Math.abs(included(t) - want)),
         ),
         limit,
         "deg",
       );
     }
     const palm = { surface: "palm", shape: "flat" } as const;
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones("a");
     const verdicts: IMotionCaptureCase.IVerdict[] = [
       ...everydayVerdicts.standard(performance, "a", body),
       knee("left", athletics.FRONT, 10),
       knee("right", 117, 11),
     ];
-    for (const side of ["left", "right"] as const)
+    for (const side of ["left", "right"] as const) {
+      const pointAt: ReturnType<typeof prepareHumanTouchEffectorPoint> =
+        prepareHumanTouchEffectorPoint(body, side, palm);
+      const pad: number = prepareHumanTouchEffectorPad(body, side)(palm);
       verdicts.push(
         TouchVerdicts.within(
           `${side} palm on the floor`,
-          (t: number): number =>
-            Math.abs(
-              humanTouchEffectorPoint(
-                body,
-                performance.bones("a")(t),
-                side,
-                palm,
-              ).y - humanTouchEffectorPad(body, side, palm),
-            ),
+          (t: number): number => Math.abs(pointAt(bonesOf(t)).y - pad),
           window,
           0.01,
         ),
       );
+    }
+    const place: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(mass);
     verdicts.push(
       TouchVerdicts.within(
         "centre of mass behind the start line",
         (t: number): number => {
-          const bones: IAutoMovieResolvedBones = performance.bones("a")(t);
-          const centre: IAutoMovieVector3 =
-            AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-              mass,
-              bones,
-            );
+          const bones: IAutoMovieResolvedBones = bonesOf(t);
+          const centre: IAutoMovieVector3 = place(bones);
           return Math.abs(
             body.measure.footLength - centre.z - athletics.CENTRE.male,
           );

@@ -122,14 +122,14 @@ export namespace AutoMovieArchetypeEquineBreathing {
       QuadrupedCarriage.of(animal, record.species);
     const landings: readonly number[] = ride.instants
       .filter((instant: Instant): boolean => instant.label === "leftForeOn")
-      .map((instant: Instant): number => instant.seconds);
+      .map((instant: Instant): number => instant.time);
     // Each gait change is parsed once into its time and whether its breath locks 1:1 to the stride at the canter and gallop (Attenburrow 1982; Lafortuna et al. 1996, J Exp Biol 166:19).
     const changes: readonly { time: number; locked: boolean }[] = ride.instants
       .filter((instant: Instant): boolean => instant.label.startsWith("gait:"))
       .map((instant: Instant): { time: number; locked: boolean } => {
         const gait: string = instant.label.split("-")[1]!;
         return {
-          time: instant.seconds,
+          time: instant.time,
           locked: gait === "canter" || gait === "gallop",
         };
       });

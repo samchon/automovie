@@ -47,14 +47,14 @@ export function archetypeCaptureBreakage(): Readonly<
           AutoMovieArchetypeDrinkware.Dimension,
           AutoMovieArchetypeDrinkware.Affordance
         >;
-        flight: Parameters<typeof AutoMovieEngineAir.projectileAt>[0];
+        flight: (t: number) => IAutoMovieProjectileState;
       } => ({
         piece,
-        flight: {
+        flight: AutoMovieEngineAir.prepareProjectile({
           origin: { ...placement.translation },
           velocity: { ...piece.velocity },
           gravity: { x: 0, y: -AutoMovieEngineGravity.STANDARD, z: 0 },
-        },
+        }),
       }),
     );
   return {
@@ -84,11 +84,9 @@ export function archetypeCaptureBreakage(): Readonly<
             if (broken.remainder !== null)
               members.remainder = { archetype: broken.remainder, placement };
             for (const fragment of fragments) {
-              const state: IAutoMovieProjectileState =
-                AutoMovieEngineAir.projectileAt(
-                  fragment.flight,
-                  seconds - event,
-                );
+              const state: IAutoMovieProjectileState = fragment.flight(
+                seconds - event,
+              );
               members[`fragment-${fragment.piece.id}`] = {
                 archetype: fragment.piece.archetype,
                 placement: AutoMovieArchetypeFrame.upright(state.position),
@@ -113,7 +111,7 @@ interface IArchetypeCaptureBreakageFragment {
     AutoMovieArchetypeDrinkware.Dimension,
     AutoMovieArchetypeDrinkware.Affordance
   >;
-  flight: Parameters<typeof AutoMovieEngineAir.projectileAt>[0];
+  flight: (t: number) => IAutoMovieProjectileState;
 }
 
 interface IArchetypeCaptureBreakageAtResult {

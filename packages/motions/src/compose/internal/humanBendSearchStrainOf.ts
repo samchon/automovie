@@ -8,8 +8,8 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { motionHumanBendChain } from "./motionHumanBendChain";
-import { motionHumanBendStrain } from "./motionHumanBendStrain";
+import { prepareHumanBendChain } from "./motionHumanBendChain";
+import { prepareHumanBendStrain } from "./motionHumanBendStrain";
 import type { IHumanBendChain } from "./IHumanBendChain";
 import type { IHumanBendSearchAngles } from "./IHumanBendSearchAngles";
 
@@ -36,10 +36,8 @@ export function prepareHumanBendSearchStrainOf(
       lowerWorld: IAutoMovieQuaternion,
     ) => number)
   | null {
-  const chain: IHumanBendChain | null = motionHumanBendChain(
-    body,
-    prepareHumanBendTrunk(body, { root: { x: 0, y: 0, z: 0 }, yaw: 0 }),
-    side,
+  const chain: IHumanBendChain | null = prepareHumanBendChain(body, side)(
+    prepareHumanBendTrunk(body)({ root: { x: 0, y: 0, z: 0 }, yaw: 0 }),
   );
   const neutral: IHumanBendSearchAngles | null = body.hanging[side];
   if (chain === null || neutral === null) return null;
@@ -50,18 +48,13 @@ export function prepareHumanBendSearchStrainOf(
   const upperAxes: IAutoMovieJointAxes | undefined = chain.axes[upperBone];
   const upperRest: (typeof AutoMovieEngineHumanoidRestFrame)[AutoMovieHumanoidBone] =
     AutoMovieEngineHumanoidRestFrame[upperBone];
+  const strain: ReturnType<typeof prepareHumanBendStrain> =
+    prepareHumanBendStrain(chain, body, side, neutral, lowerAxes);
   return (rotation: IAutoMovieQuaternion | undefined) => {
     const strained: (
       u: IHumanBendSearchAngles,
       lowerWorld: () => IAutoMovieQuaternion,
-    ) => number = motionHumanBendStrain(
-      chain,
-      body,
-      side,
-      rotation,
-      neutral,
-      lowerAxes,
-    );
+    ) => number = strain(rotation);
     return (
       upper: IAutoMovieQuaternion,
       _lower: IAutoMovieQuaternion,

@@ -23,7 +23,7 @@ export function prepareHumanLanceCouchClear(
   return (laid: HumanLanceCouchCarriage.ICarriage): boolean => {
     const points: IAutoMovieVector3[] = [
       laid.hand.point,
-      AutoMovieEngineVector3.lerp(laid.hand.point, laid.elbow, 0.5),
+      AutoMovieEngineVector3.prepareLerp(laid.hand.point, laid.elbow)(0.5),
       laid.elbow,
     ];
     return points.every(

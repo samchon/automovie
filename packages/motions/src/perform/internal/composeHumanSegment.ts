@@ -121,6 +121,10 @@ export function composeHumanSegment(
     ): IAutoMovieMotionHumanComposed.IShown =>
       piece(t).read(t, channels, near, entering),
     representative: prepareRepresentative(person, segment),
+    own: (
+      t: number,
+      channels?: readonly AutoMovieMotionHumanChannel[],
+    ): IAutoMovieMotionHumanPosture => piece(t).own(t, channels),
     leaf: (
       t: number,
       near?: IAutoMovieMotionHumanComposed.INear,
@@ -290,7 +294,7 @@ function prepareDisplay(
   segment: composeHumanSegment.ISegment,
   body: IAutoMovieMotionHumanBody,
   end: number,
-): Pick<IAutoMovieMotionHumanComposed, "read" | "leaf"> {
+): Pick<IAutoMovieMotionHumanComposed, "read" | "leaf" | "own"> {
   const overlays: readonly IAutoMovieMotionHumanSegment.IOverlay[] =
     person.overlays.filter(
       (overlay: IAutoMovieMotionHumanSegment.IOverlay): boolean =>
@@ -359,6 +363,10 @@ function prepareDisplay(
     };
   }
   return {
+    own: (
+      t: number,
+      channels?: readonly AutoMovieMotionHumanChannel[],
+    ): IAutoMovieMotionHumanPosture => evaluate(t, channels, undefined).posture,
     leaf: (
       t: number,
       near?: IAutoMovieMotionHumanComposed.INear,
@@ -1451,7 +1459,8 @@ interface ILimited {
 /*
  * The display from an action second on.
  */
-interface IPiece extends Pick<IAutoMovieMotionHumanComposed, "read" | "leaf"> {
+interface IPiece
+  extends Pick<IAutoMovieMotionHumanComposed, "read" | "leaf" | "own"> {
   /* The action second. */
   time: number;
 }

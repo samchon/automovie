@@ -2,18 +2,18 @@ import type { IAutoMovieMotionEvent } from "@automovie/interface";
 
 /*
  * A plan's decisive instant read as its own event: the plan names the event
- * (`IAutoMovieMotionHumanActionPlan.contact`), and its share and seconds are
- * that event's, the share times the duration, as every event's seconds and a
+ * (`IAutoMovieMotionHumanActionPlan.contact`), and its ratio and seconds are
+ * that event's, the ratio times the plan's end, as every event's seconds and a
  * cut's length at it are, so the contact never has a second form that a cut
  * or an event can miss by a rounding.
  */
 /*
- * The share of the plan's duration at its contact.
+ * The ratio of the plan at its contact.
  * Parameter plan: The plan.
- * Returns: The share, or `undefined` when the plan names no contact.
+ * Returns: The ratio, or `undefined` when the plan names no contact.
  * When the plan names a contact no event of it bears.
  */
-export function humanContactShare(plan: {
+export function humanContactRatio(plan: {
   /** The event at the decisive instant, none when absent. */
   contact?: string | undefined;
   /** The events. */

@@ -13,8 +13,8 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { humanTouchEffectorLocal } from "../../compose/internal/humanTouchEffectorLocal";
-import { humanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
+import { prepareHumanTouchEffectorLocal } from "../../compose/internal/humanTouchEffectorLocal";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -95,9 +95,10 @@ export function ballSportCases(
         "a",
         "strokeEnd",
       );
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return performance.bones("a")(t)[AutoMovieEngineBoneIndex[bone]]!
-          .worldPosition;
+        return bonesOf(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
       }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", body),
@@ -106,6 +107,8 @@ export function ballSportCases(
         case "dribble": {
           const palm = { surface: "palm", shape: "flat" } as const;
           const lows: number[] = [];
+          const pointAt: ReturnType<typeof prepareHumanTouchEffectorPoint> =
+            prepareHumanTouchEffectorPoint(body, "right", palm);
           let last: number = Infinity;
           let falling: boolean = false;
           for (
@@ -113,12 +116,7 @@ export function ballSportCases(
             t <= strokeEnd + 1e-9;
             t += 1 / 96
           ) {
-            const y: number = humanTouchEffectorPoint(
-              body,
-              performance.bones("a")(t),
-              "right",
-              palm,
-            ).y;
+            const y: number = pointAt(bonesOf(t)).y;
             if (y < last) falling = true;
             else if (falling && y > last) {
               lows.push(t - 1 / 96);
@@ -132,11 +130,9 @@ export function ballSportCases(
             detail: `${lows.length} palm drops`,
           });
           let worst: number = 0;
+          const local = prepareHumanTouchEffectorLocal(body, "right")(palm);
           for (const t of lows) {
-            const hand = performance.bones("a")(t)[
-              AutoMovieEngineBoneIndex.rightHand
-            ]!;
-            const local = humanTouchEffectorLocal(body, "right", palm);
+            const hand = bonesOf(t)[AutoMovieEngineBoneIndex.rightHand]!;
             const n: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
               hand.worldRotation,
               local.normal,
@@ -188,11 +184,11 @@ export function ballSportCases(
           break;
         }
         case "set": {
-          const crown: number = TouchVerdicts.place(
-            performance,
-            { subject: "a", body, region: "crown" },
-            stroke,
-          ).point.y;
+          const crown: number = TouchVerdicts.preparePlace(performance, {
+            subject: "a",
+            body,
+            region: "crown",
+          })(stroke).point.y;
           for (const side of ["left", "right"] as const)
             verdicts.push({
               name: `${side} wrist above the crown at stroke`,

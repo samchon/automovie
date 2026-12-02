@@ -73,7 +73,7 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
     if (swing.profile.type !== "pendulum")
       throw new RangeError("A siege engine's arm swings as a pendulum.");
     const end: number =
-      release + AutoMovieEngineMotionProfile.period(swing.profile);
+      release + AutoMovieEngineMotionProfile.prepare(swing.profile).period;
     subjects[`siege-${kind}-throw`] = {
       duration: end,
       instants: [
@@ -114,6 +114,8 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
     gravity: { x: 0, y: -AutoMovieEngineGravity.STANDARD, z: 0 },
   };
   const fire: number = 0.1;
+  const shotAt: (t: number) => IAutoMovieProjectileState =
+    AutoMovieEngineAir.prepareProjectile(flight);
   subjects["cannon-launch"] = {
     duration: fire + 0.04,
     instants: [
@@ -127,11 +129,9 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
         at: (
           seconds: number,
         ): IArchetypeCaptureExtendedArmouryAtResultShape => {
-          const state: IAutoMovieProjectileState =
-            AutoMovieEngineAir.projectileAt(
-              flight,
-              Math.max(0, seconds - fire),
-            );
+          const state: IAutoMovieProjectileState = shotAt(
+            Math.max(0, seconds - fire),
+          );
           return {
             archetype: AutoMovieArchetypeAssembly.of(
               "capture-cannon-launch",

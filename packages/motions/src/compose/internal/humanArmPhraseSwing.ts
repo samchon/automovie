@@ -27,8 +27,8 @@ export function humanArmPhraseSwing(
 ): IAutoMovieMotionHumanPrimitive {
   return {
     channels: [side === "left" ? "leftArm" : "rightArm"],
-    start: start,
-    end: end,
+    start,
+    end,
     write:
       side === "left"
         ? (

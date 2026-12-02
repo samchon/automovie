@@ -41,12 +41,7 @@ export function prepareHumanChainWrite(
   const limbs: readonly IHeldLimb[] = chain.limbs.map(
     (limb: AutoMovieHumanLimb): IHeldLimb => ({
       without: prepareWithout(limb),
-      bones: HUMAN_CHAIN_LIMB_BONES[limb].map(
-        (bone: AutoMovieHumanoidBone): IHeldBone => ({
-          bone,
-          index: AutoMovieEngineBoneIndex[bone],
-        }),
-      ),
+      bones: HUMAN_CHAIN_LIMB_BONES[limb],
     }),
   );
   const links: readonly ILink[] = chain.bones.map(
@@ -72,9 +67,6 @@ export function prepareHumanChainWrite(
     placed: IHumanChainPlaced,
     rotations: readonly IAutoMovieQuaternion[],
   ): IAutoMovieMotionHumanPosture => {
-    const records: (IAutoMovieJointPose | undefined)[] = [];
-    for (const joint of placed.pose.joints)
-      records[AutoMovieEngineBoneIndex[joint.bone]] = joint;
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
     };
@@ -83,8 +75,10 @@ export function prepareHumanChainWrite(
       const rest: IAutoMovieMotionHumanPosture["limbs"] = limb.without(goals);
       if (rest === goals) continue;
       goals = rest;
-      for (const { bone, index } of limb.bones) {
-        const record: IAutoMovieJointPose | undefined = records[index];
+      for (const bone of limb.bones) {
+        const record: IAutoMovieJointPose | undefined = placed.pose.joints.find(
+          (joint: IAutoMovieJointPose): boolean => joint.bone === bone,
+        );
         if (record !== undefined)
           joints[bone] = [
             record.flexion ?? 0,
@@ -129,15 +123,7 @@ interface IHeldLimb {
   without: (
     limbs: IAutoMovieMotionHumanPosture["limbs"],
   ) => IAutoMovieMotionHumanPosture["limbs"];
-  bones: readonly IHeldBone[];
-}
-
-/*
- * A bone kept at its fitted angles.
- */
-interface IHeldBone {
-  bone: AutoMovieHumanoidBone;
-  index: number;
+  bones: readonly AutoMovieHumanoidBone[];
 }
 
 /*

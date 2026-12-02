@@ -190,7 +190,8 @@ export namespace StrikingLimb {
    * Returns: The upper leg's or the upper arm's bone.
    */
   export function root(limb: End): AutoMovieHumanoidBone {
-    return leg(limb) ? `${side(limb)}UpperLeg` : `${side(limb)}UpperArm`;
+    const bones: ISideBones = BONES[side(limb)];
+    return leg(limb) ? bones.upperLeg : bones.upperArm;
   }
 
   /*
@@ -243,9 +244,9 @@ export namespace StrikingLimb {
         AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           body.surfaces.sockets[s === "left" ? "ballLeft" : "ballRight"],
         );
-      const hip: number = AutoMovieEngineBoneIndex[`${s}UpperLeg`];
-      const kneeAt: number = AutoMovieEngineBoneIndex[`${s}LowerLeg`];
-      const ankle: number = AutoMovieEngineBoneIndex[`${s}Foot`];
+      const hip: number = AutoMovieEngineBoneIndex[BONES[s].upperLeg];
+      const kneeAt: number = AutoMovieEngineBoneIndex[BONES[s].lowerLeg];
+      const ankle: number = AutoMovieEngineBoneIndex[BONES[s].foot];
       return (bones: Bones): ICapsule[] => {
         const foot: IAutoMovieResolvedBone = bones[ankle]!;
         const knee: IAutoMovieVector3 = bones[kneeAt]!.worldPosition;
@@ -284,9 +285,9 @@ export namespace StrikingLimb {
       readonly [number, number],
       readonly [number, number],
     ] = humanWeaponGirthArmRadii(body);
-    const shoulder: number = AutoMovieEngineBoneIndex[`${s}UpperArm`];
-    const elbowAt: number = AutoMovieEngineBoneIndex[`${s}LowerArm`];
-    const wrist: number = AutoMovieEngineBoneIndex[`${s}Hand`];
+    const shoulder: number = AutoMovieEngineBoneIndex[BONES[s].upperArm];
+    const elbowAt: number = AutoMovieEngineBoneIndex[BONES[s].lowerArm];
+    const wrist: number = AutoMovieEngineBoneIndex[BONES[s].hand];
     return (bones: Bones): ICapsule[] => {
       const hand: IAutoMovieResolvedBone = bones[wrist]!;
       const elbow: IAutoMovieVector3 = bones[elbowAt]!.worldPosition;
@@ -446,3 +447,37 @@ export namespace StrikingLimb {
     >;
   }
 }
+
+/*
+ * The bones of one side's limbs.
+ */
+interface ISideBones {
+  upperLeg: AutoMovieHumanoidBone;
+  lowerLeg: AutoMovieHumanoidBone;
+  foot: AutoMovieHumanoidBone;
+  upperArm: AutoMovieHumanoidBone;
+  lowerArm: AutoMovieHumanoidBone;
+  hand: AutoMovieHumanoidBone;
+}
+
+/*
+ * The limb bones by side.
+ */
+const BONES: Readonly<Record<AutoMovieHumanSide, ISideBones>> = {
+  left: {
+    upperLeg: "leftUpperLeg",
+    lowerLeg: "leftLowerLeg",
+    foot: "leftFoot",
+    upperArm: "leftUpperArm",
+    lowerArm: "leftLowerArm",
+    hand: "leftHand",
+  },
+  right: {
+    upperLeg: "rightUpperLeg",
+    lowerLeg: "rightLowerLeg",
+    foot: "rightFoot",
+    upperArm: "rightUpperArm",
+    lowerArm: "rightLowerArm",
+    hand: "rightHand",
+  },
+};

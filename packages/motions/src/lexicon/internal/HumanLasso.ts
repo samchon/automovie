@@ -27,8 +27,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HUMAN_BONES_RIGHT_SHOULDER } from "../../posture/internal/HUMAN_BONES_RIGHT_SHOULDER";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { HumanLassoData } from "./HumanLassoData";
 import { HumanMountedFrame } from "./HumanMountedFrame";
@@ -89,13 +89,14 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
     origin,
     HumanMountedFrame.LOCAL,
   );
-  const shoulder: IAutoMovieVector3 = poseBones(
+  const shoulder: IAutoMovieVector3 = preparePoseBones(
     context.body,
-    resolveHumanPosture(
-      context.body,
-      { ...local, limbs: {} }, { requested: HUMAN_BONES_RIGHT_SHOULDER },
-    ).pose,
     HUMAN_BONES_RIGHT_SHOULDER,
+  )(
+    prepareResolveHumanPosture(context.body, HUMAN_BONES_RIGHT_SHOULDER)({
+      ...local,
+      limbs: {},
+    }).pose,
   )[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
   const upper: number = context.body.measure.upperArm;
   const fore: number = context.body.measure.forearm;
@@ -127,25 +128,23 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
   );
   // The hand turned so the lariat runs out level along a direction, its edge along the circle's way round; the loop's centre from the wrist under that turn.
   function attitude(axis: IAutoMovieVector3): IAutoMovieQuaternion {
-    return StrikingHeld.hand(
+    return StrikingHeld.prepareHand(
       tool,
       0,
-      centre,
       axis,
       AutoMovieEngineVector3.cross(HumanLassoData.UP, axis),
-    ).rotation;
+    )(centre).rotation;
   }
   const gripToLoop: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    HumanHand.offset(context.body, "right", "grip").point,
+    HumanHand.prepareOffset(context.body, "right", "grip")().point,
     tool.tip,
   );
 
   // The swing's clock: the stride's mean period, or a second a turn. The wrist first rises from where the entry holds it to the circle's front, at the swing's own speed under a minimum-jerk profile, slowed by the action's time scale where its trajectory needs more (`HumanPerformanceTempo`), and the swing begins on the first stride instant after it arrives.
-  const shown0: IAutoMovieVector3 = poseBones(
+  const shown0: IAutoMovieVector3 = preparePoseBones(
     context.body,
-    context.entry.pose,
     HumanLassoData.HAND,
-  )[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+  )(context.entry.pose)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
   const rest: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(origin.rotation),
     AutoMovieEngineVector3.subtract(shown0, origin.position),
@@ -171,19 +170,20 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
     period =
       (instants[instants.length - 1]! - instants[0]!) / (instants.length - 1);
   }
+  const { share, rate }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const raise: number =
     ((context.tempo ?? 1) *
-      AutoMovieEngineMotionSampling.minimumJerkRate(0.5) *
+      rate(0.5) *
       AutoMovieEngineVector3.distance(rest, arrival) *
       period) /
     (2 * Math.PI * HumanLassoData.SWING.radius);
   const phase0: number =
     instants[
-      AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+      AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
         instants.length,
         (i: number): number => instants[i]!,
-        raise,
-      )
+      )(raise)
     ] ?? instants[0]! + Math.ceil((raise - instants[0]!) / period) * period;
   const release: number = phase0 + params.swings * period;
   const reach: number = release - HumanLassoData.SWING.throw;
@@ -192,14 +192,10 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
   const duration: number = caught + turns * HumanLassoData.SWING.turn + 0.5;
 
   // The throw: from the circle toward where the target's contact will be at the catch, read in the carrier's frame at the release.
-  function target(film: number): IAutoMovieVector3 {
-    return HumanMountedFrame.contact(
-      context.prop(params.target.subject),
-      params.target.contact,
-      film,
-    );
-  }
-  const at: IAutoMovieVector3 = target(context.offset + caught);
+  const at: IAutoMovieVector3 = HumanMountedFrame.prepareContact(
+    context.prop(params.target.subject),
+    params.target.contact,
+  )(context.offset + caught);
   const released: IAutoMovieRigidTransform = carrier(context.offset + release);
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(
@@ -267,16 +263,14 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
       ),
     );
   }
+  const drawn: (ratio: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(circled(reach), thrown);
   function wrist(t: number): IAutoMovieVector3 {
     return t < phase0
       ? arrival
       : t < reach
         ? circled(t)
-        : AutoMovieEngineVector3.lerp(
-            circled(reach),
-            thrown,
-            Math.min(1, (t - reach) / HumanLassoData.SWING.throw),
-          );
+        : drawn(Math.min(1, (t - reach) / HumanLassoData.SWING.throw));
   }
   const windows: IAutoMovieMotionHumanContactWindow[] = StrikingHeld.grips(
     tool,
@@ -296,12 +290,20 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
       end: 1,
       support: { kind: "prop", subject: params.on },
     });
+  const hornAt: ((t: number) => IAutoMovieVector3) | undefined =
+    params.dally === undefined
+      ? undefined
+      : HumanMountedFrame.prepareContact(support, params.dally.horn);
+  const hung: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
+    context.body,
+    "right",
+  )(local);
   const goals: IAutoMovieMotionHumanActionPlan = {
     end: duration,
     events: [
       ...Array.from({ length: params.swings }, (_: unknown, k: number) => ({
         name: `swing:${k}`,
-        share: (phase0 + k * period) / duration,
+        ratio: (phase0 + k * period) / duration,
       })),
       { name: "release", ratio: release / duration },
       { name: "catch", ratio: caught / duration },
@@ -310,7 +312,7 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
         : [
             {
               name: "dallied",
-              share: (caught + turns * HumanLassoData.SWING.turn) / duration,
+              ratio: (caught + turns * HumanLassoData.SWING.turn) / duration,
             },
           ]),
     ],
@@ -336,8 +338,8 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
     ],
     posture: (t: number): IAutoMovieMotionHumanPosture => {
       const clamped: number = Math.max(0, Math.min(duration, t));
-      const time: number = context.offset + clamped;
-      const placed: IAutoMovieRigidTransform = carrier(time);
+      const film: number = context.offset + clamped;
+      const placed: IAutoMovieRigidTransform = carrier(film);
       // The wrist on its circle, then out to the throw; after the release it
       // comes back to the horn while the loop flies and dallies round it, or
       // without a dally stays where the throw left it, so the arm runs on
@@ -347,10 +349,7 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
       if (clamped >= release && params.dally !== undefined) {
         const horn: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.inverse(placed.rotation),
-          AutoMovieEngineVector3.subtract(
-            HumanMountedFrame.contact(support, params.dally.horn, time),
-            placed.position,
-          ),
+          AutoMovieEngineVector3.subtract(hornAt!(film), placed.position),
         );
         const angle: number =
           2 *
@@ -366,13 +365,10 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
         });
         point =
           clamped < caught
-            ? AutoMovieEngineVector3.lerp(
+            ? AutoMovieEngineVector3.prepareLerp(
                 thrown,
                 wrap,
-                AutoMovieEngineMotionSampling.minimumJerkShare(
-                  (clamped - release) / flight,
-                ),
-              )
+              )(share((clamped - release) / flight))
             : wrap;
       }
       const swung: IAutoMovieMotionHumanPosture = {
@@ -381,7 +377,7 @@ function planHumanLasso(context: Context): IAutoMovieMotionHumanActionPlan {
           ...local.limbs,
           rightArm: {
             point,
-            bend: AutoMovieMotionHumanBend.hang(context.body, local, "right"),
+            bend: hung,
             elbow: "strain",
           },
         },

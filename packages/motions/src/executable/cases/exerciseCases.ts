@@ -85,9 +85,10 @@ export function exerciseCases(
       const bottoms: number[] = [1, 2, 3].map((i: number): number =>
         TouchVerdicts.event(performance, "a", `bottom${i}`),
       );
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return performance.bones("a")(t)[AutoMovieEngineBoneIndex[bone]]!
-          .worldPosition;
+        return bonesOf(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
       }
       function thigh(t: number, side: AutoMovieHumanSide): number {
         const hip: IAutoMovieVector3 = at(t, `${side}UpperLeg`);
@@ -212,12 +213,14 @@ export function exerciseCases(
             "the wrists rise",
             (t: number): number => -at(t, "rightHand").y,
           );
+          const crownAt: ReturnType<typeof TouchVerdicts.preparePlace> =
+            TouchVerdicts.preparePlace(performance, {
+              subject: "a",
+              body,
+              region: "crown",
+            });
           for (const t of bottoms) {
-            const crown: number = TouchVerdicts.place(
-              performance,
-              { subject: "a", body, region: "crown" },
-              t,
-            ).point.y;
+            const crown: number = crownAt(t).point.y;
             const low: number = Math.min(
               at(t, "leftHand").y,
               at(t, "rightHand").y,

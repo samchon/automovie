@@ -93,7 +93,7 @@ export function agreeMotionJointTiming(
                 ),
               )
             : start + Math.max(...least);
-        return [...phases, { name, start: start, end: end }];
+        return [...phases, { name, start, end }];
       },
       [],
     ),

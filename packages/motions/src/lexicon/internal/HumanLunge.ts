@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanLungeChange } from "./HumanLungeChange";
@@ -93,6 +93,11 @@ interface IHandReaders {
    * The line check of the displayed hand.
    */
   verify: ReturnType<typeof HumanLungeHands.prepareVerify>;
+
+  /*
+   * The hand's hold on a grip.
+   */
+  hold: ReturnType<typeof HumanMountRider.prepareHold>;
 }
 
 /*
@@ -162,6 +167,7 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
       holds: HumanLungeChange.prepareHolds(timeline, side),
       whip: HumanLungeHands.prepareWhip(body, side),
       verify: HumanLungeHands.prepareVerify(body, side, `${on}.${point}`),
+      hold: HumanMountRider.prepareHold(body, side),
     };
   }
   const readers: Record<AutoMovieHumanSide, IHandReaders> = {
@@ -237,10 +243,10 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
     ...(change === undefined
       ? []
       : [
-          { name: "changeHands", share: change / duration },
+          { name: "changeHands", ratio: change / duration },
           {
             name: "whipPassed",
-            share: (change + 2 * transition) / duration,
+            ratio: (change + 2 * transition) / duration,
           },
         ]),
     ...schedule.steps.map(
@@ -273,10 +279,10 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
     posture(t, _channels): IAutoMovieMotionHumanPosture {
       const clamped: number = Math.max(0, Math.min(duration, t));
       const shown: IAutoMovieMotionHumanPosture = stance(clamped);
-      const time: number = context.offset + clamped;
-      const horse: IAutoMovieRigidTransform = support.frame(time);
+      const film: number = context.offset + clamped;
+      const horse: IAutoMovieRigidTransform = support.frame(film);
       const grips: ReturnType<IHumanRideHandsHands["gripsAt"]> = gripsAt(
-        time,
+        film,
         horse,
       );
       const out: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
@@ -296,15 +302,9 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
           onLine === undefined
             ? aim
             : HumanLungeChange.grip(onLine, aim, target, out);
-        const held: IAutoMovieMotionHumanMountRider.IHoldResult =
-          HumanMountRider.hold(
-            body,
-            side,
-            shown,
-            grip,
-            1,
-            {},
-          );
+        const held: IAutoMovieMotionHumanMountRider.IHoldResult = readers[
+          side
+        ].hold(shown, grip, 1, {});
         if (side === "left") limbs.leftArm = held.arm;
         else limbs.rightArm = held.arm;
         const closing: number = readers[side].closing(clamped);
@@ -347,7 +347,7 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
           with: [
             {
               side: other,
-              rest: humanArmAnglesAngles(context.entry.pose, other),
+              rest: prepareHumanArmAnglesAngles(other)(context.entry.pose),
             },
           ],
         }),
@@ -364,10 +364,10 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
         projection,
       );
       const clamped: number = Math.max(0, Math.min(duration, t));
-      const time: number = context.offset + clamped;
-      const horse: IAutoMovieRigidTransform = support.frame(time);
+      const film: number = context.offset + clamped;
+      const horse: IAutoMovieRigidTransform = support.frame(film);
       const grips: ReturnType<IHumanRideHandsHands["gripsAt"]> = gripsAt(
-        time,
+        film,
         horse,
       );
       const out: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
@@ -388,7 +388,7 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
         readers[side].verify(
           posture,
           HumanLungeChange.grip(onLine, onLine, target, out),
-          time,
+          film,
         );
       }
       return posture;

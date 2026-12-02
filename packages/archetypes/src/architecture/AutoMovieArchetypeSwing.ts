@@ -354,17 +354,17 @@ export namespace AutoMovieArchetypeSwing {
     /**
      * The swing angle at a ride second, degrees toward `+Z`.
      *
-     * @param seconds Ride seconds.
+     * @param t Ride second.
      * @returns The angle.
      */
-    angle(seconds: number): number;
+    angle(t: number): number;
 
     /**
      * The hanging seat model's world frame at a ride second.
      *
-     * @param seconds Ride seconds.
+     * @param t Ride second.
      * @returns The frame.
      */
-    seat(seconds: number): IAutoMovieTransform;
+    seat(t: number): IAutoMovieTransform;
   }
 }

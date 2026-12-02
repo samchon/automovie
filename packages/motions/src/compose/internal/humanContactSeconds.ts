@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionEvent } from "@automovie/interface";
 
-import { humanContactShare } from "./humanContactShare";
+import { humanContactRatio } from "./humanContactRatio";
 
 /*
- * Seconds from the plan's start to its contact: its event's share times the
- * duration.
+ * Seconds from the plan's start to its contact: its event's ratio times the
+ * plan's end.
  * Parameter plan: The plan.
  * Returns: Seconds, or `undefined` when the plan names no contact.
  * When the plan names a contact no event of it bears.
@@ -17,6 +17,6 @@ export function humanContactSeconds(plan: {
   /** The length, seconds. */
   end: number;
 }): number | undefined {
-  const ratio: number | undefined = humanContactShare(plan);
+  const ratio: number | undefined = humanContactRatio(plan);
   return ratio === undefined ? undefined : ratio * plan.end;
 }

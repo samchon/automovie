@@ -20,7 +20,7 @@ export function humanArmTrajectoryGrid(span: IAutoMovieMotionHumanArmPlanned.ISp
     ...(span.knots ?? []),
     span.end,
   ].sort((a: number, b: number): number => a - b))
-    if (t > breaks.at(-1)! + 1e-9 && t <= span.end + 1e-9) breaks.push(t);
+    if (t > breaks.at(-1)! + 1e-9 && t <= span.end) breaks.push(t);
   const times: number[] = [];
   for (let i: number = 1; i < breaks.length; ++i) {
     const start: number = breaks[i - 1]!;

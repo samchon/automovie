@@ -40,6 +40,20 @@ export interface IAutoMovieMotionHumanComposed {
   representative: (seconds: number) => number;
 
   /**
+   * Read the action's own motion alone, with no overlay, carried hold, stopped
+   * limb, transition or clamp laid on it: the posture the action itself asks
+   * for.
+   *
+   * @param seconds The film second.
+   * @param channels The channels read; all when absent.
+   * @returns The posture, as the action's tracks write it.
+   */
+  own: (
+    seconds: number,
+    channels?: readonly AutoMovieMotionHumanChannel[],
+  ) => IAutoMovieMotionHumanPosture;
+
+  /**
    * Read the motion under the overlays and the carried holds alone, before the
    * stopped limbs, the transition and the clamp.
    *

@@ -1,4 +1,3 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -9,7 +8,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
-import { fitHumanDigits } from "../../posture/internal/fitHumanDigits";
+import { prepareFitHumanDigits } from "../../posture/internal/fitHumanDigits";
 import { readHumanDigitBones } from "../../posture/internal/readHumanDigitBones";
 import { HUMAN_ARM_PLAYED_FINGERS } from "./HUMAN_ARM_PLAYED_FINGERS";
 import { HUMAN_ARM_PLAYED_HAND_DIGITS } from "./HUMAN_ARM_PLAYED_HAND_DIGITS";
@@ -53,6 +52,8 @@ export function prepareHumanArmPlayedGrasp(
     prepareHumanArmPlayedDigits(side);
   const fingers: ReturnType<typeof prepareFingers> = prepareFingers(side);
   const armed: ReturnType<typeof prepareArmed> = prepareArmed(side);
+  const fit: ReturnType<typeof prepareFitHumanDigits> =
+    prepareFitHumanDigits(body);
   return (
     pose: IAutoMoviePose,
     posture: IAutoMovieMotionHumanPosture,
@@ -62,7 +63,7 @@ export function prepareHumanArmPlayedGrasp(
       | NonNullable<IAutoMovieMotionHumanPosture["digits"]>
       | undefined = own(posture.digits);
     if (goals === undefined) return fingers(pose);
-    return fingers(fitHumanDigits(body, armed(pose, arm()), goals));
+    return fingers(fit(armed(pose, arm()), goals));
   };
 }
 
@@ -101,20 +102,25 @@ export function prepareHumanArmPlayedDigits(
 function prepareFingers(
   side: AutoMovieHumanSide,
 ): (pose: IAutoMoviePose) => IAutoMovieMotionHumanPosture["joints"] {
-  // Whether each bone, by its index, is one of the hand's digits.
-  const wanted: boolean[] = [];
-  for (const name of HUMAN_ARM_PLAYED_FINGERS)
-    for (const bone of readHumanDigitBones(side, name))
-      wanted[AutoMovieEngineBoneIndex[bone]] = true;
+  // The hand's digit bones, each read from the pose.
+  const wanted: readonly AutoMovieHumanoidBone[] =
+    HUMAN_ARM_PLAYED_FINGERS.flatMap(
+      (name: string): AutoMovieHumanoidBone[] =>
+        readHumanDigitBones(side, name),
+    );
   return (pose: IAutoMoviePose): IAutoMovieMotionHumanPosture["joints"] => {
     const out: IAutoMovieMotionHumanPosture["joints"] = {};
-    for (const joint of pose.joints)
-      if (wanted[AutoMovieEngineBoneIndex[joint.bone]] === true)
-        out[joint.bone] = [
+    for (const bone of wanted) {
+      const joint: IAutoMovieJointPose | undefined = pose.joints.find(
+        (j: IAutoMovieJointPose): boolean => j.bone === bone,
+      );
+      if (joint !== undefined)
+        out[bone] = [
           joint.flexion ?? 0,
           joint.abduction ?? 0,
           joint.twist ?? 0,
         ];
+    }
     return out;
   };
 }

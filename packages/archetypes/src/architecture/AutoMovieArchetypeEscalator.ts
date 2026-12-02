@@ -647,30 +647,30 @@ export namespace AutoMovieArchetypeEscalator {
      * ride second.
      *
      * @param station Metres along the band from the lower comb at second 0.
-     * @param seconds Ride seconds.
+     * @param t Ride second.
      * @returns The level tread's top centre in the world.
      */
-    tread(station: number, seconds: number): IAutoMovieTransform;
+    tread(station: number, t: number): IAutoMovieTransform;
     /**
      * The straight inclined flight as one rigid frame, identity placement at
      * second 0.
      *
-     * @param seconds Ride seconds.
+     * @param t Ride second.
      * @returns The flight's world frame.
      */
-    flight(seconds: number): IAutoMovieTransform;
+    flight(t: number): IAutoMovieTransform;
     /**
      * The handrail point above the tread at `station` at second 0.
      *
      * @param side The handrail's side of the band, facing `+Z`.
      * @param station Metres along the band at second 0.
-     * @param seconds Ride seconds.
+     * @param t Ride second.
      * @returns The handrail point in the world.
      */
     handrail(
       side: AutoMovieHumanSide,
       station: number,
-      seconds: number,
+      t: number,
     ): IAutoMovieTransform;
   }
   /**
@@ -688,7 +688,7 @@ export namespace AutoMovieArchetypeEscalator {
     ride: IRideResult,
     heading: RideDirection,
     against?: boolean,
-  ): (seconds: number) => IAutoMovieTransform {
+  ): (t: number) => IAutoMovieTransform {
     if (heading !== ride.direction && against !== true)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",

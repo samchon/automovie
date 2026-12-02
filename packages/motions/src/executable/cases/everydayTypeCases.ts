@@ -3,6 +3,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSeated,
@@ -93,17 +94,20 @@ export function everydayTypeCases(
     );
     let worst: IEverydayTypeCasesWorst = { miss: 0, letter: "" };
     let dips: number[] = [];
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones("a");
+    const tips: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof HumanHand.prepareFrame>
+    > = {
+      left: HumanHand.prepareFrame(body, "left", "indexTip", "point"),
+      right: HumanHand.prepareFrame(body, "right", "indexTip", "point"),
+    };
     [...text].forEach((letter: string, i: number): void => {
       const t: number =
-        segment.offset + segment.plan.events[i]!.share * segment.plan.duration;
+        segment.offset + segment.motion.events[i]!.ratio * segment.motion.end;
       const k = typeText.key(letter);
-      const tip: IAutoMovieVector3 = HumanHand.frame(
-        body,
-        performance.bones("a")(t),
-        k.side,
-        "indexTip",
-        "point",
-      ).point;
+      const tip: IAutoMovieVector3 = tips[k.side](bonesOf(t)).point;
       const target: IAutoMovieVector3 = {
         x: keyboard.at.x + k.at.x,
         y: keyboard.at.y - typeText.TRAVEL,

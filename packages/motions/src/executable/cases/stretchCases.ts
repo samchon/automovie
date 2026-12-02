@@ -12,9 +12,9 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { humanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
-import { humanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
-import { humanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
+import { prepareHumanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
+import { prepareHumanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -112,7 +112,7 @@ export function stretchCases(
         verdicts.push({
           name: "extrapolated centre of mass over the standing foot through the hold",
           passed: w.value <= 0,
-          detail: `${(w.value * 1000).toFixed(1)} mm outside at ${w.at.toFixed(2)} s`,
+          detail: `${(w.value * 1000).toFixed(1)} mm outside at ${w.time.toFixed(2)} s`,
         });
       }
       switch (kind) {
@@ -122,7 +122,7 @@ export function stretchCases(
               StanceVerdicts.joint(performance, "a", "head", mid)[1],
           );
           const want: number = Math.abs(
-            humanRangeDegrees("neck", "abduction", "deep"),
+            prepareHumanRangeDegrees("neck", "abduction")("deep"),
           );
           verdicts.push({
             name: "neck and head lateral flexion within 2 deg of the declared share",
@@ -141,11 +141,11 @@ export function stretchCases(
           break;
         }
         case "overheadSide": {
-          const crown: number = TouchVerdicts.place(
-            performance,
-            { subject: "a", body, region: "crown" },
-            mid,
-          ).point.y;
+          const crown: number = TouchVerdicts.preparePlace(performance, {
+            subject: "a",
+            body,
+            region: "crown",
+          })(mid).point.y;
           for (const side of ["left", "right"] as const)
             verdicts.push({
               name: `${side} wrist above the crown`,
@@ -163,24 +163,23 @@ export function stretchCases(
         case "quadriceps": {
           const grip: number = AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(
-              humanTouchEffectorPoint(body, bones, "right", {
+              prepareHumanTouchEffectorPoint(body, "right", {
                 surface: "grip",
                 shape: "fist",
-              }),
+              })(bones),
               at("rightFoot"),
             ),
           );
           verdicts.push(
             everydayVerdicts.within("hand on the ankle", grip, 0.05, "mm"),
           );
-          const knee: number = StanceVerdicts.included(
+          const knee: number = StanceVerdicts.prepareIncluded(
             performance,
             "a",
             "rightUpperLeg",
             "rightLowerLeg",
             "rightFoot",
-            mid,
-          );
+          )(mid);
           verdicts.push(
             everydayVerdicts.within("knee's included angle", knee, 60, "deg"),
           );
@@ -198,12 +197,12 @@ export function stretchCases(
           const gap: number =
             AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.subtract(
-                humanTouchEffectorPoint(body, bones, "left", palm),
-                humanTouchEffectorPoint(body, bones, "right", palm),
+                prepareHumanTouchEffectorPoint(body, "left", palm)(bones),
+                prepareHumanTouchEffectorPoint(body, "right", palm)(bones),
               ),
             ) -
-            humanTouchEffectorPad(body, "left", palm) -
-            humanTouchEffectorPad(body, "right", palm);
+            prepareHumanTouchEffectorPad(body, "left")(palm) -
+            prepareHumanTouchEffectorPad(body, "right")(palm);
           verdicts.push(
             everydayVerdicts.within(
               "palms' skins apart",

@@ -54,7 +54,7 @@ export namespace AutoMovieArchetypeEquineSpanishWalk {
       // The landings the ride names for this limb, each with the terminal bar's world forward coordinate there, taken once.
       const times: readonly number[] = ride.instants
         .filter((instant: Instant): boolean => instant.label === `${limb}On`)
-        .map((instant: Instant): number => instant.seconds);
+        .map((instant: Instant): number => instant.time);
       return {
         places,
         reaches: times.map((time: number): number =>

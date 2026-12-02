@@ -12,15 +12,15 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { stepOverPath } from "./stepOverPath";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareWalkLegAnkleRange } from "../../compose/locomotion/walkLeg";
-import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import type { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
@@ -78,7 +78,8 @@ export function stepOverSwing(
       landed: end[side],
       leaving: prepareSmooth(start, middle),
       landing: prepareSmooth(middle, last),
-      requested: requested[side],
+      resolve: prepareResolveHumanPosture(body, requested[side]),
+      sockets: prepareHumanFootSockets(body, side),
       observe: observe[side],
       needed: needed[side],
     };
@@ -87,6 +88,9 @@ export function stepOverSwing(
   const trailLeg: ILeg = prepareLeg(trail);
   const heeledTrail: stepOverPath.IPlan["heeled"][AutoMovieHumanSide] =
     heeled[trail];
+  const hipsAt: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
+  const rangeOf: ReturnType<typeof prepareWalkLegAnkleRange> =
+    prepareWalkLegAnkleRange(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
@@ -115,8 +119,7 @@ export function stepOverSwing(
       landing,
     }: ILeg = leg;
     const observed: boolean = channels === undefined || channels.includes(limb);
-    const hip: IAutoMovieVector3 = hipJoints(
-      body,
+    const hip: IAutoMovieVector3 = hipsAt(
       posture.root,
       humanPostureHeading(posture),
       posture.joints.hips,
@@ -153,8 +156,8 @@ export function stepOverSwing(
         direction.pitch,
       );
     }
-    const range: ReturnType<typeof prepareWalkLegAnkleRange> =
-      prepareWalkLegAnkleRange(body, humanFootHeading(rotation));
+    const range: ReturnType<ReturnType<typeof prepareWalkLegAnkleRange>> =
+      rangeOf(humanFootHeading(rotation));
     const ranged: IAutoMovieQuaternion = range(hip, goal.point, rotation);
     // The trail foot steps down onto its ball, as one steps down into a
     // tub: where its unloaded ankle cannot hold the foot level under the
@@ -165,11 +168,10 @@ export function stepOverSwing(
     if (side === trail && middle <= t && humanFootPitch(ranged) < 0) {
       const pitch: number = humanFootPitch(ranged);
       const onto: number = landing(t);
-      start = AutoMovieEngineVector3.lerp(
+      start = AutoMovieEngineVector3.prepareLerp(
         goal.point,
         heeledTrail(goal.point, pitch).ankle,
-        onto,
-      );
+      )(onto);
       corrected.joints[trailToes] = [
         toes[trail] + (Math.max(toes[trail], -pitch) - toes[trail]) * onto,
         0,
@@ -191,14 +193,12 @@ export function stepOverSwing(
     let point: IAutoMovieVector3 = start;
     for (let round: number = 0; round < 6; round++) {
       const posed: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["pose"] =
-        resolveHumanPosture(body, corrected, {
-          requested: leg.requested,
-        }).pose;
+        leg.resolve(corrected).pose;
       const bones: IAutoMovieResolvedBones = leg.observe(posed);
       let deficit: number = -Infinity;
       let ahead: number = side === trail ? 0 : Infinity;
       // The sockets come heel, ball and toe, as `needed` and `advance` hold them.
-      for (const [k, socket] of humanFootSockets(body, bones, side).entries()) {
+      for (const [k, socket] of leg.sockets(bones).entries()) {
         const under: number = leg.needed[k]!(socket.point) - socket.point.y;
         deficit = Math.max(deficit, under);
         if (under > 0.002 && side === trail)
@@ -300,7 +300,7 @@ export namespace stepOverSwing {
     /*
      * The lowering one leg asks of the root (`prepareHumanPostureShort`).
      */
-    short: ReturnType<typeof prepareHumanPostureShort>;
+    short: ReturnType<ReturnType<ReturnType<typeof prepareHumanPostureShort>>>;
 
     /*
      * Each foot's socket bones.
@@ -325,7 +325,6 @@ export namespace stepOverSwing {
    * Parameter footings: Each foot's placement and plant at the second.
    * Parameter toes: Each foot's toe extension, degrees.
    * Parameter channels: The channels demanded of the plan.
-   * Parameter projection: The borrowed range-of-motion projector, if any.
    * Returns: The corrected posture.
    */
   export type Swing = (
@@ -337,7 +336,6 @@ export namespace stepOverSwing {
     >,
     toes: Record<AutoMovieHumanSide, number>,
     channels: readonly AutoMovieMotionHumanChannel[] | undefined,
-    projection: IAutoMovieMotionHumanPosture.Projection | undefined,
   ) => IAutoMovieMotionHumanPosture;
 }
 
@@ -355,7 +353,8 @@ interface ILeg {
   landed: IAutoMovieVector3;
   leaving: (t: number) => number;
   landing: (t: number) => number;
-  requested: readonly AutoMovieHumanoidBone[];
+  resolve: ReturnType<typeof prepareResolveHumanPosture>;
+  sockets: ReturnType<typeof prepareHumanFootSockets>;
   observe: IHumanPoseBones;
   needed: stepOverPath.IPlan["needed"][AutoMovieHumanSide];
 }

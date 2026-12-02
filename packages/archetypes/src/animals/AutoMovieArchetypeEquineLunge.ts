@@ -351,9 +351,9 @@ export namespace AutoMovieArchetypeEquineLunge {
           segment.ride.instants
             .filter(
               (instant: Instant): boolean =>
-                instant.seconds >= segment.from &&
+                instant.time >= segment.from &&
                 (k === segments.length - 1 ||
-                  instant.seconds < segments[k + 1]!.from),
+                  instant.time < segments[k + 1]!.from),
             )
             .map(
               (instant: Instant): Instant => ({

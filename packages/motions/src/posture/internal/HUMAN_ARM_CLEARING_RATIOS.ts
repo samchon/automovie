@@ -1,5 +1,5 @@
 /*
- * The shares of the way at which a carry's clearing is solved: the tenths,
+ * The ratios of the way at which a carry's clearing is solved: the tenths,
  * and the twentieths beside both ends (provisional: each a few centimetres of
  * a hand's way).
  *
@@ -21,6 +21,6 @@
  * chosen by whether the proportion cleared the arm flipped as a picking
  * hand's fingers closed, and stepped its fingertip 9.4 mm.
  */
-export const HUMAN_ARM_CLEARING_SHARES: readonly number[] = [
+export const HUMAN_ARM_CLEARING_RATIOS: readonly number[] = [
   0, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 1,
 ];

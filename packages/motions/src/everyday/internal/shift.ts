@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -18,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { standFeet } from "../../compose/locomotion/standFeet";
+import { prepareStandFeet } from "../../compose/locomotion/standFeet";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -30,7 +29,7 @@ import { prepareSeatedPalms } from "./prepareSeatedPalms";
 import { seated } from "./seated";
 import { seatedHands } from "./seatedHands";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 
 /*
@@ -112,15 +111,15 @@ export namespace shift {
     const body: IAutoMovieMotionHumanBody = context.body;
     const by: number = travel(body.measure.thigh, context.params.by);
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const start: IAutoMovieVector3 = seated.socket(body, entry);
+    const origin: IAutoMovieVector3 = seated.prepareSocket(body)(entry);
     const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       humanPostureHeading(entry),
       seated.offset(body),
     );
-    const under: number = seated.floor(body, context.entry);
+    const under: number = HumanSupportFrame.floor(body, context.entry);
 
     // The shift pushes off the feet planted on the floor, which a high seat takes off it.
-    if (seated.perched(body, context.entry, start, under))
+    if (seated.preparePerched(body)(context.entry, origin, under))
       throw new AutoMovieMotionHumanRefusal({
         kind: "base",
         axis: "base",
@@ -129,25 +128,29 @@ export namespace shift {
         reason: `a seated shift edges along on both planted feet, and this seat holds a foot off the floor`,
         fix: "get off the seat and sit down again where the shift would end",
       });
-    const goal: IAutoMovieVector3 = humanFramePoint(
-      { origin: start, yaw: entry.yaw },
-      { x: by, y: 0, z: 0 },
-    );
-    const travelX: number = goal.x - start.x;
-    const travelZ: number = goal.z - start.z;
+    const goal: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin,
+      yaw: entry.yaw,
+    })({ x: by, y: 0, z: 0 });
+    const travelX: number = goal.x - origin.x;
+    const travelZ: number = goal.z - origin.z;
     const slide: number = 0.6 + Math.abs(by);
     const duration: number = slide + (context.params.hold ?? 0.5);
-    const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = standFeet(
-      body,
-      context.entry,
-      entry.yaw,
-    ).flat;
-    const legged: ReturnType<typeof prepareStandingLegs> = prepareStandingLegs(
-      body,
-      entry.yaw,
-    );
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> =
+      prepareStandFeet(body)(context.entry, entry.yaw).flat;
+    const legged: ReturnType<ReturnType<typeof prepareStandingLegs>> =
+      prepareStandingLegs(body)(entry.yaw);
     const lift: number = UNWEIGHT * slide;
     const set: number = (1 - UNWEIGHT) * slide;
+    // A world digit goal can change the flat hand's local articulation.
+    const palms: ReturnType<typeof prepareSeatedPalms> | undefined =
+      entry.digits === undefined ? prepareSeatedPalms(body, entry) : undefined;
+    const free: ReturnType<typeof seatedHands.prepareArms> =
+      seatedHands.prepareArms(body);
+    const rested: ReturnType<typeof seatedHands.prepareArms> | undefined =
+      palms === undefined ? undefined : seatedHands.prepareArms(body, palms);
     const entered: IAutoMovieMotionHumanEntryState.ISupport | undefined =
       context.entry.supports.find(
         (contact: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
@@ -158,7 +161,7 @@ export namespace shift {
     const named: prepareSeatedMaterial.ISeat | undefined =
       support.kind === "prop" && support.point !== undefined
         ? prepareSeatedMaterial(context, {
-            at: start,
+            at: origin,
             yaw: entry.yaw,
             carrier: support.subject,
             point: support.point,
@@ -168,8 +171,8 @@ export namespace shift {
       named === undefined
         ? undefined
         : prepareHumanSampledTrajectory({
-            from: 0,
-            to: slide,
+            start: 0,
+            end: slide,
             marks: [lift, set],
             sample: (t: number): readonly number[] => {
               const bearing:
@@ -235,28 +238,25 @@ export namespace shift {
               {
                 part: "seat" as const,
                 kind: "seat" as const,
-                from: slide / duration,
-                to: 1,
+                start: slide / duration,
+                end: 1,
                 support,
                 material: end,
               },
             ]),
       ],
-      posture: (t, channels, projection) => read(t, channels, projection),
+      posture: (t: number): IAutoMovieMotionHumanPosture => read(free, t),
     };
     const bounds: readonly number[] = [0, lift, set, slide, duration];
-    // A world digit goal can change the flat hand's local articulation.
-    const palms: ReturnType<typeof prepareSeatedPalms> | undefined =
-      entry.digits === undefined ? prepareSeatedPalms(body, entry) : undefined;
     HumanPreparedPlayback.attach(planned, body, {
       mode: "posture",
-      phases: bounds.slice(0, -1).map((from, index) => ({
-        from,
-        to: bounds[index + 1]!,
-        sample: (t, channels, _resolution, projection) =>
-          palms !== undefined
+      phases: bounds.slice(0, -1).map((start, index) => ({
+        start,
+        end: bounds[index + 1]!,
+        sample: (t: number) =>
+          rested !== undefined
             ? {
-                posture: read(t, channels, projection, palms),
+                posture: read(rested, t),
               }
             : undefined,
       })),
@@ -277,13 +277,11 @@ export namespace shift {
       t: number,
       corrected: boolean = true,
     ): IAutoMovieMotionHumanPosture {
-      const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        t / slide,
-      );
+      const u: number = share(t / slide);
       const socket: IAutoMovieVector3 = {
-        x: start.x + travelX * u,
-        y: start.y + (corrected ? (correction?.(t)[0] ?? 0) : 0),
-        z: start.z + travelZ * u,
+        x: origin.x + travelX * u,
+        y: origin.y + (corrected ? (correction?.(t)[0] ?? 0) : 0),
+        z: origin.z + travelZ * u,
       };
       const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         socket,
@@ -296,19 +294,11 @@ export namespace shift {
      * Follow the authored socket and observe the current legs at their plants.
      */
     function read(
+      arms: ReturnType<typeof seatedHands.prepareArms>,
       t: number,
-      _channels?: readonly AutoMovieMotionHumanChannel[],
-      projection?: IAutoMovieMotionHumanPosture.Projection,
-      prepared?: ReturnType<typeof prepareSeatedPalms>,
     ): IAutoMovieMotionHumanPosture {
       const clamped: number = Math.min(duration, Math.max(0, t));
-      return seatedHands.arms(
-        body,
-        placed(clamped),
-        1,
-        projection,
-        prepared,
-      );
+      return arms(placed(clamped), 1);
     }
   }
 

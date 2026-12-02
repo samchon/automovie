@@ -16,8 +16,8 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
-import { humanTargetFallback } from "../../compose/internal/humanTargetFallback";
-import { varyHumanVariationPlace } from "../../compose/internal/varyHumanVariationPlace";
+import { prepareHumanTargetFallback } from "../../compose/internal/humanTargetFallback";
+import { prepareVaryHumanVariationPlace } from "../../compose/internal/varyHumanVariationPlace";
 import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
@@ -234,10 +234,11 @@ function build(name: string, who: string): IMotionCaptureCase {
   }
 
   // A reach to `ahead`, read from the owner on this body.
+  const reachedAt: ReturnType<typeof prepareReached> = prepareReached(body);
   function reach(variation: number): number {
     const points: IAutoMovieVector3[] = [];
     for (let i: number = 0; i < VariationSeries.REPEATS; i++)
-      points.push(reached(body, i, variation));
+      points.push(reachedAt(i, variation));
     let farthest: number = 0;
     for (const a of points)
       for (const b of points)
@@ -247,15 +248,17 @@ function build(name: string, who: string): IMotionCaptureCase {
         );
     return farthest / arm;
   }
+  const varied: number = reach(1);
+  const unvaried: number = reach(0);
   verdicts.push({
     name: "reach ahead visibly varies",
-    passed: reach(1) >= variationCases.VISIBLE,
-    detail: `${reach(1).toFixed(3)} arm between the two farthest; bound ${variationCases.VISIBLE}`,
+    passed: varied >= variationCases.VISIBLE,
+    detail: `${varied.toFixed(3)} arm between the two farthest; bound ${variationCases.VISIBLE}`,
   });
   verdicts.push({
     name: "reach ahead fixed without variation",
-    passed: reach(0) === 0,
-    detail: `${reach(0).toFixed(6)} arm between the two farthest`,
+    passed: unvaried === 0,
+    detail: `${unvaried.toFixed(6)} arm between the two farthest`,
   });
 
   // The strike point of a body punch.
@@ -323,27 +326,26 @@ function gestures(
     );
   }
   const middles: number[] = [];
+  const poseOf: ReturnType<typeof performance.pose> = performance.pose("a");
+  const bonesOf: ReturnType<typeof performance.bones> = performance.bones("a");
+  const palmOf: ReturnType<typeof HumanHand.prepareFrame> =
+    HumanHand.prepareFrame(body, "right", "palm");
   const repeats: IRepeat[] = performance
     .segments("a")
     .map((g: IAutoMovieMotionHumanSegment): IRepeat => {
       function at(name: string): number {
         return (
           g.offset +
-          g.plan.events.find((e) => e.name === name)!.share * g.plan.duration
+          g.motion.events.find((e) => e.name === name)!.ratio * g.motion.end
         );
       }
       const from: number = at("strokeStart");
       const to: number = at("strokeEnd");
       const mid: number = (from + to) / 2;
       middles.push(mid);
-      const root = performance.pose("a")(mid).root;
+      const root = poseOf(mid).root;
       if (root === null) throw new Error("A performed pose has a root");
-      const palm: IAutoMovieVector3 = HumanHand.frame(
-        body,
-        performance.bones("a")(mid),
-        "right",
-        "palm",
-      ).point;
+      const palm: IAutoMovieVector3 = palmOf(bonesOf(mid)).point;
       return {
         hand: {
           x: palm.x - root.translation.x,
@@ -369,19 +371,15 @@ function gestures(
  * One repeat of a reach to `ahead` on a body standing at the origin: the
  * owner's place for the right hand arriving from where it hangs.
  */
-function reached(
+function prepareReached(
   body: IAutoMovieMotionHumanBody,
-  index: number,
-  variation: number,
-): IAutoMovieVector3 {
+): (index: number, variation: number) => IAutoMovieVector3 {
   const posture = { root: { x: 0, y: 0, z: 0 }, yaw: 0 };
   const record: IAutoMovieMotionHumanTarget.IDefault =
     HUMAN_TARGET_DEFAULTS.ahead;
-  const named: IAutoMovieVector3 = humanTargetFallback(
-    body,
-    posture,
-    record,
-  ).point;
+  const place: ReturnType<typeof prepareHumanTargetFallback> =
+    prepareHumanTargetFallback(body, record);
+  const named: IAutoMovieVector3 = place(posture).point;
   const shoulder: IAutoMovieVector3 =
     body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!;
   const distance: number = AutoMovieEngineVector3.length(
@@ -394,23 +392,25 @@ function reached(
     { type: "continuous", p: 0 },
     "variation",
   );
-  const source: IAutoMovieMotionHumanVariation.ISource | undefined =
-    motionHumanVariation(
-      {
-        skill,
-        series: (channel: string) => ({
-          random: HumanSkill.series(skill, "a", "reach", channel),
-          index,
-        }),
-      },
-      { variation },
-    );
-  return humanTargetFallback(
-    body,
-    posture,
-    varyHumanVariationPlace(source, "reach.place", body, "right", record, {
-      distance,
-      seconds: humanTimingTransport(distance),
-    }),
-  ).point;
+  const duration: number = humanTimingTransport(distance);
+  return (index: number, variation: number): IAutoMovieVector3 => {
+    const source: IAutoMovieMotionHumanVariation.ISource | undefined =
+      motionHumanVariation(
+        {
+          skill,
+          series: (channel: string) => ({
+            random: HumanSkill.series(skill, "a", "reach", channel),
+            index,
+          }),
+        },
+        { variation },
+      );
+    return prepareHumanTargetFallback(
+      body,
+      prepareVaryHumanVariationPlace(source, "reach.place", body, "right")(
+        record,
+        { distance, duration },
+      ),
+    )(posture).point;
+  };
 }

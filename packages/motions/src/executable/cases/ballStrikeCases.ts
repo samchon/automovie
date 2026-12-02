@@ -13,8 +13,8 @@ import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { ballStrikeCaseBall } from "./internal/ballStrikeCaseBall";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Capture cases of the ball-strike family: `ball-kick`, a standing instep kick
@@ -38,7 +38,8 @@ export function ballStrikeCases(
     const radius: number = 0.11;
     const foot: IAutoMovieVector3 =
       who.body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
-    const toe: number = foot.z + humanFootOffset(who.body, "right", "toe").z;
+    const toe: number =
+      foot.z + prepareHumanFootOffset(who.body, "right", "toe")().z;
     const centre: IAutoMovieVector3 = {
       x: foot.x,
       y: radius,
@@ -53,17 +54,16 @@ export function ballStrikeCases(
         [ballStrikeCaseBall(centre, radius)],
       );
     const contact: number = FamilyCaseKit.event(performance, "stroke");
-    const instep: IAutoMovieVector3 = performance.bones("a")(contact)[
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones("a");
+    const instep: IAutoMovieVector3 = bonesOf(contact)[
       AutoMovieEngineBoneIndex.rightToes
     ]!.worldPosition;
+    const sockets: ReturnType<typeof prepareHumanFootSockets> =
+      prepareHumanFootSockets(who.body, "right");
     let under: number = Infinity;
     for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
-      for (const s of humanFootSockets(
-        who.body,
-        performance.bones("a")(t),
-        "right",
-      ))
-        under = Math.min(under, s.point.y);
+      for (const s of sockets(bonesOf(t))) under = Math.min(under, s.point.y);
     out.push({
       name: `ball-kick${suffix}`,
       times: FamilyCaseKit.times(performance, 0.1, [[contact, "contact"]]),

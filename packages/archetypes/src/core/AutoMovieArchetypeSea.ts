@@ -92,10 +92,10 @@ export namespace AutoMovieArchetypeSea {
      *
      * @param x The point's `X`, metres.
      * @param z The point's `Z`, metres.
-     * @param seconds The film second.
+     * @param t The film second.
      * @returns The elevation, metres.
      */
-    elevation(x: number, z: number, seconds: number): number;
+    elevation(x: number, z: number, t: number): number;
 
     /**
      * The surface's slope at a point and second: its rise per metre along `X`
@@ -103,10 +103,10 @@ export namespace AutoMovieArchetypeSea {
      *
      * @param x The point's `X`, metres.
      * @param z The point's `Z`, metres.
-     * @param seconds The film second.
+     * @param t The film second.
      * @returns The two slopes.
      */
-    slope(x: number, z: number, seconds: number): ISeaSlopeResult;
+    slope(x: number, z: number, t: number): ISeaSlopeResult;
   }
 
   /**
@@ -224,7 +224,7 @@ export namespace AutoMovieArchetypeSea {
       components,
       crest,
       steepest,
-      elevation: (x: number, z: number, seconds: number): number => {
+      elevation: (x: number, z: number, t: number): number => {
         const distance: number = along(x, z);
         return components.reduce(
           (sum: number, c: IComponent): number =>
@@ -232,13 +232,13 @@ export namespace AutoMovieArchetypeSea {
             c.amplitude *
               Math.cos(
                 c.wavenumber * distance -
-                  2 * Math.PI * c.frequency * seconds +
+                  2 * Math.PI * c.frequency * t +
                   c.phase,
               ),
           0,
         );
       },
-      slope: (x: number, z: number, seconds: number): IOfSlopeResult => {
+      slope: (x: number, z: number, t: number): IOfSlopeResult => {
         const distance: number = along(x, z);
         const rise: number = components.reduce(
           (sum: number, c: IComponent): number =>
@@ -247,7 +247,7 @@ export namespace AutoMovieArchetypeSea {
               c.wavenumber *
               Math.sin(
                 c.wavenumber * distance -
-                  2 * Math.PI * c.frequency * seconds +
+                  2 * Math.PI * c.frequency * t +
                   c.phase,
               ),
           0,
@@ -264,12 +264,12 @@ export namespace AutoMovieArchetypeSea {
    * height 0.
    *
    * @param sea The sea.
-   * @param seconds The film second.
+   * @param t The film second.
    * @returns The surface then.
    */
-  export function surface(sea: ISea, seconds: number): IAutoMovieMotionGround {
+  export function surface(sea: ISea, t: number): IAutoMovieMotionGround {
     return {
-      height: (x: number, z: number): number => sea.elevation(x, z, seconds),
+      height: (x: number, z: number): number => sea.elevation(x, z, t),
     };
   }
 
@@ -295,16 +295,16 @@ export namespace AutoMovieArchetypeSea {
    *
    * @param sea The sea.
    * @param placement The support's placement on still water.
-   * @param seconds The film second.
+   * @param t The film second.
    * @returns Its heave, pitch and roll.
    */
   export function motion(
     sea: ISea,
     placement: IAutoMovieTransform,
-    seconds: number,
+    t: number,
   ): IMotion {
     const at: IAutoMovieVector3 = placement.translation;
-    const slope: IMotionSlope = sea.slope(at.x, at.z, seconds);
+    const slope: IMotionSlope = sea.slope(at.x, at.z, t);
     const forward: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(
       placement,
       "z",
@@ -316,7 +316,7 @@ export namespace AutoMovieArchetypeSea {
     const fore: number = slope.x * forward.x + slope.z * forward.z;
     const across: number = slope.x * left.x + slope.z * left.z;
     return {
-      heave: sea.elevation(at.x, at.z, seconds),
+      heave: sea.elevation(at.x, at.z, t),
       pitch: Math.atan(fore),
       roll: Math.atan2(across, Math.hypot(1, fore)),
     };
@@ -329,9 +329,9 @@ export namespace AutoMovieArchetypeSea {
   export function floated(
     sea: ISea,
     level: IAutoMovieTransform,
-    seconds: number,
+    t: number,
   ): IAutoMovieTransform {
-    const moved: IMotion = motion(sea, level, seconds);
+    const moved: IMotion = motion(sea, level, t);
     const tilt: IAutoMovieTransform["rotation"] =
       AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.prepareAxisAngle({ x: -1, y: 0, z: 0 })(
@@ -364,14 +364,14 @@ export namespace AutoMovieArchetypeSea {
     sea: ISea,
   ): AutoMovieArchetypeRide.IRide<Id, Dimension> {
     function at(
-      seconds: number,
+      t: number,
     ): AutoMovieArchetypeRide.ISample<Id, Dimension> {
       const sample: AutoMovieArchetypeRide.ISample<Id, Dimension> =
-        ride.at(seconds);
+        ride.at(t);
       const placement: IAutoMovieTransform = floated(
         sea,
         sample.placement,
-        seconds,
+        t,
       );
       return { ...sample, placement, trajectory: { ...sample.trajectory, placement } };
     }
@@ -380,9 +380,9 @@ export namespace AutoMovieArchetypeSea {
       duration: ride.duration,
       instants: ride.instants,
       at,
-      frame: (id: Id, seconds: number): IAutoMovieTransform => {
+      frame: (id: Id, t: number): IAutoMovieTransform => {
         const sample: AutoMovieArchetypeRide.ISample<Id, Dimension> =
-          at(seconds);
+          at(t);
         return AutoMovieArchetypeFrame.compose(
           sample.placement,
           sample.archetype.affordance(id).frame,

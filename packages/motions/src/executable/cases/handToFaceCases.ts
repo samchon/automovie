@@ -13,9 +13,9 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { humanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";
-import { humanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
-import { humanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
+import { prepareHumanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";
+import { prepareHumanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
 import { handToFace } from "../../daily/internal/handToFace";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
@@ -103,7 +103,7 @@ export function handToFaceCases(
       verdicts.push({
         name: "right forearm inside the body",
         passed: entered.gap >= -0.01,
-        detail: `${(entered.gap * 1000).toFixed(1)} mm at ${entered.at.toFixed(2)} s (limit -10.0 mm)`,
+        detail: `${(entered.gap * 1000).toFixed(1)} mm at ${entered.time.toFixed(2)} s (limit -10.0 mm)`,
       });
 
       if (row.region !== null) {
@@ -112,51 +112,47 @@ export function handToFaceCases(
           body,
           region: row.region,
         };
-        const standoff: number = humanTouchEffectorPad(
+        const standoff: number = prepareHumanTouchEffectorPad(
           body,
           "right",
-          row.effector,
-        );
+        )(row.effector);
         if (HUMAN_TOUCH_FORM_FORMS[row.kind].travel === 0)
           verdicts.push(
             TouchVerdicts.within(
               `tip on the ${row.region} from arrival to leave`,
-              (t: number): number =>
-                TouchVerdicts.miss(
-                  performance,
-                  "a",
-                  body,
-                  "right",
-                  row.effector,
-                  region,
-                  standoff,
-                  t,
-                ),
+              TouchVerdicts.prepareMiss(
+                performance,
+                "a",
+                body,
+                "right",
+                row.effector,
+                region,
+                standoff,
+              ),
               window,
               0.015,
             ),
           );
-        else
+        else {
+          const offAt: ReturnType<typeof TouchVerdicts.prepareOff> =
+            TouchVerdicts.prepareOff(
+              performance,
+              "a",
+              body,
+              "right",
+              row.effector,
+              region,
+              standoff,
+            );
           verdicts.push(
             TouchVerdicts.within(
               `tip on the ${row.region}'s surface over the strokes`,
-              (t: number): number =>
-                Math.abs(
-                  TouchVerdicts.off(
-                    performance,
-                    "a",
-                    body,
-                    "right",
-                    row.effector,
-                    region,
-                    standoff,
-                    t,
-                  ),
-                ),
+              (t: number): number => Math.abs(offAt(t)),
               window,
               0.01,
             ),
           );
+        }
       }
       if (task === "drink") {
         const at: number = TouchVerdicts.event(performance, "a", "atMouth");
@@ -167,7 +163,7 @@ export function handToFaceCases(
         const cup: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
           AutoMovieEngineQuaternion.rotateVector(
             hand.worldRotation,
-            humanTouchEffectorAxis("right", "grasp"),
+            prepareHumanTouchEffectorAxis("right")("grasp"),
           ),
         );
         const tilt: number = (Math.acos(Math.min(1, cup.y)) * 180) / Math.PI;
@@ -190,12 +186,11 @@ export function handToFaceCases(
           ),
           0.5,
         );
-        const sheet: IAutoMovieVector3 = humanTouchEffectorPoint(
+        const sheet: IAutoMovieVector3 = prepareHumanTouchEffectorPoint(
           body,
-          bones,
           "right",
           row.effector,
-        );
+        )(bones);
         const distance: number = AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(sheet, eyes),
         );
@@ -207,12 +202,13 @@ export function handToFaceCases(
         // Lee et al. measure the flexion from the upright stance, which is
         // the entry here.
         let flexion: number = 0;
-        for (const [seconds, sign] of [
+        const poseOf: ReturnType<typeof performance.pose> =
+          performance.pose("a");
+        for (const [t, sign] of [
           [at, 1],
           [0, -1],
         ] as const)
-          for (const joint of performance.pose("a")(seconds)
-            .joints as IAutoMovieJointPose[])
+          for (const joint of poseOf(t).joints as IAutoMovieJointPose[])
             if (joint.bone === "neck" || joint.bone === "head")
               flexion += sign * (joint.flexion ?? 0);
         verdicts.push({

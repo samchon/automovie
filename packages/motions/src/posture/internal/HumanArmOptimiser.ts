@@ -6,17 +6,17 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
-import { placeHumanArm } from "./placeHumanArm";
+import { preparePlaceHumanArm } from "./placeHumanArm";
 import type { HumanArmSeed } from "./HumanArmSeed";
 import { prepareHumanArmSiteStepFeasible } from "./HumanArmSiteStepFeasible";
 import { HumanArmTrajectoryConvex } from "./HumanArmTrajectoryConvex";
 import { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryRateProjection } from "./HumanArmTrajectoryRateProjection";
-import { HumanArmTrajectorySmooth } from "./HumanArmTrajectorySmooth";
+import { prepareHumanArmTrajectoryRateProjection } from "./HumanArmTrajectoryRateProjection";
+import { prepareHumanArmTrajectorySmooth } from "./HumanArmTrajectorySmooth";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanArmTrajectoryStep } from "./HumanArmTrajectoryStep";
+import { prepareHumanArmTrajectoryStep } from "./HumanArmTrajectoryStep";
 import { prepareHumanQuadraticInterior } from "./HumanQuadraticInterior";
 import { prepareHumanQuadraticValue } from "./HumanQuadraticValue";
 import type { IHumanQuadraticInteriorSessionSession } from "./HumanQuadraticInteriorSession";
@@ -119,12 +119,41 @@ export namespace HumanArmOptimiser {
       typeof HumanArmTrajectoryConvex.prepareConvexify
     > = HumanArmTrajectoryConvex.prepareConvexify(
       read,
-      HumanArmTrajectorySmooth(read),
+      prepareHumanArmTrajectorySmooth(read),
       fixSite,
     );
     const inner: ReturnType<typeof HumanArmTrajectoryModel.prepareInner> =
       HumanArmTrajectoryModel.prepareInner(read);
     const limited: ReturnType<typeof prepareLimited> = prepareLimited(context);
+    const projected: ReturnType<
+      typeof prepareHumanArmTrajectoryRateProjection
+    > = prepareHumanArmTrajectoryRateProjection(context);
+    // A still solve's immovable endpoints are placed in their own frames,
+    // each frame's stage prepared once here.
+    const places: readonly (readonly (
+      | ReturnType<ReturnType<typeof preparePlaceHumanArm>>
+      | undefined
+    )[])[] = read.still
+      ? read.setups.map(
+          (
+            setup: IAutoMovieMotionHumanArmGeometry.ISetup,
+            a: number,
+          ): readonly (
+            | ReturnType<ReturnType<typeof preparePlaceHumanArm>>
+            | undefined
+          )[] => {
+            const place: ReturnType<typeof preparePlaceHumanArm> =
+              preparePlaceHumanArm(setup);
+            return read.frames[a]!.map(
+              (
+                frame: IAutoMovieMotionHumanArmGeometry.IFrame,
+                k: number,
+              ): ReturnType<ReturnType<typeof preparePlaceHumanArm>> | undefined =>
+                inner(k) ? undefined : place(frame),
+            );
+          },
+        )
+      : [];
     const closest: ReturnType<typeof prepareClosest> = prepareClosest(
       context,
       pinned,
@@ -160,9 +189,7 @@ export namespace HumanArmOptimiser {
                 q: readonly number[],
                 k: number,
               ): IAutoMovieMotionHumanArmGeometry.IPlaced | undefined =>
-                inner(k)
-                  ? undefined
-                  : placeHumanArm(read.setups[a]!, read.frames[a]![k]!, q),
+                places[a]![k]?.(q),
             ),
           )
         : undefined;
@@ -175,11 +202,7 @@ export namespace HumanArmOptimiser {
           ...(it.rates === undefined
             ? {}
             : {
-                rates: HumanArmTrajectoryRateProjection(
-                  context,
-                  it.x,
-                  limited(it.rates),
-                ),
+                rates: projected(it.x, limited(it.rates)),
               }),
         }),
         evaluate: (x: IIterate): IReading => {
@@ -337,13 +360,17 @@ export namespace HumanArmOptimiser {
     context: HumanArmTrajectoryModel.IContext,
     grid: HumanArmTrajectoryModel.IContext,
   ): IKnots {
+    // A grid instant is a knot's own when a knot lies at its time: the grid's
+    // times rise, and so do the knots', so each knot's time is met once at or
+    // after its place among the grid's.
     const contact: boolean[] = new Array<boolean>(grid.n).fill(false);
-    for (const time of context.times) {
-      const g: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+    const atOrAfter: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
         grid.n,
         (index: number): number => grid.times[index]!,
-        time,
       );
+    for (const time of context.times) {
+      const g: number = atOrAfter(time);
       if (grid.times[g] === time) contact[g] = true;
     }
     return {
@@ -574,9 +601,14 @@ export namespace HumanArmOptimiser {
     // (`HumanArmTrajectoryKnots.prepareSpan`).
     const span: ReturnType<typeof HumanArmTrajectoryKnots.prepareSpan> =
       HumanArmTrajectoryKnots.prepareSpan(c.times);
+    const stepped: ReturnType<typeof prepareHumanArmTrajectoryStep> =
+      prepareHumanArmTrajectoryStep(c, pinned);
+    const projection: ReturnType<
+      typeof prepareHumanArmTrajectoryRateProjection
+    > = prepareHumanArmTrajectoryRateProjection(c);
     return (it: IIterate, solved: Float64Array): IIterate => {
       if (!knotted || it.rates === undefined)
-        return { x: HumanArmTrajectoryStep(c, it.x, solved, pinned) };
+        return { x: stepped(it.x, solved) };
       const count: number = solved.length / (3 * width);
       const positions: Float64Array = new Float64Array(count * width);
       for (let k: number = 0; k < count; ++k)
@@ -613,15 +645,10 @@ export namespace HumanArmOptimiser {
             moved(v, a, k, 2, span(k) * span(k)),
           ),
       );
-      const x: number[][][] = HumanArmTrajectoryStep(
-        c,
-        it.x,
-        positions,
-        pinned,
-      );
+      const x: number[][][] = stepped(it.x, positions);
       return {
         x,
-        rates: HumanArmTrajectoryRateProjection(c, x, {
+        rates: projection(x, {
           velocities,
           accelerations,
         }),

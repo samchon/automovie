@@ -318,22 +318,22 @@ export namespace AutoMovieArchetypeMovingWalkway {
     /**
      * The band model's world frame at a ride second.
      *
-     * @param seconds Ride seconds.
+     * @param t Ride second.
      * @returns The frame.
      */
-    belt(seconds: number): IAutoMovieTransform;
+    belt(t: number): IAutoMovieTransform;
     /**
      * The handrail point that is `at` metres along the walkway at second 0.
      *
      * @param side The handrail's side, facing `+Z`.
      * @param at Metres from the entry comb at second 0.
-     * @param seconds Ride seconds.
+     * @param t Ride second.
      * @returns The handrail point in the world.
      */
     handrail(
       side: AutoMovieHumanSide,
       at: number,
-      seconds: number,
+      t: number,
     ): IAutoMovieTransform;
   }
 }

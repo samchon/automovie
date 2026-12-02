@@ -104,6 +104,8 @@ export namespace sitCarried {
     const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       origin.rotation,
     );
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     function named(
       id: string,
     ): (
@@ -217,9 +219,7 @@ export namespace sitCarried {
         const approach: IAutoMovieHumanLimbGoal = fromWorld ? raw : rigid;
         const ratio: number = bearing
           ? 1
-          : AutoMovieEngineMotionSampling.minimumJerkShare(
-              (clamped - part.release) / (part.bearing - part.release),
-            );
+          : share((clamped - part.release) / (part.bearing - part.release));
         const delta: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
           target.rotation,
           part.inverse,
@@ -240,22 +240,21 @@ export namespace sitCarried {
           ...rigid,
           point: bearing
             ? point
-            : AutoMovieEngineVector3.lerp(approach.point, point, ratio),
+            : AutoMovieEngineVector3.prepareLerp(approach.point, point)(ratio),
           bend: bearing
             ? placed(raw.bend, rest, foothold, delta)
             : fromWorld
-              ? AutoMovieEngineVector3.lerp(raw.bend, rigid.bend, ratio)
+              ? AutoMovieEngineVector3.prepareLerp(raw.bend, rigid.bend)(ratio)
               : rigid.bend,
           ...(rotation === undefined || approach.rotation === undefined
             ? {}
             : {
                 rotation: bearing
                   ? rotation
-                  : AutoMovieEngineQuaternion.slerp(
+                  : AutoMovieEngineQuaternion.prepareSlerp(
                       approach.rotation,
                       rotation,
-                      ratio,
-                    ),
+                    )(ratio),
               }),
         };
         if (left) posture.limbs.leftLeg = carriedGoal;

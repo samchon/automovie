@@ -237,14 +237,14 @@ export namespace QuadrupedStridePlan {
         if (phase === 0 && standing) continue;
         const seconds: number = plan.secondsAt(phase);
         if (!limb.endsWith("Hind") || seconds < slide)
-          result.push({ seconds, label: `${limb}On` });
+          result.push({ time: seconds, label: `${limb}On` });
       }
     for (let n: number = 1; n <= plan.total; n++) {
       const was: IStride = plan.strideOf(n);
       const will: IStride = plan.strideOf(n + 1);
       if (was.gait !== will.gait)
         result.push({
-          seconds: plan.secondsAt(plan.landing("leftFore", n)),
+          time: plan.secondsAt(plan.landing("leftFore", n)),
           label: `gait:${was.gait}-${will.gait}`,
         });
       else if (
@@ -252,7 +252,7 @@ export namespace QuadrupedStridePlan {
         AutoMovieArchetypeQuadrupedGait.LEADED.includes(will.gait)
       )
         result.push({
-          seconds: plan.secondsAt(plan.landing("leftFore", n)),
+          time: plan.secondsAt(plan.landing("leftFore", n)),
           label: `lead:${was.lead}-${will.lead}`,
         });
     }
@@ -266,7 +266,7 @@ export namespace QuadrupedStridePlan {
     /*
      * Film second.
      */
-    seconds: number;
+    time: number;
     /*
      * The event's name.
      */

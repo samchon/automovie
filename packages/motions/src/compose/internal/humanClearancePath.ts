@@ -1,3 +1,4 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanClearance } from "@automovie/interface";
 
 import type { IHumanClearancePath } from "./IHumanClearancePath";
@@ -119,17 +120,15 @@ export function prepareHumanClearancePath(
     });
   }
   const whole: number = total;
+  const after: (s: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      pieces.length,
+      (k: number): number => pieces[k]!.start,
+    );
   return Object.assign(
     (ratio: number): IAutoMovieMotionHumanClearance.IPoint => {
       const s: number = Math.max(0, Math.min(1, ratio)) * whole;
-      let lo: number = 0;
-      let hi: number = pieces.length;
-      while (hi - lo > 1) {
-        const mid: number = (lo + hi) >> 1;
-        if (pieces[mid]!.start <= s) lo = mid;
-        else hi = mid;
-      }
-      const piece: IPiece = pieces[lo]!;
+      const piece: IPiece = pieces[Math.max(0, after(s) - 1)]!;
       return piece.point(
         piece.length > 0 ? (s - piece.start) / piece.length : 0,
       );

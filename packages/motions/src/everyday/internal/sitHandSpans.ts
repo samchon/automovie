@@ -109,8 +109,9 @@ export namespace sitHandSpans {
     const { start, ready } = span;
     if (ready === start) return (t: number): number => (t < ready ? 0 : 1);
     const duration: number = ready - start;
-    return (t: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare((t - start) / duration);
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (t: number): number => share((t - start) / duration);
   }
 
   /*

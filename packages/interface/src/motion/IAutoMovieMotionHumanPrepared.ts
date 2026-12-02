@@ -1,3 +1,4 @@
+import type { IAutoMovieHumanoidSurfaces } from "../pose/IAutoMovieHumanoidSurfaces";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { AutoMovieMotionHumanChannelClaim } from "./AutoMovieMotionHumanChannelClaim";
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
@@ -46,6 +47,13 @@ export interface IAutoMovieMotionHumanPrepared
    * hand, so a catcher can meet its path; none when the motion throws nothing.
    */
   launch?: IAutoMovieMotionHumanThrowObjectLaunch.ILaunch;
+
+  /**
+   * Where within its target region a strike is aimed, as an offset from the
+   * region's own point on the region's tangent plane, when this repeat of the
+   * strike varies; the region's own point when absent.
+   */
+  aimed?: IAutoMovieHumanoidSurfaces.ITangent;
 
   /**
    * What the motion offers a reader that knows its family, discriminated by the

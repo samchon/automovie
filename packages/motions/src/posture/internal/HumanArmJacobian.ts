@@ -21,12 +21,12 @@ import type {
 
 import { prepareHumanArmFrame } from "./HumanArmFrame";
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
-import { encodeHumanArm } from "./encodeHumanArm";
+import { prepareEncodeHumanArm } from "./encodeHumanArm";
 import { prepareHumanArmSetup } from "./prepareHumanArmSetup";
-import { resolveHumanArmChain } from "./resolveHumanArmChain";
-import { solveHumanArmShoulder } from "./solveHumanArmShoulder";
-import { readHumanJacobian } from "./readHumanJacobian";
-import { humanJacobianTwist } from "./humanJacobianTwist";
+import { prepareResolveHumanArmChain } from "./resolveHumanArmChain";
+import { prepareSolveHumanArmShoulder } from "./solveHumanArmShoulder";
+import { prepareReadHumanJacobian } from "./readHumanJacobian";
+import { prepareHumanJacobianTwist } from "./humanJacobianTwist";
 
 /*
  * The analytic Jacobian of the arm planner's coordinates: for each free
@@ -71,6 +71,23 @@ export namespace HumanArmJacobian {
     const handIndex: number = AutoMovieEngineBoneIndex[hand];
     const variables: readonly IAutoMovieMotionHumanJacobian.IVariable[] =
       jointVariables(lower, hand);
+    const shoulder: ReturnType<typeof prepareSolveHumanArmShoulder> =
+      prepareSolveHumanArmShoulder(setup);
+    const jacobian: ReturnType<typeof prepareReadHumanJacobian> =
+      prepareReadHumanJacobian(setup.body, variables, setup.clamp);
+    // Each angle coordinate's twist of the three segments, as the rig's joint
+    // axes move them (`HumanJacobian.of`).
+    const twists: readonly {
+      upper: ReturnType<typeof prepareHumanJacobianTwist>;
+      lower: ReturnType<typeof prepareHumanJacobianTwist>;
+      hand: ReturnType<typeof prepareHumanJacobianTwist>;
+    }[] = jacobian.moves.map(
+      (moves: IAutoMovieMotionHumanJacobian.IMotion["moves"]) => ({
+        upper: prepareHumanJacobianTwist(moves, upper),
+        lower: prepareHumanJacobianTwist(moves, lower),
+        hand: prepareHumanJacobianTwist(moves, hand),
+      }),
+    );
     return (
       at: IAutoMovieMotionHumanArmGeometry.IFrame,
     ): ((
@@ -87,8 +104,7 @@ export namespace HumanArmJacobian {
         at.parent.rotation,
         AutoMovieEngineQuaternion.multiply(
           setup.rest.upper.rotation,
-          solveHumanArmShoulder(
-            setup,
+          shoulder(
             c.map((v: number, i: number): number =>
               i === d ? v + sign * STEP : v,
             ),
@@ -124,12 +140,9 @@ export namespace HumanArmJacobian {
         },
         limbs: {},
       };
-      const reading: ReturnType<typeof readHumanJacobian> = readHumanJacobian(
-        setup.body,
+      const reading: ReturnType<typeof jacobian.read> = jacobian.read(
         posture,
         bones,
-        variables,
-        setup.clamp,
       );
       const lowerJoint: IAutoMovieJointPose = reading.clamped[lowerIndex]!;
       const handJoint: IAutoMovieJointPose = reading.clamped[handIndex]!;
@@ -158,10 +171,11 @@ export namespace HumanArmJacobian {
             return { upper: STILL, lower: STILL, hand: STILL };
           const motion: IAutoMovieMotionHumanJacobian.IMotion =
             reading.motions[d - 3]!;
+          const twist: (typeof twists)[number] = twists[d - 3]!;
           return {
-            upper: humanJacobianTwist(motion, upper, placed.shoulder),
-            lower: humanJacobianTwist(motion, lower, placed.elbow),
-            hand: humanJacobianTwist(motion, hand, placed.wrist),
+            upper: twist.upper(motion, placed.shoulder),
+            lower: twist.lower(motion, placed.elbow),
+            hand: twist.hand(motion, placed.wrist),
           };
         }
         // The chart's own derivative: the upper arm's world turn per unit.
@@ -220,6 +234,10 @@ export namespace HumanArmJacobian {
       setup,
       free,
     );
+    const encode: ReturnType<typeof prepareEncodeHumanArm> =
+      prepareEncodeHumanArm(setup);
+    const resolve: ReturnType<typeof prepareResolveHumanArmChain> =
+      prepareResolveHumanArmChain(setup);
     return (
       pose: IAutoMoviePose,
       arm: IAutoMovieMotionHumanArmClearance.IArm,
@@ -229,20 +247,17 @@ export namespace HumanArmJacobian {
         pose,
         others: [],
       });
-      const c: number[] = encodeHumanArm(setup, arm).map(
+      const c: number[] = encode(arm).map(
         (v: number, d: number): number => v + (offset[d] ?? 0),
       );
+      const chain: ReturnType<ReturnType<typeof resolve>> = resolve(at);
       return {
         c,
         free,
-        columns: columns(at)(
-          c,
-          resolveHumanArmChain(setup, at, c),
-        ),
+        columns: columns(at)(c, chain(c)),
         chain: (
           q: readonly number[],
-        ): IAutoMovieMotionHumanArmJacobian.IChain =>
-          resolveHumanArmChain(setup, at, q),
+        ): IAutoMovieMotionHumanArmJacobian.IChain => chain(q),
       };
     };
   }

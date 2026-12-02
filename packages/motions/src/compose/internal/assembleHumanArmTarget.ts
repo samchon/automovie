@@ -18,6 +18,6 @@ export function assembleHumanArmTarget(
     point: wrist.point,
     rotation: wrist.rotation,
     bend,
-    ...(hasContact ? { contact } : {}),
+    ...(hasContact ? { contact: { ...contact } } : {}),
   };
 }

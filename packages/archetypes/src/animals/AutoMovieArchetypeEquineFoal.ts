@@ -264,7 +264,7 @@ export namespace AutoMovieArchetypeEquineFoal {
           .map(
             ([label, seconds]: [string, number]): Instant => ({
               label: `rest:${label}`,
-              seconds: timing.delivery + seconds - down,
+              time: timing.delivery + seconds - down,
             }),
           ),
       ],
@@ -402,7 +402,7 @@ export namespace AutoMovieArchetypeEquineFoal {
         ...approach.instants.map(
           (instant: Instant): Instant => ({
             ...instant,
-            seconds: instant.seconds + both,
+            time: instant.time + both,
           }),
         ),
       ],

@@ -81,9 +81,10 @@ export function danceCases(
       const beats: number[] = [];
       for (let k: number = 1; k <= 8; k++)
         beats.push(TouchVerdicts.event(performance, "a", `beat${k}`));
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
       function at(t: number, bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-        return performance.bones("a")(t)[AutoMovieEngineBoneIndex[bone]]!
-          .worldPosition;
+        return bonesOf(t)[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
       }
       const grid: number[] = [];
       for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 96)

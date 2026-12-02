@@ -18,15 +18,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { humanGripChain } from "../../compose/internal/humanGripChain";
-import { humanShapeFramingSphere } from "./humanShapeFramingSphere";
+import { prepareHumanGripChain } from "../../compose/internal/humanGripChain";
+import { prepareHumanShapeFramingSphere } from "./humanShapeFramingSphere";
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import type { IHumanArmBase } from "./IHumanArmBase";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
 import { HumanColliderCorners } from "./HumanColliderCorners";
-import { poseBones } from "./poseBones";
-import { HumanColliderPlacement } from "./HumanColliderPlacement";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareHumanColliderPlacement } from "./HumanColliderPlacement";
 import { prepareHumanArmShapeBox } from "./HumanArmShapeBox";
 import type { IHumanBall } from "./IHumanBall";
 import type { HumanArmSegment } from "./HumanArmSegment";
@@ -74,7 +74,10 @@ export function prepareHumanArmFrame(
   const tipOffset: IAutoMovieVector3 | undefined =
     readHumanBone(body, distalBone) === undefined
       ? undefined
-      : humanGripChain(body, side, "Middle").tip;
+      : prepareHumanGripChain(body, side)("Middle").tip;
+  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const place: ReturnType<typeof prepareHumanColliderPlacement> =
+    prepareHumanColliderPlacement(body);
   function fingertip(
     distal: IAutoMovieResolvedBone,
     offset: IAutoMovieVector3,
@@ -86,7 +89,7 @@ export function prepareHumanArmFrame(
   }
   // The fingertip on another pose's fingers, in that pose's hand's frame.
   function carried(pose: IAutoMoviePose): IAutoMovieVector3 {
-    const shaped: IAutoMovieResolvedBones = poseBones(body, pose);
+    const shaped: IAutoMovieResolvedBones = posed(pose);
     const carrier: IAutoMovieResolvedBone = shaped[handIndex]!;
     const last: IAutoMovieResolvedBone | undefined = shaped[distalIndex];
     return AutoMovieEngineQuaternion.rotateVector(
@@ -143,7 +146,7 @@ export function prepareHumanArmFrame(
   return (
     base: IHumanArmBase,
   ): IAutoMovieMotionHumanArmGeometry.IFrame => {
-    const resolved: IAutoMovieResolvedBones = poseBones(body, base.pose);
+    const resolved: IAutoMovieResolvedBones = posed(base.pose);
     const parent: IAutoMovieResolvedBone | undefined =
       parentIndex < 0 ? undefined : resolved[parentIndex];
     if (parent === undefined)
@@ -215,8 +218,7 @@ export function prepareHumanArmFrame(
         list.indexOf(part) === place,
     );
     const shapes: IAutoMovieMotionHumanArmGeometry.IShape[] = [];
-    const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliderPlacement(body, resolved);
+    const placed: IAutoMovieMotionHumanColliders.IPlaced[] = place(resolved);
 
     // The arm's own colliders and their probes, the audit's corners, each
     // carried into the frame of the arm's segment it rides on.
@@ -466,7 +468,9 @@ function segmentReach(
   for (const collider of colliders)
     if (collider.owner === carrier.segment)
       for (const shape of collider.shapes) {
-        const ball: IHumanBall = humanShapeFramingSphere(collider.pose, shape);
+        const ball: IHumanBall = prepareHumanShapeFramingSphere(shape)(
+          collider.pose,
+        );
         far = Math.max(
           far,
           AutoMovieEngineVector3.length(ball.centre) + ball.radius,

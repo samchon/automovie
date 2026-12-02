@@ -12,10 +12,11 @@ import type {
 import { AutoMovieMotionHumanAuditTangleMargin } from "../../audit/internal/AutoMovieMotionHumanAuditTangleMargin";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareMotionHumanAuditDepths } from "../../audit/internal/prepareMotionHumanAuditDepths";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_DEPTH";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Prepare the first instant of a sit's lowering at which a hanging hand meets
@@ -166,7 +167,28 @@ function prepareFirstMeets(
       },
     );
     if (hands.length === 0 || thigh < 0) continue;
-    pairs.push({ side, hands, thigh });
+    pairs.push({
+      side,
+      hands,
+      thigh,
+      inThigh: prepareMotionHumanAuditDepths(model.parts[thigh]!.shapes),
+      reads: hands.map(
+        (hand: number): IRead => ({
+          hand,
+          own: AutoMovieMotionHumanAuditTangleMargin.prepareOwn(
+            model,
+            hand,
+            thigh,
+          ),
+          back: AutoMovieMotionHumanAuditTangleMargin.prepareOwn(
+            model,
+            thigh,
+            hand,
+          ),
+          inHand: prepareMotionHumanAuditDepths(model.parts[hand]!.shapes),
+        }),
+      ),
+    });
 
     // Hold the shoulder, arm, hand and digits at the entry angles.
     for (const joint of entry.joints)
@@ -180,6 +202,12 @@ function prepareFirstMeets(
         arms[joint.bone] = angles(joint);
   }
   const step: number = HUMAN_ARM_TRAJECTORY_STEP;
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const readBones: ReturnType<typeof preparePoseBones> =
+    preparePoseBones(body);
+  const place: ReturnType<typeof prepareHumanColliderPlacement> =
+    prepareHumanColliderPlacement(body);
   return (
     posture: sitHandMeet.Posture,
   ): Partial<Record<AutoMovieHumanSide, number>> => {
@@ -189,27 +217,31 @@ function prepareFirstMeets(
       t: number,
     ): readonly [IHand[], IHand[]] {
       const placed: IAutoMovieMotionHumanPosture = posture(t);
-      const pose: IAutoMoviePose = resolveHumanPosture(body, {
+      const pose: IAutoMoviePose = resolve({
         ...placed,
         joints: { ...placed.joints, ...arms },
       }).pose;
-      const bones: IAutoMovieResolvedBones = poseBones(body, pose);
-      const colliders: IAutoMovieMotionHumanColliders.IPlaced[] =
-        HumanColliderPlacement(body, bones);
+      const bones: IAutoMovieResolvedBones = readBones(pose);
+      const colliders: IAutoMovieMotionHumanColliders.IPlaced[] = place(bones);
       const met: IHand[] = [];
       const rest: IHand[] = [];
-      for (const pair of pending)
+      for (const pair of pending) {
+        const thigh: IAutoMovieMotionHumanColliders.IPlaced =
+          colliders[pair.thigh]!;
+        const inThigh: AutoMovieMotionHumanAuditTangleModel.Target =
+          pair.inThigh(thigh);
         if (
-          pair.hands.some(
-            (hand: number): boolean =>
-              AutoMovieMotionHumanAuditTangleMargin.own(model, colliders, hand, pair.thigh, []).excess >
+          pair.reads.some(
+            ({ hand, own, back, inHand }: IRead): boolean =>
+              own(colliders[hand]!, inThigh).excess >
                 HUMAN_ARM_TRAJECTORY_DEPTH ||
-              AutoMovieMotionHumanAuditTangleMargin.own(model, colliders, pair.thigh, hand, []).excess >
+              back(thigh, inHand(colliders[hand]!)).excess >
                 HUMAN_ARM_TRAJECTORY_DEPTH,
           )
         )
           met.push(pair);
         else rest.push(pair);
+      }
       return [met, rest];
     }
 
@@ -269,4 +301,40 @@ interface IHand {
    * The upper leg collider part index.
    */
   thigh: number;
+
+  /*
+   * The depth reader of the thigh's shapes, at one placement of it.
+   */
+  inThigh: ReturnType<typeof prepareMotionHumanAuditDepths>;
+
+  /*
+   * The readings of each hand part against the thigh, in body order.
+   */
+  reads: readonly IRead[];
+}
+
+/*
+ * One hand part's two readings against the thigh: its own probes in the
+ * thigh and the thigh's probes in it.
+ */
+interface IRead {
+  /*
+   * The hand part's collider index.
+   */
+  hand: number;
+
+  /*
+   * The hand's probes in the thigh.
+   */
+  own: ReturnType<typeof AutoMovieMotionHumanAuditTangleMargin.prepareOwn>;
+
+  /*
+   * The thigh's probes in the hand.
+   */
+  back: ReturnType<typeof AutoMovieMotionHumanAuditTangleMargin.prepareOwn>;
+
+  /*
+   * The depth reader of the hand part's shapes, at one placement of it.
+   */
+  inHand: ReturnType<typeof prepareMotionHumanAuditDepths>;
 }

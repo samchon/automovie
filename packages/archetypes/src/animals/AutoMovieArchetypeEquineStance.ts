@@ -268,7 +268,7 @@ export namespace AutoMovieArchetypeEquineStance {
           { time: held + cue.hold + cue.exit, label: `${cue.kind}:end` },
           ...plan.events.map(
             (event: EquineStanceRows.IEvent): Instant => ({
-              seconds: event.entry
+              time: event.entry
                 ? cue.from + event.time * cue.entry
                 : plan.end === plan.start
                   ? held + cue.hold + (1 - event.time) * cue.exit

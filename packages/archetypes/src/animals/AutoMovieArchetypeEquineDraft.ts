@@ -202,7 +202,7 @@ function equineDraft(
       ride.instants.find(
         (candidate: AutoMovieArchetypeEquineDraftPlan.IInstant): boolean =>
           candidate.label === label,
-      )?.seconds ??
+      )?.time ??
       refuse("trajectory", label, `the trajectory has no ${label} instant`)
     );
   }

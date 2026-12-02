@@ -100,7 +100,7 @@ export namespace AutoMovieArchetypeEquineLiberty {
       ...Object.entries(clip.events).map(
         ([label, seconds]: [string, number]): Instant => ({
           label: `rest:${label}`,
-          seconds: recline.from + seconds,
+          time: recline.from + seconds,
         }),
       ),
     ].sort((p: Instant, q: Instant): number => p.time - q.time);

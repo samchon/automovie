@@ -6,16 +6,25 @@ import type {
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanGait,
   IAutoMovieMotionHumanLexiconParams,
+  IAutoMovieMotionHumanRun,
   IAutoMovieMotionHumanWalkGait,
+  IAutoMovieMotionHumanWalkParams,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
+import { planHumanGait } from "../../compose/locomotion/planHumanGait";
 import { HUMAN_GAIT_HURRY } from "../../compose/locomotion/HUMAN_GAIT_HURRY";
 import { HUMAN_GAIT_STROLL } from "../../compose/locomotion/HUMAN_GAIT_STROLL";
 import { HUMAN_GAIT_SWAGGER } from "../../compose/locomotion/HUMAN_GAIT_SWAGGER";
 import { HUMAN_GAIT_TRUDGE } from "../../compose/locomotion/HUMAN_GAIT_TRUDGE";
-import { run } from "../../compose/locomotion/run";
+import {
+  RUN_GAITS,
+  RUN_INTERRUPTS,
+  RUN_NAME,
+  RUN_YIELDS,
+  planRun,
+} from "../../compose/locomotion/run";
+import { planWalk } from "../../compose/locomotion/walk";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HumanGaitCounted } from "./HumanGaitCounted";
@@ -32,8 +41,24 @@ import { walkCadencePeriod } from "../../compose/locomotion/walkCadence";
 import { walkStationResolve } from "../../compose/locomotion/walkStation";
 import { walkStationRests } from "../../compose/locomotion/walkStation";
 import { walkCuts } from "../../compose/locomotion/walkCuts";
-import { RUN_GAITS } from "../../compose/locomotion/run";
 import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
+
+/*
+ * The walk and the run as the actions the named rows are rows of: each one's
+ * name, cancel table, yields and plan.
+ */
+const walk: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWalkParams> = {
+  name: "walk",
+  interrupts: walkCuts,
+  yields: WALK_YIELDS,
+  plan: planWalk,
+};
+const run: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRun.IParams> = {
+  name: RUN_NAME,
+  interrupts: RUN_INTERRUPTS,
+  yields: RUN_YIELDS,
+  plan: planRun,
+};
 
 /*
  * Named ways of going somewhere on foot; the composition gives the destination.
@@ -413,7 +438,7 @@ export namespace HumanGait {
               ((to.x - from.x) / way) * aside,
           });
         }
-        return AutoMovieMotionHumanStep.gait(
+        return planHumanGait(
           {
             ...context,
             params: { ...context.params, ...(count === 0 ? {} : { via }) },

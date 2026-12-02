@@ -3,10 +3,11 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCrossing,
   IAutoMovieMotionHumanStepOver,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { crossingSurface } from "../../terrain/internal/crossingSurface";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
 /*
@@ -34,23 +35,26 @@ export function stepOverLanding(
   const onto: IAutoMovieMotionHumanCrossing.ISurface | undefined =
     context.params.onto;
   if (onto === undefined) return { height: 0, z: stride };
-  const extent: crossingSurface.IExtent = crossingSurface.read(
+  const extent: crossingSurface.IExtent = crossingSurface.prepareRead(
     context,
     framed,
-    onto,
-  );
-  const reach: number = Math.max(
-    humanFootOffset(context.body, "left", "toe").z,
-    humanFootOffset(context.body, "right", "toe").z,
-  );
+  )(onto);
+  const toes: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
+    left: prepareHumanFootOffset(context.body, "left", "toe")(),
+    right: prepareHumanFootOffset(context.body, "right", "toe")(),
+  };
+  const heels: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
+    left: prepareHumanFootOffset(context.body, "left", "heel")(),
+    right: prepareHumanFootOffset(context.body, "right", "heel")(),
+  };
+  const reach: number = Math.max(toes.left.z, toes.right.z);
   const landing: number = Math.max(
     nearest,
     Math.min(stride, extent.far - reach),
   );
   for (const side of ["left", "right"] as const) {
-    const heel: number =
-      landing + humanFootOffset(context.body, side, "heel").z;
-    const toe: number = landing + humanFootOffset(context.body, side, "toe").z;
+    const heel: number = landing + heels[side].z;
+    const toe: number = landing + toes[side].z;
     if (
       heel < extent.near ||
       toe > extent.far ||

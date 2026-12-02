@@ -291,18 +291,18 @@ export namespace AutoMovieArchetypeSeesaw {
      * The beam's angle at a ride second, degrees, positive with the front end
      * down.
      *
-     * @param seconds Ride seconds.
+     * @param t Ride second.
      * @returns The angle.
      */
-    angle(seconds: number): number;
+    angle(t: number): number;
 
     /**
      * The beam model's world frame at a ride second.
      *
-     * @param seconds Ride seconds.
+     * @param t Ride second.
      * @returns The frame.
      */
-    beam(seconds: number): IAutoMovieTransform;
+    beam(t: number): IAutoMovieTransform;
   }
 }
 

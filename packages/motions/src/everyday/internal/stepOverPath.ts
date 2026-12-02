@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { standFeet } from "../../compose/locomotion/standFeet";
+import { prepareStandFeet } from "../../compose/locomotion/standFeet";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
@@ -17,7 +17,7 @@ import type { HumanObstacle } from "./HumanObstacle";
 import { stepOver } from "./stepOver";
 import { stepOverLanding } from "./stepOverLanding";
 import { stepOverPathSwing } from "./stepOverPathSwing";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
 import { WALK_ROOT_REFERENCE_HIP } from "../../compose/locomotion/walkRoot";
@@ -47,11 +47,8 @@ export function stepOverPath(
   const lead: AutoMovieHumanSide = context.params.lead ?? "right";
   const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   const yaw: number = context.entry.posture.yaw;
-  const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> = standFeet(
-    body,
-    context.entry,
-    yaw,
-  ).flat;
+  const feet: Record<AutoMovieHumanSide, IAutoMovieVector3> =
+    prepareStandFeet(body)(context.entry, yaw).flat;
   const origin: IAutoMovieVector3 = {
     x: (feet.left.x + feet.right.x) / 2,
     y: (feet.left.y + feet.right.y) / 2 - m.ankleHeight,
@@ -65,10 +62,11 @@ export function stepOverPath(
   // A foot whose toe already stands over the near side starts inside the
   // obstacle: the nearest admitted near side is the farther toe as entered.
   const toes: number = Math.max(
-    framed.local(prepareHumanFootPoint(body, "left", "toe")(context.entry.feet.left))
-      .z,
     framed.local(
-      prepareHumanFootPoint(body, "right", "toe")(context.entry.feet.right),
+      prepareHumanFootPoint(body, "left", "toe")()(context.entry.feet.left),
+    ).z,
+    framed.local(
+      prepareHumanFootPoint(body, "right", "toe")()(context.entry.feet.right),
     ).z,
   );
   if (near < toes || near > leg)
@@ -100,7 +98,7 @@ export function stepOverPath(
       fix: "use an obstacle no higher than that",
     });
   const far: number = near + obstacle.depth;
-  const heelBack: number = -humanFootOffset(body, lead, "heel").z;
+  const heelBack: number = -prepareHumanFootOffset(body, lead, "heel")().z;
   const nearest: number = far + BEYOND * m.footLength + heelBack;
   const farthest: number =
     framed.local(feet[trail]).z +
@@ -284,7 +282,7 @@ export function stepOverPath(
     socket: IAutoMovieMotionHumanFoot.Socket,
   ): (ankle: IAutoMovieVector3, point: IAutoMovieVector3) => number {
     const finish: number = framed.local(
-      prepareHumanFootPoint(body, trail, socket)(flat[trail](end[trail])),
+      prepareHumanFootPoint(body, trail, socket)()(flat[trail](end[trail])),
     ).z;
     return (ankle: IAutoMovieVector3, point: IAutoMovieVector3): number => {
       const z: number = framed.local(point).z;

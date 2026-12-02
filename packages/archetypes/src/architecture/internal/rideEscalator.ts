@@ -54,16 +54,16 @@ export function rideEscalator(
       scale: ONE,
     });
   }
-  function along(station: number, seconds: number): IAutoMovieVector3 {
-    return stationAt(profile, station + sign * profile.speed * seconds);
+  function along(station: number, t: number): IAutoMovieVector3 {
+    return stationAt(profile, station + sign * profile.speed * t);
   }
   return {
     profile,
     direction,
-    tread: (station: number, seconds: number): IAutoMovieTransform =>
-      at(along(station, seconds)),
-    flight: (seconds: number): IAutoMovieTransform => {
-      const travel: number = sign * profile.speed * seconds;
+    tread: (station: number, t: number): IAutoMovieTransform =>
+      at(along(station, t)),
+    flight: (t: number): IAutoMovieTransform => {
+      const travel: number = sign * profile.speed * t;
       return at({
         x: 0,
         y: travel * Math.sin(profile.angle),
@@ -73,9 +73,9 @@ export function rideEscalator(
     handrail: (
       side: AutoMovieHumanSide,
       station: number,
-      seconds: number,
+      t: number,
     ): IAutoMovieTransform => {
-      const under: IAutoMovieVector3 = along(station, seconds);
+      const under: IAutoMovieVector3 = along(station, t);
       return at({
         x: (side === "left" ? 1 : -1) * profile.rail,
         y: under.y + profile.handrail,

@@ -13,8 +13,8 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { humanBalanceAlong } from "../../compose/internal/humanBalanceAlong";
-import { humanBalanceSupport } from "../../compose/internal/humanBalanceSupport";
+import { prepareHumanBalanceAlong } from "../../compose/internal/humanBalanceAlong";
+import { prepareHumanBalanceSupport } from "../../compose/internal/humanBalanceSupport";
 import { HUMAN_GAPS } from "../../authoring/internal/humanGap";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -111,15 +111,18 @@ export function everydayCases(
           .with(AutoMovieMotionHumanChain.subject("b").stand({ hold: 8 })),
       );
       const walking = performance.segments("a")[0]!;
-      function sternum(subject: string, t: number): IAutoMovieVector3 {
-        return performance.prepareAim({
-          kind: "person",
-          subject,
-          region: "sternum",
-        })(t, frame(body)).point;
+      const aimFrame: ReturnType<typeof frame> = frame(body);
+      function prepareSternum(subject: string): (t: number) => IAutoMovieVector3 {
+        const aim: ReturnType<typeof performance.prepareAim> =
+          performance.prepareAim({
+            kind: "person",
+            subject,
+            region: "sternum",
+          });
+        return (t: number): IAutoMovieVector3 => aim(t, aimFrame).point;
       }
-      const pa: IAutoMovieVector3 = sternum("a", walking.end);
-      const pb: IAutoMovieVector3 = sternum("b", walking.end);
+      const pa: IAutoMovieVector3 = prepareSternum("a")(walking.end);
+      const pb: IAutoMovieVector3 = prepareSternum("b")(walking.end);
       const gap: number = Math.hypot(pa.x - pb.x, pa.z - pb.z);
       const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         performance.bones("a")(walking.end)[AutoMovieEngineBoneIndex.hips]!
@@ -177,13 +180,15 @@ export function everydayCases(
       );
       const verdicts: IMotionCaptureCase.IVerdict[] = [];
       const times: IMotionCaptureCase.ITime[] = [{ time: 0, label: "start" }];
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
       points.forEach((point: IAutoMovieVector3, i: number): void => {
         const t: number = event(performance, "a", i, "settled");
         times.push({
           time: t,
           label: i === 0 ? "side settled" : "floor settled",
         });
-        const bones = performance.bones("a")(t);
+        const bones = bonesOf(t);
         for (const eye of ["leftEye", "rightEye"] as const) {
           const e = bones[AutoMovieEngineBoneIndex[eye]]!;
           verdicts.push(
@@ -266,17 +271,20 @@ export function everydayCases(
         }),
       );
       const set: number = event(performance, "a", 0, "set");
+      const supportOf: ReturnType<typeof prepareHumanBalanceSupport> =
+        prepareHumanBalanceSupport(body);
+      const postureOf: ReturnType<typeof performance.posture> =
+        performance.posture("a");
       function margins(t: number): IEverydayCasesMarginsResult {
-        const held = humanBalanceSupport(body, performance.posture("a")(t));
+        const held = supportOf(postureOf(t));
+        function along(direction: IAutoMovieVector3): number {
+          return prepareHumanBalanceAlong(held.points, direction)(held.centre);
+        }
         return {
-          push: humanBalanceAlong(held.centre, held.points, {
-            x: 0,
-            y: 0,
-            z: -1,
-          }),
+          push: along({ x: 0, y: 0, z: -1 }),
           side: Math.min(
-            humanBalanceAlong(held.centre, held.points, { x: 1, y: 0, z: 0 }),
-            humanBalanceAlong(held.centre, held.points, { x: -1, y: 0, z: 0 }),
+            along({ x: 1, y: 0, z: 0 }),
+            along({ x: -1, y: 0, z: 0 }),
           ),
         };
       }

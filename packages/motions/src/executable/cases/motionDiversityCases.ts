@@ -382,7 +382,7 @@ interface IPhaseMark {
   /*
    * The seconds at which this mark occurs in the first and second take.
    */
-  seconds: readonly [number, number];
+  time: readonly [number, number];
 }
 /*
  * Stills are at 12 Hz, with neighboring frames of the native video clock.
@@ -448,10 +448,10 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
   ];
   const around: number[] = [a, b].flatMap(
     (take: AutoMovieMotionHumanPerformance, index: number): number[] =>
-      take.segments("a").flatMap(({ offset: start, plan }): number[] =>
-        plan.events.flatMap(({ name, share }): number[] => {
+      take.segments("a").flatMap(({ offset, motion }): number[] =>
+        motion.events.flatMap(({ name, ratio }): number[] => {
           if (!critical.includes(name)) return [];
-          const instant: number = start + share * plan.duration;
+          const instant: number = offset + ratio * motion.end;
           const frame: number = Math.floor(instant * NATIVE_FPS);
           return [
             (frame - 1) / NATIVE_FPS,
@@ -482,60 +482,67 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
         label: `${time.toFixed(3)} s`,
       }),
     );
-  function actual(
+  // Each take's pose reader, held where the take is first known.
+  function preparePose(
     take: AutoMovieMotionHumanPerformance,
-    seconds: number,
-  ): IAutoMoviePose {
-    return take.pose("a")(Math.min(seconds, take.end));
+  ): (t: number) => IAutoMoviePose {
+    const poseOf: ReturnType<typeof take.pose> = take.pose("a");
+    return (t: number): IAutoMoviePose => poseOf(Math.min(t, take.end));
   }
-  function read(
+  // Each take's feature position, from the hips when the action travels.
+  function prepareRead(
     take: AutoMovieMotionHumanPerformance,
-    seconds: number,
-  ): IAutoMovieVector3 {
-    const bones = take.bones("a")(Math.min(seconds, take.end));
-    const feature =
-      bones[AutoMovieEngineBoneIndex[pair.feature]]!.worldPosition;
-    return pair.relativeToHips === true
-      ? AutoMovieEngineVector3.subtract(
-          feature,
-          bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
-        )
-      : feature;
+  ): (t: number) => IAutoMovieVector3 {
+    const bonesOf: ReturnType<typeof take.bones> = take.bones("a");
+    const feature: number = AutoMovieEngineBoneIndex[pair.feature];
+    return (t: number): IAutoMovieVector3 => {
+      const bones = bonesOf(Math.min(t, take.end));
+      const at: IAutoMovieVector3 = bones[feature]!.worldPosition;
+      return pair.relativeToHips === true
+        ? AutoMovieEngineVector3.subtract(
+            at,
+            bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
+          )
+        : at;
+    };
   }
+  const poseA: ReturnType<typeof preparePose> = preparePose(a);
+  const poseB: ReturnType<typeof preparePose> = preparePose(b);
+  const readA: ReturnType<typeof prepareRead> = prepareRead(a);
+  const readB: ReturnType<typeof prepareRead> = prepareRead(b);
   const largest: number = Math.max(
-    ...grid.map((seconds: number): number =>
-      AutoMovieEngineVector3.distance(read(a, seconds), read(b, seconds)),
+    ...grid.map((t: number): number =>
+      AutoMovieEngineVector3.distance(readA(t), readB(t)),
     ),
   );
   const phaseDifference: number = Math.max(
     ...Array.from({ length: 65 }, (_, index: number): number => {
-      const seconds: number = (index / 64) * a.duration;
+      const t: number = (index / 64) * a.duration;
       return AutoMovieEngineVector3.distance(
-        read(a, seconds),
-        read(b, phaseSecond(marks, seconds, 0)),
+        readA(t),
+        readB(phaseSecond(marks, t, 0)),
       );
     }),
   );
   const deterministic: boolean = [a, b].every(
     (take: AutoMovieMotionHumanPerformance, index: number): boolean => {
+      const actual: ReturnType<typeof preparePose> = index === 0 ? poseA : poseB;
       const probes: number[] = [0, 0.172, 0.414, 0.827, 1].map(
-        (share): number => share * take.duration,
+        (ratio): number => ratio * take.duration,
       );
-      const snapshot: string[] = probes.map((seconds): string =>
-        JSON.stringify(actual(take, seconds)),
+      const snapshot: string[] = probes.map((t): string =>
+        JSON.stringify(actual(t)),
       );
-      const fresh: AutoMovieMotionHumanPerformance = make(
-        pair.variants[index]!,
+      const rebuilt: ReturnType<typeof preparePose> = preparePose(
+        make(pair.variants[index]!),
       );
-      return [...probes]
-        .reverse()
-        .every((seconds: number, reverse: number): boolean => {
-          const expected: string = snapshot[probes.length - 1 - reverse]!;
-          return (
-            JSON.stringify(actual(take, seconds)) === expected &&
-            JSON.stringify(actual(fresh, seconds)) === expected
-          );
-        });
+      return [...probes].reverse().every((t: number, reverse: number): boolean => {
+        const expected: string = snapshot[probes.length - 1 - reverse]!;
+        return (
+          JSON.stringify(actual(t)) === expected &&
+          JSON.stringify(rebuilt(t)) === expected
+        );
+      });
     },
   );
   const verdicts: IMotionCaptureCase.IVerdict[] = [
@@ -554,12 +561,17 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
     pair,
     a,
     b,
-    read,
+    readA,
+    readB,
   );
   if (invariant !== undefined) verdicts.push(invariant);
-  for (const [variant, take] of [
-    [pair.variants[0], a],
-    [pair.variants[1], b],
+  const mouthOf: ReturnType<typeof TouchVerdicts.preparePlace>[] = [a, b].map(
+    (take: AutoMovieMotionHumanPerformance) =>
+      TouchVerdicts.preparePlace(take, { subject: "a", body, region: "mouth" }),
+  );
+  for (const [variant, take, mouth] of [
+    [pair.variants[0], a, mouthOf[0]!],
+    [pair.variants[1], b, mouthOf[1]!],
   ] as const) {
     if (pair.water === undefined)
       for (const check of everydayVerdicts.standard(take, "a", body))
@@ -570,14 +582,7 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
         TouchVerdicts.event(take, "a", `breath${cycle}`),
       );
       const clearance: number = Math.min(
-        ...breaths.map(
-          (seconds): number =>
-            TouchVerdicts.place(
-              take,
-              { subject: "a", body, region: "mouth" },
-              seconds,
-            ).point.y - water,
-        ),
+        ...breaths.map((t): number => mouth(t).point.y - water),
       );
       verdicts.push({
         name: `${variant.label} mouth clears water at both breaths`,
@@ -602,12 +607,12 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
         return {
           id: pair.variants[index]!.label,
           body: figure.man.body,
-          pose: (seconds: number): IAutoMoviePose => {
+          pose: (t: number): IAutoMoviePose => {
             const local: number =
               pair.alignPhase === true && index === 1
-                ? phaseSecond(marks, seconds, 0)
-                : seconds;
-            const pose: IAutoMoviePose = actual(take, local);
+                ? phaseSecond(marks, t, 0)
+                : t;
+            const pose: IAutoMoviePose = (index === 0 ? poseA : poseB)(local);
             return {
               ...pose,
               root: {
@@ -658,10 +663,10 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
         }),
       ),
       instants: [a, b].map((take: AutoMovieMotionHumanPerformance): object =>
-        take.segments("a").map(({ offset: start, plan }) =>
-          plan.events.map(({ name, share }) => ({
+        take.segments("a").map(({ offset, motion }) =>
+          motion.events.map(({ name, ratio }) => ({
             name,
-            seconds: start + share * plan.duration,
+            time: offset + ratio * motion.end,
           })),
         ),
       ),
@@ -682,18 +687,18 @@ function phaseMarks(
   function events(take: AutoMovieMotionHumanPerformance): [string, number][] {
     return take
       .segments("a")
-      .flatMap(({ offset: start, plan }, index): [string, number][] =>
-        plan.events
+      .flatMap(({ offset, motion }, index): [string, number][] =>
+        motion.events
           .filter(({ name }): boolean => selected.includes(name))
-          .map(({ name, share }): [string, number] => [
+          .map(({ name, ratio }): [string, number] => [
             `${name}#${index + 1}`,
-            start + share * plan.duration,
+            offset + ratio * motion.end,
           ]),
       )
       .sort((x, y): number => x[1] - y[1]);
   }
   const right: readonly [string, number][] = events(b);
-  const result: IPhaseMark[] = [{ name: "start", seconds: [0, 0] }];
+  const result: IPhaseMark[] = [{ name: "start", time: [0, 0] }];
   for (const [name, x] of events(a)) {
     const y: number | undefined = right.find(
       ([other]: [string, number]): boolean => other === name,
@@ -701,15 +706,15 @@ function phaseMarks(
     const previous: IPhaseMark = result[result.length - 1]!;
     if (
       y === undefined ||
-      x <= previous.seconds[0] ||
-      y <= previous.seconds[1] ||
+      x <= previous.time[0] ||
+      y <= previous.time[1] ||
       x >= a.duration ||
       y >= b.duration
     )
       continue;
-    result.push({ name, seconds: [x, y] });
+    result.push({ name, time: [x, y] });
   }
-  result.push({ name: "end", seconds: [a.duration, b.duration] });
+  result.push({ name: "end", time: [a.duration, b.duration] });
   return result;
 }
 
@@ -718,18 +723,18 @@ function phaseMarks(
  */
 function phaseSecond(
   marks: readonly IPhaseMark[],
-  seconds: number,
+  t: number,
   from: 0 | 1,
 ): number {
   const to: 0 | 1 = from === 0 ? 1 : 0;
   for (let index: number = 1; index < marks.length; index++) {
-    const start: readonly [number, number] = marks[index - 1]!.seconds;
-    const end: readonly [number, number] = marks[index]!.seconds;
-    if (seconds > end[from]) continue;
-    const share: number = (seconds - start[from]) / (end[from] - start[from]);
-    return start[to] + share * (end[to] - start[to]);
+    const start: readonly [number, number] = marks[index - 1]!.time;
+    const end: readonly [number, number] = marks[index]!.time;
+    if (t > end[from]) continue;
+    const ratio: number = (t - start[from]) / (end[from] - start[from]);
+    return start[to] + ratio * (end[to] - start[to]);
   }
-  return marks[marks.length - 1]!.seconds[to];
+  return marks[marks.length - 1]!.time[to];
 }
 
 /*
@@ -739,10 +744,8 @@ function outcome(
   pair: IPair,
   a: AutoMovieMotionHumanPerformance,
   b: AutoMovieMotionHumanPerformance,
-  read: (
-    take: AutoMovieMotionHumanPerformance,
-    seconds: number,
-  ) => IAutoMovieVector3,
+  readA: (t: number) => IAutoMovieVector3,
+  readB: (t: number) => IAutoMovieVector3,
 ): IMotionCaptureCase.IVerdict | undefined {
   function equal(x: number, y: number): boolean {
     return Math.abs(x - y) <= 1e-9;
@@ -752,12 +755,12 @@ function outcome(
       return take
         .segments("a")
         .map(
-          ({ plan }: IAutoMovieMotionHumanSegment): number =>
-            (plan.events.find(({ name }): boolean => name === "strokeEnd")!
-              .share -
-              plan.events.find(({ name }): boolean => name === "strokeStart")!
-                .share) *
-            plan.duration,
+          ({ motion }: IAutoMovieMotionHumanSegment): number =>
+            (motion.events.find(({ name }): boolean => name === "strokeEnd")!
+              .ratio -
+              motion.events.find(({ name }): boolean => name === "strokeStart")!
+                .ratio) *
+            motion.end,
         );
     }
     const lengths: number[] = strokes(a);
@@ -777,8 +780,8 @@ function outcome(
     return {
       name: "both sway phrases keep the four authored beats",
       passed: [a, b].every((take: AutoMovieMotionHumanPerformance): boolean =>
-        expected.every((seconds: number, index: number): boolean =>
-          equal(TouchVerdicts.event(take, "a", `beat${index + 1}`), seconds),
+        expected.every((t: number, index: number): boolean =>
+          equal(TouchVerdicts.event(take, "a", `beat${index + 1}`), t),
         ),
       ),
       detail: `${expected.join(", ")} s`,
@@ -796,8 +799,8 @@ function outcome(
     };
   }
   if (pair.name === "diversity-squat-depth") {
-    const quarter: number = read(a, TouchVerdicts.event(a, "a", "bottom1")).y;
-    const parallel: number = read(b, TouchVerdicts.event(b, "a", "bottom1")).y;
+    const quarter: number = readA(TouchVerdicts.event(a, "a", "bottom1")).y;
+    const parallel: number = readB(TouchVerdicts.event(b, "a", "bottom1")).y;
     return {
       name: "parallel lowers the pelvis farther at the same bottom phase",
       passed: parallel < quarter,
@@ -808,8 +811,8 @@ function outcome(
   const mismatch: number = Math.max(
     ...Array.from({ length: 17 }, (_, index): number =>
       AutoMovieEngineVector3.distance(
-        read(a, (index / 16) * a.duration),
-        read(b, (index / 16) * b.duration),
+        readA((index / 16) * a.duration),
+        readB((index / 16) * b.duration),
       ),
     ),
   );

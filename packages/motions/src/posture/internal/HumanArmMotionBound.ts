@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieQuaternion } from "@automovie/interface";
 
-import { resolveHumanArmChain } from "./resolveHumanArmChain";
+import { prepareResolveHumanArmChain } from "./resolveHumanArmChain";
 import { HUMAN_ARM_EXCESS_CROSSING } from "./HUMAN_ARM_EXCESS_CROSSING";
 import type { IHumanArmExcess } from "./IHumanArmExcess";
 import { createHumanArmExcess } from "./createHumanArmExcess";
@@ -408,10 +408,17 @@ export namespace HumanArmMotionBound {
   function prepareChains(
     c: HumanArmTrajectoryModel.IContext,
   ): (state: IState) => IChain[] {
+    const resolves: readonly ReturnType<typeof prepareResolveHumanArmChain>[] =
+      c.setups.map(
+        (
+          setup: IAutoMovieMotionHumanArmGeometry.ISetup,
+        ): ReturnType<typeof prepareResolveHumanArmChain> =>
+          prepareResolveHumanArmChain(setup),
+      );
     return (state: IState): IChain[] =>
       state.q.map(
         (v: readonly number[], a: number): IChain =>
-          resolveHumanArmChain(c.setups[a]!, c.frames[a]![state.k]!, v),
+          resolves[a]!(c.frames[a]![state.k]!)(v),
       );
   }
 }

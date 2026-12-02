@@ -248,7 +248,7 @@ export namespace AutoMovieArchetypeEquineExpressionCue {
     call: Call;
 
     /** Film second of its onset. */
-    seconds: number;
+    time: number;
 
     /** The instant label, `vocal:<call>`. */
     label: string;

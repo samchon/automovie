@@ -1,12 +1,12 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 
-import { HUMAN_ARM_CLEARING_SHARES } from "./HUMAN_ARM_CLEARING_SHARES";
+import { HUMAN_ARM_CLEARING_RATIOS } from "./HUMAN_ARM_CLEARING_RATIOS";
 
 /*
  * An arm before clearing, turned by its carry's clearing at a ratio of the
  * way: the turns of the two keys around the ratio
- * (`HUMAN_ARM_CLEARING_SHARES`) carried between them in proportion. The
+ * (`HUMAN_ARM_CLEARING_RATIOS`) carried between them in proportion. The
  * ratio is clamped to [0, 1]; the later key is not read on a key itself.
  * Parameter turn: The reader of a key's turn by its index.
  * Returns: The reader of the arm's joint angles, its upper arm's abduction and
@@ -19,7 +19,7 @@ export function prepareBlendHumanArmClearing(
   arm: IAutoMovieMotionHumanArmClearance.IArm,
   ratio: number,
 ) => IAutoMovieMotionHumanArmClearance.IArm {
-  const keys: readonly number[] = HUMAN_ARM_CLEARING_SHARES;
+  const keys: readonly number[] = HUMAN_ARM_CLEARING_RATIOS;
   const lengths: readonly IKey[] = keys
     .slice(0, -1)
     .map(

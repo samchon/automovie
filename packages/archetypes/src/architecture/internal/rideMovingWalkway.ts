@@ -45,23 +45,23 @@ export function rideMovingWalkway(
   const rail: number = walkway.dimensions.width! / 2 + railOffset;
   return {
     velocity,
-    belt: (seconds: number): IAutoMovieTransform =>
+    belt: (t: number): IAutoMovieTransform =>
       AutoMovieArchetypeFrame.compose(placement, {
         scale: ONE,
-        translation: { x: 0, y: 0, z: velocity * seconds },
+        translation: { x: 0, y: 0, z: velocity * t },
         rotation: LEVEL,
       }),
     handrail: (
       side: AutoMovieHumanSide,
       at: number,
-      seconds: number,
+      t: number,
     ): IAutoMovieTransform =>
       AutoMovieArchetypeFrame.compose(placement, {
         scale: ONE,
         translation: {
           x: (side === "left" ? 1 : -1) * rail,
           y: walkway.dimensions.handrail!,
-          z: at + velocity * seconds,
+          z: at + velocity * t,
         },
         rotation: LEVEL,
       }),

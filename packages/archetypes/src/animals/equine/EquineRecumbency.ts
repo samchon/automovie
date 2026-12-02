@@ -16,7 +16,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../AutoMovieArchetypeEquineExpressionCue";
 import { prepareQuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
-import { EquineBlend } from "./EquineBlend";
+import { prepareEquineBlend } from "./EquineBlend";
 
 /*
  * Lateral recumbency with the limbs extended, as a mare lies during the
@@ -125,6 +125,8 @@ export namespace EquineRecumbency {
     const end: number = rise + cue.down;
     const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const blend: ReturnType<typeof prepareEquineBlend<Id, D>> =
+      prepareEquineBlend(halt.archetype, halt.archetype);
     function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
       if (t <= cue.from || t >= end)
         return ride.at(Math.min(t, ride.duration));
@@ -139,13 +141,7 @@ export namespace EquineRecumbency {
         archetype:
           share >= 1
             ? halt.archetype
-            : EquineBlend(
-                halt.archetype,
-                halt.placement,
-                halt.archetype,
-                lying,
-                share,
-              ),
+            : blend(halt.placement, lying, share),
         placement: AutoMovieArchetypeFrame.copy(lying),
         trajectory: halt.trajectory,
       };

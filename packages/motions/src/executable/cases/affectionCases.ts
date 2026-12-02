@@ -12,8 +12,8 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { humanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
-import { humanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
+import { prepareHumanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { touch } from "../../touch/internal/touch";
@@ -190,17 +190,15 @@ export function affectionCases(
             "effector on the surface through the contact",
             form.travel > 0
               ? off
-              : (t: number): number =>
-                  TouchVerdicts.miss(
-                    performance,
-                    "a",
-                    body,
-                    "right",
-                    effector,
-                    region,
-                    pad,
-                    t,
-                  ),
+              : TouchVerdicts.prepareMiss(
+                  performance,
+                  "a",
+                  body,
+                  "right",
+                  effector,
+                  region,
+                  pad,
+                ),
             window,
             0.01,
           ),
@@ -218,7 +216,7 @@ export function affectionCases(
       verdicts.push({
         name: "a's right forearm inside b",
         passed: entered.gap >= -0.01,
-        detail: `${(entered.gap * 1000).toFixed(1)} mm at ${entered.at.toFixed(2)} s (limit -10.0 mm)`,
+        detail: `${(entered.gap * 1000).toFixed(1)} mm at ${entered.time.toFixed(2)} s (limit -10.0 mm)`,
       });
       out.push({
         name,
@@ -254,16 +252,16 @@ export function affectionCases(
         );
       if (performance === null) continue;
       const contact: number = TouchVerdicts.event(performance, "a", "contact");
-      const lips = TouchVerdicts.place(
-        performance,
-        { subject: "a", body, region: "mouth" },
-        contact,
-      ).point;
-      const there = TouchVerdicts.place(
-        performance,
-        { subject: "b", body, region },
-        contact,
-      ).point;
+      const lips = TouchVerdicts.preparePlace(performance, {
+        subject: "a",
+        body,
+        region: "mouth",
+      })(contact).point;
+      const there = TouchVerdicts.preparePlace(performance, {
+        subject: "b",
+        body,
+        region,
+      })(contact).point;
       const miss: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(lips, there),
       );
@@ -322,22 +320,18 @@ export function affectionCases(
           surface: "palm",
           shape: "flat",
         };
-        const pad: number = humanTouchEffectorPad(
+        const pad: number = prepareHumanTouchEffectorPad(
           body,
           "right",
-          palm,
-        );
-        function at(subject: string) {
-          return humanTouchEffectorPoint(
-            body,
-            performance.bones(subject)(meet),
-            "right",
-            palm,
-          );
-        }
+        )(palm);
+        const pointAt: ReturnType<typeof prepareHumanTouchEffectorPoint> =
+          prepareHumanTouchEffectorPoint(body, "right", palm);
         const gap: number = Math.abs(
           AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(at("a"), at("b")),
+            AutoMovieEngineVector3.subtract(
+              pointAt(performance.bones("a")(meet)),
+              pointAt(performance.bones("b")(meet)),
+            ),
           ) -
             2 * pad,
         );
@@ -382,4 +376,7 @@ function pair(
     performers: affectionCasePerformers(body, facing, gap),
     composition: new AutoMovieEngineChain({
       type: "parallel",
-      parts: [
+      parts: [b.node, a.node],
+    }).node,
+  });
+}

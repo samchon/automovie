@@ -16,7 +16,7 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { humanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
+import { prepareHumanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { touch } from "../../touch/internal/touch";
@@ -155,21 +155,20 @@ export function selfCases(
           : []),
       ];
       for (const [side, region] of hands) {
-        const pad: number = humanTouchEffectorPad(body, side, effector);
+        const pad: number = prepareHumanTouchEffectorPad(body, side)(effector);
         const at: TouchVerdicts.IRegion = { subject: "a", body, region };
-        function off(t: number): number {
-          return Math.abs(
-            TouchVerdicts.off(
-              performance,
-              "a",
-              body,
-              side,
-              effector,
-              at,
-              pad,
-              t,
-            ),
+        const offAt: ReturnType<typeof TouchVerdicts.prepareOff> =
+          TouchVerdicts.prepareOff(
+            performance,
+            "a",
+            body,
+            side,
+            effector,
+            at,
+            pad,
           );
+        function off(t: number): number {
+          return Math.abs(offAt(t));
         }
         if (form.lift > 0) {
           verdicts.push(
@@ -201,17 +200,15 @@ export function selfCases(
               `${side} effector on the ${region} through the contact`,
               form.travel > 0
                 ? off
-                : (t: number): number =>
-                    TouchVerdicts.miss(
-                      performance,
-                      "a",
-                      body,
-                      side,
-                      effector,
-                      at,
-                      pad,
-                      t,
-                    ),
+                : TouchVerdicts.prepareMiss(
+                    performance,
+                    "a",
+                    body,
+                    side,
+                    effector,
+                    at,
+                    pad,
+                  ),
               window,
               0.01,
             ),
@@ -229,7 +226,7 @@ export function selfCases(
         verdicts.push({
           name: `${side} forearm inside the body`,
           passed: entered.gap >= -0.01,
-          detail: `${(entered.gap * 1000).toFixed(1)} mm at ${entered.at.toFixed(2)} s (limit -10.0 mm)`,
+          detail: `${(entered.gap * 1000).toFixed(1)} mm at ${entered.time.toFixed(2)} s (limit -10.0 mm)`,
         });
       }
       out.push({
@@ -265,14 +262,17 @@ export function selfCases(
       ];
       if (kind === "stretch" || kind === "victory") {
         const bones = performance.bones("a")(stroke);
-        const crown: number = TouchVerdicts.place(
-          performance,
-          { subject: "a", body, region: "crown" },
-          stroke,
-        ).point.y;
+        const crown: number = TouchVerdicts.preparePlace(performance, {
+          subject: "a",
+          body,
+          region: "crown",
+        })(stroke).point.y;
+        const hands: Record<AutoMovieHumanSide, number> = {
+          left: AutoMovieEngineBoneIndex.leftHand,
+          right: AutoMovieEngineBoneIndex.rightHand,
+        };
         for (const side of ["left", "right"] as const) {
-          const wrist: number =
-            bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldPosition.y;
+          const wrist: number = bones[hands[side]]!.worldPosition.y;
           verdicts.push({
             name: `${side} wrist above the crown at stroke`,
             passed: wrist > crown,
@@ -284,10 +284,11 @@ export function selfCases(
         const s: number = TouchVerdicts.event(performance, "a", "strokeStart");
         const e: number = TouchVerdicts.event(performance, "a", "strokeEnd");
         const heights: number[] = [];
+        const bonesOf: ReturnType<typeof performance.bones> =
+          performance.bones("a");
         for (let t: number = s; t <= e + 1e-9; t += 1 / 96)
           heights.push(
-            performance.bones("a")(t)[AutoMovieEngineBoneIndex.rightHand]!
-              .worldPosition.y,
+            bonesOf(t)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y,
           );
         let drops: number = 0;
         for (let i: number = 1; i + 1 < heights.length; i++)

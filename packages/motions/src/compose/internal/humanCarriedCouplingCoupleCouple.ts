@@ -23,7 +23,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanTargetFeasible } from "./humanTargetFeasible";
-import { readHumanCarriedCouplingFit } from "./readHumanCarriedCouplingFit";
+import { prepareReadHumanCarriedCouplingFit } from "./readHumanCarriedCouplingFit";
 import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
 import { prepareHumanCarriedCouplingLoadBearable } from "./humanCarriedCouplingLoadBearable";
 import { humanCarriedCouplingLoadShares } from "./humanCarriedCouplingLoadShares";
@@ -33,12 +33,12 @@ import { prepareHumanCarriedCouplingPoseRegion } from "./humanCarriedCouplingPos
 import { prepareHumanCarriedCouplingPoseStood } from "./humanCarriedCouplingPoseStood";
 import { prepareHumanCarriedCouplingSeatReach } from "./humanCarriedCouplingSeatReach";
 import { prepareHumanCarriedCouplingSeatStand } from "./humanCarriedCouplingSeatStand";
-import { readHumanCarriedCouplingSeat } from "./readHumanCarriedCouplingSeat";
+import { prepareReadHumanCarriedCouplingSeat } from "./readHumanCarriedCouplingSeat";
 import type { IHumanCarriedCouplingSeatSeat } from "./IHumanCarriedCouplingSeatSeat";
 import type { IHumanCarriedGripGapsPlantedContact } from "./IHumanCarriedGripGapsPlantedContact";
 import { prepareHumanCarriedGripGapsGap } from "./humanCarriedGripGapsPrepareGap";
-import { humanCarriedNeckClear } from "./HumanCarriedNeckClear";
-import { humanCarriedPitch } from "./HumanCarriedPitch";
+import { prepareHumanCarriedNeckClear } from "./HumanCarriedNeckClear";
+import { prepareHumanCarriedPitch } from "./HumanCarriedPitch";
 import type { IHumanCarriedCouplingCoupleRoles } from "./IHumanCarriedCouplingCoupleRoles";
 import type { IHumanCarriedCouplingCoupleKeyed } from "./IHumanCarriedCouplingCoupleKeyed";
 import type { IHumanCarriedCouplingCoupleSecond } from "./IHumanCarriedCouplingCoupleSecond";
@@ -109,12 +109,27 @@ export function humanCarriedCouplingCoupleCouple(
             second.keyed.row.theirs,
           )(secondBones!).y,
         };
+  const fitted:
+    | ReturnType<typeof prepareReadHumanCarriedCouplingFit>
+    | undefined = seated
+    ? undefined
+    : prepareReadHumanCarriedCouplingFit(
+        bearer,
+        borne,
+        row,
+        keyed.grips[0]!,
+        second === undefined,
+        planted,
+      );
   // The grips are the carry's candidates in its order, each tested for
   // feasibility by the bearer's fit, and the first feasible one is held
   // (`humanTargetFeasible`, Miller and Allen 2004).
   const chosen: IGripFit = seated
     ? {
-        read: readHumanCarriedCouplingSeat(bearer, borne, row, seats, elbow),
+        read: prepareReadHumanCarriedCouplingSeat(bearer, borne, row)(
+          seats,
+          elbow,
+        ),
         held: [null, null],
       }
     : humanTargetFeasible<
@@ -131,15 +146,7 @@ export function humanCarriedCouplingCoupleCouple(
             AutoMovieHumanoidRegion | null,
           ],
         ): IGripFit => ({
-          read: readHumanCarriedCouplingFit(
-            bearer,
-            borne,
-            row,
-            keyed.grips[0]!,
-            second === undefined,
-            grip,
-            planted,
-          ),
+          read: fitted!(grip),
           held: grip,
         }),
       });
@@ -154,11 +161,10 @@ export function humanCarriedCouplingCoupleCouple(
     ? chosen
     : {
         ...chosen,
-        read: humanCarriedNeckClear(
+        read: prepareHumanCarriedNeckClear(
           bearer,
           borne,
-          humanCarriedPitch(borne, row, chosen.held, chosen.read),
-        ),
+        )(prepareHumanCarriedPitch(borne, row, chosen.held)(chosen.read)),
       };
   // The key frame is the bone the resting region rides on, so the borne
   // body goes with that bone wherever the bearer's action takes it.
@@ -329,7 +335,9 @@ export function humanCarriedCouplingCoupleCouple(
   }
   const model: IAutoMovieResolveCenterOfMass.IModel = borne.massModel;
   const centre: IAutoMovieVector3 = fit.place(
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(model, mine),
+    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model)(
+      mine,
+    ),
   );
 
   // A drag (`HumanCarriedDrag.CARRIES`, its names the declared union
@@ -513,10 +521,9 @@ function prepareReaches(
       const bone: IAutoMovieResolvedBone =
         mine[AutoMovieEngineBoneIndex[surface.bone]]!;
       const place: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
-        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           surface,
-          bone,
-        );
+        )(bone);
       return (
         gap(still, {
           point: AutoMovieEngineVector3.subtract(fit.place(place.point), shift),

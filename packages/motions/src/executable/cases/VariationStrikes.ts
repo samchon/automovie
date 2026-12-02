@@ -28,7 +28,7 @@ import { VariationSeries } from "./VariationSeries";
 import { strikingScenarios } from "./strikingScenarios";
 import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
 import { humanVariationStrike } from "../../compose/internal/humanVariationStrike";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The strike verdicts of the variation capture: the points a straight punch
@@ -238,12 +238,31 @@ function strikes(
       gap: range(body),
     });
   const bones = performance.bones("b")(0.4);
-  const placed = HumanColliderPlacement(struck, bones);
-  const centre: IAutoMovieVector3 = StrikingBody.region(
+  const placed = prepareHumanColliderPlacement(struck)(bones);
+  // Each placed collider's distance reader to a world point, prepared once.
+  const distances: readonly AutoMovieEnginePhysics.ISegmentDistance[] =
+    placed.flatMap(
+      ({ pose, shapes }): AutoMovieEnginePhysics.ISegmentDistance[] =>
+        shapes.map(
+          (shape): AutoMovieEnginePhysics.ISegmentDistance =>
+            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+              pose,
+              shape,
+            ),
+        ),
+    );
+  const centre: IAutoMovieVector3 = StrikingBody.prepareRegion(
     struck,
-    bones,
     "abdomen",
-  ).point;
+  )(bones).point;
+  // At rest, where the region's radius is defined.
+  const offsetOf: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfaceOffset(
+    struck.skeleton,
+    struck.profile,
+    "abdomen",
+  );
   function rest(region: AutoMovieHumanoidRegion): IAutoMovieVector3 {
     const frame = struck.surfaces.regions[region];
     return AutoMovieEngineVector3.add(
@@ -259,32 +278,15 @@ function strikes(
       i,
       proficiency,
     );
-    const point: IAutoMovieVector3 = StrikingBody.region(
+    const point: IAutoMovieVector3 = StrikingBody.prepareRegion(
       struck,
-      bones,
       "abdomen",
       tangent,
-    ).point;
+    )(bones).point;
     let gap: number = Infinity;
-    for (const { pose, shapes } of placed)
-      for (const shape of shapes)
-        gap = Math.min(
-          gap,
-          AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-            pose,
-            shape,
-            point,
-            point,
-          ),
-        );
-    // At rest, where the region's radius is defined.
-    const frame: IAutoMovieHumanoidSurfaces.IFrame =
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfaceOffset(
-        struck.skeleton,
-        struck.profile,
-        "abdomen",
-        tangent,
-      );
+    for (const distance of distances)
+      gap = Math.min(gap, distance(point, point));
+    const frame: IAutoMovieHumanoidSurfaces.IFrame = offsetOf(tangent);
     const still: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       struck.rest[AutoMovieEngineBoneIndex[frame.bone]]!,
       frame.point,
@@ -350,17 +352,21 @@ function defended(
         (weapon: IAutoMovieMotionHumanPreparedWeapon): boolean =>
           weapon.record !== undefined,
       )?.record?.();
-    if (record === undefined || punch.plan.contact === undefined)
+    if (record === undefined || punch.motion.decisive === undefined)
       throw new Error("A punch records its aim and has a contact");
+    const landing: number = humanContactSeconds({
+      contact: punch.motion.decisive,
+      events: punch.motion.events,
+      end: punch.motion.end,
+    })!;
     return {
-      carried: punch.plan.aimed,
+      carried: punch.motion.aimed,
       audit: AutoMovieEngineVector3.subtract(record.planned, record.offset),
-      point: StrikingBody.region(
+      point: StrikingBody.prepareRegion(
         struck,
-        standing.bones("b")(punch.offset + humanContactSeconds(punch.plan)!),
         "abdomen",
-        punch.plan.aimed,
-      ).point,
+        punch.motion.aimed,
+      )(standing.bones("b")(punch.offset + landing)).point,
     };
   }
   const plain = read(false);

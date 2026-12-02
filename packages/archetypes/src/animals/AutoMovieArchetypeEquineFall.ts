@@ -19,7 +19,7 @@ import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedLateralRest } from "./AutoMovieArchetypeQuadrupedLateralRest";
 import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "./AutoMovieArchetypeQuadrupedLateralRestPlan";
-import { EquineBlend } from "./equine/EquineBlend";
+import { prepareEquineBlend } from "./equine/EquineBlend";
 
 /**
  * A trained fall from a canter or gallop onto prepared ground: the horse goes
@@ -184,6 +184,8 @@ export namespace AutoMovieArchetypeEquineFall {
 
     const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const blend: ReturnType<typeof prepareEquineBlend<Id, Dimension>> =
+      prepareEquineBlend(start.archetype, lying.animal);
 
     function at(
       t: number,
@@ -219,20 +221,14 @@ export namespace AutoMovieArchetypeEquineFall {
       if (share >= 1)
         return { archetype: lying.animal, placement: flat, trajectory };
       return {
-        archetype: EquineBlend(
-          start.archetype,
-          slid(start.placement, t),
-          lying.animal,
-          flat,
-          share,
-        ),
+        archetype: blend(slid(start.placement, t), flat, share),
         placement: flat,
         trajectory,
       };
     }
     const instants: Instant[] = [
       ...ride.instants.filter(
-        (instant: Instant): boolean => instant.seconds < cue.from,
+        (instant: Instant): boolean => instant.time < cue.from,
       ),
       { time: cue.from, label: "fall:start" },
       { time: cue.from + cue.drop, label: "fall:down" },
@@ -242,7 +238,7 @@ export namespace AutoMovieArchetypeEquineFall {
         .map(
           ([label, seconds]: [string, number]): Instant => ({
             label: `rest:${label}`,
-            seconds: cue.from + stop + seconds - down,
+            time: cue.from + stop + seconds - down,
           }),
         ),
     ].sort((p: Instant, q: Instant): number => p.time - q.time);
@@ -254,7 +250,7 @@ export namespace AutoMovieArchetypeEquineFall {
         ...(away?.instants ?? []).map(
           (instant: Instant): Instant => ({
             ...instant,
-            seconds: instant.seconds + risen,
+            time: instant.time + risen,
           }),
         ),
       ],

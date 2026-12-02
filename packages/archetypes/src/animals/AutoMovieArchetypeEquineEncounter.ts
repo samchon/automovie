@@ -211,12 +211,12 @@ export namespace AutoMovieArchetypeEquineEncounter {
       duration: retreat.from + retreat.ride.duration,
       instants: [
         ...ride.instants.filter(
-          (instant: Instant): boolean => instant.seconds < retreat.from,
+          (instant: Instant): boolean => instant.time < retreat.from,
         ),
         ...retreat.ride.instants.map(
           (instant: Instant): Instant => ({
             ...instant,
-            seconds: instant.seconds + retreat.from,
+            time: instant.time + retreat.from,
           }),
         ),
       ],

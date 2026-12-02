@@ -91,11 +91,11 @@ export namespace HumanLungeChange {
     side: AutoMovieHumanSide,
   ): (t: number) => ITarget {
     const { change, transition } = timeline;
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (t: number): ITarget => {
       function weight(start: number): number {
-        return AutoMovieEngineMotionSampling.minimumJerkShare(
-          Math.max(0, Math.min(1, (t - start) / transition)),
-        );
+        return share(Math.max(0, Math.min(1, (t - start) / transition)));
       }
       if (side === timeline.line)
         return {
@@ -155,8 +155,10 @@ export namespace HumanLungeChange {
     side: AutoMovieHumanSide,
   ): (t: number) => number {
     const { line, change, transition, duration } = timeline;
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (t: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare(
+      share(
         Math.min(
           1,
           side === line ? t / transition : 1,
@@ -208,14 +210,14 @@ export namespace HumanLungeChange {
     function grip(
       side: AutoMovieHumanSide,
       subject: string,
-      from: number,
-      to: number,
+      start: number,
+      end: number,
     ): IAutoMovieMotionHumanContactWindow {
       return {
         part: `${side}Hand`,
         kind: "grip",
-        start: from,
-        end: to,
+        start,
+        end,
         support: { kind: "prop", subject },
       };
     }
@@ -289,12 +291,12 @@ export namespace HumanLungeChange {
         : AutoMovieEngineVector3.scale(toward, -1);
     return {
       ...held,
-      point: AutoMovieEngineVector3.lerp(aim.point, held.point, w),
+      point: AutoMovieEngineVector3.prepareLerp(aim.point, held.point)(w),
       axis: AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.lerp(aim.axis ?? sense, sense, w),
+        AutoMovieEngineVector3.prepareLerp(aim.axis ?? sense, sense)(w),
       ),
       normal: AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.lerp(aim.normal, held.normal, w),
+        AutoMovieEngineVector3.prepareLerp(aim.normal, held.normal)(w),
       ),
     };
   }

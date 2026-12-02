@@ -12,7 +12,7 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { humanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -86,6 +86,8 @@ export function baseballCases(
         return bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
       }
       const palm = { surface: "palm", shape: "flat" } as const;
+      const gloveAt: ReturnType<typeof prepareHumanTouchEffectorPoint> =
+        prepareHumanTouchEffectorPoint(body, "left", palm);
       const off = everydayVerdicts.grounded(performance, "a", body);
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", body),
@@ -101,12 +103,7 @@ export function baseballCases(
       ];
       switch (kind) {
         case "catcherCrouch": {
-          const glove: IAutoMovieVector3 = humanTouchEffectorPoint(
-            body,
-            bones,
-            "left",
-            palm,
-          );
+          const glove: IAutoMovieVector3 = gloveAt(bones);
           const ahead: number = glove.z - at("chest").z;
           verdicts.push({
             name: "glove half an arm ahead of the chest",
@@ -116,12 +113,7 @@ export function baseballCases(
           break;
         }
         case "groundBall": {
-          const glove: IAutoMovieVector3 = humanTouchEffectorPoint(
-            body,
-            bones,
-            "left",
-            palm,
-          );
+          const glove: IAutoMovieVector3 = gloveAt(bones);
           // Above the floor and within 100 mm of it: a palm under the floor
           // is not near it.
           verdicts.push({

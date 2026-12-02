@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { readHumanBalanceReading } from "./readHumanBalanceReading";
+import { prepareHumanBalanceReading } from "./readHumanBalanceReading";
 import type { IHumanBalanceReadingReading } from "./IHumanBalanceReadingReading";
 import { humanFootBones } from "../../posture/internal/humanFootBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -41,7 +41,6 @@ export function prepareHumanBalanceShift(
   range?: number,
   target?: number,
 ) => number {
-  const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
   const frames: IHumanPoseBones = preparePoseBones(body, [
     ...body.colliders.bones,
     ...humanFootBones(body).filter(
@@ -51,25 +50,23 @@ export function prepareHumanBalanceShift(
   ]);
   const model: AutoMovieEngineKinematics.IPreparedMassModel =
     AutoMovieEngineKinematics.prepareAutoMovieMassModel(body.massModel);
-  function mass(): AutoMovieEngineKinematics.IPreparedMassModel {
-    return model;
-  }
+  // The unshifted posture is read on every bone and proposes a candidate where
+  // no target is asked, a shifted one on the bones that bear.
+  const unshifted: ReturnType<typeof prepareHumanBalanceReading> =
+    prepareHumanBalanceReading(body, undefined, model, true);
+  const unproposed: ReturnType<typeof prepareHumanBalanceReading> =
+    prepareHumanBalanceReading(body, undefined, model, false);
+  const shifted: ReturnType<typeof prepareHumanBalanceReading> =
+    prepareHumanBalanceReading(body, frames, model, false);
   return (
     build: (back: number) => IAutoMovieMotionHumanPosture,
     range: number = HUMAN_BALANCE_RANGE,
     target?: number,
   ): number => {
     function at(back: number): IHumanBalanceReadingReading {
-      // The unshifted posture is read on every bone, a shifted one on the
-      // bones that bear.
-      return readHumanBalanceReading(
-        body,
-        build(back),
-        projection,
-        back === 0 ? undefined : frames,
-        mass,
-        back === 0 && target === undefined,
-      );
+      return (
+        back === 0 ? (target === undefined ? unshifted : unproposed) : shifted
+      )(build(back));
     }
     const start: IHumanBalanceReadingReading = at(0);
     const span: number = range * body.measure.hipHeight;

@@ -12,8 +12,8 @@ import { humanBaseStill } from "./humanBaseStill";
  * posture, instant by instant, when the action is an overlay, and otherwise
  * the posture it was entered in, held on the supports given.
  * Parameter context: The action's context.
- * Parameter duration: Seconds; the composed action's clock lasts as long.
- * Parameter contacts: The supports a held base stands on, shares of the duration;
+ * Parameter end: Seconds; the composed action's clock ends there.
+ * Parameter contacts: The supports a held base stands on, ratios of the plan;
  * when absent, the supports the body rests on at the entry, held
  * throughout. A carrier declares its own.
  * Returns: The plan.
@@ -22,14 +22,14 @@ export function humanBaseUnder(
   context: Pick<IAutoMovieMotionHumanActionContext, "carrier"> & {
     entry: Pick<IAutoMovieMotionHumanEntryState, "posture" | "supports">;
   },
-  duration: number,
+  end: number,
   contacts?: readonly IAutoMovieMotionHumanContactWindow[],
 ): IAutoMovieMotionHumanActionPlan {
   const carrier: IAutoMovieMotionHumanActionContext.ICarrier | undefined =
     context.carrier;
   if (carrier === undefined)
     return humanBaseStill(
-      duration,
+      end,
       context.entry.posture,
       contacts ??
         context.entry.supports.map(
@@ -41,7 +41,7 @@ export function humanBaseUnder(
         ),
     );
   return {
-    end: duration,
+    end,
     events: [],
     contacts: [],
     posture: carrier.posture,

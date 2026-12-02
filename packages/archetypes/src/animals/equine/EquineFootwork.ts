@@ -244,7 +244,7 @@ export namespace EquineFootwork {
           ...window.bounds
             .slice(1, -1)
             .map(
-              (seconds: number): IInstant => ({ seconds, label: "bankBound" }),
+              (seconds: number): IInstant => ({ time: seconds, label: "bankBound" }),
             ),
           { time: window.to, label: "bankScrambleEnd" },
         );

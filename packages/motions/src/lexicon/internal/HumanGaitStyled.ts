@@ -6,8 +6,7 @@ import type {
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-
+import { planHumanGait } from "../../compose/locomotion/planHumanGait";
 import { walkCuts } from "../../compose/locomotion/walkCuts";
 import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
 
@@ -29,6 +28,6 @@ export function prepareHumanGaitStyled<P extends IAutoMovieMotionHumanGait.IPara
     plan: (
       context: IAutoMovieMotionHumanActionContext<P>,
     ): IAutoMovieMotionHumanActionPlan =>
-      AutoMovieMotionHumanStep.gait(context, { gait: gait(context) }),
+      planHumanGait(context, { gait: gait(context) }),
   };
 }

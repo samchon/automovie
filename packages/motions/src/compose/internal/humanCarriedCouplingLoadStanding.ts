@@ -80,6 +80,9 @@ export function prepareHumanCarriedCouplingLoadStanding(
     AutoMovieEngineBoneIndex[frame?.anchor ?? coupling.anchor];
   const model: IAutoMovieResolveCenterOfMass.IModel = bearer.massModel;
   const load: number = coupling.mass * share;
+  const place: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
   return {
     // The first bearer stands in the stance the key pose was placed on; a
     // further one stands upright. Both are read on the same fitted stance
@@ -93,10 +96,7 @@ export function prepareHumanCarriedCouplingLoadStanding(
       const anchor: IAutoMovieResolvedBone = bones[index]!;
       return {
         mass: model.mass,
-        own: AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-          model,
-          bones,
-        ),
+        own: place(bones),
         load,
         borne: AutoMovieEngineVector3.add(
           anchor.worldPosition,

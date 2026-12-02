@@ -185,7 +185,7 @@ export namespace AutoMovieArchetypeTrajectory {
      * The state at a second; before the trajectory begins it is the start and after
      * it ends the end.
      */
-    at: (seconds: number) => IState;
+    at: (t: number) => IState;
   }
 
   /**

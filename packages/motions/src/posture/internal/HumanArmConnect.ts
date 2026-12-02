@@ -559,14 +559,24 @@ export namespace HumanArmConnect {
     const dims: number = query.low.length;
     const state: number[] = [...query.start];
     let drawing: IHumanMersenneTwisterState = rng;
+    // Each coordinate's draw, within `JIGGLE` of its range about its start.
+    const nearby: ((
+      state: IHumanMersenneTwisterState,
+    ) => IHumanMersenneTwisterDrawn)[] = query.low.map(
+      (
+        low: number,
+        i: number,
+      ): ((state: IHumanMersenneTwisterState) => IHumanMersenneTwisterDrawn) => {
+        const reach: number = JIGGLE * (query.high[i]! - low);
+        return prepareHumanMersenneTwisterUniformReal(
+          Math.max(low, query.start[i]! - reach),
+          Math.min(query.high[i]!, query.start[i]! + reach),
+        );
+      },
+    );
     for (let c: number = 0; c < ATTEMPTS; ++c)
       for (let i: number = 0; i < dims; ++i) {
-        const reach: number = JIGGLE * (query.high[i]! - query.low[i]!);
-        const drawn: IHumanMersenneTwisterDrawn =
-          prepareHumanMersenneTwisterUniformReal(
-            Math.max(query.low[i]!, query.start[i]! - reach),
-            Math.min(query.high[i]!, query.start[i]! + reach),
-          )(drawing);
+        const drawn: IHumanMersenneTwisterDrawn = nearby[i]!(drawing);
         state[i] = drawn.value;
         drawing = drawn.state;
         if (query.valid(state)) return state;
