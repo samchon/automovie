@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { pendingKernel } from "../internal/pendingKernel";
+import { prepareFlock } from "./internal/prepareFlock";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineMotionTrajectory } from "./AutoMovieEngineMotionTrajectory";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
@@ -588,14 +588,13 @@ export namespace AutoMovieEngineMotionCrowd {
    *   one; `zones` (axis `orientation` or `attraction`) out of order: use one
    *   in `feasible`; `speed` (axis `speed` or `turn`) not positive: give one
    *   that is; `seconds` (axis `end`) not after `start`: move it later.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function flock(
     props: IFlock,
   ):
     | IAutoMovieMotionPreparationSuccess<IFlockPlan>
     | IAutoMovieEngineRefusal<FlockRefusal> {
-    return pendingKernel("AutoMovieEngineMotionCrowd.flock", [props]);
+    return prepareFlock(props);
   }
 
   /*
