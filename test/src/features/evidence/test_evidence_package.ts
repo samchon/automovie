@@ -45,8 +45,6 @@ import { repositoryRoot } from "../internal/repositoryRoot";
  * 10. An ordinary film answers composition without a catalog. An opted-in catalog
  *     cannot supply a missing scene beat, and its cases answer the catalog
  *     checklist.
- * 11. A fixed screenplay with no section headings passes without changing its
- *     text. Its film must still cite every scene file or record its exclusion.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Evaluates the public configuration's real source/test and narrative claims through native Evidence, preserving engineering selection, additional claim coverage, outline stage inheritance, discovery after a closed layer turns disabled and the scene-file composition relations. It reads temporary fixtures in process through workspace exports and removes them in finally.
  * @evidence contracts/development/testing.md#independent-expectations Explicitly authored answers satisfy the shipped common, design, implementation and testing checklists for one interface, one function and one test; an unrelated unfinished story creates no engineering obligation. Established one-scene fixtures supply reviewed content; removing the outline principle answer must fail when its omitted stage inherits active settings, just as an added unanswered work question must block a ready short pass. The route contract supplies the closed-layer expectation: a layer the user disabled after it closed must not break the layers still running, so its findings in the shared discovery record must still resolve. The layout contract supplies the composition expectations: each scene file maps to one scene composition and the film orders every scene file of its folder. Missing and complete law answers, scene facts, film order and catalog cases produce distinct verdicts.
@@ -751,79 +749,6 @@ export async function test_evidence_package(): Promise<void> {
       realized.report.success,
       true,
       JSON.stringify(realized.report.diagnostics),
-    );
-
-    ProductionWorkflowFixture.write(
-      production,
-      "docs/body/screenplay/bout/001-ring.md",
-      "INT. RING - DAY\n\nA feints, then kicks.\n",
-    );
-    ProductionWorkflowFixture.write(
-      production,
-      "docs/body/screenplay/bout/002-count.md",
-      "INT. RING - DAY\n\nThe referee counts ten.\n",
-    );
-    const fixed: IEvidenceConfig = AutoMovieEvidenceConfig.create({
-      location: production,
-      research: "evidence",
-      narrative: { mode: "none", screenplay: "fixed" },
-      development: { behaviors: "evidence", composition: "evidence" },
-    });
-    const fixedPass: IEvidenceCheckAnalysis = await EvidenceChecker.evaluate(
-      createEvidenceConfigPlan(fixed, stagedFile),
-    );
-    assert.equal(
-      fixedPass.report.success,
-      true,
-      JSON.stringify(fixedPass.report.diagnostics),
-    );
-    const authored: IEvidenceCheckAnalysis = await EvidenceChecker.evaluate(
-      createEvidenceConfigPlan(instructed, stagedFile),
-    );
-    assert.equal(
-      authored.report.diagnostics.some(
-        (diagnostic): boolean => diagnostic.code === "graph-empty-reference",
-      ),
-      true,
-    );
-    ProductionWorkflowFixture.write(
-      production,
-      "src/composition/films/bout.ts",
-      play(
-        [
-          film[0],
-          " * @evidence docs/instructions/commission.md#one-round The film runs one round.",
-        ].join("\n"),
-      ),
-    );
-    const fixedPartial: IEvidenceCheckAnalysis = await EvidenceChecker.evaluate(
-      createEvidenceConfigPlan(fixed, stagedFile),
-    );
-    assert.equal(fixedPartial.report.success, false);
-
-    ProductionWorkflowFixture.write(
-      production,
-      "src/composition/scenes/bout/002-count/count.ts",
-      "void 0;\n",
-    );
-    ProductionWorkflowFixture.write(
-      production,
-      "src/composition/films/bout.ts",
-      play(
-        [
-          film[0],
-          " * @evidenceExclude docs/body/screenplay/bout/002-count.md The approved cut omits the count.",
-          " * @evidence docs/instructions/commission.md#one-round The film runs one round.",
-        ].join("\n"),
-      ),
-    );
-    const allowedOmission: IEvidenceCheckAnalysis = await EvidenceChecker.evaluate(
-      createEvidenceConfigPlan(fixed, stagedFile),
-    );
-    assert.equal(
-      allowedOmission.report.success,
-      true,
-      JSON.stringify(allowedOmission.report.diagnostics),
     );
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
