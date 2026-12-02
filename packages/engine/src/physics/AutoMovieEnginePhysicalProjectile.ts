@@ -13,6 +13,7 @@ import {
 } from "@automovie/interface";
 
 import { ProjectileContinueImplementation } from "./internal/ProjectileContinueImplementation";
+import { PROJECTILE_DRAG_INTEGRATION } from "./internal/PROJECTILE_DRAG_INTEGRATION";
 import { ProjectileDragFlightImplementation } from "./internal/ProjectileDragFlightImplementation";
 import { AutoMovieEngineAir } from "./AutoMovieEngineAir";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
@@ -445,14 +446,14 @@ export namespace AutoMovieEnginePhysicalProjectile {
    * within 1 ms and 1 mm), so a flight of up to ten seconds stays inside it.
    */
   export const DRAG_TOLERANCE: number =
-    ProjectileDragFlightImplementation.DRAG_TOLERANCE;
+    PROJECTILE_DRAG_INTEGRATION.tolerance;
 
   /**
    * Steps per chunk: a memory bound no flight reads, about a thousand knots of
    * six numbers per chunk.
    */
   export const DRAG_CHUNK: number =
-    ProjectileDragFlightImplementation.DRAG_CHUNK;
+    PROJECTILE_DRAG_INTEGRATION.chunk;
 
   /**
    * A projectile's first contact with any of several colliders over a span of

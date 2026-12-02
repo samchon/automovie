@@ -11,6 +11,7 @@ import type {
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
 import { AIR_DENSITY } from "./AIR_DENSITY";
+import { PROJECTILE_DRAG_INTEGRATION } from "./PROJECTILE_DRAG_INTEGRATION";
 
 /*
  * Private implementation of the projectile operation and its related readers.
@@ -146,13 +147,13 @@ export namespace ProjectileDragFlightImplementation {
           halves[1]! - whole[1]!,
           halves[2]! - whole[2]!,
         ) / 15;
-      if (error <= DRAG_TOLERANCE * h) break;
+      if (error <= PROJECTILE_DRAG_INTEGRATION.tolerance * h) break;
       h /= 2;
     }
 
     // The launch's own chunk is integrated here; a read past it integrates the
     // chunks between, each from its predecessor's end.
-    const span: number = DRAG_CHUNK * h;
+    const span: number = PROJECTILE_DRAG_INTEGRATION.chunk * h;
     function integrate(
       index: number,
       start: number[],
@@ -218,19 +219,6 @@ export namespace ProjectileDragFlightImplementation {
     };
     return flight;
   }
-
-  /*
-   * The error a flight may gather per second, metres: a tenth of the millimetre
-   * within which a flight's arrival is accepted (#3470: an arrow's arrival
-   * within 1 ms and 1 mm), so a flight of up to ten seconds stays inside it.
-   */
-  export const DRAG_TOLERANCE: number = 1e-4;
-
-  /*
-   * Steps per chunk: a memory bound no flight reads, about a thousand knots of
-   * six numbers per chunk.
-   */
-  export const DRAG_CHUNK: number = 1024;
 
   /*
    * Reject an unbounded chunk request before allocation; finite prelaunch reads
