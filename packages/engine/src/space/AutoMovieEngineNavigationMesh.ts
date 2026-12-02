@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { builtRouteHeap } from "../architecture/internal/builtRouteHeap";
+import { prepareWalkingCorridor } from "./internal/prepareWalkingCorridor";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { clipAxisAlignedInterval } from "../math/internal/clipAxisAlignedInterval";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
@@ -127,11 +128,11 @@ export namespace AutoMovieEngineNavigationMesh {
    * Ordinary walking stays at one elevation. Links bypass the walking
    * clearance between their endpoints, so author their traversal separately.
    *
-   * Queries use Recast/Detour's build-and-query split (9f4ce64458df,
-   * DetourNavMeshQuery.cpp). The square offset is the rectangular case of
+   * Connected X-monotone corridors without links use Recast/Detour's funnel
+   * (9f4ce64458df, DetourNavMeshQuery.cpp). The square offset is the rectangular case of
    * Clipper2's DoMiter (Godot 7c97c297793ce, thirdparty/clipper2).
    * Lozano-Pérez and Wesley's visibility graph finds the shortest path across
-   * all corridors of the admitted mesh. Equal costs keep the first discovery.
+   * more general layouts and authored links. Equal costs keep the first discovery.
    * The search expands fixed nodes in XZ corner order, then authored link
    * endpoint order, when their accumulated costs tie.
    *
@@ -238,8 +239,9 @@ export namespace AutoMovieEngineNavigationMesh {
       if (link.both === true)
         crossings.push({ from: to, to: from, cost, length, link: link.id });
     }
+    const corridor = crossings.length === 0 ? prepareWalkingCorridor(mesh.cells, y) : null;
     const graph: IEdge[][] = nodes.map((): IEdge[] => []);
-    for (let to: number = 1; to < nodes.length; ++to)
+    for (let to: number = 1; corridor === null && to < nodes.length; ++to)
       for (let from: number = 0; from < to; ++from)
         if (clear(nodes[from]!, nodes[to]!)) {
           const length: number = distance(nodes[from]!, nodes[to]!);
@@ -253,6 +255,7 @@ export namespace AutoMovieEngineNavigationMesh {
       clear,
       holds,
       crossings.some((edge: ICrossing): boolean => edge.cost < edge.length),
+      corridor,
     );
     return {
       success: true,
@@ -504,6 +507,7 @@ function prepareRoute(
   clear: AutoMovieEngineNavigationMesh.IPrepared["clear"],
   holds: (point: IAutoMovieVector3) => boolean,
   hasShortcut: boolean,
+  corridor: ReturnType<typeof prepareWalkingCorridor>,
 ): AutoMovieEngineNavigationMesh.IPrepared["route"] {
   const start: number = nodes.length;
   const goal: number = start + 1;
@@ -523,6 +527,13 @@ function prepareRoute(
           length: directLength,
         },
       };
+    if (corridor !== null) {
+      const waypoints = corridor(from, to);
+      let length = 0;
+      for (let i = 1; i < waypoints.length; ++i)
+        length += distance(waypoints[i - 1]!, waypoints[i]!);
+      return { success: true, value: { waypoints, length, links: [] } };
+    }
     const queue: builtRouteHeap.IHeap<IQueueEntry> = builtRouteHeap(
       (a: IQueueEntry, b: IQueueEntry): boolean =>
         a.cost < b.cost || (a.cost === b.cost && a.node < b.node),

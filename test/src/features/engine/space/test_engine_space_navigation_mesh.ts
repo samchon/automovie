@@ -199,10 +199,6 @@ export function test_engine_space_navigation_mesh(): void {
   });
 }
 
-function point(x: number, z: number): IAutoMovieVector3 {
-  return { x, y: 0, z };
-}
-
 function rectangle(
   left: number,
   near: number,
@@ -215,4 +211,8 @@ function rectangle(
     point(right, far),
     point(right, near),
   ];
+}
+
+function point(x: number, z: number): IAutoMovieVector3 {
+  return { x, y: 0, z };
 }
