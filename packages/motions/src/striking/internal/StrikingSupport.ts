@@ -48,6 +48,8 @@ export namespace StrikingSupport {
       AutoMovieMotionHumanBend.prepareHang(body, other);
     const goal: ReturnType<typeof prepareHumanArmTargetGoal> =
       prepareHumanArmTargetGoal(body, other);
+    const hand: ReturnType<typeof StrikingHeld.prepareHandOffset> =
+      StrikingHeld.prepareHandOffset(bare, 0);
     return (
       posture: IAutoMovieMotionHumanPosture,
       frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
@@ -79,12 +81,7 @@ export namespace StrikingSupport {
         ...goal({
           surface: "grip",
           shape: "fist",
-          ...StrikingHeld.prepareHand(
-            bare,
-            0,
-            along ? axis : edge,
-            along ? edge : axis,
-          )(at),
+          ...hand(along ? axis : edge, along ? edge : axis)(at),
           bend: hang(posture),
         }),
         elbow: "strain",

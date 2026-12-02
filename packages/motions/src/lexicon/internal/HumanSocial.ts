@@ -1,15 +1,16 @@
 import type {
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanLexiconParams,
   IAutoMovieMotionHumanMutual,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSocial,
   IAutoMovieMotionMeeting,
 } from "@automovie/interface";
 
 import { handToFace } from "../../daily/internal/handToFace";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { highFive } from "../../touch/internal/highFive";
-import { kiss } from "../../touch/internal/kiss";
+import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 import { touch } from "../../touch/internal/touch";
 import { HUMAN_TOUCH_SOCIAL_COMFORT } from "../presets/HUMAN_TOUCH_SOCIAL_COMFORT";
 import { HUMAN_TOUCH_SOCIAL_FIRM_PRESS } from "../presets/HUMAN_TOUCH_SOCIAL_FIRM_PRESS";
@@ -26,32 +27,46 @@ export namespace HumanSocial {
    * A whisper: the lips brought to the partner's ear and held (two seconds,
    * provisional).
    */
-  export const whisper: IAutoMovieMotionHumanActionLaw<
-    IAutoMovieMotionHumanLexiconParams["social"]["whisper"]
-  > = AutoMovieMotionHumanActionRow.of("whisper", kiss, {
-    region: "earLeft",
-    hold: 2,
-  });
+  export function whisper(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconParams["social"]["whisper"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanTouch.kiss({
+      ...context,
+      params: { ...context.params, region: "earLeft", hold: 2 },
+    });
+  }
 
   /*
    * A kiss on the cheek. The lips stay 0.6 s (`kiss.HOLD`, provisional);
    * greeting, affection.
    */
-  export const cheekKiss: IAutoMovieMotionHumanActionLaw<
-    IAutoMovieMotionHumanLexiconParams["social"]["cheekKiss"]
-  > = AutoMovieMotionHumanActionRow.of("cheekKiss", kiss, {
-    region: "cheekLeft",
-  });
+  export function cheekKiss(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconParams["social"]["cheekKiss"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanTouch.kiss({
+      ...context,
+      params: { ...context.params, region: "cheekLeft" },
+    });
+  }
 
   /*
    * A kiss on the forehead. The lips stay 0.6 s (`kiss.HOLD`, provisional);
    * tenderness, farewell.
    */
-  export const foreheadKiss: IAutoMovieMotionHumanActionLaw<
-    IAutoMovieMotionHumanLexiconParams["social"]["foreheadKiss"]
-  > = AutoMovieMotionHumanActionRow.of("foreheadKiss", kiss, {
-    region: "forehead",
-  });
+  export function foreheadKiss(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconParams["social"]["foreheadKiss"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanTouch.kiss({
+      ...context,
+      params: { ...context.params, region: "forehead" },
+    });
+  }
 
   /*
    * A pat on the partner's shoulder; the composition gives the shoulder as the
@@ -59,47 +74,63 @@ export namespace HumanSocial {
    * (`AutoMovieMotionHumanTouchForm.FORMS`, provisional); encouragement,
    * praise.
    */
-  export const shoulderPat: IAutoMovieMotionHumanActionLaw<
-    IAutoMovieMotionHumanLexiconParams["social"]["shoulderPat"]
-  > = AutoMovieMotionHumanActionRow.of(
-    "shoulderPat",
-    touch,
-    HUMAN_TOUCH_SOCIAL_SHOULDER_PAT,
-  );
+  export function shoulderPat(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconParams["social"]["shoulderPat"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanTouch.touch({
+      ...context,
+      params: { ...context.params, ...HUMAN_TOUCH_SOCIAL_SHOULDER_PAT },
+    });
+  }
 
   /*
    * A comforting hand held on the partner. Held 2 s after the reach
    * (provisional); condolence, reassurance.
    */
-  export const comfort: IAutoMovieMotionHumanActionLaw<
-    IAutoMovieMotionHumanLexiconParams["social"]["comfort"]
-  > = AutoMovieMotionHumanActionRow.of(
-    "comfort",
-    touch,
-    HUMAN_TOUCH_SOCIAL_COMFORT,
-  );
+  export function comfort(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconParams["social"]["comfort"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanTouch.touch({
+      ...context,
+      params: { ...context.params, ...HUMAN_TOUCH_SOCIAL_COMFORT },
+    });
+  }
 
   /*
    * A fist bump, one role of it. The fists stay together 0.1 s, then return in
    * the reach's time (`highFive.REBOUND`, provisional); a friendly greeting
    * between peers.
    */
-  export const fistBump: IAutoMovieMotionHumanActionLaw<
-    IAutoMovieMotionHumanLexiconParams["social"]["fistBump"]
-  > = AutoMovieMotionHumanActionRow.of("fistBump", highFive, {
-    kind: "fist",
-  });
+  export function fistBump(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconParams["social"]["fistBump"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanTouch.highFive({
+      ...context,
+      params: { ...context.params, kind: "fist" },
+    });
+  }
 
   /*
    * A low five, one role of it. The hands stay together 0.1 s, then return in
    * the reach's time (`highFive.REBOUND`, provisional); a low-key greeting, a
    * child's game.
    */
-  export const lowFive: IAutoMovieMotionHumanActionLaw<
-    IAutoMovieMotionHumanLexiconParams["social"]["lowFive"]
-  > = AutoMovieMotionHumanActionRow.of("lowFive", highFive, {
-    kind: "low",
-  });
+  export function lowFive(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconParams["social"]["lowFive"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanTouch.highFive({
+      ...context,
+      params: { ...context.params, kind: "low" },
+    });
+  }
 
   /*
    * A sip taken after a toast. Takes the sip as the `sip` drink row does: held
@@ -173,11 +204,16 @@ export namespace HumanSocial {
    * fist bump does (`highFive.REBOUND`, 0.1 s); the hooked fingers are not
    * shaped; a promise between friends.
    */
-  export const pinkyPromise: IAutoMovieMotionHumanActionLaw<
-    IAutoMovieMotionHumanLexiconParams["social"]["pinkyPromise"]
-  > = AutoMovieMotionHumanActionRow.of("pinkyPromise", highFive, {
-    kind: "fist",
-  });
+  export function pinkyPromise(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconParams["social"]["pinkyPromise"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanTouch.highFive({
+      ...context,
+      params: { ...context.params, kind: "fist" },
+    });
+  }
 
   /*
    * Rock, paper, scissors: both players pump a fist three times on one start
@@ -204,13 +240,16 @@ export namespace HumanSocial {
    * takes 0.4 s and holds 1.2 s (`touch`'s defaults, provisional); steadying,
    * emphasis.
    */
-  export const firmPress: IAutoMovieMotionHumanActionLaw<
-    IAutoMovieMotionHumanLexiconParams["social"]["firmPress"]
-  > = AutoMovieMotionHumanActionRow.of(
-    "firmPress",
-    touch,
-    HUMAN_TOUCH_SOCIAL_FIRM_PRESS,
-  );
+  export function firmPress(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconParams["social"]["firmPress"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanTouch.touch({
+      ...context,
+      params: { ...context.params, ...HUMAN_TOUCH_SOCIAL_FIRM_PRESS },
+    });
+  }
 
   /*
    * A light, quick flick of the fingertips on the partner, as brushing lint off
@@ -219,13 +258,24 @@ export namespace HumanSocial {
    * gesture's duration (`touch.FLICK`, Moyle and Cockburn 2003), sped further
    * by the flick manner; brushing lint off, dismissing.
    */
-  export const flickOff: IAutoMovieMotionHumanActionLaw<
-    IAutoMovieMotionHumanLexiconParams["social"]["flickOff"]
-  > = AutoMovieMotionHumanActionRow.of("flickOff", touch.stroked(touch.FLICK), {
-    effector: "fingertips",
-    kind: "stroke",
-    manner: MOTION_MANNER_PRESETS.flick,
-  });
+  export function flickOff(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconParams["social"]["flickOff"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanTouch.touch(
+      {
+        ...context,
+        params: {
+          ...context.params,
+          effector: "fingertips",
+          kind: "stroke",
+          manner: MOTION_MANNER_PRESETS.flick,
+        },
+      },
+      touch.FLICK,
+    );
+  }
 
   /*
    * Arm wrestling across a table: both perform `armWrestle` on one point of the

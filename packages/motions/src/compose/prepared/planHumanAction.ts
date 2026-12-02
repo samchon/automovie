@@ -1,65 +1,86 @@
 import type {
+  AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPreparedDrive,
   IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionPropDrive,
   IAutoMovieMotionWeaponContact,
-  IAutoMoviePose,
 } from "@automovie/interface";
 
 import type { IHumanPlan } from "./IHumanPlan";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 
 /*
- * A planner's action as the motion a part carries: its preparation run once, its
- * posture read by time, and each drive's minimum-jerk travel as one curve.
+ * A planner's action as the motion a part carries. Placement reads the
+ * provisional plan; final preparation runs once with its committed contacts.
  */
 export function planHumanAction(
   action: IAutoMovieMotionHumanActionPlan,
+  { settled, stops }: Pick<
+    IAutoMovieMotionHumanActionContext,
+    "settled" | "stops"
+  >,
 ): IHumanPlan {
-  action.prepare?.();
-  const { playback }: IAutoMovieMotionHumanActionPlan = action;
+  if (settled === true && stops !== undefined && stops.length !== 0)
+    action.stop?.(stops);
+  const plan: IAutoMovieMotionHumanActionPlan =
+    settled === true ? (action.prepare?.() ?? action) : action;
+  const { playback }: IAutoMovieMotionHumanActionPlan = plan;
+  const { read, prepareRead }: IAutoMovieMotionHumanPreparedPosture.IReads =
+    readPlan(plan);
+  const preparePlaced: IAutoMovieMotionHumanPlayback["preparePlaced"] =
+    playback?.source.preparePlaced;
   return {
-    end: action.end,
-    events: action.events,
-    contacts: action.contacts,
-    posture: action.posture,
-    ...(action.legsStill === undefined ? {} : { legsStill: action.legsStill }),
-    ...(action.follows === undefined ? {} : { follows: action.follows }),
-    ...(action.still === undefined ? {} : { still: action.still }),
-    // The writer is installed as the playback is prepared, and reads every bone.
-    ...(playback === undefined
+    end: plan.end,
+    events: plan.events,
+    ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
+    contacts: plan.contacts,
+    posture: read,
+    ...(prepareRead === undefined ? {} : { preparePosture: prepareRead }),
+    ...(plan.enteredChannels === undefined
       ? {}
-      : {
-          placed: (
-            t: number,
-            pose: IAutoMoviePose,
-          ): IAutoMoviePose | undefined => playback.placed?.(t, pose),
-        }),
-    ...(action.stop === undefined
+      : { enteredChannels: plan.enteredChannels }),
+    ...(plan.legsStill === undefined ? {} : { legsStill: plan.legsStill }),
+    ...(plan.follows === undefined ? {} : { follows: plan.follows }),
+    ...(plan.still === undefined ? {} : { still: plan.still }),
+    ...(plan.balanceWindow === undefined
+      ? {}
+      : { balanceWindow: plan.balanceWindow }),
+    ...(plan.physicalWindow === undefined
+      ? {}
+      : { physicalWindow: plan.physicalWindow }),
+    ...(playback?.placed === undefined ? {} : { placed: playback.placed }),
+    ...(preparePlaced === undefined ? {} : { preparePlaced }),
+    ...(settled === true || action.stop === undefined
       ? {}
       : {
           stop: (
             contacts: readonly IAutoMovieMotionWeaponContact[],
-          ): IAutoMovieMotionHumanPreparedPosture["read"] => {
+          ): IAutoMovieMotionHumanPreparedPosture.IReads => {
             action.stop!(contacts);
-            action.prepare?.();
-            return action.posture;
+            return readPlan(action);
           },
         }),
-    ...(action.verifyDisplayed === undefined
+    ...(plan.verifyDisplayed === undefined
       ? {}
-      : { verifyDisplayed: action.verifyDisplayed }),
-    ...(action.hands === undefined ? {} : { hands: action.hands }),
-    ...(action.base === undefined ? {} : { base: action.base }),
-    ...(action.holds === undefined ? {} : { holds: action.holds }),
-    ...(action.wields === undefined ? {} : { wields: action.wields }),
-    driven: (action.drives ?? []).map(
+      : { verifyDisplayed: plan.verifyDisplayed }),
+    ...(plan.hands === undefined ? {} : { hands: plan.hands }),
+    ...(plan.base === undefined ? {} : { base: plan.base }),
+    ...(plan.holds === undefined ? {} : { holds: plan.holds }),
+    ...(plan.claims === undefined ? {} : { claims: plan.claims }),
+    ...(plan.mounts === undefined ? {} : { mounts: plan.mounts }),
+    ...(plan.wears === undefined ? {} : { wears: plan.wears }),
+    ...(plan.defaults === undefined ? {} : { defaults: plan.defaults }),
+    ...(plan.variations === undefined ? {} : { variations: plan.variations }),
+    ...(plan.wields === undefined ? {} : { wields: plan.wields }),
+    driven: (plan.drives ?? []).map(
       (
         drive: IAutoMovieMotionPropDrive,
       ): IAutoMovieMotionHumanPreparedDrive => {
-        const start: number = drive.start * action.end;
-        const end: number = drive.end * action.end;
+        const start: number = drive.start * plan.end;
+        const end: number = drive.end * plan.end;
         return {
           prop: drive.prop,
           articulation: drive.articulation,
@@ -73,5 +94,23 @@ export function planHumanAction(
         };
       },
     ),
+  };
+}
+
+/* The full and channel-specific readers of the same prepared result. */
+function readPlan(
+  plan: IAutoMovieMotionHumanActionPlan,
+): IAutoMovieMotionHumanPreparedPosture.IReads {
+  const { preparePosture }: IAutoMovieMotionHumanActionPlan = plan;
+  return {
+    read: plan.posture.bind(plan),
+    ...(preparePosture === undefined
+      ? {}
+      : {
+          prepareRead: (
+            channels: readonly AutoMovieMotionHumanChannel[],
+          ): IAutoMovieMotionHumanActionPlan.Read =>
+            preparePosture.call(plan, channels),
+        }),
   };
 }

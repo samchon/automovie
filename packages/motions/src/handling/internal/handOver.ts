@@ -157,17 +157,17 @@ export namespace handOver {
         side,
         bones: context
           .performer(context.subject)
-          .bones(context.offset, [`${side}Hand`]),
+          .prepareBones([`${side}Hand`])(context.offset),
       },
       receiver: {
         body: receiver.body,
         side: receiverSide,
-        bones: receiver.bones(context.offset, [
+        bones: receiver.prepareBones([
           "hips",
           "leftFoot",
           "rightFoot",
           `${receiverSide}Hand`,
-        ]),
+        ])(context.offset),
       },
       prop,
       frame,
@@ -206,9 +206,9 @@ export namespace handOver {
       handshake.prepareArm(body, side)(shoulder).limit,
     );
     const posed: ReturnType<typeof HumanSeatedReach.preparePosed> =
-      HumanSeatedReach.preparePosed(body, held, lean.joints);
+      HumanSeatedReach.preparePosed(body, lean.joints);
     function leaned(ratio: number): IAutoMovieMotionHumanPosture {
-      return posed(lean.share * ratio);
+      return posed(held, lean.share * ratio);
     }
 
     // The giver's path: out to the offer, a hold, then home or back.

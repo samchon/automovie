@@ -113,15 +113,16 @@ type Angle = (
  * Prepare one joint's angle between two pose records.
  */
 function prepareAngle(joint: IAutoMoviePhysicalJoint): Angle {
+  const relative = AutoMovieEnginePhysics.preparePhysicalJointRelativeRotation(joint);
   return (
     first: Readonly<Record<string, IAutoMovieRigidTransform>>,
     second: Readonly<Record<string, IAutoMovieRigidTransform>>,
   ): number => {
   const difference: IAutoMovieRigidTransform["rotation"] =
     AutoMovieEngineQuaternion.multiply(
-      AutoMovieEnginePhysics.physicalJointRelativeRotation(first, joint),
+      relative(first),
       AutoMovieEngineQuaternion.inverse(
-        AutoMovieEnginePhysics.physicalJointRelativeRotation(second, joint),
+        relative(second),
       ),
     );
   return (

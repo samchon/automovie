@@ -91,105 +91,69 @@ export namespace EquineFlightClock {
   >;
 
   /*
-   * The goal of a swing the flying body carries: the hoof leaves with the body,
-   * so its goal is its liftoff goal in the body's own frame at liftoff, blended
-   * by the swing's progress to its landing goal in the body's frame at landing.
-   * The swing travels, rises and turns with the flying body from its own
-   * liftoff instead of trailing on the ground the body has left, and the hoof
-   * clock's hold keeps it where it is on the trunk. A hoof behind the hips
-   * sinks as the trunk turns nose-up about them in the push-off, so the carried
-   * hoof is kept on or above the ground, as a swinging hoof rises above a crest
-   * (`QuadrupedHoofTrack.target`).
-   * Parameter aim: The hoof track's goal at a trajectory state with its displayed
-   * placement, at a swing share.
-   * Parameter shown: The trajectory state at a second with the body's displayed
-   * placement.
-   * Parameter current: The current trajectory state with the body's displayed
-   * placement.
-   * Parameter liftoff: The swing's liftoff second.
-   * Parameter landing: The swing's landing second.
-   * Parameter along: The swing's progress, zero to one.
-   * Returns: The carried goal, its support plane the ground's as the current
-   * body sees it.
+   * Prepare a swing carried by the flying body. Keep its exact release and
+   * touchdown in their own body frames, and the corresponding floor in world
+   * space so the displayed hoof stays above it as the body turns.
    */
-  export function swing(
+  export function prepareSwing(
     aim: (state: AutoMovieArchetypeTrajectory.IState, amount: number) => IAim,
-    shown: (t: number) => AutoMovieArchetypeTrajectory.IState,
-    current: AutoMovieArchetypeTrajectory.IState,
-    liftoff: number,
-    landing: number,
-    along: number,
-  ): IAim {
-    const lifted: AutoMovieArchetypeTrajectory.IState = shown(liftoff);
-    const landed: AutoMovieArchetypeTrajectory.IState = shown(landing);
-    const ends: readonly [IAim, IAim] = [aim(lifted, 0), aim(landed, 1)];
-    const from: AutoMovieArchetypeQuadrupedFooting.ISurface = floor(ends[0]);
-    const to: AutoMovieArchetypeQuadrupedFooting.ISurface = floor(ends[1]);
-    const carried: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
-      from.point,
-      to.point,
-    )(along);
-
-    // The ground the hoof left and the ground it lands on, blended in the world and seen from the current body.
-    function world(
-      state: AutoMovieArchetypeTrajectory.IState,
-      local: IAutoMovieVector3,
-    ): IAutoMovieVector3 {
-      return AutoMovieEngineQuaternion.rotateVector(
-        state.placement.rotation,
-        local,
+    lifted: AutoMovieArchetypeTrajectory.IState,
+    landed: AutoMovieArchetypeTrajectory.IState,
+  ): (current: AutoMovieArchetypeTrajectory.IState, along: number) => IAim {
+    const opening: IAim = aim(lifted, 0);
+    const closing: IAim = aim(landed, 1);
+    const from: AutoMovieArchetypeQuadrupedFooting.ISurface = floor(opening);
+    const to: AutoMovieArchetypeQuadrupedFooting.ISurface = floor(closing);
+    const carriedAt: (along: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(from.point, to.point);
+    const groundAt: (along: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(
+        AutoMovieEngineVector3.add(
+          lifted.placement.translation,
+          AutoMovieEngineQuaternion.rotateVector(lifted.placement.rotation, from.point),
+        ),
+        AutoMovieEngineVector3.add(
+          landed.placement.translation,
+          AutoMovieEngineQuaternion.rotateVector(landed.placement.rotation, to.point),
+        ),
       );
-    }
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      current.placement.rotation,
-    );
-    const ground: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.prepareLerp(
-          AutoMovieEngineVector3.add(
-            lifted.placement.translation,
-            world(lifted, from.point),
-          ),
-          AutoMovieEngineVector3.add(
-            landed.placement.translation,
-            world(landed, to.point),
-          ),
-        )(along),
-        current.placement.translation,
-      ),
-    );
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(
+    const normalAt: (along: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(
+        AutoMovieEngineQuaternion.rotateVector(lifted.placement.rotation, from.normal),
+        AutoMovieEngineQuaternion.rotateVector(landed.placement.rotation, to.normal),
+      );
+    const orientationAt: (along: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareSlerp(
+        opening.orientation ?? AutoMovieEngineQuaternion.identity(),
+        closing.orientation ?? AutoMovieEngineQuaternion.identity(),
+      );
+    const lateral: boolean = opening.x !== undefined && closing.x !== undefined;
+    return (current: AutoMovieArchetypeTrajectory.IState, along: number): IAim => {
+      const carried: IAutoMovieVector3 = carriedAt(along);
+      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+        current.placement.rotation,
+      );
+      const ground: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         inverse,
-        AutoMovieEngineVector3.prepareLerp(
-          world(lifted, from.normal),
-          world(landed, to.normal),
-        )(along),
-      ),
-    );
-    // A contact below that ground is raised onto it along its normal.
-    const contact: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      carried,
-      normal,
-      Math.max(
-        0,
-        AutoMovieEngineVector3.dot(
+        AutoMovieEngineVector3.subtract(groundAt(along), current.placement.translation),
+      );
+      const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineQuaternion.rotateVector(inverse, normalAt(along)),
+      );
+      const contact: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+        carried,
+        normal,
+        Math.max(0, AutoMovieEngineVector3.dot(
           AutoMovieEngineVector3.subtract(ground, carried),
           normal,
-        ),
-      ),
-    );
-    return {
-      ...(ends[0].x === undefined || ends[1].x === undefined
-        ? {}
-        : { x: contact.x }),
-      z: contact.z,
-      orientation: AutoMovieEngineQuaternion.prepareSlerp(
-        ends[0].orientation ?? AutoMovieEngineQuaternion.identity(),
-        ends[1].orientation ?? AutoMovieEngineQuaternion.identity(),
-      )(along),
-      surface: { point: contact, normal },
+        )),
+      );
+      return {
+        ...(lateral ? { x: contact.x } : {}),
+        z: contact.z,
+        orientation: orientationAt(along),
+        surface: { point: contact, normal },
+      };
     };
   }
 

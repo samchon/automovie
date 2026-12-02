@@ -34,7 +34,7 @@ export function prepareReadHumanFrame(
   const { body } = person.performer;
   const posed: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
     preparePosedHumanFrame(body);
-  const entered: (t: number) => prepareReadHumanFrame.ISegment | undefined =
+  const placed: (t: number) => prepareReadHumanFrame.ISegment | undefined =
     prepareFindEnteredHumanSegment(person.segments);
   const joints: IAutoMovieMotionHumanPosture["joints"] = {};
   for (const joint of person.standing.joints)
@@ -53,14 +53,23 @@ export function prepareReadHumanFrame(
     near?: IAutoMovieMotionHumanComposed.INear,
     entering?: number,
   ): IHumanFrame => {
+    const settled: prepareReadHumanFrame.IPerson["entered"] = person.entered;
+    const entered: (t: number) => prepareReadHumanFrame.ISegment | undefined =
+      settled ?? placed;
     const clamped: number = Math.min(
       t,
       person.segments.at(-1)?.end ?? Infinity,
     );
-    const shown: number =
-      entered(clamped)?.composed.representative(clamped) ?? clamped;
+    const at: prepareReadHumanFrame.ISegment | undefined = entered(clamped);
+    const shown: number = at?.composed.representative(clamped) ?? clamped;
     person.ready?.(shown);
-    const segment: prepareReadHumanFrame.ISegment | undefined = entered(shown);
+    const segment: prepareReadHumanFrame.ISegment | undefined =
+      settled === undefined
+        ? (person.entered ?? placed)(shown)
+        : shown === clamped ||
+            (at !== undefined && at.entryTime <= shown && shown <= clamped)
+          ? at
+          : settled(shown);
     if (segment === undefined)
       return { time: shown, ...standing, fits: undefined };
     const time: number = Math.max(shown, segment.entryTime);
@@ -81,7 +90,7 @@ export namespace prepareReadHumanFrame {
   export interface IPerson
     extends Pick<
       IAutoMovieMotionHumanSegment.IPerson,
-      "performer" | "initial" | "standing" | "ready"
+      "performer" | "initial" | "standing" | "ready" | "entered"
     > {
     /* The placed actions. */
     segments: readonly ISegment[];

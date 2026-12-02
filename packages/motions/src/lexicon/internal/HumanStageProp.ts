@@ -6,9 +6,9 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStageProp,
   IAutoMovieMotionHumanStrikingAdvance,
   IAutoMovieMotionHumanStrikingBlade,
@@ -17,6 +17,11 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
@@ -31,12 +36,20 @@ import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
  * available to another performance chain as a synchronization anchor. The
  * existing body and arm planners own support and grip fitting.
  */
-export const HumanStageProp: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanStageProp> =
-  {
-    name: "stageProp",
+export function HumanStageProp(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStageProp>,
+): IAutoMovieMotionHumanPrepared {
+  const { wields: _wields, ...motion }: IHumanPlan = planHumanAction(plan(context), context);
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [{ name: "beat", length: motion.end, fixed: true, event: false }],
+  });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
     interrupts: StrikingHeld.follows("stroke"),
-    plan,
-  };
+    phases,
+    base: prepareHumanPlan(motion),
+    parts: [],
+  });
+}
 
 /*
  * Plan the beat in the entry performer's frame and keep the registered grip.

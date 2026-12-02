@@ -1,7 +1,6 @@
 import type { IAutoMovieMotionHumanPerformance } from "./IAutoMovieMotionHumanPerformance";
 import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerformer";
 import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
-import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
 
 /**
  * The verdict report of a performance: every physical bound that holds for any
@@ -171,16 +170,12 @@ export namespace IAutoMovieMotionHumanVerdicts {
 
   /**
    * What the verdicts read of a placed action: its identity, its film span, its
-   * params (for the water it names), its plan, and its law's family and
-   * physical flag.
+   * params (for the water it names) and its prepared motion.
    */
   export interface ISegment extends Pick<
     IAutoMovieMotionHumanSegment,
-    "id" | "index" | "name" | "offset" | "entryTime" | "end" | "params" | "plan"
-  > {
-    /** The action's law, as far as its family and physics are read. */
-    law: Pick<IAutoMovieMotionHumanActionLaw<never>, "family" | "physical">;
-  }
+    "id" | "index" | "name" | "offset" | "entryTime" | "end" | "params" | "motion"
+  > {}
 
   /**
    * A performance a film offers to be read, with the entity path of each of its

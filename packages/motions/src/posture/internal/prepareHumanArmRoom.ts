@@ -13,10 +13,10 @@ import type {
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { HumanArmClearance } from "./HumanArmClearance";
 import { preparePoseBones } from "./preparePoseBones";
-import { HumanColliderPlacement } from "./HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "./HumanColliderPlacement";
 import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
 import type { IPrepareHumanArmRoomRead } from "./IPrepareHumanArmRoomRead";
-import { HumanArmOvershoot } from "./HumanArmOvershoot";
+import { prepareHumanArmOvershoot } from "./HumanArmOvershoot";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
@@ -75,12 +75,14 @@ export function prepareHumanArmRoom(
   const place: ReturnType<typeof prepareHumanCollidersPlaced> =
     prepareHumanCollidersPlaced(body, moved);
   const bonesOf = preparePoseBones(body);
+  const placement = prepareHumanColliderPlacement(body);
   const matches = prepareMatchesHumanArmRoom(side);
   const tangle: ReturnType<typeof AutoMovieMotionHumanAuditTangle.prepareArm> =
     AutoMovieMotionHumanAuditTangle.prepareArm(body, side);
   const other: readonly AutoMovieHumanSide[] = [
     side === "left" ? "right" : "left",
   ];
+  const obstacles = HumanArmClearance.prepareObstacles(body, other);
   return (
     pose: IAutoMoviePose,
     others: readonly IAutoMovieMotionHumanColliders.IPlaced[] = [],
@@ -100,7 +102,8 @@ export function prepareHumanArmRoom(
     // The body as the pose puts it, read and placed once.
     const base: IAutoMovieResolvedBones = read?.bones ?? bonesOf(pose);
     const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-      read?.placed ?? HumanColliderPlacement(body, base);
+      read?.placed ?? placement(base);
+    const overshoot = prepareHumanArmOvershoot(body, side, others, false);
     const slots: number[] = placed.flatMap(
       (segment: IAutoMovieMotionHumanColliders.IPlaced, index: number): number[] =>
         moved.includes(segment.bone) ? [index] : [],
@@ -118,14 +121,9 @@ export function prepareHumanArmRoom(
       current: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     ): number {
       const forearm: number =
-        HumanArmOvershoot(
-          body,
-          HumanArmClearance.obstacles(body, bones, other, current),
+        overshoot(obstacles(bones, current))(
           bones[elbow]!.worldPosition,
           bones[wrist]!.worldPosition,
-          side,
-          others,
-          false,
         ) - baseline.forearm;
       if (threshold !== undefined && forearm > threshold) return forearm;
       const segments: number =
@@ -157,7 +155,7 @@ export function prepareHumanArmRoom(
       // The whole body's placed segments in the profile's order, the subtree's replaced.
       const again: IAutoMovieMotionHumanColliders.IPlaced[] = place(bones);
       if (again.length !== slots.length)
-        return measure(bones, HumanColliderPlacement(body, bones));
+        return measure(bones, placement(bones));
       const current: IAutoMovieMotionHumanColliders.IPlaced[] = placed.slice();
       for (let index: number = 0; index < slots.length; ++index)
         current[slots[index]!] = again[index]!;

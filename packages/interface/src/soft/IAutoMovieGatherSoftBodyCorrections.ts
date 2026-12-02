@@ -1,13 +1,13 @@
 /** Prepared lattice data for one simultaneous distance-constraint gather. */
 export namespace IAutoMovieGatherSoftBodyCorrections {
   /**
-   * Caller-owned buffers for one Jacobi sweep: gatherSoftBodyCorrections reads
+   * Caller-owned buffers for one Jacobi sweep: prepareGatherSoftBodyCorrections reads
    * all predicted positions before the caller adds the completed displacement
    * buffer. Prediction and correction must use separate storage. Anchored or
    * zero-valence particles receive zero correction; collapsed current edges are
    * skipped.
    *
-   * SimulateSoftBodyCore prepares the row-major topology once per replay. Each
+   * prepareSimulateSoftBodyCore prepares the row-major topology once per replay. Each
    * particle has twelve ordered neighbour slots: (-1,0), (1,0), (0,-1), (0,1),
    * (-1,-1), (1,-1), (-1,1), (1,1), (-2,0), (2,0), (0,-2), (0,2). Coordinates
    * are column,row offsets; families are structural, shear and bend in those
@@ -30,12 +30,6 @@ export namespace IAutoMovieGatherSoftBodyCorrections {
      * of this sweep.
      */
     predicted: Float64Array<ArrayBufferLike>;
-
-    /**
-     * Writable 3P packed world-metre displacements, fully overwritten; the core
-     * adds these to predicted after return.
-     */
-    correction: Float64Array<ArrayBufferLike>;
 
     /**
      * P inverse masses in kg^-1; zero holds a particle fixed. Borrowed without

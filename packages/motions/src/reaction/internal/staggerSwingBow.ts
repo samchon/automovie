@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { minimizeHumanBrent } from "../../posture/internal/minimizeHumanBrent";
+import { prepareMinimizeHumanBrent } from "../../posture/internal/minimizeHumanBrent";
 import type { staggerRecover } from "./staggerRecover";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
@@ -53,18 +53,19 @@ export function staggerSwingBow(
   );
   const need: ReturnType<typeof staggerSwingBow.prepareNeed> =
     staggerSwingBow.prepareNeed(fixed, normal);
+  const minimum: ReturnType<typeof prepareMinimizeHumanBrent> =
+    prepareMinimizeHumanBrent(HUMAN_ARM_TRAJECTORY_STEP);
   // The least bow on each side over the swing, the largest of each second's
   // need found by Brent's method (`minimizeHumanBrent`) to the display's
   // frame (`STEP`).
   function largest(side: 0 | 1): number {
-    return -minimizeHumanBrent(
+    return -minimum(
       (t: number): number => {
         const foot: IAutoMovieMotionHumanWalkFoot.IScheduled = swing(t);
         return -need(sole(foot.placement), foot.swing?.u ?? 0)[side];
       },
       step.start,
       step.land,
-      HUMAN_ARM_TRAJECTORY_STEP,
     ).value;
   }
   return staggerSwingBow.choose(
@@ -72,8 +73,8 @@ export function staggerSwingBow(
     largest(1),
     2 *
       AutoMovieEngineVector3.distance(
-        prepareHumanFootPoint(body, step.side, "toe")(step.from),
-        prepareHumanFootPoint(body, step.side, "heel")(step.from),
+        prepareHumanFootPoint(body, step.side, "toe")()(step.from),
+        prepareHumanFootPoint(body, step.side, "heel")()(step.from),
       ),
   );
 }

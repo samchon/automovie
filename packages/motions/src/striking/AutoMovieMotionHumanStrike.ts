@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanFootStrike,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanKnee,
+  IAutoMovieMotionHumanLexiconBladeParams,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
@@ -39,6 +40,110 @@ import { STRIKING_STANCE } from "./internal/STRIKING_STANCE";
  * `AutoMovieMotionHumanStrikeTable`.
  */
 export namespace AutoMovieMotionHumanStrike {
+  /** Play the stage footwork between two floor marks. */
+  export function stageBladeFootwork(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["stageBladeFootwork"]>,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(
+      context,
+      AutoMovieMotionHumanWeapon.stageBlade(context, {
+        type: "stageBladeFootwork",
+        params: context.params,
+      }),
+    );
+  }
+
+  /** Play the staged blade's guard. */
+  export function enGarde(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["enGarde"]>,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(
+      context,
+      AutoMovieMotionHumanWeapon.stageBlade(context, {
+        type: "enGarde",
+        params: context.params,
+      }),
+    );
+  }
+
+  /** Play the staged opening cut. */
+  export function cut(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["cut"]>,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(
+      context,
+      AutoMovieMotionHumanWeapon.stageBlade(context, {
+        type: "cut",
+        params: context.params,
+      }),
+    );
+  }
+
+  /** Play the staged lunge. */
+  export function lunge(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["lunge"]>,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(
+      context,
+      AutoMovieMotionHumanWeapon.stageBlade(context, {
+        type: "lunge",
+        params: context.params,
+      }),
+    );
+  }
+
+  /** Play a parry of the action named by the scene. */
+  export function parry(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["parry"]>,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(
+      context,
+      AutoMovieMotionHumanWeapon.stageBlade(context, {
+        type: "parry",
+        params: context.params,
+      }),
+    );
+  }
+
+  /** Play the parry and keep its staged hold. */
+  export function bind(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["bind"]>,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(
+      context,
+      AutoMovieMotionHumanWeapon.stageBlade(context, {
+        type: "bind",
+        params: context.params,
+      }),
+    );
+  }
+
+  /** Play the staged reply after a parry. */
+  export function riposte(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["riposte"]>,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(
+      context,
+      AutoMovieMotionHumanWeapon.stageBlade(context, {
+        type: "riposte",
+        params: context.params,
+      }),
+    );
+  }
+
+  /** Keep the staged blade at the place where the named parry left it. */
+  export function taken(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["taken"]>,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(
+      context,
+      AutoMovieMotionHumanWeapon.stageBlade(context, {
+        type: "taken",
+        params: context.params,
+      }),
+    );
+  }
+
   /**
    * Take the fighting stance and hold it.
    *

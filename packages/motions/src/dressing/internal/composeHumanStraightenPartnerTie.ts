@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanGetDressed } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 
 /*
  * Stage straightening a partner's tie, facing them: the flat palm of one hand
@@ -22,9 +23,10 @@ export function composeHumanStraightenPartnerTie<
   anchor?: string,
 ): Chain {
   const { partner, side } = params;
-  return chain.act(
-    "touch",
-    {
+  return chain.play({
+    name: "touch",
+    template: AutoMovieMotionHumanTouch.touch,
+    params: {
       target: { kind: "person", subject: partner, region: "sternum" },
       hand: side,
       kind: "rub",
@@ -33,6 +35,6 @@ export function composeHumanStraightenPartnerTie<
       count: 1,
       hold: 0,
     },
-    anchor,
-  );
+    ...(anchor === undefined ? {} : { anchor }),
+  });
 }

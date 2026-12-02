@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { ExerciseKey } from "../../internal/ExerciseKey";
-import { humanFloorRestHeight } from "../../../posture/internal/humanFloorRestHeight";
+import { prepareHumanFloorRestHeight } from "../../../posture/internal/humanFloorRestHeight";
 
 export namespace WorkoutEquipmentData {
   /*
@@ -32,7 +32,7 @@ export namespace WorkoutEquipmentData {
   export function backed(body: IAutoMovieMotionHumanBody): number {
     const lying: IAutoMovieMotionHumanPosture = flat(body);
     return (
-      humanFloorRestHeight(body)(lying) +
+      prepareHumanFloorRestHeight(body)(lying) +
       ExerciseKey.prepareMean(body, BACK)(lying).y
     );
   }

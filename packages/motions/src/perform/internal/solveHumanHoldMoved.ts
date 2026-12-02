@@ -12,7 +12,7 @@ import { solveHumanHoldSeat } from "./solveHumanHoldSeat";
  */
 export function prepareSolveHumanHoldMoved(
   input: IHumanHoldSeat,
-): (t: number) => IAutoMovieRigidTransform {
+): (t: number, hand: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
   return prepareMoveHumanHold(
     input.grip,
     solveHumanHoldSeat(input),

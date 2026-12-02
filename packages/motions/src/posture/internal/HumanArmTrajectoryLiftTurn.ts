@@ -81,6 +81,7 @@ export function prepareHumanArmTrajectoryLiftTurn(
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEnginePhysics.preparePhysicalShapeNormal(shape.shape)(
         shape.pose,
+      )(
         point,
         AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.subtract(point, shape.centre),

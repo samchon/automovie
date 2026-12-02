@@ -77,9 +77,9 @@ export function prepareDistalEndSwivelAdmitted(
     for (const end of ends) {
       const turn: number = end - around;
       const offset: number = turn - 360 * Math.round(turn / 360);
-      if (offset > 0 && offset < up && !admitted(around + offset + APART))
+      if (offset >= 0 && offset < up && !admitted(around + offset + APART))
         up = offset;
-      if (offset < 0 && -offset < down && !admitted(around + offset - APART))
+      if (offset <= 0 && -offset < down && !admitted(around + offset - APART))
         down = -offset;
     }
     return {

@@ -139,18 +139,29 @@ export namespace StrikingHeld {
     axis: IAutoMovieVector3,
     edge: IAutoMovieVector3,
   ): (at: IAutoMovieVector3) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
-    const rotation: IAutoMovieQuaternion = alignment(tool, axis, edge);
-    const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      rotation,
-      StrikingHeldGoal.offset(tool, back),
-    );
-    return (
-      at: IAutoMovieVector3,
-    ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => ({
-      // Each frame owns its rotation, as the frames it replaces did.
-      rotation: { ...rotation },
-      point: AutoMovieEngineVector3.subtract(at, offset),
-    });
+    return prepareHandOffset(tool, back)(axis, edge);
+  }
+
+  /** Bind the tool-local offset before observing the world alignment. */
+  export function prepareHandOffset(
+    tool: IAutoMovieMotionHumanStrikingHeld.ITool,
+    back: number,
+  ): (
+    axis: IAutoMovieVector3,
+    edge: IAutoMovieVector3,
+  ) => (at: IAutoMovieVector3) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
+    const local: IAutoMovieVector3 = StrikingHeldGoal.offset(tool, back);
+    return (axis, edge) => {
+      const rotation: IAutoMovieQuaternion = alignment(tool, axis, edge);
+      const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        rotation,
+        local,
+      );
+      return (at: IAutoMovieVector3): IAutoMovieMotionHumanStrikingHeld.IHandFrame => ({
+        rotation: { ...rotation },
+        point: AutoMovieEngineVector3.subtract(at, offset),
+      });
+    };
   }
 
   /*

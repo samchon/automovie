@@ -69,17 +69,23 @@ export class MotionCaptureFigure {
   }
 
   /*
-   * Pose the drawing.
-   * Parameter pose: A canonical pose of the body.
+   * Prepare the displayed bone placements for the capture's fixed samples.
+   * Parameter poses: The canonical poses in sample order.
+   * Returns: The reader that installs a prepared sample on the drawing.
    */
-  public place(pose: IAutoMoviePose): void {
-    this.drawing.setPose({
+  public prepare(poses: readonly IAutoMoviePose[]): (index: number) => void {
+    const samples: Parameters<
+      AutoMovieRenderHumanPolygon.IDrawing["setPose"]
+    >[0][] = poses.map((pose: IAutoMoviePose) => ({
       posed: this.display.posed(pose),
       ...(pose.compression === undefined
         ? {}
         : { compression: pose.compression }),
-    });
-    this.object.updateMatrixWorld(true);
+    }));
+    return (index: number): void => {
+      this.drawing.setPose(samples[index]!);
+      this.object.updateMatrixWorld(true);
+    };
   }
 
   /*

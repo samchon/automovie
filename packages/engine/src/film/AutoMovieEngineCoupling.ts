@@ -4,7 +4,6 @@ import {
   IAutoMovieMotion,
   IAutoMoviePose,
   IAutoMovieQuaternion,
-  IAutoMovieSceneNode,
   type IAutoMovieSkeletonPoseResolution,
   IAutoMovieTransform,
   IAutoMovieVector3,

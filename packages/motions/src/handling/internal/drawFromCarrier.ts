@@ -376,15 +376,15 @@ function plan(
             {
               part: "leftFoot" as const,
               kind: "plant" as const,
-              from: 0,
-              to: 1,
+              start: 0,
+              end: 1,
               support: { kind: "ground" as const },
             },
             {
               part: "rightFoot" as const,
               kind: "plant" as const,
-              from: 0,
-              to: 1,
+              start: 0,
+              end: 1,
               support: { kind: "ground" as const },
             },
           ]
@@ -413,8 +413,8 @@ function plan(
             {
               part: pulled.part,
               kind: "grip" as const,
-              from: 0,
-              to: 1,
+              start: 0,
+              end: 1,
               support: { kind: "prop" as const, subject: from.prop },
             },
           ]),

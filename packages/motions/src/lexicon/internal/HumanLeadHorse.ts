@@ -76,7 +76,7 @@ function planHumanLeadHorse(
   const rope: IAutoMovieAffordance | undefined = support.prop.affordances?.find(
     (contact: IAutoMovieAffordance): boolean => contact.id === point,
   );
-  if (rope?.kind !== "rein" || rope.symmetry !== "round" || rope.aperture! <= 0)
+  if (rope?.kind !== "rein" || rope.symmetry !== "round" || (rope.aperture ?? 0) <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "point",
@@ -142,12 +142,12 @@ function planHumanLeadHorse(
         support: { kind: "prop", subject: on },
       },
     ],
-    posture(t, _channels, projection): IAutoMovieMotionHumanPosture {
+    posture(t, projection, evaluation): IAutoMovieMotionHumanPosture {
       const clamped: number = Math.max(0, Math.min(duration, t));
       const torso: IAutoMovieMotionHumanPosture = base.posture(
         clamped,
-        undefined,
         projection,
+        evaluation,
       );
       const weight: number = timing.closure(clamped);
       const film: number = context.offset + clamped;

@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSupportCarry,
   IAutoMovieMotionHumanWalkParams,
@@ -184,9 +183,8 @@ export function walkLevelSupport(
           ),
         }
       : {}),
-    posture: (
-      ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-    ): IAutoMovieMotionHumanPosture =>
-      HumanSupportCarry.posture(raise, local.posture(...args)),
+    ...HumanSupportCarry.transformPosture(local, (posture) =>
+      HumanSupportCarry.posture(raise, posture),
+    ),
   };
 }

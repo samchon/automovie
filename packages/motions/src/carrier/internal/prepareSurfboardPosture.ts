@@ -92,6 +92,8 @@ export function prepareSurfboardPosture(
   const stanceSide: number = lead === "left" ? -1 : 1;
   const stanceTurn: number = stanceSide * STANCE_TURN;
   const stroke: number = phases.palms - phases.mount;
+  const palmsOn: number = phases.palms * end;
+  const palmsOff: number = phases.release * end;
   function prepareSide(
     side: AutoMovieHumanSide,
     palm: IAutoMovieVector3,
@@ -337,7 +339,7 @@ export function prepareSurfboardPosture(
           }),
         )(paddleStart),
         contact: side.contact,
-        planted: ratio >= phases.palms && ratio <= phases.release,
+        planted: palmsOn <= t && t < palmsOff,
       };
     }
     return rest;

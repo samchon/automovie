@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPreparedContact,
@@ -20,6 +19,7 @@ import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { StrikingLimb } from "./StrikingLimb";
 import { prepareStrikingVerdictsGap } from "./prepareStrikingVerdictsGap";
 import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
+import { prepareAuthoredLimbPoint } from "../../perform/internal/composeHumanSegment";
 
 /*
  * Every verdict of one strike.
@@ -446,18 +446,21 @@ export namespace StrikingVerdicts {
    */
   export function rangeOfMotion(strike: IStrike): IMotionCaptureCase.IVerdict {
     const g: IAutoMovieMotionHumanSegment = strike.segment;
+    const read: (t: number) => IAutoMoviePose =
+      strike.performance.pose(strike.id);
+    const clamp: ReturnType<typeof AutoMovieEngineKinematics.prepareClampPose> =
+      AutoMovieEngineKinematics.prepareClampPose(strike.body.skeleton);
     let over: number = 0;
     let where: string = "";
     for (let t: number = g.entryTime; t <= g.end + 1e-9; t += 1 / 48) {
-      const pose: IAutoMoviePose = strike.performance.pose(strike.id)(t);
-      const clamped: IAutoMoviePose = AutoMovieEngineKinematics.clampPose(
-        pose,
-        strike.body.skeleton,
-      );
+      const pose: IAutoMoviePose = read(t);
+      const clamped: IAutoMoviePose = clamp(pose);
+      const first: (IAutoMoviePose["joints"][number] | undefined)[] = [];
+      for (const joint of clamped.joints)
+        first[AutoMovieEngineBoneIndex[joint.bone]] ??= joint;
       for (const j of pose.joints) {
-        const c: IAutoMoviePose["joints"][number] = clamped.joints.find(
-          (x: IAutoMoviePose["joints"][number]): boolean => x.bone === j.bone,
-        )!;
+        const c: IAutoMoviePose["joints"][number] =
+          first[AutoMovieEngineBoneIndex[j.bone]]!;
         const d: number = Math.max(
           Math.abs((c.flexion ?? 0) - (j.flexion ?? 0)),
           Math.abs((c.abduction ?? 0) - (j.abduction ?? 0)),
@@ -494,19 +497,19 @@ export namespace StrikingVerdicts {
     const bonesOf: ReturnType<typeof strike.performance.bones> =
       strike.performance.bones(strike.id);
     const ankle: number = AutoMovieEngineBoneIndex[`${side}Foot`];
+    const goal = prepareAuthoredLimbPoint(g, `${side}Leg`);
     let worst: number = 0;
     let when: number = start;
     let samples: number = 0;
     for (let t: number = start; t <= end + 1e-9; t += 1 / 48) {
       // The goal the action itself asks, read on its own motion alone.
-      const asked: IAutoMovieHumanLimbGoal | undefined = g.composed.own(t)
-        .limbs[`${side}Leg`];
+      const asked: IAutoMovieVector3 | undefined = goal(t);
       if (asked === undefined) continue;
       samples++;
       const d: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
           bonesOf(t)[ankle]!.worldPosition,
-          asked.point,
+          asked,
         ),
       );
       if (d > worst) {

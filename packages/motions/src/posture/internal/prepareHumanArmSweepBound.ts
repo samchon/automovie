@@ -6,7 +6,6 @@ import {
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
-import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryLinksStep } from "./IHumanArmTrajectoryLinksStep";
 
 /*
@@ -24,45 +23,38 @@ import type { IHumanArmTrajectoryLinksStep } from "./IHumanArmTrajectoryLinksSte
  * shape's frame at the interval's first waypoint as the casts carry them
  * (`HumanArmTrajectoryLinks.cast`), over the steps' seconds from that
  * waypoint. None where the interval has no step.
- * Parameter c: The context, whose waypoint seconds time the steps.
- * Parameter a: The arm.
- * Parameter k: The interval's first waypoint.
- * Parameter part: The part, by its index in the body's tangle model.
- * Returns: The stage of the arm's solids at each frame of the interval, from
- * `k`, in trajectory order (`HumanArmTrajectoryLinks.IStep`), and the shape, by
- * its index in the frame at `k`, giving the bound in metres over seconds from
- * `k`, or none.
+ * Parameter along: Each frame's elapsed time from the interval's first.
+ * Parameter carries: Each frame's transform into the first frame of the shape.
+ * Returns: The bound at the interval's placed solids and the audit part, in
+ * metres over seconds from the first frame, or none for an interval of one frame.
  */
 export function prepareHumanArmSweepBound(
-  c: HumanArmTrajectoryModel.IContext,
-  a: number,
-  k: number,
-  part: number,
+  along: readonly number[],
+  carries: readonly ReturnType<typeof HumanArmTrajectoryHalfStep.prepareCarry>[],
 ): (
   steps: readonly IHumanArmTrajectoryLinksStep[],
-  shape: number,
+  part: number,
 ) => AutoMovieEngineMotionBound.IPrepared | undefined {
-  // Each waypoint's seconds from the interval's first.
-  const along: number[] = c.times.map((time: number): number =>
-    Math.abs(time - c.times[k]!),
-  );
   return (
     steps: readonly IHumanArmTrajectoryLinksStep[],
-    shape: number,
+    part: number,
   ): AutoMovieEngineMotionBound.IPrepared | undefined => {
     // The part's solids' points at each frame, carried, in solid and point order.
     const carried: IAutoMovieVector3[][] = steps.map(
-      (step: IHumanArmTrajectoryLinksStep): IAutoMovieVector3[] =>
-        (step.solids[part] ?? []).flatMap(
+      (step: IHumanArmTrajectoryLinksStep, i: number): IAutoMovieVector3[] => {
+        const solids = step.solids[part] ?? [];
+        if (!solids.some((solid) => solid.points.length !== 0)) return [];
+        const carry = carries[i]!;
+        return solids.flatMap(
           (solid: AutoMovieEnginePhysicsGjkTypes.ISolid): IAutoMovieVector3[] =>
             solid.points.map(
               (p: IAutoMovieVector3): IAutoMovieVector3 =>
-                HumanArmTrajectoryHalfStep.carry(c, a, k, step.at, shape, p)
-                  .point,
+                carry(p).point,
             ),
-        ),
+        );
+      },
     );
-    const at: number[] = steps.map((step): number => along[step.at]!);
+
     const speeds: number[] = carried.slice(1).map((after, i): number => {
       const before: IAutoMovieVector3[] = carried[i]!;
       let most: number = 0;
@@ -71,10 +63,10 @@ export function prepareHumanArmSweepBound(
           most,
           AutoMovieEngineVector3.distance(before[m]!, after[m]!),
         );
-      return most / (at[i + 1]! - at[i]!);
+      return most / (along[i + 1]! - along[i]!);
     });
     return speeds.length === 0
       ? undefined
-      : AutoMovieEngineMotionBound.prepare(at, speeds);
+      : AutoMovieEngineMotionBound.prepare(along, speeds);
   };
 }

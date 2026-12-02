@@ -17,35 +17,39 @@ import type { AutoMovieArchetypeSpan } from "../AutoMovieArchetypeSpan";
  * For missing/non-cylinder line parts,
  * duplicate declarations or cyclic line attachments.
  */
-export function resolveArchetypeSpanParts(
+export function prepareResolveArchetypeSpanParts(
   archetype: string,
   spans: readonly AutoMovieArchetypeSpan.ISpan[],
+  rest: readonly IAutoMovieModelPart[],
+): (
   parts: IAutoMovieModelPart[],
   read: (
     span: AutoMovieArchetypeSpan.ISpan,
     current: readonly IAutoMovieModelPart[],
   ) => AutoMovieArchetypeSpan.IState,
-): IResolveArchetypeSpanPartsResult {
+) => IResolveArchetypeSpanPartsResult {
   const indices: Map<string, number> = new Map();
   const partIndices: Map<string, number> = new Map(
-    parts.map((part: IAutoMovieModelPart, index: number): [string, number] => [
+    rest.map((part: IAutoMovieModelPart, index: number): [string, number] => [
       part.id,
       index,
     ]),
   );
+  const places: number[] = [];
   for (let index: number = 0; index < spans.length; index++) {
     const span: AutoMovieArchetypeSpan.ISpan = spans[index]!;
     if (indices.has(span.id))
       refuse(span.id, "a span id must be declared only once");
     const partIndex: number | undefined = partIndices.get(span.id);
     const part: IAutoMovieModelPart | undefined =
-      partIndex === undefined ? undefined : parts[partIndex];
+      partIndex === undefined ? undefined : rest[partIndex];
     if (
       part?.geometry.type !== "primitive" ||
       part.geometry.shape.type !== "cylinder"
     )
       refuse(span.id, "a declared span requires its actual cylinder part");
     indices.set(span.id, index);
+    places.push(partIndex!);
   }
   const incoming: number[] = spans.map((): number => 0);
   const followers: number[][] = spans.map((): number[] => []);
@@ -62,68 +66,67 @@ export function resolveArchetypeSpanParts(
   const ready: number[] = [];
   for (let index: number = 0; index < spans.length; index++)
     if (incoming[index] === 0) ready.push(index);
-  const current: IAutoMovieModelPart[] = [...parts];
-  const states: Map<string, AutoMovieArchetypeSpan.IState> = new Map();
-  for (let cursor: number = 0; cursor < ready.length; cursor++) {
-    const index: number = ready[cursor]!;
-    const span: AutoMovieArchetypeSpan.ISpan = spans[index]!;
-    const state: AutoMovieArchetypeSpan.IState = read(span, current);
-    const partIndex: number = partIndices.get(span.id)!;
-    const part: IAutoMovieModelPart = current[partIndex]!;
-    if (
-      part.geometry.type !== "primitive" ||
-      part.geometry.shape.type !== "cylinder"
-    )
-      refuse(
-        span.id,
-        "the line's admitted primitive was lost during dependency resolution",
-      );
-    const from: IAutoMovieVector3 = state.from;
-    const to: IAutoMovieVector3 = state.to;
-    current[partIndex] = {
-      ...part,
-      geometry: {
-        ...part.geometry,
-        shape: {
-          ...part.geometry.shape,
-          radius: span.radius,
-          height: state.length,
-        },
-      },
-      transform: {
-        translation: {
-          x: midpoint(from.x, to.x),
-          y: midpoint(from.y, to.y),
-          z: midpoint(from.z, to.z),
-        },
-        rotation: AutoMovieEngineMath.rotationBetween(
-          { x: 0, y: 1, z: 0 },
-          {
-            x: (to.x - from.x) / state.length,
-            y: (to.y - from.y) / state.length,
-            z: (to.z - from.z) / state.length,
-          },
-        ),
-        scale: { x: 1, y: 1, z: 1 },
-      },
-    };
-    states.set(span.id, state);
-    for (const follower of followers[index]!) {
+  for (let cursor: number = 0; cursor < ready.length; cursor++)
+    for (const follower of followers[ready[cursor]!]!) {
       incoming[follower] = incoming[follower]! - 1;
       if (incoming[follower] === 0) ready.push(follower);
     }
-  }
-  if (ready.length !== spans.length)
-    refuse(
-      "span",
-      "cyclic span attachments have no independent current-frame solution",
-    );
-  return {
-    parts: current,
-    states: spans.map(
-      (span: AutoMovieArchetypeSpan.ISpan): AutoMovieArchetypeSpan.IState =>
-        states.get(span.id)!,
-    ),
+  return (parts, read) => {
+    const current: IAutoMovieModelPart[] = [...parts];
+    const states: AutoMovieArchetypeSpan.IState[] = [];
+    for (const index of ready) {
+      const span: AutoMovieArchetypeSpan.ISpan = spans[index]!;
+      const state: AutoMovieArchetypeSpan.IState = read(span, current);
+      const partIndex: number = places[index]!;
+      const part: IAutoMovieModelPart = current[partIndex]!;
+      if (
+        part.geometry.type !== "primitive" ||
+        part.geometry.shape.type !== "cylinder"
+      )
+        refuse(
+          span.id,
+          "the line's admitted primitive was lost during dependency resolution",
+        );
+      const from: IAutoMovieVector3 = state.from;
+      const to: IAutoMovieVector3 = state.to;
+      current[partIndex] = {
+        ...part,
+        geometry: {
+          ...part.geometry,
+          shape: {
+            ...part.geometry.shape,
+            radius: span.radius,
+            height: state.length,
+          },
+        },
+        transform: {
+          translation: {
+            x: midpoint(from.x, to.x),
+            y: midpoint(from.y, to.y),
+            z: midpoint(from.z, to.z),
+          },
+          rotation: AutoMovieEngineMath.rotationBetween(
+            { x: 0, y: 1, z: 0 },
+            {
+              x: (to.x - from.x) / state.length,
+              y: (to.y - from.y) / state.length,
+              z: (to.z - from.z) / state.length,
+            },
+          ),
+          scale: { x: 1, y: 1, z: 1 },
+        },
+      };
+      states[index] = state;
+    }
+    if (ready.length !== spans.length)
+      refuse(
+        "span",
+        "cyclic span attachments have no independent current-frame solution",
+      );
+    return {
+      parts: current,
+      states,
+    };
   };
 
   /*

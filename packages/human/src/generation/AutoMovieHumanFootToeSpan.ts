@@ -13,8 +13,6 @@ import { AutoMovieHumanNailPlate } from "./AutoMovieHumanNailPlate";
 import { AutoMovieHumanFootToeBreadth } from "./AutoMovieHumanFootToeBreadth";
 import { AutoMovieHumanFootToeCap } from "./AutoMovieHumanFootToeCap";
 import { AutoMovieHumanFootToeRoot } from "./AutoMovieHumanFootToeRoot";
-import { AutoMovieHumanFootToeShaft } from "./AutoMovieHumanFootToeShaft";
-import { AutoMovieHumanFootToeTaper } from "./AutoMovieHumanFootToeTaper";
 
 /**
  * A toe laid on its line from its metatarsal head to its apex: its breadth
@@ -39,20 +37,11 @@ export namespace AutoMovieHumanFootToeSpan {
     // pulp's fullness on the plantar side, its middle halfway from the last
     // joint to the apex. Past the cap the section stays the cap's: the dome
     // closes on it.
-    const shaft: number = AutoMovieHumanFootToeShaft.half(
-      input.frame,
-      input.index,
-    );
     const joint: number = t.joints[t.joints.length - 1]! * breadth.length;
     const middle: number = (joint + breadth.length) / 2;
     function size(s: number): [number, number, number] {
       const at: number = Math.min(s, cap);
-      const taper: [number, number, number] = AutoMovieHumanFootToeTaper.at(
-        input.index,
-        breadth.length,
-        shaft,
-        at,
-      );
+      const taper: [number, number, number] = breadth.taper(at);
       const depth: number = (2 * breadth.shape(at) * t.depth) / taper[0];
       const plantar: number =
         depth * (1 - AutoMovieHumanFootPrior.PRIOR.toeDorsal) * taper[1];

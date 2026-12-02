@@ -80,6 +80,11 @@ export function courtRacketWrist(
   )().point;
   const trunk: ReturnType<typeof prepareResolveHumanTrunk> =
     prepareResolveHumanTrunk(context.body, chest);
+  const approach: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
+    AutoMovieEngineQuaternion.prepareSlerp(
+      entryHand.worldRotation,
+      impact.rotation,
+    );
   return {
     faceOffset: AutoMovieEngineVector3.scale(fit(impact, bend).point, -1),
     goal: (
@@ -88,12 +93,12 @@ export function courtRacketWrist(
       alignment: number,
       recovery: number,
     ): IAutoMovieHumanLimbGoal => {
-      let from: IAutoMovieQuaternion = entryHand.worldRotation;
+      let rotation: IAutoMovieQuaternion;
       let point: IAutoMovieVector3 = wrist;
       if (recovery > 0) {
         const current: IAutoMovieResolvedBone =
           trunk(posture)[AutoMovieEngineBoneIndex.chest]!;
-        from = AutoMovieEngineQuaternion.multiply(
+        const from: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
           current.worldRotation,
           wristRotation,
         );
@@ -107,9 +112,11 @@ export function courtRacketWrist(
             ),
           ),
         )(recovery);
-      }
-      const rotation: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.prepareSlerp(from, impact.rotation)(alignment);
+        rotation = AutoMovieEngineQuaternion.prepareSlerp(
+          from,
+          impact.rotation,
+        )(alignment);
+      } else rotation = approach(alignment);
       return fit(
         {
           point: AutoMovieEngineVector3.add(

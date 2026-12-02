@@ -14,6 +14,10 @@ import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS"
 import { prepareRefitHumanPosture } from "../../posture/internal/refitHumanPosture";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
+import {
+  captureHumanArmFitInput,
+  sameHumanArmFitInput,
+} from "./humanArmFitInput";
 import { humanArmTrajectoryGrid } from "./humanArmTrajectoryGrid";
 import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
@@ -335,18 +339,18 @@ export function trajectoryLimbSwivelsSwivels(
   // only step the held swivel a resolution away and back.
   function readAt(k: number): IRead {
     const posture: IAutoMovieMotionHumanPosture = goals(times[k]!);
-    return { posture, text: JSON.stringify(posture) };
+    return { posture, input: captureHumanArmFitInput(posture) };
   }
   function laidAt(
     k: number,
-    { posture, text }: IRead,
+    { posture, input }: IRead,
     before: IFit | undefined,
     from: IFit | undefined,
     near: ReturnType<typeof prepareNear>,
   ): IFit {
-    return before !== undefined && before.text === text
-      ? { ...before, time: times[k]!, text }
-      : { ...fit(times[k]!, posture, from, near, undefined, 1), text };
+    return before !== undefined && sameHumanArmFitInput(input, before.input)
+      ? { ...before, time: times[k]!, input }
+      : { ...fit(times[k]!, posture, from, near, undefined, 1), input };
   }
   // A knot stands fitted on every grid frame only where the swivels need
   // it: a predictor-corrector continuation with step-size control (Allgower
@@ -441,7 +445,7 @@ export function trajectoryLimbSwivelsSwivels(
     )
       return before.refused;
     // A held posture is the dense trajectory's copy, no fit to save.
-    if (now.text === last.knot.text) return before.refused;
+    if (sameHumanArmFitInput(now.input, last.knot.input)) return before.refused;
     const prior: IFitted | undefined = before.fitted.at(-2);
     let limit: number = k;
     while (limit < times.length - 1 && !stops[limit]!) ++limit;
@@ -463,12 +467,12 @@ export function trajectoryLimbSwivelsSwivels(
         last,
         j,
       );
-      const { posture, text }: IRead = reads[j - k]!;
+      const { posture, input }: IRead = reads[j - k]!;
       const trial: IFit | undefined = tried(j, posture, last.knot, m);
       const miss: number =
         trial === undefined ? Infinity : missed(expected, trial, last.knot, m);
       if (trial !== undefined && miss <= TRAJECTORY_SWIVEL_STRIDES_ACCEPT) {
-        const far: IFit = { ...trial, text };
+        const far: IFit = { ...trial, input };
         const gap: number = times[j]! - times[last.index]!;
         const knots: readonly IFit[] = Array.from(
           { length: j - k + 1 },
@@ -692,6 +696,11 @@ type Places<T> = readonly (T | undefined)[];
  */
 interface IFit extends ITrajectoryLimbSwivelKnotsSwivelKnot {
   /*
+   * The prepared posture data, present only where the original fit stands.
+   */
+  input?: ReturnType<typeof captureHumanArmFitInput> | undefined;
+
+  /*
    * Each traced limb's seed.
    */
   placed: Places<IAutoMovieSwivelSeed>;
@@ -759,11 +768,11 @@ interface IStrode {
 }
 
 /*
- * A posture a swivel trajectory read at a knot, with its canonical text.
+ * A posture and its captured input data at a knot.
  */
 interface IRead {
   posture: IAutoMovieMotionHumanPosture;
-  text: string;
+  input: ReturnType<typeof captureHumanArmFitInput>;
 }
 
 /*
@@ -875,7 +884,7 @@ function along(from: IFit, to: IFit, ratio: number, t: number): IFit {
   );
   return {
     ...from,
-    text: undefined,
+    input: undefined,
     time: t,
     seeds: recorded(placed),
     placed,

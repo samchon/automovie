@@ -9,6 +9,7 @@ import {
   type IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import {
@@ -19,7 +20,6 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { IAutoMoviePhysicalFrame } from "@automovie/interface";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { samplePhysicalTarget } from "./internal/samplePhysicalTarget";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 
 import type { IAutoMoviePhysicalProfile } from "@automovie/interface";
@@ -146,6 +146,26 @@ export namespace AutoMovieEnginePhysicalTracking {
     cache: IAutoMoviePhysicsCache,
     diagnostics: readonly IAutoMoviePhysicalSimulationInput.IDiagnostic[],
   ): (t: number) => IAutoMoviePhysicalSimulationInput.IDiagnostic[] {
+    const bodies = input.bodies.map((body) => ({
+      id: body.id,
+      joints: body.profile.joints.map((joint) => ({
+        id: joint.id,
+        relative: AutoMovieEnginePhysics.preparePhysicalJointRelativeRotation(joint),
+      })),
+      targets: body.targets.map((target, index) => {
+        const next = body.targets[index + 1];
+        return body.profile.segments.map(({ bone }) => {
+          const pose = target.segments[bone]!;
+          const key = AutoMovieEngineQuaternion.prepareSlerp(pose.rotation, pose.rotation)(0);
+          const between = next === undefined
+            ? undefined
+            : AutoMovieEngineQuaternion.prepareSlerp(pose.rotation, next.segments[bone]!.rotation);
+          return { bone, position: pose.position, key, between };
+        });
+      }),
+    }));
+    const rate: number = input.rate;
+    const forecasts = prepareForecasts(bodies, diagnostics);
     return (t: number): IAutoMoviePhysicalSimulationInput.IDiagnostic[] => {
     /*
      * Dense authored-relative joint errors at any cached film second, without
@@ -156,52 +176,36 @@ export namespace AutoMovieEnginePhysicalTracking {
      * that the pinned SDK does not expose.
      */
     const frame: IAutoMoviePhysicalFrame = cache.at(t);
-    const sample: number = t * input.rate;
+    const sample: number = t * rate;
     const before: number = Math.floor(sample);
     const after: number = Math.ceil(sample);
-    const completed: number = before / input.rate;
-    const forecasts: IAutoMoviePhysicalSimulationInput.IDiagnostic[] =
-      diagnostics.filter(
-        (entry: (typeof diagnostics)[number]): boolean =>
-          entry.time === completed,
-      );
+    const u: number = sample - before;
+    const forecast = forecasts(before / rate);
     const result: IAutoMoviePhysicalSimulationInput.IDiagnostic[] = [];
-    for (const body of input.bodies) {
+    for (const [bodyPlace, body] of bodies.entries()) {
       const goals: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
-        body.profile.segments.map(
-          (
-            segment: (typeof body.profile.segments)[number],
-          ): [string, IAutoMovieRigidTransform] => [
+        body.targets[before]!.map(
+          (segment): [string, IAutoMovieRigidTransform] => [
             segment.bone,
-            samplePhysicalTarget(
-              body.targets[before]!.segments[segment.bone]!,
-              body.targets[after]!.segments[segment.bone]!,
-              sample - before,
-              input.rate,
-            ).pose,
+            {
+              position: segment.position,
+              rotation: before === after ? segment.key : segment.between!(u),
+            },
           ],
         ),
       );
-      for (const joint of body.profile.joints) {
+      for (const [jointPlace, joint] of body.joints.entries()) {
         const delta: IAutoMovieRigidTransform["rotation"] =
           AutoMovieEngineQuaternion.multiply(
-            AutoMovieEnginePhysics.physicalJointRelativeRotation(goals, joint),
+            joint.relative(goals),
             AutoMovieEngineQuaternion.inverse(
-              AutoMovieEnginePhysics.physicalJointRelativeRotation(frame.bodies[body.id]!, joint),
+              joint.relative(frame.bodies[body.id]!),
             ),
           );
         const error: number =
           2 *
           Math.atan2(Math.hypot(delta.x, delta.y, delta.z), Math.abs(delta.w));
-        const saturated: IAutoMoviePhysicalSimulationInput.IDiagnostic["saturated"] =
-          forecasts
-            .filter(
-              (
-                entry: IAutoMoviePhysicalSimulationInput.IDiagnostic,
-              ): boolean =>
-                entry.body === body.id && entry.joint === joint.id,
-            )
-            .at(-1)?.saturated ?? [];
+        const saturated = forecast?.[bodyPlace]?.[jointPlace] ?? [];
         result.push({
           time: t,
           body: body.id,
@@ -360,23 +364,24 @@ export namespace AutoMovieEnginePhysicalTracking {
       bound.segments[at]!;
     const joints: IAutoMovieEnginePhysicalBinding["joints"][number] =
       bound.joints[at]!;
+    const release = body.profile.joints.map((joint) =>
+      AutoMovieEnginePhysics.prepareConfigurePhysicalJointMotor({ world, joint })({
+        current: { x: 0, y: 0, z: 0, w: 1 },
+        target: { x: 0, y: 0, z: 0, w: 1 },
+        velocity: { x: 0, y: 0, z: 0 },
+        targetVelocity: { x: 0, y: 0, z: 0 },
+        strength: 0,
+      }).motors,
+    );
     return (): void => {
     for (const rigid of segments) {
       rigid.resetForces();
       rigid.resetTorques();
     }
     if (bound.released[at] === true) return;
-    for (const [index, joint] of body.profile.joints.entries())
-      AutoMovieEnginePhysics.configurePhysicalJointMotor({
-        world,
-        native: joints[index]!,
-        joint,
-        current: { x: 0, y: 0, z: 0, w: 1 },
-        target: { x: 0, y: 0, z: 0, w: 1 },
-        velocity: { x: 0, y: 0, z: 0 },
-        targetVelocity: { x: 0, y: 0, z: 0 },
-        strength: 0,
-      });
+    for (const [index, motors] of release.entries())
+      for (const [axis, motor] of motors.entries())
+        joints[index]!.motors[axis] = motor;
     bound.released[at] = true;
     };
   }
@@ -431,4 +436,42 @@ export namespace AutoMovieEnginePhysicalTracking {
     )
       throw new Error(`${body.id}: invalid contact-triggered release policy`);
   }
+}
+
+type Saturated = IAutoMoviePhysicalSimulationInput.IDiagnostic["saturated"];
+
+interface IForecast {
+  time: number;
+  saturation: (Saturated | undefined)[][];
+}
+
+function prepareForecasts(
+  bodies: readonly { id: string; joints: readonly { id: string }[] }[],
+  diagnostics: readonly IAutoMoviePhysicalSimulationInput.IDiagnostic[],
+): (t: number) => IForecast["saturation"] | undefined {
+  const forecasts: IForecast[] = [];
+  const ordered = diagnostics
+    .filter((entry) => !Number.isNaN(entry.time))
+    .sort((left, right) => left.time - right.time);
+  for (const entry of ordered) {
+    let forecast: IForecast | undefined = forecasts.at(-1);
+    if (forecast?.time !== entry.time) {
+      forecast = { time: entry.time, saturation: [] };
+      forecasts.push(forecast);
+    }
+    for (const [body, candidate] of bodies.entries()) {
+      if (candidate.id !== entry.body) continue;
+      for (const [place, joint] of candidate.joints.entries())
+        if (joint.id === entry.joint)
+          (forecast.saturation[body] ??= [])[place] = entry.saturated;
+    }
+  }
+  const first = AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    forecasts.length,
+    (index) => forecasts[index]!.time,
+  );
+  return (t) => {
+    const forecast = forecasts[first(t)];
+    return forecast?.time === t ? forecast.saturation : undefined;
+  };
 }

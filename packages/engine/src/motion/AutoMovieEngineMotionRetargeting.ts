@@ -117,26 +117,14 @@ export namespace AutoMovieEngineMotionRetargeting {
       ): IAutoMovieMotion => clip.retargeted;
 
     // The windows' effectors, each solved on the chain its last window declares.
-    const names: AutoMovieHumanoidBone[] = windows
-      .map(
-        ({ chain }: IAutoMovieContactWindow): AutoMovieHumanoidBone =>
-          chain.effector,
-      )
-      .filter(
-        (
-          effector: AutoMovieHumanoidBone,
-          index: number,
-          list: AutoMovieHumanoidBone[],
-        ): boolean => list.indexOf(effector) === index,
-      );
+    const chains = new Map<AutoMovieHumanoidBone, IAutoMovieContactWindow["chain"]>();
+    for (const { chain } of windows) chains.set(chain.effector, chain);
+    const names = [...chains.keys()];
     const effectors: IContactEffector[] = names.map(
       (effector: AutoMovieHumanoidBone): IContactEffector => ({
         effector,
         bone: AutoMovieEngineBoneIndex[effector],
-        chain: windows.findLast(
-          ({ chain }: IAutoMovieContactWindow): boolean =>
-            chain.effector === effector,
-        )!.chain,
+        chain: chains.get(effector)!,
       }),
     );
     const places: number[] = windows.map(

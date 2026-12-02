@@ -6,11 +6,10 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGuitarChord,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -23,6 +22,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { resolveGuitarStringContact } from "./resolveGuitarStringContact";
 
@@ -49,27 +49,9 @@ import { resolveGuitarStringContact } from "./resolveGuitarStringContact";
  * (`string3` then `string2` down, the reverse up), `sweepEnd` and `release`;
  * the first crossing is decisive.
  */
-export const guitarChord: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGuitarChord> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "guitarChord",
-    interrupts: {},
-    plan: act,
-  });
-
-/*
- * The chord's act: the left hand frets the two strings by `stopAt` and holds
- * them, the right index sweeps both between `sweepStartAt` and `sweepEndAt`,
- * and both hands lift away by the end.
- * Parameter context: The guitar, the direction and the five times.
- * Returns: The act.
- * When the times do not rise strictly or leave no distinct crossings, the
- * direction is neither down nor up, a hand holds something, the guitar is not
- * fixed, or the strings leave no room to clear: refused on `stopAt`,
- * `sweepStartAt`, `direction`, `hands`, `prop` or `strings`.
- */
-function act(
+export function guitarChord(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGuitarChord>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanGuitarChord = context.params;
   const sweep: number = p.sweepEndAt - p.sweepStartAt;
   const firstAt: number = p.sweepStartAt + sweep / 3;
@@ -174,7 +156,7 @@ function act(
   const lift: number = context.body.measure.hand / 8;
   const fretted: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "press.string" });
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     decisive: crossed[0],
@@ -244,9 +226,9 @@ function act(
         ],
         back: "end",
       }),
-      AutoMovieMotionHumanAuthoring.part({ defaults: [fretted.use] }),
+      prepareHumanPart({ defaults: [fretted.use] }),
     ],
-  };
+  });
 }
 
 /*

@@ -2,7 +2,6 @@ import type {
   IAutoMovieFormationGrounding,
   IAutoMovieFormationSlotPlacement,
   IAutoMovieModelColumn,
-  IAutoMovieSampledFormationMotion,
   IAutoMovieShotContract,
   IAutoMovieValidateFormationOverlap,
 } from "@automovie/interface";
@@ -12,7 +11,6 @@ import {
   IAutoMovieFormationMotion,
   IAutoMovieFormationSlotMotion,
   IAutoMovieModel,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
@@ -52,6 +50,8 @@ export function validateAutoMovieFormationOverlap(
     columnsByRuntime.set(id, columns);
     return columns;
   }
+  const cues: readonly IAutoMovieFormationMotion[] = value.formationMotions ?? [];
+  const slotCues: readonly IAutoMovieFormationSlotMotion[] = value.formationSlotMotions ?? [];
   const units: IFormationOverlapUnit[] = value.formations.flatMap(
     (
       formation: Pick<
@@ -71,26 +71,40 @@ export function validateAutoMovieFormationOverlap(
       // no column at all, has no size this gate can prove. Measuring it against
       // a stand-in number is how a gate starts refusing productions that were
       // correct, so it is left alone instead.
-      return tiers.length === 0 ||
+      if (tiers.length === 0 ||
         tiers.some(
           (columns: IAutoMovieModelColumn[]): boolean => columns.length === 0,
         )
-        ? []
-        : [
-            {
-              index,
-              formation,
-              members: formationOverlapMembers(formation),
-              tiers,
-            },
-          ];
+      ) return [];
+      const motion = AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(cues, formation.id);
+      const slots = motion.prepareSlots(formation);
+      return [{
+        index,
+        formation,
+        members: formationOverlapMembers(formation.count, slots.rest),
+        motion,
+        slots,
+        tiers,
+      }];
     },
   );
   if (units.length === 0) return [];
-  const cues: readonly IAutoMovieFormationMotion[] =
-    value.formationMotions ?? [];
-  const slotCues: readonly IAutoMovieFormationSlotMotion[] =
-    value.formationSlotMotions ?? [];
+  const prepared = units.map((unit) => ({
+    unit,
+    place: AutoMovieEnginePopulationFormation.preparePlaceFormationSlot(
+      unit.formation.anchor,
+      unit.formation.facingDeg,
+    ),
+    members: unit.members.map((member) => ({
+      ...member,
+      positionAt: unit.slots.prepareMember(member.slot, member.point),
+      motion: AutoMovieEnginePopulationFormation.prepareSampleFormationSlotMotion(
+        slotCues,
+        unit.formation.id,
+        member.slot,
+      ),
+    })),
+  }));
   // One cell wide enough that no pair inside its own clearance can fall outside
   // the ring of cells around either of them. A height difference narrows a
   // clearance and never widens it, so twice the widest column in the shot bounds
@@ -122,34 +136,18 @@ export function validateAutoMovieFormationOverlap(
       string,
       IFormationOverlapPlacement[]
     >();
-    for (const unit of units) {
-      const motion: IAutoMovieSampledFormationMotion =
-        AutoMovieEnginePopulationFormation.sampleFormationMotion(
-          cues,
-          unit.formation.id,
-          time,
-        );
-      for (const member of unit.members) {
+    for (const { unit, members, place } of prepared) {
+      const { motion, arrangement } = unit.motion.sample(time);
+      const placeMember = place(motion);
+      for (const member of members) {
         // Where the design puts this member NOW: a re-forming unit is moving
         // its own arrangement, so the cached point is where the member stood
         // before the cue began. Members crossing each other mid-re-form is
         // exactly the collision this gate exists to catch.
-        const designed: IAutoMovieVector3 =
-          motion.reform === null
-            ? member.point
-            : AutoMovieEnginePopulationFormation.formationSlotPosition(unit.formation, member.slot, motion.reform);
-        const placed: IAutoMovieFormationSlotPlacement = AutoMovieEnginePopulationFormation.placeFormationSlot({
-          position: designed,
+        const placed: IAutoMovieFormationSlotPlacement = placeMember({
+          position: member.positionAt(arrangement),
           facingDeg: unit.formation.facingDeg,
-          anchor: unit.formation.anchor,
-          baseFacingDeg: unit.formation.facingDeg,
-          unit: motion,
-          member: AutoMovieEnginePopulationFormation.sampleFormationSlotMotion(
-            slotCues,
-            unit.formation.id,
-            member.slot,
-            time,
-          ),
+          member: member.motion(time),
         });
         if (placed.present === false) continue;
         const here: IFormationOverlapPlacement = {

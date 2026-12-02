@@ -1,8 +1,11 @@
 import { AutoMovieEngineMotionStack } from "@automovie/engine";
 import type {
   AutoMovieMotionHumanChannel,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmCarry,
+  IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanComposeAutoMovieMotionHumanAction,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEvaluation,
@@ -44,9 +47,8 @@ import { humanContactRatio } from "./humanContactRatio";
  * primitive reads of other performers is solved once the performance is placed
  * (`IAutoMovieMotionHumanPrimitive.ready`, called by the plan's `prepare`).
  * Completed posture prefixes of one evaluation's second are shared by its
- * writers within that one call. A reader retained by a
- * primitive uses the scope active when it is called, never the scope in which
- * it was given to that primitive. A posture or prefix reader may demand only
+ * writers within that one call. A writer receives that evaluation through its
+ * prefix reader. A posture or prefix reader may demand only
  * named channels. The composer follows active writers' declared input
  * dependencies backward and leaves unrelated writers unevaluated; omitted
  * dependencies require all channels.
@@ -64,6 +66,7 @@ export function composeMotionHumanAction(
   if (Math.abs(props.base.end - duration) > 1e-6)
     throw new Error("A composed action's base lasts as long as its clock");
   const lean: IAutoMovieMotionHumanModifier | undefined = props.lean;
+  const leanMask: number = lean === undefined ? 0 : maskOf(lean.channels);
   const claims: readonly IClaim[] = props.primitives
     .map((primitive: IAutoMovieMotionHumanPrimitive, place: number): IClaim => {
       const claim: number = maskOf(primitive.channels);
@@ -101,6 +104,7 @@ export function composeMotionHumanAction(
     lean === undefined
       ? claims.length
       : claims.filter(({ follows }: IClaim): boolean => !follows).length;
+  const leanAt: number | undefined = lean === undefined ? undefined : boundary;
   for (const p of primitives) {
     if (p.channels.length === 0)
       throw new Error("A primitive claims at least one channel");
@@ -150,21 +154,22 @@ export function composeMotionHumanAction(
    * writers within that one call.
    */
   interface Evaluation {
+    projection: Projection;
+    base: BaseReader;
+
     /*
      * The explicit context the plan's posture was called with, which every
      * primitive's write of this evaluation receives.
      */
     evaluation?: IAutoMovieMotionHumanEvaluation;
 
-    /*
-     * The first clamped second this evaluation read; absent until one is.
-     */
-    time: number | undefined;
+    /** The clamped second requested by the caller. */
+    time: number;
 
     /*
      * That second's completed prefixes.
      */
-    first: Prefixes | undefined;
+    first: Prefixes;
   }
 
   /*
@@ -188,6 +193,7 @@ export function composeMotionHumanAction(
    * Genuine direct ROM metadata borrowed with the same synchronous query.
    */
   type Projection = IAutoMovieMotionHumanPosture.Projection | undefined;
+  type BaseReader = (demand: number) => IAutoMovieMotionHumanActionPlan.Read;
 
   /*
    * A prefix of the composition at a clamped second, on an evaluation and for
@@ -207,8 +213,9 @@ export function composeMotionHumanAction(
    */
   interface IWriter {
     primitive: IAutoMovieMotionHumanPrimitive;
-    before: IAutoMovieMotionHumanPrimitive.Reader;
     mask: number;
+    reads: IReads;
+    spansAction: boolean;
   }
 
   /*
@@ -217,42 +224,63 @@ export function composeMotionHumanAction(
   interface IChain {
     writers: readonly IWriter[];
     prefix: Prefix;
+    base: IAutoMovieMotionHumanActionPlan;
+    choices: IAutoMovieHumanLimbGoal.Choices | undefined;
   }
 
-  // A retained reader selects its scope when called: a follower may keep
-  // it after the evaluation in which it first received it has ended.
-  let scope: Evaluation | undefined;
-  let projection: Projection = undefined;
+  interface IArmSlot {
+    first: number;
+    slot: number;
+    member: number;
+    members: readonly IAutoMovieMotionHumanArmCarry.ICarry[];
+    stage: NonNullable<IAutoMovieMotionHumanPrimitive.IArmPlan["stage"]>;
+  }
 
-  // Each prefix writes one primitive on the prefix before it; the lean stands
-  // on the prefix of the primitives that write no arm, which its reader reads
-  // unleaned.
-  const under: IChain = prepareChain(
-    prepareRemembered(0, readBase),
-    claims.slice(0, boundary),
-    0,
-  );
-  const beneath: IAutoMovieMotionHumanPrimitive.Reader = prepareReader(
-    under.prefix,
-  );
-  const over: IChain = prepareChain(
-    lean === undefined
-      ? under.prefix
-      : prepareLeaned(lean, under.prefix, beneath),
-    claims.slice(boundary),
-    boundary,
-  );
-  const writers: readonly IWriter[] = [...under.writers, ...over.writers];
+  const authoredArmGroups: {
+    declaration: IAutoMovieMotionHumanPrimitive.IArmPlan["group"];
+    members: {
+      index: number;
+      armPlan: IAutoMovieMotionHumanPrimitive.IArmPlan;
+    }[];
+  }[] = [];
+  for (const [index, { armPlan }] of primitives.entries()) {
+    if (armPlan === undefined) continue;
+    const found = authoredArmGroups.find(
+      ({ declaration }): boolean => declaration === armPlan.group,
+    );
+    const member = { index, armPlan };
+    if (found === undefined)
+      authoredArmGroups.push({ declaration: armPlan.group, members: [member] });
+    else found.members.push(member);
+  }
+  const stagedArms: (IArmSlot | undefined)[] = [];
+  for (const [slot, group] of authoredArmGroups.entries()) {
+    const leader = group.members.find(
+      ({ armPlan }) => armPlan.stage !== undefined,
+    );
+    if (leader === undefined) continue;
+    const ordered = group.members.sort(
+      (a, b) => a.armPlan.member - b.armPlan.member,
+    );
+    const members: IAutoMovieMotionHumanArmCarry.ICarry[] = [];
+    let previous: number | undefined;
+    for (const { index, armPlan } of ordered) {
+      // A caller can place the same declared member on separate windows.
+      if (armPlan.member !== previous) members.push(armPlan.carry);
+      previous = armPlan.member;
+      if (armPlan.stage === undefined) continue;
+      stagedArms[index] = {
+        first: leader.index,
+        slot,
+        member: members.length - 1,
+        members,
+        stage: armPlan.stage,
+      };
+    }
+  }
 
-  // What is planned once over a span is planned now, in the order the
-  // primitives write, each on the posture so far before it; the lean is
-  // planned once the primitives beneath it are. Each preparation reader
-  // query owns its scope, so a long refinement does not retain every
-  // intermediate prefix after the planner has consumed that query.
-  for (const { primitive, before } of under.writers)
-    primitive.prepare?.(before);
-  lean?.prepare?.({ before: beneath });
-  for (const { primitive, before } of over.writers) primitive.prepare?.(before);
+  const provisional: IChain = prepareComposition(base, primitives, "prepare");
+  const preparedPosture = preparePosture(provisional);
 
   // Primitives that move only the head, the arms and the hands leave the
   // root, the trunk and the legs as the base keeps them: still wherever the
@@ -289,12 +317,20 @@ export function composeMotionHumanAction(
     end: duration,
     events,
     contacts,
+    ...(provisional.choices === undefined
+      ? {}
+      : {
+          armChoices: provisional.choices,
+          ...(base.goals === undefined
+            ? {}
+            : { goals: bindChoices(base.goals, provisional.choices) }),
+        }),
     ...(follows.length === 0 ? {} : { follows }),
     ...(legsStill === undefined ? {} : { legsStill }),
     channels: channelsOf(
-      writers.reduce(
+      provisional.writers.reduce(
         (sum: number, { mask }: IWriter): number => sum | mask,
-        lean === undefined ? 0 : maskOf(lean.channels),
+        leanMask,
       ),
     ),
     ...(props.contact === undefined ? {} : { contact: props.contact }),
@@ -304,10 +340,51 @@ export function composeMotionHumanAction(
     ...(base.prepare === undefined && !primitives.some(readies)
       ? {}
       : {
-          prepare: (): void => {
-            base.prepare?.();
-            for (const { primitive, before } of writers)
-              primitive.ready?.(before);
+          prepare: (): IAutoMovieMotionHumanActionPlan => {
+            const readyBase: IAutoMovieMotionHumanActionPlan =
+              base.prepare?.() ?? base;
+            const choices = combineChoices(
+              readyBase.armChoices,
+              provisional.writers,
+            );
+            const source: IAutoMovieMotionHumanActionPlan =
+              choices === undefined
+                ? readyBase
+                : {
+                    ...readyBase,
+                    armChoices: choices,
+                    ...(readyBase.goals === undefined
+                      ? {}
+                      : { goals: bindChoices(readyBase.goals, choices) }),
+                  };
+            const ready: IChain = prepareComposition(
+              source,
+              provisional.writers.map(
+                ({ primitive }: IWriter): IAutoMovieMotionHumanPrimitive =>
+                  primitive,
+              ),
+              "ready",
+            );
+            const { prepare: _prepare, ...rest } = plan;
+            const read = preparePosture(ready);
+            return {
+              ...rest,
+              contacts: [
+                ...readyBase.contacts,
+                ...ready.writers.flatMap(
+                  ({
+                    primitive,
+                  }: IWriter): readonly IAutoMovieMotionHumanContactWindow[] =>
+                    primitive.contacts ?? [],
+                ),
+              ],
+              posture: read(),
+              preparePosture: read,
+              ...(ready.choices === undefined
+                ? {}
+                : { armChoices: ready.choices }),
+              ...(source.goals === undefined ? {} : { goals: source.goals }),
+            };
           },
         }),
     ...(weapons.length === 0 ? {} : { weapons }),
@@ -317,24 +394,10 @@ export function composeMotionHumanAction(
           stop: (events: readonly IAutoMovieMotionWeaponContact[]): void =>
             base.stop!(events),
         }),
-    posture,
+    posture: preparedPosture(),
+    preparePosture: preparedPosture,
   };
   return plan;
-
-  function posture(
-    t: number,
-    channels?: readonly AutoMovieMotionHumanChannel[],
-    projector?: Projection,
-    evaluation?: IAutoMovieMotionHumanEvaluation,
-  ): IAutoMovieMotionHumanPosture {
-    const demand: number = channels === undefined ? ALL : maskOf(channels);
-    return evaluate(
-      (current: Evaluation): IAutoMovieMotionHumanPosture =>
-        over.prefix(clamped(t), current, demand),
-      projector,
-      evaluation,
-    );
-  }
 
   /*
    * A second of the action, the nearest end outside it.
@@ -343,54 +406,77 @@ export function composeMotionHumanAction(
     return Math.min(duration, Math.max(0, t));
   }
 
+  function preparePosture(
+    chain: IChain,
+  ): (
+    channels?: readonly AutoMovieMotionHumanChannel[],
+  ) => IAutoMovieMotionHumanActionPlan.Read {
+    return (
+      channels?: readonly AutoMovieMotionHumanChannel[],
+    ): IAutoMovieMotionHumanActionPlan.Read => {
+      const demand: number = channels === undefined ? ALL : maskOf(channels);
+      const base: BaseReader = prepareBase(
+        chain.base,
+        chain.writers,
+        demand,
+        leanAt,
+      );
+      return (
+        t: number,
+        projection?: Projection,
+        evaluation?: IAutoMovieMotionHumanEvaluation,
+      ): IAutoMovieMotionHumanPosture => {
+        const time: number = clamped(t);
+        return chain.prefix(
+          time,
+          {
+            time,
+            first: { completed: [] },
+            projection,
+            base,
+            evaluation: withChoices(evaluation, chain.choices),
+          },
+          demand,
+        );
+      };
+    };
+  }
+
   /*
-   * A prefix's reader: in the active scope, or in its own where none is active
-   * or another projector is lent.
+   * A prefix's reader: in the caller's evaluation, or in its own during
+   * preparation or when lent a different projector.
    */
   function prepareReader(
     prefix: Prefix,
+    base: BaseReader,
+    current?: Evaluation,
+    choices?: IAutoMovieMotionHumanEvaluation["armChoices"],
   ): IAutoMovieMotionHumanPrimitive.Reader {
     return (
       t: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
       projector?: Projection,
+      evaluation?: IAutoMovieMotionHumanEvaluation,
     ): IAutoMovieMotionHumanPosture => {
       const demand: number = channels === undefined ? ALL : maskOf(channels);
-      return scope === undefined ||
-        (projector !== undefined && projector !== projection)
-        ? evaluate(
-            (current: Evaluation): IAutoMovieMotionHumanPosture =>
-              prefix(clamped(t), current, demand),
-            projector ?? projection,
-          )
-        : prefix(clamped(t), scope, demand);
+      const time: number = clamped(t);
+      const active: Evaluation =
+        current !== undefined &&
+        (projector === undefined || projector === current.projection) &&
+        (evaluation === undefined || evaluation === current.evaluation)
+          ? current
+          : {
+              time,
+              first: { completed: [] },
+              projection: projector ?? current?.projection,
+              base,
+              evaluation: withChoices(
+                evaluation,
+                current?.evaluation?.armChoices ?? choices,
+              ),
+            };
+      return prefix(time, active, demand);
     };
-  }
-
-  /*
-   * Run with a fresh scope, restoring an enclosing evaluation even if this one
-   * throws.
-   */
-  function evaluate<T>(
-    run: (current: Evaluation) => T,
-    projector?: Projection,
-    evaluation?: IAutoMovieMotionHumanEvaluation,
-  ): T {
-    const previous: Evaluation | undefined = scope;
-    const previousProjection: Projection = projection;
-    const current: Evaluation = {
-      time: undefined,
-      first: undefined,
-      ...(evaluation === undefined ? {} : { evaluation }),
-    };
-    scope = current;
-    projection = projector;
-    try {
-      return run(current);
-    } finally {
-      scope = previous;
-      projection = previousProjection;
-    }
   }
 
   /*
@@ -400,11 +486,6 @@ export function composeMotionHumanAction(
    * second's prefixes afresh.
    */
   function prefixesAt(t: number, current: Evaluation): Prefixes {
-    if (current.first === undefined) {
-      current.time = t;
-      current.first = { completed: [] };
-      return current.first;
-    }
     return current.time === t ? current.first : { completed: [] };
   }
 
@@ -432,18 +513,63 @@ export function composeMotionHumanAction(
   }
 
   /*
-   * The base's own posture, the prefix that holds no primitive.
+   * Plan and place writers in order, with the lean between the body and arms.
+   * The prefix for each writer already contains its predecessors at this stage.
    */
-  function readBase(
-    t: number,
-    _current: Evaluation,
-    demand: number,
-  ): IAutoMovieMotionHumanPosture {
-    return base.posture(
-      t,
-      demand === ALL ? undefined : channelsOf(demand),
-      projection,
+  function prepareComposition(
+    source: IAutoMovieMotionHumanActionPlan,
+    parts: readonly IAutoMovieMotionHumanPrimitive[],
+    stage: "prepare" | "ready",
+  ): IChain {
+    const solvedArms: (readonly IAutoMovieMotionHumanArmTrajectory.Played[])[] =
+      [];
+    const basePrefix: Prefix = prepareRemembered(
+      0,
+      (
+        t: number,
+        current: Evaluation,
+        demand: number,
+      ): IAutoMovieMotionHumanPosture =>
+        current.base(demand)(
+          t,
+          current.projection,
+          current.evaluation,
+        ),
     );
+    const under: IChain = prepareChain(
+      basePrefix,
+      parts.slice(0, boundary),
+      0,
+      stage,
+      source,
+      [],
+      solvedArms,
+    );
+    if (stage === "prepare" && lean?.prepare !== undefined)
+      lean.prepare({
+        before: prepareReader(
+          under.prefix,
+          prepareBase(source, under.writers, ALL),
+          undefined,
+          under.choices,
+        ),
+      });
+    const over: IChain = prepareChain(
+      lean === undefined ? under.prefix : prepareLeaned(lean, under.prefix),
+      parts.slice(boundary),
+      boundary,
+      stage,
+      source,
+      under.writers,
+      solvedArms,
+      leanAt,
+    );
+    return {
+      writers: [...under.writers, ...over.writers],
+      prefix: over.prefix,
+      base: source,
+      choices: over.choices,
+    };
   }
 
   /*
@@ -452,29 +578,180 @@ export function composeMotionHumanAction(
    */
   function prepareChain(
     beneath: Prefix,
-    stage: readonly IClaim[],
+    parts: readonly IAutoMovieMotionHumanPrimitive[],
     first: number,
+    stage: "prepare" | "ready",
+    base: IAutoMovieMotionHumanActionPlan,
+    previous: readonly IWriter[],
+    solvedArms: (readonly IAutoMovieMotionHumanArmTrajectory.Played[])[],
+    prefixLeanAt?: number,
   ): IChain {
     let prefix: Prefix = beneath;
-    const written: readonly IWriter[] = stage.map(
-      ({ primitive }: IClaim, i: number): IWriter => {
-        const channels: readonly AutoMovieMotionHumanChannel[] =
-          primitive.plays === undefined
-            ? primitive.channels
-            : [...primitive.channels, ...primitive.plays];
-        const writer: IWriter = {
-          primitive,
-          before: prepareReader(prefix),
-          mask: maskOf(channels),
-        };
-        prefix = prepareRemembered(
-          first + i + 1,
-          prepareWritten(prefix, writer, prepareHumanChannelMerge(channels)),
+    const written: IWriter[] = [];
+    let choices = combineChoices(base.armChoices, previous);
+    for (const [i, source] of parts.entries()) {
+      const prepareBefore = (): IAutoMovieMotionHumanPrimitive.Reader =>
+        prepareReader(
+          prefix,
+          prepareBase(base, [...previous, ...written], ALL, prefixLeanAt),
+          undefined,
+          choices,
         );
-        return writer;
-      },
-    );
-    return { writers: written, prefix };
+      const index: number = first + i;
+      const arm: IArmSlot | undefined = stagedArms[index];
+      let staged: IAutoMovieMotionHumanPrimitive | undefined;
+      if (stage === "prepare" && arm !== undefined) {
+        if (index === arm.first)
+          solvedArms[arm.slot] = arm.stage.solve(prepareBefore(), arm.members);
+        staged = arm.stage.bind(solvedArms[arm.slot]![arm.member]!);
+      } else
+        staged = stage === "prepare"
+          ? source.prepare?.(prepareBefore())
+          : source.ready?.(prepareBefore(), base);
+      const primitive: IAutoMovieMotionHumanPrimitive =
+        staged === undefined ? source : preparedWriter(source, staged);
+      const channels: readonly AutoMovieMotionHumanChannel[] =
+        primitive.plays === undefined
+          ? primitive.channels
+          : [...primitive.channels, ...primitive.plays];
+      const writer: IWriter = {
+        primitive,
+        mask: maskOf(channels),
+        reads: prepareReads(primitive.reads),
+        spansAction: primitive.start <= 0 && primitive.end >= duration,
+      };
+      prefix = prepareRemembered(
+        first + i + 1,
+        prepareWritten(prefix, writer, prepareHumanChannelMerge(channels)),
+      );
+      written.push(writer);
+      if (primitive.armChoice !== undefined)
+        choices = combineChoices(choices, [writer]);
+    }
+    return { writers: written, prefix, base, choices };
+  }
+
+  /*
+   * Preparation replaces the writer. Claims and authored contacts belong to
+   * the primitive supplied to the composition, including its caller's additions.
+   */
+  function preparedWriter(
+    source: IAutoMovieMotionHumanPrimitive,
+    staged: IAutoMovieMotionHumanPrimitive,
+  ): IAutoMovieMotionHumanPrimitive {
+    const {
+      prepare: _prepare,
+      armPlan: _armPlan,
+      ready: _ready,
+      write: _write,
+      ...shape
+    } = source;
+    return {
+      ...shape,
+      ...(staged.armChoice === undefined ? {} : { armChoice: staged.armChoice }),
+      ...(staged.ready === undefined ? {} : { ready: staged.ready }),
+      write: staged.write,
+    };
+  }
+
+  function combineChoices(
+    inherited: IAutoMovieHumanLimbGoal.Choices | undefined,
+    writers: readonly IWriter[],
+  ): IAutoMovieHumanLimbGoal.Choices | undefined {
+    let combined:
+      | Map<object, IAutoMovieMotionHumanPrimitive["write"]>
+      | undefined;
+    for (const { primitive: { armChoice } } of writers) {
+      if (armChoice === undefined) continue;
+      if ((combined ?? inherited)?.get(armChoice.owner) === armChoice.write)
+        continue;
+      combined ??= new Map(inherited);
+      combined.set(armChoice.owner, armChoice.write);
+    }
+    return combined ?? inherited;
+  }
+
+  function bindChoices(
+    plan: IAutoMovieMotionHumanActionPlan,
+    choices: IAutoMovieHumanLimbGoal.Choices,
+  ): IAutoMovieMotionHumanActionPlan {
+    function bind(
+      read: IAutoMovieMotionHumanActionPlan.Read,
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      return (t, projection, evaluation) =>
+        read(t, projection, withChoices(evaluation, choices));
+    }
+    const prepare = plan.preparePosture;
+    return {
+      ...plan,
+      armChoices: choices,
+      posture: bind(plan.posture),
+      ...(prepare === undefined
+        ? {}
+        : { preparePosture: (channels) => bind(prepare.call(plan, channels)) }),
+    };
+  }
+
+  function withChoices(
+    evaluation: IAutoMovieMotionHumanEvaluation | undefined,
+    choices: IAutoMovieMotionHumanEvaluation["armChoices"],
+  ): IAutoMovieMotionHumanEvaluation | undefined {
+    const incoming = evaluation?.armChoices;
+    if (choices === undefined || choices === incoming) return evaluation;
+    return {
+      ...evaluation,
+      armChoices:
+        incoming === undefined
+          ? choices
+          : { get: (owner) => incoming.get(owner) ?? choices.get(owner) },
+    };
+  }
+
+  /*
+   * Prepare the enumerable base demands by tracing each set through the
+   * prefix that receives it. An active writer may ask for the whole posture
+   * at its preceding prefix, independent of its direct input demand.
+   */
+  function prepareBase(
+    source: IAutoMovieMotionHumanActionPlan,
+    writers: readonly IWriter[],
+    demand: number,
+    prefixLeanAt?: number,
+  ): BaseReader {
+    const { posture, preparePosture }: IAutoMovieMotionHumanActionPlan = source;
+    if (preparePosture === undefined)
+      return (): IAutoMovieMotionHumanActionPlan.Read => posture;
+    let possible: Set<number> = new Set([demand]);
+    for (let i: number = writers.length; i > 0; --i) {
+      if (i === prefixLeanAt)
+        for (const mask of possible)
+          if ((mask & leanMask) !== 0) {
+            possible.add(ALL);
+            break;
+          }
+      const writer: IWriter = writers[i - 1]!;
+      const beneath: Set<number> = new Set();
+      for (const mask of possible) {
+        if ((mask & writer.mask) === 0) {
+          beneath.add(mask);
+          continue;
+        }
+        if (!writer.spansAction) beneath.add(mask);
+        for (const read of writer.reads.options)
+          beneath.add((mask & ~writer.mask) | read);
+        beneath.add(ALL);
+      }
+      possible = beneath;
+    }
+    const readers: (IAutoMovieMotionHumanActionPlan.Read | undefined)[] = [];
+    readers[ALL] = posture;
+    for (const mask of possible)
+      if (mask !== ALL)
+        readers[mask] = preparePosture.call(source, channelsOf(mask));
+    // Open-ended sampled dependencies and explicit partial `before` queries
+    // can introduce a demand that was unavailable at preparation.
+    return (mask: number): IAutoMovieMotionHumanActionPlan.Read =>
+      readers[mask] ?? preparePosture.call(source, channelsOf(mask));
   }
 
   /*
@@ -484,11 +761,10 @@ export function composeMotionHumanAction(
    */
   function prepareWritten(
     read: Prefix,
-    { primitive, before, mask }: IWriter,
+    { primitive, mask, reads }: IWriter,
     merge: Merger,
   ): Prefix {
     const holds: (t: number) => boolean = prepareHolds(primitive, duration);
-    const reads: (t: number) => number = prepareReads(primitive.reads);
     const { start: start, end: end }: IAutoMovieMotionHumanPrimitive = primitive;
     return (
       t: number,
@@ -500,24 +776,29 @@ export function composeMotionHumanAction(
       const posture: IAutoMovieMotionHumanPosture = read(
         t,
         current,
-        (demand & ~mask) | reads(own),
+        (demand & ~mask) | reads.read(own),
       );
       return merge(
         posture,
-        primitive.write(posture, own, before, projection, current.evaluation),
+        primitive.write(
+          posture,
+          own,
+          prepareReader(read, current.base, current),
+          current.projection,
+          current.evaluation,
+        ),
       );
     };
   }
 
   /*
-   * The prefix beneath the arms, leaned where the lean weighs the second: the
-   * lean reads and writes the whole posture, and merges its own channels by its
-   * weight.
+   * The prefix beneath the arms, leaned where the lean weighs the second and
+   * owns a requested channel. The lean reads the whole posture and merges its
+   * channels by its weight.
    */
   function prepareLeaned(
     modifier: IAutoMovieMotionHumanModifier,
     read: Prefix,
-    before: IAutoMovieMotionHumanPrimitive.Reader,
   ): Prefix {
     const weightAt: (t: number) => number =
       AutoMovieEngineMotionStack.prepareWeight(modifier.influence);
@@ -527,15 +808,16 @@ export function composeMotionHumanAction(
       current: Evaluation,
       demand: number,
     ): IAutoMovieMotionHumanPosture => {
-      const prefixes: Prefixes = prefixesAt(t, current);
+      if ((demand & leanMask) === 0) return read(t, current, demand);
       const weight: number = weightAt(t);
       if (!(weight > 0)) return read(t, current, demand);
+      const prefixes: Prefixes = prefixesAt(t, current);
       if (prefixes.leaned !== undefined) return prefixes.leaned;
       const posture: IAutoMovieMotionHumanPosture = read(t, current, ALL);
       const written: IAutoMovieMotionHumanPosture = modifier.write({
         posture,
         time: t,
-        before,
+        before: prepareReader(read, current.base, current),
         ...(current.evaluation === undefined
           ? {}
           : { evaluation: current.evaluation }),
@@ -583,15 +865,33 @@ function prepareHolds(
  */
 function prepareReads(
   source: IAutoMovieMotionHumanPrimitive.IReadInput | undefined,
-): (t: number) => number {
-  if (source === undefined) return (): number => ALL;
+): IReads {
+  if (source === undefined) return { read: (): number => ALL, options: [ALL] };
   const reads: IAutoMovieMotionHumanPrimitiveReads = readDependency(source);
   if (reads.type === "sampled") {
+    if (reads.options !== undefined) {
+      const options: readonly number[] = reads.options.map(maskOf);
+      return {
+        read: (t: number): number => options[reads.select(t)]!,
+        options,
+      };
+    }
     const sample: IAutoMovieMotionHumanPrimitiveReadChannels = reads.sample;
-    return (t: number): number => maskOf(sample(t));
+    return {
+      read: (t: number): number => maskOf(sample(t)),
+      options: [],
+    };
   }
   const fixed: number = maskOf(reads.channels);
-  return (): number => fixed;
+  return { read: (): number => fixed, options: [fixed] };
+}
+
+/*
+ * A primitive's prepared prerequisites and its known demand alternatives.
+ */
+interface IReads {
+  read: (t: number) => number;
+  options: readonly number[];
 }
 
 /*

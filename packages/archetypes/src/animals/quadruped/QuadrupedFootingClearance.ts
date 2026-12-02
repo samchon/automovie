@@ -3,17 +3,18 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
-import { prepareQuadrupedRestFloor } from "./QuadrupedRestFloor";
+import {
+  prepareQuadrupedPoseFloors,
+  type QuadrupedPartFloor,
+} from "./QuadrupedRestFloor";
 
 /*
  * The least vertical lift that keeps every solid of a displayed model out of
@@ -33,78 +34,72 @@ import { prepareQuadrupedRestFloor } from "./QuadrupedRestFloor";
  * separation `d` below a plane of upward normal `n` needs a vertical lift of `d
  * / n_y`.
  * Parameter scene: The authored footing.
- * Parameter model: The displayed model, in its placement's model space.
- * Parameter placement: The model's world placement.
- * Returns: The vertical lift, metres, at least zero.
- * For a part without a transformed solid.
+ * Parameter source: The rigid source model for the cut.
+ * Returns: A reader of the displayed solids and placement, giving a vertical
+ * lift in metres, at least zero.
  */
-export function QuadrupedFootingClearance(
+export function prepareQuadrupedFootingClearance(
   scene: AutoMovieArchetypeQuadrupedFooting.IScene,
-  model: Pick<AutoMovieArchetype, "parts" | "convexCells">,
-  placement: IAutoMovieTransform,
-): number {
-  let lift: number = 0;
-  const cells: AutoMovieArchetypeConvexCell.Table = model.convexCells;
-  for (const record of model.parts) {
-    if (record.transform === null)
-      throw new RangeError(
-        `Footing clearance needs a posed solid ${record.id}`,
-      );
-    if (
-      record.geometry.type === "primitive" &&
-      record.geometry.shape.type === "plane"
-    )
-      continue;
-    const part: IAutoMovieModelPart = {
-      ...record,
-      transform: AutoMovieArchetypeFrame.compose(placement, record.transform),
-    };
-    const floor: (transform: IAutoMovieTransform | null) => number =
-      prepareQuadrupedRestFloor(part, cells);
-    const [minX, maxX, minZ, maxZ]: number[] = SIDES.map(
-      (rotation: IAutoMovieQuaternion): number =>
-        floor(
-          AutoMovieArchetypeFrame.compose(
-            {
-              rotation,
-              translation: { x: 0, y: 0, z: 0 },
-              scale: AutoMovieArchetypeFrame.UNIT,
-            },
-            part.transform!,
-          ),
-        ),
-    );
-    for (const plane of scene.planes) {
-      if (
-        minX! >= plane.x[1] ||
-        -maxX! <= plane.x[0] ||
-        minZ! >= plane.z[1] ||
-        -maxZ! <= plane.z[0]
-      )
-        continue;
+  source: Pick<AutoMovieArchetype, "parts" | "convexCells" | "spans">,
+): (model: Model, placement: IAutoMovieTransform) => number {
+  const planes: readonly IPlane[] = scene.planes.map(
+    (plane: AutoMovieArchetypeQuadrupedFooting.IPlane): IPlane => {
       const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
         x: -plane.slope.x,
         y: 1,
         z: -plane.slope.z,
       });
       const rotation: IAutoMovieQuaternion = turn(normal, UP);
-      const separation: number = floor(
-        AutoMovieArchetypeFrame.compose(
-          {
+      return {
+        x: plane.x,
+        z: plane.z,
+        vertical: normal.y,
+        frame: {
+          rotation,
+          translation: AutoMovieEngineQuaternion.rotateVector(
             rotation,
-            translation: AutoMovieEngineQuaternion.rotateVector(
-              rotation,
-              AutoMovieEngineVector3.scale(plane.origin, -1),
-            ),
-            scale: AutoMovieArchetypeFrame.UNIT,
-          },
-          part.transform!,
-        ),
+            AutoMovieEngineVector3.scale(plane.origin, -1),
+          ),
+          scale: AutoMovieArchetypeFrame.UNIT,
+        },
+      };
+    },
+  );
+  const floors: readonly QuadrupedPartFloor[] = prepareQuadrupedPoseFloors(source);
+  return (model: Model, placement: IAutoMovieTransform): number => {
+    let lift: number = 0;
+    for (const [index, part] of model.parts.entries()) {
+      if (part.transform === null)
+        throw new RangeError(
+          `Footing clearance needs a posed solid ${part.id}`,
+        );
+      if (part.geometry.type === "primitive" && part.geometry.shape.type === "plane")
+        continue;
+      const floor: QuadrupedPartFloor = floors[index]!;
+      const world: IAutoMovieTransform =
+        AutoMovieArchetypeFrame.compose(placement, part.transform);
+      const [minX, maxX, minZ, maxZ]: number[] = SIDES.map(
+        (frame: IAutoMovieTransform): number =>
+          floor(part, AutoMovieArchetypeFrame.compose(frame, world)),
       );
-      if (separation < 0) lift = Math.max(lift, -separation / normal.y);
+      for (const { x, z, frame, vertical } of planes) {
+        if (minX! >= x[1] || -maxX! <= x[0] || minZ! >= z[1] || -maxZ! <= z[0])
+          continue;
+        const separation: number = floor(part, AutoMovieArchetypeFrame.compose(frame, world));
+        if (separation < 0) lift = Math.max(lift, -separation / vertical);
+      }
     }
-  }
-  return lift;
+    return lift;
+  };
+}
+
+type Model = Pick<AutoMovieArchetype, "parts" | "convexCells">;
+
+interface IPlane {
+  x: AutoMovieArchetypeQuadrupedFooting.IPlane["x"];
+  z: AutoMovieArchetypeQuadrupedFooting.IPlane["z"];
+  vertical: number;
+  frame: IAutoMovieTransform;
 }
 
 /*
@@ -116,12 +111,16 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
  * Turns that bring world -X, +X, -Z and +Z to world down, so a part's lowest
  * surface in each gives its horizontal extent.
  */
-const SIDES: readonly IAutoMovieQuaternion[] = [
+const SIDES: readonly IAutoMovieTransform[] = [
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-90),
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
-];
+].map((rotation: IAutoMovieQuaternion): IAutoMovieTransform => ({
+  rotation,
+  translation: { x: 0, y: 0, z: 0 },
+  scale: AutoMovieArchetypeFrame.UNIT,
+}));
 
 /*
  * The rotation taking one unit direction to another.

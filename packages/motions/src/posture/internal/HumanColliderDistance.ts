@@ -1,45 +1,55 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieMotionHumanColliders, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieEngineMath, AutoMovieEnginePhysics } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePhysicalShape,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import { prepareHumanShapeFramingSphere } from "./humanShapeFramingSphere";
 import type { IHumanColliderDistanceShapeReading } from "./IHumanColliderDistanceShapeReading";
+import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 
+export function prepareHumanColliderDistanceShape(shape: IAutoMoviePhysicalShape) {
+  return {
+    sphere: prepareHumanShapeFramingSphere(shape),
+    distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape),
+  };
+}
+
+type IShape = ReturnType<typeof prepareHumanColliderDistanceShape>;
 
 /*
  * Ordered signed-distance reduction over one actual collider placement. The
  * first strict minimum wins; conservative world spheres screen only shapes
- * unable to improve it. Fixed geometry can be supplied by the preparation.
+ * unable to improve it. Each placement carries its fixed shape readers.
  */
-export function prepareHumanPlacedColliderDistance(
-  placements: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-  prepared?: readonly IHumanColliderDistanceShapeReading[],
+export function prepareHumanPlacedColliderDistance<Result>(
+  placements: readonly IHumanColliderPlacementPlaced<readonly IShape[]>[],
+  result: (distance: number, bone: IReading["bone"]) => Result,
 ): (
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
   taper: readonly [number, number] | undefined,
   widest: number,
-) => IAutoMovieMotionHumanColliders.IDistance {
-  const readings: readonly IReading[] = placements
-    .flatMap(({ bone, pose, shapes }: IAutoMovieMotionHumanColliders.IPlaced) =>
-      shapes.map((shape) => ({ bone, pose, shape })),
-    )
-    .map(
-      ({ bone, pose, shape }, i: number): IReading => ({
+) => Result {
+  const readings: readonly IReading[] = placements.flatMap(
+    ({ bone, pose, prepared }): IReading[] =>
+      prepared.map(({ sphere, distance }): IReading => ({
         bone,
-        bound:
-          prepared?.[i]?.bound ?? prepareHumanShapeFramingSphere(shape)(pose),
-        distance:
-          prepared?.[i]?.distance ??
-          AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose),
-      }),
-    );
+        bound: sphere(pose),
+        distance: distance(pose),
+      })),
+  );
   return (
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
     taper: readonly [number, number] | undefined,
     widest: number,
-  ): IAutoMovieMotionHumanColliders.IDistance => {
-    let best: IAutoMovieMotionHumanColliders.IDistance | undefined;
-    for (const { bone, bound, distance } of readings) {
+  ): Result => {
+    let best: IReading | undefined;
+    let least: number = Infinity;
+    for (const reading of readings) {
+      const { bound, distance }: IReading = reading;
       // A containing sphere cannot improve a distance it already lies beyond.
       if (
         best !== undefined &&
@@ -51,15 +61,18 @@ export function prepareHumanPlacedColliderDistance(
         ).distance -
           bound.radius -
           widest >=
-          best.distance
+          least
       )
         continue;
       const d: number = distance(a, b, taper);
-      if (best === undefined || d < best.distance) best = { distance: d, bone };
+      if (best === undefined || d < least) {
+        best = reading;
+        least = d;
+      }
     }
     if (best === undefined)
       throw new Error("A body without colliders has no distance");
-    return best;
+    return result(least, best.bone);
   };
 }
 

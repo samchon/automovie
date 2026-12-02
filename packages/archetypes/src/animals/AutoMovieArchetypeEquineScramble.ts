@@ -204,6 +204,7 @@ export namespace AutoMovieArchetypeEquineScramble {
     neutral: IAutoMovieVector3,
     attachment: IAutoMovieVector3,
     footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
+    fixedFooting: boolean = false,
   ): (
     t: number,
     goal: QuadrupedRidePose.IGoal,
@@ -212,12 +213,31 @@ export namespace AutoMovieArchetypeEquineScramble {
     const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const length: number = attachment.y - neutral.y;
-    // Each window's span and the search of its bounds, laid out once.
+    if (windows.length === 0 || footing === undefined)
+      return (_t, goal): QuadrupedRidePose.IGoal => goal;
+    const ground: AutoMovieArchetypeQuadrupedFooting.IPlan = footing;
+    const height: number = (fore ? REACH : PUSH) * length;
     const spans: readonly ISpan[] = windows.map(
       (window: IWindow): ISpan => ({
         start: window.from,
         end: window.to,
         window,
+        bounds: window.bounds.slice(0, -1).map((start, index) => {
+          const end: number = window.bounds[index + 1]!;
+          const middle: number = (start + end) / 2;
+          const release: number = fore ? Math.max(window.from, start - (end - start) / 2) : start;
+          const landing: number = fore ? middle : end;
+          const from: ReadLanding = prepareLanding(window, release);
+          const to: ReadLanding = prepareLanding(window, landing);
+          const standing: ReadLanding = fore ? to : from;
+          return {
+            start,
+            end,
+            middle,
+            swing: preparePath(from, to),
+            standing: preparePath(standing),
+          };
+        }),
         after: AutoMovieEngineKeyframeSearch.prepareFirstAfter(
           window.bounds.length,
           (index: number): number => window.bounds[index]!,
@@ -233,11 +253,9 @@ export namespace AutoMovieArchetypeEquineScramble {
     ): QuadrupedRidePose.IGoal => {
       // A window holds the seconds strictly inside both of its ends.
       const span: ISpan | undefined = holding(t);
-      if (span === undefined || t <= span.start || footing === undefined)
+      if (span === undefined || t <= span.start)
         return goal;
       const window: IWindow = span.window;
-      const active: IWindow = window;
-      const ground: AutoMovieArchetypeQuadrupedFooting.IPlan = footing;
       const amount: number = share(
         Math.min(
           1,
@@ -245,44 +263,20 @@ export namespace AutoMovieArchetypeEquineScramble {
           (window.to - t) / window.exit,
         ),
       );
-      const { bounds } = window;
+      const { bounds } = span;
       const k: number = Math.min(
-        bounds.length - 2,
+        bounds.length - 1,
         Math.max(0, span.after(t) - 1),
       );
-      const start: number = bounds[k]!;
-      const end: number = bounds[k + 1]!;
-      const middle: number = (start + end) / 2;
-      function foothold(
-        time: number,
-      ): AutoMovieArchetypeQuadrupedFooting.ILanding {
-        const placed: IAutoMovieTransform = active.place(time);
-        return ground.landing(
-          AutoMovieEngineVector3.add(
-            placed.translation,
-            AutoMovieEngineQuaternion.rotateVector(placed.rotation, neutral),
-          ),
-          placed.rotation,
-        );
-      }
+      const bound: IBound = bounds[k]!;
+      const { start, end, middle }: IBound = bound;
       // A fore stands from a bound's middle to its end and swings from its start to its middle; a hind the other way round.
       const swinging: boolean = fore ? t < middle : t >= middle;
-      const left: number = fore ? start - (end - start) / 2 : start;
-      const lands: number = fore ? middle : end;
-      const stood: number = fore ? (t < middle ? left : middle) : start;
       const ratio: number = swinging
         ? (t - (fore ? start : middle)) / (end - start) / 0.5
         : 0;
-      const from: AutoMovieArchetypeQuadrupedFooting.ILanding = foothold(
-        swinging ? Math.max(window.from, left) : stood,
-      );
-      const to: AutoMovieArchetypeQuadrupedFooting.ILanding = swinging
-        ? foothold(lands)
-        : from;
-      const world: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
-        from.point,
-        to.point,
-      )(ratio);
+      const path: IPath = (swinging ? bound.swing : bound.standing)();
+      const world: IAutoMovieVector3 = path.point(ratio);
       const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
         placement.rotation,
       );
@@ -291,10 +285,10 @@ export namespace AutoMovieArchetypeEquineScramble {
         AutoMovieEngineVector3.subtract(world, placement.translation),
       );
       const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.prepareLerp(from.normal, to.normal)(ratio),
+        path.normal(ratio),
       );
       const arc: number = Math.sin(Math.PI * Math.min(1, Math.max(0, ratio)));
-      const lift: number = swinging ? (fore ? REACH : PUSH) * length * arc : 0;
+      const lift: number = swinging ? height * arc : 0;
       const fold: number = swinging ? FOLD * arc : 0;
       const x: number = goal.x ?? neutral.x;
       return {
@@ -305,10 +299,7 @@ export namespace AutoMovieArchetypeEquineScramble {
           goal.orientation ?? AutoMovieEngineQuaternion.identity(),
           AutoMovieEngineQuaternion.multiply(
             inverse,
-            AutoMovieEngineQuaternion.prepareSlerp(
-              from.rotation,
-              to.rotation,
-            )(ratio),
+            path.rotation(ratio),
           ),
         )(amount),
         surface: {
@@ -319,6 +310,46 @@ export namespace AutoMovieArchetypeEquineScramble {
         fold: goal.fold + (fold - goal.fold) * amount,
       };
     };
+
+    function prepareLanding(window: IWindow, time: number): ReadLanding {
+      function land(): AutoMovieArchetypeQuadrupedFooting.ILanding {
+        const placed: IAutoMovieTransform = window.place(time);
+        return ground.landing(
+          AutoMovieEngineVector3.add(
+            placed.translation,
+            AutoMovieEngineQuaternion.rotateVector(placed.rotation, neutral),
+          ),
+          placed.rotation,
+        );
+      }
+      if (!fixedFooting) return land;
+      try {
+        const landing: AutoMovieArchetypeQuadrupedFooting.ILanding = land();
+        return () => landing;
+      } catch (error) {
+        // A future foothold can refuse only when its swing or stance is read.
+        return () => { throw error; };
+      }
+    }
+
+    function preparePath(from: ReadLanding, to?: ReadLanding): () => IPath {
+      function path(): IPath {
+        const first: AutoMovieArchetypeQuadrupedFooting.ILanding = from();
+        const last: AutoMovieArchetypeQuadrupedFooting.ILanding = to?.() ?? first;
+        return {
+          point: AutoMovieEngineVector3.prepareLerp(first.point, last.point),
+          normal: AutoMovieEngineVector3.prepareLerp(first.normal, last.normal),
+          rotation: AutoMovieEngineQuaternion.prepareSlerp(first.rotation, last.rotation),
+        };
+      }
+      if (!fixedFooting) return path;
+      try {
+        const prepared: IPath = path();
+        return () => prepared;
+      } catch (error) {
+        return () => { throw error; };
+      }
+    }
   }
 
   /*
@@ -326,6 +357,23 @@ export namespace AutoMovieArchetypeEquineScramble {
    */
   interface ISpan extends AutoMovieEngineKeyframeSearch.IInterval {
     window: IWindow;
+    bounds: readonly IBound[];
     after: (t: number) => number;
+  }
+
+  type ReadLanding = () => AutoMovieArchetypeQuadrupedFooting.ILanding;
+
+  interface IBound {
+    start: number;
+    end: number;
+    middle: number;
+    swing: () => IPath;
+    standing: () => IPath;
+  }
+
+  interface IPath {
+    point: (ratio: number) => IAutoMovieVector3;
+    normal: (ratio: number) => IAutoMovieVector3;
+    rotation: (ratio: number) => IAutoMovieQuaternion;
   }
 }

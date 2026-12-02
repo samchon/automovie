@@ -1,8 +1,10 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanVerdicts,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import {
   type AutoMovieMotionHumanPerformance,
@@ -13,8 +15,6 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
 
-import { motionPrepared } from "../../packages/motions/src/compose/internal/motionPrepared";
-import { humanPreparationSwitches } from "../../packages/motions/src/perform/internal/humanPreparationSwitches";
 import { BakedTake } from "../src/baked/BakedTake";
 import { FigurePoster } from "../src/baked/FigurePoster";
 import type { IBakeJob } from "../src/baked/IBakeJob";
@@ -56,7 +56,6 @@ function job(id: string): IBakeJob {
   const scene: IScene | undefined = SCENES.find((item) => item.id === id);
   if (scene !== undefined) {
     assert(scene.composition && scene.takes[0], `${id} has no first take`);
-    assert.equal(SceneStatus.of(scene).kind, "plays", `${id} cannot play`);
     return {
       kind: "scene",
       id,
@@ -76,41 +75,47 @@ function job(id: string): IBakeJob {
   };
 }
 
+interface IReader {
+  subject: string;
+  bones: (t: number) => IAutoMovieResolvedBones;
+}
+
 /**
  * Read one real join with its neighbors and a separate off-grid time, then
  * repeat those samples out of order. This exercises seeking in the same SDK
  * performance that produced the baked track. The motion law tests check the
  * physical limits of specific supports, strikes and joins.
  */
-function seek(built: IAutoMovieMotionHumanPerformance.IView): number {
-  const start: number = performance.now();
+function seek(
+  built: IAutoMovieMotionHumanPerformance.IView,
+  readers: readonly IReader[],
+): number {
   const boundary: number | undefined = built.performers
     .flatMap(({ subject }): readonly IAutoMovieMotionHumanSegment[] =>
       built.segments(subject),
     )
     .slice(1)
     .find(
-      ({ entryTime }): boolean => entryTime > 0 && entryTime < built.duration,
+      ({ entryTime }): boolean => entryTime > 0 && entryTime < built.end,
     )?.entryTime;
-  const between: number = built.duration * 0.617;
+  const between: number = built.end * 0.617;
   const times: number[] =
     boundary === undefined
-      ? [between, built.duration]
+      ? [between, built.end]
       : [
           Math.max(0, boundary - 0.0001),
           boundary,
-          Math.min(built.duration, boundary + 0.0001),
+          Math.min(built.end, boundary + 0.0001),
           between,
         ].sort((a: number, b: number): number => a - b);
   function read(at: number): IAutoMovieResolvedBone[] {
-    return built.performers.map(({ subject }): IAutoMovieResolvedBone => {
-      const hips: IAutoMovieResolvedBone | undefined = built
-        .bones(subject)(at)
-        .get("hips");
+    return readers.map(({ subject, bones }): IAutoMovieResolvedBone => {
+      const hips: IAutoMovieResolvedBone | undefined = bones(at)[AutoMovieEngineBoneIndex.hips];
       assert(hips, `${subject} has no displayed hips at ${at} s`);
       return hips;
     });
   }
+  const start: number = performance.now();
   const ordered: ReturnType<typeof read>[] = times.map(read);
   for (let index: number = times.length - 1; index >= 0; --index)
     assert.deepEqual(
@@ -136,19 +141,20 @@ const JOIN_HALF: number = 0.0001;
  * blends between actions: a join keeps the body where it was. Returns the joins
  * read.
  */
-function joins(built: IAutoMovieMotionHumanPerformance.IView): number {
+function joins(
+  built: IAutoMovieMotionHumanPerformance.IView,
+  readers: readonly IReader[],
+): number {
   let read: number = 0;
-  for (const { subject } of built.performers)
+  for (const { subject, bones } of readers) {
+    function hips(at: number): IAutoMovieResolvedBone {
+      const bone: IAutoMovieResolvedBone | undefined = bones(at)[AutoMovieEngineBoneIndex.hips];
+      assert(bone, `${subject} has no displayed hips at ${at} s`);
+      return bone;
+    }
     for (const { entryTime, name } of built.segments(subject).slice(1)) {
-      if (!(entryTime > JOIN_HALF && entryTime < built.duration - JOIN_HALF))
+      if (!(entryTime > JOIN_HALF && entryTime < built.end - JOIN_HALF))
         continue;
-      const hips = (at: number): IAutoMovieResolvedBone => {
-        const bone: IAutoMovieResolvedBone | undefined = built
-          .bones(subject)(at)
-          .get("hips");
-        assert(bone, `${subject} has no displayed hips at ${at} s`);
-        return bone;
-      };
       const a: IAutoMovieResolvedBone = hips(entryTime - JOIN_HALF);
       const b: IAutoMovieResolvedBone = hips(entryTime + JOIN_HALF);
       const moved: number = Math.hypot(
@@ -162,6 +168,7 @@ function joins(built: IAutoMovieMotionHumanPerformance.IView): number {
       );
       ++read;
     }
+  }
   return read;
 }
 
@@ -172,6 +179,7 @@ function joins(built: IAutoMovieMotionHumanPerformance.IView): number {
  */
 function latency(
   built: IAutoMovieMotionHumanPerformance.IView,
+  readers: readonly IReader[],
   fps: number,
 ): { p95: number; max: number } {
   const count: number = 24;
@@ -179,13 +187,13 @@ function latency(
     { length: count },
     (_: unknown, k: number): number =>
       Math.min(
-        built.duration,
-        ((((k * 7) % count) + 0.5) / count) * built.duration + 0.37 / fps,
+        built.end,
+        ((((k * 7) % count) + 0.5) / count) * built.end + 0.37 / fps,
       ),
   );
   const spent: number[] = times.map((at: number): number => {
     const start: number = performance.now();
-    for (const { subject } of built.performers) built.bones(subject)(at);
+    for (const { bones } of readers) bones(at);
     return performance.now() - start;
   });
   spent.sort((a: number, b: number): number => a - b);
@@ -201,12 +209,12 @@ function checkScramble(built: IAutoMovieMotionHumanPerformance.IView): void {
     .segments("ath")
     .find(({ name }): boolean => name === "scramble");
   assert(scramble, "the athlete has no scramble");
-  const released: number | undefined = scramble.plan.events.find(
+  const released: number | undefined = scramble.motion.events.find(
     ({ name }): boolean => name === "handsFree",
-  )?.share;
+  )?.ratio;
   assert(released !== undefined, "the scramble has no hand release");
-  const bearing: typeof scramble.plan.contacts = scramble.plan.contacts.filter(
-    ({ from, to }): boolean => from <= released && released <= to,
+  const bearing: typeof scramble.motion.contacts = scramble.motion.contacts.filter(
+    ({ start, end }): boolean => start <= released && released <= end,
   );
   assert.deepEqual(bearing.map(({ part }) => part).sort(), [
     "leftFoot",
@@ -226,6 +234,12 @@ function checkScramble(built: IAutoMovieMotionHumanPerformance.IView): void {
 /** Run one uncached take through the website's sample and bake contracts. */
 function qualify(id: string): void {
   const item: IBakeJob = job(id);
+  const missing: string[] = SceneStatus.lacks(item.composition);
+  if (missing.length !== 0) {
+    process.exitCode = 1;
+    console.error(JSON.stringify({ id, missing }));
+    return;
+  }
   let preparationMs: number = 0;
   let samplingMs: number = 0;
   let packingMs: number = 0;
@@ -236,7 +250,6 @@ function qualify(id: string): void {
   for (const performer of item.composition.performers)
     PlaygroundBodies.get(performer.body);
   const setupMs: number = performance.now() - setupStart;
-  motionPrepared.resetCounters();
   const made: ReturnType<typeof TakeCompute.take> = TakeCompute.take(
     item.composition,
     SCENE_FPS,
@@ -248,7 +261,6 @@ function qualify(id: string): void {
     },
   );
   assert("track" in made, "message" in made ? made.message : undefined);
-  const counts: motionPrepared.ICounters = motionPrepared.counters();
   const start: number = performance.now();
   const encoded: Uint8Array = BakedTake.encode(made);
   const compressed: Buffer = gzipSync(encoded, { level: 9 });
@@ -267,9 +279,14 @@ function qualify(id: string): void {
   assert.deepEqual(decoded.track.values, made.track.values);
   assert(built);
   if (id === "low-table-scramble") checkScramble(built);
-  const seekMs: number = seek(built);
-  const joined: number = joins(built);
-  const frame: { p95: number; max: number } = latency(built, SCENE_FPS);
+  const film: AutoMovieMotionHumanPerformance = built;
+  const readers: IReader[] = film.performers.map(({ subject }) => ({
+    subject,
+    bones: film.bones(subject),
+  }));
+  const seekMs: number = seek(film, readers);
+  const joined: number = joins(film, readers);
+  const frame: { p95: number; max: number } = latency(film, readers, SCENE_FPS);
   // The physical witnesses of support, contact and continuity the motion
   // package reads of any performance.
   const verdicts: IAutoMovieMotionHumanVerdicts.IReport =
@@ -307,10 +324,7 @@ function qualify(id: string): void {
           }),
         ),
       },
-      // Equal digests across the switch settings show that each reuse keeps
-      // the take byte for byte.
       take: createHash("sha256").update(encoded).digest("hex"),
-      counts,
     }),
   );
   // A gallery take that plays must also hold its physical witnesses.
@@ -344,12 +358,7 @@ console.log(
 const args: string[] = process.argv
   .slice(2)
   .filter((arg: string): boolean => arg !== "--");
-// Each reuse can be turned off alone to attribute its benefit.
-humanPreparationSwitches.reuse = !args.includes("--no-reuse");
-humanPreparationSwitches.trace = !args.includes("--no-trace");
-const selected: string[] = args.filter(
-  (arg: string): boolean => !arg.startsWith("--"),
-);
+const selected: string[] = args;
 for (const id of selected.length === 0 ? IDS : selected) {
   try {
     qualify(id);

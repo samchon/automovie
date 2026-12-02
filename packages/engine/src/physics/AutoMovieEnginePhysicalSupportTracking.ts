@@ -3,6 +3,7 @@ import type {
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalSimulationInput,
+  IAutoMovieRigidTransform,
   IAutoMovieSamplePhysicalTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -60,17 +61,25 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
     const forceOf: ReturnType<
       typeof AutoMovieEnginePhysicalTracking.prepareForce
     > = AutoMovieEnginePhysicalTracking.prepareForce(prepared.dt);
+    const ceiling: number = floor + tolerance;
     const limbs: readonly ITrackLimb[] = policy.pattern.limbs.map(
       (limb: ILimb): ITrackLimb => ({
         limb,
         index: physicalSegmentIndex(body.profile, limb.bone),
+        localPoint: limb.localPoint,
         matchesFloor: prepareMatchesFloor(limb),
+        point: AutoMovieEnginePhysics.preparePhysicalSupportPoint(limb.localPoint),
+        accumulate: AutoMovieEnginePhysics.prepareAccumulatePhysicalMotorTorques({
+          profile: body.profile,
+          chain: limb.chain,
+          carrier: limb.bone,
+        }),
       }),
     );
     return (
       input: AutoMovieEnginePhysicalSupportTracking.IInput,
     ): void => {
-    for (const { limb, index, matchesFloor } of limbs) {
+    for (const { limb, index, localPoint, matchesFloor, point, accumulate } of limbs) {
       const strength: number =
         input.target.strength *
         (input.target.supportStrength &&
@@ -85,20 +94,18 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
         continue;
       const rigid: AutoMovieEngineXpbdBody =
         segments[index]!;
-      const actual: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalSupportPoint(
-        { position: rigid.translation(), rotation: rigid.rotation() },
-        limb.localPoint,
-      );
+      const actual: IAutoMovieVector3 = point({ position: rigid.translation(), rotation: rigid.rotation() });
       const goal: IAutoMovieSamplePhysicalTarget.IResult =
         input.goals[limb.bone]!;
-      const desired: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalSupportPoint(
-        goal.pose,
-        limb.localPoint,
-      );
+      const { pose } = goal;
+      const position: IAutoMovieVector3 = pose.position;
       const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        goal.pose.rotation,
-        limb.localPoint ?? { x: 0, y: 0, z: 0 },
+        pose.rotation,
+        localPoint ?? ZERO,
       );
+      const desired: IAutoMovieVector3 = localPoint
+        ? AutoMovieEngineVector3.add(position, offset)
+        : { ...position };
       const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         goal.velocity,
         AutoMovieEngineVector3.cross(goal.angularVelocity, offset),
@@ -134,19 +141,18 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
         policy.damping * strength,
         policy.maximumForce * strength,
       );
-      if (input.actuation)
-        AutoMovieEnginePhysics.accumulatePhysicalMotorTorques({
-          profile: body.profile,
+      if (input.actuation) {
+        const torques = accumulate({
           segments,
-          chain: limb.chain,
-          carrier: limb.bone,
           point: actual,
           force,
           torque: { x: 0, y: 0, z: 0 },
           reverse: false,
           torques: input.actuation,
         });
-      else rigid.addForceAtPoint(force, actual);
+        for (const [index, torque] of torques.entries())
+          if (input.actuation[index] !== torque) input.actuation[index] = torque;
+      } else rigid.addForceAtPoint(force, actual);
     }
     };
 
@@ -161,17 +167,19 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
     ): (
       goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>,
     ) => boolean {
+      const carriers: readonly string[] = limb.contacts ?? [limb.bone];
       const parts: IAutoMoviePhysicalSegment[] = body.profile.segments.filter(
         (segment: IAutoMoviePhysicalSegment): boolean =>
-          (limb.contacts ?? [limb.bone]).includes(segment.bone),
+          carriers.includes(segment.bone),
       );
       if (limb.floorPoints?.length) {
         const points: readonly IFloorPoint[] = limb.floorPoints.map(
           (
             point: NonNullable<ILimb["floorPoints"]>[number],
           ): IFloorPoint => ({
-            point,
-            compression: Math.max(
+            bone: point.bone,
+            point: AutoMovieEnginePhysics.preparePhysicalSupportPoint(point.localPoint),
+            minimum: -Math.max(
               0,
               ...(
                 parts.find(
@@ -179,7 +187,7 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
                     segment.bone === point.bone,
                 )?.shapes ?? []
               ).map(compressionOf),
-            ),
+            ) - tolerance,
           }),
         );
         return (
@@ -187,14 +195,10 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
             Record<string, IAutoMovieSamplePhysicalTarget.IResult>
           >,
         ): boolean =>
-          points.every(({ point, compression }: IFloorPoint): boolean => {
-            const clearance: number =
-              AutoMovieEnginePhysics.physicalSupportPoint(
-                goals[point.bone]!.pose,
-                point.localPoint,
-              ).y - floor;
+          points.every(({ bone, point, minimum }: IFloorPoint): boolean => {
+            const clearance: number = point(goals[bone]!.pose).y - floor;
             return (
-              clearance <= tolerance && clearance >= -compression - tolerance
+              clearance <= tolerance && clearance >= minimum
             );
           });
       }
@@ -203,7 +207,7 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
           segment.shapes.map(
             (shape: IAutoMoviePhysicalShape): IFloorShape => ({
               bone: segment.bone,
-              shape,
+              lowest: physicalShapeBoundsImplementation.preparePhysicalShapeBoundsLowest(shape),
               compression: compressionOf(shape),
             }),
           ),
@@ -213,11 +217,8 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
       ): boolean => {
         const lowest: ILowest = shapes
           .map(
-            ({ bone, shape, compression }: IFloorShape): ILowest => ({
-              height: physicalShapeBoundsImplementation.physicalShapeBounds(
-                goals[bone]!.pose,
-                shape,
-              ).min.y,
+            ({ bone, lowest, compression }: IFloorShape): ILowest => ({
+              height: lowest(goals[bone]!.pose),
               compression,
             }),
           )
@@ -227,7 +228,7 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
             { height: Infinity, compression: 0 },
           );
         return (
-          lowest.height <= floor + tolerance &&
+          lowest.height <= ceiling &&
           lowest.height >= floor - lowest.compression - tolerance
         );
       };
@@ -306,17 +307,21 @@ export namespace AutoMovieEnginePhysicalSupportTracking {
 interface ITrackLimb {
   limb: ILimb;
   index: number;
+  localPoint: IAutoMovieVector3 | undefined;
+  point: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
+  accumulate: ReturnType<typeof AutoMovieEnginePhysics.prepareAccumulatePhysicalMotorTorques>;
   matchesFloor: (
     goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>,
   ) => boolean;
 }
 
 /*
- * One declared floor witness and how deep its segment may compress, metres.
+ * One declared floor witness and its minimum permitted clearance, metres.
  */
 interface IFloorPoint {
-  point: NonNullable<ILimb["floorPoints"]>[number];
-  compression: number;
+  bone: string;
+  point: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
+  minimum: number;
 }
 
 /*
@@ -324,7 +329,7 @@ interface IFloorPoint {
  */
 interface IFloorShape {
   bone: string;
-  shape: IAutoMoviePhysicalShape;
+  lowest: (pose: IAutoMovieRigidTransform) => number;
   compression: number;
 }
 
@@ -350,3 +355,5 @@ interface ILowest {
    */
   compression: number;
 }
+
+const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

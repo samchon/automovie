@@ -4,9 +4,14 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanInstance,
+  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareInstancePosture } from "./prepareInstancePosture";
 
@@ -65,6 +70,22 @@ export namespace instance {
       },
     ],
   };
+
+  /* Play the same rigid copy as an ordinary prepared chain member. */
+  export function prepare(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanInstance.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    const motion = plan(context);
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "copy", length: motion.end, fixed: true, event: false }],
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      interrupts,
+      phases,
+      base: prepareHumanPlan(planHumanAction(motion, context)),
+      parts: [],
+    });
+  }
 
   /*
    * Plan an instance.

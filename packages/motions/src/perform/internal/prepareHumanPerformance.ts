@@ -22,13 +22,13 @@ import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAd
 import { collectHumanGrips } from "./collectHumanGrips";
 import { HumanPerformanceHits } from "./HumanPerformanceHits";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
-import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { solveHumanPerformanceSoft } from "./HumanPerformanceSoft";
 import { beginHumanTether } from "./HumanPerformanceTether";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { prepareHumanPropFrame } from "./prepareHumanPropFrame";
 import { prepareHumanSegments } from "./prepareHumanSegments";
+import { prepareSelectHumanFlight } from "./selectHumanFlight";
 import { solveHumanHoldArrival } from "./solveHumanHoldArrival";
 
 /*
@@ -48,27 +48,26 @@ import { solveHumanHoldArrival } from "./solveHumanHoldArrival";
 export function prepareHumanPerformance(
   self: IAutoMovieMotionHumanPerformanceState,
 ): readonly IAutoMovieInteractionEvent[] {
-  for (const state of self.props) {
-    const writers: readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =
-      HumanPerformanceObject.collect(self, state.prop);
-    state.writers =
-      (): readonly IAutoMovieMotionHumanPerformanceState.IWriter[] => writers;
-  }
   for (const { tethered } of self.props)
     for (const tied of tethered)
       tied.start = beginHumanTether(self, tied.tether);
+  const displaced: IDisplacedGrips[] = [];
   const held: readonly IAutoMovieMotionHumanPerformanceState.IGrip[][] =
     self.props.map(
       (
         state: IAutoMovieMotionHumanPerformanceState.IPropState,
+        index: number,
       ): IAutoMovieMotionHumanPerformanceState.IGrip[] => {
         const subject: string = state.prop.subject;
+        const rebind: (() => void)[] = [];
         const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] =
-          collectHumanGrips(self, subject, state.prop);
+          collectHumanGrips(self, subject, state.prop, rebind);
         state.grips = grips;
-        for (const grip of grips)
-          if (grip.offset === undefined)
-            grip.offset = HumanPerformanceHold.seat(self, subject, grips, grip);
+        const unseated: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
+          grips.filter((grip) => grip.offset === undefined);
+        if (rebind.length !== 0) displaced.push({ index, rebind, unseated });
+        for (const grip of unseated)
+          grip.offset = HumanPerformanceHold.seat(self, subject, grips, grip);
         return grips;
       },
     );
@@ -81,34 +80,70 @@ export function prepareHumanPerformance(
           HumanPropFlight.prepareSweep(self, state)();
         state.flights =
           (): readonly IAutoMovieMotionHumanPropFlight.IFlight[] => flights;
+        state.activeFlight = prepareSelectHumanFlight(flights);
         return flights;
       },
     );
   for (const [i, { prop }] of self.props.entries())
-    for (const grip of held[i]!) {
-      const arrives: IAutoMovieRigidTransform | undefined =
-        solveHumanHoldArrival({
-          state: self,
-          prop: prop.subject,
-          grips: held[i]!,
-          grip,
-          time: grip.end,
-          path: [],
-        });
-      if (arrives !== undefined) grip.arrives = arrives;
-    }
+    prepareArrivals(self, prop.subject, held[i]!);
   for (const [i, state] of self.props.entries())
     state.frame = prepareHumanPropFrame(self, state, held[i]!, flown[i]!);
 
   prepareHumanSegments(self);
+  for (const { rebind } of displaced)
+    for (const bind of rebind) bind();
   verify(self);
   prepareHands(self, held);
+  // A later grip takes the preceding contact's displacement on the settled
+  // hand, which is available only after the hand's trajectory is prepared.
+  for (const { index, unseated } of displaced) {
+    const state: IAutoMovieMotionHumanPerformanceState.IPropState = self.props[index]!;
+    const placed: ReturnType<typeof HumanPerformanceHold.preparePlaced> =
+      HumanPerformanceHold.preparePlaced(self, state.prop.subject);
+    state.frame = (t, own, path = []) => placed(t, own, path);
+    for (const grip of unseated) grip.offset = undefined;
+  }
+  for (const { index, unseated } of displaced) {
+    const state: IAutoMovieMotionHumanPerformanceState.IPropState = self.props[index]!;
+    const subject: string = state.prop.subject;
+    const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] = held[index]!;
+    for (const grip of unseated)
+      grip.offset = HumanPerformanceHold.seat(self, subject, grips, grip);
+    prepareArrivals(self, subject, grips);
+    state.frame = prepareHumanPropFrame(self, state, grips, flown[index]!);
+  }
   const hits: readonly IAutoMovieInteractionEvent[] =
     HumanPerformanceHits.solve(self);
   for (const state of self.props)
     if (state.prop.soft !== undefined)
       state.soft = solveHumanPerformanceSoft(self, state);
   return hits;
+}
+
+/* Grip data that depends on a settled contact and its hand trajectory. */
+interface IDisplacedGrips {
+  index: number;
+  rebind: readonly (() => void)[];
+  unseated: readonly IAutoMovieMotionHumanPerformanceState.IGrip[];
+}
+
+/* Place each exact set-down at the socket the receiving grip declares. */
+function prepareArrivals(
+  self: IAutoMovieMotionHumanPerformanceState,
+  prop: string,
+  grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
+): void {
+  for (const grip of grips) {
+    const arrives: IAutoMovieRigidTransform | undefined = solveHumanHoldArrival({
+      state: self,
+      prop,
+      grips,
+      grip,
+      time: grip.end,
+      path: [],
+    });
+    if (arrives !== undefined) grip.arrives = arrives;
+  }
 }
 
 /*
@@ -118,11 +153,10 @@ export function prepareHumanPerformance(
 function verify(self: IAutoMovieMotionHumanPerformanceState): void {
   for (const person of self.people) {
     const { subject } = person.performer;
-    function bones(
-      t: number,
+    function prepareBones(
       requested?: readonly AutoMovieHumanoidBone[],
-    ): IAutoMovieResolvedBones {
-      return HumanPerformanceRead.prepareBones(self, subject, requested)(t);
+    ): (t: number) => IAutoMovieResolvedBones {
+      return HumanPerformanceRead.prepareBones(self, subject, requested);
     }
     for (const { motion, entryTime, end } of [
       ...person.segments,
@@ -130,7 +164,7 @@ function verify(self: IAutoMovieMotionHumanPerformanceState): void {
     ] as readonly IAutoMovieMotionHumanSegment[])
       for (const track of motion.tracks)
         if (track.type === "posture")
-          track.verifyDisplayed?.(bones, { start: entryTime, end });
+          track.verifyDisplayed?.(prepareBones, { start: entryTime, end });
   }
 }
 
@@ -332,21 +366,30 @@ function prepareCoordinates(
     return (t: number): readonly number[] => trajectory.position(t);
   }
   const times: readonly number[] = [start, ...breaks, end];
-  const ends: readonly (readonly number[])[] = times.map(coordinates);
-  const trajectories: readonly IPrepareHumanKnotTrajectoryTrajectory[] = times
-    .slice(1)
-    .map((finish: number, i: number): IPrepareHumanKnotTrajectoryTrajectory => {
-      const first: number = times[i]!;
-      return prepareHumanAdaptiveKnots({
-        start: first,
-        end: finish,
+  const trajectories: IPrepareHumanKnotTrajectoryTrajectory[] = [];
+  let opening: readonly number[] = coordinates(start);
+  for (let i: number = 0; i + 1 < times.length; ++i) {
+    const intervalStart: number = times[i]!;
+    const intervalEnd: number = times[i + 1]!;
+    const first: readonly number[] = opening;
+    const last: readonly number[] = coordinates(intervalEnd);
+    trajectories.push(
+      prepareHumanAdaptiveKnots({
+        start: intervalStart,
+        end: intervalEnd,
         evaluate: (t: number): readonly number[] =>
-          t === first ? ends[i]! : t === finish ? ends[i + 1]! : coordinates(t),
+          t === intervalStart
+            ? first
+            : t === intervalEnd
+              ? last
+              : coordinates(t),
         tolerance,
         finest: FINEST,
         requiredTimes: handoffs,
-      }).trajectory;
-    });
+      }).trajectory,
+    );
+    opening = last;
+  }
   const timeAt = (index: number): number => breaks[index]!;
   const after: (t: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAfter(breaks.length, timeAt);

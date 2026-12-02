@@ -94,13 +94,14 @@ export namespace AutoMovieHumanPhysicalStandingPose {
       )
     )
       return { success: false, reason: "input" };
-    if (!anchors(profile, targets)) return { success: false, reason: "anchor" };
+    const anchors = prepareAnchors(profile);
+    if (!anchors(targets)) return { success: false, reason: "anchor" };
 
     const bones: string[] = [];
     const seeded: Record<string, IAutoMovieRigidTransform> = { ...targets };
     const plans: IFitPlan[] = [];
     const vertices: IVertex[][] = [];
-    const goals: (IVertex & { world: IAutoMovieVector3 })[] = [];
+    const goals: (IVertex & { target: IAutoMovieVector3 })[] = [];
     for (const side of ["left", "right"] as const) {
       const leg: readonly string[] = [
         `${side}UpperLeg`,
@@ -143,15 +144,18 @@ export namespace AutoMovieHumanPhysicalStandingPose {
                     shape.id.startsWith(`${side}Midfoot.`)
                   ? "forefoot"
                   : undefined;
-          for (const point of shape.points)
+          for (const point of shape.points) {
+            const local: IAutoMovieVector3 =
+              AutoMovieEnginePhysics.preparePhysicalSupportPoint(point)(
+                shape.transform,
+              );
             points.push({
               bone,
               region,
-              local: AutoMovieEnginePhysics.physicalSupportPoint(
-                shape.transform,
-                point,
-              ),
+              local,
+              world: AutoMovieEnginePhysics.preparePhysicalSupportPoint(local),
             });
+          }
         }
       }
 
@@ -171,10 +175,7 @@ export namespace AutoMovieHumanPhysicalStandingPose {
         Math.min(
           ...own.map(
             (point: IVertex): number =>
-              AutoMovieEnginePhysics.physicalSupportPoint(
-                targets[foot]!,
-                point.local,
-              ).y,
+              point.world(targets[foot]!).y,
           ),
         ) - floor;
       if (bearing < -tolerance || bearing > BEARING)
@@ -244,10 +245,7 @@ export namespace AutoMovieHumanPhysicalStandingPose {
       for (const vertex of [heel, forefoot, lateral])
         goals.push({
           ...vertex,
-          world: AutoMovieEnginePhysics.physicalSupportPoint(
-            placed,
-            vertex.local,
-          ),
+          target: vertex.world(placed),
         });
     }
 
@@ -284,19 +282,23 @@ export namespace AutoMovieHumanPhysicalStandingPose {
       if (!HumanPhysicalSolePlant.swing(profile, seeded, plan.side, plan.foot))
         return { success: false, reason: "fit" };
 
-    const fit: ReturnType<
-      typeof AutoMovieEnginePhysics.solvePhysicalArticulationTargets
-    > = AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets({ profile, bones })({ targets: seeded, tolerance, iterations, measure: (poses: Poses): number[] =>
+    const solve = AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets({
+      profile,
+      bones,
+    });
+    const fit = solve({
+      targets: seeded,
+      tolerance,
+      iterations,
+      measure: (poses: Poses): number[] =>
         goals.flatMap((goal: (typeof goals)[number]): number[] => {
           const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-            AutoMovieEnginePhysics.physicalSupportPoint(
-              poses[goal.bone]!,
-              goal.local,
-            ),
-            goal.world,
+            goal.world(poses[goal.bone]!),
+            goal.target,
           );
           return [error.x, error.y, error.z];
-        }) });
+        }),
+    });
     const residual: number = fit.residual;
     if (residual > tolerance)
       return { success: false, reason: "fit", residual };
@@ -309,20 +311,15 @@ export namespace AutoMovieHumanPhysicalStandingPose {
     const posed: Record<string, IAutoMovieRigidTransform> = { ...fit.targets };
     if (!HumanPhysicalArmRoom.open(profile, posed, tolerance))
       return { success: false, reason: "fit", residual };
-    if (!anchors(profile, posed))
+    if (!anchors(posed))
       return { success: false, reason: "anchor", residual };
     if (
       profile.joints.some((joint: IAutoMoviePhysicalJoint): boolean =>
-        AutoMovieEnginePhysics.measurePhysicalJointLimits(
-          joint,
+        AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits(joint)(
           posed[joint.parent]!,
           posed[joint.child]!,
         ).some(
-          (
-            coordinate: ReturnType<
-              typeof AutoMovieEnginePhysics.measurePhysicalJointLimits
-            >[number],
-          ): boolean => coordinate.violation > ANGLE_ROUNDOFF,
+          (coordinate): boolean => coordinate.violation > ANGLE_ROUNDOFF,
         ),
       )
     )
@@ -339,9 +336,8 @@ export namespace AutoMovieHumanPhysicalStandingPose {
       profile.segments.some((segment: IAutoMoviePhysicalSegment): boolean =>
         segment.shapes.some(
           (shape: IAutoMoviePhysicalShape): boolean =>
-            AutoMovieEnginePhysics.physicalShapeBoundsLowest(
+            AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest(shape)(
               posed[segment.bone]!,
-              shape,
             ) <
             floor - tolerance,
         ),
@@ -357,9 +353,10 @@ export namespace AutoMovieHumanPhysicalStandingPose {
         AutoMovieEngineVector3.add(
           sum,
           AutoMovieEngineVector3.scale(
-            AutoMovieEnginePhysics.physicalSupportPoint(
-              posed[segment.bone]!,
+            AutoMovieEnginePhysics.preparePhysicalSupportPoint(
               segment.centerOfMass,
+            )(
+              posed[segment.bone]!,
             ),
             segment.mass / profile.mass,
           ),
@@ -368,10 +365,9 @@ export namespace AutoMovieHumanPhysicalStandingPose {
     );
     if (
       AutoMovieEngineMath.prepareConvexHull2D()(base).length < 3 ||
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
-        center,
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
         base,
-      ) < 0
+      )(center) < 0
     )
       return { success: false, reason: "balance", residual };
     return { success: true, targets: posed, residual };
@@ -447,27 +443,33 @@ function valid(pose: IAutoMovieRigidTransform | undefined): boolean {
  * Check the exact positional anchors before adapting orientation and after
  * fitting.
  */
-function anchors(profile: IAutoMoviePhysicalProfile, poses: Poses): boolean {
-  return profile.joints.every((joint: IAutoMoviePhysicalJoint): boolean => {
-    const parent: IAutoMovieRigidTransform | undefined = poses[joint.parent];
-    const child: IAutoMovieRigidTransform | undefined = poses[joint.child];
-    return (
-      parent !== undefined &&
-      child !== undefined &&
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
-          AutoMovieEnginePhysics.physicalSupportPoint(
-            parent,
-            joint.parentFrame.position,
+function prepareAnchors(
+  profile: IAutoMoviePhysicalProfile,
+): (poses: Poses) => boolean {
+  const joints = profile.joints.map((joint: IAutoMoviePhysicalJoint) => ({
+    joint,
+    parentPoint: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+      joint.parentFrame.position,
+    ),
+    childPoint: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+      joint.childFrame.position,
+    ),
+  }));
+  return (poses: Poses): boolean =>
+    joints.every(({ joint, parentPoint, childPoint }): boolean => {
+      const parent: IAutoMovieRigidTransform | undefined = poses[joint.parent];
+      const child: IAutoMovieRigidTransform | undefined = poses[joint.child];
+      return (
+        parent !== undefined &&
+        child !== undefined &&
+        AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(
+            parentPoint(parent),
+            childPoint(child),
           ),
-          AutoMovieEnginePhysics.physicalSupportPoint(
-            child,
-            joint.childFrame.position,
-          ),
-        ),
-      ) <= ANCHOR_ROUNDOFF
-    );
-  });
+        ) <= ANCHOR_ROUNDOFF
+      );
+    });
 }
 
 /*
@@ -484,11 +486,7 @@ function support(
     let heel: boolean = false;
     let front: boolean = false;
     for (const point of patch) {
-      const world: IAutoMovieVector3 =
-        AutoMovieEnginePhysics.physicalSupportPoint(
-          poses[point.bone]!,
-          point.local,
-        );
+      const world: IAutoMovieVector3 = point.world(poses[point.bone]!);
       const gap: number = world.y - floor;
       if (gap < -tolerance) return undefined;
       if (gap > tolerance) continue;
@@ -513,10 +511,9 @@ function flexion(profile: IAutoMoviePhysicalProfile, targets: Poses): number {
         candidate.child === child,
     );
     return joint && targets[joint.parent]
-      ? AutoMovieEnginePhysics.physicalSupportPoint(
-          targets[joint.parent]!,
+      ? AutoMovieEnginePhysics.preparePhysicalSupportPoint(
           joint.parentFrame.position,
-        )
+        )(targets[joint.parent]!)
       : undefined;
   }
   const hip: IAutoMovieVector3 | undefined = anchor("leftUpperLeg");

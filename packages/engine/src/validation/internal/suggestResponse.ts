@@ -1,6 +1,7 @@
-import { AutoMovieHumanoidBone, IAutoMovieVector3 } from "@automovie/interface";
+import { IAutoMovieVector3 } from "@automovie/interface";
 import type { IAutoMovieCollisionResponse } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import { FALLBACK_NORMAL } from "./FALLBACK_NORMAL";
 import { impactBody } from "./impactBody";
@@ -12,8 +13,8 @@ export function suggestResponse(
   props: ISuggestResponseProps,
   penetrations: IPenetration[],
   rate: number,
-  mapsA: readonly ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>[],
-  mapsB: readonly ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>[],
+  posesA: readonly (readonly IAutoMovieVector3[])[],
+  posesB: readonly (readonly IAutoMovieVector3[])[],
   gain: number,
 ): IAutoMovieCollisionResponse {
   const deepest: IPenetration = [...penetrations].sort(
@@ -21,17 +22,17 @@ export function suggestResponse(
   )[0]!;
   const prev: number = Math.max(0, deepest.frame - 1);
   const velA: IAutoMovieVector3 = velocity(
-    mapsA,
+    posesA,
     deepest.frame,
     prev,
-    deepest.from,
+    AutoMovieEngineBoneIndex[deepest.from],
     rate,
   );
   const velB: IAutoMovieVector3 = velocity(
-    mapsB,
+    posesB,
     deepest.frame,
     prev,
-    deepest.otherFrom,
+    AutoMovieEngineBoneIndex[deepest.otherFrom],
     rate,
   );
 

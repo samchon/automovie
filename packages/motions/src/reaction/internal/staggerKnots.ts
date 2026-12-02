@@ -5,14 +5,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanBalanceCentre } from "../../compose/internal/prepareHumanBalanceCentre";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { StrikingStance } from "../../striking/internal/StrikingStance";
+import type { prepareHumanBalanceCentre } from "../../compose/internal/humanBalanceCentre";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { staggerBounds } from "./staggerBounds";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { humanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
@@ -29,42 +28,34 @@ export namespace staggerKnots {
    * (`humanBalanceCentre`).
    * Parameter body: The body.
    * Parameter entry: The posture the push meets.
-   * Parameter projector: Optional genuine same-body ROM metadata borrowed by that
-   * same operation.
+   * Parameter centreOf: The body's prepared mass-centre reader.
    * Returns: The horizontal shift per sine of the pitch and of the roll,
    * metres.
    */
   export function bending(
     body: IAutoMovieMotionHumanActionContext["body"],
     entry: IAutoMovieMotionHumanActionContext["entry"],
-    projector?: IAutoMovieMotionHumanPosture.Projection,
+    centreOf: ReturnType<typeof prepareHumanBalanceCentre>,
   ): Record<BendingEntryResult, IAutoMovieVector3> {
-    const projection: IAutoMovieMotionHumanPosture.Projection =
-      projector ?? body.projection;
-    const centreOf: ReturnType<typeof prepareHumanBalanceCentre> =
-      prepareHumanBalanceCentre(body);
+    const pivot: ReturnType<typeof prepareHumanTrunkPosePivot> =
+      prepareHumanTrunkPosePivot(body);
+    const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+      prepareLowerHumanPosture(body)(HUMAN_POSTURE_KNEE);
     const standing: IAutoMovieMotionHumanPosture = {
       ...entry.posture,
       limbs: {
         ...entry.posture.limbs,
-        ...StrikingStance.legs(body, StrikingTarget.feet(entry)),
+        ...StrikingLegGoals.prepare(body, StrikingTarget.feet(entry))(),
       },
     };
-    const upright: IAutoMovieVector3 = centreOf(standing, projection);
+    const upright: IAutoMovieVector3 = centreOf(standing);
     const sine: number = Math.sin((staggerBounds.REFERENCE * Math.PI) / 180);
     function shift(more: IBendingShiftMore): IAutoMovieVector3 {
-      const tilted: IAutoMovieMotionHumanPosture = humanTrunkPosePivot(
-        body,
-        standing,
-        more,
-      );
-      const centre: IAutoMovieVector3 = centreOf(
-        {
-          ...tilted,
-          root: lowerHumanPosture(body, tilted, HUMAN_POSTURE_KNEE).root,
-        },
-        projection,
-      );
+      const tilted: IAutoMovieMotionHumanPosture = pivot(standing, more);
+      const centre: IAutoMovieVector3 = centreOf({
+        ...tilted,
+        root: lower(tilted).root,
+      });
       return {
         x: (centre.x - upright.x) / sine,
         y: 0,
@@ -103,14 +94,17 @@ export namespace staggerKnots {
       root: IAutoMovieVector3,
       yaw: number,
       heading: number,
-    ): IAutoMovieVector3 =>
-      humanFramePoint(
-        {
-          origin: humanFramePoint({ origin: root, yaw }, rest),
-          yaw: heading,
-        },
-        { x: 0, y: 0, z: 1 },
-      );
+    ): IAutoMovieVector3 => {
+      const pelvis: number = (yaw * Math.PI) / 180;
+      const foot: number = (heading * Math.PI) / 180;
+      const cosine: number = Math.cos(pelvis);
+      const sine: number = Math.sin(pelvis);
+      return {
+        x: root.x + rest.x * cosine + rest.z * sine + Math.sin(foot),
+        y: root.y + rest.y,
+        z: root.z - rest.x * sine + rest.z * cosine + Math.cos(foot),
+      };
+    };
   }
 
   /*

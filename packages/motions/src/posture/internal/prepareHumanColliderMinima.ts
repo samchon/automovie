@@ -5,8 +5,7 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { humanColliderPlacementMinima } from "./humanColliderPlacementMinima";
-import type { IHumanColliderPlacementMinimaSelection } from "./IHumanColliderPlacementMinimaSelection";
+import { prepareHumanColliderPlacementMinima } from "./humanColliderPlacementMinima";
 
 /*
  * Bind ordered floor minima for fixed bone-name groups. Omission requests one
@@ -17,7 +16,8 @@ export function prepareHumanColliderMinima(
   body: IAutoMovieMotionHumanBody,
   groups?: readonly (readonly AutoMovieHumanoidBone[])[],
 ): (bones: IAutoMovieResolvedBones) => number[] {
-  if (groups === undefined) return bindMinima(body.colliders.segments);
+  if (groups === undefined)
+    return prepareHumanColliderPlacementMinima(body.colliders.segments);
   const membership: (number[] | undefined)[] = [];
   let count: number = 0;
   for (const group of groups) {
@@ -36,16 +36,5 @@ export function prepareHumanColliderMinima(
           AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone]
         ] !== undefined,
     );
-  return bindMinima(selected, { count, membership });
-}
-
-/*
- * Keep the returned reader outside any source-body or caller-set lexical scope.
- */
-function bindMinima(
-  segments: readonly IAutoMovieMotionHumanColliders.ISegment[],
-  selection?: IHumanColliderPlacementMinimaSelection,
-): (bones: IAutoMovieResolvedBones) => number[] {
-  return (bones: IAutoMovieResolvedBones): number[] =>
-    humanColliderPlacementMinima(segments, bones, selection);
+  return prepareHumanColliderPlacementMinima(selected, { count, membership });
 }

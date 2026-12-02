@@ -12,9 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
-import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
-import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import { prepareHumanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 
 /*
  * The curl of a spooning body onto its partner's back: the lumbar spine flexes
@@ -74,12 +74,10 @@ export namespace lieTogetherCurl {
     partner: IAutoMovieMotionHumanBody,
     bones: IAutoMovieResolvedBones,
   ): ICurl {
-    const own: IAutoMovieResolvedBones = resolveHumanTrunk(
+    const own: IAutoMovieResolvedBones = prepareResolveHumanTrunk(
       body,
-      posture,
-      undefined,
       ["spine", "chest", "neck", "head"],
-    );
+    )(posture);
     function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
       return own[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
     }
@@ -104,11 +102,8 @@ export namespace lieTogetherCurl {
 
     // The flexion that brings the sternum's reach toward the back to the
     // target's, on its circle about the lumbar joint.
-    const sternum: IAutoMovieVector3 = solveHumanTrunkRegion({
-      body,
-      posture,
-      region: "sternum",
-    }).point;
+    const sternum: IAutoMovieVector3 =
+      prepareHumanTrunkRegion({ body, region: "sternum" })(posture).point;
     const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       sternum,
       pivot,
@@ -130,7 +125,7 @@ export namespace lieTogetherCurl {
     const flexion: number = Math.max(
       0,
       Math.min(
-        humanRangeDegrees("spine", "flexion", "full"),
+        prepareHumanRangeDegrees("spine", "flexion")("full"),
         ((Math.asin(goal) - Math.atan2(out, up)) * 180) / Math.PI,
       ),
     );
@@ -152,12 +147,12 @@ export namespace lieTogetherCurl {
         ),
       );
     }
+    const rotate = AutoMovieEngineQuaternion.prepareAxisAngle(left);
     function turned(
       degrees: number,
       point: IAutoMovieVector3,
     ): IAutoMovieVector3 {
-      const turn: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.fromAxisAngle(left, degrees);
+      const turn: IAutoMovieQuaternion = rotate(degrees);
       return AutoMovieEngineVector3.add(
         pivot,
         AutoMovieEngineQuaternion.rotateVector(

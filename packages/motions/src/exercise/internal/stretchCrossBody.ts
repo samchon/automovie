@@ -17,7 +17,7 @@ import { prepareHumanPlacedWrist } from "../../compose/internal/humanPlacedWrist
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
-import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 
 /*
  * The arms of the cross-body shoulder stretch (`stretch`): the stretched arm
@@ -58,7 +58,7 @@ export namespace stretchCrossBody {
     const across: IAutoMovieVector3 = { x: -sign, y: 0, z: 0 };
     // Bind the target geometry once, as Godot's animation mixer binds its
     // track cache before playback. The sampled root still places both points.
-    const fixed: ReturnType<typeof humanFramePrepare> = humanFramePrepare({
+    const fixed: ReturnType<typeof prepareHumanFrame> = prepareHumanFrame({
       origin: { x: 0, y: 0, z: 0 },
       yaw,
     });
@@ -78,14 +78,14 @@ export namespace stretchCrossBody {
       prepareHumanPlacedWrist(body, side);
     function frame(
       posture: IAutoMovieMotionHumanPosture,
-    ): ReturnType<typeof humanFramePrepare> {
+    ): ReturnType<typeof prepareHumanFrame> {
       return Object.is(posture.yaw, yaw)
         ? fixed
-        : humanFramePrepare({ origin: posture.root, yaw: posture.yaw });
+        : prepareHumanFrame({ origin: posture.root, yaw: posture.yaw });
     }
     function reach(
       posture: IAutoMovieMotionHumanPosture,
-      floor: ReturnType<typeof humanFramePrepare>,
+      floor: ReturnType<typeof prepareHumanFrame>,
     ): IAutoMovieVector3 {
       return floor.point(target, {
         x: posture.root.x,
@@ -106,7 +106,7 @@ export namespace stretchCrossBody {
         place: (
           posture: IAutoMovieMotionHumanPosture,
         ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => {
-          const floor: ReturnType<typeof humanFramePrepare> = frame(posture);
+          const floor: ReturnType<typeof prepareHumanFrame> = frame(posture);
           const at: Parameters<typeof wristOf>[0] = {
             point: reach(posture, floor),
             facing: floor === fixed ? { ...facing } : floor.direction(back),
@@ -132,7 +132,7 @@ export namespace stretchCrossBody {
         place: (
           posture: IAutoMovieMotionHumanPosture,
         ): ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> => {
-          const floor: ReturnType<typeof humanFramePrepare> = frame(posture);
+          const floor: ReturnType<typeof prepareHumanFrame> = frame(posture);
           const shoulder: IAutoMovieVector3 = floor.point(
             shoulderRest,
             posture.root,

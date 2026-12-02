@@ -21,7 +21,7 @@ import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootO
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
 import { WALK_ROOT_REFERENCE_HIP } from "../../compose/locomotion/walkRoot";
-import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { STAND_TOE_OUT } from "../../compose/locomotion/STAND_TOE_OUT";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
@@ -55,7 +55,7 @@ export function stepOverPath(
     z: (feet.left.z + feet.right.z) / 2,
   };
   const frame: IAutoMovieMotionHumanFrame = { origin, yaw };
-  const framed: IHumanFramePrepared = humanFramePrepare(frame);
+  const framed: IHumanFramePrepared = prepareHumanFrame(frame);
   const near: number = framed.local(obstacle.at).z;
   const leg: number = m.thigh + m.shank;
 

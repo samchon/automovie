@@ -39,7 +39,7 @@ export function prepareHumanAidWalkSteps(
 ): (index: number, duration: number) => humanAidWalkSteps.ISteps {
   if (walker)
     return (
-      index: number,
+      _index: number,
       duration: number,
     ): humanAidWalkSteps.ISteps => ({
       settle: duration / 3,

@@ -23,7 +23,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { HumanMountedFrame } from "./HumanMountedFrame";
 import { HumanUnseatPose } from "./HumanUnseatPose";
-import { humanTrickSchedule } from "./humanTrickSchedule";
+import { humanTrickSchedule, prepareHumanTrickSchedule } from "./humanTrickSchedule";
 
 /*
  * Trick-riding figures (`IAutoMovieMotionHumanTrick`): each figure is a key
@@ -89,7 +89,7 @@ interface IKey {
  */
 function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
   const { on, frame, figures }: IAutoMovieMotionHumanTrick = context.params;
-  const schedule: humanTrickSchedule.ISchedule = humanTrickSchedule(figures);
+  const schedule: humanTrickSchedule.ISchedule = prepareHumanTrickSchedule(figures);
   const support: IAutoMovieMotionHumanPropReader = context.prop(on);
   const carrier: HumanMountedFrame.Reader = HumanMountedFrame(
     support,
@@ -213,7 +213,7 @@ function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
     posture: (t: number): IAutoMovieMotionHumanPosture => {
       const clamped: number = Math.max(0, Math.min(duration, t));
       const film: number = context.offset + clamped;
-      const { index, share: ratio } = at(clamped);
+      const { index, ratio } = at(clamped);
       const now: IAutoMovieRigidTransform = carrier(film);
       let shown: IAutoMovieMotionHumanPosture = HumanMountedFrame.move(
         mixes[index]!(ratio),

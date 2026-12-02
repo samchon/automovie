@@ -16,15 +16,13 @@ import { prepareTurnPreparedJoint } from "./turnPreparedJoint";
 
 /*
  * Turn a bone of the posture read by the shortest arc that brings its axis onto
- * the world direction it keeps, by the track's weight of that arc.
+ * the world direction it keeps, by the track's weight of that arc. The
+ * evaluation owns the posture's joint record.
  */
 export function prepareLayPreparedLevel(
   body: IAutoMovieMotionHumanBody,
   track: IAutoMovieMotionHumanPreparedLevel,
-): (
-  t: number,
-  posture: IAutoMovieMotionHumanPosture,
-) => IAutoMovieMotionHumanPosture {
+): (t: number, posture: IAutoMovieMotionHumanPosture) => void {
   const { bone, axis, toward }: IAutoMovieMotionHumanPreparedLevel = track;
   const place: (
     posture: IAutoMovieMotionHumanPosture,
@@ -32,26 +30,17 @@ export function prepareLayPreparedLevel(
   const turn: ReturnType<typeof prepareTurnPreparedJoint> =
     prepareTurnPreparedJoint(body, bone);
   const weight: (t: number) => number = prepareReadPreparedWeight(track);
-  return (
-    t: number,
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture => {
+  return (t, posture): void => {
     const world: IAutoMovieQuaternion = place(posture).rotation;
-    return {
-      ...posture,
-      joints: {
-        ...posture.joints,
-        [bone]: turn(
-          posture.joints[bone],
-          world,
-          AutoMovieEngineQuaternion.prepareSlerp(
-            AutoMovieEngineQuaternion.identity(),
-            AutoMovieEngineMath.prepareRotationBetween(
-              AutoMovieEngineQuaternion.rotateVector(world, axis),
-            )(toward),
-          )(weight(t)),
-        ),
-      },
-    };
+    posture.joints[bone] = turn(
+      posture.joints[bone],
+      world,
+      AutoMovieEngineQuaternion.prepareSlerp(
+        AutoMovieEngineQuaternion.identity(),
+        AutoMovieEngineMath.prepareRotationBetween(
+          AutoMovieEngineQuaternion.rotateVector(world, axis),
+        )(toward),
+      )(weight(t)),
+    );
   };
 }

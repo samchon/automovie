@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanStep,
+  IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
@@ -22,7 +23,7 @@ export function planHumanGait(
   context: IAutoMovieMotionHumanActionContext<
     Omit<IAutoMovieMotionHumanWalkParams, "pace">
   >,
-  props: IAutoMovieMotionHumanStep.IGait,
+  props: IAutoMovieMotionHumanStep.IGait<IAutoMovieMotionHumanWalkGait>,
 ): IAutoMovieMotionHumanActionPlan {
   const support: string | undefined = props.on?.prop;
   if (support === undefined)

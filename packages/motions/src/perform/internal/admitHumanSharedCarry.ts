@@ -47,6 +47,7 @@ export function admitHumanSharedCarry(
             grip.end > episode.start &&
             (grip.bone !== undefined ||
               grip.mount !== undefined ||
+              grip.inHand !== undefined ||
               !episode.roles.some(
                 (
                   role: IAutoMovieMotionHumanSharedCarry.IPreparedRole,

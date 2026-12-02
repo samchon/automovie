@@ -419,28 +419,21 @@ export namespace EquineHarness {
    * Parameter count: The points laid, ends included, at least three.
    * Returns: The points in order.
    */
-  export function slack(
-    from: IAutoMovieVector3,
-    to: IAutoMovieVector3,
+  export function prepareSlack(
     sag: number,
     count: number,
-  ): IAutoMovieVector3[] {
-    const line: (ratio: number) => IAutoMovieVector3 =
-      AutoMovieEngineVector3.prepareLerp(from, to);
-    return Array.from(
+  ): (from: IAutoMovieVector3, to: IAutoMovieVector3) => IAutoMovieVector3[] {
+    const shape = Array.from(
       { length: count },
-      (_: unknown, k: number): IAutoMovieVector3 => {
+      (_: unknown, k: number) => {
         const u: number = k / (count - 1);
-        return AutoMovieEngineVector3.add(
-          line(u),
-          {
-            x: 0,
-            y: -4 * sag * u * (1 - u),
-            z: 0,
-          },
-        );
+        return { u, drop: { x: 0, y: -4 * sag * u * (1 - u), z: 0 } };
       },
     );
+    return (from: IAutoMovieVector3, to: IAutoMovieVector3): IAutoMovieVector3[] => {
+      const line = AutoMovieEngineVector3.prepareLerp(from, to);
+      return shape.map(({ u, drop }) => AutoMovieEngineVector3.add(line(u), drop));
+    };
   }
 
   /*

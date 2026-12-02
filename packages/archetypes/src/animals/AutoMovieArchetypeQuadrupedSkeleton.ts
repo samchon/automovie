@@ -7,7 +7,6 @@ import type {
   IAutoMovieArticulatedRig,
   IAutoMovieArticulatedRigReader,
   IAutoMovieJointPose,
-  IAutoMovieModelPart,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -15,8 +14,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { ApplyQuadrupedCarrierPose } from "./quadruped/ApplyQuadrupedCarrierPose";
-import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
 import { QuadrupedScapula } from "./quadruped/QuadrupedScapula";
+import { prepareQuadrupedFrames } from "./quadruped/prepareQuadrupedFrames";
 
 /** The animal's bars as an engine-readable named rigid skeleton. */
 export namespace AutoMovieArchetypeQuadrupedSkeleton {
@@ -96,42 +95,27 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
   ): (
     animal: Pick<AutoMovieArchetype, "id" | "archetype" | "record" | "parts">,
   ) => IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> {
-    // Each bone's place among the parts and its parent, at the bone's place in BONES.
-    const links: { place: number; parent: AutoMovieArchetypeQuadrupedBody.Bone | null }[] = [];
-    for (const bone of BONES) {
-      links[INDEX[bone]] = {
-        place: source.parts.findIndex(
-          (part: IAutoMovieModelPart): boolean => part.id === bone,
-        ),
-        parent: null,
-      };
-    }
-    links[INDEX.hindquarters]!.parent = "trunk";
-    links[INDEX.neck]!.parent = "trunk";
-    links[INDEX.head]!.parent = "neck";
-    links[INDEX.tail]!.parent = "hindquarters";
-    links[INDEX.leftForeScapula]!.parent = "trunk";
-    links[INDEX.rightForeScapula]!.parent = "trunk";
+    const framesOf: ReturnType<typeof prepareQuadrupedFrames> =
+      prepareQuadrupedFrames(source, BONES);
+    const axes: IAutoMovieTransform = AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 });
+    const parents: (AutoMovieArchetypeQuadrupedBody.Bone | null)[] = BONES.map(() => null);
+    parents[INDEX.hindquarters] = "trunk";
+    parents[INDEX.neck] = "trunk";
+    parents[INDEX.head] = "neck";
+    parents[INDEX.tail] = "hindquarters";
+    parents[INDEX.leftForeScapula] = "trunk";
+    parents[INDEX.rightForeScapula] = "trunk";
     for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
       const chain: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
         AutoMovieArchetypeQuadrupedBody.BONES[limb];
       for (let index: number = 0; index < chain.length; index++)
-        links[INDEX[chain[index]!]]!.parent =
+        parents[INDEX[chain[index]!]] =
           index === 0
             ? limb === "leftFore" || limb === "rightFore"
               ? QuadrupedScapula.BONES[limb]
               : "hindquarters"
             : chain[index - 1]!;
     }
-    return (
-      animal: Pick<AutoMovieArchetype, "id" | "archetype" | "record" | "parts">,
-    ): IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> =>
-      read(animal);
-
-    function read(
-      animal: Pick<AutoMovieArchetype, "id" | "archetype" | "record" | "parts">,
-    ): IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> {
-    const frames: (IAutoMovieTransform | undefined)[] = [];
     const bones: readonly AutoMovieArchetypeQuadrupedBody.Bone[] = [
       "trunk",
       "hindquarters",
@@ -140,119 +124,49 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
       "tail",
       ...Object.values(QuadrupedScapula.BONES),
       ...AutoMovieArchetypeQuadrupedBody.LIMBS.flatMap(
-        (
-          limb: AutoMovieArchetypeQuadrupedBody.Limb,
-        ): AutoMovieArchetypeQuadrupedBody.Bone[] => [
-          ...AutoMovieArchetypeQuadrupedBody.BONES[limb],
-        ],
+        (limb: AutoMovieArchetypeQuadrupedBody.Limb): AutoMovieArchetypeQuadrupedBody.Bone[] =>
+          [...AutoMovieArchetypeQuadrupedBody.BONES[limb]],
       ),
     ];
-    return {
-      id: `${animal.id}/quadruped`,
-      bones: bones.map(
-        (
-          bone: AutoMovieArchetypeQuadrupedBody.Bone,
-        ): IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number] => {
-          const parent: AutoMovieArchetypeQuadrupedBody.Bone | null =
-            links[INDEX[bone]]!.parent;
-          const frame: IAutoMovieTransform = frameOf(bone);
-          const base: IAutoMovieTransform =
-            parent === null
-              ? AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 })
-              : frameOf(parent);
-          const inverse: IAutoMovieTransform["rotation"] =
-            AutoMovieEngineQuaternion.inverse(base.rotation);
-          return {
-            bone,
-            parent,
-            rest: {
-              translation: AutoMovieEngineQuaternion.rotateVector(
-                inverse,
-                AutoMovieEngineVector3.subtract(
-                  frame.translation,
-                  base.translation,
-                ),
-              ),
-              rotation: AutoMovieEngineQuaternion.multiply(
-                inverse,
-                frame.rotation,
-              ),
-              scale: { ...frame.scale },
-            },
-            joint: {
-              type: "spherical",
-              axes: {
-                flexion: { x: 1, y: 0, z: 0 },
-                abduction: { x: 0, y: 0, z: 1 },
-                twist: { x: 0, y: 1, z: 0 },
-              },
-              // The anatomical limits are not measured yet: unbounded.
-              limit: { type: "free" },
-            },
-          };
-        },
-      ),
-    };
-
-    /*
-     * A bar can be read as a link and as several links' parent. Derive its
-     * model-space frame once for this input pose.
-     */
-    function frameOf(
-      bone: AutoMovieArchetypeQuadrupedBody.Bone,
-    ): IAutoMovieTransform {
-      let frame: IAutoMovieTransform | undefined = frames[INDEX[bone]];
-      if (frame === undefined) {
-        frame = readFrame(bone);
-        frames[INDEX[bone]] = frame;
-      }
-      return frame;
-    }
-
-    /*
-     * The part owns its link frame; missing geometry is not rebuilt from
-     * defaults.
-     */
-    function readFrame(
-      bone: AutoMovieArchetypeQuadrupedBody.Bone,
-    ): IAutoMovieTransform {
-      const barrel: QuadrupedBarrel.IBar | undefined = QuadrupedBarrel.find(
-        animal,
-        bone,
+    return (animal): IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> => {
+      const frames: readonly IAutoMovieTransform[] = framesOf(animal);
+      const inverses: readonly IAutoMovieTransform["rotation"][] = frames.map(
+        (frame: IAutoMovieTransform): IAutoMovieTransform["rotation"] => AutoMovieEngineQuaternion.inverse(frame.rotation),
       );
-      if (barrel !== undefined)
-        return {
-          translation: barrel.from,
-          rotation: { ...barrel.frame.rotation },
-          scale: { ...barrel.frame.scale },
-        };
-      const part: IAutoMovieModelPart | undefined =
-        animal.parts[links[INDEX[bone]]!.place];
-      if (part?.transform === undefined || part.transform === null)
-        throw new RangeError(`The quadruped has no transformed ${bone} part`);
-      const geometry: IAutoMovieModelPart["geometry"] = part.geometry;
-      if (
-        geometry.type !== "primitive" ||
-        (geometry.shape.type !== "cylinder" &&
-          geometry.shape.type !== "capsule")
-      )
-        throw new RangeError(
-          `The quadruped ${bone} is not an actual rigid bar`,
-        );
       return {
-        translation: AutoMovieEngineVector3.subtract(
-          part.transform.translation,
-          AutoMovieEngineQuaternion.rotateVector(part.transform.rotation, {
-            x: 0,
-            y: geometry.shape.height / 2,
-            z: 0,
-          }),
+        id: `${animal.id}/quadruped`,
+        bones: bones.map(
+          (bone: AutoMovieArchetypeQuadrupedBody.Bone): IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number] => {
+            const parent: AutoMovieArchetypeQuadrupedBody.Bone | null = parents[INDEX[bone]]!;
+            const frame: IAutoMovieTransform = frames[INDEX[bone]]!;
+            const base: IAutoMovieTransform = parent === null ? axes : frames[INDEX[parent]]!;
+            const inverse: IAutoMovieTransform["rotation"] = parent === null ? axes.rotation : inverses[INDEX[parent]]!;
+            return {
+              bone,
+              parent,
+              rest: {
+                translation: AutoMovieEngineQuaternion.rotateVector(
+                  inverse,
+                  AutoMovieEngineVector3.subtract(frame.translation, base.translation),
+                ),
+                rotation: AutoMovieEngineQuaternion.multiply(inverse, frame.rotation),
+                scale: { ...frame.scale },
+              },
+              joint: {
+                type: "spherical",
+                axes: {
+                  flexion: { x: 1, y: 0, z: 0 },
+                  abduction: { x: 0, y: 0, z: 1 },
+                  twist: { x: 0, y: 1, z: 0 },
+                },
+                // The anatomical limits are not measured yet.
+                limit: { type: "free" },
+              },
+            };
+          },
         ),
-        rotation: { ...part.transform.rotation },
-        scale: { ...part.transform.scale },
       };
-    }
-    }
+    };
   }
 
   /**

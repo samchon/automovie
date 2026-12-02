@@ -56,6 +56,7 @@ export namespace AutoMovieHumanF1NativeBuild {
     zero: IFields,
     rootCalibrations: Map<string, IAutoMovieHumanF1NativeRoot.ICalibration>,
     projectionOwner: IAutoMovieHumanNativeProjectionPath.IProjectionOwner,
+    breastProjection: AutoMovieHumanF1BreastProjection.IPrepared,
   ): Result {
     const fields: Request["fields"] = request.fields;
     const groups: Record<string, Record<string, ISize>> = request.scope ===
@@ -400,7 +401,7 @@ export namespace AutoMovieHumanF1NativeBuild {
     // The breast's projection: the trunk round the breast's loop takes the mound's axial scale about the chest wall.
     trunkFeatures.push(
       ...AutoMovieHumanF1BreastProjection.reliefs(
-        AutoMovieHumanF1BreastProjection.prepare(original, originals),
+        breastProjection,
         fields.breastProjection / zero.breastProjection,
         AutoMovieHumanSegmentFrame.sub(
           bone.body.breast.centres[1]! as AutoMovieVector3Tuple,
@@ -472,6 +473,7 @@ export namespace AutoMovieHumanF1NativeBuild {
         zero,
         rootCalibrations,
         projectionOwner,
+        breastProjection,
         family,
         maps,
         generated,

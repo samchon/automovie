@@ -44,7 +44,7 @@ export function prepareSeatedLumbarTransfer(
     body,
     requested,
   );
-  const placeSpine: ReturnType<typeof prepareHumanCollidersPlaced> =
+  const placeSpine: ReturnType<typeof prepareHumanCollidersPlaced<undefined>> =
     prepareHumanCollidersPlaced(body, requested);
   const frozen: ReturnType<typeof GymnasticsFlight.prepareFrozen> =
     GymnasticsFlight.prepareFrozen(body);

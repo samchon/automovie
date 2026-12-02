@@ -3,11 +3,10 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanMountRider,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-
-import type { HumanMountRider } from "./HumanMountRider";
 
 export namespace HumanHandrimStrokeData {
   /*
@@ -42,5 +41,5 @@ export namespace HumanHandrimStrokeData {
   /*
    * The point and directions a rider uses to take the rim.
    */
-  export type Grip = Parameters<typeof HumanMountRider.hold>[3];
+  export type Grip = IAutoMovieMotionHumanMountRider.IHoldGrip;
 }

@@ -11,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { carry } from "../../carrying/internal/carry";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
@@ -54,7 +55,11 @@ export function carryCases(
         FamilyCaseKit.perform(
           "carry",
           [{ subject: "a", body: who.body }],
-          AutoMovieMotionHumanChain.subject("a").act("carry", params).node,
+          AutoMovieMotionHumanChain.subject("a").play({
+            name: "carry",
+            template: carry,
+            params,
+          }).node,
         );
       const segment = performance.segments("a")[0]!;
       const bonesOf: ReturnType<typeof performance.bones> =

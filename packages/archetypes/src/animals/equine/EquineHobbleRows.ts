@@ -138,6 +138,53 @@ export namespace EquineHobbleRows {
     const end: EquineStanceRows.IState = states.at(-1)!;
     const steps: number = cue.count * PIECES;
     const piece: number = 1 / steps;
+    const heading: ReturnType<typeof EquineStanceSupport.heading> =
+      EquineStanceSupport.heading(start.trunk);
+    const fores: readonly (IForeHop | undefined)[] = states.slice(0, -1).map(
+      (before: EquineStanceRows.IState, index: number): IForeHop | undefined => {
+        if (index % PIECES !== 0) return undefined;
+        const after: EquineStanceRows.IState = states[index + 1]!;
+        const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+          before.anchors.leftHind,
+          before.anchors.rightHind,
+        )(0.5);
+        const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+          before.anchors.leftFore,
+          before.anchors.rightFore,
+        )(0.5);
+        return {
+          pivot,
+          reach: AutoMovieEngineVector3.distance({ ...pivot, y: 0 }, { ...middle, y: 0 }),
+          left: AutoMovieEngineVector3.prepareLerp(before.anchors.leftFore, after.anchors.leftFore),
+          right: AutoMovieEngineVector3.prepareLerp(before.anchors.rightFore, after.anchors.rightFore),
+        };
+      },
+    );
+    const trunks: readonly ITrunk[] = states.slice(0, -1).map(
+      (before: EquineStanceRows.IState, index: number): ITrunk => {
+        const load: AutoMovieArchetypeFrame.IMotion | undefined =
+          index % PIECES === 0 ? undefined
+            : loads[2 * Math.floor(index / PIECES) + (index % PIECES) - 1]!;
+        return {
+          moving: EquineStanceSupport.prepareBlend(load ?? before.trunk, states[index + 1]!.trunk),
+          loading: load === undefined ? undefined
+            : EquineStanceSupport.prepareBlend(before.trunk, load),
+        };
+      },
+    );
+    const arcs: readonly (((share: number) => IAutoMovieVector3) | undefined)[] =
+      states.slice(0, -1).map(
+        (before: EquineStanceRows.IState, index: number) => {
+          if (index % PIECES === 0) return undefined;
+          const limb: AutoMovieArchetypeQuadrupedBody.Limb =
+            HINDS[(index % PIECES) - 1]!;
+          return EquineStanceSupport.prepareArc(
+            before.anchors[limb],
+            states[index + 1]!.anchors[limb],
+            LIFT,
+          );
+        },
+      );
     const events: EquineStanceRows.IEvent[] = [];
     const timeOf: (travel: number) => number =
       AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
@@ -179,42 +226,20 @@ export namespace EquineHobbleRows {
         const s: number = Math.min(steps - 1, Math.floor(share / piece));
         const local: number = share / piece - s;
         const before: EquineStanceRows.IState = states[s]!;
-        const after: EquineStanceRows.IState = states[s + 1]!;
-        if (s % PIECES === 0) {
+        const fore: IForeHop | undefined = fores[s];
+        if (fore !== undefined) {
           // The fores together, the trunk pitched about the hind hooves' middle at the hop's top.
-          const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
-            before.anchors.leftHind,
-            before.anchors.rightHind,
-          )(0.5);
           const trunk: AutoMovieArchetypeFrame.IMotion =
-            EquineStanceSupport.blend(before.trunk, after.trunk, local);
-          const pitch: number = PITCH * Math.sin(Math.PI * local);
+            trunks[s]!.moving(local);
+          const wave: number = Math.sin(Math.PI * local);
+          const pitch: number = PITCH * wave;
           // The fores rise with the pitched shoulders, and their own lift over that.
-          const reach: number = AutoMovieEngineVector3.distance(
-            { ...pivot, y: 0 },
-            {
-              ...AutoMovieEngineVector3.prepareLerp(
-                before.anchors.leftFore,
-                before.anchors.rightFore,
-              )(0.5),
-              y: 0,
-            },
-          );
           const rise: number =
-            reach * Math.sin((pitch * Math.PI) / 180) +
-            LIFT * Math.sin(Math.PI * local);
-          function hop(
-            limb: AutoMovieArchetypeQuadrupedBody.Limb,
-          ): EquineBodyPose.IPlaced {
+            fore.reach * Math.sin((pitch * Math.PI) / 180) + LIFT * wave;
+          function hop(anchor: IAutoMovieVector3): EquineBodyPose.IPlaced {
             return {
               kind: "placed",
-              anchor: AutoMovieEngineVector3.add(
-                AutoMovieEngineVector3.prepareLerp(
-                  before.anchors[limb],
-                  after.anchors[limb],
-                )(local),
-                { x: 0, y: rise, z: 0 },
-              ),
+              anchor: { ...anchor, y: anchor.y + rise },
               fold: 0,
             };
           }
@@ -223,34 +248,32 @@ export namespace EquineHobbleRows {
               EquineBodyPose.turn(
                 pitch,
                 0,
-                pivot,
+                fore.pivot,
                 { x: 0, y: 0, z: 0 },
-                EquineStanceSupport.heading(start.trunk),
+                heading,
               ),
               trunk,
             ),
             limbs: {
               ...EquineStanceSupport.placed(before.anchors),
-              leftFore: hop("leftFore"),
-              rightFore: hop("rightFore"),
+              leftFore: hop(fore.left(local)),
+              rightFore: hop(fore.right(local)),
             },
           };
         }
         const limb: AutoMovieArchetypeQuadrupedBody.Limb =
           s % PIECES === 1 ? "leftHind" : "rightHind";
-        const load: AutoMovieArchetypeFrame.IMotion =
-          loads[2 * Math.floor(s / PIECES) + (s % PIECES) - 1]!;
         if (local <= LOAD)
           return {
-            trunk: EquineStanceSupport.blend(before.trunk, load, local / LOAD),
+            trunk: trunks[s]!.loading!(local / LOAD),
             limbs: EquineStanceSupport.placed(before.anchors),
           };
         const swing: number = (local - LOAD) / (1 - LOAD);
         return {
-          trunk: EquineStanceSupport.blend(load, after.trunk, swing),
+          trunk: trunks[s]!.moving(swing),
           limbs: {
             ...EquineStanceSupport.placed(before.anchors),
-            [limb]: arc(before, after, limb, swing),
+            [limb]: { kind: "placed", anchor: arcs[s]!(swing), fold: 0 },
           },
         };
       },
@@ -288,26 +311,18 @@ export namespace EquineHobbleRows {
     return plan;
   }
 
-  /*
-   * A hoof on its lifted path between two states, at a share.
-   */
-  function arc(
-    before: EquineStanceRows.IState,
-    after: EquineStanceRows.IState,
-    limb: AutoMovieArchetypeQuadrupedBody.Limb,
-    share: number,
-  ): EquineBodyPose.IPlaced {
-    return {
-      kind: "placed",
-      anchor: EquineStanceSupport.arc(
-        before.anchors[limb],
-        after.anchors[limb],
-        share,
-        LIFT,
-      ),
-      fold: 0,
-    };
-  }
+}
+
+interface ITrunk {
+  moving: ReturnType<typeof EquineStanceSupport.prepareBlend>;
+  loading: ReturnType<typeof EquineStanceSupport.prepareBlend> | undefined;
+}
+
+interface IForeHop {
+  pivot: IAutoMovieVector3;
+  reach: number;
+  left: (share: number) => IAutoMovieVector3;
+  right: (share: number) => IAutoMovieVector3;
 }
 
 /*

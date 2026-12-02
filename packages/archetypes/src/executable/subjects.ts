@@ -256,7 +256,10 @@ function build(
     fps: FPS,
     width: RASTER,
     height: RASTER,
-    instants: entry.instants,
+    instants: entry.instants?.map(({ time, label }) => ({
+      seconds: time,
+      label,
+    })),
     marks: (): readonly IAutoMovieMark[] => marks,
     seek: async (seconds: number): Promise<void> => {
       place(seconds);

@@ -33,8 +33,8 @@ import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 import { HUMAN_REACH_AHEAD } from "./HUMAN_REACH_AHEAD";
 import { HUMAN_REACH_UP } from "./HUMAN_REACH_UP";
-import { foldHumanReach } from "./foldHumanReach";
-import { freeHumanReach } from "./freeHumanReach";
+import { prepareFoldHumanReach } from "./foldHumanReach";
+import { prepareFreeHumanReach } from "./freeHumanReach";
 import { prepareHumanReachEffectorFrame } from "./humanReachEffectorFrame";
 import { humanReachTrajectoryOwn } from "./humanReachTrajectoryOwn";
 
@@ -182,8 +182,8 @@ export function prepareHumanReachTrajectoryArm(
       });
     };
   }
-  if (effector.type === "elbow" || effector.type === "forearm")
-    return foldHumanReach(
+  if (effector.type === "elbow" || effector.type === "forearm") {
+    const folded = prepareFoldHumanReach(
       context,
       props,
       "arm",
@@ -191,6 +191,9 @@ export function prepareHumanReachTrajectoryArm(
       frame,
       hint,
     );
+    props.uses.push(...folded.uses);
+    return folded.read;
+  }
   throw new AutoMovieMotionHumanRefusal({
     kind: "parameter",
     axis: "goal.effector",
@@ -224,6 +227,7 @@ function prepareArmGoal(
     context,
     props,
   );
+  const free = prepareFreeHumanReach(context, props);
   const rule: IAutoMovieMotionHumanReach.IElbow["type"] | undefined =
     props.bend?.type;
   if (rule === "level" || rule === "forearmLevel") {
@@ -247,7 +251,7 @@ function prepareArmGoal(
         }),
         elbow: "placed",
         ...own,
-        ...freeHumanReach(context, props, t, target.point, target.rotation),
+        ...free(t, target.point, target.rotation),
       };
     };
   }
@@ -261,7 +265,7 @@ function prepareArmGoal(
     ...goalOf(target),
     ...elbow,
     ...own,
-    ...freeHumanReach(context, props, t, target.point, target.rotation),
+    ...free(t, target.point, target.rotation),
   });
 }
 

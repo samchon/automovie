@@ -174,12 +174,16 @@ export function planHumanRoll<Instant extends string>(
       ...entry.joints,
       ...HUMAN_ROLL_TUCK,
     });
-  function posed(ratio: number, turn: number): IAutoMovieMotionHumanPosture {
+  const tuckedJoints: IAutoMovieMotionHumanPosture["joints"] = joints(1);
+  function posed(
+    angles: IAutoMovieMotionHumanPosture["joints"],
+    turn: number,
+  ): IAutoMovieMotionHumanPosture {
     return {
       ...entry,
       root: { x: 0, y: 0, z: 0 },
       pitch: entry.pitch + sign * turn,
-      joints: joints(ratio),
+      joints: angles,
       limbs: {},
     };
   }
@@ -192,7 +196,7 @@ export function planHumanRoll<Instant extends string>(
     stand: IAutoMovieVector3,
   ): (ratio: number) => IAutoMovieMotionHumanPosture {
     return (ratio: number): IAutoMovieMotionHumanPosture => {
-      const posture: IAutoMovieMotionHumanPosture = posed(ratio, 0);
+      const posture: IAutoMovieMotionHumanPosture = posed(joints(ratio), 0);
       const local: IAutoMovieVector3 = ankleMid(posture);
       return {
         ...posture,
@@ -211,7 +215,7 @@ export function planHumanRoll<Instant extends string>(
     prepareHeight(body);
   const heights: number[] = [];
   for (let k: number = 0; k <= HUMAN_ROLL_SAMPLES; k++)
-    heights.push(heightOf(posed(1, (360 * k) / HUMAN_ROLL_SAMPLES)));
+    heights.push(heightOf(posed(tuckedJoints, (360 * k) / HUMAN_ROLL_SAMPLES)));
   const travels: number[] = [0];
   const step: number = (2 * Math.PI) / HUMAN_ROLL_SAMPLES;
   for (let k: number = 1; k <= HUMAN_ROLL_SAMPLES; k++)
@@ -232,10 +236,11 @@ export function planHumanRoll<Instant extends string>(
     prepareCrouched(ankles);
   const start: IAutoMovieVector3 = crouching(1).root;
   function rolled(turn: number): IAutoMovieMotionHumanPosture {
-    const posture: IAutoMovieMotionHumanPosture = posed(1, turn);
+    const posture: IAutoMovieMotionHumanPosture = posed(tuckedJoints, turn);
     const along: number = travel(turn);
     return {
       ...posture,
+      joints: { ...tuckedJoints },
       root: {
         x: start.x + forward.x * along,
         y: floor + height(turn) - opening + start.y - floor,
@@ -243,7 +248,7 @@ export function planHumanRoll<Instant extends string>(
       },
     };
   }
-  const local: IAutoMovieVector3 = ankleMid(posed(1, 0));
+  const local: IAutoMovieVector3 = ankleMid(posed(tuckedJoints, 0));
   const root: IAutoMovieVector3 = rolled(360).root;
   const rising: (ratio: number) => IAutoMovieMotionHumanPosture =
     prepareCrouched({

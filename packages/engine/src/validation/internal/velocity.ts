@@ -1,17 +1,17 @@
-import { AutoMovieHumanoidBone, IAutoMovieVector3 } from "@automovie/interface";
+import { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
 export function velocity(
-  maps: readonly ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieVector3>[],
+  poses: readonly (readonly IAutoMovieVector3[])[],
   frame: number,
   prev: number,
-  bone: AutoMovieHumanoidBone,
+  bone: number,
   rate: number,
 ): IAutoMovieVector3 {
   return AutoMovieEngineVector3.scale(
     AutoMovieEngineVector3.subtract(
-      maps[frame]!.get(bone)!,
-      maps[prev]!.get(bone)!,
+      poses[frame]![bone]!,
+      poses[prev]![bone]!,
     ),
     rate,
   );

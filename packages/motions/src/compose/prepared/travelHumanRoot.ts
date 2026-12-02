@@ -49,7 +49,7 @@ export function prepareTravelHumanRoot(
     let place: number = 0;
     let turn: number = 0;
     for (const track of own) {
-      if (track.end < start || end < track.start) continue;
+      if (track.end <= start || end < track.start) continue;
       if (track.bound === undefined) return { place: Infinity, turn: Infinity };
       const input: IHumanTravel = track.bound.input(start, end);
       place +=

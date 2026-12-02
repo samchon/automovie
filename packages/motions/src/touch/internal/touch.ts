@@ -3,13 +3,16 @@ import type {
   AutoMovieMotionHumanActionName,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
+  IAutoMovieMotionFrameTargetSurfacePatch,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanRepeat,
   IAutoMovieMotionHumanTouch,
@@ -17,20 +20,23 @@ import type {
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionHumanTouchEffectors,
   IAutoMovieMotionHumanTouchForm,
+  IAutoMovieMotionHumanTouchSiteSite,
   IAutoMovieMotionTarget,
   IAutoMovieMotionTargetProp,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { touchEffectors } from "./touchEffectors";
+import { touchSite } from "./touchSite";
 
 /*
  * One or both hands touch a partner's or the performer's own region with a tap,
@@ -108,48 +114,17 @@ export namespace touch {
   export const FLICK: number = 0.151;
 
   /*
-   * The touch law.
-   */
-  const LAW: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTouch.IParams> =
-    AutoMovieMotionHumanAuthoring.law({
-      name,
-      interrupts,
-      overlay,
-      plan: (
-        context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
-      ): IAutoMovieMotionHumanAuthoring.IAct => act(context, undefined),
-    });
-
-  /*
-   * Plan a touch: the law's plan, the field a law carries.
+   * Prepare the contact phrase and its arm parts.
    * When the count is not a positive whole number, the hold is negative, the
    * clearance is not positive, the region is out of reach, `prop` names a prop
    * the hand does not hold or a point it lacks, or observed tracking is asked
    * of anything but one bare hand on a prop.
    */
-  export const plan: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTouch.IParams>["plan"] =
-    LAW.plan;
-
-  /*
-   * The touch law with each repetition lasting a given time, for a row whose
-   * stroke is measured on its own (a flick) rather than paced by the
-   * repetition owner. Internal to the rows; it adds no parameter to the
-   * touch's schema.
-   * Parameter duration: Each repetition's length, seconds.
-   * Returns: The law, the touch's name, cancel table and refusals with the
-   * repetition fixed.
-   */
-  export function stroked(
-    duration: number,
-  ): IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTouch.IParams> {
-    return AutoMovieMotionHumanAuthoring.law({
-      name,
-      interrupts,
-      overlay,
-      plan: (
-        context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
-      ): IAutoMovieMotionHumanAuthoring.IAct => act(context, duration),
-    });
+  export function prepareAct(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
+    duration?: number,
+  ): IAutoMovieMotionHumanAuthoring.IPrepare {
+    return { ...act(context, duration), interrupts, overlay };
   }
 }
 
@@ -163,7 +138,7 @@ export namespace touch {
 function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
   duration: number | undefined,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanAuthoring.IPrepare {
   const p: IAutoMovieMotionHumanTouch.IParams = context.params;
   if (
     p.tracking !== undefined &&
@@ -206,15 +181,36 @@ function act(
       reason: "a touch cannot dwell a negative time",
       fix: "give a hold of 0 s or more",
     });
-  const target: IAutoMovieMotionFrameTarget = frameOf(context, p.target);
+  const placement: IAutoMovieMotionHumanTouchSiteSite | undefined =
+    p.site === undefined ? undefined : touchSite.admit(p.site);
+  const prepareTarget: ReturnType<typeof prepareSitedFrame> =
+    prepareSitedFrame(context, placement);
+  const heldSide: AutoMovieHumanSide | undefined =
+    p.prop === undefined
+      ? undefined
+      : context.entry.holds.left === p.prop && context.entry.holds.right !== p.prop
+        ? "left"
+        : "right";
+  const named: AutoMovieHumanSide | undefined = p.hand ?? heldSide;
+  const probeTarget: IAutoMovieMotionFrameTarget = prepareTarget(named ?? "right");
   const used: IAutoMovieMotionHumanTouchEffector.IEffector =
     touch.EFFECTORS[p.effector ?? "palm"];
   const probe: IAutoMovieMotionHumanEffectorGoal = {
     effector: { type: "hand", side: "right", surface: used.surface },
-    target,
+    target: probeTarget,
   };
+  const leftTarget: IAutoMovieMotionFrameTarget | undefined =
+    named === undefined && placement?.type === "reach"
+      ? prepareTarget("left")
+      : undefined;
   const first: AutoMovieHumanSide =
-    p.hand ?? AutoMovieMotionHumanReach.side(context, { goal: probe });
+    named ??
+    AutoMovieMotionHumanReach.side(context, {
+      goal: probe,
+      ...(leftTarget === undefined ? {} : { leftTarget }),
+    });
+  const target: IAutoMovieMotionFrameTarget =
+    first === "left" ? (leftTarget ?? probeTarget) : probeTarget;
 
   // One hand's hold of an affordance with a grip takes it as a grip does.
   if (
@@ -222,6 +218,8 @@ function act(
     p.target.kind === "prop" &&
     p.prop === undefined &&
     p.other === undefined &&
+    p.clear === undefined &&
+    p.site === undefined &&
     context
       .prop(p.target.subject)
       .prop.affordances?.find((a) => a.id === (p.target as IAutoMovieMotionTargetProp).point)
@@ -235,6 +233,8 @@ function act(
     );
 
   const second: AutoMovieHumanSide = first === "right" ? "left" : "right";
+  const hand: number = context.body.measure.hand;
+  const clearance: number = (p.clear ?? 0) * hand;
   const goalOf = (
     side: AutoMovieHumanSide,
     on: IAutoMovieMotionFrameTarget,
@@ -253,9 +253,9 @@ function act(
       goal.track = "live";
       goal.delay = 0;
     }
-    if (p.clear !== undefined)
+    if (clearance > 0)
       goal.offset = {
-        position: { x: 0, y: p.clear * context.body.measure.hand, z: 0 },
+        position: { x: 0, y: clearance, z: 0 },
         rotation: IDENTITY,
       };
     return goal;
@@ -265,40 +265,47 @@ function act(
     p.other === undefined
       ? undefined
       : goalOf(second, frameOf(context, p.other));
+  const siteOf = (
+    goal: IAutoMovieMotionHumanEffectorGoal,
+  ): IAutoMovieMotionFrameTarget =>
+    goal.offset === undefined
+      ? goal.target
+      : { type: "offset", of: goal.target, transform: goal.offset };
 
   const strokeOf = (
     goal: IAutoMovieMotionHumanEffectorGoal,
-  ): IAutoMovieMotionHumanRepeat.IStroke | null =>
-    form.lift > 0
-      ? {
-          type: "between",
-          from: goal,
-          to: {
-            ...goal,
-            offset: {
-              position: { x: 0, y: form.lift * context.body.measure.hand, z: 0 },
-              rotation: IDENTITY,
-            },
-          },
-        }
-      : form.travel > 0
-        ? {
-            type: "slide",
-            goal: goal.target,
-            along: p.tangent === "across" ? ACROSS : UP,
-            travel: form.travel * context.body.measure.hand,
-          }
-        : null;
+  ): IAutoMovieMotionHumanRepeat.IStroke | null => {
+    if (form.still) return null;
+    const { offset: _offset, ...base } = goal;
+    const at: IAutoMovieMotionFrameTarget = siteOf(goal);
+    const travel: number = form.travel * hand;
+    const position: IAutoMovieVector3 = {
+      x: p.tangent === "across" ? travel : 0,
+      y: form.lift * hand,
+      z: p.tangent === "across" ? 0 : travel,
+    };
+    return {
+      type: "between",
+      from: { ...base, target: at },
+      to: {
+        ...base,
+        target: {
+          type: "offset",
+          of: at,
+          transform: { position, rotation: IDENTITY },
+        },
+      },
+    };
+  };
   const stroke: IAutoMovieMotionHumanRepeat.IStroke | null = strokeOf(firstGoal);
 
   // The approach and the return over the first hand's travel.
-  const travel: number = AutoMovieMotionHumanReach.measure(context, {
+  const travel: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: `${first}Arm`,
     side: first,
-    target,
-    seconds: 0,
+    target: siteOf(firstGoal),
     effector: firstGoal.effector,
-  }).travel;
+  })(0).travel;
   const strokes: number =
     stroke === null
       ? 0
@@ -323,13 +330,15 @@ function act(
     context.carrier === undefined &&
     context.entry.feet.left.planted &&
     context.entry.feet.right.planted;
-  const recourse: readonly IAutoMovieMotionHumanReach.Recourse[] =
+  const recourse: readonly IAutoMovieMotionHumanDefault.Recourse[] =
     grounded && p.target.kind !== "self"
       ? ["rise", "lean", "turn", "step"]
       : ["lean"];
   // The declared rests of each arm, its side exchanged when the left hand
   // leads.
   const carried: ICarried = restsOf(p.rests, first);
+  const exact: boolean =
+    p.clear === undefined && target.type === "surfacePatch";
   const armOf = (
     side: AutoMovieHumanSide,
     goal: IAutoMovieMotionHumanEffectorGoal,
@@ -341,7 +350,15 @@ function act(
       side,
       stages:
         own === null
-          ? [{ type: "goal", goal, start: "strokeStart", end: "relax" }]
+          ? [
+              {
+                type: "goal",
+                goal,
+                start: "strokeStart",
+                end: "relax",
+                ...(side === first && exact ? { touch: true as const } : {}),
+              },
+            ]
           : [
               {
                 type: "stroke",
@@ -354,7 +371,7 @@ function act(
               // The hold after the strokes: the goal reached again by `relax`,
               // a stage opening only after the stroke stage is left.
               ...(hold > 0
-                ? [{ type: "goal" as const, goal, at: "relax" as const }]
+                ? [{ type: "goal" as const, goal, start: "relax" as const }]
                 : []),
             ],
       back: "end",
@@ -368,7 +385,7 @@ function act(
     if (rests.length !== 0) arm.rests = rests;
     return arm;
   };
-  const parts: IAutoMovieMotionHumanAuthoring.IPart[] = [
+  const parts: IAutoMovieMotionHumanPreparedPart[] = [
     otherGoal === undefined
       ? AutoMovieMotionHumanReach.arm(context, armOf(first, firstGoal))
       : AutoMovieMotionHumanReach.both(context, {
@@ -404,13 +421,12 @@ function gripped(
   target: IAutoMovieMotionFrameTargetSite,
   side: AutoMovieHumanSide,
   hold: number,
-): IAutoMovieMotionHumanAuthoring.IAct {
-  const travel: number = AutoMovieMotionHumanReach.measure(context, {
+): IAutoMovieMotionHumanAuthoring.IPrepare {
+  const travel: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: `${side}Arm`,
     side,
     target,
-    seconds: 0,
-  }).travel;
+  })(0).travel;
   const phases: IAutoMovieMotionHumanPhases<GripInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -481,6 +497,62 @@ function frameOf(
 }
 
 /*
+ * The first goal, with a hand-dependent site chosen on that hand's shoulder.
+ */
+function prepareSitedFrame(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
+  placement: IAutoMovieMotionHumanTouchSiteSite | undefined,
+): (side: AutoMovieHumanSide) => IAutoMovieMotionFrameTarget {
+  const { target } = context.params;
+  if (
+    placement === undefined ||
+    (placement.type === "offset" &&
+      (placement.up ?? 0) === 0 &&
+      (placement.out ?? 0) === 0)
+  ) {
+    const frame: IAutoMovieMotionFrameTarget = frameOf(context, target);
+    return () => frame;
+  }
+  if (placement.type === "along") {
+    const distance: number = touchSite.along(context, target, placement.along);
+    const placed: IAutoMovieMotionFrameTarget = {
+      type: "offset",
+      of: frameOf(context, target),
+      transform: {
+        position: { x: distance, y: 0, z: 0 },
+        rotation: IDENTITY,
+      },
+    };
+    return () => placed;
+  }
+  const of: IAutoMovieMotionFrameTargetSurfacePatch.IHumanCentre =
+    target.kind === "point" || target.kind === "none"
+      ? target
+      : frameOf(context, target);
+  if (placement.type === "reach")
+    return (side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget =>
+      AutoMovieMotionHumanFrame.surfacePatch(context, {
+        of,
+        placement: {
+          type: "nearest",
+          radius: placement.within,
+          toward: { type: "link", link: `${side}UpperArm` },
+        },
+        axis: "site.within",
+      });
+  const placed: IAutoMovieMotionFrameTarget =
+    AutoMovieMotionHumanFrame.surfacePatch(context, {
+      of,
+      placement:
+        placement.type === "draw"
+          ? { type: "draw", radius: placement.draw, series: "site" }
+          : { type: "offset", up: placement.up ?? 0, out: placement.out ?? 0 },
+      axis: "site.draw",
+    });
+  return () => placed;
+}
+
+/*
  * The declared rests of both arms, its side exchanged when the left hand leads,
  * read from the list once.
  */
@@ -537,13 +609,6 @@ const FORMS: Readonly<Record<IAutoMovieMotionHumanTouchForm.Kind, IForm>> = {
   hold: { lift: 0, travel: 0, still: true },
   scratch: { lift: 0, travel: 0.08, still: false },
 };
-
-/*
- * The region's frame axes a stroke travels along: up the surface toward the
- * head, or across it.
- */
-const UP = { x: 0, y: 0, z: 1 } as const;
-const ACROSS = { x: 1, y: 0, z: 0 } as const;
 
 /*
  * No turn.

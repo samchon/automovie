@@ -159,7 +159,8 @@ export namespace HumanLungePivot {
         t += 2 * swing;
         continue;
       }
-      t += dt;
+      if (t === duration) break;
+      t = Math.min(duration, t + dt);
     }
     return { steps, swing, heading };
   }

@@ -9,7 +9,6 @@ import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
   IAutoMovieAngleRange,
   IAutoMovieHumanLimbGoal,
   IAutoMovieJointConstraint,
@@ -107,19 +106,10 @@ export namespace HumanSwungLeg {
         joints: prepareAt(body, right),
         omit: HumanMountedPaths.prepareWithout(["rightLeg"]),
       });
-    return {
-      ...plan,
-      posture: (
-        t: number,
-        channels?: readonly AutoMovieMotionHumanChannel[],
-        projection?: IAutoMovieMotionHumanPosture.Projection,
-      ): IAutoMovieMotionHumanPosture => {
+    const prepareSwing = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read =>
+      (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
         const clamped: number = Math.min(plan.end, Math.max(0, t));
-        let out: IAutoMovieMotionHumanPosture = plan.posture(
-          t,
-          channels,
-          projection,
-        );
+        let out: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
         for (const { keys: found, joints, omit } of swings) {
           if (!(found.start <= clamped && clamped < found.end)) continue;
           out = {
@@ -134,7 +124,11 @@ export namespace HumanSwungLeg {
           };
         }
         return out;
-      },
+      };
+    return {
+      ...plan,
+      posture: prepareSwing(plan.posture),
+      preparePosture: (channels) => prepareSwing(plan.preparePosture?.(channels) ?? plan.posture),
     };
   }
 

@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionPlan,
@@ -22,9 +23,8 @@ import { prepareHumanArmObservationSite } from "../../compose/internal/humanArmO
 import { motionHumanArmBase } from "../../compose/internal/motionHumanArmBase";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { HumanSegment } from "../../perform/internal/HumanSegment";
-import { HumanSegmentPose } from "../../perform/internal/HumanSegmentPose";
-import { prepareHumanSegmentPose } from "../../perform/internal/prepareHumanSegmentPose";
+import { HumanSegmentClock } from "../../perform/internal/HumanSegmentClock";
+import { preparePosedHumanFrame } from "../../perform/internal/readHumanFrame";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
@@ -39,8 +39,10 @@ import { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajector
  * and return, with one continuous trajectory through both joins. A tool outside
  * that scope keeps its authored posture phases.
  */
-export function prepareToolPlayback(props: IPrepareToolPlaybackProps): void {
-  const { plan, body, side, entry, ready, recover, target, compose, finish } =
+export function prepareToolPlayback<Plan extends IAutoMovieMotionHumanActionPlan>(
+  props: IPrepareToolPlaybackProps<Plan>,
+): Plan {
+  const { body, side, entry, ready, recover, target, compose, finish } =
     props;
   const frame: IAutoMovieMotionHumanPosture = {
     ...entry,
@@ -48,62 +50,85 @@ export function prepareToolPlayback(props: IPrepareToolPlaybackProps): void {
   };
   const sameFrame: (posture: IAutoMovieMotionHumanPosture) => boolean =
     prepareSameFrame(frame);
-  const withoutArm: (
-    limbs: IAutoMovieMotionHumanPosture["limbs"],
-  ) => IAutoMovieMotionHumanPosture["limbs"] = prepareWithoutArm(side);
-
-  let fixed: IAutoMovieMotionHumanArmTarget.ITarget | undefined;
-  const prepared: IAutoMovieMotionHumanActionPlan = compose(
-    (posture, t) => {
-      if (!sameFrame(posture)) return target(posture, t);
-      // The joins of the work hold the fixed target, as the trajectory lays
-      // the work's site on both (`trajectory`).
-      if ((t <= ready || recover <= t) && fixed !== undefined)
-        return {
-          ...fixed,
-          point: { ...fixed.point },
-          rotation: { ...fixed.rotation },
-          bend: { ...fixed.bend },
-        };
-      return target(posture, t);
-    },
-  );
-  // The admitted writer supplies the arm after the original display offset.
-  // Before that writer is installed the original sample supplies the observed
-  // poses the preparation uses.
-  const sample: IAutoMovieMotionHumanPlayback.IPhase["sample"] = (
-    ...args: Parameters<IAutoMovieMotionHumanPlayback.IPhase["sample"]>
-  ): IAutoMovieMotionHumanPlayback.ISample => {
-    if (plan.playback?.placed === undefined)
-      return {
-        posture: finish(prepared.posture(args[0], undefined, args[2])),
+  return {
+    ...props.plan,
+    prepare: (): IAutoMovieMotionHumanActionPlan => {
+      const fixed: IAutoMovieMotionHumanArmTarget.ITarget = target(frame, ready);
+      const composed: IAutoMovieMotionHumanActionPlan = compose(
+        (posture, t) => {
+          // Both joins of a still tool motion use the work site's fixed goal.
+          if (sameFrame(posture) && (t <= ready || recover <= t))
+            return {
+              ...fixed,
+              point: { ...fixed.point },
+              rotation: { ...fixed.rotation },
+              bend: { ...fixed.bend },
+            };
+          return target(posture, t);
+        },
+      );
+      const prepared: IAutoMovieMotionHumanActionPlan =
+        composed.prepare?.() ?? composed;
+      const { prepare: _prepare, preparePosture: _preparePosture, ...authored } =
+        props.plan;
+      const plan: IAutoMovieMotionHumanActionPlan = {
+        ...authored,
+        posture: finish(prepared.posture),
+        preparePosture: (channels) =>
+          finish(
+            prepared.preparePosture?.(channels) ?? prepared.posture,
+            channels,
+          ),
       };
-    const posture = props.base(args[0], undefined, args[2]);
+      const sample: IAutoMovieMotionHumanPlayback.IPhase["sample"] = (
+        ...args
+      ): IAutoMovieMotionHumanPlayback.ISample => ({
+        posture: plan.posture(...args),
+      });
+      HumanPreparedPlayback.attach(plan, body, {
+        mode: "posture",
+        ...(props.work === undefined
+          ? {}
+          : {
+              preparePlaced: (person, segment) => {
+                const placed = prepareTrajectory({ ...props, plan }, person, segment);
+                return placed === undefined
+                  ? undefined
+                  : { placed, read: prepareUnderTool(props.base, side, props.fingers) };
+              },
+            }),
+        phases: [
+          { start: 0, end: ready, sample },
+          { start: ready, end: recover, sample },
+          { start: recover, end: plan.end, sample },
+        ],
+      });
+      return plan;
+    },
+  };
+}
+
+/*
+ * Once the native writer supplies the arm, read its base and acquired grip.
+ */
+function prepareUnderTool(
+  base: IAutoMovieMotionHumanActionPlan.Read,
+  side: AutoMovieHumanSide,
+  fingers: IAutoMovieMotionHumanPosture["joints"],
+): IAutoMovieMotionHumanActionPlan.Read {
+  type Limbs = IAutoMovieMotionHumanPosture["limbs"];
+  const without: (limbs: Limbs) => Limbs =
+    side === "left"
+      ? ({ leftArm: _arm, ...rest }) => rest
+      : ({ rightArm: _arm, ...rest }) => rest;
+  return (...args) => {
+    const posture: IAutoMovieMotionHumanPosture = base(...args);
     return {
-      posture: {
-        ...posture,
-        limbs: withoutArm(posture.limbs),
-        joints: { ...posture.joints, ...props.fingers },
-      },
+      ...posture,
+      limbs: without(posture.limbs),
+      joints: { ...posture.joints, ...fingers },
     };
   };
-  HumanPreparedPlayback.attach(plan, body, {
-    mode: "posture",
-    prepare: (): void => {
-      fixed = target(frame, ready);
-    },
-    ...(props.work === undefined
-      ? {}
-      : {
-          preparePlaced: (person, segment) =>
-            trajectory(props, person, segment),
-        }),
-    phases: [
-      { start: 0, end: ready, sample },
-      { start: ready, end: recover, sample },
-      { start: recover, end: plan.end, sample },
-    ],
-  });
 }
 
 /*
@@ -123,19 +148,6 @@ function prepareSameFrame(
 }
 
 /*
- * A reader of the limbs' goals without the side's arm.
- */
-function prepareWithoutArm(
-  side: AutoMovieHumanSide,
-): (
-  limbs: IAutoMovieMotionHumanPosture["limbs"],
-) => IAutoMovieMotionHumanPosture["limbs"] {
-  return side === "left"
-    ? ({ leftArm: _arm, ...others }) => others
-    : ({ rightArm: _arm, ...others }) => others;
-}
-
-/*
  * A reader of the side's arm goal.
  */
 function prepareArmGoal(
@@ -151,12 +163,14 @@ function prepareArmGoal(
 /*
  * The record of `IPrepareToolPlaybackProps`'s site.
  */
-type IPrepareToolPlaybackProps = {
-  plan: IAutoMovieMotionHumanActionPlan;
+type IPrepareToolPlaybackProps<
+  Plan extends IAutoMovieMotionHumanActionPlan = IAutoMovieMotionHumanActionPlan,
+> = {
+  plan: Plan;
   body: IAutoMovieMotionHumanBody;
   side: AutoMovieHumanSide;
   entry: IAutoMovieMotionHumanPosture;
-  base: IAutoMovieMotionHumanActionPlan["posture"];
+  base: IAutoMovieMotionHumanActionPlan.Read;
   clock: IAutoMovieMotionClock;
   fingers: IAutoMovieMotionHumanPosture["joints"];
   ready: number;
@@ -169,8 +183,9 @@ type IPrepareToolPlaybackProps = {
     target: IAutoMovieMotionHumanArmTarget.Frame,
   ) => IAutoMovieMotionHumanActionPlan;
   finish: (
-    posture: IAutoMovieMotionHumanPosture,
-  ) => IAutoMovieMotionHumanPosture;
+    posture: IAutoMovieMotionHumanActionPlan.Read,
+    channels?: readonly AutoMovieMotionHumanChannel[],
+  ) => IAutoMovieMotionHumanActionPlan.Read;
   work?: IPrepareToolPlaybackProps.IWork;
 };
 
@@ -196,23 +211,25 @@ interface IWaypoint {
 /*
  * Lay the native trajectory and refine only intervals with a measured face miss.
  */
-function trajectory(
+function prepareTrajectory(
   props: IPrepareToolPlaybackProps,
   person: IAutoMovieMotionHumanSegment.IPerson,
   segment: IAutoMovieMotionHumanSegment,
 ): IAutoMovieMotionHumanPlayback.Placed | undefined {
   const { body, side, ready, recover, clock, plan, work } = props;
   const tool = plan.wields;
+  const hand = side === "left" ? "leftHand" : "rightHand";
   if (
     work === undefined ||
     tool?.side !== side ||
-    !HumanSegment.drives(plan, side) ||
+    (!plan.contacts.some((contact) => contact.part === hand) &&
+      !plan.hands?.includes(side)) ||
     segment.context.carrier !== undefined ||
     segment.entryTime !== segment.offset ||
     segment.end !== segment.offset + plan.end ||
     person.layers.length !== 0 ||
     person.overlays.length !== 0 ||
-    person.stops.size !== 0 ||
+    person.segments.some((one) => one.stops.length !== 0) ||
     (segment.transition !== undefined &&
       segment.transition.kind !== "redirect" &&
       segment.transition.cut + segment.transition.duration >
@@ -221,15 +238,18 @@ function trajectory(
       (hold) =>
         hold.source !== segment &&
         hold.start <= segment.end &&
-        segment.entryTime <= hold.end + HumanSegment.FADE &&
+        segment.entryTime <= hold.end + HumanSegmentClock.FADE &&
         (hold.side !== side || hold.prop !== tool.prop),
     )
   )
     return undefined;
-  const prepared = prepareHumanSegmentPose(body);
+  const posedAt = preparePosedHumanFrame(body);
   const channels: readonly AutoMovieHumanLimb[] = [
     side === "left" ? "leftArm" : "rightArm",
   ];
+  const postureAt: IAutoMovieMotionHumanActionPlan.Read =
+    plan.preparePosture?.(channels) ?? plan.posture;
+  const shownAt = segment.composed.read;
   const goalOf: (
     limbs: IAutoMovieMotionHumanPosture["limbs"],
   ) => IAutoMovieHumanLimbGoal | undefined = prepareArmGoal(side);
@@ -246,7 +266,7 @@ function trajectory(
     knots: clock.instants.map((event) => event.time),
   });
   function at(time: number): IWaypoint {
-    const goal = goalOf(plan.posture(time, channels, prepared.clamp).limbs);
+    const goal = goalOf(postureAt(time, body.projection).limbs);
     if (goal === undefined || goal.on !== undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
@@ -255,12 +275,7 @@ function trajectory(
         reason: "the tool's working face has no fixed world goal",
         fix: "place the work on a stationary support",
       });
-    const pose = HumanSegmentPose(
-      person,
-      segment,
-      segment.offset + time,
-      prepared,
-    );
+    const pose = posedAt(shownAt(segment.offset + time).posture);
     // The knots at both joins of the work carry its site: the trajectory
     // passes each of them once, and the pieces on both sides share it.
     const target =
@@ -285,8 +300,10 @@ function trajectory(
           };
     return { time, pose, goal, site };
   }
-  const rest = anglesOf(at(0).pose);
-  const back = anglesOf(at(plan.end).pose);
+  const opening: IWaypoint = at(0);
+  const rest = anglesOf(opening.pose);
+  const closing: IWaypoint = at(plan.end);
+  const back = anglesOf(closing.pose);
   const reaching: (t: number) => number = clock.ratio("reaching", "ready");
   const recovering: (t: number) => number = clock.ratio("recover", "end");
   function lay(
@@ -339,7 +356,14 @@ function trajectory(
       targetSpeed,
     });
   }
-  let knots: readonly IWaypoint[] = times.map(at);
+  let knots: readonly IWaypoint[] = times.map(
+    (t, index): IWaypoint =>
+      index === times.length - 1
+        ? closing
+        : t === 0
+          ? opening
+          : at(t),
+  );
   let laid = lay(knots);
   let checked = inspect(laid);
   while (checked.misses.length !== 0) {
@@ -366,14 +390,14 @@ function trajectory(
     });
   const read = laid.trajectories[0]!;
   const fingers: IAutoMovieMotionHumanPosture["joints"] = props.fingers;
-  const [upper, lower, hand]: readonly AutoMovieHumanoidBone[] =
+  const [upper, lower, wrist]: readonly AutoMovieHumanoidBone[] =
     side === "left"
       ? ["leftUpperArm", "leftLowerArm", "leftHand"]
       : ["rightUpperArm", "rightLowerArm", "rightHand"];
   const writes = (bone: AutoMovieHumanoidBone): boolean =>
     bone === upper ||
     bone === lower ||
-    bone === hand ||
+    bone === wrist ||
     fingers[bone] !== undefined;
   const posed: ReturnType<typeof HumanArmClearance.preparePosed> =
     HumanArmClearance.preparePosed(side);

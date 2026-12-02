@@ -1,11 +1,11 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineBoneNames,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
@@ -15,7 +15,6 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionTarget,
-  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -123,7 +122,7 @@ export namespace HumanPerformanceAim {
       (): string => "target.subject",
       meetings?.[index],
     );
-    const regions: IAutoMovieHumanoidSurfaces["regions"] | undefined =
+    const regions: IAutoMovieHumanoidSurfaces.ISurfaces["regions"] | undefined =
       self.people[index]?.performer.body.surfaces.regions;
     const region: IAutoMovieHumanoidSurfaces.IFrame | undefined =
       regions?.[target.region];
@@ -232,20 +231,24 @@ export namespace HumanPerformanceAim {
         ]);
       };
     const point: ReturnType<typeof HumanPerformanceObject.preparePoint> =
-      HumanPerformanceObject.preparePoint(self, prop, target.point);
-    const state: ReturnType<typeof HumanPerformanceObject.prepareState> =
-      HumanPerformanceObject.prepareState(self, prop);
+      HumanPerformanceObject.preparePoint(prop, target.point);
     const displayed: ReturnType<typeof HumanPerformanceRead.prepareProp> =
       HumanPerformanceRead.prepareProp(self, target.subject);
     const moves: ReturnType<NonNullable<typeof prop.point>> | undefined =
       prop.point?.(target.point);
+    const travel: ReturnType<typeof HumanPerformanceObject.prepareActiveTravel> | undefined =
+      point !== undefined && (point.articulated !== undefined || moves !== undefined)
+        ? HumanPerformanceObject.prepareActiveTravel(self, prop)
+        : undefined;
+    const bones = own.subject === undefined
+      ? undefined
+      : AutoMovieEngineBoneNames.map((bone) => own.prepareBones([bone]));
     return (
       t: number,
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPerformanceAim.IResult => {
       // A part an act has moved is where the prop's state poses it.
-      const local: ReturnType<typeof point> = point(t);
-      if (local === undefined)
+      if (point === undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "affordance",
           axis: "target",
@@ -257,9 +260,13 @@ export namespace HumanPerformanceAim {
           reason: `prop ${target.subject} has no point named ${target.point}`,
           fix: `aim at a point the prop declares, or declare ${target.point} in the prop's points`,
         });
+      const state: Readonly<Record<string, number>> | undefined = travel?.(t);
+      const local: IAutoMovieMotionHumanPerformanceAim.IResult =
+        (state === undefined ? undefined : point.articulated?.(state)) ??
+        point.rest;
       // A part that moves within the prop is where the prop says it is.
       const moving: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-        moves?.(t, state(t));
+        moves?.(t, state ?? {});
       if (moving !== undefined) return moving;
       // A prop the performer carries is read on the performer's own body,
       // as their own region is (`HumanPerformanceRead.prepareProp`).
@@ -269,13 +276,7 @@ export namespace HumanPerformanceAim {
           ? undefined
           : {
               subject: own.subject,
-              prepareBones: (
-                requested?: readonly AutoMovieHumanoidBone[],
-              ): (() => IAutoMovieResolvedBones) => {
-                const read: ReturnType<typeof own.prepareBones> =
-                  own.prepareBones(requested);
-                return (): IAutoMovieResolvedBones => read(posture);
-              },
+              bones: (bone) => bones![bone]!(posture),
             },
       );
       return {

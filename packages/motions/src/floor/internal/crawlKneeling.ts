@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCrawl,
   IAutoMovieMotionHumanFoot,
@@ -8,11 +9,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { kneelKeys } from "../../everyday/internal/kneelKeys";
 import { crawlFeet } from "./crawlFeet";
 import { crawlFrame } from "./crawlFrame";
 import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The posture on hands and knees with each limb at a place and the hips' middle
@@ -29,7 +29,7 @@ export function crawlKneeling(
   prepared: crawlKneeling.IPrepared,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  at: (limb: IAutoMovieMotionHumanCrawl.Limb) => IAutoMovieVector3,
+  at: Readonly<Record<IAutoMovieMotionHumanCrawl.Limb, IAutoMovieVector3>>,
   level: number,
   back: number,
   lean: number,
@@ -44,7 +44,6 @@ export function crawlKneeling(
     pitch,
     posed,
     rootFor,
-    sides,
     tucks,
     placements,
     footContacts,
@@ -58,49 +57,59 @@ export function crawlKneeling(
       separation,
     );
   const posedAt: ReturnType<typeof posed> = posed(pitch);
+  const point = prepareHumanFramePoint(frame);
+  const left = prepareLeg(tucks.left, placements.left, footContacts.left);
+  const right = prepareLeg(tucks.right, placements.right, footContacts.right);
   return (
     posture: IAutoMovieMotionHumanPosture,
-    at: (limb: IAutoMovieMotionHumanCrawl.Limb) => IAutoMovieVector3,
+    at: Readonly<Record<IAutoMovieMotionHumanCrawl.Limb, IAutoMovieVector3>>,
     level: number,
     back: number,
     lean: number,
     palms: boolean = true,
   ): IAutoMovieMotionHumanPosture => {
     const knees: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: at("leftKnee"),
-      right: at("rightKnee"),
+      left: at.leftKnee,
+      right: at.rightKnee,
     };
     const hips: ReturnType<ReturnType<typeof crawlFrame.prepareOver>> = over(
-      humanFramePoint(frame, { x: 0, y: 0, z: level - back }),
+      point({ x: 0, y: 0, z: level - back }),
       knees,
       lean * pitch,
     );
     const target: IAutoMovieMotionHumanPosture = posedAt(lean, hips.hike);
+    const root: IAutoMovieVector3 = rootFor(target, hips.point);
     const legged: IAutoMovieMotionHumanPosture = {
       ...target,
-      root: rootFor(target, hips.point),
-      limbs: {},
-      joints: { ...posture.joints, ...target.joints },
+      root,
+      limbs: { leftLeg: left(knees.left), rightLeg: right(knees.right) },
+      joints: {
+        ...posture.joints,
+        ...target.joints,
+        leftToes: [tucks.left.foot.toes, 0, 0],
+        rightToes: [tucks.right.foot.toes, 0, 0],
+      },
     };
-    for (const side of sides) {
-      const kneeAt: IAutoMovieVector3 = knees[side];
-      const foot: kneelKeys.IFoot = tucks[side].foot;
-      const placement: IAutoMovieMotionHumanFoot.IPlacement = placements[side](
-        AutoMovieEngineVector3.add(kneeAt, tucks[side].offset),
-      );
-      legged.limbs[`${side}Leg`] = {
-        point: placement.ankle,
-        rotation: placement.rotation,
-        bend: kneeAt,
-        contact: { ...footContacts[side] },
-      };
-      legged.joints[`${side}Toes`] = [foot.toes, 0, 0];
-    }
     if (!palms) return legged;
-    return laid(
-      legged,
-      (side: AutoMovieHumanSide): IAutoMovieVector3 => at(`${side}Hand`),
-    );
+    return laid(legged, { left: at.leftHand, right: at.rightHand });
+  };
+}
+
+/* A tucked foot travels with its knee and keeps its contact geometry. */
+function prepareLeg(
+  tuck: crawlFeet.ITuck,
+  place: ReturnType<ReturnType<typeof prepareHumanFootAt>>,
+  contact: IAutoMovieVector3,
+): (knee: IAutoMovieVector3) => IAutoMovieHumanLimbGoal {
+  return (knee: IAutoMovieVector3): IAutoMovieHumanLimbGoal => {
+    const placement: IAutoMovieMotionHumanFoot.IPlacement =
+      place(AutoMovieEngineVector3.add(knee, tuck.offset));
+    return {
+      point: placement.ankle,
+      rotation: placement.rotation,
+      bend: knee,
+      contact: { ...contact },
+    };
   };
 }
 
@@ -158,11 +167,6 @@ export namespace crawlKneeling {
     ) => IAutoMovieVector3;
 
     /*
-     * The `sides` `crawl.plan` prepared.
-     */
-    sides: readonly ["left", "right"];
-
-    /*
      * The `tucks` `crawl.plan` prepared.
      */
     tucks: ReturnType<typeof crawlFeet.planted>["tucks"];
@@ -172,7 +176,7 @@ export namespace crawlKneeling {
      */
     placements: Record<
       AutoMovieHumanSide,
-      ReturnType<typeof prepareHumanFootAt>
+      ReturnType<ReturnType<typeof prepareHumanFootAt>>
     >;
 
     /*

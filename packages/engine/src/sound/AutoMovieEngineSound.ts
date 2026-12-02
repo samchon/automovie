@@ -22,7 +22,6 @@ import type {
   IAutoMovieAcousticSource,
   IAutoMovieAcousticReceiver,
   IAutoMovieModel,
-  IAutoMovieComputeModelRestExtent,
   IAutoMovieResolvedCamera,
   IAutoMovieFootfall,
   IAutoMoviePreparedSpace,
@@ -61,16 +60,17 @@ import { AutoMovieEngineAnalysis } from "../analysis/AutoMovieEngineAnalysis";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { assertProductionScoreDucking } from "./internal/assertProductionScoreDucking";
 import { AutoMovieEngineCamera } from "../film/AutoMovieEngineCamera";
+import { AutoMovieEngineFraming } from "../film/AutoMovieEngineFraming";
 import { AutoMovieEngineProduction } from "../film/AutoMovieEngineProduction";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { deriveProductionSoundContact } from "./internal/deriveProductionSoundContact";
-import { deriveProductionSoundFootfall } from "./internal/deriveProductionSoundFootfall";
+import { prepareDeriveProductionSoundFootfall } from "./internal/deriveProductionSoundFootfall";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { resolveProductionSoundEventCues } from "./internal/resolveProductionSoundEventCues";
 import { productionCaptionDialogueLine } from "./internal/productionCaptionDialogueLine";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
-import { sampleSoundSubject } from "./internal/sampleSoundSubject";
+import { prepareSampleSoundSubject } from "./internal/sampleSoundSubject";
 import { limitTruePeak } from "./internal/limitTruePeak";
 import { AUTOMOVIE_TRUE_PEAK_LIMITER } from "./constants/AUTOMOVIE_TRUE_PEAK_LIMITER";
 import { analyzeProductionSound } from "./internal/analyzeProductionSound";
@@ -446,10 +446,22 @@ export namespace AutoMovieEngineSound {
       props.scoreDucking;
     assertProductionScoreDucking(scoreDucking);
     const events: IAutoMovieProductionSoundPlan["events"] = [];
-    const extents: Map<
-      IAutoMovieModel,
-      IAutoMovieComputeModelRestExtent.IResult
-    > = new Map();
+    const modelSizes: Map<IAutoMovieModel, number | null> = new Map();
+    function modelSize(model: IAutoMovieModel): number | null {
+      const known: number | null | undefined = modelSizes.get(model);
+      if (known !== undefined) return known;
+      const extent = AutoMovieEngineFraming.computeModelRestExtent(model);
+      const size: number | null =
+        extent === null
+          ? null
+          : Math.max(
+              extent.max.x - extent.min.x,
+              extent.max.y - extent.min.y,
+              extent.max.z - extent.min.z,
+            );
+      modelSizes.set(model, size);
+      return size;
+    }
     props.timeline.segments.forEach(
       (segment: IAutoMovieFilmTimelineSegment, segmentIndex: number): void => {
         const contract: IAutoMovieShotContract | undefined = props.contracts.get(
@@ -478,6 +490,19 @@ export namespace AutoMovieEngineSound {
             motion,
             view.id,
           );
+        const objects = AutoMovieEngineSequence.prepareSampleClipSequence(
+          compiled.shot.objectMotions,
+        );
+        const subjectReaders: Map<string, ReturnType<typeof prepareSampleSoundSubject>> =
+          new Map();
+        function subjectReader(subject: string): ReturnType<typeof prepareSampleSoundSubject> {
+          let read = subjectReaders.get(subject);
+          if (read === undefined) {
+            read = prepareSampleSoundSubject(compiled!, subject, objects.keys);
+            subjectReaders.set(subject, read);
+          }
+          return read;
+        }
         // Every audible occurrence lowers through the same listener, spatial
         // spread and propagation, whether a contract declared it or the
         // performance recorded a footfall.
@@ -493,7 +518,8 @@ export namespace AutoMovieEngineSound {
           const frame: number =
             segment.startFrame + sourceFrame - segment.sourceInFrame;
           const listener: IAutoMovieResolvedCamera = listenerAt(occurrence.time);
-          const mass: IAutoMovieSoundMass = occurrence.mass();
+          const { mass, contact: readContact }: IAutoMovieReadSoundOccurrence =
+            occurrence.read();
           const emitter: IAutoMovieVector3 = mass.centroid;
           const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
             emitter,
@@ -514,7 +540,7 @@ export namespace AutoMovieEngineSound {
             spreadRadiusMeters,
           );
           const contact: IAutoMovieProductionSoundEvent.IContact | undefined =
-            occurrence.contact?.();
+            readContact?.();
           events.push({
             id: `${segmentIndex}:${segment.shot}:${occurrence.id}`,
             shot: segment.shot,
@@ -559,47 +585,57 @@ export namespace AutoMovieEngineSound {
             throw new Error(
               `Compiled shot "${segment.shot}" sampled undeclared event "${sample.id}".`,
             );
+          const subjects = event.subjects.map(subjectReader);
           lower({
             id: event.id,
             kind: event.kind,
             time: sample.time,
-            mass: (): IAutoMovieSoundMass =>
-              resolveSourceMass(compiled, event.subjects, sample.time),
-            ...(event.kind === "contact"
-              ? {
-                  contact: (): IAutoMovieProductionSoundEvent.IContact =>
-                    deriveProductionSoundContact(
-                      compiled,
-                      event,
-                      sample.time,
-                      extents,
-                    ),
-                }
-              : {}),
+            read: (): IAutoMovieReadSoundOccurrence => {
+              const channels: readonly (IAutoMovieSampledChannel | undefined)[] =
+                objects.sample(sample.time);
+              const current = subjects.map((read) => read(sample.time, channels));
+              return {
+                mass: resolveSourceMass(compiled, event.subjects, current),
+                ...(event.kind === "contact"
+                  ? {
+                      contact: (): IAutoMovieProductionSoundEvent.IContact =>
+                        deriveProductionSoundContact(
+                          compiled,
+                          event,
+                          sample.time,
+                          modelSize,
+                          objects,
+                          subjects,
+                          current,
+                        ),
+                    }
+                  : {}),
+              };
+            },
           });
         }
 
         const footfalls: readonly IAutoMovieFootfall[] =
           compiled.shot.footfalls ?? [];
+        if (footfalls.length === 0) return;
         // One prepared space serves every footfall of the shot.
         const space: IAutoMovieCompiledShotSource["scene"]["space"] =
           compiled.scene.space;
         const prepared: IAutoMoviePreparedSpace | null =
-          footfalls.length === 0 || space === undefined || space === null
+          space === undefined || space === null
             ? null
             : AutoMovieEngineSpace.prepareSpace(space);
+        const contact = prepareDeriveProductionSoundFootfall(compiled, prepared);
         for (const footfall of footfalls)
           lower({
             id: footfall.id,
             kind: "contact",
             time: footfall.time,
-            mass: (): IAutoMovieSoundMass => ({
-              centroid: footfall.point,
-              count: 1,
-              variance: 0,
+            read: (): IAutoMovieReadSoundOccurrence => ({
+              mass: { centroid: footfall.point, count: 1, variance: 0 },
+              contact: (): IAutoMovieProductionSoundEvent.IContact =>
+                contact(footfall),
             }),
-            contact: (): IAutoMovieProductionSoundEvent.IContact =>
-              deriveProductionSoundFootfall(compiled, footfall, prepared),
           });
       },
     );
@@ -1398,14 +1434,14 @@ export namespace AutoMovieEngineSound {
      */
     time: number;
 
-    /*
-     * Where the sound comes from and how much of it there is.
-     */
-    mass: () => IAutoMovieSoundMass;
+    read: () => IAutoMovieReadSoundOccurrence;
+  }
 
-    /*
-     * What struck what, for a contact; absent for other kinds.
-     */
+  interface IAutoMovieReadSoundOccurrence {
+    /** Where the sound comes from and how much of it there is. */
+    mass: IAutoMovieSoundMass;
+
+    /** What struck what, derived from the same current samples as the mass. */
     contact?: () => IAutoMovieProductionSoundEvent.IContact;
   }
 
@@ -1456,25 +1492,10 @@ export namespace AutoMovieEngineSound {
   function resolveSourceMass(
     compiled: IAutoMovieCompiledShotSource,
     subjects: readonly string[],
-    time: number,
+    current: readonly (prepareSampleSoundSubject.ISample | undefined)[],
   ): IAutoMovieSoundMass {
-    const objects: AutoMovieEngineSequence.ISampleClipSequence =
-      AutoMovieEngineSequence.prepareSampleClipSequence(
-        compiled.shot.objectMotions,
-      );
-    const sampled: (IAutoMovieSampledChannel | undefined)[] =
-      objects.sample(time);
-    const resolved: IAutoMovieSoundMass[] = subjects.flatMap(
-      (subject: string): IAutoMovieSoundMass[] => {
-        const source: sampleSoundSubject.ISample | undefined = sampleSoundSubject(
-          compiled,
-          subject,
-          time,
-          objects.keys,
-          sampled,
-        );
-        return source === undefined ? [] : [source];
-      },
+    const resolved: prepareSampleSoundSubject.ISample[] = current.filter(
+      (source) => source !== undefined,
     );
     const count: number = resolved.reduce(
       (sum: number, mass: IAutoMovieSoundMass): number => sum + mass.count,

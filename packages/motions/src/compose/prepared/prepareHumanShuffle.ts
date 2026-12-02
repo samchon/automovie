@@ -38,35 +38,54 @@ export function prepareHumanShuffle<Instant extends string>(
     prepareStepHumanShuffle(context.body, shuffle);
   for (let step: number = 0; step < shuffle.count; ++step)
     feet.push(land(feet[step]!, step));
-  const legs: readonly IAutoMovieMotionHumanPreparedLimb[] = (
-    ["left", "right"] as const
-  )
+  const feetWindows: readonly IFootWindows[] = (["left", "right"] as const)
+    .filter((side: AutoMovieHumanSide): boolean => side !== shuffle.free)
+    .map((side: AutoMovieHumanSide): IFootWindows => {
+      const window: ReturnType<typeof prepareWindowHumanShuffle> =
+        prepareWindowHumanShuffle(shuffle, side);
+      return {
+        side,
+        windows:
+          window === undefined
+            ? []
+            : Array.from(
+                { length: shuffle.count },
+                (_unused: unknown, index: number): IHumanShuffle.ISpan =>
+                  window(index),
+              ),
+      };
+    });
+  const legs: readonly IAutoMovieMotionHumanPreparedLimb[] = feetWindows
     .filter(
-      (side: AutoMovieHumanSide): boolean =>
-        side !== shuffle.free &&
-        prepareWindowHumanShuffle(shuffle, side)(0) !== undefined,
+      ({ windows }: IFootWindows): boolean => windows.length !== 0,
     )
     .map(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedLimb =>
+      ({ side, windows }: IFootWindows): IAutoMovieMotionHumanPreparedLimb =>
         prepareHumanLegTrack(context, {
           side,
-          keys: keyHumanShuffleFoot(context.body, shuffle, feet, side),
+          keys: keyHumanShuffleFoot(context.body, shuffle, feet, side, windows),
           start: shuffle.lift,
-          end: shuffle.duration,
+          end: shuffle.end,
         }),
     );
   return prepareHumanPart({
     tracks: [prepareHumanShuffleRoot(context, shuffle, legs), ...legs],
-    contacts: (["left", "right"] as const).flatMap(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedContact[] =>
-        plantHumanShuffleFoot(shuffle, side),
+    contacts: feetWindows.flatMap(
+      ({ side, windows }: IFootWindows): IAutoMovieMotionHumanPreparedContact[] =>
+        plantHumanShuffleFoot(shuffle, side, windows),
     ),
     events: Array.from(
       { length: shuffle.count },
       (_unused: unknown, k: number): IAutoMovieMotionEvent => ({
         name: `step${k + 1}`,
-        ratio: (shuffle.lift + (k + 1) * shuffle.span) / shuffle.duration,
+        ratio: (shuffle.lift + (k + 1) * shuffle.span) / shuffle.end,
       }),
     ),
   });
+}
+
+/* A foot's swing windows, in step order. */
+interface IFootWindows {
+  side: AutoMovieHumanSide;
+  windows: readonly IHumanShuffle.ISpan[];
 }

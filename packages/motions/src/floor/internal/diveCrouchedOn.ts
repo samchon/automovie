@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { dive } from "./dive";
-import { humanTrunkPosePlanted } from "../../compose/internal/humanTrunkPosePlanted";
+import { prepareHumanTrunkPosePlanted } from "../../compose/internal/humanTrunkPosePlanted";
 
 /*
  * The take-off's crouch at a ratio: a third of the way into the dive's shape,
@@ -24,7 +24,6 @@ export function diveCrouchedOn(
 ): (
   ratio: number,
   on?: dive.Feet,
-  projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
 ) => IAutoMovieMotionHumanPosture {
   const {
     shape,
@@ -34,13 +33,13 @@ export function diveCrouchedOn(
     plant,
     body,
   }: diveCrouchedOn.IPrepared = prepared;
+  const planted = prepareHumanTrunkPosePlanted(body, ["left", "right"]);
   return (
     ratio: number,
     on?: dive.Feet,
-    projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
   ): IAutoMovieMotionHumanPosture => {
     const posture: IAutoMovieMotionHumanPosture = shape(ratio / 3, 0);
-    const local: IAutoMovieVector3 = ankleMid(posture, projection);
+    const local: IAutoMovieVector3 = ankleMid(posture);
     const placed: IAutoMovieMotionHumanPosture = {
       ...posture,
       root: {
@@ -49,9 +48,7 @@ export function diveCrouchedOn(
         z: ankles.z - local.z,
       },
     };
-    return on === undefined
-      ? humanTrunkPosePlanted(body, placed, plant, ["left", "right"])
-      : humanTrunkPosePlanted(body, placed, on, ["left", "right"]);
+    return planted(on ?? plant, placed);
   };
 }
 
@@ -73,7 +70,6 @@ export namespace diveCrouchedOn {
      */
     ankleMid: (
       posture: IAutoMovieMotionHumanPosture,
-      projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     ) => IAutoMovieVector3;
 
     /*

@@ -1,21 +1,12 @@
 import type { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import { solveXpbdSupportLevels } from "./solveXpbdSupportLevels";
 import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
-import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 
 export function solveXpbdSupportCascadeImplementation(
   input: AutoMovieEngineXpbdSupportRows.IInput,
 ): number[] | null {
   const cascade: (relaxed: boolean) => number[] | null = prepareCascade(input);
   return cascade(false) ?? cascade(true);
-}
-
-/*
- * One inequality row with its warm start's key.
- */
-interface IInequality {
-  key: string;
-  row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow;
 }
 
 /*
@@ -50,28 +41,23 @@ function prepareCascade(
   const wrench: number = size;
   const moved: number = wrench + width;
   const held: number = moved + motion.length;
-  const bounded: IInequality[] = [];
+  const bounded: AutoMovieEngineXpbdSupportRows.IInequality[] = [];
   // A patch is named by its body's state and its order among that body's
   // patches, so the warm start finds its rows again on the next substep.
-  const states: number[] = set.patches.map(
-    (patch: AutoMovieEngineXpbdArticulation.IPatch): number =>
-      set.rows[patch.normals[0]!]!.state,
-  );
-  for (const [index, patch] of set.patches.entries()) {
-    const state: number = states[index]!;
-    const order: number = states
-      .slice(0, index)
-      .filter((other: number): boolean => other === state).length;
-    const name: string = `${state}.${order}`;
+  const orders: number[] = [];
+  for (const patch of set.patches) {
+    const state: number = set.rows[patch.normals[0]!]!.state;
+    const order: number = orders[state] ?? 0;
+    orders[state] = order + 1;
     for (const [i, r] of patch.normals.entries())
       bounded.push(
-        inequality(`n${name}:${i}`, [r], [1], set.rows[r]!.lower!),
+        inequality([0, state, order, i], [r], [1], set.rows[r]!.lower!),
       );
     for (const x of [-1, 1])
       for (const z of [-1, 1])
         bounded.push(
           inequality(
-            `p${name}:${x}${z}`,
+            [1, state, order, (x === 1 ? 2 : 0) + (z === 1 ? 1 : 0)],
             [patch.tangents[0]!, patch.tangents[1]!, ...patch.normals],
             [-x, -z, ...patch.normals.map((): number => patch.friction)],
             -(
@@ -127,7 +113,7 @@ function prepareCascade(
       for (const s of [-1, 1])
         bounded.push(
           inequality(
-            `t${name}:${s}`,
+            [2, state, order, s === 1 ? 1 : 0],
             [patch.torsion, ...patch.normals],
             [
               -s,
@@ -142,13 +128,13 @@ function prepareCascade(
   for (const [j, actuator] of actuators.entries())
     bounded.push(
       inequality(
-        `c${actuator.edge}:${actuator.axis}-`,
+        [3, actuator.edge, actuator.axis, 0],
         [rows + j],
         [1],
         -actuator.reverse,
       ),
       inequality(
-        `c${actuator.edge}:${actuator.axis}+`,
+        [3, actuator.edge, actuator.axis, 1],
         [rows + j],
         [-1],
         -actuator.cap,
@@ -158,18 +144,14 @@ function prepareCascade(
   for (const [b, bound] of bounds.entries())
     bounded.push(
       inequality(
-        `b${b}`,
+        [4, b, 0, 0],
         [...bound.rows],
         bound.rows.map((): number => -1),
         -bound.impulse,
       ),
     );
-  const inequalities: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] =
-    bounded.map(
-      (entry: IInequality): AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow =>
-        entry.row,
-    );
-  const keys: string[] = bounded.map((entry: IInequality): string => entry.key);
+  const solveLevel: ReturnType<typeof AutoMovieEngineXpbdSupportRows.prepareLevel> =
+    AutoMovieEngineXpbdSupportRows.prepareLevel(bounded);
   // The task's residual e = G x - g, one variable per wrench row.
   const residuals: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] =
     target.map(
@@ -210,12 +192,10 @@ function prepareCascade(
     ];
     const zero: number[] = new Array<number>(count).fill(0);
     const hold: number[] | null = relaxed
-      ? AutoMovieEngineXpbdSupportRows.level(
+      ? solveLevel(
           weigh(count, held, count),
           zero,
           equalities,
-          inequalities,
-          keys,
           [],
         )
       : [];
@@ -225,23 +205,19 @@ function prepareCascade(
       : [];
     // Level one weighs each wrench row by its objective's weight, one without
     // (`IInput.weights`).
-    const first: number[] | null = AutoMovieEngineXpbdSupportRows.level(
+    const first: number[] | null = solveLevel(
       weigh(count, wrench, moved).map((value: number, i: number): number =>
         i >= wrench && i < moved ? (input.weights?.[i - wrench] ?? 1) : value,
       ),
       zero,
       [...equalities, ...fixed],
-      inequalities,
-      keys,
       warm.first,
     );
     if (first === null) return null;
-    const second: number[] | null = AutoMovieEngineXpbdSupportRows.level(
+    const second: number[] | null = solveLevel(
       weigh(count, moved, held),
       zero,
       [...equalities, ...fixed, ...fix(first, wrench, moved), ...rates],
-      inequalities,
-      keys,
       warm.second,
     );
     return (second ?? first).slice(0, size);
@@ -252,12 +228,12 @@ function prepareCascade(
  * One inequality, `weights . x[indices] >= value`.
  */
 function inequality(
-  key: string,
+  place: AutoMovieEngineXpbdSupportRows.WarmPlace,
   indices: number[],
   weights: number[],
   value: number,
-): IInequality {
-  return { key, row: { indices, weights, value } };
+): AutoMovieEngineXpbdSupportRows.IInequality {
+  return { place, row: { indices, weights, value } };
 }
 
 /*

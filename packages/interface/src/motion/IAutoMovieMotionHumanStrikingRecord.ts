@@ -8,8 +8,7 @@ import type { IAutoMovieMotionHumanStrikingReach } from "./IAutoMovieMotionHuman
  * surface. Audits compare a strike against this plan, so a clumsy strike still
  * passes when it lands where it meant to.
  *
- * The second the weapon met a surface is the strike's contact event in the
- * prepared motion, not a field here.
+ * The stop reader reports the committed contact on the film clock.
  */
 export namespace IAutoMovieMotionHumanStrikingRecord {
   /** One strike's decisions. */
@@ -38,12 +37,12 @@ export namespace IAutoMovieMotionHumanStrikingRecord {
 
     /**
      * The second the weapon met a surface, as the performance committed it, if
-     * it is no later than `seconds`.
+     * it is no later than `t`.
      *
-     * @param seconds A film second.
+     * @param t A film second.
      * @returns The film second of the contact, or none when there is none by
      *   then.
      */
-    stop(seconds: number): number | undefined;
+    stop(t: number): number | undefined;
   }
 }

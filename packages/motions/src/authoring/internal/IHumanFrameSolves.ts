@@ -9,8 +9,11 @@ export interface IHumanFrameSolves {
   /* A behind-head place's turn round the head, radians. */
   behindHead?: number;
 
-  /* The solves of the target an offset, a mirror or a turn is taken of. */
+  /* The solves of the base target of an offset, mirror, turn or surface patch. */
   of?: IHumanFrameSolves;
+
+  /* The solves of the point a surface patch is placed toward. */
+  toward?: IHumanFrameSolves;
 
   /* The solves of a mirror's plane. */
   plane?: IHumanFrameSolves;

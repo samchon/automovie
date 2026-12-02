@@ -26,7 +26,7 @@ import { prepareSupportContactPoints } from "./supportContact";
 import { supportContactsByIdentity } from "./supportContact";
 import type { ISupportContactPlaced } from "./supportContact";
 import type { SupportContactPlace } from "./supportContact";
-import { humanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
+import { prepareHumanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
 import type { PrepareSupportHeldFramesSocket } from "./prepareSupportHeldFrames";
 import type { IPrepareSupportHeldFramesHeld } from "./prepareSupportHeldFrames";
 import type { IPrepareSupportHeldFramesHeldFrames } from "./prepareSupportHeldFrames";
@@ -72,7 +72,7 @@ export function prepareSupportInterval(
   body: IAutoMovieMotionHumanBody,
   socket?: PrepareSupportHeldFramesSocket,
   bind?: PrepareSupportIntervalMaterial,
-  floor: Floor = humanFloorRestHeight(body),
+  floor: Floor = prepareHumanFloorRestHeight(body),
 ): (a: IKey, b: IKey, place: SupportContactPlace) => ISupportInterval {
   const framesOf: ReturnType<typeof prepareSupportHeldFrames> =
     prepareSupportHeldFrames(body, socket);
@@ -116,18 +116,19 @@ export function prepareSupportInterval(
       };
       return resting(a, b, write);
     }
+    const aimed: Point = observedPoint(place, pin);
     const pinned: IPinned = preparePinned(
       body,
       { blend, floor, lower, bind, framesOf },
       a,
       b,
       pin,
-      observedPoint(place, pin),
+      aimed,
       heldLimbs(common).map(
         (contact: ISupportContactPlaced): IPrepareSupportHeldFramesHeld => ({
           limb: PREPARE_SUPPORT_HELD_FRAMES_LIMBS[contact.limb]!,
           contact,
-          at: observedPoint(place, contact),
+          at: contact === pin ? aimed : observedPoint(place, contact),
         }),
       ),
     );

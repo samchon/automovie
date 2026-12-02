@@ -92,11 +92,13 @@ export namespace StrikingBody {
   ): (
     bones: IAutoMovieResolvedBones,
   ) => IAutoMovieMotionHumanStrikingBody.IRegionResult {
-    const local: IAutoMovieHumanoidSurfaces.IFrame = frame(
-      body,
-      region,
-      tangent,
-    );
+    return prepareRegionFrame(frame(body, region, tangent));
+  }
+
+  /* Place a resolved region frame on the same bones a caller requests. */
+  export function prepareRegionFrame(
+    local: IAutoMovieHumanoidSurfaces.IFrame,
+  ): (bones: IAutoMovieResolvedBones) => IAutoMovieMotionHumanStrikingBody.IRegionResult {
     const bone: number = AutoMovieEngineBoneIndex[local.bone];
     const place: ReturnType<
       typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal

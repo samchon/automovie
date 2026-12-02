@@ -1,8 +1,4 @@
-import {
-  AutoMovieEngineCollision,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineCollision } from "@automovie/engine";
 import type {
   IAutoMovieInspectionTrail,
   IAutoMovieVector3,
@@ -22,13 +18,19 @@ export function readMotionTrailSample(
   subject: IReadMotionTrailSampleSubject,
   query: IAutoMovieRenderMotionTrailSource.ISample,
   origin: THREE.Vector3,
-  evidence: IAutoMovieRenderMotionTrailSource.IObservation | undefined,
-  admitted: WeakMap<IAutoMovieInspectionTrail.IAuthoredRoute, boolean>,
+  evidence:
+    | (IAutoMovieRenderMotionTrailSource.IObservation & Partial<IRouteAdmission>)
+    | undefined,
 ): sampleInspectionTrails.IRead {
-  const route: IAutoMovieInspectionTrail.IAuthoredRoute | undefined = verifiedRoute(
-    evidence?.route,
-    admitted,
-  );
+  const offered: IAutoMovieInspectionTrail.IAuthoredRoute | undefined =
+    evidence?.route;
+  const admission: IRouteAdmission[typeof ROUTE_ADMISSION] | undefined =
+    evidence?.[ROUTE_ADMISSION];
+  const route: IAutoMovieInspectionTrail.IAuthoredRoute | undefined =
+    offered !== undefined &&
+    (admission?.route === offered ? admission.valid : admitsRoute(offered))
+      ? offered
+      : undefined;
   const axis: IAutoMovieVector3 | undefined = evidence?.forwardAxis;
   const forward: THREE.Vector3 | undefined =
     axis === undefined
@@ -76,23 +78,35 @@ export function readMotionTrailSample(
   };
 }
 
-/* The producer supplies immutable route data. Check each descriptor once. */
-function verifiedRoute(
-  route: IAutoMovieInspectionTrail.IAuthoredRoute | undefined,
-  admitted: WeakMap<IAutoMovieInspectionTrail.IAuthoredRoute, boolean>,
-): IAutoMovieInspectionTrail.IAuthoredRoute | undefined {
-  if (route === undefined) return undefined;
-  let valid: boolean | undefined = admitted.get(route);
-  if (valid === undefined) {
-    valid =
-      route.id.trim() !== "" &&
-      route.points.length >= 2 &&
-      route.points.length <= MAXIMUM_INSPECTION_TRAIL_SAMPLES &&
-      route.requestedSpeed > 0 &&
-      route.effectiveSpeed > 0;
-    admitted.set(route, valid);
-  }
-  return valid ? route : undefined;
+const ROUTE_ADMISSION: unique symbol = Symbol(
+  "automovieMotionTrailRouteAdmission",
+);
+
+interface IAdmittedRoute {
+  readonly route: IAutoMovieInspectionTrail.IAuthoredRoute;
+  readonly valid: boolean;
+}
+
+interface IRouteAdmission {
+  readonly route: IAutoMovieInspectionTrail.IAuthoredRoute;
+  readonly [ROUTE_ADMISSION]: IAdmittedRoute;
+}
+
+/* Bind admission to a fixed descriptor supplied by its producer. */
+export function prepareMotionTrailRoute(
+  route: IAutoMovieInspectionTrail.IAuthoredRoute,
+): IRouteAdmission {
+  return { route, [ROUTE_ADMISSION]: { route, valid: admitsRoute(route) } };
+}
+
+function admitsRoute(route: IAutoMovieInspectionTrail.IAuthoredRoute): boolean {
+  return (
+    route.id.trim() !== "" &&
+    route.points.length >= 2 &&
+    route.points.length <= MAXIMUM_INSPECTION_TRAIL_SAMPLES &&
+    route.requestedSpeed > 0 &&
+    route.effectiveSpeed > 0
+  );
 }
 
 /* Use the delivery camera placed for this point, including its own clip depth. */
@@ -150,10 +164,7 @@ function observeSupport(
       root: scene,
       object: binding.support,
     }),
-    local: AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(frame.rotation),
-      AutoMovieEngineVector3.subtract(observed, frame.position),
-    ),
+    local: result.local,
     gap: result.gap,
     slip: result.slip,
   };

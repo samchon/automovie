@@ -5,34 +5,37 @@ import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
  * Copy an owned upper band from P, add its proximal diagonal and provide
  * storage for its in-place factor, fresh at each read.
  * Parameter s: Admitted scaled problem; only its in-range curvature band is read.
- * Returns: The reader of the owned canonical upper band, before row assembly and
- * in-place factorization, from the positive proximal regularization supplied
- * by ADMM or polishing.
+ * Parameter diagonal: Positive proximal regularization supplied by the solver.
+ * Returns: Fresh owned storage initialized from the prepared upper band before
+ * row assembly and in-place factorization.
  */
 export function prepareHumanQuadraticSystem(
   s: Pick<IHumanQuadraticBandScaled, "n" | "band" | "p">,
-): (diagonal: number) => IHumanQuadraticWorkspaceFactor {
+  diagonal: number,
+): () => IHumanQuadraticWorkspaceFactor {
   const { n, band, p } = s;
-  const starts: number[] = Array.from(
+  const starts: Float64Array = Float64Array.from(
     { length: n + 1 },
     // The sum of min(band, k) over the rows k before this one.
     (_: unknown, i: number): number =>
-      i <= band ? (i * (i - 1)) / 2 : (band * (band + 1)) / 2 + band * (i - band - 1),
+      i <= band
+        ? (i * (i - 1)) / 2
+        : (band * (band + 1)) / 2 + band * (i - band - 1),
   );
-  const lengths: number[] = Array.from(
+  const base: Float64Array[] = Array.from(
     { length: n },
-    (_: unknown, i: number): number => Math.min(band + 1, n - i),
-  );
-  return (diagonal: number): IHumanQuadraticWorkspaceFactor => ({
-    n,
-    band,
-    system: lengths.map((length: number, i: number): Float64Array => {
-      const row: Float64Array = new Float64Array(length);
+    (_: unknown, i: number): Float64Array => {
+      const row: Float64Array = new Float64Array(Math.min(band + 1, n - i));
       row.set(p[i]!);
       row[0] = row[0]! + diagonal;
       return row;
-    }),
+    },
+  );
+  return (): IHumanQuadraticWorkspaceFactor => ({
+    n,
+    band,
+    system: base.map((row: Float64Array): Float64Array => row.slice()),
     forward: new Float64Array(starts[n]!),
-    forwardStart: Float64Array.from(starts),
+    forwardStart: starts,
   });
 }

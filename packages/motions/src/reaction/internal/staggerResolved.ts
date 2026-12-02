@@ -6,10 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBalanceCentre } from "../../compose/internal/humanBalanceCentre";
-import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
-import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";
-import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { prepareHumanBalanceCentre } from "../../compose/internal/humanBalanceCentre";
+import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import { prepareFitHumanPosture } from "../../posture/internal/fitHumanPosture";
+import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 
 /*
  * Prepare the poses a stagger's plan reads at its samples: the arms' carriage
@@ -21,44 +21,41 @@ import { assembleHumanPosture } from "../../posture/internal/assembleHumanPostur
 export function prepareStaggerResolved(
   body: IAutoMovieMotionHumanBody,
 ): staggerResolved.IReader {
+  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
+    prepareAssembleHumanPosture(body);
+  const fit: ReturnType<typeof prepareFitHumanPosture> =
+    prepareFitHumanPosture(body);
+  const clear: ReturnType<typeof prepareHumanArmSwing> =
+    prepareHumanArmSwing(body, ["left", "right"]);
+  const centre: ReturnType<typeof prepareHumanBalanceCentre> =
+    prepareHumanBalanceCentre(body);
   return {
     carriage: (
       posture: IAutoMovieMotionHumanPosture,
       before: IStaggerResolvedSeeds | undefined,
     ): IStaggerResolvedCarriage => {
       const assembled: IAutoMovieMotionHumanPosture.IAssembled =
-        assembleHumanPosture(body, posture);
+        assemble(posture);
 
       // The sample before's seeds start this sample's swept fits.
       const seeded: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        fitHumanPosture(body, assembled, undefined, undefined, {
-          assembled: true,
-          incumbents: before,
-        });
-      const cleared: IAutoMovieMotionHumanPosture = HumanArmSwing(
-        body,
-        posture,
-        ["left", "right"],
-        undefined,
-        seeded.pose,
-      );
+        fit(assembled, undefined, { incumbents: before });
+      const cleared: IAutoMovieMotionHumanPosture = clear(posture, seeded.pose);
 
       // The let-out the swing adds over what the posture writes
       // (`HumanArmSwing.carriage` for one instant).
-      function added(side: AutoMovieHumanSide): number {
+      function added(arm: "leftUpperArm" | "rightUpperArm"): number {
         return Math.max(
           0,
-          (cleared.joints[`${side}UpperArm`]?.[1] ?? 0) -
-            (posture.joints[`${side}UpperArm`]?.[1] ?? 0),
+          (cleared.joints[arm]?.[1] ?? 0) - (posture.joints[arm]?.[1] ?? 0),
         );
       }
       return {
-        need: { left: added("left"), right: added("right") },
+        need: { left: added("leftUpperArm"), right: added("rightUpperArm") },
         seeds: seeded.seeds,
       };
     },
-    centre: (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-      humanBalanceCentre(body, posture),
+    centre,
   };
 }
 

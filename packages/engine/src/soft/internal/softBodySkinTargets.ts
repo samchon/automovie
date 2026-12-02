@@ -37,10 +37,9 @@ export function prepareSoftBodySkinTargets(
 ) => (bones: IAutoMovieResolvedBones) => prepareSoftBodySkinTargets.IResult {
   // Each skinned particle's lattice triangles whose three particles are all
   // skinned, by their skin indices.
-  const faces: (readonly [number, number, number])[][] = skin.particles.map(
-    (
-      entry: IAutoMovieSoftSkin.IParticle,
-    ): (readonly [number, number, number])[] => {
+  let weightAt = 0;
+  const particles = skin.particles.map(
+    (entry, index) => {
       const column: number = entry.particle % columns;
       const row: number = (entry.particle - column) / columns;
       const around: (readonly [number, number, number])[] = [];
@@ -63,10 +62,19 @@ export function prepareSoftBodySkinTargets(
             const sb: number = slot[b];
             const sd: number = slot[d];
             if (sa < 0 || sb < 0 || sd < 0) continue;
-            around.push([sa, sb, sd]);
+            around.push([sa * 3, sb * 3, sd * 3]);
           }
         }
-      return around;
+      const weights = entry.weights.map((weight) => {
+        const at = weightAt * 3;
+        ++weightAt;
+        return {
+          at,
+          bone: AutoMovieEngineBoneIndex[weight.bone],
+          weight: weight.weight,
+        };
+      });
+      return { at: index * 3, around, weights };
     },
   );
   return (
@@ -74,37 +82,30 @@ export function prepareSoftBodySkinTargets(
   ): ((
     bones: IAutoMovieResolvedBones,
   ) => prepareSoftBodySkinTargets.IResult) => {
-    const counts: number[] = skin.particles.map(
-      (entry: IAutoMovieSoftSkin.IParticle): number => entry.weights.length,
-    );
-    const weights: IWeight[][] = skin.particles.map(
-      (entry: IAutoMovieSoftSkin.IParticle, index: number): IWeight[] => {
-        const first: number = counts
-          .slice(0, index)
-          .reduce((sum: number, count: number): number => sum + count, 0);
-        return entry.weights.map(
-          (weight: IAutoMovieSoftSkin.IWeight, w: number): IWeight => ({
-            bone: AutoMovieEngineBoneIndex[weight.bone],
-            weight: weight.weight,
-            offset: {
-              x: offsets[(first + w) * 3]!,
-              y: offsets[(first + w) * 3 + 1]!,
-              z: offsets[(first + w) * 3 + 2]!,
-            },
-          }),
-        );
-      },
-    );
+    const bound = particles.map(({ at, around, weights }) => ({
+      at,
+      around,
+      blend: weights.map(({ at, bone, weight }): IWeight => ({
+        bone,
+        weight,
+        offset: {
+          x: offsets[at]!,
+          y: offsets[at + 1]!,
+          z: offsets[at + 2]!,
+        },
+      })),
+    }));
+    const components = bound.length * 3;
     return (
       bones: IAutoMovieResolvedBones,
     ): prepareSoftBodySkinTargets.IResult => {
       const target: Float64Array<ArrayBuffer> = new Float64Array(
-        weights.length * 3,
+        components,
       );
       const normal: Float64Array<ArrayBuffer> = new Float64Array(
         target.length,
       );
-      for (const [index, blend] of weights.entries()) {
+      for (const { at, blend } of bound) {
         let x: number = 0;
         let y: number = 0;
         let z: number = 0;
@@ -119,22 +120,22 @@ export function prepareSoftBodySkinTargets(
           y += weight.weight * (moved.y + bone.worldPosition.y);
           z += weight.weight * (moved.z + bone.worldPosition.z);
         }
-        target[index * 3] = x;
-        target[index * 3 + 1] = y;
-        target[index * 3 + 2] = z;
+        target[at] = x;
+        target[at + 1] = y;
+        target[at + 2] = z;
       }
 
-      for (const [index, around] of faces.entries()) {
+      for (const { at, around } of bound) {
         let x: number = 0;
         let y: number = 0;
         let z: number = 0;
         for (const [sa, sb, sd] of around) {
-          const ux: number = target[sb * 3] - target[sa * 3];
-          const uy: number = target[sb * 3 + 1] - target[sa * 3 + 1];
-          const uz: number = target[sb * 3 + 2] - target[sa * 3 + 2];
-          const vx: number = target[sd * 3] - target[sa * 3];
-          const vy: number = target[sd * 3 + 1] - target[sa * 3 + 1];
-          const vz: number = target[sd * 3 + 2] - target[sa * 3 + 2];
+          const ux: number = target[sb] - target[sa];
+          const uy: number = target[sb + 1] - target[sa + 1];
+          const uz: number = target[sb + 2] - target[sa + 2];
+          const vx: number = target[sd] - target[sa];
+          const vy: number = target[sd + 1] - target[sa + 1];
+          const vz: number = target[sd + 2] - target[sa + 2];
           const nx: number = uy * vz - uz * vy;
           const ny: number = uz * vx - ux * vz;
           const nz: number = ux * vy - uy * vx;
@@ -145,9 +146,9 @@ export function prepareSoftBodySkinTargets(
           z += nz / length;
         }
         const length: number = Math.sqrt(x * x + y * y + z * z);
-        normal[index * 3] = length === 0 ? 0 : x / length;
-        normal[index * 3 + 1] = length === 0 ? 0 : y / length;
-        normal[index * 3 + 2] = length === 0 ? 0 : z / length;
+        normal[at] = length === 0 ? 0 : x / length;
+        normal[at + 1] = length === 0 ? 0 : y / length;
+        normal[at + 2] = length === 0 ? 0 : z / length;
       }
       return { target, normal };
     };

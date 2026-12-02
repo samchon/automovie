@@ -6,8 +6,8 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { assembleHumanPosture } from "./assembleHumanPosture";
-import { fitHumanPosture } from "./fitHumanPosture";
+import { prepareAssembleHumanPosture } from "./assembleHumanPosture";
+import { prepareFitHumanPosture } from "./fitHumanPosture";
 
 /*
  * Resolve a posture into a canonical pose: the root from the posture's position
@@ -47,6 +47,9 @@ export function prepareResolveHumanPosture(
   posture: IAutoMovieMotionHumanPosture,
   options?: IOptions,
 ) => IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
+  const assemble = prepareAssembleHumanPosture(body);
+  const fitOwn = prepareFitHumanPosture(body, requested, { assembled: true });
+  const fitBase = prepareFitHumanPosture(body, requested, { assembled: false });
   return (
     posture: IAutoMovieMotionHumanPosture,
     { base, near = {} }: IOptions = {},
@@ -54,13 +57,7 @@ export function prepareResolveHumanPosture(
     // A base's records are not the assembly's own, so only a base-free assembly
     // skips the fits' admission.
     const seeded: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      fitHumanPosture(
-        body,
-        assembleHumanPosture(body, posture, base),
-        near,
-        requested,
-        { assembled: base === undefined },
-      );
+      (base === undefined ? fitOwn : fitBase)(assemble(posture, base), near);
 
     // The chest's compression moves no bone; the pose carries it to the
     // drawing.

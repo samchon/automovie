@@ -122,11 +122,8 @@ export function environmentRailCatch(
     if (side === lost) {
       const limb: IAutoMovieHumanLimbGoal =
         side === "left" ? settled.limbs.leftLeg! : settled.limbs.rightLeg!;
-      at = prepareHumanFootPoint(
-        body,
-        side,
-        "mtp",
-      )({
+      const toe = prepareHumanFootPoint(body, side, "mtp")();
+      at = toe({
         ankle: limb.point,
         rotation: limb.rotation!,
       });

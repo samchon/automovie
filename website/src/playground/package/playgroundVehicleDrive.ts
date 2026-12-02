@@ -65,7 +65,7 @@ export function playgroundVehicleDrive(
         instant: IAutoMovieMotionEntityPlan.IInstant,
       ): ArchetypeRegistry.IInstant => ({
         label: instant.name,
-        seconds: instant.seconds,
+        seconds: instant.time,
       }),
     ),
   };

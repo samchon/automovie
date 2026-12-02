@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { prepareFloorEntryBetween } from "../../compose/floor/floorEntry";
-import { humanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
+import { prepareHumanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
 
 /*
  * Continue a grounded shoulder exchange into a mat roll as soon as the
@@ -35,13 +35,30 @@ export function grappleMatRoll(
   const settled: IAutoMovieMotionHumanPosture = frozen(plan.posture(span.end));
   const roll: ReturnType<typeof prepareFloorEntryBetween> =
     prepareFloorEntryBetween(body, seated, settled);
-  const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const ground: ReturnType<typeof humanFloorRestHeight> =
-    humanFloorRestHeight(body);
+  const {
+    share,
+  }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const ground: ReturnType<typeof prepareHumanFloorRestHeight> =
+    prepareHumanFloorRestHeight(body);
+  function prepareRoll(
+    read: IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+      if (t < span.start) return read(t, projection, evaluation);
+      if (t >= span.end) return settled;
+      const posture: IAutoMovieMotionHumanPosture = roll(
+        share((t - span.start) / length),
+      );
+      return {
+        ...posture,
+        root: { ...posture.root, y: ground(posture, projection) },
+      };
+    };
+  }
+  const { prepare, preparePosture, ...source } = plan;
   return {
-    ...plan,
+    ...source,
     events: [
       ...plan.events.filter((event) => event.ratio < onset),
       { name: "matTransfer", ratio: onset },
@@ -53,19 +70,15 @@ export function grappleMatRoll(
       if (contact.part === "back") return { ...contact, start: landed };
       return { ...contact, end: Math.min(onset, contact.end) };
     }),
-    posture: (
-      ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-    ): IAutoMovieMotionHumanPosture => {
-      const [t, , projection] = args;
-      if (t < span.start) return plan.posture(...args);
-      if (t >= span.end) return settled;
-      const posture: IAutoMovieMotionHumanPosture = roll(
-        share((t - span.start) / length),
-      );
-      return {
-        ...posture,
-        root: { ...posture.root, y: ground(posture, projection) },
-      };
-    },
+    posture: prepareRoll(plan.posture),
+    ...(preparePosture === undefined
+      ? {}
+      : {
+          preparePosture: (channels) =>
+            prepareRoll(preparePosture.call(plan, channels)),
+        }),
+    ...(prepare === undefined
+      ? {}
+      : { prepare: () => grappleMatRoll(body, prepare.call(plan)) }),
   };
 }

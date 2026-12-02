@@ -105,17 +105,17 @@ export namespace stretchHoldClock {
     const { start, end, collapse }: ICompressed = held;
     const compact: IAutoMovieMotionHumanActionPlan = build(held.clock, true);
     const actual: Reader = original.posture;
-    const hold: Reader = (t, channels, projection) =>
+    const hold: Reader = (t, projection, evaluation) =>
       projection !== undefined && projection !== context.body.projection
-        ? actual(t, channels, projection)
-        : compact.posture(collapse(t), channels, projection);
+        ? actual(t, projection, evaluation)
+        : compact.posture(collapse(t), projection, evaluation);
 
     // A raw read without an outside solver sees this law's unlayered posture.
     // The display separately proves the absence of interacting motion layers.
-    const raw: Reader = (t, channels, projection) =>
+    const raw: Reader = (t, projection, evaluation) =>
       projection === undefined
-        ? hold(t, channels)
-        : actual(t, channels, projection);
+        ? hold(t, projection, evaluation)
+        : actual(t, projection, evaluation);
     const planned: IAutoMovieMotionHumanActionPlan = {
       ...original,
       posture: raw,

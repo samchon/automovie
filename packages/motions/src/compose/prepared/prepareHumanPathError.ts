@@ -23,9 +23,10 @@ import { prepareHumanCurve } from "./prepareHumanCurve";
  */
 export function prepareHumanPathError(
   path: (t: number) => IAutoMovieRigidTransform,
+  stops?: readonly number[],
 ): (times: readonly number[]) => (t: number) => number {
   const key: (times: readonly number[]) => IHumanPathKey[] =
-    prepareKeyHumanPath(path);
+    prepareKeyHumanPath(path, stops);
   return (times: readonly number[]): ((t: number) => number) => {
     const keys: readonly IHumanPathKey[] = key(times);
     const position: (t: number) => IAutoMovieVector3 =

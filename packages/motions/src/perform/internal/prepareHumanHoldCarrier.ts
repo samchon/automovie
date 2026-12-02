@@ -72,10 +72,13 @@ function prepareSocket(
       ]);
     };
   const onto: IAutoMovieMotionHumanProp = state.prop;
+  const declared: readonly IAutoMovieAffordance[] = onto.affordances ?? [];
+  const point: string = mount.point;
+  const index: number = declared.findIndex(
+    (site: IAutoMovieAffordance): boolean => site.id === point,
+  );
   const rest: readonly IAutoMovieAffordance[] | undefined =
-    onto.articulate === undefined ? (onto.affordances ?? []) : undefined;
-  const still: IAutoMovieAffordance | undefined =
-    rest === undefined ? undefined : socket(rest, mount.point);
+    onto.articulate === undefined ? declared : undefined;
   const moves: ReturnType<NonNullable<typeof onto.point>> | undefined =
     onto.point?.(mount.point);
   const stateOf: ReturnType<typeof HumanPerformanceObject.prepareState> =
@@ -96,8 +99,11 @@ function prepareSocket(
     const frame: IAutoMovieRigidTransform = state.frame(t, own, path);
     const posed: readonly IAutoMovieAffordance[] =
       rest ?? poseOf(t).affordances;
+    const indexed: IAutoMovieAffordance | undefined = posed[index];
     const found: IAutoMovieAffordance | undefined =
-      still ?? socket(posed, mount.point);
+      rest !== undefined || indexed?.id === point
+        ? indexed
+        : socket(posed, point);
     if (found === undefined)
       throw refuseHumanMissing(
         "prop",

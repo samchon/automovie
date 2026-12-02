@@ -1,14 +1,14 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanMedium,
   IAutoMovieMotionHumanPlayground,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSurface,
   IAutoMovieMotionHumanSurfaceSnowGlide,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { HumanIceGlide } from "../../carrier/internal/HumanIceGlide";
 import { HumanMediumWalk } from "../../carrier/internal/HumanMediumWalk";
 import { HumanRoundaboutPush } from "../../carrier/internal/HumanRoundaboutPush";
@@ -61,14 +61,18 @@ export namespace HumanSurface {
   /*
    * Traverse a snow plane through an edge change or a Nordic pole stroke.
    */
-  export const snowGlide: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSurface.ISnowGlideParams> =
-    {
-      name: "snowGlide",
+  export function snowGlide(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISnowGlideParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    const params: IAutoMovieMotionHumanSurfaceSnowGlide = normalizeSnowGlide(
+      context.params,
+    );
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      ...planSnowGlide({ ...context, params }),
       interrupts: HumanSurfaceData.AT_END,
       yields: HumanSurfaceData.YIELDS,
-      // The pole hand is the stroke's planned arm; only the other hangs.
-      plan: planSnow,
-    };
+    });
+  }
 
   /*
    * Carry the acquired stance on a moving deck.
@@ -141,13 +145,15 @@ export namespace HumanSurface {
   /*
    * Run alongside a roundabout with a hand on its moving grab bar.
    */
-  export const roundaboutPush: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPlayground.IRoundaboutPushParams> =
-    {
-      name: "roundaboutPush",
+  export function roundaboutPush(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlayground.IRoundaboutPushParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      ...HumanRoundaboutPush(context),
       interrupts: HumanSurfaceData.AT_END,
       yields: HumanSurfaceData.YIELDS,
-      plan: HumanRoundaboutPush,
-    };
+    });
+  }
 
   /*
    * Leap off a moving swing seat on its velocity and land standing.
@@ -188,21 +194,4 @@ export namespace HumanSurface {
    */
   export const pumpIncrement: typeof HumanSwingPump.increment =
     HumanSwingPump.increment;
-}
-
-function planSnow(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISnowGlideParams>,
-): IAutoMovieMotionHumanActionPlan {
-  const params: IAutoMovieMotionHumanSurfaceSnowGlide = normalizeSnowGlide(
-    context.params,
-  );
-  const poleHand: AutoMovieHumanSide | undefined =
-    params.type === "nordic" ? params.nordic.hand : undefined;
-  return prepareSwungArms(
-    planSnowGlide({ ...context, params }),
-    context.body,
-    (["left", "right"] as const).filter(
-      (side: AutoMovieHumanSide): boolean => side !== poleHand,
-    ),
-  );
 }

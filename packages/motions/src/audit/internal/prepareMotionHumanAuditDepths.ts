@@ -76,6 +76,9 @@ export function prepareMotionHumanAuditDepths(
       ): IAutoMoviePhysicalHullFaces.IFace[] | undefined =>
         shape.kind === "hull" ? AutoMovieEnginePhysics.physicalShapeHull(shape).faces : undefined,
     );
+  const distances = shapes.map((shape) =>
+    shape.kind === "hull" ? undefined : prepareDistance(shape),
+  );
   return ({ pose }: IAutoMovieMotionHumanColliders.IPlaced) => {
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(pose.rotation);
     return (
@@ -128,11 +131,10 @@ export function prepareMotionHumanAuditDepths(
             : AutoMovieEngineVector3.distance({ x: lx, y: ly, z: lz }, ball.centre);
           if (room !== undefined) roomy = Math.max(roomy, ball.radius - apart);
           if (apart >= ball.radius) continue;
-          if (shape.kind !== "hull") {
-            deepest = Math.max(
-              deepest,
-              -AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(IDENTITY)(local, local),
-            );
+          const distance: AutoMovieEnginePhysics.ISegmentDistance | undefined =
+            distances[s];
+          if (distance !== undefined) {
+            deepest = Math.max(deepest, -distance(local, local));
             continue;
           }
           const unturn: IAutoMovieQuaternion = inverses[s]!;
@@ -163,6 +165,21 @@ export function prepareMotionHumanAuditDepths(
       return out;
     };
   };
+}
+
+/* A shape only refuses at the probe that reaches it, after the sphere gate. */
+function prepareDistance(
+  shape: IAutoMoviePhysicalShape,
+): AutoMovieEnginePhysics.ISegmentDistance {
+  try {
+    return AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(
+      IDENTITY,
+    );
+  } catch (error) {
+    return (): never => {
+      throw error;
+    };
+  }
 }
 
 /*

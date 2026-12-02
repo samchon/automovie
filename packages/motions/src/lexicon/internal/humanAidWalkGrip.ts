@@ -7,7 +7,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanoidSurfaces,
@@ -29,6 +28,7 @@ import { prepareRefitHumanPosture } from "../../posture/internal/refitHumanPostu
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 import type { HumanRideHands } from "./HumanRideHands";
+import { preparePlaceRideReinPalm } from "./placeRideReinPalm";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
@@ -103,6 +103,7 @@ export namespace humanAidWalkGrip {
     const along: IAutoMovieVector3 = { x: 0, y: 0, z: offset };
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     const rod: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+    const placement = palm === undefined ? undefined : preparePlaceRideReinPalm(palm);
     return (world: IAutoMovieRigidTransform): HumanRideHands.IMaterialGrip => {
       const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         world.rotation,
@@ -127,7 +128,7 @@ export namespace humanAidWalkGrip {
         radius,
 
         // The existing surface-aligned hand fit reads this wrist-relative frame.
-        ...(palm === undefined ? {} : { reinPalm: palm }),
+        ...(placement === undefined ? {} : { reinPalm: placement }),
       };
     };
   }
@@ -246,10 +247,12 @@ export namespace humanAidWalkGrip {
         AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
           palm,
         );
+      const prepareDistance: ShapeDistance =
+        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(solid);
       const walk: readonly IWalk[] = stations.map(
         (station: IStation): IWalk => ({
           station,
-          distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(solid)(station.frame),
+          distance: prepareDistance(station.frame),
         }),
       );
       // Keep the admitted approach whose worst station misses least, not the
@@ -319,7 +322,7 @@ type ShapeDistance = ReturnType<
  */
 interface IWalk {
   station: humanAidWalkGrip.IStation;
-  distance: ShapeDistance;
+  distance: ReturnType<ShapeDistance>;
 }
 
 /*

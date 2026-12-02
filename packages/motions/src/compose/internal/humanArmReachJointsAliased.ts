@@ -1,5 +1,5 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieJointConstraint, IAutoMovieJointPose } from "@automovie/interface";
+import type { IAutoMovieJointPose } from "@automovie/interface";
 import type { IHumanArmReachJointsAxisRanges } from "./IHumanArmReachJointsAxisRanges";
 
 /*
@@ -12,17 +12,19 @@ import type { IHumanArmReachJointsAxisRanges } from "./IHumanArmReachJointsAxisR
 export function prepareHumanArmReachJointsAliased(
   ranges: IHumanArmReachJointsAxisRanges | null,
 ): (joint: IAutoMovieJointPose) => IAutoMovieJointPose {
-  const flexion: IAutoMovieJointConstraint["flexion"] = ranges?.flexion ?? null;
-  const abduction: IAutoMovieJointConstraint["abduction"] =
-    ranges?.abduction ?? null;
-  const twist: IAutoMovieJointConstraint["twist"] = ranges?.twist ?? null;
+  const flexion = AutoMovieEngineMath.prepareNearestAngleAlias(
+    ranges?.flexion ?? null,
+  );
+  const abduction = AutoMovieEngineMath.prepareNearestAngleAlias(
+    ranges?.abduction ?? null,
+  );
+  const twist = AutoMovieEngineMath.prepareNearestAngleAlias(
+    ranges?.twist ?? null,
+  );
   return (joint: IAutoMovieJointPose): IAutoMovieJointPose => ({
     ...joint,
-    flexion: AutoMovieEngineMath.nearestAngleAlias(joint.flexion ?? 0, flexion),
-    abduction: AutoMovieEngineMath.nearestAngleAlias(
-      joint.abduction ?? 0,
-      abduction,
-    ),
-    twist: AutoMovieEngineMath.nearestAngleAlias(joint.twist ?? 0, twist),
+    flexion: flexion(joint.flexion ?? 0),
+    abduction: abduction(joint.abduction ?? 0),
+    twist: twist(joint.twist ?? 0),
   });
 }

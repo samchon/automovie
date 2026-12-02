@@ -14,18 +14,16 @@ export interface IAutoMovieMotionHumanPerformerReader {
   body: IAutoMovieMotionHumanBody;
 
   /**
-   * Their displayed world bones at a film second.
+   * Prepare a demand for their displayed world bones.
    *
-   * @param t Film seconds.
    * @param requested Optional observed bone names; omission requests the
    *   complete displayed hierarchy.
-   * @returns Fresh resolved bones by rig bone, containing only requested
-   *   reachable bones when supplied.
+   * @returns The reader at a film second, giving fresh resolved bones by rig
+   *   bone. Only requested reachable bones are included when supplied.
    */
-  bones(
-    t: number,
+  prepareBones(
     requested?: readonly AutoMovieHumanoidBone[],
-  ): IAutoMovieResolvedBones;
+  ): (t: number) => IAutoMovieResolvedBones;
 
   /**
    * Where their placed actions put their root at a film second, readable while

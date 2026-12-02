@@ -95,12 +95,12 @@ export namespace AutoMovieHumanHandConstruction {
    * chains.
    */
   export function build<A extends IAutoMovieHumanHandWrist>(
-    input: IAutoMovieHumanHandConstruction.IInput<A>,
+    input: Omit<IAutoMovieHumanHandConstruction.IInput<A>, "key">,
+    hand: IAutoMovieHumanHandForm = AutoMovieHumanHandForm.form(),
   ): IAutoMovieHumanHandConstruction.IBuilt<A> {
     const prior: IAutoMovieHumanArmPrior.IHandPrior =
       AutoMovieHumanArmPrior.PRIOR.hand;
     const sign: 1 | -1 = input.side === "left" ? 1 : -1;
-    const hand: IAutoMovieHumanHandForm = AutoMovieHumanHandForm.form();
 
     // The knuckle section the solve meets is read on the meshed skin, not on
     // the chains, because the webs' columns carry the hand's border out to the
@@ -112,7 +112,6 @@ export namespace AutoMovieHumanHandConstruction {
       input.circumference,
       input.wristTape,
       input.makeArm,
-      input.key,
     );
     const { measures, law, joints } = AutoMovieHumanHandSolve.solve(
       hand,

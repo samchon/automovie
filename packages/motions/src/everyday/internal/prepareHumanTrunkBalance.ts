@@ -147,8 +147,7 @@ export function prepareHumanTrunkBalance(
       radial,
       tangent: AutoMovieEngineVector3.cross(axis, radial),
     };
-    const clamped: IAutoMovieJointPose =
-      joint.clamped[AutoMovieEngineBoneIndex.spine]!;
+    const clamped: IAutoMovieJointPose = joint.clamped[0]!;
     const flexion: number = clamped.flexion ?? 0;
     let nearest: number = Infinity;
     for (const radians of crossings(arc, hull)) {

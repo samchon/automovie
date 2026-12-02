@@ -35,6 +35,8 @@ export function prepareSolveHullSegment(
   const vertices: readonly IAutoMovieVector3[] = hull.vertices;
   const centre: IAutoMovieVector3 = hull.centre;
   const limit: number = 2 * vertices.length + 1;
+  const tolerance: number = hull.tolerance;
+  const toleranceSquared: number = tolerance * tolerance;
   const deepest: ReturnType<typeof prepareDeepest> = prepareDeepest(hull);
   return (a, b) => {
     const work: IHullSegmentWorkspace = hullSegmentWorkspace();
@@ -71,7 +73,7 @@ export function prepareSolveHullSegment(
     let parameter: number = first.end;
     for (let step: number = 0; step < limit; step++) {
       const vv: number = dot(v, v);
-      if (vv <= hull.tolerance * hull.tolerance)
+      if (vv <= toleranceSquared)
         return deepest(a, b) ?? parameter;
       // Keep active support records intact while adding the fourth possible one.
       let free: number = 0;
@@ -82,7 +84,7 @@ export function prepareSolveHullSegment(
       direction.z = -v.z;
       support(direction, next);
       // The difference lies where v.x >= v.w, so |v| - v.w/|v| bounds the gap.
-      if (vv - dot(v, next.w) <= hull.tolerance * Math.sqrt(vv)) break;
+      if (vv - dot(v, next.w) <= tolerance * Math.sqrt(vv)) break;
       let duplicate: boolean = false;
       for (let i: number = 0; i < simplex.size; ++i) {
         const prior: IVertex = simplex.vertices[i]!;

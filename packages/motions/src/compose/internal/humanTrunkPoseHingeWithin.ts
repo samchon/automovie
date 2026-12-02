@@ -38,33 +38,51 @@ export function prepareHumanTrunkPoseHingeWithin(
 ): (
   posture: IAutoMovieMotionHumanPosture,
 ) => (wrists: readonly IHumanTrunkPoseWrist[]) => number {
+  const within: ReturnType<typeof prepareHumanTrunkPoseHingeRanges> =
+    prepareHumanTrunkPoseHingeRanges(body, arms, subject, () => field);
+  return (posture) => {
+    const ranges = within(posture);
+    return (wrists): number => ranges(wrists)[0]![0];
+  };
+}
+
+/*
+ * All shared hinge intervals, in degrees, with absent wrists leaving the
+ * current intersection unchanged.
+ */
+export function prepareHumanTrunkPoseHingeRanges(
+  body: IAutoMovieMotionHumanBody,
+  arms: readonly (AutoMovieHumanSide | null)[],
+  subject: string,
+  field: (i: number) => string,
+): (
+  posture: IAutoMovieMotionHumanPosture,
+) => (wrists: readonly (IHumanTrunkPoseWrist | undefined)[]) => readonly IInterval[] {
   const axisOf: (posture: IAutoMovieMotionHumanPosture) => IHumanTrunkPoseAxis =
     prepareHumanTrunkPoseAxis(body);
   const roomOf: (posture: IAutoMovieMotionHumanPosture) => number =
     prepareHumanTrunkPoseHingeRoom(body);
-  const shouldersOf: readonly (
-    | ((posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3)
-    | undefined
-  )[] = arms.map((side: AutoMovieHumanSide | null) =>
-    side === null ? undefined : prepareHumanTrunkPoseShoulder(body, side),
-  );
+  const shouldersOf: Readonly<Record<AutoMovieHumanSide, ReturnType<typeof prepareHumanTrunkPoseShoulder>>> = {
+    left: prepareHumanTrunkPoseShoulder(body, "left"),
+    right: prepareHumanTrunkPoseShoulder(body, "right"),
+  };
   const length: number = body.measure.upperArm + body.measure.forearm;
   const minimize: ReturnType<typeof prepareMinimizeHumanBrent> =
     prepareMinimizeHumanBrent(OFFSET_RADIANS);
   return (
     posture: IAutoMovieMotionHumanPosture,
-  ): ((wrists: readonly IHumanTrunkPoseWrist[]) => number) => {
+  ): ((wrists: readonly (IHumanTrunkPoseWrist | undefined)[]) => readonly IInterval[]) => {
     const hip: IHumanTrunkPoseAxis = axisOf(posture);
     const range: number = (Math.PI / 180) * roomOf(posture);
-    const shoulders: readonly (IAutoMovieVector3 | undefined)[] =
-      shouldersOf.map((of) => of?.(posture));
-    return (wrists: readonly IHumanTrunkPoseWrist[]): number => {
-      let low: number = 0;
-      let high: number = range;
+    return (wrists: readonly (IHumanTrunkPoseWrist | undefined)[]): readonly IInterval[] => {
+      let admitted: readonly IInterval[] = [[0, range]];
+      const shoulders: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {};
       for (const [i, w] of wrists.entries()) {
+        if (w === undefined) continue;
         const arm: number = w.reach ?? length;
+        const side: AutoMovieHumanSide = arms[i] ?? w.side;
         const s: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          w.from ?? shoulders[i]!,
+          w.from ?? (shoulders[side] ??= shouldersOf[side](posture)),
           hip.point,
         );
         const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -95,35 +113,32 @@ export function prepareHumanTrunkPoseHingeWithin(
         // Every pitch reaches when even the farthest turn does.
         if (k <= -r) continue;
         const centre: number = Math.atan2(b, a);
-        const half: number = k > r ? -1 : Math.acos(k / r);
-        const admitted: readonly [number, number] = [low, high];
-        low = Math.max(low, centre - half);
-        high = Math.min(high, centre + half);
-        if (low > high) {
-          const nearest: number = Math.min(range, Math.max(0, centre));
+        const shared: readonly IInterval[] =
+          k > r ? [] : intersect(admitted, centre, Math.acos(k / r));
+        if (shared.length === 0) {
+          const closest: number = admitted.reduce((most: number, bounds: IInterval): number => {
+            const nearest: number = nearestTurn(bounds, centre);
+            return Math.max(most, a * Math.cos(nearest) + b * Math.sin(nearest));
+          }, -Infinity);
           const gap: number = Math.sqrt(
             Math.max(
               0,
               AutoMovieEngineVector3.dot(s, s) +
                 AutoMovieEngineVector3.dot(d, d) -
-                2 * (a * Math.cos(nearest) + b * Math.sin(nearest)) -
+                2 * closest -
                 2 * AutoMovieEngineVector3.dot(d, along),
             ),
           );
           // The goal moved along its approach by the largest offset any
           // hinge the other goals admit still reaches: negative when the
           // goal must come nearer.
-          const offset: number = feasibleOffset(
-            hip,
-            { along, across, s },
-            w,
-            arm,
-            admitted,
-            minimize,
-          );
+          const offset: number = Math.max(...admitted.map(
+            (bounds: IInterval): number =>
+              feasibleOffset(hip, { along, across }, w, arm, bounds, minimize),
+          ));
           throw new AutoMovieMotionHumanRefusal({
             kind: "reach",
-            axis: field,
+            axis: field(i),
             value: 0,
             feasible: {
               kind: "range",
@@ -135,10 +150,44 @@ export function prepareHumanTrunkPoseHingeWithin(
             fix: "move the goal by the feasible offset along its approach, or step or kneel closer first",
           });
         }
+        admitted = shared;
       }
-      return (low * 180) / Math.PI;
+      return admitted.map(([low, high]: IInterval): IInterval =>
+        [(low * 180) / Math.PI, (high * 180) / Math.PI],
+      );
     };
   };
+}
+
+type IInterval = readonly [number, number];
+
+const TURN: number = 2 * Math.PI;
+
+/* Intersect the admitted hinges with each periodic copy of the wrist's arc. */
+function intersect(
+  admitted: readonly IInterval[],
+  centre: number,
+  half: number,
+): IInterval[] {
+  const from: number = centre - half;
+  const to: number = centre + half;
+  return admitted.flatMap(([low, high]: IInterval): IInterval[] => {
+    const first: number = Math.ceil((low - to) / TURN);
+    const last: number = Math.floor((high - from) / TURN);
+    const intervals: IInterval[] = [];
+    for (let turn: number = first; turn <= last; ++turn)
+      intervals.push([
+        Math.max(low, from + turn * TURN),
+        Math.min(high, to + turn * TURN),
+      ]);
+    return intervals;
+  });
+}
+
+/* The nearest turn in an interval to the goal's periodic centre. */
+function nearestTurn([low, high]: IInterval, centre: number): number {
+  const turn: number = Math.round(((low + high) / 2 - centre) / TURN);
+  return Math.min(high, Math.max(low, centre + turn * TURN));
 }
 
 /*
@@ -158,7 +207,7 @@ function feasibleOffset(
   arm: IArmAbout,
   goal: IHumanTrunkPoseWrist,
   reach: number,
-  admitted: readonly [number, number],
+  admitted: IInterval,
   minimize: ReturnType<typeof prepareMinimizeHumanBrent>,
 ): number {
   const side: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
@@ -184,14 +233,11 @@ function feasibleOffset(
   );
   const lo: number = admitted[0];
   const hi: number = admitted[1];
-  const nearest: number = Math.min(
-    hi,
-    Math.max(
-      lo,
-      Math.atan2(
-        AutoMovieEngineVector3.dot(d, side),
-        AutoMovieEngineVector3.dot(d, arm.across),
-      ),
+  const nearest: number = nearestTurn(
+    admitted,
+    Math.atan2(
+      AutoMovieEngineVector3.dot(d, side),
+      AutoMovieEngineVector3.dot(d, arm.across),
     ),
   );
   const direction: IAutoMovieVector3 =
@@ -241,12 +287,11 @@ function feasibleOffset(
 
 /*
  * The carried point's place about the hip axis: its part along the axis,
- * its part across it (both from the axis's point) and their sum.
+ * its part across it (both from the axis's point).
  */
 interface IArmAbout {
   along: IAutoMovieVector3;
   across: IAutoMovieVector3;
-  s: IAutoMovieVector3;
 }
 
 /*

@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -15,13 +16,14 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanSupportStepPlants } from "../../carrier/internal/HumanSupportStepPlants";
+import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import { prepareSurfaceStroke } from "../../compose/swim/prepareSurfaceStroke";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AquaticDive } from "./AquaticDive";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticWallContact } from "./AquaticWallContact";
-import { swim } from "./swim";
-import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
 
@@ -51,11 +53,11 @@ export namespace AquaticPool {
       AquaticDive.departure(context, water, false);
     const breast: boolean = kind === "breaststrokeStartTurn";
     const stroke: RaceStroke = breast ? "breaststroke" : "frontCrawl";
-    const inbound: IAutoMovieMotionHumanActionPlan = swim.plan({
+    const inbound: IHumanPlan = prepareSurfaceStroke({
       ...context,
       params: { kind: stroke, water, count: 2 },
     });
-    const outbound: IAutoMovieMotionHumanActionPlan = swim.plan({
+    const outbound: IHumanPlan = prepareSurfaceStroke({
       ...context,
       entry: {
         ...entry,
@@ -84,9 +86,9 @@ export namespace AquaticPool {
     }
     const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
       AquaticPosture.prepareKey(entry.posture);
+    const exercise = ExerciseKey.prepareFrom(body);
     const tuck: IAutoMovieMotionHumanPosture = keyed(
-      ExerciseKey.from(
-        body,
+      exercise(
         { pitch: breast ? 47 : 160, spine: [22, 0, 0] },
         {
           hip: 65,
@@ -100,8 +102,7 @@ export namespace AquaticPool {
     );
     const handKey: IAutoMovieMotionHumanPosture = breast
       ? keyed(
-          ExerciseKey.from(
-            body,
+          exercise(
             { pitch: 85 },
             {
               shoulder: 160,
@@ -128,8 +129,7 @@ export namespace AquaticPool {
       touchFace,
     );
     const plantKey: IAutoMovieMotionHumanPosture = keyed(
-      ExerciseKey.from(
-        body,
+      exercise(
         {
           yaw: 180,
           pitch: 68,
@@ -162,8 +162,7 @@ export namespace AquaticPool {
     const pushFace: HumanSupportStepPlants.ISurface = at(tPush);
     const pushKey: IAutoMovieMotionHumanPosture = feet.center(
       keyed(
-        ExerciseKey.from(
-          body,
+        exercise(
           { yaw: 180, pitch: 89 },
           {
             hip: 3,
@@ -198,13 +197,13 @@ export namespace AquaticPool {
       outboundStart,
       outboundOpening.root,
     );
+    const incoming = AutoMovieEngineVector3.prepareLerp(
+      inboundStart,
+      inboundEnd,
+    );
     function swimIn(t: number): IAutoMovieMotionHumanPosture {
       const shaped: IAutoMovieMotionHumanPosture = inbound.posture(t);
-      const root: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-        inboundStart,
-        inboundEnd,
-        t / inbound.end,
-      );
+      const root: IAutoMovieVector3 = incoming(t / inbound.end);
       return AquaticPosture.translate(shaped, { ...root, y: shaped.root.y });
     }
     function swimOut(t: number): IAutoMovieMotionHumanPosture {
@@ -269,8 +268,8 @@ export namespace AquaticPool {
                     {
                       part: `${side}Hand` as const,
                       kind: "strike" as const,
-                      from: tTouch / duration,
-                      to: tTouch / duration,
+                      start: tTouch / duration,
+                      end: tTouch / duration,
                       support: wallSupport,
                       ...(edge?.point === "wall"
                         ? {
@@ -398,27 +397,16 @@ export namespace AquaticPool {
     const width: number = named.width ?? named.length ?? Infinity;
     const depth: number = named.depth ?? Infinity;
     const edgeToFace: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 90);
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
+    const carry = AutoMovieEngineRigidTransform.prepareParent({
+      position: named.frame.translation,
+      rotation: named.frame.rotation,
+    });
+    const site = reader.prepareSite?.(named.id);
     function face(t: number): HumanSupportStepPlants.ISurface {
-      const film: number = context.offset + t;
+      const filmTime: number = context.offset + t;
       const frame: IAutoMovieRigidTransform =
-        reader.site?.(named.id, film) ??
-        (() => {
-          const root: IAutoMovieRigidTransform = reader.frame(film);
-          return {
-            position: AutoMovieEngineVector3.add(
-              root.position,
-              AutoMovieEngineQuaternion.rotateVector(
-                root.rotation,
-                named.frame.translation,
-              ),
-            ),
-            rotation: AutoMovieEngineQuaternion.multiply(
-              root.rotation,
-              named.frame.rotation,
-            ),
-          };
-        })();
+        site?.(filmTime) ?? carry(reader.frame(filmTime));
       return {
         origin: frame.position,
         rotation: legacy
@@ -477,11 +465,11 @@ type RaceKind = "crawlStartTurn" | "breaststrokeStartTurn";
  * Give an unstaged wall the lane's normal and true vertical depth axis.
  */
 function wallRotation(forward: IAutoMovieVector3): IAutoMovieQuaternion {
-  return alignHumanHandSurface(
-    { normal: HUMAN_MATERIAL_CONTACT_NORMAL, forward: { x: 0, y: 0, z: -1 } },
-    {
-      normal: AutoMovieEngineVector3.scale(forward, -1),
-      forward: { x: 0, y: 1, z: 0 },
-    },
-  );
+  return prepareAlignHumanHandSurface({
+    normal: HUMAN_MATERIAL_CONTACT_NORMAL,
+    forward: { x: 0, y: 0, z: -1 },
+  })({
+    normal: AutoMovieEngineVector3.scale(forward, -1),
+    forward: { x: 0, y: 1, z: 0 },
+  });
 }

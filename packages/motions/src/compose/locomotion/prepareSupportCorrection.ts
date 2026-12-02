@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineVector3,
@@ -66,25 +67,25 @@ export function prepareSupportCorrection(
     AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
       body.massModel,
     );
-  const movable: readonly IMovable[] = movables(window, relevant, held);
+  const phaseAt: (ratio: number) => IPhase | undefined = preparePhases(
+    body,
+    window,
+    relevant,
+    held,
+  );
   const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
     AutoMovieEngineMath.prepareConvexHull2D();
   return (posture, t, _before) => {
     const weight: number = weightAt(t);
     if (weight === 0) return posture;
     const ratio: number = t / plan.end;
-    const active: readonly IContact[] = relevant.filter(
-      ({ open }: IContact): boolean => open(ratio),
-    );
-    const bearing: readonly IContact[] = active.filter(
-      ({ bears }: IContact): boolean => bears,
-    );
-    if (bearing.length === 0) return posture;
+    const phase: IPhase | undefined = phaseAt(ratio);
+    if (phase === undefined) return posture;
     const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
       resolve(posture);
     const bones: IAutoMovieResolvedBones = frames(solved.pose);
     const hull: IAutoMovieVector3[] = hullOf(
-      bearing.flatMap(({ patch }: IContact): IAutoMovieVector3[] =>
+      phase.bearing.flatMap(({ patch }: IContact): IAutoMovieVector3[] =>
         patch(bones),
       ),
     );
@@ -110,19 +111,10 @@ export function prepareSupportCorrection(
         joint.twist ?? 0,
       ];
     const fitted: IAutoMovieMotionHumanBodyFitTypes.IResult =
-      prepareHumanBodyFitFit({
-        body,
-        variables: movable
-          .filter(({ open }: IMovable): boolean => open(ratio))
-          .map(
-            ({
-              variable,
-            }: IMovable): IAutoMovieMotionHumanJacobian.IVariable => variable,
-          ),
-      })({
+      phase.fit({
         posture: { ...posture, joints, limbs: {} },
         targets: [
-          ...active.map(({ target }: IContact) => target(bones)),
+          ...phase.active.map(({ target }: IContact) => target(bones)),
           ...held.map(({ target }: IPin) => target(bones)),
         ],
         centre: {
@@ -140,6 +132,65 @@ export function prepareSupportCorrection(
       );
     return fitted.posture;
   };
+}
+
+interface IPhase {
+  active: readonly IContact[];
+  bearing: readonly IContact[];
+  fit: ReturnType<typeof prepareHumanBodyFitFit>;
+}
+
+/*
+ * Lay the half-open contact phases in normalized plan time. A phase with the
+ * same ordered set of coordinates reads the same prepared fitter. Its
+ * posture, centre and anchor goals still come from the sampled pose.
+ */
+function preparePhases(
+  body: IAutoMovieMotionHumanBody,
+  window: NonNullable<IAutoMovieMotionHumanBalance.Window>,
+  contacts: readonly IContact[],
+  pins: readonly IPin[],
+): (ratio: number) => IPhase | undefined {
+  const boundaries: readonly number[] = Array.from(
+    new Set(
+      contacts.flatMap(({ contact }: IContact): number[] =>
+        contact.end >= 1 ? [contact.start] : [contact.start, contact.end],
+      ),
+    ),
+  ).sort((a, b) => a - b);
+  const movable: readonly IMovable[] = movables(window, contacts, pins);
+  const fitters = new Map<bigint, ReturnType<typeof prepareHumanBodyFitFit>>();
+  const phases: readonly (IPhase | undefined)[] = boundaries.map(
+    (ratio): IPhase | undefined => {
+      const active: readonly IContact[] = contacts.filter(
+        ({ open }: IContact): boolean => open(ratio),
+      );
+      const bearing: readonly IContact[] = active.filter(
+        ({ bears }: IContact): boolean => bears,
+      );
+      if (bearing.length === 0) return undefined;
+      const variables: IAutoMovieMotionHumanJacobian.IVariable[] = [];
+      let coordinates: bigint = 0n;
+      for (const [index, { variable, open }] of movable.entries())
+        if (open(ratio)) {
+          variables.push(variable);
+          coordinates |= 1n << BigInt(index);
+        }
+      let fit: ReturnType<typeof prepareHumanBodyFitFit> | undefined =
+        fitters.get(coordinates);
+      if (fit === undefined) {
+        fit = prepareHumanBodyFitFit({ body, variables });
+        fitters.set(coordinates, fit);
+      }
+      return { active, bearing, fit };
+    },
+  );
+  const after: (ratio: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      boundaries.length,
+      (index: number): number => boundaries[index]!,
+    );
+  return (ratio) => phases[after(ratio) - 1];
 }
 
 /*

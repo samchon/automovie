@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanPosture,
@@ -32,6 +35,7 @@ export function athleticsSetPrimitives(
     push,
     hipsRest,
   }: athleticsSetPrimitives.IPrepared = prepared;
+  const pitchDrive: number = 0.25 * target.pitch;
   return [
     {
       channels: ["root", "trunk"],
@@ -44,14 +48,15 @@ export function athleticsSetPrimitives(
       ): IAutoMovieMotionHumanPosture => {
         const w: number = into(t);
         const d: number = drive(t);
+        const flexion: number = w - 0.2 * d * d;
         // The spine's share of the trunk's tilt comes in with the pelvis's.
         const pitched: IAutoMovieMotionHumanPosture = {
           ...posture,
-          pitch: posture.pitch + pitchDelta * w - 0.25 * target.pitch * d * d,
+          pitch: posture.pitch + pitchDelta * w - pitchDrive * d * d,
           joints: {
             ...posture.joints,
-            spine: flexed.spine(posture.joints, w - 0.2 * d * d),
-            chest: flexed.chest(posture.joints, w - 0.2 * d * d),
+            spine: flexed.spine(posture.joints, flexion),
+            chest: flexed.chest(posture.joints, flexion),
           },
         };
         const hips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -62,7 +67,10 @@ export function athleticsSetPrimitives(
           ...pitched,
           root: AutoMovieEngineVector3.subtract(
             hips,
-            AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(pitched), hipsRest),
+            AutoMovieEngineQuaternion.rotateVector(
+              humanPostureHeading(pitched),
+              hipsRest,
+            ),
           ),
         };
       },

@@ -18,7 +18,10 @@ import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedB
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadrupedSkeleton";
 import { QuadrupedCarriage } from "../quadruped/QuadrupedCarriage";
 import { QuadrupedLimb } from "../quadruped/QuadrupedLimb";
-import { prepareQuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
+import {
+  prepareQuadrupedPoseFloors,
+  type QuadrupedPartFloor,
+} from "../quadruped/QuadrupedRestFloor";
 
 /*
  * A whole-body pose of an equid on its own hooves: its trunk moved as one rigid
@@ -234,13 +237,7 @@ export namespace EquineBodyPose {
     const carriers: ReturnType<typeof QuadrupedCarriage.of> =
       QuadrupedCarriage.of(animal, AutoMovieArchetypeQuadruped.species(animal));
     // Each part's floor reader, at the part's place; every posed model keeps the parts in order.
-    const floors: readonly ((transform: IAutoMovieTransform | null) => number)[] =
-      animal.parts.map(
-        (
-          part: IAutoMovieModelPart,
-        ): ((transform: IAutoMovieTransform | null) => number) =>
-          prepareQuadrupedRestFloor(part, animal.convexCells),
-      );
+    const floors: readonly QuadrupedPartFloor[] = prepareQuadrupedPoseFloors(animal);
 
     function chain(
       limb: AutoMovieArchetypeQuadrupedBody.Limb,
@@ -378,6 +375,7 @@ export namespace EquineBodyPose {
         for (const [place, part] of model.parts.entries()) {
           if (part.transform === null) continue;
           const lowest: number = floors[place]!(
+            part,
             AutoMovieArchetypeFrame.compose(placement, part.transform),
           );
           if (lowest < -1e-9)

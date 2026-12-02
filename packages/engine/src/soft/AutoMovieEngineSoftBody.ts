@@ -466,28 +466,27 @@ export namespace AutoMovieEngineSoftBody {
     const unmoved: boolean =
       movingAnchors.length === 0 && bodyCapsules.length === 0 && skin === null;
 
-    const refuseRepeatedNode: (ids: readonly string[], step: number) => void =
-      prepareRefuseRepeated("node");
-    const refuseRepeatedActor: (ids: readonly string[], step: number) => void =
-      prepareRefuseRepeated("actor");
-    const anchors: ((
-      frame: IAutoMovieWearableSoftFrame,
-      step: number,
-    ) => IAutoMovieSoftBodyResolvedAnchor)[] = movingAnchors.map(
-      prepareWearableAnchor,
+    const nodes: string[] = [];
+    const actors: string[] = [];
+    const anchors = movingAnchors.map((anchor) => {
+      const binding = anchor.binding!;
+      const place = binding.kind === "node"
+        ? admitWearablePlace(nodes, binding.node)
+        : admitWearablePlace(actors, binding.actor);
+      return prepareWearableAnchor(anchor, place);
+    });
+    const capsules = bodyCapsules.map((collider) =>
+      prepareWearableCapsule(collider, admitWearablePlace(actors, collider.actor)),
     );
-    const capsules: ((
-      frame: IAutoMovieWearableSoftFrame,
-      step: number,
-    ) => IAutoMovieSoftBodyResolvedCapsule)[] = bodyCapsules.map(
-      prepareWearableCapsule,
+    const skinPose = skin === null
+      ? null
+      : prepareSkinPose(skin.actor, skinBones, admitWearablePlace(actors, skin.actor));
+    const bindNodes = prepareWearableRecords(
+      nodes, "node", (node: IAutoMovieSoftNodeTransform) => node.node,
     );
-    const skinPose:
-      | ((
-          actors: readonly IAutoMovieWearableSoftActorPose[],
-          step: number,
-        ) => IAutoMovieResolvedBone[])
-      | null = skin === null ? null : prepareSkinPose(skin.actor, skinBones);
+    const bindActors = prepareWearableRecords(
+      actors, "actor", (actor: IAutoMovieWearableSoftActorPose) => actor.actor,
+    );
     const simulate: (
       step: number,
       boundaries: readonly IAutoMovieSoftBodyBoundarySample[],
@@ -521,39 +520,41 @@ export namespace AutoMovieEngineSoftBody {
             throw new Error(
               `wearable soft frame[${index}] must name absolute step ${index}`,
             );
-          refuseRepeatedNode(
-            frame.nodes.map(
-              (node: IAutoMovieSoftNodeTransform): string => node.node,
-            ),
-            index,
-          );
-          refuseRepeatedActor(
-            frame.actors.map(
-              (actor: IAutoMovieWearableSoftActorPose): string => actor.actor,
-            ),
-            index,
-          );
+          const supplied: IWearableFrame = {
+            nodes: bindNodes(frame.nodes, index),
+            actors: bindActors(frame.actors, index).map((actor) => {
+              if (actor === undefined) return undefined;
+              const records: (IAutoMovieResolvedBone | undefined)[] = [];
+              const repeated: boolean[] = [];
+              for (const bone of actor.bones) {
+                const place = AutoMovieEngineBoneIndex[bone.bone];
+                repeated[place] ||= records[place] !== undefined;
+                records[place] = bone;
+              }
+              return { records, repeated };
+            }),
+          };
           return {
             step: index,
             anchors: anchors.map(
               (
                 read: (
-                  frame: IAutoMovieWearableSoftFrame,
+                  frame: IWearableFrame,
                   step: number,
                 ) => IAutoMovieSoftBodyResolvedAnchor,
-              ): IAutoMovieSoftBodyResolvedAnchor => read(frame, index),
+              ): IAutoMovieSoftBodyResolvedAnchor => read(supplied, index),
             ),
             capsules: capsules.map(
               (
                 read: (
-                  frame: IAutoMovieWearableSoftFrame,
+                  frame: IWearableFrame,
                   step: number,
                 ) => IAutoMovieSoftBodyResolvedCapsule,
-              ): IAutoMovieSoftBodyResolvedCapsule => read(frame, index),
+              ): IAutoMovieSoftBodyResolvedCapsule => read(supplied, index),
             ),
             ...(skinPose === null
               ? {}
-              : { bones: skinPose(frame.actors, index) }),
+              : { bones: skinPose(supplied, index) }),
           };
         },
       );
@@ -913,6 +914,14 @@ export namespace AutoMovieEngineSoftBody {
         const ahead: number = here + columns;
         indices.push(here, ahead, here + 1, here + 1, ahead, ahead + 1);
       }
+    const triangles: [number, number, number][] = [];
+    for (let at = 0; at < indices.length; at += 3)
+      triangles.push([
+        indices[at]! * 3,
+        indices[at + 1]! * 3,
+        indices[at + 2]! * 3,
+      ]);
+    const bounded = [...new Set(indices)].map((vertex) => vertex * 3);
 
     return (
       state: IAutoMovieSoftBodySurfaceGeometry.IProps["state"],
@@ -921,23 +930,21 @@ export namespace AutoMovieEngineSoftBody {
       const accumulated: Float64Array<ArrayBuffer> = new Float64Array(
         count * 3,
       );
-      for (let at: number = 0; at < indices.length; at += 3) {
-        const a: number = indices[at];
-        const b: number = indices[at + 1];
-        const c: number = indices[at + 2];
-        const ux: number = positions[b * 3] - positions[a * 3];
-        const uy: number = positions[b * 3 + 1] - positions[a * 3 + 1];
-        const uz: number = positions[b * 3 + 2] - positions[a * 3 + 2];
-        const vx: number = positions[c * 3] - positions[a * 3];
-        const vy: number = positions[c * 3 + 1] - positions[a * 3 + 1];
-        const vz: number = positions[c * 3 + 2] - positions[a * 3 + 2];
+      for (const triangle of triangles) {
+        const [a, b, c] = triangle;
+        const ux: number = positions[b] - positions[a];
+        const uy: number = positions[b + 1] - positions[a + 1];
+        const uz: number = positions[b + 2] - positions[a + 2];
+        const vx: number = positions[c] - positions[a];
+        const vy: number = positions[c + 1] - positions[a + 1];
+        const vz: number = positions[c + 2] - positions[a + 2];
         const nx: number = uy * vz - uz * vy;
         const ny: number = uz * vx - ux * vz;
         const nz: number = ux * vy - uy * vx;
-        for (const vertex of [a, b, c]) {
-          accumulated[vertex * 3] += nx;
-          accumulated[vertex * 3 + 1] += ny;
-          accumulated[vertex * 3 + 2] += nz;
+        for (const base of triangle) {
+          accumulated[base] += nx;
+          accumulated[base + 1] += ny;
+          accumulated[base + 2] += nz;
         }
       }
       const normals: number[] = [];
@@ -960,10 +967,10 @@ export namespace AutoMovieEngineSoftBody {
         y: -Infinity,
         z: -Infinity,
       };
-      for (const index of indices) {
-        const x: number = positions[index * 3];
-        const y: number = positions[index * 3 + 1];
-        const z: number = positions[index * 3 + 2];
+      for (const base of bounded) {
+        const x: number = positions[base];
+        const y: number = positions[base + 1];
+        const z: number = positions[base + 2];
         low.x = Math.min(low.x, x);
         low.y = Math.min(low.y, y);
         low.z = Math.min(low.z, z);
@@ -1356,9 +1363,10 @@ export namespace AutoMovieEngineSoftBody {
     if (domain.rest.length === count * 3)
       domain.colliders.forEach(
         (collider: IAutoMovieSoftCollider, index: number): void => {
+          const embedded = prepareEmbedded(collider);
           for (let particle: number = 0; particle < count; ++particle)
             if (
-              embedded(collider, {
+              embedded({
                 x: domain.rest[particle * 3],
                 y: domain.rest[particle * 3 + 1],
                 z: domain.rest[particle * 3 + 2],
@@ -1688,8 +1696,8 @@ export namespace AutoMovieEngineSoftBody {
   /**
    * Prepare the replay of one admitted cloth domain without resolved moving
    * samples, read at an absolute fixed-clock step. Body capsules and a skin are
-   * refused; moving anchor binding metadata is currently ignored in favor of
-   * static/rest targets. Domain admission is the caller's responsibility. No
+   * refused. Bound anchors use their static or rest targets. Domain admission
+   * is the caller's responsibility. No
    * production/viewer consumer currently invokes this public solver, while
    * portable unit cases exercise its numerical output.
    */
@@ -1846,6 +1854,17 @@ export namespace AutoMovieEngineSoftBody {
           inverseMass: Float64Array<ArrayBufferLike>,
         ) => prepareSoftBodyTethers.IResult)
       | null = tethers === null ? null : prepareSoftBodyTethers(domain, tethers);
+    function buildTethers(mass: Float64Array<ArrayBufferLike>): ISoftBodyTethered {
+      const { root, length } = tether!(mass);
+      return { root, project: prepareProjectSoftBodyTethers(root, length) };
+    }
+    const fixedTethers: ISoftBodyTethered | null =
+      tether !== null &&
+      domain.anchors.every(
+        (anchor: IAutoMovieSoftAnchor): boolean => anchor.binding === undefined,
+      )
+        ? buildTethers(anchoredMass)
+        : null;
 
     // The skin binds to the actor's bones at step 0 and follows them at every
     // later step's boundary.
@@ -1888,6 +1907,10 @@ export namespace AutoMovieEngineSoftBody {
       particle: number,
       contacts: number,
     ) => number = prepareProjectSoftBodyContacts(domain.colliders);
+    const fixedContacts =
+      domain.colliders.every((collider) => collider.kind !== "body-capsule")
+        ? projectContacts(null)
+        : undefined;
     const sweepBends:
       | ((
           predicted: Float64Array<ArrayBufferLike>,
@@ -1938,6 +1961,10 @@ export namespace AutoMovieEngineSoftBody {
         (anchor: IAutoMovieSoftAnchor): boolean => anchor.binding !== undefined,
       )
       .map((anchor: IAutoMovieSoftAnchor): number => anchor.particle);
+    const movingMass = moving.map((particle) => ({
+      particle,
+      inverseMass: 1 / domain.mass[particle],
+    }));
 
     const gravity: IAutoMovieVector3 = domain.solver.gravity;
     const draught: IAutoMovieVector3 = windAxis(domain);
@@ -1991,6 +2018,10 @@ export namespace AutoMovieEngineSoftBody {
     );
     const carried: Float64Array<ArrayBuffer> = new Float64Array(count * 3);
     const free: Uint8Array<ArrayBuffer> = new Uint8Array(count);
+    const boundaryAnchors = boundaries === null
+      ? null
+      : new Array<IAutoMovieSoftBodyResolvedAnchor | undefined>(count);
+    const boundaryReleased = boundaries === null ? null : new Uint8Array(count);
     const skinTargets:
       | ((bones: IAutoMovieResolvedBones) => prepareSoftBodySkinTargets.IResult)
       | null =
@@ -2000,18 +2031,16 @@ export namespace AutoMovieEngineSoftBody {
             skinned.offsets(bonesByIndex(boundaries![0]!.bones!)),
           );
     let contacts: number = 0;
-    let tethered: ISoftBodyTethered | null = null;
+    let tethered: ISoftBodyTethered | null = fixedTethers;
 
     for (let index: number = 0; index < ticks; ++index) {
       const boundary: IAutoMovieSoftBodyBoundarySample | null =
         boundaries?.[index + 1] ?? null;
       // The step's moving anchors by particle, the first where one repeats.
-      const anchors: (IAutoMovieSoftBodyResolvedAnchor | undefined)[] =
-        new Array<IAutoMovieSoftBodyResolvedAnchor | undefined>(count).fill(
-          undefined,
-        );
+      const anchors = boundary === null ? null : boundaryAnchors!;
       let changed: boolean = false;
-      if (boundary !== null) {
+      if (boundary !== null && anchors !== null) {
+        anchors.fill(undefined);
         for (const anchor of boundary.anchors) {
           if (anchors[anchor.particle] === undefined)
             anchors[anchor.particle] = anchor;
@@ -2021,47 +2050,45 @@ export namespace AutoMovieEngineSoftBody {
           carried[base + 2] = (anchor.position.z - position[base + 2]) / dt;
         }
         applyResolvedAnchors(position, boundary.anchors);
-        const released: Uint8Array<ArrayBuffer> = new Uint8Array(count);
+        const released = boundaryReleased!;
+        released.fill(0);
         for (const particle of boundary.released ?? []) released[particle] = 1;
-        for (const particle of moving) {
+        for (const { particle, inverseMass: unheldMass } of movingMass) {
           const now: number = released[particle];
           if (now === 1 && free[particle] === 0)
             for (let axis: number = 0; axis < 3; ++axis)
               velocity[particle * 3 + axis] = carried[particle * 3 + axis];
           changed = changed || now !== free[particle];
           free[particle] = now;
-          inverseMass[particle] = now === 1 ? 1 / domain.mass[particle] : 0;
+          inverseMass[particle] = now === 1 ? unheldMass : 0;
         }
       }
       // The tethers are built again when a moving anchor is held or released.
-      if (tether !== null && (tethered === null || changed)) {
-        const { root, length }: prepareSoftBodyTethers.IResult =
-          tether(inverseMass);
-        tethered = { root, project: prepareProjectSoftBodyTethers(root, length) };
-      }
+      if (tether !== null && (tethered === null || changed))
+        tethered = buildTethers(inverseMass);
       const posed: prepareSoftBodySkinTargets.IResult | null =
         skinTargets === null
           ? null
           : skinTargets(bonesByIndex(boundary!.bones!));
       const gust: number = windAcceleration(index * dt);
+      const impulseX = (gravity.x + draught.x * gust) * dt;
+      const impulseY = (gravity.y + draught.y * gust) * dt;
+      const impulseZ = (gravity.z + draught.z * gust) * dt;
       contacts = 0;
 
       for (let particle: number = 0; particle < count; ++particle) {
         const base: number = particle * 3;
         if (inverseMass[particle] === 0) {
           const anchor: IAutoMovieSoftBodyResolvedAnchor | undefined =
-            anchors[particle];
+            anchors?.[particle];
           predicted[base] = anchor?.position.x ?? position[base];
           predicted[base + 1] = anchor?.position.y ?? position[base + 1];
           predicted[base + 2] = anchor?.position.z ?? position[base + 2];
           continue;
         }
-        velocity[base] =
-          (velocity[base] + (gravity.x + draught.x * gust) * dt) / damping;
-        velocity[base + 1] =
-          (velocity[base + 1] + (gravity.y + draught.y * gust) * dt) / damping;
-        velocity[base + 2] =
-          (velocity[base + 2] + (gravity.z + draught.z * gust) * dt) / damping;
+        velocity[base] = (velocity[base] + impulseX) / damping;
+        velocity[base + 1] = (velocity[base + 1] + impulseY) / damping;
+        velocity[base + 2] = (velocity[base + 2] + impulseZ) / damping;
         predicted[base] = position[base] + velocity[base] * dt;
         predicted[base + 1] = position[base + 1] + velocity[base + 1] * dt;
         predicted[base + 2] = position[base + 2] + velocity[base + 2] * dt;
@@ -2110,7 +2137,7 @@ export namespace AutoMovieEngineSoftBody {
         predicted: Float64Array<ArrayBufferLike>,
         particle: number,
         contacts: number,
-      ) => number = projectContacts(boundary?.capsules ?? null);
+      ) => number = fixedContacts ?? projectContacts(boundary?.capsules ?? null);
       for (let particle: number = 0; particle < count; ++particle) {
         if (inverseMass[particle] === 0) continue;
         const before: readonly [number, number, number] = [
@@ -2132,7 +2159,7 @@ export namespace AutoMovieEngineSoftBody {
             predicted[particle * 3 + 1] !== before[1] ||
             predicted[particle * 3 + 2] !== before[2])
         )
-          skinned!.projection.particles[slot]!(
+          skinned!.projection.particles[slot]!.project(
             predicted,
             posed!.target,
             posed!.normal,
@@ -2246,11 +2273,11 @@ export namespace AutoMovieEngineSoftBody {
     const skinBones: AutoMovieHumanoidBone[] = weightedBones(
       domain.skin?.particles ?? [],
     );
+    const authoredCapsules = new Set(bodyCapsuleIds);
     const skinBoneIndexes: number[] = skinBones.map(
       (bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone],
     );
-    const movingAnchor: Uint8Array<ArrayBuffer> = new Uint8Array(count);
-    for (const particle of movingAnchorParticles) movingAnchor[particle] = 1;
+    const movingAnchor: Set<number> = new Set(movingAnchorParticles);
     const simulate: (
       step: number,
       boundaries: readonly IAutoMovieSoftBodyBoundarySample[] | null,
@@ -2270,52 +2297,50 @@ export namespace AutoMovieEngineSoftBody {
           throw new Error(
             `soft body "${domain.id}" moving boundary[${index}] must name absolute step ${index}`,
           );
-        // Whether the boundary has named each particle.
-        const named: Uint8Array<ArrayBuffer> = new Uint8Array(count);
+        const named: Set<number> = new Set();
         for (const anchor of boundary.anchors) {
-          if (anchor.particle < 0 || anchor.particle >= count)
+          if (
+            !Number.isInteger(anchor.particle) ||
+            anchor.particle < 0 ||
+            anchor.particle >= count
+          )
             throw new Error(
               `soft body "${domain.id}" moving boundary[${index}] has an invalid anchor particle`,
             );
-          if (movingAnchor[anchor.particle] !== 1)
+          if (!movingAnchor.has(anchor.particle))
             throw new Error(
               `soft body "${domain.id}" moving boundary[${index}] particle ${anchor.particle} is not an authored moving anchor`,
             );
-          if (named[anchor.particle] === 1)
+          if (named.has(anchor.particle))
             throw new Error(
               `soft body "${domain.id}" moving boundary[${index}] repeats anchor particle ${anchor.particle}`,
             );
-          named[anchor.particle] = 1;
+          named.add(anchor.particle);
         }
         for (const particle of boundary.released ?? []) {
-          if (movingAnchor[particle] !== 1)
+          if (!movingAnchor.has(particle))
             throw new Error(
               `soft body "${domain.id}" moving boundary[${index}] releases particle ${particle}, which is not an authored moving anchor`,
             );
-          if (named[particle] === 1)
+          if (named.has(particle))
             throw new Error(
               `soft body "${domain.id}" moving boundary[${index}] both holds and releases particle ${particle}`,
             );
-          named[particle] = 1;
+          named.add(particle);
         }
         for (const particle of movingAnchorParticles)
-          if (named[particle] !== 1)
+          if (!named.has(particle))
             throw new Error(
               `soft body "${domain.id}" moving boundary[${index}] is missing authored moving anchor particle ${particle}`,
             );
-        for (const [at, capsule] of boundary.capsules.entries()) {
-          if (
-            boundary.capsules
-              .slice(0, at)
-              .some(
-                (earlier: IAutoMovieSoftBodyResolvedCapsule): boolean =>
-                  earlier.id === capsule.id,
-              )
-          )
+        const capsuleIds = new Set<string>();
+        for (const capsule of boundary.capsules) {
+          if (capsuleIds.has(capsule.id))
             throw new Error(
               `soft body "${domain.id}" moving boundary[${index}] repeats capsule "${capsule.id}"`,
             );
-          if (!bodyCapsuleIds.includes(capsule.id))
+          capsuleIds.add(capsule.id);
+          if (!authoredCapsules.has(capsule.id))
             throw new Error(
               `soft body "${domain.id}" moving boundary[${index}] capsule "${capsule.id}" is not an authored body capsule`,
             );
@@ -2325,12 +2350,7 @@ export namespace AutoMovieEngineSoftBody {
             );
         }
         for (const id of bodyCapsuleIds)
-          if (
-            !boundary.capsules.some(
-              (capsule: IAutoMovieSoftBodyResolvedCapsule): boolean =>
-                capsule.id === id,
-            )
-          )
+          if (!capsuleIds.has(id))
             throw new Error(
               `soft body "${domain.id}" moving boundary[${index}] is missing authored body capsule "${id}"`,
             );
@@ -2772,10 +2792,26 @@ function distance(
  * Prepare a moving anchor's world target, read from a frame's node or from the
  * bone of its actor.
  */
+interface IWearableActor {
+  records: readonly (IAutoMovieResolvedBone | undefined)[];
+  repeated: readonly boolean[];
+}
+
+interface IWearableFrame {
+  nodes: readonly (IAutoMovieSoftNodeTransform | undefined)[];
+  actors: readonly (IWearableActor | undefined)[];
+}
+
+function admitWearablePlace(names: string[], name: string): number {
+  const at = names.indexOf(name);
+  return at === -1 ? names.push(name) - 1 : at;
+}
+
 function prepareWearableAnchor(
   anchor: IAutoMovieSoftAnchor,
+  place: number,
 ): (
-  frame: IAutoMovieWearableSoftFrame,
+  frame: IWearableFrame,
   step: number,
 ) => IAutoMovieSoftBodyResolvedAnchor {
   const binding: IAutoMovieSoftAnchorBinding = anchor.binding!;
@@ -2786,12 +2822,10 @@ function prepareWearableAnchor(
   ) => IAutoMovieVector3 = prepareResolveLocalPoint(binding.offset);
   if (binding.kind === "node")
     return (
-      frame: IAutoMovieWearableSoftFrame,
+      frame: IWearableFrame,
       step: number,
     ): IAutoMovieSoftBodyResolvedAnchor => {
-      const node: IAutoMovieSoftNodeTransform | undefined = frame.nodes.find(
-        (candidate): boolean => candidate.node === binding.node,
-      );
+      const node = frame.nodes[place];
       if (node === undefined)
         throw new Error(
           `wearable soft frame[${step}] is missing node "${binding.node}"`,
@@ -2802,22 +2836,19 @@ function prepareWearableAnchor(
       };
     };
   const resolvedBone: (
-    bones: readonly IAutoMovieResolvedBone[],
+    actor: IWearableActor,
     step: number,
   ) => IAutoMovieResolvedBone = prepareResolvedBone(binding.bone);
   return (
-    frame: IAutoMovieWearableSoftFrame,
+    frame: IWearableFrame,
     step: number,
   ): IAutoMovieSoftBodyResolvedAnchor => {
-    const actor: IAutoMovieWearableSoftActorPose | undefined =
-      frame.actors.find(
-        (candidate): boolean => candidate.actor === binding.actor,
-      );
+    const actor = frame.actors[place];
     if (actor === undefined)
       throw new Error(
         `wearable soft frame[${step}] is missing actor "${binding.actor}"`,
       );
-    const bone: IAutoMovieResolvedBone = resolvedBone(actor.bones, step);
+    const bone: IAutoMovieResolvedBone = resolvedBone(actor, step);
     return {
       particle,
       position: resolveLocalPoint(bone.worldPosition, bone.worldRotation),
@@ -2830,34 +2861,32 @@ function prepareWearableAnchor(
  */
 function prepareWearableCapsule(
   collider: IAutoMovieSoftColliderBodyCapsule,
+  place: number,
 ): (
-  frame: IAutoMovieWearableSoftFrame,
+  frame: IWearableFrame,
   step: number,
 ) => IAutoMovieSoftBodyResolvedCapsule {
   const from: (
-    bones: readonly IAutoMovieResolvedBone[],
+    actor: IWearableActor,
     step: number,
   ) => IAutoMovieResolvedBone = prepareResolvedBone(collider.capsule.from);
   const to: (
-    bones: readonly IAutoMovieResolvedBone[],
+    actor: IWearableActor,
     step: number,
   ) => IAutoMovieResolvedBone = prepareResolvedBone(collider.capsule.to);
   return (
-    frame: IAutoMovieWearableSoftFrame,
+    frame: IWearableFrame,
     step: number,
   ): IAutoMovieSoftBodyResolvedCapsule => {
-    const actor: IAutoMovieWearableSoftActorPose | undefined =
-      frame.actors.find(
-        (candidate): boolean => candidate.actor === collider.actor,
-      );
+    const actor = frame.actors[place];
     if (actor === undefined)
       throw new Error(
         `wearable soft frame[${step}] is missing capsule actor "${collider.actor}"`,
       );
     return {
       id: collider.id,
-      from: { ...from(actor.bones, step).worldPosition },
-      to: { ...to(actor.bones, step).worldPosition },
+      from: { ...from(actor, step).worldPosition },
+      to: { ...to(actor, step).worldPosition },
       radius: collider.capsule.radius,
     };
   };
@@ -2869,21 +2898,20 @@ function prepareWearableCapsule(
 function prepareSkinPose(
   name: string,
   bones: readonly AutoMovieHumanoidBone[],
+  place: number,
 ): (
-  actors: readonly IAutoMovieWearableSoftActorPose[],
+  frame: IWearableFrame,
   step: number,
 ) => IAutoMovieResolvedBone[] {
   const resolved: ((
-    bones: readonly IAutoMovieResolvedBone[],
+    actor: IWearableActor,
     step: number,
   ) => IAutoMovieResolvedBone)[] = bones.map(prepareResolvedBone);
   return (
-    actors: readonly IAutoMovieWearableSoftActorPose[],
+    frame: IWearableFrame,
     step: number,
   ): IAutoMovieResolvedBone[] => {
-    const actor: IAutoMovieWearableSoftActorPose | undefined = actors.find(
-      (candidate): boolean => candidate.actor === name,
-    );
+    const actor = frame.actors[place];
     if (actor === undefined)
       throw new Error(
         `wearable soft frame[${step}] is missing skin actor "${name}"`,
@@ -2891,10 +2919,10 @@ function prepareSkinPose(
     return resolved.map(
       (
         read: (
-          bones: readonly IAutoMovieResolvedBone[],
+          actor: IWearableActor,
           step: number,
         ) => IAutoMovieResolvedBone,
-      ): IAutoMovieResolvedBone => read(actor.bones, step),
+      ): IAutoMovieResolvedBone => read(actor, step),
     );
   };
 }
@@ -2903,15 +2931,26 @@ function prepareSkinPose(
  * Prepare the refusal of a frame that names one subject twice.
  */
 
-function prepareRefuseRepeated(
+function prepareWearableRecords<Record>(
+  names: readonly string[],
   label: string,
-): (ids: readonly string[], step: number) => void {
-  return (ids: readonly string[], step: number): void => {
-    for (const [at, id] of ids.entries())
-      if (ids.slice(0, at).includes(id))
+  identity: (entry: Record) => string,
+): (entries: readonly Record[], step: number) => (Record | undefined)[] {
+  const places = new Map(names.map((name, index) => [name, index] as const));
+  return (entries, step) => {
+    const slots = new Array<Record | undefined>(names.length);
+    const seen = new Set<string>();
+    for (const entry of entries) {
+      const id = identity(entry);
+      if (seen.has(id))
         throw new Error(
           `wearable soft frame[${step}] ${label} ids must be unique`,
         );
+      seen.add(id);
+      const place = places.get(id);
+      if (place !== undefined) slots[place] = entry;
+    }
+    return slots;
   };
 }
 
@@ -2937,28 +2976,23 @@ function weightedBones(
 }
 
 /*
- * Prepare a required bone's read, which scans all supplied bone rows to refuse a
- * duplicate or missing one, returning the unique caller-owned pose reference.
+ * Prepare a required bone's place and preserve its own refusal at the read.
  */
 
 function prepareResolvedBone(
   name: AutoMovieHumanoidBone,
 ): (
-  bones: readonly IAutoMovieResolvedBone[],
+  actor: IWearableActor,
   step: number,
 ) => IAutoMovieResolvedBone {
-  return (
-    bones: readonly IAutoMovieResolvedBone[],
-    step: number,
-  ): IAutoMovieResolvedBone => {
-    const rows: IAutoMovieResolvedBone[] = bones.filter(
-      (bone: IAutoMovieResolvedBone): boolean => bone.bone === name,
-    );
-    if (rows.length > 1)
+  const place: number = AutoMovieEngineBoneIndex[name];
+  return (actor, step): IAutoMovieResolvedBone => {
+    if (actor.repeated[place])
       throw new Error(`wearable soft frame[${step}] repeats bone "${name}"`);
-    if (rows.length === 0)
+    const bone = actor.records[place];
+    if (bone === undefined)
       throw new Error(`wearable soft frame[${step}] is missing bone "${name}"`);
-    return rows[0]!;
+    return bone;
   };
 }
 
@@ -3041,39 +3075,35 @@ interface ISoftBodySurfaceGeometryHigh {
 /*
  * Whether a point lies strictly inside one collider.
  */
-function embedded(
+function prepareEmbedded(
   collider: IAutoMovieSoftCollider,
-  point: IAutoMovieVector3,
-): boolean {
+): (point: IAutoMovieVector3) => boolean {
   if (collider.kind === "plane") {
-    const length: number = magnitude(collider.normal);
-    if (length === 0) return false;
-    return (
-      (collider.normal.x * point.x +
-        collider.normal.y * point.y +
-        collider.normal.z * point.z) /
-        length <
-      collider.offset
-    );
+    const { normal, offset } = collider;
+    const length: number = magnitude(normal);
+    if (length === 0) return () => false;
+    return (point) =>
+      (normal.x * point.x + normal.y * point.y + normal.z * point.z) /
+        length < offset;
   }
   if (collider.kind === "sphere") {
-    const dx: number = point.x - collider.center.x;
-    const dy: number = point.y - collider.center.y;
-    const dz: number = point.z - collider.center.z;
-    return Math.sqrt(dx * dx + dy * dy + dz * dz) < collider.radius;
+    const { center, radius } = collider;
+    return (point) => {
+      const dx: number = point.x - center.x;
+      const dy: number = point.y - center.y;
+      const dz: number = point.z - center.z;
+      return Math.sqrt(dx * dx + dy * dy + dz * dz) < radius;
+    };
   }
   // A body capsule is actor-local until the primary pose is evaluated. Treating
   // its bone labels as world coordinates would invent an origin collider and
   // reject an otherwise valid authored rest mesh.
-  if (collider.kind === "body-capsule") return false;
-  return (
-    point.x > collider.min.x &&
-    point.x < collider.max.x &&
-    point.y > collider.min.y &&
-    point.y < collider.max.y &&
-    point.z > collider.min.z &&
-    point.z < collider.max.z
-  );
+  if (collider.kind === "body-capsule") return () => false;
+  const { min, max } = collider;
+  return (point) =>
+    point.x > min.x && point.x < max.x &&
+    point.y > min.y && point.y < max.y &&
+    point.z > min.z && point.z < max.z;
 }
 
 /*

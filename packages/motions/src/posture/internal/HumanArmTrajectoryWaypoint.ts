@@ -102,6 +102,7 @@ export function prepareHumanArmTrajectoryWaypoint(
         height: on === undefined ? least : undefined,
         normal: AutoMovieEnginePhysics.preparePhysicalShapeNormal(s.shape)(
           s.pose,
+        )(
           site.point,
           AutoMovieEngineVector3.normalize(AutoMovieEngineVector3.subtract(site.point, s.centre)),
         ),

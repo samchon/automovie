@@ -12,7 +12,6 @@ import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderT
 export function physicalInputDigest(
   input: IAutoMoviePhysicalSimulationInput.IInput,
 ): string {
-
   const bodies: object[] = input.bodies.map(
     (body: (typeof input.bodies)[number]): object => ({
       ...body,
@@ -29,7 +28,7 @@ export function physicalInputDigest(
   return AutoMovieEngineRenderTarget.autoMovieRenderDigest(
     AutoMovieEngineCanonicalJson.canonicalize({
       protocol: AutoMovieEnginePhysicsCache.protocol,
-      solver: "automovie-xpbd-1",
+      solver: "automovie-xpbd-2",
       input: {
         ...input,
         substeps: input.substeps ?? 16,
@@ -49,16 +48,15 @@ export function physicalInputDigest(
 function targetDigests(
   targets: readonly IAutoMoviePhysicalSimulationInput.ITarget[],
 ): string[] {
-  const digests: string[] = [];
-  for (const [step, target] of targets.entries()) {
-    const first: number = targets.indexOf(target);
-    digests.push(
-      first < step
-        ? digests[first]!
-        : AutoMovieEngineRenderTarget.autoMovieRenderDigest(
-            AutoMovieEngineCanonicalJson.canonicalize(target),
-          ),
-    );
-  }
-  return digests;
+  const seen = new WeakMap<IAutoMoviePhysicalSimulationInput.ITarget, string>();
+  return targets.map((target): string => {
+    let digest = seen.get(target);
+    if (digest === undefined) {
+      digest = AutoMovieEngineRenderTarget.autoMovieRenderDigest(
+        AutoMovieEngineCanonicalJson.canonicalize(target),
+      );
+      seen.set(target, digest);
+    }
+    return digest;
+  });
 }

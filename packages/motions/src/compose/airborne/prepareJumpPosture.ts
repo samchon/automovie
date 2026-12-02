@@ -1,10 +1,8 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
-  AutoMovieMotionHumanChannel,
   IAutoMovieHumanPostureRotation,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanJumpAirborne,
   IAutoMovieMotionHumanPosture,
@@ -194,14 +192,11 @@ export function prepareJumpPostureLocated(
   where: IAutoMovieMotionHumanRefusal.IWhere,
 ): IAutoMovieMotionHumanActionPlan["posture"] {
   return (
-    t: number,
-    channels?: readonly AutoMovieMotionHumanChannel[],
-    projection?: IAutoMovieMotionHumanPosture.Projection,
-    evaluation?: IAutoMovieMotionHumanEvaluation,
+    ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
   ): IAutoMovieMotionHumanPosture =>
     AutoMovieMotionHumanRefusal.located(
       where,
       (): IAutoMovieMotionHumanPosture =>
-        source(t, channels, projection, evaluation),
+        source(...args),
     );
 }

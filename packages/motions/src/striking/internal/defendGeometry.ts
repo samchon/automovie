@@ -9,7 +9,6 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionContext,
@@ -83,9 +82,10 @@ export namespace defendGeometry {
     start: number,
     length: number,
   ): (t: number) => number {
-    const { share }: ReturnType<
-      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const {
+      share,
+    }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (t: number): number => share((t - start) / length);
   }
 
@@ -151,33 +151,17 @@ export namespace defendGeometry {
   }
 
   /*
-   * A built defence.
-   */
-  export interface IGeometry {
-    /*
-     * The complete posture at action-relative seconds, borrowing only this
-     * synchronous body's optional FK/ROM sources.
-     */
-    posture: IAutoMovieMotionHumanActionPlan["posture"];
-
-    /*
-     * The feet's contact windows.
-     */
-    contacts: IAutoMovieMotionHumanContactWindow[];
-  }
-
-  /*
-   * Build a defence's geometry from what the defender sees at its read second.
+   * Prepare the defence's body and timing before the displayed attack is read.
    * Parameter context: The action's context.
    * Parameter timing: The defence's timing.
    * Parameter footwork: Any pending touchdown inherited by this defence.
-   * Returns: The geometry.
+   * Returns: The observation stage, which returns the posture reader.
    */
-  export function build(
+  export function prepare(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDefend.IParams>,
     timing: ITiming,
     footwork?: defendFootwork.ISupport,
-  ): IGeometry {
+  ): () => IAutoMovieMotionHumanActionPlan.Read {
     const p: IAutoMovieMotionHumanDefend.IParams = context.params;
     const body = context.body;
     const m = body.measure;
@@ -211,79 +195,20 @@ export namespace defendGeometry {
       AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
         frame,
       )(own[AutoMovieEngineBoneIndex[frame.bone]]!);
-    const attacker: IAutoMovieMotionHumanPerformerReader = context.performer(
-      timing.attack.subject,
-    );
-
     const limbs: AutoMovieHumanoidBone[] =
       timing.attack.family === "punch"
         ? ["leftHand", "rightHand"]
         : timing.attack.family === "kick"
           ? ["leftFoot", "rightFoot"]
           : ["leftLowerLeg", "rightLowerLeg"];
-    // Each family names two distinct bones.
     const requested: readonly AutoMovieHumanoidBone[] = limbs;
-    const now: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> =
-      attacker.bones(timing.read, requested);
-    const before: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> =
-      attacker.bones(timing.read - 1 / 24, requested);
-    let weapon: IAutoMovieVector3 =
-      now[AutoMovieEngineBoneIndex[limbs[0]!]]!.worldPosition;
-    let best: number = -Infinity;
-    for (const bone of limbs) {
-      const at: IAutoMovieVector3 =
-        now[AutoMovieEngineBoneIndex[bone]]!.worldPosition;
-      const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        at,
-        before[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
-      );
-      const toward: number = AutoMovieEngineVector3.dot(
-        velocity,
-        AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract(regionAt.point, at),
-        ),
-      );
-      if (toward > best) {
-        best = toward;
-        weapon = at;
-      }
-    }
-    const incoming: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(regionAt.point, weapon),
+    const indices: number[] = limbs.map(
+      (bone) => AutoMovieEngineBoneIndex[bone],
     );
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross(up, incoming),
-    );
-    const outside: number =
-      AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(weapon, regionAt.point),
-        across,
-      ) > 0
-        ? -1
-        : 1;
+    const watched: number = timing.read;
+    const past: number = watched - 1 / 24;
     const attackedSide: AutoMovieHumanSide = attacked(timing.region, lead);
-    const sight: defendGoals.ISight = {
-      incoming,
-      across,
-      outside,
-      attackedSide,
-    };
-    const fist: number = StrikingQuality.fist(m.hand);
-
-    // The arms' and the checking leg's goals, for what the defender saw.
-    const goals: ReturnType<typeof defendGoals.prepareAt> =
-      defendGoals.prepareAt({
-        body,
-        kind: p.kind,
-        region: timing.region,
-        aimed,
-        sight,
-        frame,
-      });
-    // The movement's share in, and out again after the strike has passed.
     const w: (t: number) => number = defendGeometry.prepareWeight(timing);
-    // The legs' own share, from the inherited release, out again over the
-    // recovery.
     const releasing: ((t: number) => number) | undefined =
       footwork !== undefined && footwork.release > timing.begin
         ? defendGeometry.prepareRamp(
@@ -295,53 +220,8 @@ export namespace defendGeometry {
       timing.hold,
       timing.recovery,
     );
-
-    // Whole-body evasions: the head's displacement in the trunk's lean and
-    // the root's dip and shift.
     const trunkLength: number = m.eyeHeight - m.hipHeight;
-    const clear: number = m.headRadius + fist + 0.04;
-    // The lean that moves the eyes `lateral` off the hips' vertical; a
-    // displacement past the trunk's own length is no lean at all.
-    function tilt(lateral: number): number {
-      return defendGeometry.tilt(lateral, trunkLength);
-    }
-    let shift: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    let roll: number = 0;
-    let pitch: number = 0;
-    if (p.kind === "slip") {
-      shift = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(across, outside * 0.3 * clear),
-        {
-          x: 0,
-          y: -0.02 * m.stature,
-          z: 0,
-        },
-      );
-      roll =
-        sideRoll(entry.yaw, AutoMovieEngineVector3.scale(across, outside)) *
-        tilt(0.7 * clear);
-    } else if (p.kind === "roll") {
-      shift = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(across, outside * 0.3 * clear),
-        {
-          x: 0,
-          y: -2 * m.headRadius,
-          z: 0,
-        },
-      );
-      pitch = 15;
-      roll =
-        sideRoll(entry.yaw, AutoMovieEngineVector3.scale(across, outside)) *
-        tilt(0.5 * clear);
-    } else if (p.kind === "sway") {
-      shift = AutoMovieEngineVector3.scale(
-        { x: incoming.x, y: 0, z: incoming.z },
-        0.3 * clear,
-      );
-      pitch = -tilt(0.7 * clear * 1.5);
-    }
-
-    // The stance legs, with the checking leg's foot leaving the floor.
+    const clear: number = m.headRadius + StrikingQuality.fist(m.hand) + 0.04;
     const checking: AutoMovieHumanSide | undefined =
       p.kind === "check" ? attackedSide : undefined;
     const support: IAutoMovieVector3 | undefined =
@@ -355,56 +235,140 @@ export namespace defendGeometry {
             { x: support.x - entry.root.x, y: 0, z: support.z - entry.root.z },
             0.6,
           );
-    const movement: IAutoMovieVector3 = AutoMovieEngineVector3.add(shift, over);
     const shownBones: AutoMovieHumanoidBone[] = [...StrikingGuardBones(body)];
     if (!shownBones.includes(frame.bone)) shownBones.push(frame.bone);
-
-    if (
-      p.kind === "highBlock" &&
-      !shownBones.includes(
+    if (p.kind === "highBlock") {
+      const temple: AutoMovieHumanoidBone =
         body.surfaces.regions[
           attackedSide === "left" ? "templeLeft" : "templeRight"
-        ].bone,
-      )
-    )
-      shownBones.push(
-        body.surfaces.regions[
-          attackedSide === "left" ? "templeLeft" : "templeRight"
-        ].bone,
-      );
-    if (p.kind === "check" && !shownBones.includes(`${attackedSide}UpperLeg`))
-      shownBones.push(`${attackedSide}UpperLeg`);
-    const trunk: ReturnType<typeof StrikingBody.prepareTrunk> =
-      StrikingBody.prepareTrunk(body, shownBones);
-    const legs: ReturnType<typeof StrikingLegGoals.prepare> =
-      StrikingLegGoals.prepare(body, feet, {
-        left: checking !== "left",
-        right: checking !== "right",
-      });
-    // The guard's gloves on the trunk the defence shows.
-    const guard: ReturnType<typeof prepareStrikingGuard> = prepareStrikingGuard(
-      body,
-      { lead },
-      {},
-    );
-    function base(k: number, t: number): IAutoMovieMotionHumanPosture {
-      return {
-        root: AutoMovieEngineVector3.add(
-          entry.root,
-          AutoMovieEngineVector3.scale(movement, k),
-        ),
-        yaw: entry.yaw,
-        pitch: entry.pitch + pitch * k,
-        roll: entry.roll + roll * k,
-        joints: { ...joints },
-        limbs: footwork?.legs(t) ?? legs(),
-      };
+        ].bone;
+      if (!shownBones.includes(temple)) shownBones.push(temple);
     }
-    return {
-      contacts: windows(checking, timing, footwork),
-      posture: (
+    if (p.kind === "check") {
+      const hip: AutoMovieHumanoidBone =
+        attackedSide === "left" ? "leftUpperLeg" : "rightUpperLeg";
+      if (!shownBones.includes(hip)) shownBones.push(hip);
+    }
+    const trunk = StrikingBody.prepareTrunk(body, shownBones);
+    const legs = StrikingLegGoals.prepare(body, feet, {
+      left: checking !== "left",
+      right: checking !== "right",
+    });
+    const guard = prepareStrikingGuard(body, { lead }, {});
+    const goalFor = defendGoals.prepareAt(
+      { body, kind: p.kind, region: timing.region, aimed, frame },
+      attackedSide,
+    );
+    return function observe(): IAutoMovieMotionHumanActionPlan.Read {
+      // Admit the performer with the observation so the waiting pose needs
+      // no opponent. Both reads see the attack as currently placed.
+      const attacker: IAutoMovieMotionHumanPerformerReader = context.performer(
+        timing.attack.subject,
+      );
+      const opponentAt = attacker.prepareBones(requested);
+      const now: IAutoMovieResolvedBones = opponentAt(watched);
+      const before: IAutoMovieResolvedBones = opponentAt(past);
+      let weapon: IAutoMovieVector3 = now[indices[0]!]!.worldPosition;
+      let best: number = -Infinity;
+      for (const index of indices) {
+        const at: IAutoMovieVector3 = now[index]!.worldPosition;
+        const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          at,
+          before[index]!.worldPosition,
+        );
+        const toward: number = AutoMovieEngineVector3.dot(
+          velocity,
+          AutoMovieEngineVector3.normalize(
+            AutoMovieEngineVector3.subtract(regionAt.point, at),
+          ),
+        );
+        if (toward > best) {
+          best = toward;
+          weapon = at;
+        }
+      }
+      const incoming: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.subtract(regionAt.point, weapon),
+      );
+      const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.cross(up, incoming),
+      );
+      const outside: number =
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(weapon, regionAt.point),
+          across,
+        ) > 0
+          ? -1
+          : 1;
+      const sight: defendGoals.ISight = {
+        incoming,
+        across,
+        outside,
+      };
+      const goals = goalFor(sight);
+
+      // Whole-body evasions: the head's displacement in the trunk's lean and
+      // the root's dip and shift.
+      // The lean that moves the eyes `lateral` off the hips' vertical; a
+      // displacement past the trunk's own length is no lean at all.
+      function tilt(lateral: number): number {
+        return defendGeometry.tilt(lateral, trunkLength);
+      }
+      let shift: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      let roll: number = 0;
+      let pitch: number = 0;
+      if (p.kind === "slip") {
+        shift = AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(across, outside * 0.3 * clear),
+          {
+            x: 0,
+            y: -0.02 * m.stature,
+            z: 0,
+          },
+        );
+        roll =
+          sideRoll(entry.yaw, AutoMovieEngineVector3.scale(across, outside)) *
+          tilt(0.7 * clear);
+      } else if (p.kind === "roll") {
+        shift = AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.scale(across, outside * 0.3 * clear),
+          {
+            x: 0,
+            y: -2 * m.headRadius,
+            z: 0,
+          },
+        );
+        pitch = 15;
+        roll =
+          sideRoll(entry.yaw, AutoMovieEngineVector3.scale(across, outside)) *
+          tilt(0.5 * clear);
+      } else if (p.kind === "sway") {
+        shift = AutoMovieEngineVector3.scale(
+          { x: incoming.x, y: 0, z: incoming.z },
+          0.3 * clear,
+        );
+        pitch = -tilt(0.7 * clear * 1.5);
+      }
+
+      const movement: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        shift,
+        over,
+      );
+      function base(k: number, t: number): IAutoMovieMotionHumanPosture {
+        return {
+          root: AutoMovieEngineVector3.add(
+            entry.root,
+            AutoMovieEngineVector3.scale(movement, k),
+          ),
+          yaw: entry.yaw,
+          pitch: entry.pitch + pitch * k,
+          roll: entry.roll + roll * k,
+          joints: { ...joints },
+          limbs: footwork?.legs(t) ?? legs(),
+        };
+      }
+      return (
         t: number,
-        _channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const k: number = w(t);
@@ -425,18 +389,17 @@ export namespace defendGeometry {
           const from: IAutoMovieHumanLimbGoal | undefined = limbs[limb];
           if (goal === undefined || from === undefined) continue;
           const ratio: number =
-            leg && releasing !== undefined
-              ? releasing(t) - recovering(t)
-              : k;
+            leg && releasing !== undefined ? releasing(t) - recovering(t) : k;
           // Each goal starts from the guard of this moment.
           limbs[limb] = {
             point: AutoMovieEngineVector3.prepareLerp(
               from.point,
               goal.point,
             )(ratio),
-            bend: AutoMovieEngineVector3.prepareLerp(from.bend, goal.bend)(
-              ratio,
-            ),
+            bend: AutoMovieEngineVector3.prepareLerp(
+              from.bend,
+              goal.bend,
+            )(ratio),
             ...(from.rotation !== undefined && goal.rotation !== undefined
               ? {
                   rotation: AutoMovieEngineQuaternion.prepareSlerp(
@@ -456,7 +419,7 @@ export namespace defendGeometry {
           };
         }
         return { ...posture, limbs };
-      },
+      };
     };
   }
 

@@ -17,7 +17,7 @@ import { prepareHumanArmTrajectoryRateProjection } from "./HumanArmTrajectoryRat
 import { prepareHumanArmTrajectorySmooth } from "./HumanArmTrajectorySmooth";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanArmTrajectoryStep } from "./HumanArmTrajectoryStep";
-import { prepareHumanQuadraticInterior } from "./HumanQuadraticInterior";
+import { prepareHumanQuadraticInteriorBox } from "./HumanQuadraticInterior";
 import { prepareHumanQuadraticValue } from "./HumanQuadraticValue";
 import type { IHumanQuadraticInteriorSessionSession } from "./HumanQuadraticInteriorSession";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "./HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
@@ -272,6 +272,11 @@ export namespace HumanArmOptimiser {
               (row) => row.weight === undefined && row.l === row.u,
             )
           : [];
+        const interior = prepareHumanQuadraticInteriorBox(
+          model,
+          boxed.map(({ row }: IBoxRow) => row),
+          state.session,
+        );
         return {
           state,
           solve: (box: number, at: IState = state): IStep => {
@@ -289,12 +294,7 @@ export namespace HumanArmOptimiser {
               );
             if (siteRows.some((row): boolean => !feasible(row, trust)))
               return { trial: x, merit: Infinity, failed: true };
-            const ended: ReturnType<
-              ReturnType<typeof prepareHumanQuadraticInterior>
-            > = prepareHumanQuadraticInterior({
-              ...model,
-              rows: [...model.rows, ...trust],
-            })(at.session);
+            const ended: ReturnType<typeof interior> = interior(trust, at.session);
             const solved: Float64Array | undefined = ended.state?.x;
             if (solved === undefined)
               return { trial: x, merit: Infinity, failed: true };

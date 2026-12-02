@@ -467,12 +467,6 @@ interface IReacher {
 }
 
 /*
- * How many halvings a combined swing cap's scale is found to: below a double's
- * resolution of the angles it scales.
- */
-const HALVINGS: number = 40;
-
-/*
  * The sine of the angle between two unit directions at or below which they
  * read as parallel or antiparallel, so their cross product names no axis:
  * rounding, not a tolerance, so the least turn any solver takes stays exact.
@@ -1434,8 +1428,8 @@ function prepareProject(
 /*
  * Prepare an articulation held within clinical boxes on its axes: each angle
  * within its box (an axis without a box held at 0) and, under a combined swing
- * cap, the flexion and the abduction scaled down together until their swing
- * 2·acos(cos(f/2)·cos(a/2)) meets it.
+ * cap, the flexion and abduction move toward the box point nearest neutral
+ * until their swing meets the cap.
  */
 function prepareClinical(
   constraint: IAutoMovieJointLimitClinical["constraint"],
@@ -1451,6 +1445,24 @@ function prepareClinical(
   );
   const twist: (angle: number) => number = prepareBoxed(constraint.twist);
   const cap: number | null = constraint.swingDeg ?? null;
+  const neutralFlexion: number = flexion(0);
+  const neutralAbduction: number = abduction(0);
+  if (
+    cap !== null &&
+    AutoMovieEngineKinematics.swingConeAngle(neutralFlexion, neutralAbduction) >
+      cap
+  )
+    throw new RangeError(
+      "A chain's clinical joint boxes do not meet its swing cap.",
+    );
+  const blend: ((flexion: number, abduction: number) => number) | undefined =
+    cap === null
+      ? undefined
+      : AutoMovieEngineKinematics.prepareSwingConeBlend(
+          neutralFlexion,
+          neutralAbduction,
+          cap,
+        );
   return (q: IAutoMovieQuaternion): IAutoMovieQuaternion => {
     const read: IClinicalAngles = decompose(q);
     const held: IClinicalAngles = {
@@ -1459,26 +1471,11 @@ function prepareClinical(
       abduction: abduction(read.abduction),
       twist: twist(read.twist),
     };
-    if (
-      cap !== null &&
-      AutoMovieEngineKinematics.swingConeAngle(held.flexion, held.abduction) >
-        cap
-    ) {
-      let low: number = 0;
-      let high: number = 1;
-      for (let i: number = 0; i < HALVINGS; ++i) {
-        const middle: number = (low + high) / 2;
-        if (
-          AutoMovieEngineKinematics.swingConeAngle(
-            held.flexion * middle,
-            held.abduction * middle,
-          ) > cap
-        )
-          high = middle;
-        else low = middle;
-      }
-      held.flexion *= low;
-      held.abduction *= low;
+    const share: number = blend?.(held.flexion, held.abduction) ?? 1;
+    if (share < 1) {
+      held.flexion = neutralFlexion + (held.flexion - neutralFlexion) * share;
+      held.abduction =
+        neutralAbduction + (held.abduction - neutralAbduction) * share;
     }
     if (
       held.flexion === read.flexion &&

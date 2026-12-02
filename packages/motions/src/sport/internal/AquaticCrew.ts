@@ -13,8 +13,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-
+import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { AquaticPosture } from "./AquaticPosture";
@@ -67,11 +66,6 @@ export namespace AquaticCrew {
   }
 
   /*
-   * The limb goal key of one leg.
-   */
-  export type Leg = `${AutoMovieHumanSide}Leg`;
-
-  /*
    * Obtain entered anchors, with native handle validation for laws that pose
    * the whole rig.
    */
@@ -113,10 +107,13 @@ export namespace AquaticCrew {
       name: string | undefined,
     ): (t: number) => IAutoMovieVector3 | undefined {
       if (name === undefined) return (): undefined => undefined;
-      const at: ReturnType<NonNullable<typeof carrier.prop.point>> | undefined =
-        carrier.prop.point?.(name);
-      return (t: number): IAutoMovieVector3 | undefined =>
-        at?.(start + t, carrier.state?.(start + t) ?? {})?.point;
+      const point:
+        | ReturnType<NonNullable<typeof carrier.prop.point>>
+        | undefined = carrier.prop.point?.(name);
+      return (t: number): IAutoMovieVector3 | undefined => {
+        const filmTime: number = start + t;
+        return point?.(filmTime, carrier.state?.(filmTime) ?? {})?.point;
+      };
     }
     const grip: IHull["grip"] = {
       left: prepareGrip(params.leftGrip),
@@ -152,8 +149,7 @@ export namespace AquaticCrew {
       feet: { left: foot("left", 1), right: foot("right", -1) },
       frame: (t: number): IAutoMovieRigidTransform => carrier.frame(start + t),
       grip,
-      travel: (articulation: string): number =>
-        entered?.[articulation] ?? 0,
+      travel: (articulation: string): number => entered?.[articulation] ?? 0,
     };
   }
 
@@ -173,6 +169,12 @@ export namespace AquaticCrew {
     braced?: boolean,
   ) => IAutoMovieMotionHumanPosture {
     const { body, entry } = context;
+    const leftLeg: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
+      body,
+      "left",
+    );
+    const rightLeg: ReturnType<typeof prepareHumanLegGoal> =
+      prepareHumanLegGoal(body, "right");
     return (
       t: number,
       shape: IAutoMovieMotionHumanPosture,
@@ -191,11 +193,10 @@ export namespace AquaticCrew {
       const root: IAutoMovieVector3 = world(local);
       const carrierTurn: IAutoMovieQuaternion =
         AutoMovieEngineQuaternion.multiply(frame.rotation, hull.inverse);
-      const rotation: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.multiply(
-          carrierTurn,
-          humanPostureHeading(shape),
-        );
+      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        carrierTurn,
+        humanPostureHeading(shape),
+      );
       const posture: IAutoMovieMotionHumanPosture = {
         ...shape,
         ...humanPostureHeadingAngles(rotation),
@@ -203,19 +204,18 @@ export namespace AquaticCrew {
         limbs: { ...shape.limbs },
       };
       function leg(
-        side: AutoMovieHumanSide,
+        goal: ReturnType<typeof prepareHumanLegGoal>,
+        enteredRotation: IAutoMovieQuaternion,
         foot: IAutoMovieVector3,
       ): IAutoMovieHumanLimbGoal {
         return {
-          ...AutoMovieMotionHumanLeg.goal(
-            body,
+          ...goal(
             posture,
-            side,
             {
               ankle: world(foot),
               rotation: AutoMovieEngineQuaternion.multiply(
                 carrierTurn,
-                entry.feet[side].rotation,
+                enteredRotation,
               ),
             },
             false,
@@ -239,10 +239,16 @@ export namespace AquaticCrew {
           ),
         };
       }
-      if (left !== undefined) posture.limbs.leftLeg = leg("left", left);
+      if (left !== undefined)
+        posture.limbs.leftLeg = leg(leftLeg, entry.feet.left.rotation, left);
       const leftGrip: IAutoMovieVector3 | undefined = hull.grip.left(t);
       if (leftGrip !== undefined) posture.limbs.leftArm = arm("left", leftGrip);
-      if (right !== undefined) posture.limbs.rightLeg = leg("right", right);
+      if (right !== undefined)
+        posture.limbs.rightLeg = leg(
+          rightLeg,
+          entry.feet.right.rotation,
+          right,
+        );
       const rightGrip: IAutoMovieVector3 | undefined = hull.grip.right(t);
       if (rightGrip !== undefined)
         posture.limbs.rightArm = arm("right", rightGrip);
@@ -274,10 +280,10 @@ export namespace AquaticCrew {
     start: number,
     end: number,
   ): (t: number) => number {
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const span: number = end - start;
     return (t: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.max(0, Math.min(1, (t - start) / (end - start))),
-      );
+      share(Math.max(0, Math.min(1, (t - start) / span)));
   }
 
   /*
@@ -287,11 +293,18 @@ export namespace AquaticCrew {
     subject: string,
     part: IAutoMovieMotionHumanContactWindow["part"],
     kind: IAutoMovieMotionHumanContactWindow["kind"],
-    from: number,
-    to: number,
+    start: number,
+    end: number,
     region?: IAutoMovieMotionHumanContactWindow["region"],
   ): IAutoMovieMotionHumanContactWindow {
-    return { part, kind, start: from, end: to, region, support: { kind: "prop", subject } };
+    return {
+      part,
+      kind,
+      start,
+      end,
+      region,
+      support: { kind: "prop", subject },
+    };
   }
 
   /*

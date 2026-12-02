@@ -43,7 +43,7 @@ export function prepareHumanShuffleRoot(
   );
   return prepareHumanRootTrack({
     start: shuffle.lift,
-    end: shuffle.duration,
+    end: shuffle.end,
     position: times.map(
       (time: number, i: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
         type: i === 0 || i === times.length - 1 ? "stop" : "pass",

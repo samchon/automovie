@@ -4,6 +4,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanExercise,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanTemplate,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -18,6 +19,11 @@ import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+
+// This case waits for its action's prepared entry.
+const TEMPLATE:
+  | IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanExercise.IParams>
+  | undefined = undefined;
 
 /*
  * Capture cases of the standing exercises, three repetitions each from quiet
@@ -44,19 +50,30 @@ export function exerciseCases(
   bodies: readonly string[] = ["m-average"],
 ): IMotionCaptureCase[] {
   const out: IMotionCaptureCase[] = [];
+  const kinds = [
+    "squat",
+    "lunge",
+    "highKnees",
+    "jumpingJack",
+  ] as const satisfies readonly IAutoMovieMotionHumanExercise.Kind[];
   for (const id of bodies) {
+    const suffix: string = bodies.length === 1 ? "" : `-${id}`;
+    if (TEMPLATE === undefined) {
+      for (const kind of kinds)
+        out.push(
+          FamilyCaseKit.refused(
+            `exercise-${kind}${suffix}`,
+            "exercise has no prepared template",
+          ),
+        );
+      continue;
+    }
     const man: humanPolygonMan.IPolygonMan = MotionBodies.population(id);
     const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
       man.body.skeleton,
       man.body.profile,
     );
-    const suffix: string = bodies.length === 1 ? "" : `-${id}`;
-    for (const kind of [
-      "squat",
-      "lunge",
-      "highKnees",
-      "jumpingJack",
-    ] as IAutoMovieMotionHumanExercise.Kind[]) {
+    for (const kind of kinds) {
       const name: string = `exercise-${kind}${suffix}`;
       let performance: IAutoMovieMotionHumanPerformance.IView;
 
@@ -73,9 +90,10 @@ export function exerciseCases(
               proficiency: { type: "level", level: "trained" as const },
             },
           ],
-          composition: AutoMovieMotionHumanChain.subject("a").act("exercise", {
-            kind,
-            count: 3,
+          composition: AutoMovieMotionHumanChain.subject("a").play({
+            name: "exercise",
+            template: TEMPLATE,
+            params: { kind, count: 3 },
           }).node,
         });
       } catch (error) {

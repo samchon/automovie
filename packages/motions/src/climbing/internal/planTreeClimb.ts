@@ -120,9 +120,8 @@ export function planTreeClimb(
   // numbers them) takes the hold laid where it is set down.
   const stagedOf: (treeClimbRoute.IHold | undefined)[] = [];
   let next: number = 0;
-  for (const [i, stance] of supportContactPlacements(
-    route.stances,
-  ).entries())
+  const placements = supportContactPlacements(route.stances);
+  for (const [i, stance] of placements.entries())
     for (const contact of stance.contacts) {
       const hold: treeClimbRoute.IHold | undefined = route.staged[next++];
       if (contact.placed === i) stagedOf[contact.identity] = hold;
@@ -130,6 +129,7 @@ export function planTreeClimb(
   const plan: IAutoMovieMotionHumanActionPlan = planSupport(
     { ...context, params: { stances: route.stances } },
     {
+      placements,
       staged: (
         contact: ISupportContactPlaced,
       ): ISupportTrajectoryStaged | undefined => {
@@ -142,10 +142,19 @@ export function planTreeClimb(
     },
   );
   if (drop) return treeClimbDrop(context, plan, tree.bole.foot.y);
-  return {
-    ...plan,
-    base: p.kind === "sit" ? { kind: "seated" } : { kind: "standing" },
-  };
+  function prepareBase(
+    source: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanActionPlan {
+    const { prepare, ...shown } = source;
+    return {
+      ...shown,
+      base: p.kind === "sit" ? { kind: "seated" } : { kind: "standing" },
+      ...(prepare === undefined
+        ? {}
+        : { prepare: () => prepareBase(prepare.call(source)) }),
+    };
+  }
+  return prepareBase(plan);
 }
 
 /*

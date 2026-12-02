@@ -38,7 +38,7 @@ export namespace HumanCarriedAct {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarried.IBorne>,
     rows: Rows,
     take: number,
-  ): IAutoMovieMotionHumanAuthoring.IAct {
+  ): IAutoMovieMotionHumanAuthoring.IPrepare {
     const params: IAutoMovieMotionHumanCarried.IBorne = context.params;
     const by: string | undefined = params.partner;
     if (by === undefined || by === context.subject)
@@ -100,7 +100,7 @@ export namespace HumanCarriedAct {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarried.IBearing>,
     rows: Rows,
     take: number,
-  ): IAutoMovieMotionHumanAuthoring.IAct {
+  ): IAutoMovieMotionHumanAuthoring.IPrepare {
     const params: IAutoMovieMotionHumanCarried.IBearing = context.params;
     const of: string | undefined = params.of;
     if (of === undefined)

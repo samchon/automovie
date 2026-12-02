@@ -3,6 +3,7 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbGoalAxisRange,
   IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPlaced,
   IAutoMovieMotionHumanPosture,
@@ -74,10 +75,12 @@ export function humanPlacedArm(
     sphere === undefined
       ? undefined
       : prepareHumanPalmOnSpherePlace(sphere.radius);
-  const key: string = `placed:${props.side}:${props.start}:${props.end}`;
-  let taken: readonly number[] = axes.map(
+  const key: string = `placed:${props.side}`;
+  const owner: object = {};
+  const first: readonly number[] = axes.map(
     (axis: IAutoMovieHumanLimbGoalAxisRange): number => axis.from,
   );
+  const preferred = prepareRead(first, true);
   return [
     humanArmCarryCarried({
       body: props.body,
@@ -88,76 +91,15 @@ export function humanPlacedArm(
       weight: props.weight,
       ...(props.span === undefined ? {} : { span: props.span }),
       ...(props.together === undefined ? {} : { together: props.together }),
-      goal: (
-        posture: IAutoMovieMotionHumanPosture,
-        t: number,
-        projection?: IROM,
-      ): IAutoMovieHumanLimbGoal => {
-        const at: ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> =
-          props.place(posture, t, projection);
-        const forward: IAutoMovieVector3 | undefined = at.forward;
-        // A place that names no forward has no turn of its own to free or
-        // carry round a sphere: it is held as it is.
-        const chosen: boolean = axes.length > 0 && forward !== undefined;
-        function placed(values: readonly number[]): IAutoMovieHumanLimbGoal {
-          const moved: Omit<IHumanPalmOnSpherePlace, "forward"> & {
-            forward: IAutoMovieVector3 | undefined;
-          } =
-            !chosen || round === undefined || forward === undefined
-              ? { point: at.point, facing: at.facing, forward }
-              : round(
-                  { point: at.point, facing: at.facing, forward },
-                  values[0]!,
-                  values[1]!,
-                );
-          const goal: IAutoMovieHumanLimbGoal = target(
-            posture,
-            {
-              point: moved.point,
-              normal: AutoMovieEngineVector3.scale(moved.facing, -1),
-            },
-            moved.forward,
-          );
-          return free === undefined || forward === undefined
-            ? goal
-            : { ...goal, freedom: free };
-        }
-        // Once the sphere has left the hand (`ISphere.until`) the hand holds
-        // nothing: its goal keeps the wrist where the held frame puts it,
-        // and asks no turn, surface contact or task limit of the hand.
-        const released: boolean =
-          sphere?.end !== undefined && t > sphere.end;
-        // The release is the hand's last touch of the sphere, met exactly
-        // (`IAutoMovieHumanLimbGoal.touch`).
-        const touching: boolean =
-          sphere?.end !== undefined && t === sphere.end;
-        function written(values: readonly number[]): IAutoMovieHumanLimbGoal {
-          const held: IAutoMovieHumanLimbGoal = placed(values);
-          if (touching) return { ...held, touch: true };
-          if (!released) return held;
-          const {
-            rotation: _rotation,
-            contact: _contact,
-            limits: _limits,
-            freedom: _freedom,
-            ...path
-          }: IAutoMovieHumanLimbGoal = held;
-          return path;
-        }
-        const goal: IAutoMovieHumanLimbGoal = written(taken);
-        if (!chosen) return goal;
-        return {
-          ...goal,
-          family: {
-            key,
-            axes,
-            choose: (values: readonly number[]): void => {
-              taken = [...values];
-            },
-            at: written,
-          },
-        };
-      },
+      goal: preferred,
+      ...(axes.length === 0
+        ? {}
+        : {
+            prepareChosenGoal: (choice: IAutoMovieHumanLimbGoal.IGoalChoice) =>
+              choice.owner === owner
+                ? prepareRead(choice.values, false)
+                : preferred,
+          }),
     }),
     humanHandShape({
       side: props.side,
@@ -167,6 +109,81 @@ export function humanPlacedArm(
       weight: props.weight,
     }),
   ];
+
+  function prepareRead(
+    values: readonly number[],
+    offersFamily: boolean,
+  ): IAutoMovieMotionHumanArmCarry.ICarry["goal"] {
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+      projection?: IROM,
+    ): IAutoMovieHumanLimbGoal => {
+      const at: ReturnType<IAutoMovieMotionHumanPlaced.IArm["place"]> =
+        props.place(posture, t, projection);
+      const forward: IAutoMovieVector3 | undefined = at.forward;
+      // A place that names no forward has no turn of its own to free or
+      // carry round a sphere: it is held as it is.
+      const chosen: boolean = axes.length > 0 && forward !== undefined;
+      function placed(values: readonly number[]): IAutoMovieHumanLimbGoal {
+        const moved: Omit<IHumanPalmOnSpherePlace, "forward"> & {
+          forward: IAutoMovieVector3 | undefined;
+        } =
+          !chosen || round === undefined || forward === undefined
+            ? { point: at.point, facing: at.facing, forward }
+            : round(
+                { point: at.point, facing: at.facing, forward },
+                values[0]!,
+                values[1]!,
+              );
+        const goal: IAutoMovieHumanLimbGoal = target(
+          posture,
+          {
+            point: moved.point,
+            normal: AutoMovieEngineVector3.scale(moved.facing, -1),
+          },
+          moved.forward,
+        );
+        return free === undefined || forward === undefined
+          ? goal
+          : { ...goal, freedom: free };
+      }
+      // Once the sphere has left the hand (`ISphere.until`) the hand holds
+      // nothing: its goal keeps the wrist where the held frame puts it,
+      // and asks no turn, surface contact or task limit of the hand.
+      const released: boolean =
+        sphere?.end !== undefined && t > sphere.end;
+      // The release is the hand's last touch of the sphere, met exactly
+      // (`IAutoMovieHumanLimbGoal.touch`).
+      const touching: boolean =
+        sphere?.end !== undefined && t === sphere.end;
+      function written(values: readonly number[]): IAutoMovieHumanLimbGoal {
+        const held: IAutoMovieHumanLimbGoal = placed(values);
+        if (touching) return { ...held, touch: true };
+        if (!released) return held;
+        const {
+          rotation: _rotation,
+          contact: _contact,
+          limits: _limits,
+          freedom: _freedom,
+          ...path
+        }: IAutoMovieHumanLimbGoal = held;
+        return path;
+      }
+      const goal: IAutoMovieHumanLimbGoal = written(values);
+      if (!chosen || !offersFamily) return goal;
+      return {
+        ...goal,
+        family: {
+          key,
+          axes,
+          owner,
+          identity: owner,
+          at: written,
+        },
+      };
+    };
+  }
 }
 
 /*

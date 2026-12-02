@@ -5,13 +5,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { gesture } from "./gesture";
 import { gestureStrokeTables } from "./gestureStrokeTables";
+
+/* Ordinary bow depth among the conventional 15, 30 and 45 degree bows. */
+const BOW: number = 30;
+
+/* Two standard deviations past the mean of 33 standing bows (Kawabata et al. 2009, Table 1). */
+const DEEPEST_BOW: number = 60 + 2 * 11.1;
 
 /*
  * A gesture's admitted counts and the hands it moves: its stroke count (the
  * parameter or the kind's rhythm), its hold, its bow depth within
- * `gesture.DEEPEST_BOW`, a point's target and an aimed digit's shape, then the
+ * `DEEPEST_BOW`, a point's target and an aimed digit's shape, then the
  * sides its kind moves (`gestureStrokeTables.HANDS`).
  * Parameter p: The gesture's parameters.
  * Parameter rhythm: The kind's rhythm.
@@ -29,13 +34,13 @@ export function gestureAdmit(
   );
   const hold: number = p.hold ?? 0;
   AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
-  const depth: number = p.depth ?? gesture.BOW;
+  const depth: number = p.depth ?? BOW;
   if (p.kind === "bow")
     AutoMovieMotionHumanRefusal.Bound.within(
       "depth",
       depth,
       0,
-      gesture.DEEPEST_BOW,
+      DEEPEST_BOW,
       "degrees",
       "minimum",
     );

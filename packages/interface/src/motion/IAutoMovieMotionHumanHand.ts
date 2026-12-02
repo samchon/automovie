@@ -42,6 +42,8 @@ import type { IAutoMovieMotionHumanHandVoiceStrings } from "./IAutoMovieMotionHu
 import type { IAutoMovieMotionHumanHeldWork } from "./IAutoMovieMotionHumanHeldWork";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanTypeText } from "./IAutoMovieMotionHumanTypeText";
 
 /**
  * Contracts of the hand: named shapes, the surfaces a hand touches with, and
@@ -662,13 +664,16 @@ export namespace IAutoMovieMotionHumanHand {
   /** `type`'s inputs. */
   export interface IType<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > {
+  > extends IPrepareTyping {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
     /** The typing starts. */
     start: Instant;
+  }
 
+  /** Type a sequence of keys on an existing keyboard. */
+  export interface IPrepareTyping {
     /** The keyboard prop's subject. */
     keyboard: string;
 
@@ -677,12 +682,30 @@ export namespace IAutoMovieMotionHumanHand {
 
     /** The hands that type; `both` when absent. */
     hands?: "both" | AutoMovieHumanSide;
+
+    /** Seconds of hesitation after one key, by its one-based index. */
+    pauseAfter?: IAutoMovieMotionHumanTypeText.IPause;
+
+    /** Carry the entry supports as the base, or write only the typing arms. */
+    placement?: "base" | "overlay";
+  }
+
+  /** Typing prepared once, before choosing the surrounding action's clock. */
+  export interface IPreparedTyping {
+    /** Seconds required for the keystrokes and their entry transport. */
+    end: number;
+
+    /** The typing posture and its recorded keystrokes. */
+    part: IAutoMovieMotionHumanPreparedPart;
   }
 
   /** `measureType`'s inputs. */
   export interface IMeasureType {
     /** The text. */
     text: string;
+
+    /** Seconds of hesitation after one key, by its one-based index. */
+    pauseAfter?: IAutoMovieMotionHumanTypeText.IPause;
   }
 
   /** How long typing takes. */

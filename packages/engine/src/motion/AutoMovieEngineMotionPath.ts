@@ -351,8 +351,8 @@ function runOn(
   return {
     distance,
     point: AutoMovieEngineVector3.addScaled(end.point, end.tangent, past),
-    tangent: end.tangent,
-    rotation: end.rotation,
+    tangent: { ...end.tangent },
+    rotation: { ...end.rotation },
     curvature: { x: 0, y: 0, z: 0 },
   };
 }

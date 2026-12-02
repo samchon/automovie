@@ -21,6 +21,7 @@ import { preparePoseBones } from "./preparePoseBones";
  * toes, with every ancestor of each.
  * Parameter body: The performer's body.
  * Parameter limb: The limb.
+ * Parameter seed: The bones whose last retained records the seed reader uses.
  * Returns: The reader, at the pose before the fit, its goal, attached or not,
  * and the arms already placed, whose colliders an arm's fit reads, of the
  * reduced pose and where its records lie in the whole one.
@@ -28,6 +29,7 @@ import { preparePoseBones } from "./preparePoseBones";
 export function prepareHumanLimbView(
   body: IAutoMovieMotionHumanBody,
   limb: AutoMovieHumanLimb,
+  seed?: ISeedBones,
 ): (
   pose: IAutoMoviePose,
   goal: IAutoMovieHumanLimbGoal,
@@ -46,6 +48,10 @@ export function prepareHumanLimbView(
     body.reads[limb];
   const own: readonly boolean[] = byBone(alone.bones);
   const both: readonly boolean[] = byBone(beside.bones);
+  const upper: number =
+    seed === undefined ? -1 : AutoMovieEngineBoneIndex[seed.upper];
+  const lower: number =
+    seed === undefined ? -1 : AutoMovieEngineBoneIndex[seed.lower];
   return (
     pose: IAutoMoviePose,
     goal: IAutoMovieHumanLimbGoal,
@@ -55,33 +61,46 @@ export function prepareHumanLimbView(
       arm &&
       placed.some((other: AutoMovieHumanSide): boolean => other !== side);
     const kept: readonly boolean[] = others ? both : own;
-    const read: boolean[] = [...kept];
+    let additional: boolean[] | undefined;
     for (
       let bone: AutoMovieHumanoidBone | null | undefined = goal.on;
-      bone !== null &&
-      bone !== undefined &&
-      read[AutoMovieEngineBoneIndex[bone]] !== true;
+      bone !== null && bone !== undefined;
       bone = readHumanBone(body, bone)?.parent
-    )
-      read[AutoMovieEngineBoneIndex[bone]] = true;
+    ) {
+      const index: number = AutoMovieEngineBoneIndex[bone];
+      if (kept[index] === true || additional?.[index] === true) break;
+      additional ??= [];
+      additional[index] = true;
+    }
     const joints: IAutoMovieJointPose[] = [];
     const at: number[] = [];
+    let upperAt: number = -1;
+    let lowerAt: number = -1;
     pose.joints.forEach((joint: IAutoMovieJointPose, index: number): void => {
-      if (read[AutoMovieEngineBoneIndex[joint.bone]] !== true) return;
+      const bone: number = AutoMovieEngineBoneIndex[joint.bone];
+      if (kept[bone] !== true && additional?.[bone] !== true) return;
+      if (bone === upper) upperAt = joints.length;
+      if (bone === lower) lowerAt = joints.length;
       joints.push(joint);
       at.push(index);
     });
-    return { pose: { ...pose, joints }, at };
+    return {
+      pose: { ...pose, joints },
+      at,
+      ...(seed === undefined ? {} : { seed: [upperAt, lowerAt] as const }),
+    };
   };
 }
 
-/*
- * Whether each bone is among the given ones, at the bone's index.
- */
 function byBone(bones: readonly AutoMovieHumanoidBone[]): boolean[] {
   const out: boolean[] = [];
   for (const bone of bones) out[AutoMovieEngineBoneIndex[bone]] = true;
   return out;
+}
+
+interface ISeedBones {
+  upper: AutoMovieHumanoidBone;
+  lower: AutoMovieHumanoidBone;
 }
 
 /*

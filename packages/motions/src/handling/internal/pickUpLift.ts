@@ -18,7 +18,7 @@ import type {
 
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
-import { prepareBendLower } from "../../compose/internal/prepareBendLower";
+import { prepareBendLowerLower } from "../../compose/internal/bendLowerLower";
 import { prepareBendLowerSolve } from "../../everyday/internal/bendLowerSolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
@@ -227,7 +227,7 @@ export namespace pickUpLift {
     const trunk: IRaise["trunk"] = raise.trunk;
     if (trunk === null)
       return (ratio, _inclined, projection) => at(ratio, projection);
-    const lower: ReturnType<typeof prepareBendLower> = prepareBendLower(
+    const lower: ReturnType<typeof prepareBendLowerLower> = prepareBendLowerLower(
       body,
       trunk.strategy,
     );

@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -7,16 +6,17 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanCover,
   IAutoMovieMotionHumanCoverBreach,
   IAutoMovieMotionHumanKick,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedDrive,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionPropDrive,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { kick } from "../../striking/internal/kick";
 import { coverWall } from "./coverWall";
 
@@ -36,7 +36,7 @@ import { coverWall } from "./coverWall";
 export function coverBreach(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCover.IParams>,
   p: IAutoMovieMotionHumanCoverBreach,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieMotionHumanPrepared {
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.door);
   function find(id: string): IAutoMovieAffordance | undefined {
     return reader.prop.affordances?.find(
@@ -76,7 +76,7 @@ export function coverBreach(
     technique: "push",
     at: { kind: "prop", subject: p.door, point: "push" },
   };
-  const struck: IAutoMovieMotionHumanActionPlan = kick.plan({
+  const struck: IAutoMovieMotionHumanPrepared = kick({
     ...context,
     params,
   });
@@ -84,26 +84,33 @@ export function coverBreach(
     struck.events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === "impact",
     )?.ratio ?? 0.5;
-  const travel: number = OPEN;
   const at: number = impact * struck.end;
-  const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const drive: IAutoMovieMotionPropDrive = {
+  const opened: number = at + SWING;
+  // The action retains the drive through its end after the leaf opens.
+  // If it ends sooner, placement clips the drive at the action's end.
+  const drive: IAutoMovieMotionHumanPreparedDrive = {
     prop: p.door,
     articulation: "hinge",
-    start: impact,
-    end: 1,
-    travel: (t: number): number =>
-      travel * share(Math.max(0, Math.min(1, (t - at) / SWING))),
+    travel: prepareHumanCurve({
+      type: "scalar",
+      keys: [
+        { type: "stop", time: at, value: 0 },
+        { type: "stop", time: opened, value: OPEN },
+        ...(opened < struck.end
+          ? [{ type: "stop" as const, time: struck.end, value: OPEN }]
+          : []),
+      ],
+    }),
   };
   return {
     ...struck,
+    interrupts: {},
+    yields: [],
     events: [
       ...struck.events,
-      { name: "doorOpen", ratio: Math.min(1, (at + SWING) / struck.end) },
+      { name: "doorOpen", ratio: Math.min(1, opened / struck.end) },
     ],
-    drives: [...(struck.drives ?? []), drive],
+    drives: [...struck.drives, drive],
   };
 }
 

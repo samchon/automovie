@@ -54,14 +54,17 @@ export function preparePlaceHumanArmGeometry(
         ph,
         AutoMovieEngineQuaternion.rotateVector(wh, fingertip),
       );
+      const upperProbe = AutoMovieEngineVector3.prepareLerp(pu, pl);
+      const lowerProbe = AutoMovieEngineVector3.prepareLerp(pl, ph);
+      const handProbe = AutoMovieEngineVector3.prepareLerp(ph, tip);
       const probes: (readonly [IAutoMovieVector3, number])[] = [
-        [AutoMovieEngineVector3.lerp(pu, pl, 0.5), upperArmRadius],
-        [AutoMovieEngineVector3.lerp(pu, pl, 0.8), between],
+        [upperProbe(0.5), upperArmRadius],
+        [upperProbe(0.8), between],
         [pl, forearmRadius],
-        [AutoMovieEngineVector3.lerp(pl, ph, 1 / 3), radii.first],
-        [AutoMovieEngineVector3.lerp(pl, ph, 2 / 3), radii.second],
+        [lowerProbe(1 / 3), radii.first],
+        [lowerProbe(2 / 3), radii.second],
         [ph, radii.wrist],
-        [AutoMovieEngineVector3.lerp(ph, tip, 0.5), radii.palm],
+        [handProbe(0.5), radii.palm],
         [tip, radii.tip],
       ];
       for (let i: number = 0; i < offsets.length; ++i) {

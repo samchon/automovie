@@ -18,11 +18,11 @@ import { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 export function prepareSolveXpbdContactVelocities(
   h: number,
   gravity: number,
-): (contacts: readonly AutoMovieEngineXpbdWorld.IContact[]) => void {
+): (patches: AutoMovieEngineXpbdWorld.IPatches) => void {
   // The approach gravity alone gives in two substeps.
   const resting: number = 2 * gravity * h;
-  return (contacts) => {
-    for (const patch of AutoMovieEngineXpbdWorld.manifolds(contacts)) {
+  return (patches) => {
+    for (const patch of patches) {
       const pressedPoints: AutoMovieEngineXpbdWorld.IContact[] = patch.filter(
         (contact: AutoMovieEngineXpbdWorld.IContact): boolean =>
           contact.normalLambda > 0,

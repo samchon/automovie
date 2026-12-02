@@ -54,7 +54,9 @@ export function prepareHumanClearLimbTrack(
       keys[keys.length - 1]!.key.time,
     );
     if (t === undefined) return track;
-    const after: number = prepareFindPreparedSegment(track.position)(t) + 1;
+    const segment: (t: number) => number =
+      prepareFindPreparedSegment(track.position);
+    const after: number = segment(t) + 1;
     const next: IPlaced = keys[after]!;
     if (
       t - keys[after - 1]!.key.time < HUMAN_KEY_FINEST ||
@@ -73,6 +75,10 @@ export function prepareHumanClearLimbTrack(
         reason: `the ${props.limb} is not certified clear of the body at ${t.toFixed(3)} s, with no room for a key there`,
         fix: "pass a key farther from the body, take the limb more slowly, or name the bones it touches",
       });
+    const position: ReturnType<typeof prepareReadPreparedVector> =
+      prepareReadPreparedVector(track.position);
+    const rotation: ReturnType<typeof prepareReadPreparedRotation> =
+      prepareReadPreparedRotation(track.rotation);
     return clear([
       ...keys.slice(0, after),
       {
@@ -80,8 +86,8 @@ export function prepareHumanClearLimbTrack(
         key: {
           type: "pass",
           time: t,
-          point: prepareReadPreparedVector(track.position)(t),
-          rotation: prepareReadPreparedRotation(track.rotation)(t),
+          point: position(t),
+          rotation: rotation(t),
         },
       },
       ...keys.slice(after),

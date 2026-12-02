@@ -6,7 +6,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { StaggerPendulum } from "./StaggerPendulum";
 import type { staggerRecover } from "./staggerRecover";
-import { prepareStaggerTransfer } from "./staggerTransfer";
 
 /*
  * Prepare the readers of the pendulum's held-pressure spans at action-local
@@ -22,64 +21,18 @@ export function prepareStaggerPendulumTrajectories(
   w: number,
   centre: IAutoMovieVector3,
 ): staggerRecover.ITrajectories {
-  // A weight shift's closed form up to its span's end (`staggerTransfer`), then
-  // the held pressure at its end; a held span in closed form throughout.
-  const spans: readonly IStaggerPendulumTrajectoriesSpan[] = phases.map(
-    (phase: staggerRecover.IPhase): IStaggerPendulumTrajectoriesSpan => {
-      if (phase.to === undefined || phase.duration === undefined)
-        return { phase, held: phase };
-      const transfer: ReturnType<typeof prepareStaggerTransfer> =
-        prepareStaggerTransfer(phase, phase.to, phase.duration, w);
-      return {
-        phase,
-        transfer,
-        duration: phase.duration,
-        held: transfer(phase.duration),
-      };
-    },
-  );
+  const inverseFrequency: number = 1 / w;
+  const firstAfter: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      phases.length,
+      (index: number): number => phases[index]!.start,
+    );
 
   // The last span whose start is at or before the second: the spans' starts
   // never decrease, as the pendulum appends each at its own clock.
-  function stateAt(t: number): IStaggerPendulumTrajectoriesStateAtStart {
-    const found: IStaggerPendulumTrajectoriesSpan =
-      spans[
-        Math.max(
-          0,
-          AutoMovieEngineKeyframeSearch.firstAfter(
-            spans.length,
-            (index: number): number => spans[index]!.phase.start,
-            t,
-          ) - 1,
-        )
-      ]!;
-    const into: number = Math.max(0, t - found.phase.start);
-    let rest: number = into;
-    if (found.transfer !== undefined && found.duration !== undefined) {
-      if (into < found.duration) return found.transfer(into);
-      rest = into - found.duration;
-    }
-    const start: IStaggerPendulumTrajectoriesStateAtStart = found.held;
-    const ch: number = Math.cosh(w * rest);
-    const sh: number = Math.sinh(w * rest);
-    const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      start.s,
-      start.p,
-    );
-    return {
-      p: start.p,
-      s: AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(
-          start.p,
-          AutoMovieEngineVector3.scale(off, ch),
-        ),
-        AutoMovieEngineVector3.scale(start.v, sh / w),
-      ),
-      v: AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(off, w * sh),
-        AutoMovieEngineVector3.scale(start.v, ch),
-      ),
-    };
+  function stateAt(t: number): staggerRecover.IPhaseState {
+    const found: staggerRecover.IPhase = phases[Math.max(0, firstAfter(t) - 1)]!;
+    return found.read(Math.max(0, t - found.start));
   }
   return {
     trajectory: (t: number): IAutoMovieVector3 => stateAt(t).s,
@@ -90,29 +43,9 @@ export function prepareStaggerPendulumTrajectories(
       return StaggerPendulum.flat(
         AutoMovieEngineVector3.add(
           centre,
-          AutoMovieEngineVector3.add(s, AutoMovieEngineVector3.scale(v, 1 / w)),
+          AutoMovieEngineVector3.add(s, AutoMovieEngineVector3.scale(v, inverseFrequency)),
         ),
       );
     },
   };
 }
-
-/*
- * The record of `IStaggerPendulumTrajectoriesStateAtStart`'s site.
- */
-type IStaggerPendulumTrajectoriesStateAtStart = {
-  s: IAutoMovieVector3;
-  v: IAutoMovieVector3;
-  p: IAutoMovieVector3;
-};
-
-/*
- * One prepared span: its phase, the weight shift's reader and seconds when it
- * has one, and the state its held pressure starts from.
- */
-type IStaggerPendulumTrajectoriesSpan = {
-  phase: staggerRecover.IPhase;
-  transfer?: ReturnType<typeof prepareStaggerTransfer>;
-  duration?: number;
-  held: IStaggerPendulumTrajectoriesStateAtStart;
-};

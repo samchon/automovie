@@ -1,10 +1,12 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanCrawl,
+  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { CrawlData } from "./CrawlData";
 
@@ -50,9 +52,20 @@ export namespace crawl {
   export const DOWN: number = CrawlData.DOWN;
 
   /** Prepare the complete crawl base and its contact events. */
-  export function plan(
+  export function prepare(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrawl.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
-    return AutoMovieMotionHumanBase.crawl(context, context.params);
+  ): IAutoMovieMotionHumanPrepared {
+    const base = AutoMovieMotionHumanBase.crawl(context, context.params);
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [
+          { name: "crawling", length: base.end, event: false, fixed: true },
+        ],
+      }),
+      base,
+      parts: [],
+      interrupts,
+      ...(context.params.kind === "inchworm" ? {} : { decisive: "down" }),
+    });
   }
 }

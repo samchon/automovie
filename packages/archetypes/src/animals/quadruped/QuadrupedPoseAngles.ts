@@ -230,4 +230,3 @@ export function QuadrupedPoseAngles(
     return { joints, frames: whole.read(joints, root) };
   }
 }
-

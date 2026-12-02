@@ -11,7 +11,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
 import { humanPosturePreparationPrepare } from "../../posture/internal/humanPosturePreparationPrepare";
-import { humanPosturePreparationRigid } from "../../posture/internal/humanPosturePreparationRigid";
+import { prepareHumanPosturePreparationRigid } from "../../posture/internal/humanPosturePreparationRigid";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
@@ -44,14 +44,14 @@ export function crawlPitch(
   // probe moves that posture rigidly.
   const first: number = crawlFrame.PITCH / 2;
   const source: IHumanPosturePreparationPrepared =
-    humanPosturePreparationPrepare(body, postureAt(first), "ordinary", {});
+    humanPosturePreparationPrepare(body, "ordinary")(postureAt(first), {});
+  const rigid = prepareHumanPosturePreparationRigid(source);
   function at(degrees: number): IAutoMovieResolvedBones {
     const posture: IAutoMovieMotionHumanPosture = postureAt(degrees);
     const pose: IAutoMoviePose =
       degrees === first
         ? source.pose
-        : humanPosturePreparationRigid(
-            source,
+        : rigid(
             posture.root,
             posture.yaw,
             posture.pitch,

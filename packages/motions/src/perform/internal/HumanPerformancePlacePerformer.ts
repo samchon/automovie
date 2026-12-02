@@ -49,26 +49,14 @@ export function HumanPerformancePlacePerformer(
       return named(subject, "performer");
     }
     const met: number | undefined = meetings?.[person];
-    return {
-      body: self.people[person]!.performer.body,
-      // The performer's own body is read as it entered the action, as
-      // a `self` target is: its displayed bones at an instant of this
-      // action are the posture still being solved.
-      bones: (
-        t: number,
-        requested?: readonly AutoMovieHumanoidBone[],
-      ): IAutoMovieResolvedBones =>
-        subject === own
-          ? prepareOwnBones(requested)()
-          : HumanPerformanceRead.prepareBones(
-              self,
-              subject,
-              requested,
-              axis,
-              met,
-            )(t),
-      root: HumanPerformanceRead.prepareRoot(self, subject, axis, met),
-      posture: HumanPerformanceRead.preparePosture(self, subject, axis, met),
-    };
+    // The performer's own bones come from its entry pose. Its displayed pose
+    // during this action still depends on the action being solved.
+    return HumanPerformanceRead.preparePerformer(
+      self,
+      self.people[person]!,
+      axis,
+      met,
+      subject === own ? prepareOwnBones : undefined,
+    );
   };
 }

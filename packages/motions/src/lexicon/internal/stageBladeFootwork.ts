@@ -5,17 +5,19 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanFoot,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStageBladeFootwork,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IMotionIntervalPrepared } from "../../compose/internal/IMotionIntervalPrepared";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
-import { StrikingStance } from "../../striking/internal/StrikingStance";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
 import { stageBladeFootworkSchedule } from "./stageBladeFootworkSchedule";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { humanPostureRawTranslated } from "../../posture/internal/humanPostureRawTranslated";
+import { prepareHumanPostureRawTranslated } from "../../posture/internal/humanPostureRawTranslated";
 
 /*
  * Shift a performer's stance between two floor marks on a blade set. A fenced
@@ -55,7 +57,7 @@ function plan(
   const stature: number = body.measure.stature;
   const schedule: stageBladeFootworkSchedule.ISchedule =
     stageBladeFootworkSchedule(params, body.measure, entry.yaw, feet);
-  const { profile, duration, first, travel, clock } = schedule;
+  const { profile, first, travel, clock } = schedule;
   const firstPath: IMotionIntervalPrepared = prepareMotionClock(
     clock,
     "firstLift",
@@ -67,22 +69,26 @@ function plan(
     "followSettle",
   );
   const lift: number = profile.lift * stature;
+  const lowerPosture = prepareLowerHumanPosture(body)();
+  const translatePosture = prepareHumanPostureRawTranslated(entry);
+  const leftLeg = prepareLeg(body, "left", feet.left);
+  const rightLeg = prepareLeg(body, "right", feet.right);
   const leftFoot: (
-    progress: number,
+    ratio: number,
   ) => IAutoMovieMotionHumanFoot.IPlacement = preparePlacement(
     feet.left,
     travel,
     lift,
   );
   const rightFoot: (
-    progress: number,
+    ratio: number,
   ) => IAutoMovieMotionHumanFoot.IPlacement = preparePlacement(
     feet.right,
     travel,
     lift,
   );
   return {
-    end: duration,
+    end: clock.end,
     events: clock.events(),
     contacts: schedule.contacts,
     posture: (t: number): IAutoMovieMotionHumanPosture => {
@@ -104,15 +110,15 @@ function plan(
 
       // Fit the root height against both placements to keep their reach
       // limit continuous as a travelling foot becomes a plant.
-      const lower: IAutoMovieMotionHumanPosture = lowerHumanPosture(body, {
+      const lower: IAutoMovieMotionHumanPosture = lowerPosture({
         ...entry,
         root,
-        limbs: StrikingStance.legs(body, placed),
+        limbs: {
+          leftLeg: leftLeg(placed.left.ankle, true),
+          rightLeg: rightLeg(placed.right.ankle, true),
+        },
       });
-      const upper: IAutoMovieMotionHumanPosture = humanPostureRawTranslated(
-        entry,
-        lower.root,
-      );
+      const upper: IAutoMovieMotionHumanPosture = translatePosture(lower.root);
       const [flexion, abduction, twist] = upper.joints.spine ?? [0, 0, 0];
       const travelFlexion: number =
         profile.follow * (pulse(initial) + pulse(next));
@@ -124,14 +130,34 @@ function plan(
         },
         limbs: {
           ...upper.limbs,
-          ...StrikingStance.legs(body, placed, {
-            left: settled(left),
-            right: settled(right),
-          }),
+          leftLeg: leftLeg(placed.left.ankle, settled(left)),
+          rightLeg: rightLeg(placed.right.ankle, settled(right)),
         },
       };
     },
   };
+}
+
+/* The knee offset, foot rotation and bearing socket stay fixed as the foot travels. */
+function prepareLeg(
+  body: IAutoMovieMotionHumanActionContext["body"],
+  side: AutoMovieHumanSide,
+  foot: IAutoMovieMotionHumanFoot.IPlacement,
+): (ankle: IAutoMovieVector3, planted: boolean) => IAutoMovieHumanLimbGoal {
+  const rotation = { ...foot.rotation };
+  const bend: IAutoMovieVector3 = StrikingLegGoals.bend(body, {
+    ankle: { x: 0, y: 0, z: 0 },
+    rotation,
+  });
+  const contact = prepareHumanFootOffset(body, side, "mtp")();
+  return (ankle: IAutoMovieVector3, planted: boolean): IAutoMovieHumanLimbGoal =>
+    StrikingLegGoals.goal(
+      { ...ankle },
+      AutoMovieEngineVector3.add(ankle, bend),
+      { ...rotation },
+      planted,
+      planted ? { ...contact } : undefined,
+    );
 }
 
 /*
@@ -141,14 +167,14 @@ function preparePlacement(
   foot: IAutoMovieMotionHumanFoot.IPlacement,
   travel: IAutoMovieVector3,
   lift: number,
-): (progress: number) => IAutoMovieMotionHumanFoot.IPlacement {
-  return (progress: number): IAutoMovieMotionHumanFoot.IPlacement => {
+): (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement {
+  return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => {
     const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       foot.ankle,
-      AutoMovieEngineVector3.scale(travel, progress),
+      AutoMovieEngineVector3.scale(travel, ratio),
     );
     return {
-      ankle: { ...ankle, y: ankle.y + lift * pulse(progress) },
+      ankle: { ...ankle, y: ankle.y + lift * pulse(ratio) },
       rotation: foot.rotation,
     };
   };
@@ -157,13 +183,13 @@ function preparePlacement(
 /*
  * A travel envelope that starts and settles at zero.
  */
-function pulse(progress: number): number {
-  return 4 * progress * (1 - progress);
+function pulse(ratio: number): number {
+  return 4 * ratio * (1 - ratio);
 }
 
 /*
- * A clamped travel progress is at its plant before or after its moving phase.
+ * A clamped travel ratio is at its plant before or after its moving phase.
  */
-function settled(progress: number): boolean {
-  return progress === 0 || progress === 1;
+function settled(ratio: number): boolean {
+  return ratio === 0 || ratio === 1;
 }

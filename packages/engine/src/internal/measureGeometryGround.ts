@@ -5,7 +5,7 @@ import {
   type IAutoMovieReadGeometryGround,
 } from "@automovie/interface";
 
-import { readGeometryGround } from "./readGeometryGround";
+import { prepareGeometryGround } from "./readGeometryGround";
 
 /*
  * Answer terrain height, surface id and walkability under a world XZ point in
@@ -15,8 +15,9 @@ export function measureGeometryGround(
   props: IAutoMovieGeometryMeasurementInput,
   request: IAutoMovieGeometryQueryGround,
 ): IAutoMovieGeometryResult {
-  const sample: IAutoMovieReadGeometryGround.IResult = readGeometryGround(
+  const sample: IAutoMovieReadGeometryGround.IResult = prepareGeometryGround(
     props.design.world,
+  )(
     request.point,
   );
 

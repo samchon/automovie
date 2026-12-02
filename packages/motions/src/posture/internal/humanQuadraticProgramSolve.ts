@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
-import { HumanQuadraticSolve } from "./HumanQuadraticSolve";
+import { prepareHumanQuadraticSolve } from "./HumanQuadraticSolve";
 import { HUMAN_QUADRATIC_PROGRAM_TOLERANCE } from "./HUMAN_QUADRATIC_PROGRAM_TOLERANCE";
 import { humanQuadraticPreparationScaled } from "./humanQuadraticPreparationScaled";
 
@@ -8,9 +8,9 @@ import { humanQuadraticPreparationScaled } from "./humanQuadraticPreparationScal
  * Parameter problem: The problem; its numeric storage remains unchanged during
  * this synchronous solve.
  * Parameter warm: The iterates of a solve of the same rows; zero when absent.
- * Parameter duals: Each row's multiplier from a solve of other rows that linearise
- * the same constraints (`humanQuadraticProgramMultipliers`), read when `warm` is
- * absent.
+ * Parameter duals: The multipliers from a solve of other rows that linearise
+ * the same constraints, already aligned with these rows. They are read when
+ * `warm` is absent.
  * Returns: The unscaled iterates and termination status; `x` is a minimiser
  * only when solved or polished.
  * For malformed or nonfinite input, noninvertible
@@ -21,11 +21,8 @@ export function humanQuadraticProgramSolve(
   warm?: IAutoMovieMotionHumanQuadraticProgram.IState,
   duals?: readonly (number | undefined)[],
 ): IAutoMovieMotionHumanQuadraticProgram.IState {
-  return HumanQuadraticSolve(
-    problem.rows,
-    humanQuadraticPreparationScaled(problem).scaled,
-    HUMAN_QUADRATIC_PROGRAM_TOLERANCE,
-    warm,
-    duals,
-  );
+  const { scaled } = humanQuadraticPreparationScaled(problem);
+  const solve: ReturnType<typeof prepareHumanQuadraticSolve> =
+    prepareHumanQuadraticSolve(scaled, HUMAN_QUADRATIC_PROGRAM_TOLERANCE);
+  return solve(problem.rows, scaled, warm, duals).state;
 }

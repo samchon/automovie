@@ -28,7 +28,7 @@ import type { ArchetypeRegistry } from "../../archetypes/ArchetypeRegistry";
  * height, mass and tempo, so a trajectory its gaits cannot cover is refused before
  * the take plays. Each film second reads the plan's root as the animal's
  * placement and draws the animal at the plan's pose
- * (`AutoMovieEngineEntity.draw`), its neck nodding, as an archetype re-posed
+ * (`AutoMovieEngineEntity.prepareDraw`), its neck nodding, as an archetype re-posed
  * with its contacts moved by the links their sites ride, so a rider reads the
  * saddle where the animal carries it. The ride's instants are the plan's: the
  * trajectory's and the footfalls'.
@@ -50,6 +50,7 @@ export function playgroundLeggedMove(
     archetypes.AutoMovieArchetypeQuadrupedEntity.of(animal);
   const prepared: IAutoMovieEntity.IPrepared<AutoMovieQuadrupedLink, string> =
     AutoMovieEngineEntity.prepare(entity);
+  const draw = AutoMovieEngineEntity.prepareDraw(animal, prepared);
   const hip: number = prepared.pose({ root: ORIGIN, links: {}, travels: {} })
     .links.leftHindFemur.position.y;
   const dimensions: Readonly<Partial<Record<string, number>>> =
@@ -84,23 +85,17 @@ export function playgroundLeggedMove(
           links: pose.links,
           travels: pose.travels,
         }).sites;
-      const frames: Map<string, IAutoMovieTransform> = new Map(
-        animal.affordances.map(
-          (affordance: IAutoMovieAffordance): [string, IAutoMovieTransform] => {
-            const site: IAutoMovieRigidTransform | undefined =
-              sites[affordance.id];
-            return [
-              affordance.id,
-              site === undefined
-                ? affordance.frame
-                : {
-                    translation: site.position,
-                    rotation: site.rotation,
-                    scale: affordance.frame.scale,
-                  },
-            ];
-          },
-        ),
+      const frames: IAutoMovieTransform[] = animal.affordances.map(
+        (affordance: IAutoMovieAffordance): IAutoMovieTransform => {
+          const site: IAutoMovieRigidTransform | undefined = sites[affordance.id];
+          return site === undefined
+            ? affordance.frame
+            : {
+                translation: site.position,
+                rotation: site.rotation,
+                scale: affordance.frame.scale,
+              };
+        },
       );
       return {
         placement: {
@@ -110,7 +105,7 @@ export function playgroundLeggedMove(
         },
         state: {},
         archetype: animal.reposed(
-          AutoMovieEngineEntity.draw(animal, prepared, pose).parts,
+          draw(pose).parts,
           frames,
         ),
       };
@@ -120,7 +115,7 @@ export function playgroundLeggedMove(
         instant: IAutoMovieMotionEntityPlan.IInstant,
       ): ArchetypeRegistry.IInstant => ({
         label: instant.name,
-        seconds: instant.seconds,
+        seconds: instant.time,
       }),
     ),
   };

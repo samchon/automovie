@@ -9,10 +9,10 @@ import type {
 
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { prepareHumanLeanInto } from "./solveHumanLeanInto";
-import { humanRangeDegrees } from "./humanRangeDegrees";
+import { prepareHumanRangeDegrees } from "./humanRangeDegrees";
 import { prepareCheckHumanReach } from "./checkHumanReach";
-import { motionHumanTouchStanceMoves } from "./motionHumanTouchStanceMoves";
-import { motionHumanTouchStancePrimitives } from "./motionHumanTouchStancePrimitives";
+import { prepareMotionHumanTouchStanceMoves } from "./motionHumanTouchStanceMoves";
+import { prepareMotionHumanTouchStancePrimitives } from "./motionHumanTouchStancePrimitives";
 import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
 import { chooseHumanTouchStance } from "./chooseHumanTouchStance";
 
@@ -77,7 +77,7 @@ export function solveHumanTouchStance(
     angleTo,
     shoulders,
     planted,
-  }: IHumanTouchStanceMoves = motionHumanTouchStanceMoves({
+  }: IHumanTouchStanceMoves = prepareMotionHumanTouchStanceMoves({
     props,
     body,
     feet,
@@ -102,9 +102,13 @@ export function solveHumanTouchStance(
   }
 
   // The girdle first, as it rises with the arm, then the heels.
+  const maximumGirdle: number = prepareHumanRangeDegrees(shoulder, "abduction")(
+    HUMAN_TOUCH_STANCE_GIRDLE,
+  );
+  const move: ReturnType<IHumanTouchStanceMoves["moved"]> = moved(feet);
   const girdle: number = least(
-    humanRangeDegrees(shoulder, "abduction", HUMAN_TOUCH_STANCE_GIRDLE),
-    (degrees: number): IReach => reach(moved(standing, degrees, 0)),
+    maximumGirdle,
+    (degrees: number): IReach => reach(move(standing, degrees, 0)),
   );
   const raise: number =
     feet === undefined
@@ -112,10 +116,10 @@ export function solveHumanTouchStance(
       : least(
           HUMAN_TOUCH_STANCE_RAISE,
           (degrees: number): IReach =>
-            reach(moved(standing, girdle, degrees)),
+            reach(move(standing, girdle, degrees)),
         );
 
-  const upright: IAutoMovieMotionHumanPosture = moved(
+  const upright: IAutoMovieMotionHumanPosture = move(
     standing,
     girdle,
     raise,
@@ -184,7 +188,7 @@ export function solveHumanTouchStance(
   const tipped: IAutoMovieMotionHumanPosture = lean.tip(risen, arrival);
   const reached: IAutoMovieMotionHumanPosture =
     feet !== undefined && raise > 0
-      ? planted(tipped, feet, raise)
+      ? planted(feet)(tipped, raise)
       : leaning
         ? { ...tipped, root: prepareLowerHumanPosture(body)()(tipped).root }
         : risen;
@@ -194,7 +198,7 @@ export function solveHumanTouchStance(
     leaning,
     risen,
     reached,
-    primitives: motionHumanTouchStancePrimitives({
+    primitives: prepareMotionHumanTouchStancePrimitives({
       props,
       body,
       feet,

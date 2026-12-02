@@ -12,10 +12,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePlantChain,
   IAutoMoviePose,
+  IAutoMovieQuaternion,
   IAutoMovieSwivelNear,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanBendSearchStrainOf } from "../../compose/internal/humanBendSearchStrainOf";
 
 /*
  * Prepare a limb's unchanged source pose, clinical mappings, reference and
@@ -44,6 +45,9 @@ export function prepareHumanLimbFit(
       : "right";
   const upper = prepareAngles(chain.upper);
   const lower = prepareAngles(chain.lower);
+  const strainOf: IStrainOf | undefined = hand
+    ? prepareStrain(body, side)
+    : undefined;
   return (
     pose: IAutoMoviePose,
     goal: IAutoMovieHumanLimbGoal,
@@ -54,13 +58,9 @@ export function prepareHumanLimbFit(
   ): AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace => {
     // A continued fit keeps its seed's basin. An uncontinued arm may instead
     // rank its own legal swivels by the same joint strain as Bend.solve.
-    const strain: ReturnType<typeof AutoMovieMotionHumanBend.strainOf> =
-      goal.elbow === "strain" && near === undefined && hand
-        ? AutoMovieMotionHumanBend.strainOf({
-            body,
-            side,
-            rotation: goal.rotation,
-          })
+    const strain: ReturnType<IStrainOf> =
+      goal.elbow === "strain" && near === undefined && strainOf !== undefined
+        ? strainOf(goal.rotation)
         : null;
     const source: Omit<IAutoMovieFitChainToTargetProps, "target"> = {
       skeleton: body.skeleton,
@@ -101,6 +101,24 @@ export function prepareHumanLimbFit(
       plant,
     );
   };
+}
+
+type IStrainOf = (
+  rotation: IAutoMovieQuaternion | undefined,
+) => NonNullable<IAutoMovieFitChainToTargetProps["strain"]> | null;
+
+function prepareStrain(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+): IStrainOf {
+  try {
+    return prepareHumanBendSearchStrainOf(body, side) ?? (() => null);
+  } catch (error) {
+    // The old fit checks this chart only for a free strain-ranked arm.
+    return (): never => {
+      throw error;
+    };
+  }
 }
 
 /*

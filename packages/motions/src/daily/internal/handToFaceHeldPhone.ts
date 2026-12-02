@@ -145,16 +145,17 @@ export function prepareHandToFaceHeldPhone(
     side,
     subject,
   );
-  return (bones, interval): void => {
+  return (prepareBones, interval): void => {
     const start: number = Math.max(ready, interval?.start ?? ready);
     const end: number = Math.min(relax, interval?.end ?? relax);
     if (start > end) return;
+    const bones = prepareBones(requested);
     const mid: number = (start + end) / 2;
     const witnesses: number[] = [start, mid, end];
     if (start < strokeEnd && strokeEnd < end && strokeEnd !== mid)
       witnesses.push(strokeEnd);
     for (const t of [...witnesses].sort((a, b) => a - b)) {
-      const shown: ReturnType<typeof bones> = bones(t, requested);
+      const shown: ReturnType<typeof bones> = bones(t);
       const head: IAutoMovieResolvedBone | undefined = shown[earAt];
       const skin: IHumanColliderPlacementPlaced<ICase>[] = place(shown);
       let skull: IHumanColliderPlacementPlaced<ICase> | undefined;

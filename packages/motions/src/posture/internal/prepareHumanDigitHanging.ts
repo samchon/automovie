@@ -11,14 +11,13 @@ import type {
   IAutoMovieCurlChainUntilContact,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
-  IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanGripChain } from "../../compose/internal/humanGripChain";
+import { prepareHumanGripChain } from "../../compose/internal/humanGripChain";
 import { HUMAN_DIGIT_NAMES } from "./HUMAN_DIGIT_NAMES";
 import { HUMAN_HAND_OWN_BONES } from "./HUMAN_HAND_OWN_BONES";
 import { prepareReadHumanDigitPhalanges } from "./readHumanDigitPhalanges";
@@ -128,7 +127,7 @@ export function prepareHumanDigitHanging(
             from: IAutoMovieVector3,
             to: IAutoMovieVector3,
           ) => number =
-            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(item.shape)(pose);
+            item.distance(pose);
           for (const digit of hand.digits)
             for (let i: number = 1; i < digit.points.length; ++i) {
               const depth: number =
@@ -158,12 +157,9 @@ function prepareHand(
   if (!carried.includes(`${side}Hand`)) return undefined;
   const chains: IAutoMovieCurlChainUntilContact.IChain[] = [];
   try {
+    const grip = prepareHumanGripChain(body, side);
     for (const digit of HUMAN_DIGIT_NAMES) {
-      const chain: IAutoMovieCurlChainUntilContact.IChain = humanGripChain(
-        body,
-        side,
-        digit,
-      );
+      const chain: IAutoMovieCurlChainUntilContact.IChain = grip(digit);
       if (
         !chain.bones.every((bone: AutoMovieHumanoidBone): boolean =>
           carried.includes(bone),
@@ -221,7 +217,7 @@ function prepareHand(
                 collider.pose,
               );
               return {
-                shape,
+                distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape),
                 pose: collider.pose,
                 sphere,
                 reach: sphere.radius + measure,
@@ -273,7 +269,7 @@ interface IHangingDigit {
  * trunk.
  */
 interface IHangingShape {
-  shape: IAutoMoviePhysicalShape;
+  distance: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance>;
   pose: IAutoMovieRigidTransform;
   sphere: IHumanBall;
   reach: number;

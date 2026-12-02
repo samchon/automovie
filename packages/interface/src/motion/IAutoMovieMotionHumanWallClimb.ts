@@ -36,7 +36,7 @@ export namespace IAutoMovieMotionHumanWallClimb {
    */
   export interface IMove extends Pick<
     IAutoMovieMotionHumanSupport.IStance,
-    "seconds" | "event" | "turn"
+    "duration" | "event" | "turn"
   > {
     /** The limb that moves. */
     limb: IAutoMovieMotionHumanClimbLadder.Limb;

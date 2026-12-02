@@ -10,6 +10,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieBone,
+  IAutoMovieFitDigitDescent,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
@@ -21,8 +22,8 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanGripBones } from "../../compose/internal/humanGripBones";
-import { humanGripChain } from "../../compose/internal/humanGripChain";
+import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
+import { prepareHumanGripChain } from "../../compose/internal/humanGripChain";
 import { HUMAN_DIGIT_COUPLING } from "./HUMAN_DIGIT_COUPLING";
 import { humanHandEmblem } from "./HumanHandShape";
 import { preparePoseBones } from "./preparePoseBones";
@@ -85,12 +86,11 @@ function prepareSeed(
     side,
     "fist",
   );
-  const indexBones: readonly AutoMovieHumanoidBone[] = humanGripBones(
-    side,
-    "Index",
-  );
+  const bonesOf: ReturnType<typeof prepareHumanGripBones> =
+    prepareHumanGripBones(side);
+  const indexBones: readonly AutoMovieHumanoidBone[] = bonesOf("Index");
   const digitBones: readonly AutoMovieHumanoidBone[] = [
-    ...humanGripBones(side, "Thumb"),
+    ...bonesOf("Thumb"),
     ...indexBones,
   ];
   const joints: IAutoMovieMotionHumanPosture["joints"] = {
@@ -102,9 +102,8 @@ function prepareSeed(
       ),
     ),
   };
-  const start: IAutoMoviePose = AutoMovieEngineKinematics.clampPose(
+  const start: IAutoMoviePose = body.projection(
     preparePoseHumanJoints(body)(joints),
-    body.skeleton,
   );
   const others: readonly IAutoMovieJointPose[] = start.joints.filter(
     (joint: IAutoMovieJointPose): boolean =>
@@ -146,15 +145,12 @@ function prepareSeed(
   function fitted(x: readonly number[]): IAutoMovieJointPose[] {
     return digits.map(
       ({ bone, flexion, abduction, twist }): IAutoMovieJointPose =>
-        AutoMovieEngineKinematics.clampJointToSkeleton(
-          {
-            bone,
-            flexion: x[flexion] ?? null,
-            abduction: x[abduction] ?? null,
-            twist: x[twist] ?? null,
-          },
-          body.skeleton,
-        ),
+        body.projection.joints({
+          bone,
+          flexion: x[flexion] ?? null,
+          abduction: x[abduction] ?? null,
+          twist: x[twist] ?? null,
+        }),
     );
   }
   function read(
@@ -224,11 +220,10 @@ function prepareSeed(
   }
   const wristIndex: number = AutoMovieEngineBoneIndex[`${side}Hand`];
   const opposes = prepareOpposed(body, side);
-  return (width: number): IHumanPinchSeed => {
-  const solved: number[] = AutoMovieEngineKinematics.fitDigitDescent({
-    start: first,
-    primary: preparePinch(width),
-    secondary: coupled,
+  const descent: Pick<
+    IAutoMovieFitDigitDescent.IProps,
+    "project" | "step" | "tolerance"
+  > = {
     project: (x: readonly number[]): number[] => read(fitted(x)),
     step: AutoMovieEngineRomTolerance,
     // The pads' motion for one resolution step of every variable: the
@@ -246,7 +241,19 @@ function prepareSeed(
             AutoMovieEngineRomTolerance,
         0,
       ),
-  });
+  };
+  return (width: number): IHumanPinchSeed => {
+  const primary: ReturnType<typeof preparePinch> = preparePinch(width);
+  const solved: number[] = AutoMovieEngineKinematics.prepareFitDigitDescent(
+    variables.length,
+    {
+      ...descent,
+      read: (x: readonly number[]): IAutoMovieFitDigitDescent.IReading => ({
+        primary: primary(x),
+        secondary: coupled(x),
+      }),
+    },
+  )(first);
 
   const result: IAutoMoviePose = pose(solved);
   const bones: IAutoMovieResolvedBones = frames(result);
@@ -272,7 +279,7 @@ function prepareSeed(
     contact: AutoMovieEngineQuaternion.rotateVector(
       inverse,
       AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.lerp(at.thumb.point, at.index.point, 0.5),
+        AutoMovieEngineVector3.prepareLerp(at.thumb.point, at.index.point)(0.5),
         wrist.worldPosition,
       ),
     ),
@@ -320,10 +327,12 @@ function prepareOpposed(
   side: AutoMovieHumanSide,
 ): (at: IPads, between: IAutoMovieVector3) => boolean {
   try {
+    const chainOf: ReturnType<typeof prepareHumanGripChain> =
+      prepareHumanGripChain(body, side);
     return prepareOpposes(
       Math.max(
-        humanGripChain(body, side, "Thumb").radii[2],
-        humanGripChain(body, side, "Index").radii[2],
+        chainOf("Thumb").radii[2],
+        chainOf("Index").radii[2],
       ),
     );
   } catch (refused) {
@@ -366,12 +375,12 @@ function preparePlace(
   frame: IAutoMovieHumanoidSurfaces.IFrame,
 ): (bones: IAutoMovieResolvedBones) => IPlace {
   const index: number = AutoMovieEngineBoneIndex[frame.bone];
+  const place: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(frame);
   return (bones: IAutoMovieResolvedBones): IPlace => {
     const placed: IAutoMovieHumanoidSurfaces.IPlaceResult =
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-        frame,
-        bones[index]!,
-      );
+      place(bones[index]!);
     return {
       point: placed.point,
       normal: AutoMovieEngineVector3.normalize(placed.normal),

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanArmTrajectory } from "@automovie/interface";
 
-import { encodeHumanArm } from "./encodeHumanArm";
+import { prepareEncodeHumanArm } from "./encodeHumanArm";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 
 /*
@@ -16,6 +16,8 @@ export function prepareTraceHumanArmWaypoints(
   trajectory: readonly IAutoMovieMotionHumanArmTrajectory.Trajectory[],
 ) => number[][][] {
   const returned: number = c.open ? c.n : c.n - 1;
+  const encoders = c.setups.map(prepareEncodeHumanArm);
+  const ranges = c.setups.map((_, a) => HumanArmTrajectoryModel.prepareRanged(c, a));
   return (
     trajectory: readonly IAutoMovieMotionHumanArmTrajectory.Trajectory[],
   ): number[][][] =>
@@ -29,11 +31,7 @@ export function prepareTraceHumanArmWaypoints(
             ? [...c.rest[a]!]
             : k === returned
               ? [...c.back[a]!]
-              : HumanArmTrajectoryModel.ranged(
-                  c,
-                  a,
-                  encodeHumanArm(c.setups[a]!, reader(t)),
-                ),
+              : ranges[a]!(encoders[a]!(reader(t))),
         ),
     );
 }

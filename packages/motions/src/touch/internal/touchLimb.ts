@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * What a touch reads of the body it lays its hand on: the long axis of a
@@ -38,9 +38,8 @@ export namespace touchLimb {
       const bone: AutoMovieHumanoidBone =
         partner.body.surfaces.regions[target.region].bone;
       const segment: IAutoMovieMotionHumanColliders.IPlaced | undefined =
-        HumanColliderPlacement(
-          partner.body,
-          partner.bones(context.offset, [bone]),
+        prepareHumanColliderPlacement(partner.body)(
+          partner.prepareBones([bone])(context.offset),
         ).find(
           (s: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
             s.bone === bone,
@@ -79,6 +78,7 @@ export namespace touchLimb {
       (bone: IAutoMovieResolvedBone | undefined): IAutoMovieResolvedBone | undefined =>
         bone !== undefined && !arm.test(bone.bone) ? bone : undefined,
     );
+    const place = prepareHumanColliderPlacement(context.body);
     return (target: BodyTarget): IAutoMovieMotionHumanColliders.IPlaced[] => {
       if (target.kind === "person") {
         const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
@@ -86,9 +86,8 @@ export namespace touchLimb {
         );
         const own: AutoMovieHumanoidBone =
           partner.body.surfaces.regions[target.region].bone;
-        return HumanColliderPlacement(
-          partner.body,
-          partner.bones(context.offset, partner.body.colliders.bones),
+        return prepareHumanColliderPlacement(partner.body)(
+          partner.prepareBones(partner.body.colliders.bones)(context.offset),
         ).filter(
           (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
             segment.bone !== own,
@@ -96,8 +95,7 @@ export namespace touchLimb {
       }
       const own: AutoMovieHumanoidBone =
         context.body.surfaces.regions[target.region].bone;
-      return HumanColliderPlacement(
-        context.body,
+      return place(
         apart.map(
           (
             bone: IAutoMovieResolvedBone | undefined,

@@ -16,9 +16,9 @@ import { prepareHumanQuadraticPreparationFactor } from "./humanQuadraticPreparat
  * Parameter s: Admitted equilibrated matrices; its intervals are not read.
  * Parameter tolerance: The public solver's unchanged relative residual tolerance.
  * Returns: The reader of fresh unscaled iterates with the existing termination
- * diagnostics, from the current original row keys, the scaled intervals in that
- * row order, the optional unscaled iterates of these ordered rows, and the
- * optional unscaled multiplier of each row when those are absent.
+ * diagnostics and their initial factor, from the current row keys, the scaled
+ * intervals, the optional warm iterates or multipliers, and the initial factor
+ * left by a preceding solve of the same numeric model.
  * For incompatible warm data.
  */
 export function prepareHumanQuadraticSolve(
@@ -29,7 +29,8 @@ export function prepareHumanQuadraticSolve(
   bounds: Bounds,
   warm?: IAutoMovieMotionHumanQuadraticProgram.IState,
   duals?: readonly (number | undefined)[],
-) => IAutoMovieMotionHumanQuadraticProgram.IState {
+  previous?: IHumanQuadraticInitial,
+) => IHumanQuadraticSolveResult {
   const {
     n,
     m,
@@ -43,10 +44,10 @@ export function prepareHumanQuadraticSolve(
     e,
     transpose: order,
   }: IHumanQuadraticBandScaled = s;
-  const initial: ReturnType<typeof prepareHumanQuadraticPreparationFactor> =
-    prepareHumanQuadraticPreparationFactor(s, SIGMA);
   const factored: ReturnType<typeof prepareHumanQuadraticBandFactor> =
     prepareHumanQuadraticBandFactor(s, SIGMA);
+  const initial: ReturnType<typeof prepareHumanQuadraticPreparationFactor> =
+    prepareHumanQuadraticPreparationFactor(s, SIGMA, factored);
   const residuals: ReturnType<typeof prepareHumanQuadraticResiduals> =
     prepareHumanQuadraticResiduals(s);
   const polish: ReturnType<typeof prepareHumanQuadraticPolish> =
@@ -56,7 +57,8 @@ export function prepareHumanQuadraticSolve(
     bounds: Bounds,
     warm?: IAutoMovieMotionHumanQuadraticProgram.IState,
     duals?: readonly (number | undefined)[],
-  ): IAutoMovieMotionHumanQuadraticProgram.IState => {
+    previous?: IHumanQuadraticInitial,
+  ): IHumanQuadraticSolveResult => {
     const { lo, hi, weight }: Bounds = bounds;
     const stepsAt: ReturnType<typeof prepareSteps> = prepareSteps(bounds);
     const infeasible: ReturnType<typeof prepareHumanQuadraticBandInfeasible> =
@@ -66,8 +68,13 @@ export function prepareHumanQuadraticSolve(
     // row bounded on neither side the least (section 5.2).
     let base: number = RHO0;
     let { rho, thresholds, softUpper, softLower }: ISteps = stepsAt(base);
+    const baseline: IHumanQuadraticInitial =
+      previous !== undefined &&
+      rho.every((step: number, r: number): boolean => step === previous.rho[r])
+        ? previous
+        : { rho, substitute: prepareHumanQuadraticSubstitute(initial(rho)) };
     let substitute: ReturnType<typeof prepareHumanQuadraticSubstitute> =
-      prepareHumanQuadraticSubstitute(initial(rho));
+      baseline.substitute;
 
     // The iterates in the scaled problem: x̄ = D⁻¹x, z̄ = E z, ȳ = c E⁻¹ y.
     let x: Float64Array = new Float64Array(n);
@@ -225,13 +232,28 @@ export function prepareHumanQuadraticSolve(
     // The iterates after their final scaled use:
     // x = D x̄, z = E⁻¹ z̄, y = E ȳ / c.
     return {
-      x: x.map((v: number, i: number): number => d[i]! * v),
-      z: z.map((v: number, r: number): number => v / e[r]!),
-      y: y.map((v: number, r: number): number => (e[r]! * v) / c),
-      status,
-      residual,
+      state: {
+        x: x.map((v: number, i: number): number => d[i]! * v),
+        z: z.map((v: number, r: number): number => v / e[r]!),
+        y: y.map((v: number, r: number): number => (e[r]! * v) / c),
+        status,
+        residual,
+      },
+      initial: baseline,
     };
   };
+}
+
+/* The initial step sizes and the immutable factor of one fixed numeric model. */
+export interface IHumanQuadraticInitial {
+  rho: Readonly<Float64Array>;
+  substitute: ReturnType<typeof prepareHumanQuadraticSubstitute>;
+}
+
+/* A solve's answer and the initial factor the same model can use again. */
+export interface IHumanQuadraticSolveResult {
+  state: IAutoMovieMotionHumanQuadraticProgram.IState;
+  initial: IHumanQuadraticInitial;
 }
 
 /*

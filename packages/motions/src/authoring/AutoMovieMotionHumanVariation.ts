@@ -417,7 +417,8 @@ export namespace AutoMovieMotionHumanVariation {
    *   does not declare (axis `key`; declare the fault in the discipline's
    *   `faults`), or a part with anything but tracks and their inputs (events,
    *   contacts, claims, holds, wears, mounts, drives, launches, cues, weapons,
-   *   forces or an end), which cannot be weighed (axis `part`; build the fault
+   *   forces, limits, a wielded tool, named modifiers, flights or an end),
+   *   which cannot be weighed (axis `part`; build the fault
    *   from tracks only).
    */
   export function fault(
@@ -458,6 +459,10 @@ export namespace AutoMovieMotionHumanVariation {
       part.cues.length !== 0 ||
       part.weapons.length !== 0 ||
       part.forces.length !== 0 ||
+      part.limits.length !== 0 ||
+      part.wields !== undefined ||
+      (part.modifiers?.length ?? 0) !== 0 ||
+      part.flights !== 0 ||
       part.ends !== undefined ||
       part.tracks.some(
         ({ type }: IAutoMovieMotionHumanPreparedTrack): boolean =>

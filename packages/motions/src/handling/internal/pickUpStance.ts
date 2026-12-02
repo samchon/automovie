@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanPickUp,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -37,7 +36,7 @@ export function pickUpStance(
   carried?: IAutoMovieVector3,
   closure?: IAutoMovieRigidTransform,
 ): pickUpStance.IChosen {
-  const search: ReturnType<typeof preparePickUpSearch> = preparePickUpSearch(
+  const seek: ReturnType<typeof preparePickUpSearch> = preparePickUpSearch(
     context,
     side,
     lift,
@@ -57,32 +56,28 @@ export function pickUpStance(
   // lowering's own reach (`pickUpPosture`), turned toward the grasp the
   // stance finds, or, standing, stepped one step toward it.
   const standing: boolean = context.entry.base.kind === "standing";
-  const entry: pickUpPosture.IStance = {
-    posture: context.entry.posture,
-    at: (): IAutoMovieMotionHumanPosture => context.entry.posture,
-    lower: (
-      posture: IAutoMovieMotionHumanPosture,
-    ): IAutoMovieMotionHumanPosture => posture,
-  };
-  const chosen: humanReachStance.IChosen = humanReachStance.choose(
+  const entry: pickUpPosture.IStance = humanReachStance.entered(context.entry.posture);
+  const entered: pickUpSearch.ISearched = seek(entry);
+  const chosen = humanReachStance.choose<pickUpSearch.ISearched>(
     context,
     side,
     {
       lower: authored.point,
       nearer: [undefined],
-      toward: (stance: pickUpPosture.IStance): IAutoMovieVector3 =>
-        search(stance).chosen.wrist.point,
-      reaches: (stance: pickUpPosture.IStance): boolean =>
-        !missed(search(stance)),
+      entry: { stance: entry, result: entered },
+      probe: seek,
+      toward: (found): IAutoMovieVector3 => found.chosen.wrist.point,
+      reaches: (found): boolean => !missed(found),
     },
   );
   const lowered: pickUpPosture.IStance | null = chosen.stance;
-  const found: pickUpSearch.ISearched = search(lowered ?? entry);
+  const found: pickUpSearch.ISearched = chosen.tested ?? seek(lowered!, chosen.before);
 
   // Where the lift is still out of reach of every freedom of the body, the
   // step is taken for the grasp and the lift together.
-  const before: pickUpSearch.ISearched = search(chosen.before ?? entry);
+  const before: pickUpSearch.ISearched = chosen.before;
   function step(
+    previous: pickUpSearch.ISearched,
     lifted?: IAutoMovieVector3,
   ): Omit<pickUpStance.IChosen, "raise"> | null {
     const stepped: pickUpPosture.IStance | null = pickUpAdjustStepped(
@@ -96,7 +91,7 @@ export function pickUpStance(
       ? null
       : {
           lowered: stepped,
-          found: search(stepped),
+          found: seek(stepped, previous),
         };
   }
   if (lift <= 0) return { found, lowered, raise: pickUpLift.ARM };
@@ -137,6 +132,7 @@ export function pickUpStance(
   ) {
     tried.push(source);
     const whole: Omit<pickUpStance.IChosen, "raise"> | null = step(
+      last?.found ?? found,
       place(source),
     );
     if (whole === null) break;

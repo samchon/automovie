@@ -15,10 +15,11 @@ export function prepareLieTogetherFrame(
 ): (t: number) => IAutoMovieMotionHumanCarryHumanPosture.IFrame {
   const carrier: AutoMovieHumanoidBone =
     partner.body.surfaces.regions.sternum.bone;
-  const carriers: AutoMovieHumanoidBone[] = [carrier];
+  const bones: ReturnType<IAutoMovieMotionHumanPerformerReader["prepareBones"]> =
+    partner.prepareBones([carrier]);
   const index: number = AutoMovieEngineBoneIndex[carrier];
   return (t: number): IAutoMovieMotionHumanCarryHumanPosture.IFrame => {
-    const bone: IAutoMovieResolvedBone = partner.bones(t, carriers)[index]!;
+    const bone: IAutoMovieResolvedBone = bones(t)[index]!;
     return { position: bone.worldPosition, rotation: bone.worldRotation };
   };
 }

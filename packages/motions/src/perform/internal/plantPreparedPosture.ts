@@ -29,14 +29,14 @@ import { nearPrepared } from "./nearPrepared";
  */
 export function preparePlantPreparedPosture(
   body: IAutoMovieMotionHumanBody,
+  refit: ReturnType<typeof prepareRefitHumanPosture> =
+    prepareRefitHumanPosture(body),
 ): (
   posture: IAutoMovieMotionHumanPosture,
   closed: readonly IPreparedPostureClosed[],
   plain: boolean,
 ) => IPlanted {
   const { id, bones }: IAutoMovieMotionHumanBody["skeleton"] = body.skeleton;
-  const refit: ReturnType<typeof prepareRefitHumanPosture> =
-    prepareRefitHumanPosture(body);
   const joints: readonly IJoint[] = bones.map(
     ({ bone }: IAutoMovieBone): IJoint => {
       const channel: string = motionHumanChannel(bone);

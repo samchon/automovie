@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { hipJoints } from "./hipJoints";
+import { prepareHipJoints } from "./hipJoints";
 import { humanPostureHeading } from "./humanPostureHeading";
 
 /*
@@ -26,6 +26,7 @@ export function prepareLowerHumanPostureToPlants(
   posture: IAutoMovieMotionHumanPosture,
   short: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number,
 ) => IAutoMovieMotionHumanPosture {
+  const hipJoints = prepareHipJoints(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
     short: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number,
@@ -38,7 +39,6 @@ export function prepareLowerHumanPostureToPlants(
     );
     if (left === undefined && right === undefined) return posture;
     const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipJoints(
-      body,
       posture.root,
       humanPostureHeading(posture),
       posture.joints.hips,

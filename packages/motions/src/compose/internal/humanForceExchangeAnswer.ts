@@ -44,28 +44,29 @@ export function prepareHumanForceExchangeAnswer(
 
   // The pull: the sustained forces open at the start, or the first to open
   // after it, answered from its onset.
-  const later: IAutoMovieMotionHumanSustainedForce[] = (
-    context.forces?.(start, Number.POSITIVE_INFINITY) ?? []
+  const begins: number = context.offset + start;
+  let at: number = begins;
+  let open: IAutoMovieMotionHumanSustainedForce[] = (
+    context.forces?.(start, start) ?? []
   ).filter(sustained);
-  const opened: number = (context.forces?.(start, start) ?? []).some(sustained)
-    ? 0
-    : Math.min(
-        Number.POSITIVE_INFINITY,
-        ...later.map(
-          (f: IAutoMovieMotionHumanSustainedForce): number =>
-            f.start - context.offset - start,
-        ),
-      );
-  const open: IAutoMovieMotionHumanSustainedForce[] =
-    opened === Infinity
-      ? []
-      : (context.forces?.(start + opened, start + opened) ?? []).filter(
-          sustained,
-        );
-  const at: number = context.offset + start + opened;
+  if (open.length === 0) {
+    const later: IAutoMovieMotionHumanSustainedForce[] = (
+      context.forces?.(start, Infinity) ?? []
+    ).filter(sustained);
+    at = later.reduce(
+      (first: number, f: IAutoMovieMotionHumanSustainedForce): number =>
+        f.start < f.end ? Math.min(first, Math.max(begins, f.start)) : first,
+      Infinity,
+    );
+    open = later.filter(
+      (f: IAutoMovieMotionHumanSustainedForce): boolean =>
+        f.start <= at && at < f.end,
+    );
+  }
+  const opened: number = at - begins;
   const sum: IAutoMovieVector3 = open.reduce(
     (s: IAutoMovieVector3, f: IAutoMovieMotionHumanSustainedForce) =>
-      AutoMovieEngineVector3.add(s, HumanForce.at(f, at)),
+      AutoMovieEngineVector3.add(s, HumanForce.prepareAt(f)(at)),
     { x: 0, y: 0, z: 0 },
   );
   const force: number = Math.hypot(sum.x, sum.z);

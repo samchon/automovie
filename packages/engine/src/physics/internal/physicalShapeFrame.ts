@@ -6,18 +6,21 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineRigidTransform } from "../../math/AutoMovieEngineRigidTransform";
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
 /*
  * A shape's world frame: its parent pose composed with its own transform, the
  * rotation product kept as it is.
  */
 export function preparePhysicalShapeFrame(
-  shape: IAutoMoviePhysicalShape,
+  shape: Pick<IAutoMoviePhysicalShape, "transform">,
 ): (pose: IAutoMovieRigidTransform) => physicalShapeFrame.IFrame {
   const own: IAutoMovieRigidTransform = shape.transform;
   return (pose) => ({
-    centre: AutoMovieEngineRigidTransform.point(pose, own.position),
+    centre: AutoMovieEngineVector3.add(
+      pose.position,
+      AutoMovieEngineQuaternion.rotateVector(pose.rotation, own.position),
+    ),
     rotation: AutoMovieEngineQuaternion.multiply(pose.rotation, own.rotation),
   });
 }

@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanRitual } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { GENUFLECT_HOLD } from "./GENUFLECT_HOLD";
 import { signOfCross } from "./signOfCross";
 
@@ -18,13 +19,14 @@ export function genuflect<Chain extends AutoMovieMotionHumanChainCore>(
   chain: Chain,
   params: IAutoMovieMotionHumanRitual.IGenuflect,
 ): Chain {
-  return ((params.cross ?? false) ? signOfCross(chain, {}) : chain).act(
-    "kneel",
-    {
+  return ((params.cross ?? false) ? signOfCross(chain, {}) : chain).play({
+    name: "kneel",
+    template: AutoMovieMotionHumanEveryday.kneel,
+    params: {
       kind: "one",
       knee: "right",
       hold: GENUFLECT_HOLD,
       rise: true,
     },
-  );
+  });
 }

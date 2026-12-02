@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -329,10 +330,12 @@ export namespace AutoMovieArchetypeEquineLunge {
     });
 
     const total: number = film;
-    function find(seconds: number): Ride {
-      for (let k: number = segments.length - 1; k > 0; --k)
-        if (seconds >= segments[k]!.from) return segments[k]!.ride;
-      return segments[0]!.ride;
+    const nextRein = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      segments.length,
+      (index) => segments[index]!.from,
+    );
+    function find(t: number): Ride {
+      return segments[Math.max(0, nextRein(t) - 1)]!.ride;
     }
     function at(
       seconds: number,
@@ -368,7 +371,7 @@ export namespace AutoMovieArchetypeEquineLunge {
     return {
       plan: {
         ...first.plan,
-        duration: total,
+        end: total,
         at: (seconds: number): AutoMovieArchetypeTrajectory.IState =>
           find(seconds).plan.at(seconds),
       },

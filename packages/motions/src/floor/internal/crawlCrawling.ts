@@ -21,29 +21,26 @@ export function crawlCrawling(
 ) => IAutoMovieMotionHumanPosture {
   const {
     kneeling,
-    place,
+    places,
     speed,
     cycles,
     period,
     downAt,
   }: crawlCrawling.IPrepared = prepared;
-  const places: Record<
-    IAutoMovieMotionHumanCrawl.Limb,
-    (t: number) => IAutoMovieVector3
-  > = {
-    leftHand: place("leftHand"),
-    rightHand: place("rightHand"),
-    leftKnee: place("leftKnee"),
-    rightKnee: place("rightKnee"),
-  };
+  const length: number = cycles * period;
   return (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
   ): IAutoMovieMotionHumanPosture =>
     kneeling(
       posture,
-      (limb: IAutoMovieMotionHumanCrawl.Limb) => places[limb](t),
-      speed * Math.min(cycles * period, Math.max(0, t - downAt)),
+      {
+        leftKnee: places.leftKnee(t),
+        rightKnee: places.rightKnee(t),
+        leftHand: places.leftHand(t),
+        rightHand: places.rightHand(t),
+      },
+      speed * Math.min(length, Math.max(0, t - downAt)),
       0,
       1,
     );
@@ -62,7 +59,7 @@ export namespace crawlCrawling {
      */
     kneeling: (
       posture: IAutoMovieMotionHumanPosture,
-      at: (limb: IAutoMovieMotionHumanCrawl.Limb) => IAutoMovieVector3,
+      at: Readonly<Record<IAutoMovieMotionHumanCrawl.Limb, IAutoMovieVector3>>,
       level: number,
       back: number,
       lean: number,
@@ -72,9 +69,7 @@ export namespace crawlCrawling {
     /*
      * The `place` `crawl.plan` prepared.
      */
-    place: (
-      limb: IAutoMovieMotionHumanCrawl.Limb,
-    ) => (t: number) => IAutoMovieVector3;
+    places: Readonly<Record<IAutoMovieMotionHumanCrawl.Limb, (t: number) => IAutoMovieVector3>>;
 
     /*
      * The `speed` `crawl.plan` prepared.

@@ -2,10 +2,10 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRope,
   IAutoMovieMotionHumanRopeTraverseRope,
   IAutoMovieVector3,
@@ -15,6 +15,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { ropeHolds } from "./ropeHolds";
 import { ropeLine } from "./ropeLine";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
@@ -51,7 +52,7 @@ import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 export function ropeTraverse(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRope.IParams>,
   p: IAutoMovieMotionHumanRopeTraverseRope,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieMotionHumanPrepared {
   const measure: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
   const stepped: IAutoMovieMotionHumanDefault.INumbered =
@@ -247,11 +248,12 @@ export function ropeTraverse(
     ),
     p.manner,
   );
-  return AutoMovieMotionHumanAuthoring.act(context, {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    yields: [],
     phases: clock.phases,
     base: AutoMovieMotionHumanBase.hang(context, clock),
     parts: [
-      AutoMovieMotionHumanAuthoring.part({
+      prepareHumanPart({
         defaults: [stepped.use, beat.use, hooked.use],
       }),
     ],

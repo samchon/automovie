@@ -43,9 +43,6 @@ export namespace AutoMovieHumanArmLayers {
       (_: unknown, m: number): number =>
         (AutoMovieHumanHandVector.TWO_PI * m) / order,
     );
-    function ring(q: number): Vec3[] {
-      return phases.map((t: number): Vec3 => law.point(q, t));
-    }
 
     // The in-plane axis carried down from the level shoulder ring.
     const layers: number[] = law.layers;
@@ -57,19 +54,20 @@ export namespace AutoMovieHumanArmLayers {
       const n: Vec3 = law.normal(q);
       grid.push({ q, n, u: AutoMovieHumanLimbFrame.carry(last.u, last.n, n) });
     }
-    function axisAt(q: number): Vec3 {
+    function axisAt(q: number, n: Vec3): Vec3 {
       const i: number = Math.min(
         grid.length - 1,
         Math.max(0, Math.floor((top - q) / CARRY)),
       );
       const g: { q: number; n: Vec3; u: Vec3 } = grid[i]!;
-      return AutoMovieHumanLimbFrame.carry(g.u, g.n, law.normal(q));
+      return AutoMovieHumanLimbFrame.carry(g.u, g.n, n);
     }
 
     // A section in its own frame, its origin the centre of its ring.
     function sample(q: number): IOfSampleResult {
-      const points: Vec3[] = ring(q);
-      const n: Vec3 = law.normal(q);
+      const section: IAutoMovieHumanArmLaw.ISection = law.prepareSection(q);
+      const points: Vec3[] = phases.map(section.point);
+      const n: Vec3 = section.normal;
       const c: Vec3 = [
         AutoMovieHumanHandVector.mean(points, 0),
         AutoMovieHumanHandVector.mean(points, 1),
@@ -80,14 +78,14 @@ export namespace AutoMovieHumanArmLayers {
         AutoMovieEngineSolidVector.scale(
           n,
           AutoMovieEngineSolidVector.dot(
-            AutoMovieEngineSolidVector.sub(c, law.anchor(q)),
+            AutoMovieEngineSolidVector.sub(c, section.anchor),
             n,
           ),
         ),
       );
       return {
         ring: points,
-        frame: AutoMovieHumanLimbFrame.frame(o, n, axisAt(q)),
+        frame: AutoMovieHumanLimbFrame.frame(o, n, axisAt(q, n)),
       };
     }
     const samples: IOfSample[] = layers.map(sample);

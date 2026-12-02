@@ -14,20 +14,24 @@ import { prepareWalkSupportHeight } from "./walkSupportHeight";
 import { walkSwing } from "./walkSwing";
 import { planWalkDescent } from "./walkDescent";
 import { prepareWalkLocomoteLowering } from "./walkLocomoteLowering";
-import { prepareWalkLocomoteLoweringStances } from "./walkLocomoteLowering";
 import { prepareWalkLocomoteLoweringPlaced } from "./walkLocomoteLowering";
 import { prepareWalkReachPelvis } from "./walkReach";
 import { prepareRunStanceAirborne } from "./runStance";
 import { walkReachWeight } from "./walkReach";
 import { prepareWalkDescentClaim } from "./walkDescent";
 import type { IWalkReachGround } from "./walkReach";
+import type { IWalkReachStance } from "./walkReachStance";
 import type { IWalkFootEnd } from "./walkFoot";
 import type { IWalkReachPelvis } from "./walkReach";
 import { WALK_DESCENT_START } from "./walkDescent";
 import { WALK_REACH_CLAIM } from "./walkReach";
 import { WALK_LEG_ROCKER } from "./walkLeg";
-import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
-import { prepareWalkLocomoteSwingPlace } from "./walkLocomoteSwings";
+import type {
+  IWalkLocomoteSwingPlaces,
+  IWalkLocomoteSwingsSwing,
+} from "./walkLocomoteSwings";
+import type { IWalkStepFootFlight, IWalkStepFootScheduled } from "./walkStepFoot";
+import type { IWalkStepsPlanResult } from "./walkSteps";
 
 /*
  * A stepping gait's pelvis settled against its stances: every swing's flight
@@ -53,7 +57,7 @@ export interface IWalkLocomoteGroundContext {
   /*
    * The walk's step schedule.
    */
-  steps: IAutoMovieMotionHumanWalkSteps.IPlan;
+  steps: IWalkStepsPlanResult;
 
   /*
    * The pelvis path, at its support height when a walk bounds it.
@@ -113,10 +117,7 @@ export interface IWalkLocomoteGroundGround {
 /*
  * The two scheduled feet at an action second.
  */
-type Feet = Record<
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanWalkFoot.IScheduled
->;
+type Feet = Record<AutoMovieHumanSide, IWalkStepFootScheduled>;
 
 /*
  * The pelvis's three joint angles at an action second, degrees.
@@ -180,6 +181,7 @@ type IGround = (
   feet: Feet,
   amount: number,
   hips: Hips,
+  root: IAutoMovieVector3,
 ) => IWalkReachGround;
 
 /*
@@ -188,30 +190,27 @@ type IGround = (
  */
 type IClaimOf = (
   claims: readonly IClaim[],
-  foot: IAutoMovieMotionHumanWalkFoot.IScheduled,
+  foot: IWalkStepFootScheduled,
   current: IReachAt,
 ) => number | undefined;
 
 /*
  * Prepare the settling of the pelvis at a second from the prepared swing claims.
  * Parameter context: What the settling reads of the walk's plan.
- * Parameter swings: Every swing of the plan.
+ * Parameter places: Each footfall's position among the ordered swings.
  * Returns: The settled pelvis and feet, from each swing's claim, in their order,
  * and then at a second.
  */
 function prepareGround(
   context: IWalkLocomoteGroundContext,
-  swings: readonly IWalkLocomoteSwingsSwing[],
+  places: IWalkLocomoteSwingPlaces,
+  pelvis: ReturnType<typeof prepareWalkReachPelvis>,
+  settle: ReturnType<typeof prepareWalkReachGround>,
 ): (claims: readonly IClaim[]) => IGround {
-  const pelvis: ReturnType<typeof prepareWalkReachPelvis> =
-    prepareWalkReachPelvis(context.body);
-  const settle: ReturnType<typeof prepareWalkReachGround> =
-    prepareWalkReachGround(context.body);
-  const left: IClaimOf = prepareClaimOf(context, swings, "left");
-  const right: IClaimOf = prepareClaimOf(context, swings, "right");
+  const left: IClaimOf = prepareClaimOf(context, places.left, "left");
+  const right: IClaimOf = prepareClaimOf(context, places.right, "right");
   return (claims: readonly IClaim[]): IGround =>
-    (t: number, feet: Feet, amount: number, hips: Hips): IWalkReachGround => {
-      const root: IAutoMovieVector3 = context.root(t);
+    (t, feet, amount, hips, root): IWalkReachGround => {
       const frame: IWalkReachPelvis = pelvis(
         root,
         context.steps.yaw(t),
@@ -247,37 +246,38 @@ function prepareGround(
  */
 function prepareClaimOf(
   context: IWalkLocomoteGroundContext,
-  swings: readonly IWalkLocomoteSwingsSwing[],
+  places: readonly (number | undefined)[],
   side: AutoMovieHumanSide,
 ): IClaimOf {
-  const placeOf: (off: number) => number = prepareWalkLocomoteSwingPlace(
-    swings,
-    side,
-  );
   const flies: boolean = context.gait.swing > 1;
   const { support }: IWalkLocomoteGroundContext = context;
-  const landingOf: ((t: number) => number) | undefined =
-    support?.prepareLanding(side);
+  const landings: readonly (number | undefined)[] | undefined =
+    support?.lowering[side];
   return (
     claims: readonly IClaim[],
-    foot: IAutoMovieMotionHumanWalkFoot.IScheduled,
+    foot: IWalkStepFootScheduled,
     current: IReachAt,
   ): number | undefined => {
-    const swing: IAutoMovieMotionHumanWalkFoot.IScheduled["swing"] = foot.swing;
+    const swing: IWalkStepFootFlight | undefined = foot.swing;
     if (swing === undefined) return undefined;
+    const place: number | undefined = places[swing.place];
+    const claim: IClaim | undefined =
+      place === undefined ? undefined : claims[place];
     if (flies)
-      return prepared(claims[placeOf(swing.off)]?.flight, side, swing.off)(
-        swing.u,
-      );
+      return prepared(claim?.flight, side, swing.off)(swing.u);
     if (swing.u < WALK_DESCENT_START) return undefined;
     // The airborne ankle does not lower its support. Transfer only the
     // lowering the landing foot actually needs at the instant of strike.
-    if (landingOf !== undefined) {
+    if (landings !== undefined) {
       const weight: number = walkReachWeight(foot);
-      const landing: number = weight === 0 ? 0 : landingOf(swing.on);
+      const landing: number | undefined =
+        weight === 0 ? 0 : landings[swing.place];
+      if (landing === undefined)
+        throw new Error(
+          `walkSupportHeight: no ${side} footfall lands at ${swing.on} s.`,
+        );
       return -WALK_REACH_CLAIM + weight * (landing + WALK_REACH_CLAIM);
     }
-    const claim: IClaim | undefined = claims[placeOf(swing.off)];
     const descent: NonNullable<IClaim["descent"]> = prepared(
       claim?.descent,
       side,
@@ -321,9 +321,8 @@ function prepared<T>(
 function prepareReaching(
   context: IWalkLocomoteGroundContext,
   swing: IWalkLocomoteSwingsSwing,
+  pelvis: ReturnType<typeof prepareWalkReachPelvis>,
 ): IReaching {
-  const pelvis: ReturnType<typeof prepareWalkReachPelvis> =
-    prepareWalkReachPelvis(context.body);
   const { side }: IWalkLocomoteSwingsSwing = swing;
   const scheduled: ReturnType<IWalkLocomoteGroundContext["scheduled"]> =
     context.scheduled(side, swing);
@@ -372,21 +371,29 @@ export function walkLocomoteGroundScheduled(
  * already prepared.
  * Parameter context: What the settling reads of the walk's plan.
  * Parameter swings: Every swing of the plan in toe-off order.
+ * Parameter places: Each footfall's position among the ordered swings.
  * Returns: The settled pelvis at any second and the swings' settled ends.
  */
 export function prepareWalkLocomoteGround(
   context: IWalkLocomoteGroundContext,
   swings: readonly IWalkLocomoteSwingsSwing[],
+  places: IWalkLocomoteSwingPlaces,
 ): IWalkLocomoteGroundGround {
+  const pelvis: ReturnType<typeof prepareWalkReachPelvis> =
+    prepareWalkReachPelvis(context.body);
+  const settle: ReturnType<typeof prepareWalkReachGround> =
+    prepareWalkReachGround(context.body);
   const prepareOn: (claims: readonly IClaim[]) => IGround = prepareGround(
     context,
-    swings,
+    places,
+    pelvis,
+    settle,
   );
   function prepareSettled(
     claims: readonly IClaim[],
-  ): (t: number) => IWalkReachGround {
+  ): (t: number, root?: IAutoMovieVector3) => IWalkReachGround {
     const ground: IGround = prepareOn(claims);
-    return (t: number): IWalkReachGround => {
+    return (t, root = context.root(t)): IWalkReachGround => {
       const feet: Feet = {
         left: context.steps.foot("left", t),
         right: context.steps.foot("right", t),
@@ -397,6 +404,7 @@ export function prepareWalkLocomoteGround(
         feet,
         amount,
         context.pelvis(t, context.steps.phase(t), amount),
+        root,
       );
     };
   }
@@ -420,7 +428,7 @@ export function prepareWalkLocomoteGround(
       // toe-off as the swing departs from it (`walkSwing`): the schedule's
       // toe-off ankle stands below the heel the stance's rule raises, and
       // claimed from it the pelvis dropped at every toe-off.
-      const reaching: IReaching = prepareReaching(context, swing);
+      const reaching: IReaching = prepareReaching(context, swing, pelvis);
       const claim: IClaim = {
         reaching,
         flight:
@@ -450,57 +458,72 @@ export function prepareWalkLocomoteGround(
     },
     [],
   );
-  const exact: (t: number) => IWalkReachGround = prepareSettled(
+  const exact = prepareSettled(
     taken.map(({ claim }: ITaken): IClaim => claim),
+  );
+  function readGround(
+    t: number,
+    requested?: ReadonlySet<AutoMovieHumanSide>,
+  ): IExactGround {
+    const root: IAutoMovieVector3 = context.root(t);
+    const ground: IWalkReachGround = exact(t, root);
+    const left: IWalkReachStance | undefined = requested?.has("left")
+      ? ground.stances.left()
+      : undefined;
+    const right: IWalkReachStance | undefined = requested?.has("right")
+      ? ground.stances.right()
+      : undefined;
+    return {
+      lowering: root.y - ground.root.y,
+      stance: (side) => (side === "left" ? left : right) ?? ground.stances[side](),
+    };
+  }
+  const reads: readonly IStanceReading[] = swings.flatMap(
+    (swing: IWalkLocomoteSwingsSwing): IStanceReading[] => [
+      { side: swing.side, time: swing.on },
+      {
+        side: swing.side === "left" ? "right" : "left",
+        time: (swing.off + swing.on) / 2,
+      },
+    ],
+  );
+  const requested: Map<number, Set<AutoMovieHumanSide>> = new Map();
+  for (const { time, side } of reads) {
+    const sides: Set<AutoMovieHumanSide> | undefined = requested.get(time);
+    if (sides === undefined) requested.set(time, new Set([side]));
+    else sides.add(side);
+  }
+  const anchors: ReadonlyMap<number, IExactGround> = new Map(
+    Array.from(requested, ([time, sides]) => [time, readGround(time, sides)] as const),
   );
   const ends: readonly IStanceEnd[] = [
     ...taken.flatMap((each: ITaken): readonly IStanceEnd[] => each.ends),
-    ...swings.flatMap((swing: IWalkLocomoteSwingsSwing): IStanceEnd[] => {
-      const other: AutoMovieHumanSide =
-        swing.side === "left" ? "right" : "left";
-      const middle: number = (swing.off + swing.on) / 2;
-      return [
-        {
-          side: swing.side,
-          time: swing.on,
-          foot: exact(swing.on).stances[swing.side]().end,
-        },
-        {
-          side: other,
-          time: middle,
-          foot: exact(middle).stances[other]().end,
-        },
-      ];
-    }),
+    ...reads.map(({ side, time }): IStanceEnd => ({
+      side,
+      time,
+      foot: anchors.get(time)!.stance(side).end,
+    })),
   ];
   const leftEnd: (t: number) => IWalkFootEnd = prepareEnd(ends, "left");
   const rightEnd: (t: number) => IWalkFootEnd = prepareEnd(ends, "right");
 
-  // The root's lowering, the one quantity a read would search for, solved
-  // here at knots AutoKnots places between the toe-offs and heel strikes
-  // (`walkLocomoteLowering.prepare`) and read between them from their
-  // trajectory, so a read places the stances under it with no root search.
-  const lowering: (t: number) => number[] = prepareWalkLocomoteLowering(
+  // The lowering and each stance pitch keep their own adaptive trajectory
+  // and share the exact ground at the contact seconds they have in common.
+  const lowering = prepareWalkLocomoteLowering(
     context.steps.end,
     swings,
     context.rockers,
-    (t: number): number => context.root(t).y - exact(t).root.y,
+    context.body.measure.footLength,
+    (t) => {
+      const ground: IExactGround = anchors.get(t) ?? readGround(t);
+      return {
+        lowering: ground.lowering,
+        pitch: (side) => ground.stance(side).pitch,
+      };
+    },
   );
-  // Each foot's stance pitch, the heel-rise search a read would make,
-  // solved the same way between that foot's own contact events.
-  const pitches: (t: number) => Record<AutoMovieHumanSide, number> =
-    prepareWalkLocomoteLoweringStances(
-      context.steps.end,
-      swings,
-      context.rockers,
-      context.body.measure.footLength,
-      {
-        left: (t: number): number => exact(t).stances.left().pitch,
-        right: (t: number): number => exact(t).stances.right().pitch,
-      },
-    );
   const placed: ReturnType<typeof prepareWalkLocomoteLoweringPlaced> =
-    prepareWalkLocomoteLoweringPlaced(context);
+    prepareWalkLocomoteLoweringPlaced(context, pelvis, settle);
   return {
     settle: (
       t: number,
@@ -508,7 +531,7 @@ export function prepareWalkLocomoteGround(
       amount: number = context.steps.amount(t),
       hips: Hips = context.pelvis(t, context.steps.phase(t), amount),
     ): IWalkReachGround =>
-      placed(t, feet, amount, hips, lowering(t)[0]!, pitches(t)),
+      placed(t, feet, amount, hips, lowering.root(t)[0]!, lowering.pitches(t)),
     end: (side: AutoMovieHumanSide, t: number): IWalkFootEnd =>
       side === "left" ? leftEnd(t) : rightEnd(t),
   };
@@ -532,10 +555,18 @@ interface ITaken {
 /*
  * A foot's settled stance at a second.
  */
-interface IStanceEnd {
+interface IStanceEnd extends IStanceReading {
+  foot: IWalkFootEnd;
+}
+
+interface IStanceReading {
   side: AutoMovieHumanSide;
   time: number;
-  foot: IWalkFootEnd;
+}
+
+interface IExactGround {
+  lowering: number;
+  stance(side: AutoMovieHumanSide): IWalkReachStance;
 }
 
 /*
@@ -562,4 +593,3 @@ function prepareEnd(
     return end.foot;
   };
 }
-

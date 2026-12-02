@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
-  IAutoMovieMotionHumanWalkFoot,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
@@ -20,8 +19,11 @@ import type {
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { WALK_TICK } from "./WALK_TICK";
-import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
-import { prepareWalkLocomoteSwingPlace } from "./walkLocomoteSwings";
+import type {
+  IWalkLocomoteSwingPlaces,
+  IWalkLocomoteSwingsSwing,
+} from "./walkLocomoteSwings";
+import type { IWalkStepFootFlight } from "./walkStepFoot";
 import { WALK_REACH_FADE } from "./walkReach";
 
 /*
@@ -33,13 +35,14 @@ import { WALK_REACH_FADE } from "./walkReach";
 export function prepareWalkSwingSeams(
   body: IAutoMovieMotionHumanBody,
   swings: readonly IWalkLocomoteSwingsSwing[],
+  places: IWalkLocomoteSwingPlaces,
   posture: (
     side: AutoMovieHumanSide,
     t: number,
   ) => IAutoMovieMotionHumanPosture,
 ): (
   side: AutoMovieHumanSide,
-  swing: Flight,
+  swing: IWalkStepFootFlight,
   goal: IAutoMovieHumanLimbGoal,
   joints: IAutoMovieMotionHumanPosture["joints"],
 ) => IWalkSwingSeamsAdjusted {
@@ -73,22 +76,15 @@ export function prepareWalkSwingSeams(
     };
     },
   );
-  const placeLeft: (off: number) => number = prepareWalkLocomoteSwingPlace(
-    swings,
-    "left",
-  );
-  const placeRight: (off: number) => number = prepareWalkLocomoteSwingPlace(
-    swings,
-    "right",
-  );
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (side, swing, goal, joints) => {
     const u: number = swing.u;
     const edge: number = u < WALK_REACH_FADE ? u : 1 - u;
     if (edge >= WALK_REACH_FADE) return { goal, joints };
+    const place: number | undefined = places[side][swing.place];
     const seams: ISeams | undefined =
-      correction[(side === "left" ? placeLeft : placeRight)(swing.off)];
+      place === undefined ? undefined : correction[place];
     const adjustment: IAdjustment | undefined =
       u < WALK_REACH_FADE ? seams?.departure : seams?.landing;
     if (adjustment === undefined) return { goal, joints };
@@ -160,6 +156,8 @@ function prepareReaders(
   const foot: AutoMovieHumanoidBone = left ? "leftFoot" : "rightFoot";
   const knee: AutoMovieHumanoidBone = left ? "leftLowerLeg" : "rightLowerLeg";
   const toe: AutoMovieHumanoidBone = left ? "leftToes" : "rightToes";
+  // The resolver assembles joints in skeleton order and replaces fitted rows.
+  const toePlace: number = body.skeleton.bones.findIndex(({ bone }) => bone === toe);
   const footAt: number = left
     ? AutoMovieEngineBoneIndex.leftFoot
     : AutoMovieEngineBoneIndex.rightFoot;
@@ -187,7 +185,7 @@ function prepareReaders(
         ankle: bones[footAt]!.worldPosition,
         knee: bones[kneeAt]!.worldPosition,
         rotation: bones[footAt]!.worldRotation,
-        toes: pose.joints.find((joint) => joint.bone === toe)?.flexion ?? 0,
+        toes: pose.joints[toePlace]?.flexion ?? 0,
       };
     },
     flying: (t: number): IFoot => {
@@ -221,8 +219,6 @@ interface ISeams {
   departure: IAdjustment | undefined;
   landing: IAdjustment;
 }
-
-type Flight = NonNullable<IAutoMovieMotionHumanWalkFoot.IScheduled["swing"]>;
 
 /*
  * One tick along the owning phase's existing backward endpoint estimate.

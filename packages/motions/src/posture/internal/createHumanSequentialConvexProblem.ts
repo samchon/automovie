@@ -8,7 +8,7 @@ import type { IHumanSequentialConvexConstraint } from "./IHumanSequentialConvexC
 import type { IHumanSequentialConvexCost } from "./IHumanSequentialConvexCost";
 import type { IHumanSequentialConvexDerivatives } from "./IHumanSequentialConvexDerivatives";
 import type { IHumanSequentialConvexFunctions } from "./IHumanSequentialConvexFunctions";
-import { prepareHumanQuadraticInterior } from "./HumanQuadraticInterior";
+import { prepareHumanQuadraticInteriorBox } from "./HumanQuadraticInterior";
 import { prepareHumanQuadraticValue } from "./HumanQuadraticValue";
 
 /*
@@ -307,6 +307,10 @@ function prepareModel(
     };
     const value: ReturnType<typeof prepareHumanQuadraticValue> =
       prepareHumanQuadraticValue(program);
+    const interior = prepareHumanQuadraticInteriorBox(
+      program,
+      bounded.map(({ row }: IBound) => ({ ...row, l: 0, u: 0 })),
+    );
     return {
       solve: (
         box: number,
@@ -320,10 +324,7 @@ function prepareModel(
           }),
         );
         const solved: IAutoMovieMotionHumanQuadraticProgram.IState | undefined =
-          prepareHumanQuadraticInterior({
-            ...program,
-            rows: [...rows, ...trust],
-          })().state;
+          interior(trust).state;
         if (solved === undefined)
           return { trial: x, merit: Infinity, failed: true };
         return {

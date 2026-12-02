@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -24,9 +23,10 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { GymnasticsFlight } from "./GymnasticsFlight";
 import { GymnasticsWheel } from "./GymnasticsWheel";
@@ -155,33 +155,28 @@ export namespace handspring {
       params: { hold: 1 },
     }).posture(0);
     const yaw: number = standing.yaw;
+    const makeKey = ExerciseKey.prepareFrom(body);
+    const lunge: IAutoMovieMotionHumanExerciseKey.IKey =
+      handspringKeys.lunged(makeKey);
     const reached: IAutoMovieMotionHumanExerciseKey.IKey = left
-      ? handspringKeys.lunged(body)
-      : ExerciseKey.mirror(handspringKeys.lunged(body));
+      ? lunge
+      : ExerciseKey.mirror(lunge);
     const line: IAutoMovieMotionHumanExerciseKey.IKey =
-      handspringKeys.arched(body);
+      handspringKeys.arched(makeKey);
     const stood: IAutoMovieMotionHumanExerciseKey.IKey =
       ExerciseKey.standing(body);
-    const entering: ReturnType<typeof ExerciseKey.prepareBlend> =
-      ExerciseKey.prepareBlend(stood, reached);
-    const arching: ReturnType<typeof ExerciseKey.prepareBlend> =
-      ExerciseKey.prepareBlend(reached, line);
-    const rising: ReturnType<typeof ExerciseKey.prepareBlend> =
-      ExerciseKey.prepareBlend(line, stood);
+    const entering = prepareExerciseKeyBlend(stood, reached);
+    const arching = prepareExerciseKeyBlend(reached, line);
+    const rising = prepareExerciseKeyBlend(line, stood);
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
 
     // The shape at an angle of forward tip.
     function shaped(angle: number): IAutoMovieMotionHumanPosture {
       return {
         ...ExerciseKey.posed(
           angle <= REACH
-            ? entering(
-                AutoMovieEngineMotionSampling.minimumJerkShare(angle / REACH),
-              )
-            : arching(
-                AutoMovieEngineMotionSampling.minimumJerkShare(
-                  (angle - REACH) / (RELEASE - REACH),
-                ),
-              ),
+            ? entering(share(angle / REACH))
+            : arching(share((angle - REACH) / (RELEASE - REACH))),
           yaw,
         ),
         pitch: angle,
@@ -193,11 +188,10 @@ export namespace handspring {
       "leftFoot",
       "rightFoot",
     ];
-    const entered: IAutoMovieResolvedBones = poseBones(
+    const entered: IAutoMovieResolvedBones = preparePoseBones(
       body,
-      context.entry.pose,
       footBones,
-    );
+    )(context.entry.pose);
     const ankle: number =
       (entered[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition.y +
         entered[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition.y) /
@@ -258,40 +252,24 @@ export namespace handspring {
         reason: `the hands do not bear on a surface ${surface.height.toFixed(2)} m high by the release at ${RELEASE} degrees of tip`,
         fix: "lower the surface, or place the hands' support where the lunge reaches",
       });
-    const placing: IAutoMovieResolvedBones = StrikingBody.trunk(
-      body,
-      placedAt(down.angle),
-      ["leftHand", "rightHand"],
-    );
+    const placing: IAutoMovieResolvedBones = StrikingBody.prepareTrunk(body, [
+      "leftHand",
+      "rightHand",
+    ])(placedAt(down.angle));
     surface.within(
-      AutoMovieEngineVector3.lerp(
+      AutoMovieEngineVector3.prepareLerp(
         placing[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,
         placing[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
-        0.5,
-      ),
+      )(0.5),
     );
 
     // The release: the centre and its change with the angle, per degree.
-    const launch: IOverLaunch = ((): IOverLaunchResult => {
-      const centre: IAutoMovieVector3 = GymnasticsFlight.centre(
-        body,
-        model,
-        placedAt(RELEASE),
-      );
-      return {
-        centre,
-        slope: AutoMovieEngineVector3.subtract(
-          centre,
-          GymnasticsFlight.centre(
-            body,
-            model,
-            placedAt(RELEASE - 1),
-          ),
-        ),
-      };
-    })();
-    const cr: IAutoMovieVector3 = launch.centre;
-    const slope: IAutoMovieVector3 = launch.slope;
+    const centre = GymnasticsFlight.prepareCentre(body, model);
+    const cr: IAutoMovieVector3 = centre(placedAt(RELEASE));
+    const slope: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      cr,
+      centre(placedAt(RELEASE - 1)),
+    );
 
     // The landing's centre height: the arched body at `LAND` stood on its
     // ankles.
@@ -299,15 +277,15 @@ export namespace handspring {
       ...ExerciseKey.posed(line, yaw),
       pitch: LAND,
     };
-    const feet: IAutoMovieVector3 = ExerciseKey.mean(body, landing, [
-      "leftFoot",
-      "rightFoot",
-    ]);
+    const feet: IAutoMovieVector3 = ExerciseKey.prepareMean(
+      body,
+      footBones,
+    )(landing);
     const standingOn: IAutoMovieMotionHumanPosture = {
       ...landing,
       root: { x: 0, y: ankle + riseOfMat - feet.y, z: 0 },
     };
-    const height: number = GymnasticsFlight.centre(body, model, standingOn).y;
+    const height: number = centre(standingOn).y;
 
     // The rate, degrees a second, whose turn over the fall time reaches the
     // landing tip.
@@ -377,10 +355,11 @@ export namespace handspring {
     // The flight posture at the seconds since the release.
     const placeFlight: ReturnType<typeof prepareGymnasticsPlacement> =
       prepareGymnasticsPlacement(body, model, ExerciseKey.posed(line, yaw));
+    const flightAt = GymnasticsFlight.prepareAt(cr, velocity);
     function flying(t: number): IAutoMovieMotionHumanPosture {
       return placeFlight(
         { yaw: yaw + line.yaw, pitch: RELEASE + rate * t, roll: line.roll },
-        GymnasticsFlight.at(cr, velocity, t),
+        flightAt(t),
       );
     }
 
@@ -422,10 +401,7 @@ export namespace handspring {
       events,
       contacts,
       contact: "touchdown",
-      posture: (
-        t: number,
-        _channels?: readonly AutoMovieMotionHumanChannel[],
-      ): IAutoMovieMotionHumanPosture => {
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
         const clamped: number = Math.min(duration, Math.max(0, t));
         if (clamped < support) return placedAt(angleAt(clamped));
         if (clamped < touchdown) return flying(clamped - support);
@@ -438,25 +414,22 @@ export namespace handspring {
       mode: "posture",
       phases: [
         {
-          from: touchdown,
-          to: duration,
-          sample: (
-            t: number,
-            _channels?: readonly AutoMovieMotionHumanChannel[],
-          ): IAutoMovieMotionHumanPlayback.ISample => ({
+          start: touchdown,
+          end: duration,
+          sample: (t: number): IAutoMovieMotionHumanPlayback.ISample => ({
             posture: after(t - touchdown),
           }),
         },
         {
-          from: support,
-          to: touchdown,
+          start: support,
+          end: touchdown,
           sample: (t: number): IAutoMovieMotionHumanPlayback.ISample => ({
             posture: flying(t - support),
           }),
         },
         {
-          from: 0,
-          to: support,
+          start: 0,
+          end: support,
           sample: (t: number): IAutoMovieMotionHumanPlayback.ISample => ({
             posture: placedAt(angleAt(t)),
           }),
@@ -476,16 +449,3 @@ export namespace handspring {
  * The alternatives of `OverContactsPart`'s site.
  */
 type OverContactsPart = "leftFoot" | "rightFoot";
-
-/*
- * The record of `IOverLaunchResult`'s site.
- */
-type IOverLaunchResult = {
-  centre: IAutoMovieVector3;
-  slope: IAutoMovieVector3;
-};
-
-/*
- * The record of `IOverLaunch`'s site.
- */
-type IOverLaunch = { centre: IAutoMovieVector3; slope: IAutoMovieVector3 };

@@ -80,10 +80,8 @@ export namespace IAutoMovieMotionHumanAuditMotion {
     end: number;
 
     /**
-     * Whether the audit judges the body's balance over this action: its law
-     * stages a physical outcome or its params ask for balance (the motions
-     * package's `HumanPhysics.judged`). Absent or false, the action is a posed,
-     * planted one and needs no gravity check.
+     * Override the action's balance judgement. A solver-owned root sets this
+     * to false. When absent the audit reads the plan's motion windows.
      */
     physical?: boolean;
 
@@ -98,6 +96,9 @@ export namespace IAutoMovieMotionHumanAuditMotion {
   > {
     /** The contact windows the plan declares. */
     contacts: readonly IAutoMovieMotionHumanContactWindow[];
+
+    /** Whether the prepared action stages a physical outcome. */
+    physical?: boolean;
   }
 
   /** A contact window in film seconds, clipped to its action's span. */

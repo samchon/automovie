@@ -7,7 +7,6 @@ import {
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -401,9 +400,6 @@ function plan(
     open,
     closed,
   };
-  let digitTrajectory:
-    | ((ratio: number) => IAutoMovieMotionHumanPosture["joints"])
-    | undefined;
   const shapeAt: ReturnType<typeof HumanPrehension.prepareShape> =
     HumanPrehension.prepareShape(shapes, peak);
   const rest: IAutoMovieMotionHumanArmAngles.IAngles =
@@ -487,7 +483,6 @@ function plan(
     contact: "gripClosed",
     posture: (
       t: number,
-      _channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const clamped: number = Math.min(duration, Math.max(0, t));
@@ -615,29 +610,18 @@ function plan(
     prepareResolveHumanPosture(body, handDemand);
   // The traced posture with the fingers a trajectory shapes, none while it is
   // being fitted.
-  function shaped(
+  function prepareShaped(
+    read: IAutoMovieMotionHumanActionPlan["posture"],
     digits:
       | ((ratio: number) => IAutoMovieMotionHumanPosture["joints"])
       | undefined,
-    ...[t, channels, projection, evaluation]: Parameters<
-      IAutoMovieMotionHumanActionPlan["posture"]
-    >
-  ): IAutoMovieMotionHumanPosture {
-    const laid = traced.posture(t, channels, projection, evaluation);
-    const fingers = digits?.(t / reach);
-    return fingers === undefined
-      ? laid
-      : {
-          ...laid,
-          joints: { ...laid.joints, ...fingers },
-        };
+  ): IAutoMovieMotionHumanActionPlan["posture"] {
+    if (digits === undefined) return read;
+    return (t, projection, evaluation) => {
+      const laid = read(t, projection, evaluation);
+      return { ...laid, joints: { ...laid.joints, ...digits(t / reach) } };
+    };
   }
-  const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-    t,
-    channels,
-    projection,
-    evaluation,
-  ) => shaped(digitTrajectory, t, channels, projection, evaluation);
   function cannotGrip(): AutoMovieMotionHumanRefusal {
     return new AutoMovieMotionHumanRefusal({
       kind: "reach",
@@ -648,32 +632,27 @@ function plan(
       fix: "move the handle outside the hand's sweep or author its approach from a clearer side",
     });
   }
+  const verifyDisplayed: NonNullable<
+    IAutoMovieMotionHumanActionPlan["verifyDisplayed"]
+  > = (prepareBones) => {
+    const bones = prepareBones(handDemand);
+    if (!fit.verifies((ratio) => bones(context.offset + reach * ratio), peak))
+      throw cannotGrip();
+  };
   return {
     ...traced,
-    posture,
-    prepare: () => {
-      traced.prepare?.();
+    prepare: (): IAutoMovieMotionHumanActionPlan => {
+      const { prepare: _prepare, ...prepared } = traced.prepare?.() ?? traced;
       // The fit samples the admitted wrist and the sweep measures its digits.
       // Resolve those observations through the body's bound readers.
-      function world(
-        ratio: number,
-        digits:
-          | ((ratio: number) => IAutoMovieMotionHumanPosture["joints"])
-          | undefined,
-        wristOnly = false,
-      ) {
-        const laid = (wristOnly ? resolveWrist : resolveHand)(
-          shaped(digits, ratio * reach),
-        ).pose;
-        return (wristOnly ? readWrist : readHand)(laid);
-      }
       const frames = fit.trajectory({
         closed,
         apex: aperture,
         peak,
         reference: shapeAt,
         wrist: (ratio) => {
-          const hand = world(ratio, undefined, true)[
+          const laid = prepared.posture(ratio * reach);
+          const hand = readWrist(resolveWrist(laid).pose)[
             AutoMovieEngineBoneIndex[handBone]
           ]!;
           return {
@@ -681,14 +660,27 @@ function plan(
             rotation: hand.worldRotation,
           };
         },
-        display: (ratio, digits) => world(ratio, digits),
+        display: (ratio, digits) => {
+          const laid = prepared.posture(ratio * reach);
+          const shaped: IAutoMovieMotionHumanPosture = {
+            ...laid,
+            joints: { ...laid.joints, ...digits(ratio) },
+          };
+          return readHand(resolveHand(shaped).pose);
+        },
       });
-      digitTrajectory = frames;
       if (frames === undefined) throw cannotGrip();
+      return {
+        ...prepared,
+        posture: prepareShaped(prepared.posture, frames),
+        preparePosture: (channels) =>
+          prepareShaped(
+            prepared.preparePosture?.(channels) ?? prepared.posture,
+            frames,
+          ),
+        verifyDisplayed,
+      };
     },
-    verifyDisplayed: (bones) => {
-      if (!fit.verifies((ratio) => bones(context.offset + reach * ratio), peak))
-        throw cannotGrip();
-    },
+    verifyDisplayed,
   };
 }

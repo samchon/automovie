@@ -23,10 +23,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmClearance } from "./HumanArmClearance";
-import { readHumanArmObstacleBones } from "./readHumanArmObstacleBones";
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
-import { fitHumanLimbContact } from "./fitHumanLimbContact";
+import { prepareFitHumanLimbContact } from "./fitHumanLimbContact";
 import { humanLimbChain } from "./humanLimbChain";
 import { clearHumanLimbGoal, clearHumanLimbGoalExternal } from "./humanLimbGoalClear";
 import { prepareHumanLimbGoalWorld } from "./humanLimbGoalWorld";
@@ -80,26 +79,16 @@ export function prepareSolveHumanLimbChain(
   // demand of the chain's bones (`IHumanBody.reads`) for a goal on no bone, or
   // on one the demand already holds; another attachment reads its own set.
   const [alone, beside] = body.reads[limb];
-  const aloneHead: readonly AutoMovieHumanoidBone[] = [
-    ...(arm ? readHumanArmObstacleBones([]) : []),
-    chain.effector,
-  ];
-  const besideHead: readonly AutoMovieHumanoidBone[] = [
-    ...(arm
-      ? readHumanArmObstacleBones([side === "left" ? "right" : "left"])
-      : []),
-    chain.effector,
-  ];
-  const tail: readonly AutoMovieHumanoidBone[] =
-    constants === undefined ||
-    constants.parent === null ||
-    aloneHead.includes(constants.parent) ||
-    besideHead.includes(constants.parent)
-      ? []
-      : [constants.parent];
+  const aloneNames = new Set(alone.requested);
+  const besideNames = new Set(beside.requested);
   const world = prepareHumanLimbGoalWorld(body, limb);
   const fit = prepareHumanLimbFit(body, chain);
   const pass = preparePass(policy);
+  const contact = prepareFitHumanLimbContact(side, !arm);
+  const aloneObstacles = arm ? HumanArmClearance.prepareObstacles(body, []) : undefined;
+  const besideObstacles = arm
+    ? HumanArmClearance.prepareObstacles(body, [side === "left" ? "right" : "left"])
+    : undefined;
   return (
     pose: IAutoMoviePose,
     attached: IAutoMovieHumanLimbGoal,
@@ -108,18 +97,15 @@ export function prepareSolveHumanLimbChain(
     near: IAutoMovieSwivelNear | undefined,
     incumbent?: IAutoMovieSwivelSeed,
   ): IAutoMovieSeededChainFit => {
-    const others: readonly AutoMovieHumanSide[] = placed.filter(
-      (other: AutoMovieHumanSide): boolean => other !== side,
-    );
-    const kept: typeof alone = arm && others.length !== 0 ? beside : alone;
+    const hasOther: boolean =
+      arm && placed.some((other: AutoMovieHumanSide): boolean => other !== side);
+    const kept: typeof alone = hasOther ? beside : alone;
+    const names: ReadonlySet<AutoMovieHumanoidBone> = hasOther ? besideNames : aloneNames;
+    const on: AutoMovieHumanoidBone | undefined = attached.on;
     const authored: IAutoMovieResolvedBones =
-      attached.on === undefined || kept.requested.includes(attached.on)
+      on === undefined || names.has(on)
         ? kept.demand.map(pose)
-        : preparePoseBones(body, [
-            ...(kept === alone ? aloneHead : besideHead),
-            attached.on,
-            ...tail,
-          ])(pose);
+        : preparePoseBones(body, [...kept.requested, on])(pose);
     function readAuthored(): IAutoMovieResolvedBones {
       return authored;
     }
@@ -127,14 +113,13 @@ export function prepareSolveHumanLimbChain(
     // An arm's forearm stays clear of the trunk, the thighs and an arm fitted
     // before it as the pose being fitted places them (`HumanArmClearance`),
     // whatever the hint or the hand's turn prefer.
-    const trunk: IAutoMovieMotionHumanColliders.IPlaced[] | null =
-      arm ? HumanArmClearance.obstacles(body, authored, others) : null;
+    const trunk: IAutoMovieMotionHumanColliders.IPlaced[] | undefined =
+      (hasOther ? besideObstacles : aloneObstacles)?.(authored);
     const clear: IObstruction | undefined =
-      trunk === null
+      trunk === undefined
         ? undefined
         : prepareHumanArmOvershoot(
             body,
-            trunk,
             side,
             // Another body's colliders and those of what no human body carries
             // (a prop, an animal) alike.
@@ -145,10 +130,8 @@ export function prepareSolveHumanLimbChain(
                   ...clearHumanLimbGoalExternal(goal),
                 ],
             true,
-            rival,
-            goal.bend,
             goal.rests ?? [],
-          );
+          )(trunk, rival, goal.bend);
     const fitter: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace =
       fit(
         pose,
@@ -160,17 +143,19 @@ export function prepareSolveHumanLimbChain(
           ? undefined
           : (): IAutoMoviePreparedChainPlant | null => plant(pose, authored),
       );
-    const fitted: IAutoMovieSeededChainFit = fitHumanLimbContact(
+    const solve = AutoMovieEngineMotionKinematics.prepareSolveSeededChainFit(fitter);
+    const continuation = policy === "continuous"
+      ? AutoMovieEngineMotionKinematics.prepareSolveContinuedChainFit(fitter)
+      : undefined;
+    const fitted: IAutoMovieSeededChainFit = contact(
       fitter,
       goal,
-      side,
-      !arm,
       (
         point: IAutoMovieVector3,
         continued?: IAutoMovieSwivelNear,
         capture?: AutoMovieEngineMotionKinematics.IChainEffectorReading,
       ): IAutoMovieSeededChainFit =>
-        pass(fitter, point, near, continued, incumbent, capture),
+        pass(solve, continuation, point, near, continued, incumbent, capture),
       // A leg continuing a seed starts its re-aim where that seed's fit held
       // the contact (`IAutoMovieSwivelSeed.aim`).
       near,
@@ -203,9 +188,10 @@ function preparePlant(
   pose: IAutoMoviePose,
   authored: IAutoMovieResolvedBones,
 ) => IAutoMoviePreparedChainPlant | null {
+  const place = AutoMovieEngineMotionPlanting.preparePlaceChainPlant(constants);
   if (constants.parent === null)
     return (pose: IAutoMoviePose): IAutoMoviePreparedChainPlant | null =>
-      AutoMovieEngineMotionPlanting.placeChainPlant(constants, {
+      place({
         worldPosition: pose.root?.translation ?? { x: 0, y: 0, z: 0 },
         worldRotation:
           pose.root?.rotation ?? AutoMovieEngineQuaternion.identity(),
@@ -218,7 +204,7 @@ function preparePlant(
     const parent: IAutoMovieResolvedBone | undefined = authored[index];
     return parent === undefined
       ? null
-      : AutoMovieEngineMotionPlanting.placeChainPlant(constants, parent);
+      : place(parent);
   };
 }
 
@@ -232,18 +218,15 @@ function preparePlant(
  */
 function preparePass(policy: HumanLimbFitPolicy): Pass {
   if (policy === "continuous")
-    return (workspace, point, near, continued): IAutoMovieSeededChainFit => {
+    return (solve, continuation, point, near, continued): IAutoMovieSeededChainFit => {
       const from: IAutoMovieSwivelNear | undefined = continued ?? near;
       return from === undefined
-        ? AutoMovieEngineMotionKinematics.solveSeededChainFit(workspace, point)
-        : AutoMovieEngineMotionKinematics.solveContinuedChainFit(
-            workspace,
-            point,
-            from,
-          );
+        ? solve(point)
+        : continuation!(point, from);
     };
   return (
-    workspace,
+    solve,
+    _continuation,
     point,
     near,
     continued,
@@ -254,8 +237,7 @@ function preparePass(policy: HumanLimbFitPolicy): Pass {
       continued !== undefined && near?.prescribed === true
         ? { ...continued, prescribed: true }
         : continued;
-    return AutoMovieEngineMotionKinematics.solveSeededChainFit(
-      workspace,
+    return solve(
       point,
       from,
       from === undefined ? incumbent : undefined,
@@ -265,7 +247,8 @@ function preparePass(policy: HumanLimbFitPolicy): Pass {
 }
 
 type Pass = (
-  workspace: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace,
+  solve: AutoMovieEngineMotionKinematics.ISolveSeededChainFit,
+  continuation: AutoMovieEngineMotionKinematics.ISolveContinuedChainFit | undefined,
   point: IAutoMovieVector3,
   near: IAutoMovieSwivelNear | undefined,
   continued: IAutoMovieSwivelNear | undefined,

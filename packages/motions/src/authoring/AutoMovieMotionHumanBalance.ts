@@ -17,6 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BALANCE_RANGE } from "../compose/internal/HUMAN_BALANCE_RANGE";
+import { prepareHumanBalanceReadingHeading } from "../compose/internal/humanBalanceReadingHeading";
 import { prepareHumanBalanceReadingPlacement } from "../compose/internal/humanBalanceReadingPlacement";
 import { humanBalanceReadingProjected } from "../compose/internal/humanBalanceReadingProjected";
 import type { IHumanBalanceReadingPlaced } from "../compose/internal/IHumanBalanceReadingPlaced";
@@ -231,6 +232,7 @@ export namespace AutoMovieMotionHumanBalance {
   ) => IAutoMovieMotionHumanBalance.IMeasured {
     const read: (posture: IAutoMovieMotionHumanPosture) => IRead =
       prepareRead(context);
+    const heading = prepareHumanBalanceReadingHeading();
     return (
       props: IAutoMovieMotionHumanBalance.IMeasure,
     ): IAutoMovieMotionHumanBalance.IMeasured => {
@@ -247,7 +249,7 @@ export namespace AutoMovieMotionHumanBalance {
         )(weighed.extrapolated),
         offset: humanBalanceReadingProjected(
           reading.placed,
-          props.posture.yaw,
+          heading(props.posture.yaw),
         ),
       };
     };

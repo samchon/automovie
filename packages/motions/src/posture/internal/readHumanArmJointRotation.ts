@@ -9,7 +9,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { clampHumanArmJoint } from "./clampHumanArmJoint";
+import { prepareClampHumanArmJoint } from "./clampHumanArmJoint";
 
 /*
  * A joint's articulation from its clinical triple, clamped to the skeleton's
@@ -31,15 +31,16 @@ export function prepareReadHumanArmJointRotation(
   );
   const frame: (typeof AutoMovieEngineHumanoidRestFrame)[AutoMovieHumanoidBone] =
     AutoMovieEngineHumanoidRestFrame[bone];
+  const clamp = prepareClampHumanArmJoint(setup, bone);
+  const rotation = AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+    basis,
+    frame,
+  );
   return (of: readonly [number, number, number]): IAutoMovieQuaternion => {
     const [flexion, abduction, twist]: [number, number, number] =
-      clampHumanArmJoint(setup, bone, of);
+      clamp(of);
     return AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
-        { flexion, abduction, twist },
-        basis,
-        frame,
-      ),
+      rotation({ flexion, abduction, twist }),
     );
   };
 }

@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineMatrix3,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBody,
@@ -12,10 +9,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanHeadShare } from "../../compose/internal/humanHeadShare";
-import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanHeadShare } from "../../compose/internal/humanHeadShare";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { kiss } from "./kiss";
-import { kissPose } from "./kissPose";
+import { prepareKissPose } from "./kissPose";
 
 /*
  * How a resting head is aimed at a point: the kiss's lean from the hips and
@@ -56,11 +53,17 @@ export namespace headRestAim {
   /*
    * One aim: the kiss's lean and neck flexion, and the head's side bend.
    */
-  export interface ISolved extends IAutoMovieMotionHumanKiss.ISolved {
+  export interface IAngles
+    extends Omit<IAutoMovieMotionHumanKiss.ISolved, "miss"> {
     /*
      * The side bend shared over the neck and the head, degrees.
      */
     tilt: number;
+  }
+
+  /* The initial fit and its distance from the contact point, metres. */
+  export interface ISolved extends IAngles {
+    miss: number;
   }
 
   /*
@@ -70,7 +73,7 @@ export namespace headRestAim {
     /*
      * The posture an aim writes at its full share.
      */
-    posed(s: ISolved): IAutoMovieMotionHumanPosture;
+    posed(s: IAngles): IAutoMovieMotionHumanPosture;
 
     /*
      * The angles that bring the region nearest a point, with the miss.
@@ -78,10 +81,9 @@ export namespace headRestAim {
     solve(at: IAutoMovieVector3): ISolved;
 
     /*
-     * The angles that move a solved aim's region onto a moving point, with the
-     * miss.
+     * The angles that move a solved aim's region onto a moving point.
      */
-    follow(solved: ISolved): (to: IAutoMovieVector3) => ISolved;
+    follow(solved: ISolved): (to: IAutoMovieVector3) => IAngles;
   }
 
   /*
@@ -100,17 +102,18 @@ export namespace headRestAim {
     seated: boolean,
     own: AutoMovieHumanoidRegion,
   ): IAim {
-    const leaned: ReturnType<typeof kissPose> = kissPose(
+    const leaned: ReturnType<typeof prepareKissPose> = prepareKissPose(
       body,
       entry,
       stance,
       0,
       seated,
     );
-    function posed(s: ISolved): IAutoMovieMotionHumanPosture {
+    const tilted = prepareHumanHeadShare(1);
+    const site = prepareHumanTrunkRegion({ body, region: own });
+    function posed(s: IAngles): IAutoMovieMotionHumanPosture {
       const posture: IAutoMovieMotionHumanPosture = leaned(s);
-      const bend: IAutoMovieMotionHumanJoints.Angles =
-        humanHeadShare(1, s.tilt);
+      const bend: IAutoMovieMotionHumanJoints.Angles = tilted(s.tilt);
       function add(bone: PosedAddBone): readonly [number, number, number] {
         const held: readonly [number, number, number] = posture.joints[
           bone
@@ -122,12 +125,8 @@ export namespace headRestAim {
         joints: { ...posture.joints, neck: add("neck"), head: add("head") },
       };
     }
-    function region(s: ISolved): IAutoMovieVector3 {
-      return solveHumanTrunkRegion({
-        body,
-        posture: posed(s),
-        region: own,
-      }).point;
+    function region(s: IAngles): IAutoMovieVector3 {
+      return site(posed(s)).point;
     }
     const side: number = seated ? SEATED : kiss.ROLL;
     const clamp: ReturnType<typeof prepareClamp> = prepareClamp(side);
@@ -139,22 +138,20 @@ export namespace headRestAim {
     return {
       posed,
       solve: search,
-      follow: (solved: ISolved): ((to: IAutoMovieVector3) => ISolved) => {
+      follow: ({ miss: _miss, ...solved }: ISolved): ((
+        to: IAutoMovieVector3,
+      ) => IAngles) => {
         const base: IAutoMovieVector3 = region(solved);
         const columns: IAutoMovieVector3[] = [0, 1, 2, 3].map(
           (k: number): IAutoMovieVector3 =>
             AutoMovieEngineVector3.subtract(region(nudged(solved, k, 1)), base),
         );
-        const step: ReturnType<typeof prepareStepped> = prepareStepped(columns);
-        return (to: IAutoMovieVector3): ISolved => {
-          const moved: ISolved = clamp(
-            step(solved, AutoMovieEngineVector3.subtract(to, base)),
-          );
-          return {
-            ...moved,
-            miss: AutoMovieEngineVector3.distance(region(moved), to),
-          };
-        };
+        const step: ReturnType<typeof prepareStepped> = prepareStepped(
+          columns,
+          solved,
+        );
+        return (to: IAutoMovieVector3): IAngles =>
+          clamp(step(AutoMovieEngineVector3.subtract(to, base)));
       },
     };
   }
@@ -169,9 +166,9 @@ export namespace headRestAim {
    * with the miss.
    */
   function prepareSearch(
-    region: (s: ISolved) => IAutoMovieVector3,
+    region: (s: IAngles) => IAutoMovieVector3,
     side: number,
-    clamp: (s: ISolved) => ISolved,
+    clamp: (s: IAngles) => IAngles,
   ): (at: IAutoMovieVector3) => ISolved {
     // The grids the search walks, which no point changes.
     const pitches: readonly number[] = span(-10, 45, 5);
@@ -190,7 +187,7 @@ export namespace headRestAim {
     return (at: IAutoMovieVector3): ISolved => {
       // Every candidate is held within the ranges before it is scored.
       function scored(s: ISolved): ISolved {
-        const held: ISolved = clamp(s);
+        const held: IAngles = clamp(s);
         return {
           ...held,
           miss: AutoMovieEngineVector3.distance(region(held), at),
@@ -261,7 +258,7 @@ export namespace headRestAim {
   /*
    * One angle moved by a number of degrees.
    */
-  function nudged(s: ISolved, k: number, degrees: number): ISolved {
+  function nudged(s: IAngles, k: number, degrees: number): IAngles {
     const a: Angles = angles(s);
     const v: number[] = a.map(
       (x: number, i: number): number => x + (i === k ? degrees : 0),
@@ -273,52 +270,64 @@ export namespace headRestAim {
    * Prepare the damped least-squares step `J^T (J J^T + λ² I)^-1 e` on the
    * degree columns.
    * Parameter columns: The region's change per degree of each angle.
-   * Returns: The reader of the angles moved by the step, by the solved aim and
-   * the error to close.
+   * Parameter solved: The fixed aim after admission.
+   * Returns: The angles moved by the step for a new error to close.
    */
   function prepareStepped(
     columns: readonly IAutoMovieVector3[],
-  ): (s: ISolved, error: IAutoMovieVector3) => ISolved {
+    solved: IAngles,
+  ): (error: IAutoMovieVector3) => IAngles {
     function row(v: IAutoMovieVector3): Triple {
       return [v.x, v.y, v.z];
     }
     const J: readonly Triple[] = columns.map(row);
-    const m: number[][] = [0, 1, 2].map((i: number): number[] =>
-      [0, 1, 2].map(
-        (j: number): number =>
-          J.reduce((sum: number, c: Triple): number => sum + c[i]! * c[j]!, 0) +
-          (i === j ? DAMPING * DAMPING : 0),
-      ),
-    );
-    const solve: ReturnType<typeof prepareSolve3> = prepareSolve3(m);
-    return (s: ISolved, error: IAutoMovieVector3): ISolved => {
+    const damping: number = DAMPING * DAMPING;
+    function matrixRow(i: 0 | 1 | 2): Triple {
+      function entry(j: 0 | 1 | 2): number {
+        return (
+          J.reduce((sum: number, c: Triple): number => sum + c[i] * c[j], 0) +
+          (i === j ? damping : 0)
+        );
+      }
+      return [entry(0), entry(1), entry(2)];
+    }
+    const solve: ReturnType<typeof prepareSolve3> = prepareSolve3([
+      matrixRow(0),
+      matrixRow(1),
+      matrixRow(2),
+    ]);
+    const a: Angles = angles(solved);
+    return (error: IAutoMovieVector3): IAngles => {
       const y: Triple = solve(row(error));
-      const a: Angles = angles(s);
       const v: number[] = a.map(
         (x: number, k: number): number =>
           x + J[k]![0] * y[0] + J[k]![1] * y[1] + J[k]![2] * y[2],
       );
-      return withAngles(s, [v[0]!, v[1]!, v[2]!, v[3]!]);
+      return withAngles(solved, [v[0]!, v[1]!, v[2]!, v[3]!]);
     };
   }
 
   /*
-   * Prepare Cramer's rule for a symmetric positive definite 3 by 3 system.
-   * Parameter m: The system's rows.
+   * Prepare the determinant and fixed minors of a positive definite 3 by 3
+   * system for Cramer's rule.
+   * Parameter rows: The system's rows.
    * Returns: The reader of the solution by the right-hand side.
    */
-  function prepareSolve3(m: number[][]): (b: Triple) => Triple {
-    const d: number = AutoMovieEngineMatrix3.determinantOfRows(m);
-    return (b: Triple): Triple => {
-      function column(k: number): number[][] {
-        return m.map((r: number[], i: number): number[] =>
-          r.map((v: number, j: number): number => (j === k ? b[i]! : v)),
-        );
-      }
+  function prepareSolve3(
+    rows: readonly [Triple, Triple, Triple],
+  ): (b: Triple) => Triple {
+    const [[a, b, c], [d, e, f], [g, h, i]] = rows;
+    const firstMinor: number = e * i - f * h;
+    const secondMinor: number = d * i - f * g;
+    const thirdMinor: number = d * h - e * g;
+    const determinant: number = a * firstMinor - b * secondMinor + c * thirdMinor;
+    return ([x, y, z]): Triple => {
+      const withThird: number = y * i - f * z;
+      const withFirst: number = d * z - y * g;
       return [
-        AutoMovieEngineMatrix3.determinantOfRows(column(0)) / d,
-        AutoMovieEngineMatrix3.determinantOfRows(column(1)) / d,
-        AutoMovieEngineMatrix3.determinantOfRows(column(2)) / d,
+        (x * firstMinor - b * withThird + c * (y * h - e * z)) / determinant,
+        (a * withThird - x * secondMinor + c * withFirst) / determinant,
+        (a * (e * z - y * h) - b * withFirst + x * thirdMinor) / determinant,
       ];
     };
   }
@@ -326,14 +335,14 @@ export namespace headRestAim {
   /*
    * The aim's four angles.
    */
-  function angles(s: ISolved): Angles {
+  function angles(s: IAngles): Angles {
     return [s.pitch, s.roll, s.flexion, s.tilt];
   }
 
   /*
    * An aim with four angles replaced.
    */
-  function withAngles(s: ISolved, a: Angles): ISolved {
+  function withAngles(s: IAngles, a: Angles): IAngles {
     return { ...s, pitch: a[0], roll: a[1], flexion: a[2], tilt: a[3] };
   }
 
@@ -343,8 +352,8 @@ export namespace headRestAim {
    * Parameter side: The most the trunk leans to a side, degrees.
    * Returns: The reader of the held angles.
    */
-  function prepareClamp(side: number): (s: ISolved) => ISolved {
-    return (s: ISolved): ISolved => ({
+  function prepareClamp(side: number): (s: IAngles) => IAngles {
+    return (s: IAngles): IAngles => ({
       ...s,
       pitch: within(s.pitch, -10, 45),
       roll: within(s.roll, -side, side),

@@ -15,21 +15,22 @@ export function orderHumanTracks(
   tracks: readonly IAutoMovieMotionHumanPreparedTrack[],
   inputs: readonly IAutoMovieMotionHumanPreparedInput[],
 ): IAutoMovieMotionHumanPreparedTrack[] {
+  const ranked: readonly IRanked[] = tracks.map(
+    (track: IAutoMovieMotionHumanPreparedTrack): IRanked => ({
+      track,
+      rank: rankHumanTrack(track),
+    }),
+  );
   const names: readonly string[] = tracks.flatMap(
     (track: IAutoMovieMotionHumanPreparedTrack): string[] =>
       track.type === "posture" ? [track.name] : [],
   );
   return [0, 1, 2].flatMap(
     (rank: number): IAutoMovieMotionHumanPreparedTrack[] =>
-      tracks
-        .filter(
-          (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
-            rankHumanTrack(track) === rank,
-        )
+      ranked
+        .filter((entry: IRanked): boolean => entry.rank === rank)
         .map(
-          (
-            track: IAutoMovieMotionHumanPreparedTrack,
-          ): IAutoMovieMotionHumanPreparedTrack =>
+          ({ track }: IRanked): IAutoMovieMotionHumanPreparedTrack =>
             "input" in track && track.input !== undefined
               ? {
                   ...track,
@@ -45,4 +46,10 @@ export function orderHumanTracks(
                   : track,
         ),
   );
+}
+
+/* A track and the stage that lays it. */
+interface IRanked {
+  track: IAutoMovieMotionHumanPreparedTrack;
+  rank: ReturnType<typeof rankHumanTrack>;
 }

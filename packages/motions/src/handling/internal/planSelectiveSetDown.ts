@@ -62,7 +62,7 @@ import { prepareHumanLimbReference } from "../../posture/internal/humanLimbRefer
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
-import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
+import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
 import { prepareHumanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
 import { prepareHumanMaterialContactLocal } from "../../posture/internal/humanMaterialContactLocal";
 import { prepareHumanMaterialContactPoint } from "../../posture/internal/humanMaterialContactPoint";
@@ -99,7 +99,11 @@ export function planSelectiveSetDown(
       "hand",
       "start with the assigned performer and a free working hand",
     );
-  if ([stage.selected.prop, stage.retained.prop, stage.table.prop].length !== 3)
+  if (
+    stage.selected.prop === stage.retained.prop ||
+    stage.selected.prop === stage.table.prop ||
+    stage.retained.prop === stage.table.prop
+  )
     throw refusal("items", "use two loose subjects and a separate fixed table");
 
   const chosen: ILoose = item(context, stage.selected);
@@ -109,7 +113,7 @@ export function planSelectiveSetDown(
     table.prop.fixed === true &&
     table.prop.motion === undefined &&
     !articulated(table.prop)
-      ? humanMaterialContactPrepare(table, stage.table.face)(start)?.at(start)
+      ? prepareHumanMaterialContact(table, stage.table.face)(start)?.at(start)
       : undefined;
   const tableShapes: readonly IAutoMoviePhysicalShape[] =
     table.snapshot?.(start).posed.shapes ?? table.prop.shapes ?? [];
@@ -140,11 +144,12 @@ export function planSelectiveSetDown(
       "table",
       "start each item on its own exposed face on the named table",
     );
+  const itemDistance = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+    chosen.shape,
+    keeper.shape,
+  );
   if (
-    AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
-      chosen.shape,
-      keeper.shape,
-    )(chosen.frame, keeper.frame) <= prepareSelectiveSetDownGrip.CONTACT
+    itemDistance(chosen.frame, keeper.frame) <= prepareSelectiveSetDownGrip.CONTACT
   )
     throw refusal(
       "items",
@@ -752,6 +757,9 @@ export function planSelectiveSetDown(
       unit: "turn",
     };
   }
+  const retainedAxes = [indices(retainedWays), retainedTurn];
+  const pinchAxes = [indices(pinches), turn];
+  const landingAxes = [turn];
 
   // Each pinch at a choice: its turn and spin.
   function retainedAt(choice: IChoice): IAutoMovieRigidTransform {
@@ -849,28 +857,29 @@ export function planSelectiveSetDown(
 
   // The keys at a choice of the turns: the retained item's pinch, the
   // selected item's pinch with the retained one stored, and the landing; the
-  // planner's choices so far (`choose`), the preferred values before it has
-  // chosen.
+  // planner's combined choice, or the preferred values before it has chosen.
   function keysAt(choice: IChoice): IKeys {
     const offset: IAutoMovieRigidTransform = pinchAt(choice);
     const second: IAutoMovieRigidTransform =
       AutoMovieEngineRigidTransform.prepareParent(offset)(chosen.frame);
+    const retainedOffset: IAutoMovieRigidTransform = retainedAt(choice);
     return {
-      first: AutoMovieEngineRigidTransform.prepareParent(retainedAt(choice))(
+      retainedOffset,
+      first: AutoMovieEngineRigidTransform.prepareParent(retainedOffset)(
         keeper.frame,
       ),
       second,
       destination: landing(offset, second, choice.heading, grip.retained),
     };
   }
-  const choice: IChoice = {
+  const preferredChoice: IChoice = {
     retained: 0,
     retainedSpin: 0,
     pinch: 0,
     spin: 0,
     heading: 0,
   };
-  const preferred: IKeys = keysAt(choice);
+  const preferred: IKeys = keysAt(preferredChoice);
 
   // Each key past the arm's reach takes the body too (`reachedOn`): the trunk
   // turns toward the first grip as it reaches for it, and inclines on that
@@ -1109,10 +1118,11 @@ export function planSelectiveSetDown(
             : a,
       );
   }
+  const preferredPocket: IAutoMovieRigidTransform = pocketFor(preferred.retainedOffset);
   const translating: number = timingOf(
     AutoMovieEngineVector3.distance(
-      retainedAt(choice).position,
-      pocketFor(retainedAt(choice)).position,
+      preferred.retainedOffset.position,
+      preferredPocket.position,
     ),
   );
   const storedLeg: ILeg = leg(
@@ -1126,29 +1136,33 @@ export function planSelectiveSetDown(
   // composed before the offset its grip stored at closure (`inHand`): none
   // until it is lifted, the translation into the palm, then none further.
   const lasting: number = stored - retainedLifted;
-  function moved(t: number): IAutoMovieMotionHumanContactWindow.IInHandResult {
-    const pinched: IAutoMovieRigidTransform = retainedAt(choice);
-    const pocket: IAutoMovieRigidTransform = pocketFor(pinched);
-    const ratio: number = share(
-      Math.min(1, Math.max(0, (t - retainedLifted) / lasting)),
-    );
-    const rotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareSlerp(
-        AutoMovieEngineQuaternion.identity(),
-        AutoMovieEngineQuaternion.multiply(
-          pocket.rotation,
-          AutoMovieEngineQuaternion.inverse(pinched.rotation),
-        ),
-      )(ratio);
-    return {
-      position: AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.prepareLerp(
-          pinched.position,
-          pocket.position,
-        )(ratio),
-        AutoMovieEngineQuaternion.rotateVector(rotation, pinched.position),
+  function prepareMoved(
+    pinched: IAutoMovieRigidTransform,
+    pocket: IAutoMovieRigidTransform,
+  ): (t: number) => IAutoMovieMotionHumanContactWindow.IInHandResult {
+    const turn = AutoMovieEngineQuaternion.prepareSlerp(
+      AutoMovieEngineQuaternion.identity(),
+      AutoMovieEngineQuaternion.multiply(
+        pocket.rotation,
+        AutoMovieEngineQuaternion.inverse(pinched.rotation),
       ),
-      rotation,
+    );
+    const travel = AutoMovieEngineVector3.prepareLerp(
+      pinched.position,
+      pocket.position,
+    );
+    return (t) => {
+      const ratio: number = share(
+        Math.min(1, Math.max(0, (t - retainedLifted) / lasting)),
+      );
+      const rotation: IAutoMovieQuaternion = turn(ratio);
+      return {
+        position: AutoMovieEngineVector3.subtract(
+          travel(ratio),
+          AutoMovieEngineQuaternion.rotateVector(rotation, pinched.position),
+        ),
+        rotation,
+      };
     };
   }
 
@@ -1284,67 +1298,55 @@ export function planSelectiveSetDown(
       legs.length,
       (index: number): number => legs[index]!.end,
     );
-  function legAt(t: number): ILeg {
-    return legs[Math.min(legEndAt(t), legs.length - 1)]!;
+  function legIndex(t: number): number {
+    return Math.min(legEndAt(t), legs.length - 1);
   }
-  // The goal at a choice of the turns: the keys are the choice's, the leg's
-  // wrist is read on them, then at the second.
-  function prepareAimedAt(at: IChoice): (t: number) => IAutoMovieHumanLimbGoal {
-    const keys: IKeys = keysAt(at);
+  const retainedKey = `selectiveSetDown/${stage.id}/retained`;
+  const pinchKey = `selectiveSetDown/${stage.id}/pinch`;
+  const landingKey = `selectiveSetDown/${stage.id}/landing`;
+
+  // The selected keys fix every leg's transport for the entire trial.
+  function prepareAimedAt(
+    choice: IChoice,
+    keys: IKeys,
+  ): (t: number) => IAutoMovieHumanLimbGoal {
+    const wrists = legs.map((leg) => leg.wrist(keys));
     return (t: number): IAutoMovieHumanLimbGoal => {
-      const current: ILeg = legAt(t);
-      return goal(current.wrist(keys)(t - current.start), phaseAt(t));
-    };
-  }
-  function aimed(t: number): IAutoMovieHumanLimbGoal {
-    const nominal: IAutoMovieHumanLimbGoal = prepareAimedAt(choice)(t);
-    if (t <= stored)
+      const index: number = legIndex(t);
+      const current: ILeg = legs[index]!;
+      const second: number = t - current.start;
+      const phase: Phase = phaseAt(t);
+      const nominal: IAutoMovieHumanLimbGoal = goal(wrists[index]!(second), phase);
+      const key = t <= stored ? retainedKey : t <= selectedLifted ? pinchKey : landingKey;
+      const axes = t <= stored ? retainedAxes : t <= selectedLifted ? pinchAxes : landingAxes;
       return {
         ...nominal,
         family: {
-          key: `selectiveSetDown/${stage.id}/retained`,
-          axes: [indices(retainedWays), retainedTurn],
-          choose: (values: readonly number[]): void => {
-            choice.retained = values[0]!;
-            choice.retainedSpin = values[1]!;
+          key,
+          axes,
+          // The owner binds the three values together before it reads this plan.
+          choose: () => {},
+          at: (values: readonly number[]): IAutoMovieHumanLimbGoal => {
+            if (key === retainedKey) {
+              if (values[0] === choice.retained && values[1] === choice.retainedSpin)
+                return nominal;
+              return alternative({ ...choice, retained: values[0]!, retainedSpin: values[1]! });
+            }
+            if (key === pinchKey) {
+              if (values[0] === choice.pinch && values[1] === choice.spin)
+                return nominal;
+              return alternative({ ...choice, pinch: values[0]!, spin: values[1]! });
+            }
+            return values[0] === choice.heading
+              ? nominal
+              : alternative({ ...choice, heading: values[0]! });
           },
-          at: (values: readonly number[]): IAutoMovieHumanLimbGoal =>
-            prepareAimedAt({
-              ...choice,
-              retained: values[0]!,
-              retainedSpin: values[1]!,
-            })(t),
         },
       };
-    if (t <= selectedLifted)
-      return {
-        ...nominal,
-        family: {
-          key: `selectiveSetDown/${stage.id}/pinch`,
-          axes: [indices(pinches), turn],
-          choose: (values: readonly number[]): void => {
-            choice.pinch = values[0]!;
-            choice.spin = values[1]!;
-          },
-          at: (values: readonly number[]): IAutoMovieHumanLimbGoal =>
-            prepareAimedAt({
-              ...choice,
-              pinch: values[0]!,
-              spin: values[1]!,
-            })(t),
-        },
-      };
-    return {
-      ...nominal,
-      family: {
-        key: `selectiveSetDown/${stage.id}/landing`,
-        axes: [turn],
-        choose: (values: readonly number[]): void => {
-          choice.heading = values[0]!;
-        },
-        at: (values: readonly number[]): IAutoMovieHumanLimbGoal =>
-          prepareAimedAt({ ...choice, heading: values[0]! })(t),
-      },
+
+      function alternative(over: IChoice): IAutoMovieHumanLimbGoal {
+        return goal(current.wrist(keysAt(over))(second), phase);
+      }
     };
   }
   // The trunk's inclination moves between the keys' shares on minimum-jerk
@@ -1381,68 +1383,41 @@ export function planSelectiveSetDown(
       landStep * towardLanding(t)
     );
   }
-  const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-    t: number,
-  ): IAutoMovieMotionHumanPosture => {
-    const clamped: number = Math.min(duration, Math.max(0, t));
-    const current: ILeg = legAt(clamped);
-    // The trunk's turn toward the first grip comes in over the reach to it,
-    // as the grips' inclination does, and is kept.
-    const turning: number = share(
-      Math.min(1, Math.max(0, clamped / retainedClosed)),
-    );
-    const shown: IAutoMovieMotionHumanPosture = fingered(
-      lowered(turning, inclined(clamped)),
-      current.joints(clamped - current.start),
-    );
-    return {
-      ...shown,
-      limbs:
-        hand === "left"
-          ? { ...shown.limbs, leftArm: aimed(clamped) }
-          : { ...shown.limbs, rightArm: aimed(clamped) },
+  function preparePosture(
+    aimed: (t: number) => IAutoMovieHumanLimbGoal,
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    return (t: number): IAutoMovieMotionHumanPosture => {
+      const clamped: number = Math.min(duration, Math.max(0, t));
+      const current: ILeg = legs[legIndex(clamped)]!;
+      // The trunk's turn toward the first grip comes in over the reach to it,
+      // as the grips' inclination does, and is kept.
+      const turning: number = share(
+        Math.min(1, Math.max(0, clamped / retainedClosed)),
+      );
+      const shown: IAutoMovieMotionHumanPosture = fingered(
+        lowered(turning, inclined(clamped)),
+        current.joints(clamped - current.start),
+      );
+      return {
+        ...shown,
+        limbs:
+          hand === "left"
+            ? { ...shown.limbs, leftArm: aimed(clamped) }
+            : { ...shown.limbs, rightArm: aimed(clamped) },
+      };
     };
-  };
+  }
   const localOnFace: ReturnType<typeof prepareHumanMaterialContactLocal> =
     prepareHumanMaterialContactLocal(tabletop);
   const measure: ReturnType<typeof prepareSelectiveSetDownGrip.prepareMeasure> =
     prepareSelectiveSetDownGrip.prepareMeasure(body, hand);
-  const plan: IAutoMovieMotionHumanActionPlan = {
+  const metadata: Pick<IAutoMovieMotionHumanActionPlan, "end" | "events" | "holds" | "mounts"> = {
     end: duration,
     events: [
       { name: "retainedGrip", ratio: retainedClosed / duration },
       { name: "selectedGrip", ratio: selectedClosed / duration },
       { name: "settled", ratio: settled / duration },
       { name: "release", ratio: released / duration },
-    ],
-    contacts: [
-      ...supports,
-      {
-        part: wristName,
-        kind: "grip",
-        start: selectedClosed / duration,
-        end: settled / duration,
-        support: {
-          kind: "prop",
-          subject: chosen.id,
-          point: stage.selected.grip,
-        },
-      },
-      {
-        part: wristName,
-        kind: "grip",
-        start: retainedClosed / duration,
-        end: 1,
-        support: {
-          kind: "prop",
-          subject: keeper.id,
-          point: stage.retained.grip,
-        },
-        inHand: (
-          share: number,
-        ): IAutoMovieMotionHumanContactWindow.IInHandResult =>
-          moved(retainedClosed + share * (duration - retainedClosed)),
-      },
     ],
     holds: [
       {
@@ -1462,8 +1437,37 @@ export function planSelectiveSetDown(
         start: settled / duration,
       },
     ],
+  };
+  const selectedContact: IAutoMovieMotionHumanContactWindow = {
+    part: wristName,
+    kind: "grip",
+    start: selectedClosed / duration,
+    end: settled / duration,
+    support: { kind: "prop", subject: chosen.id, point: stage.selected.grip },
+  };
+  const retainedContact: IAutoMovieMotionHumanContactWindow = {
+    part: wristName,
+    kind: "grip",
+    start: retainedClosed / duration,
+    end: 1,
+    support: { kind: "prop", subject: keeper.id, point: stage.retained.grip },
+  };
+  const retainedSpan: number = duration - retainedClosed;
+  const preparePlan = (
+    posture: IAutoMovieMotionHumanActionPlan.Read,
+    moved: ReturnType<typeof prepareMoved>,
+  ): IAutoMovieMotionHumanActionPlan => ({
+    ...metadata,
+    contacts: [
+      ...supports,
+      selectedContact,
+      {
+        ...retainedContact,
+        inHand: (share: number) => moved(retainedClosed + share * retainedSpan),
+      },
+    ],
     posture,
-    verifyDisplayed: (sample, span): void => {
+    verifyDisplayed: (prepareBones, span): void => {
       if (
         span !== undefined &&
         (span.start > start + retainedClosed || span.end < start + released)
@@ -1472,22 +1476,32 @@ export function planSelectiveSetDown(
           "clock",
           "keep both closed grips, settlement and selective release in the played span",
         );
+      const sample = prepareBones();
+      const wristIndex: number = AutoMovieEngineBoneIndex[wristName];
+      function wristOf(
+        bones: ReturnType<typeof sample>,
+      ): IAutoMovieRigidTransform {
+        return AutoMovieEngineRigidTransform.bone(bones[wristIndex]!);
+      }
+      const selectedBones: ReturnType<typeof sample> = sample(start + selectedClosed);
+      const retainedBones: ReturnType<typeof sample> = sample(start + retainedClosed);
       // Each item's offset in the wrist from the instant its grip closes, the
       // retained item's carried along its in-hand path from there.
-      function offset(object: ILoose, time: number): IAutoMovieRigidTransform {
+      function offset(
+        object: ILoose,
+        bones: ReturnType<typeof sample>,
+      ): IAutoMovieRigidTransform {
         return AutoMovieEngineRigidTransform.prepareRelative(
-          AutoMovieEngineRigidTransform.bone(
-            sample(start + time)[AutoMovieEngineBoneIndex[wristName]]!,
-          ),
+          wristOf(bones),
         )(object.frame);
       }
       const firstOffset: IAutoMovieRigidTransform = offset(
         chosen,
-        selectedClosed,
+        selectedBones,
       );
       const closedOffset: IAutoMovieRigidTransform = offset(
         keeper,
-        retainedClosed,
+        retainedBones,
       );
       function secondOffset(t: number): IAutoMovieRigidTransform {
         const d: IAutoMovieMotionHumanContactWindow.IInHandResult = moved(t);
@@ -1505,11 +1519,10 @@ export function planSelectiveSetDown(
           ),
         };
       }
+      const settledBones: ReturnType<typeof sample> = sample(start + settled);
       const landed: IAutoMovieRigidTransform =
         AutoMovieEngineRigidTransform.prepareCompose(
-          AutoMovieEngineRigidTransform.bone(
-            sample(start + settled)[AutoMovieEngineBoneIndex[wristName]]!,
-          ),
+          wristOf(settledBones),
         )(firstOffset);
       const landedCentre: IAutoMovieVector3 = localOnFace(
         AutoMovieEngineRigidTransform.prepareCompose(landed)(
@@ -1539,11 +1552,15 @@ export function planSelectiveSetDown(
         settled,
         released,
       ]) {
-        const bones: ReturnType<typeof sample> = sample(start + t);
-        const wrist: IAutoMovieRigidTransform =
-          AutoMovieEngineRigidTransform.bone(
-            bones[AutoMovieEngineBoneIndex[wristName]]!,
-          );
+        const bones: ReturnType<typeof sample> =
+          t === selectedClosed
+            ? selectedBones
+            : t === retainedClosed
+              ? retainedBones
+              : t === settled
+                ? settledBones
+                : sample(start + t);
+        const wrist: IAutoMovieRigidTransform = wristOf(bones);
         const primary: IAutoMovieRigidTransform =
           t < selectedClosed
             ? chosen.frame
@@ -1564,10 +1581,7 @@ export function planSelectiveSetDown(
             (shape: IAutoMoviePhysicalShape): boolean =>
               !actual.clear(shape, tableFrame, pressing),
           ) ||
-          AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
-            chosen.shape,
-            keeper.shape,
-          )(primary, secondary) <= prepareSelectiveSetDownGrip.CONTACT
+          itemDistance(primary, secondary) <= prepareSelectiveSetDownGrip.CONTACT
         )
           throw refusal(
             "clearance",
@@ -1608,7 +1622,11 @@ export function planSelectiveSetDown(
           );
       }
     },
-  };
+  });
+  const plan: IAutoMovieMotionHumanActionPlan = preparePlan(
+    preparePosture(prepareAimedAt(preferredChoice, preferred)),
+    prepareMoved(preferred.retainedOffset, preferredPocket),
+  );
   // Each transport is the arm planner's own admitted trajectory, as a pick up's
   // reach is (`trajectoryArmGoal`): the reach from the arm as entered onto the
   // retained pinch, the loaded transport from over it onto the selected
@@ -1620,6 +1638,24 @@ export function planSelectiveSetDown(
   return trajectoryArmGoal({
     context,
     plan,
+    prepareSelection: (families, values): IAutoMovieMotionHumanActionPlan => {
+      const selected: IChoice = { ...preferredChoice };
+      for (const [index, family] of families.entries()) {
+        const angles = values[index]!;
+        if (family.key === retainedKey) {
+          selected.retained = angles[0]!;
+          selected.retainedSpin = angles[1]!;
+        } else if (family.key === pinchKey) {
+          selected.pinch = angles[0]!;
+          selected.spin = angles[1]!;
+        } else if (family.key === landingKey) selected.heading = angles[0]!;
+      }
+      const keys: IKeys = keysAt(selected);
+      return preparePlan(
+        preparePosture(prepareAimedAt(selected, keys)),
+        prepareMoved(keys.retainedOffset, pocketFor(keys.retainedOffset)),
+      );
+    },
     side: hand,
     span: {
       start: 0,
@@ -1863,6 +1899,7 @@ interface IChoice {
 
 /* The hand's keys: the retained item's pinch, the selected item's pinch and the landing wrists. */
 interface IKeys {
+  retainedOffset: IAutoMovieRigidTransform;
   first: IAutoMovieRigidTransform;
   second: IAutoMovieRigidTransform;
   destination: IAutoMovieRigidTransform;

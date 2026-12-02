@@ -4,8 +4,6 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePhysicalJointChart } from "../AutoMovieEnginePhysicalJointChart";
-
 /*
  * A free axis's coordinate, the one the joint's admission clamps
  * (`projectPhysicalJointRotation`): the chart's angle where the joint declares
@@ -20,15 +18,17 @@ import { AutoMovieEnginePhysicalJointChart } from "../AutoMovieEnginePhysicalJoi
 export function prepareReadXpbdJointCoordinate(
   joint: IAutoMoviePhysicalJoint,
   declared: IAutoMoviePhysicalJointAxis,
-): (relative: IAutoMovieQuaternion) => number | null {
+  turn: number | undefined,
+): (
+  relative: IAutoMovieQuaternion,
+  angles: readonly number[] | undefined,
+) => number | null {
   if (joint.range !== undefined) return () => null;
   const { axis } = declared;
-  if (joint.order === undefined)
+  if (turn === undefined)
     return (relative) => {
       const sign: number = relative.w < 0 ? -1 : 1;
       return 2 * Math.atan2(relative[axis] * sign, Math.abs(relative.w));
     };
-  const turn: number = joint.order.indexOf(axis);
-  return (relative) =>
-    AutoMovieEnginePhysicalJointChart.nearest(joint, relative)[turn]!;
+  return (_relative, angles) => angles![turn]!;
 }

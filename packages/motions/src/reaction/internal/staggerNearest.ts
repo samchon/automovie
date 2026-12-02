@@ -24,38 +24,18 @@ export namespace staggerNearest {
         z: point.z,
       }),
     );
-    const edges: readonly IEdge[] = fixed.map(
-      (a: IAutoMovieVector3, i: number): IEdge => {
-        const ab: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          fixed[(i + 1) % fixed.length]!,
-          a,
-        );
-        return { a, ab, span: AutoMovieEngineVector3.dot(ab, ab) };
-      },
+    const edges: readonly EdgeReader[] = fixed.map(
+      (a: IAutoMovieVector3, i: number): EdgeReader =>
+        prepareEdge(a, fixed[(i + 1) % fixed.length]!),
     );
+    const contains: ((point: IAutoMovieVector3) => boolean) | undefined =
+      fixed.length >= 3 ? AutoMovieEngineMath.preparePointInHull(fixed) : undefined;
     return (point: IAutoMovieVector3): IAutoMovieVector3 => {
-      if (fixed.length >= 3 && AutoMovieEngineMath.pointInHull(point, fixed))
-        return point;
+      if (contains?.(point) === true) return point;
       let best: IAutoMovieVector3 = fixed[0]!;
       let gap: number = Infinity;
-      for (const { a, ab, span } of edges) {
-        const u: number =
-          span > 0
-            ? Math.min(
-                1,
-                Math.max(
-                  0,
-                  AutoMovieEngineVector3.dot(
-                    AutoMovieEngineVector3.subtract(point, a),
-                    ab,
-                  ) / span,
-                ),
-              )
-            : 0;
-        const q: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          a,
-          AutoMovieEngineVector3.scale(ab, u),
-        );
+      for (const edge of edges) {
+        const q: IAutoMovieVector3 = edge(point);
         const d: number = AutoMovieEngineVector3.distance(point, q);
         if (d < gap) {
           gap = d;
@@ -72,17 +52,29 @@ export namespace staggerNearest {
 /*
  * One fixed edge's prerequisites.
  */
-interface IEdge {
-  /*
-   * The edge's first point, metres in the outline frame.
-   */
-  readonly a: IAutoMovieVector3;
-  /*
-   * Its second point less its first, metres.
-   */
-  readonly ab: IAutoMovieVector3;
-  /*
-   * Dot(ab, ab), square metres.
-   */
-  readonly span: number;
+function prepareEdge(a: IAutoMovieVector3, b: IAutoMovieVector3): EdgeReader {
+  const ab: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
+  const span: number = AutoMovieEngineVector3.dot(ab, ab);
+  if (!(span > 0)) {
+    const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      a,
+      AutoMovieEngineVector3.scale(ab, 0),
+    );
+    return (): IAutoMovieVector3 => ({ ...at });
+  }
+  return (point: IAutoMovieVector3): IAutoMovieVector3 => {
+    const u: number = Math.min(
+      1,
+      Math.max(
+        0,
+        AutoMovieEngineVector3.dot(
+          AutoMovieEngineVector3.subtract(point, a),
+          ab,
+        ) / span,
+      ),
+    );
+    return AutoMovieEngineVector3.add(a, AutoMovieEngineVector3.scale(ab, u));
+  };
 }
+
+type EdgeReader = (point: IAutoMovieVector3) => IAutoMovieVector3;

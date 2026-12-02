@@ -7,59 +7,55 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPickUp,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanReach,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planPickUpGrasp } from "./planPickUpGrasp";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 
-const authoredPickUp = AutoMovieMotionHumanAuthoring.law({
-  name: "pickUp",
-  // Over a carrier, as a seated rider takes a revolver from its holster,
-  // it claims only the reaching arm and its hand.
-  overlay: true,
-  interrupts: {
-    stand: [
-      {
-        window: { start: 0, end: "gripClosed" },
-        kind: "inertialize",
-        entry: 0,
-        blend: AutoMovieMotionHumanCut.blend("deliberate"),
-      },
-      {
-        window: { start: "lifted", end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: AutoMovieMotionHumanCut.blend("deliberate"),
-        keep: ["grip"],
-      },
-    ],
-    walk: [
-      {
-        window: { start: "lifted", end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: AutoMovieMotionHumanCut.blend("deliberate"),
-        keep: ["grip"],
-      },
-    ],
-  },
-  plan: planPickUp,
-});
+export const PICK_UP_INTERRUPTS: IAutoMovieMotionHumanPreparedCuts = {
+  stand: [
+    {
+      window: { start: 0, end: "gripClosed" },
+      kind: "inertialize",
+      entry: 0,
+      blend: AutoMovieMotionHumanCut.blend("deliberate"),
+    },
+    {
+      window: { start: "lifted", end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      blend: AutoMovieMotionHumanCut.blend("deliberate"),
+      keep: ["grip"],
+    },
+  ],
+  walk: [
+    {
+      window: { start: "lifted", end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      blend: AutoMovieMotionHumanCut.blend("deliberate"),
+      keep: ["grip"],
+    },
+  ],
+};
 
 /*
  * Reaching for a prop's grip, grasping it, lifting it clear and bringing it in
@@ -94,16 +90,32 @@ const authoredPickUp = AutoMovieMotionHumanAuthoring.law({
  * affordance, a prop without solids, a grasp no use serves and a grip out of
  * reach.
  */
-export const pickUp: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPickUp.IParams> =
-  {
-    ...authoredPickUp,
-    plan: (context) =>
-      planPickUpGrasp.calibrated(context) ?? authoredPickUp.plan(context),
-  };
-
-function planPickUp(
+export function preparePickUp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+  widthOf: (
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanGrip.IWidth,
+  ) => number,
+  gripOn: (
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanGrip.IOn<string>,
+  ) => IAutoMovieMotionHumanPreparedPart,
+): IAutoMovieMotionHumanAuthoring.IPrepare {
+  const calibrated: IAutoMovieMotionHumanActionPlan | undefined =
+    planPickUpGrasp.calibrated(context);
+  if (calibrated !== undefined) {
+    const plan = planHumanAction(calibrated, context);
+    return {
+      phases: AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [
+          { name: "pickup", length: plan.end, fixed: true, event: false },
+        ],
+      }),
+      base: prepareHumanPlan(plan),
+      parts: [],
+      decisive: "gripClosed",
+    };
+  }
   const params: IAutoMovieMotionHumanPickUp.IParams = context.params;
   const side: AutoMovieHumanSide = params.hand ?? "right";
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
@@ -132,21 +144,19 @@ function planPickUp(
     entity: params.prop,
     site: params.handle,
   };
-  const reach: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
-    limb: side === "left" ? "leftArm" : "rightArm",
-    side,
-    target: grip,
-  })(0).travel;
-  const width: number = AutoMovieMotionHumanGrip.width(context, {
+  const { measured, frame: taken }: IAutoMovieMotionHumanReach.IMeasuredFrame =
+    AutoMovieMotionHumanReach.prepareMeasureFrame(context, {
+      limb: side === "left" ? "leftArm" : "rightArm",
+      side,
+      target: grip,
+    })(0);
+  const reach: number = measured.travel;
+  const width: number = widthOf(context, {
     target: grip,
     side,
   });
   // Where the grip lies as the action enters, the lifted place straight above
   // it, and how far the carrying place lies from there.
-  const taken: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
-    context,
-    { target: grip },
-  )(0);
   const raised: IAutoMovieVector3 = AutoMovieEngineVector3.add(taken.position, {
     x: 0,
     y: lift,
@@ -251,15 +261,11 @@ function planPickUp(
             },
             align: "frame",
             freedom: {
-              type: "slab",
-              normal: { x: 0, y: 1, z: 0 },
-              of: {
-                type: "world",
-                transform: {
-                  position: { x: 0, y: 0, z: 0 },
-                  rotation: AutoMovieEngineQuaternion.identity(),
-                },
-              },
+              type: "cylinder",
+              axis: AutoMovieEngineQuaternion.rotateVector(
+                AutoMovieEngineQuaternion.inverse(taken.rotation),
+                { x: 0, y: 1, z: 0 },
+              ),
             },
           },
           start: "end",
@@ -269,7 +275,7 @@ function planPickUp(
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
-      AutoMovieMotionHumanGrip.on(context, {
+      gripOn(context, {
         phases,
         target: grip,
         side,

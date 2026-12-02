@@ -1,8 +1,9 @@
 import type {
   IAutoMoviePlacedContact,
   IAutoMoviePlacedContactSupportProps,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineViolationCollector } from "../AutoMovieEngineViolationCollector";
@@ -78,6 +79,7 @@ export function measureSupport(
   return {
     success: true,
     kind: "support",
+    local,
     gap,
     slip,
     violations: collector.items,

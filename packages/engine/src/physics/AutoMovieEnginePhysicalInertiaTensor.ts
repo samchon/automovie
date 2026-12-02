@@ -30,8 +30,10 @@ export namespace AutoMovieEnginePhysicalInertiaTensor {
   export function prepareCompute(
     parts: readonly IMass[],
   ): (placed: readonly IPlacement[], about: IAutoMovieVector3) => number[][] {
-    const turned: readonly ((rotation: IAutoMovieQuaternion) => Entries)[] =
-      parts.map(preparePrincipal);
+    const prepared = parts.map((part) => ({
+      mass: part.mass,
+      turn: preparePrincipal(part),
+    }));
     return (
       placed: readonly IPlacement[],
       about: IAutoMovieVector3,
@@ -41,10 +43,10 @@ export namespace AutoMovieEnginePhysicalInertiaTensor {
         [0, 0, 0],
         [0, 0, 0],
       ];
-      for (let i: number = 0; i < turned.length; i++) {
+      for (const [i, { mass, turn }] of prepared.entries()) {
         const { centerOfMass, inertiaRotation }: IPlacement = placed[i]!;
-        const own: Entries = turned[i]!(inertiaRotation);
-        const moved: Entries = parallel(parts[i]!.mass, centerOfMass, about);
+        const own: Entries = turn(inertiaRotation);
+        const moved: Entries = parallel(mass, centerOfMass, about);
         for (let k: number = 0; k < 9; k++)
           tensor[Math.floor(k / 3)]![k % 3]! += own[k]! + moved[k]!;
       }

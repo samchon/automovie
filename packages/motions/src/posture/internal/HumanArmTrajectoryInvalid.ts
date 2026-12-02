@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
 import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
+import { HumanArmShapes } from "./HumanArmShapes";
 import { preparePlaceHumanArm } from "./placeHumanArm";
 import type { IHumanArmExcess } from "./IHumanArmExcess";
 import { prepareHumanArmTrajectoryLimits } from "./HumanArmTrajectoryLimits";
@@ -21,25 +22,16 @@ import type { IHumanArmViolation } from "./IHumanArmViolation";
  * and allowances it is read against; whether a conservative interval bound
  * already proves the arm's forward surface probes clear, only that reading then
  * spared (reverse corners, crossings and joint ranges are always read at this
- * waypoint), false when absent; and whether the hold's task points (its site's
- * limits and skin distance) are read, true for the hold itself, as when absent,
- * and false for a path planner's approach state read at the hold's waypoint,
- * which keeps its contact allowances but not the task points that bind only the
- * hold. It gives the reader of the largest excess, millimetres or coordinate
- * units, and what it is, at each arm's coordinates and the receiver of every
+ * waypoint), false when absent. The hold also reads the site's limits and skin
+ * distance. The approach keeps its contact allowances. Each reader gives the
+ * largest excess, millimetres or coordinate units, and what it is, at each
+ * arm's coordinates and the receiver of every
  * bound the pair readings settle a probe or a corner by (`IHumanArmExcess`), the
  * margin a reading leaves for conservative advancement (`HumanArmMotionBound`).
  */
 export function prepareHumanArmTrajectoryInvalid(
   c: HumanArmTrajectoryModel.IContext,
-): (
-  k: number,
-  forwardCertified?: boolean,
-  tasks?: boolean,
-) => (
-  q: readonly (readonly number[])[],
-  excess?: IHumanArmExcess,
-) => IHumanArmViolation {
+): (k: number, forwardCertified?: boolean) => IWaypoint {
   const coordinates: readonly ReturnType<
     typeof prepareHumanArmCoordinateExcess
   >[] = c.setups.map(
@@ -56,14 +48,25 @@ export function prepareHumanArmTrajectoryInvalid(
       ): ReturnType<typeof preparePlaceHumanArm> =>
         preparePlaceHumanArm(setup),
     );
+  const namePair: ReturnType<typeof prepareNameArmTrajectoryPair> =
+    prepareNameArmTrajectoryPair(c);
+  const locate = c.setups.map((_, a: number) =>
+    HumanArmTrajectoryPairs.prepareLocated(c, a),
+  );
+  const deepestAt = c.setups.map((_, a: number) =>
+    HumanArmTrajectoryPairs.prepareDeepest(c, a, 0),
+  );
+  const embeddedAt = c.setups.map((_, a: number) =>
+    HumanArmTrajectoryOverlap.prepareEmbedded(c, a, 0),
+  );
+  const crossingAt =
+    c.setups.length === 2
+      ? HumanArmTrajectoryOverlap.prepareCrossing(c, 0)
+      : undefined;
   return (
     k: number,
     forwardCertified: boolean = false,
-    tasks: boolean = true,
-  ): ((
-    q: readonly (readonly number[])[],
-    excess?: IHumanArmExcess,
-  ) => IHumanArmViolation) => {
+  ): IWaypoint => {
     // Each arm's task points here, where they are read.
     const held: readonly (ITask | undefined)[] = c.sites.map(
       (
@@ -71,13 +74,12 @@ export function prepareHumanArmTrajectoryInvalid(
         a: number,
       ): ITask | undefined => {
         const site: HumanArmTrajectoryModel.ISite | undefined = sites[k];
-        return tasks &&
-          site !== undefined &&
+        return site !== undefined &&
           (site.limits !== undefined || site.skinDistance !== undefined)
           ? {
               site,
               limits: prepareHumanArmTrajectoryLimits(site, c.frames[a]![k]!),
-              locate: HumanArmTrajectoryPairs.prepareLocated(c, a)(k, site),
+              locate: locate[a]!(k, site),
             }
           : undefined;
       },
@@ -93,49 +95,27 @@ export function prepareHumanArmTrajectoryInvalid(
       ): ReturnType<ReturnType<typeof preparePlaceHumanArm>> =>
         place(c.frames[a]![k]!),
     );
-    const deepest: readonly (
-      | ReturnType<ReturnType<typeof HumanArmTrajectoryPairs.prepareDeepest>>
-      | undefined
-    )[] = c.setups.map(
-      (
-        _: IAutoMovieMotionHumanArmGeometry.ISetup,
-        a: number,
-      ):
-        | ReturnType<ReturnType<typeof HumanArmTrajectoryPairs.prepareDeepest>>
-        | undefined =>
-        forwardCertified
-          ? undefined
-          : HumanArmTrajectoryPairs.prepareDeepest(c, a, 0)(k),
-    );
-    const embedded: readonly ReturnType<
-      ReturnType<typeof HumanArmTrajectoryOverlap.prepareEmbedded>
-    >[] = c.setups.map(
-      (
-        _: IAutoMovieMotionHumanArmGeometry.ISetup,
-        a: number,
-      ): ReturnType<
-        ReturnType<typeof HumanArmTrajectoryOverlap.prepareEmbedded>
-      > => HumanArmTrajectoryOverlap.prepareEmbedded(c, a, 0)(k),
-    );
-    const crossing:
-      | ReturnType<ReturnType<typeof HumanArmTrajectoryOverlap.prepareCrossing>>
-      | undefined =
-      c.setups.length === 2
-        ? HumanArmTrajectoryOverlap.prepareCrossing(c, 0)(k)
-        : undefined;
-    return (
+    const placeColliders = c.frames.map((frames) => HumanArmShapes.preparePlacedColliders(frames[k]!));
+    const deepest = forwardCertified
+      ? undefined
+      : deepestAt.map((at) => at(k));
+    const embedded = embeddedAt.map((at) => at(k));
+    const crossing = crossingAt?.(k);
+    function read(
       q: readonly (readonly number[])[],
-      excess?: IHumanArmExcess,
-    ): IHumanArmViolation => {
+      excess: IHumanArmExcess | undefined,
+      tasks: boolean,
+    ): IHumanArmViolation {
       const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = q.map(
         (
           v: readonly number[],
           a: number,
         ): IAutoMovieMotionHumanArmGeometry.IPlaced => placeAt[a]!(v),
       );
+      const colliders: HumanArmShapes.IPlacedColliders[] = [];
       let worst: IHumanArmViolation = { value: -Infinity, what: "" };
       for (let a: number = 0; a < q.length; ++a) {
-        const task: ITask | undefined = held[a];
+        const task: ITask | undefined = tasks ? held[a] : undefined;
         if (task !== undefined)
           for (const limit of task.limits(
             task.locate(
@@ -150,17 +130,19 @@ export function prepareHumanArmTrajectoryInvalid(
               () =>
                 `a task point lies ${limit.distance.toFixed(1)} mm from its goal`,
             );
-        if (!forwardCertified)
+        const shapes: HumanArmShapes.IPlacedColliders = placeColliders[a]!(placed[a]!);
+        colliders.push(shapes);
+        if (deepest !== undefined)
           // Only a pair its bounds cannot show clear is read exactly: a
           // validity reads past the bound alone (`HumanArmTrajectoryPairs.CUT`).
-          for (const pair of deepest[a]!(placed[a]!, undefined, excess))
+          for (const pair of deepest[a]!(placed[a]!, undefined, excess, shapes))
             worst = worse(
               worst,
               pair.short - HUMAN_ARM_TRAJECTORY_SKIN,
               () =>
-                `${prepareNameArmTrajectoryPair(c, a, k)(pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep`,
+                `${namePair(a, k, pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep`,
             );
-        for (const pair of embedded[a]!(placed[a]!, excess))
+        for (const pair of embedded[a]!(placed[a]!, excess, shapes))
           worst = worse(
             worst,
             pair.short - HUMAN_ARM_TRAJECTORY_SKIN,
@@ -171,7 +153,7 @@ export function prepareHumanArmTrajectoryInvalid(
           worst = worse(worst, term.value, () => term.what);
       }
       if (q.length === 2)
-        for (const pair of crossing!(placed[0]!, placed[1]!, excess))
+        for (const pair of crossing!(placed[0]!, placed[1]!, excess, colliders))
           worst = worse(
             worst,
             pair.short - HUMAN_ARM_TRAJECTORY_SKIN,
@@ -179,9 +161,23 @@ export function prepareHumanArmTrajectoryInvalid(
               `probe ${pair.probe} of the ${pair.a === 0 ? "first" : "second"} arm ${pair.short.toFixed(1)} mm inside the other's ${pair.bone}`,
           );
       return worst;
+    }
+    return {
+      approach: (q, excess) => read(q, excess, false),
+      hold: (q, excess) => read(q, excess, true),
     };
   };
 }
+
+interface IWaypoint {
+  approach: IValidity;
+  hold: IValidity;
+}
+
+type IValidity = (
+  q: readonly (readonly number[])[],
+  excess?: IHumanArmExcess,
+) => IHumanArmViolation;
 
 /*
  * An arm's task points at a hold waypoint.

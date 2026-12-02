@@ -9,9 +9,9 @@ import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIn
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
 /*
- * Prepare a skin's bind. It carries each skinned particle's rest position into the frame of every bone it
- * is weighted to, at the bind: the offsets in skin order (particles, then their
- * weights), three coordinates each.
+ * Prepare a skin's bind. It carries each skinned particle's rest position
+ * into the frame of every bone it is weighted to at the bind. The offsets
+ * follow skin order, particles then their weights, three coordinates each.
  *
  * This is the inverse bind of Jolt Physics' (MIT)
  * `SoftBodySharedSettings::InvBind`: Jolt stores each joint's inverse bind
@@ -24,15 +24,14 @@ export function prepareSoftBodySkinOffsets(
   skin: IAutoMovieSoftSkin,
 ): (bind: IAutoMovieResolvedBones) => number[] {
   const weights: IWeight[] = skin.particles.flatMap(
-    (entry: IAutoMovieSoftSkin.IParticle): IWeight[] =>
-      entry.weights.map((weight: IAutoMovieSoftSkin.IWeight): IWeight => ({
+    (entry): IWeight[] => {
+      const at = entry.particle * 3;
+      const point = { x: rest[at], y: rest[at + 1], z: rest[at + 2] };
+      return entry.weights.map((weight): IWeight => ({
         bone: AutoMovieEngineBoneIndex[weight.bone],
-        rest: {
-          x: rest[entry.particle * 3],
-          y: rest[entry.particle * 3 + 1],
-          z: rest[entry.particle * 3 + 2],
-        },
-      })),
+        rest: point,
+      }));
+    },
   );
   return (bind: IAutoMovieResolvedBones): number[] =>
     weights.flatMap((weight: IWeight): number[] => {

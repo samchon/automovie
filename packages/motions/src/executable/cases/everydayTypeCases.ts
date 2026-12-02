@@ -12,8 +12,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { HumanTypingPassage } from "../../compose/internal/HumanTypingPassage";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { seated } from "../../everyday/internal/seated";
-import { typeText } from "../../everyday/internal/typeText";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { everydayCaseKit } from "./internal/everydayCaseKit";
@@ -51,15 +52,19 @@ export function everydayTypeCases(
     yaw: 0,
     depth: 0.45,
   };
-  const sitting: IAutoMovieMotionHumanPerformance.IView = one(
-    AutoMovieMotionHumanChain.subject("a").sit({ seat, hold: 0.2 }),
-  );
+  const sittingChain: AutoMovieMotionHumanChain =
+    AutoMovieMotionHumanChain.subject("a").play({
+      name: "sit",
+      template: AutoMovieMotionHumanEveryday.sit,
+      params: { seat, hold: 0.2 },
+    });
+  const sitting: IAutoMovieMotionHumanPerformance.IView = one(sittingChain);
   const held = sitting.posture("a")(sitting.end);
   const reach: number = body.measure.forearm + 0.5 * body.measure.hand;
   const setups: [string, AutoMovieMotionHumanChain, IAutoMovieVector3][] = [
     [
       "seated",
-      AutoMovieMotionHumanChain.subject("a").sit({ seat, hold: 0.2 }),
+      sittingChain,
       {
         x: 0,
         y: held.root.y + body.measure.shoulderHeight - body.measure.upperArm,
@@ -83,7 +88,11 @@ export function everydayTypeCases(
     const keyboard: IAutoMovieMotionHumanTypeText.IBoard = { at, yaw: 0 };
     const text: string = "hello world";
     const performance: IAutoMovieMotionHumanPerformance.IView = one(
-      start.typeText({ keyboard: "keyboard", text }),
+      start.play({
+        name: "typeText",
+        template: AutoMovieMotionHumanEveryday.typeText,
+        params: { keyboard: "keyboard", text },
+      }),
       [everydayTypeCaseBoard(at)],
     );
     const segment = performance.segments("a").at(-1)!;
@@ -106,11 +115,11 @@ export function everydayTypeCases(
     [...text].forEach((letter: string, i: number): void => {
       const t: number =
         segment.offset + segment.motion.events[i]!.ratio * segment.motion.end;
-      const k = typeText.key(letter);
+      const k = HumanTypingPassage.key(letter);
       const tip: IAutoMovieVector3 = tips[k.side](bonesOf(t)).point;
       const target: IAutoMovieVector3 = {
         x: keyboard.at.x + k.at.x,
-        y: keyboard.at.y - typeText.TRAVEL,
+        y: keyboard.at.y - HumanTypingPassage.TRAVEL,
         z: keyboard.at.z + k.at.z,
       };
       const miss: number = AutoMovieEngineVector3.length(

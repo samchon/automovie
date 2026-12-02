@@ -36,6 +36,7 @@ import {
 } from "./internal/airborne/AirborneShapeReduction";
 import type { IAirborneOwnedInstant } from "./internal/airborne/IAirborneOwnedInstant";
 import { airborneInstantFactor } from "./internal/airborne/airborneInstantFactor";
+import { declareConstantAirborneFactor } from "./internal/airborne/constantAirborneFactor";
 import { isNativeAirborneHistory } from "./internal/airborne/isNativeAirborneHistory";
 import { solveAirborneInvariant } from "./internal/solveAirborneInvariant";
 import type { IKnots } from "./internal/tabulateAirborneShapeKnots";
@@ -167,14 +168,11 @@ export namespace AutoMovieEngineMotionAirborneRotation {
       return undefined;
     const factor: physicalInertiaFactor.IPrepared | null =
       physicalInertiaFactor(matrix);
-    return Object.assign(
+    return declareConstantAirborneFactor(
       (): IAirborneOwnedInstant =>
         AirborneShapeInertia(matrix, { x: 0, y: 0, z: 0 }, factor),
-      {
-        native: true as const,
-        constant: factor ?? undefined,
-        span: span === undefined ? undefined : { ...span },
-      },
+      factor,
+      span,
     );
   }
 
@@ -220,12 +218,9 @@ export namespace AutoMovieEngineMotionAirborneRotation {
   /**
    * Build a history from actual simultaneous bone rates where the explicit
    * producer supplies them; unsupported instants retain the original millisecond
-   * stencil and general history callbacks are unchanged. Every read node calls
-   * the producer with that actual shape evaluation, including stencil neighbors,
-   * so query order cannot select a different derivative path. The producer must
-   * derive rates for the
-   * supplied current root-frame bones under unchanged model/curve prerequisites;
-   * this data interface creates no constant/smoothness capability.
+   * stencil. The producer takes the shape evaluation at the requested instant
+   * and derives rates for those root-frame bones under unchanged model and
+   * curve prerequisites.
    */
   export function prepareRated(
     model: IMassModel,

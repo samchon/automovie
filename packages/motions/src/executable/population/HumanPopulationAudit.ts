@@ -105,7 +105,7 @@ export namespace HumanPopulationAudit {
     survey(
       "natural waist / hip",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [v(m, "waist") / v(m, "hip")],
       [0.7503, 0.0431],
@@ -114,7 +114,7 @@ export namespace HumanPopulationAudit {
     survey(
       "chest / hip",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [v(m, "chest") / v(m, "hip")],
       [0.9389, 0.0474],
@@ -123,7 +123,7 @@ export namespace HumanPopulationAudit {
     survey(
       "chest / natural waist",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [
         v(m, "chest") / v(m, "waist"),
@@ -134,7 +134,7 @@ export namespace HumanPopulationAudit {
     survey(
       "underbust / chest",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [
         v(m, "underbust") / v(m, "chest"),
@@ -145,7 +145,7 @@ export namespace HumanPopulationAudit {
     survey(
       "bust span / chest",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [
         v(m, "bustSpan") / v(m, "chest"),
@@ -156,7 +156,7 @@ export namespace HumanPopulationAudit {
     survey(
       "shoulder to apex (neck to bust point) / stature",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [
         v(m, "shoulderToApex") / v(m, "height"),
@@ -167,7 +167,7 @@ export namespace HumanPopulationAudit {
     survey(
       "neck base / neck",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [
         v(m, "neckBase") / v(m, "neck"),
@@ -178,7 +178,7 @@ export namespace HumanPopulationAudit {
     survey(
       "neck / chest",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [
         v(m, "neck") / v(m, "chest"),
@@ -189,7 +189,7 @@ export namespace HumanPopulationAudit {
     survey(
       "thigh / hip",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [v(m, "thigh") / v(m, "hip")],
       [0.5998, 0.0199],
@@ -198,7 +198,7 @@ export namespace HumanPopulationAudit {
     survey(
       "knee / thigh",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [
         v(m, "knee") / v(m, "thigh"),
@@ -209,7 +209,7 @@ export namespace HumanPopulationAudit {
     survey(
       "calf / knee",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [v(m, "calf") / v(m, "knee")],
       [0.9657, 0.041],
@@ -218,7 +218,7 @@ export namespace HumanPopulationAudit {
     survey(
       "wrist / elbow",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [
         v(m, "wrist") / v(m, "elbow"),
@@ -229,7 +229,7 @@ export namespace HumanPopulationAudit {
     survey(
       "upper arm (acromion-radiale) / stature",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [
         v(m, "upperArmLength") / v(m, "height"),
@@ -240,7 +240,7 @@ export namespace HumanPopulationAudit {
     survey(
       "lower arm (radiale-stylion) / stature",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [
         v(m, "lowerArmLength") / v(m, "height"),
@@ -251,7 +251,7 @@ export namespace HumanPopulationAudit {
     survey(
       "lower arm / upper arm",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [
         v(m, "lowerArmLength") / v(m, "upperArmLength"),
@@ -276,7 +276,7 @@ export namespace HumanPopulationAudit {
       "hand breadth / hand length",
       (
         p: IAutoMovieHumanParameters,
-        m: IAutoMovieHumanBodyMeasures,
+        _m: IAutoMovieHumanBodyMeasures,
       ): number[] =>
         HumanPopulationAccess.hands(p).map(
           (h: HumanPopulationAccess.IHand): number =>
@@ -302,7 +302,7 @@ export namespace HumanPopulationAudit {
       "foot breadth / foot length",
       (
         p: IAutoMovieHumanParameters,
-        m: IAutoMovieHumanBodyMeasures,
+        _m: IAutoMovieHumanBodyMeasures,
       ): number[] =>
         HumanPopulationAccess.feet(p).map(
           (f: HumanPopulationAccess.IFoot): number =>
@@ -352,7 +352,7 @@ export namespace HumanPopulationAudit {
       "head circumference / perimeter of the ellipse of head length and breadth",
       (
         p: IAutoMovieHumanParameters,
-        m: IAutoMovieHumanBodyMeasures,
+        _m: IAutoMovieHumanBodyMeasures,
       ): number[] => [
         p.head.circumference /
           HumanPopulationAccess.ellipse(
@@ -367,7 +367,7 @@ export namespace HumanPopulationAudit {
       "ear length / head length",
       (
         p: IAutoMovieHumanParameters,
-        m: IAutoMovieHumanBodyMeasures,
+        _m: IAutoMovieHumanBodyMeasures,
       ): number[] => [
         p.head.earPair.left.length / p.head.length,
         p.head.earPair.right.length / p.head.length,
@@ -381,7 +381,7 @@ export namespace HumanPopulationAudit {
         "ANSUR 1988 per-subject mean +- 3 SD, united with Du 2008's Chinese ratio of means +- 3 SD of its parts taken as uncorrelated",
       read: (
         p: IAutoMovieHumanParameters,
-        m: IAutoMovieHumanBodyMeasures,
+        _m: IAutoMovieHumanBodyMeasures,
       ): number[] => [p.head.cephalicIndex],
       band: {
         female: [77.23 - 3 * 3.52, 85.17 + 3 * 5.4],
@@ -406,7 +406,7 @@ export namespace HumanPopulationAudit {
       "stature (height)",
       "stature",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [v(m, "height")],
     ],
@@ -414,7 +414,7 @@ export namespace HumanPopulationAudit {
       "chest",
       "chest",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [v(m, "chest")],
     ],
@@ -422,7 +422,7 @@ export namespace HumanPopulationAudit {
       "bust span",
       "bustSpan",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [v(m, "bustSpan")],
     ],
@@ -430,7 +430,7 @@ export namespace HumanPopulationAudit {
       "underbust",
       "underbust",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [v(m, "underbust")],
     ],
@@ -438,7 +438,7 @@ export namespace HumanPopulationAudit {
       "shoulder to apex",
       "neckToBustPoint",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [v(m, "shoulderToApex")],
     ],
@@ -446,7 +446,7 @@ export namespace HumanPopulationAudit {
       "natural waist",
       "waist",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [v(m, "waist")],
     ],
@@ -454,7 +454,7 @@ export namespace HumanPopulationAudit {
       "hip",
       "buttock",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [v(m, "hip")],
     ],
@@ -462,7 +462,7 @@ export namespace HumanPopulationAudit {
       "neck base",
       "neckBase",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [v(m, "neckBase")],
     ],
@@ -470,7 +470,7 @@ export namespace HumanPopulationAudit {
       "neck",
       "neck",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [v(m, "neck")],
     ],
@@ -478,7 +478,7 @@ export namespace HumanPopulationAudit {
       "upper arm length",
       "acromionRadiale",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [v(m, "upperArmLength")],
     ],
@@ -486,7 +486,7 @@ export namespace HumanPopulationAudit {
       "lower arm length",
       "radialeStylion",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [v(m, "lowerArmLength")],
     ],
@@ -494,7 +494,7 @@ export namespace HumanPopulationAudit {
       "elbow",
       "elbow",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [v(m, "elbow")],
     ],
@@ -502,7 +502,7 @@ export namespace HumanPopulationAudit {
       "wrist",
       "wrist",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [v(m, "wrist")],
     ],
@@ -510,7 +510,7 @@ export namespace HumanPopulationAudit {
       "thigh",
       "thigh",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [v(m, "thigh")],
     ],
@@ -518,7 +518,7 @@ export namespace HumanPopulationAudit {
       "knee",
       "knee",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [v(m, "knee")],
     ],
@@ -526,7 +526,7 @@ export namespace HumanPopulationAudit {
       "calf",
       "calf",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [v(m, "calf")],
     ],
@@ -534,7 +534,7 @@ export namespace HumanPopulationAudit {
       "hand circumference",
       "handCircumference",
       (
-        p: IAutoMovieHumanParameters,
+        _p: IAutoMovieHumanParameters,
         m: IAutoMovieHumanBodyMeasures,
       ): number[] => [v(m, "handCircumference")],
     ],
@@ -543,7 +543,7 @@ export namespace HumanPopulationAudit {
       "handLength",
       (
         p: IAutoMovieHumanParameters,
-        m: IAutoMovieHumanBodyMeasures,
+        _m: IAutoMovieHumanBodyMeasures,
       ): number[] =>
         HumanPopulationAccess.hands(p).map(
           (h: HumanPopulationAccess.IHand): number => h.handLength,
@@ -554,7 +554,7 @@ export namespace HumanPopulationAudit {
       "handBreadth",
       (
         p: IAutoMovieHumanParameters,
-        m: IAutoMovieHumanBodyMeasures,
+        _m: IAutoMovieHumanBodyMeasures,
       ): number[] =>
         HumanPopulationAccess.hands(p).map(
           (h: HumanPopulationAccess.IHand): number => h.handBreadth,
@@ -565,7 +565,7 @@ export namespace HumanPopulationAudit {
       "footLength",
       (
         p: IAutoMovieHumanParameters,
-        m: IAutoMovieHumanBodyMeasures,
+        _m: IAutoMovieHumanBodyMeasures,
       ): number[] =>
         HumanPopulationAccess.feet(p).map(
           (f: HumanPopulationAccess.IFoot): number => f.footLength,
@@ -576,7 +576,7 @@ export namespace HumanPopulationAudit {
       "footBreadth",
       (
         p: IAutoMovieHumanParameters,
-        m: IAutoMovieHumanBodyMeasures,
+        _m: IAutoMovieHumanBodyMeasures,
       ): number[] =>
         HumanPopulationAccess.feet(p).map(
           (f: HumanPopulationAccess.IFoot): number => f.footBreadth,
@@ -587,7 +587,7 @@ export namespace HumanPopulationAudit {
       "malleolusHeight",
       (
         p: IAutoMovieHumanParameters,
-        m: IAutoMovieHumanBodyMeasures,
+        _m: IAutoMovieHumanBodyMeasures,
       ): number[] =>
         HumanPopulationAccess.feet(p).map(
           (f: HumanPopulationAccess.IFoot): number => f.ankleHeight,
@@ -598,7 +598,7 @@ export namespace HumanPopulationAudit {
       "headLength",
       (
         p: IAutoMovieHumanParameters,
-        m: IAutoMovieHumanBodyMeasures,
+        _m: IAutoMovieHumanBodyMeasures,
       ): number[] => [p.head.length],
     ],
     [
@@ -606,7 +606,7 @@ export namespace HumanPopulationAudit {
       "headCircumference",
       (
         p: IAutoMovieHumanParameters,
-        m: IAutoMovieHumanBodyMeasures,
+        _m: IAutoMovieHumanBodyMeasures,
       ): number[] => [p.head.circumference],
     ],
     [
@@ -614,7 +614,7 @@ export namespace HumanPopulationAudit {
       "bizygomatic",
       (
         p: IAutoMovieHumanParameters,
-        m: IAutoMovieHumanBodyMeasures,
+        _m: IAutoMovieHumanBodyMeasures,
       ): number[] => [p.head.faceWidth],
     ],
     [
@@ -622,7 +622,7 @@ export namespace HumanPopulationAudit {
       "earLength",
       (
         p: IAutoMovieHumanParameters,
-        m: IAutoMovieHumanBodyMeasures,
+        _m: IAutoMovieHumanBodyMeasures,
       ): number[] => [
         p.head.earPair.left.length,
         p.head.earPair.right.length,
@@ -633,7 +633,7 @@ export namespace HumanPopulationAudit {
       "earProtrusion",
       (
         p: IAutoMovieHumanParameters,
-        m: IAutoMovieHumanBodyMeasures,
+        _m: IAutoMovieHumanBodyMeasures,
       ): number[] => [
         p.head.earPair.left.protrusion,
         p.head.earPair.right.protrusion,

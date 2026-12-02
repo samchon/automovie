@@ -3,7 +3,6 @@ import {
   IAutoMovieBody,
   IAutoMovieCapsuleProxy,
   IAutoMovieValidation,
-  IAutoMovieVector3,
   IAutoMovieBone,
 } from "@automovie/interface";
 import type {
@@ -14,8 +13,8 @@ import type {
   IAutoMovieViolationAppendSink,
   IAutoMovieViolationCollector,
   IAutoMovieSkeletonTopology,
-  IAutoMovieResolvedBone,
   IAutoMovieCapsuleProxyPair,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
@@ -25,9 +24,8 @@ import { closestSegmentDistanceSquared } from "../math/internal/closestSegmentDi
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { admitMotionSampleRate } from "./internal/admitMotionSampleRate";
 import { AutoMovieEngineKinematics } from "../kinematics";
+import { prepareValidationPose } from "./internal/resolveMap";
 import { DEFAULT_SAMPLE_RATE } from "./internal/DEFAULT_SAMPLE_RATE";
-import type { ISegment } from "./internal/ISegment";
-import { resolveCapsule } from "./internal/resolveCapsule";
 import { validateBufferLength } from "./internal/validateBufferLength";
 import { validateMeshSkin } from "./internal/validateMeshSkin";
 import { validateMeshTargets } from "./internal/validateMeshTargets";
@@ -369,10 +367,17 @@ export namespace AutoMovieEngineShapeValidation {
 
     const topology: IAutoMovieSkeletonTopology =
       AutoMovieEngineKinematics.indexSkeletonTopology(props.skeleton);
-    const reachableBones: AutoMovieHumanoidBone[] = AutoMovieEngineKinematics.reachableBoneNames(
-      props.skeleton,
-      topology,
-    );
+    const reachableBones = topology.reachableBones;
+    const readPose = prepareValidationPose(props, topology);
+    let sampleTimes: number[] | undefined;
+    const sampledPositions: IAutoMovieVector3[][] = [];
+    function positions(t: number, sample: number): IAutoMovieVector3[] {
+      const cached = sampledPositions[sample];
+      if (cached !== undefined) return cached;
+      const values = readPose(t).map((bone) => bone.worldPosition);
+      if (props.pairs.length > 1) sampledPositions[sample] = values;
+      return values;
+    }
 
     props.pairs.forEach(
       (pair: IAutoMovieCapsuleProxyPair, pairIndex: number): void => {
@@ -392,37 +397,26 @@ export namespace AutoMovieEngineShapeValidation {
           collector,
         );
         if (firstValid && secondValid) {
-          AutoMovieEngineMotionSampling.sampleTimes(
+          const firstFrom = reachableBones.lastIndexOf(pair.first.from);
+          const firstTo = reachableBones.lastIndexOf(pair.first.to);
+          const secondFrom = reachableBones.lastIndexOf(pair.second.from);
+          const secondTo = reachableBones.lastIndexOf(pair.second.to);
+          const minimum: number = pair.first.radius + pair.second.radius;
+          const threshold = minimum * minimum;
+          sampleTimes ??= AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+            0,
             props.motion.duration,
             sampleRate,
-          ).forEach((time: number, sampleIndex: number): void => {
-            const resolved: Map<AutoMovieHumanoidBone, IAutoMovieVector3> =
-              new Map(
-                AutoMovieEngineKinematics.resolvePose(
-                  AutoMovieEngineMotionSampling.samplePose(props.motion, time),
-                  props.skeleton,
-                  props.jointAxes,
-                  props.restFrames,
-                  topology,
-                ).map(
-                  (
-                    bone: IAutoMovieResolvedBone,
-                  ): [AutoMovieHumanoidBone, IAutoMovieVector3] => [
-                    bone.bone,
-                    bone.worldPosition,
-                  ],
-                ),
-              );
-            const first: ISegment = resolveCapsule(pair.first, resolved);
-            const second: ISegment = resolveCapsule(pair.second, resolved);
+          );
+          sampleTimes.forEach((time: number, sampleIndex: number): void => {
+            const resolved = positions(time, sampleIndex);
             const squared: number = closestSegmentDistanceSquared(
-              first.from,
-              first.to,
-              second.from,
-              second.to,
+              resolved[firstFrom]!,
+              resolved[firstTo]!,
+              resolved[secondFrom]!,
+              resolved[secondTo]!,
             );
-            const minimum: number = pair.first.radius + pair.second.radius;
-            if (squared < minimum * minimum && !suppressed) {
+            if (squared < threshold && !suppressed) {
               const distance: number = Math.sqrt(squared);
               collector.warn(
                 "physics",

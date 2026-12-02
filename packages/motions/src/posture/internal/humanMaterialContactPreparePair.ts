@@ -10,8 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { IHumanMaterialContactPair } from "./IHumanMaterialContactPair";
-import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
-import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
+import { prepareHumanColliderPlacementPlace } from "./humanColliderPlacementPlace";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEnginePhysics,
@@ -37,16 +36,6 @@ export function prepareHumanMaterialContactPair(
   otherNormal: IAutoMovieVector3,
   tolerance: number,
 ) => IHumanMaterialContactPair | undefined {
-  const first: (
-    bones: IAutoMovieResolvedBones,
-  ) => IHumanColliderPlacementPlaced[] = prepareHumanCollidersPlaced(body, [
-    own,
-  ]);
-  const second: (
-    bones: IAutoMovieResolvedBones,
-  ) => IHumanColliderPlacementPlaced[] = prepareHumanCollidersPlaced(partner, [
-    other,
-  ]);
   const ownIndex: number = AutoMovieEngineBoneIndex[own];
   const otherIndex: number = AutoMovieEngineBoneIndex[other];
 
@@ -63,28 +52,31 @@ export function prepareHumanMaterialContactPair(
       (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
         segment.bone === other,
     );
-  const ownShapes: IShape[][] = ownSegments.map(
-    (segment: IAutoMovieMotionHumanColliders.ISegment): IShape[] =>
-      segment.shapes.map(prepareShape),
+  const ownShapes: IShape[][] = ownSegments.map(({ shapes }) =>
+    shapes.map(prepareShape),
   );
-  const otherShapes: IShape[][] = otherSegments.map(
-    (segment: IAutoMovieMotionHumanColliders.ISegment): IShape[] =>
-      segment.shapes.map(prepareShape),
+  const otherShapes: IShape[][] = otherSegments.map(({ shapes }) =>
+    shapes.map(prepareShape),
   );
-  const distances: IDistance[][][][] = ownSegments.map(
-    (x: IAutoMovieMotionHumanColliders.ISegment): IDistance[][][] =>
-      otherSegments.map(
-        (y: IAutoMovieMotionHumanColliders.ISegment): IDistance[][] =>
-          x.shapes.map((sx: IShapeOf): IDistance[] =>
-            y.shapes.map(
-              (sy: IShapeOf): IDistance =>
-                AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
-                  sx,
-                  sy,
-                ),
+  const first = prepareHumanColliderPlacementPlace(
+    ownSegments,
+    (segment, at: number) => ({
+      shapes: ownShapes[at]!,
+      distances: otherSegments.map((other) =>
+        segment.shapes.map((shape: IShapeOf) =>
+          other.shapes.map((target: IShapeOf): IDistance =>
+            AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+              shape,
+              target,
             ),
           ),
+        ),
       ),
+    }),
+  );
+  const second = prepareHumanColliderPlacementPlace(
+    otherSegments,
+    (_, at: number) => ({ at, shapes: otherShapes[at]! }),
   );
   return (a, b, ownNormal, otherNormal, tolerance) => {
     if (AutoMovieEngineVector3.dot(ownNormal, otherNormal) >= 0)
@@ -92,22 +84,25 @@ export function prepareHumanMaterialContactPair(
     const ownBone: IAutoMovieResolvedBone | undefined = a[ownIndex];
     const otherBone: IAutoMovieResolvedBone | undefined = b[otherIndex];
     if (ownBone === undefined || otherBone === undefined) return undefined;
+    const mine: ReturnType<typeof first> = first(a);
+    if (mine.length === 0) return undefined;
+    const theirs: ReturnType<typeof second> = second(b);
     let best: number = Infinity;
     let pair: IHumanMaterialContactPair | undefined;
-    for (const [i, x] of first(a).entries())
-      for (const [j, y] of second(b).entries())
-        for (const [p] of x.shapes.entries())
-          for (const [q] of y.shapes.entries()) {
-            const gap: number = distances[i]![j]![p]![q]!(x.pose, y.pose);
+    for (const x of mine)
+      for (const y of theirs)
+        for (const [p, ours] of x.prepared.shapes.entries())
+          for (const [q, target] of y.prepared.shapes.entries()) {
+            const distance: IDistance =
+              x.prepared.distances[y.prepared.at]![p]![q]!;
+            const gap: number = distance(x.pose, y.pose);
             if (Math.abs(gap) > tolerance || Math.abs(gap) >= best) continue;
-            const mine: IShape = ownShapes[i]![p]!;
-            const theirs: IShape = otherShapes[j]![q]!;
             const ax: AutoMovieEnginePhysicsGjkTypes.Support = supported(
-              mine,
+              ours,
               x.pose,
             );
             const by: AutoMovieEnginePhysicsGjkTypes.Support = supported(
-              theirs,
+              target,
               y.pose,
             );
             const onOther: IAutoMovieVector3 =
@@ -125,8 +120,8 @@ export function prepareHumanMaterialContactPair(
             // The simplex's overlap witness can lie inside either solid.
             // Recover the actual exterior before publishing either frame.
             const receiving: IAutoMoviePhysicalShapeNearest.IResult =
-              theirs.nearest(y.pose, onOther, onOther);
-            const held: IAutoMoviePhysicalShapeNearest.IResult = mine.nearest(
+              target.nearest(y.pose, onOther, onOther);
+            const held: IAutoMoviePhysicalShapeNearest.IResult = ours.nearest(
               x.pose,
               onOwn,
               onOwn,

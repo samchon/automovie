@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieAdvancePhysicalBalance,
   IAutoMovieCollectPhysicalSupports,
   IAutoMovieContactReceipt,
   IAutoMovieFootfallPattern,
@@ -9,11 +8,11 @@ import type {
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieRigidTransform,
   IAutoMovieSamplePhysicalTarget,
-  IAutoMovieTrackPhysicalBalanceTargets,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { AutoMovieEnginePhysicalBalance } from "../AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalIcpController } from "../AutoMovieEnginePhysicalIcpController";
 import { AutoMovieEnginePhysicalRootTracking } from "../AutoMovieEnginePhysicalRootTracking";
@@ -30,8 +29,13 @@ import type {
 } from "../IAutoMovieEnginePhysicalBinding";
 import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
 import { preparePhysicalBodyWithdrawn } from "./physicalBodyWithdrawn";
+import { preparePhysicalContactTargetSeed } from "./preparePhysicalContactTargetSeed";
 import { prepareReadPhysicalScene } from "./readPhysicalScene";
 import { prepareSamplePhysicalAuthoredTargets } from "./samplePhysicalAuthoredTargets";
+import {
+  prepareTrackPhysicalCoupledTargets,
+  type IPhysicalContactTrackingBody,
+} from "./trackPhysicalCoupledTargets";
 import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
 
 /*
@@ -54,12 +58,24 @@ export function prepareTrackPhysicalWorld(
 ) => void {
   const readScene: ReturnType<typeof prepareReadPhysicalScene> =
     prepareReadPhysicalScene(bound);
-  const bodies: ((step: number) => PhysicalBodyTrack)[] = input.bodies.map(
-    (
-      body: IAutoMoviePhysicalSimulationInput.IBody,
-      at: number,
-    ): ((step: number) => PhysicalBodyTrack) =>
-      prepareTrackPhysicalBody(world, input, bound, body, at, readScene),
+  const preparedBodies = input.bodies.map((body, index): IPhysicalContactTrackingBody => ({
+    body,
+    index,
+    seed: preparePhysicalContactTargetSeed(body, index, bound),
+    sample: AutoMovieEnginePhysicalTracking.prepareSampleTarget(body),
+    supports: AutoMovieEnginePhysics.preparePhysicalContactSupportGoals(
+      body,
+      input.floor,
+      input.contactTolerance!,
+      input.rate,
+    ),
+  }));
+  const trackCoupled = bound.coupling === undefined
+    ? undefined
+    : prepareTrackPhysicalCoupledTargets(input, bound, preparedBodies);
+  const bodies: ((step: number) => PhysicalBodyTrack)[] = preparedBodies.map(
+    (body): ((step: number) => PhysicalBodyTrack) =>
+      prepareTrackPhysicalBody(world, input, bound, body, readScene, trackCoupled),
   );
   return (
     step: number,
@@ -110,10 +126,11 @@ function prepareTrackPhysicalBody(
   world: AutoMovieEngineXpbdWorld,
   input: IAutoMoviePhysicalSimulationInput.IInput,
   bound: IAutoMovieEnginePhysicalBinding,
-  body: IAutoMoviePhysicalSimulationInput.IBody,
-  at: number,
+  preparedBody: IPhysicalContactTrackingBody,
   readScene: ReturnType<typeof prepareReadPhysicalScene>,
+  trackCoupled: ReturnType<typeof prepareTrackPhysicalCoupledTargets> | undefined,
 ): (step: number) => PhysicalBodyTrack {
+  const { body, index: at, sample: sampleTarget } = preparedBody;
   const withdrawn: (
     target: IAutoMoviePhysicalSimulationInput.ITarget,
   ) => boolean = preparePhysicalBodyWithdrawn(body, at, bound);
@@ -131,51 +148,118 @@ function prepareTrackPhysicalBody(
   );
   const limbs: IAutoMovieFootfallPattern["limbs"] =
     body.balance?.pattern.limbs ?? [];
+  const plantedLimbs: IPhysicalBodyPoint[] = limbs.map(
+    (limb: IAutoMovieFootfallPattern.ILimb): IPhysicalBodyPoint => ({
+      bone: limb.bone,
+      point: AutoMovieEnginePhysics.preparePhysicalSupportPoint(limb.localPoint),
+    }),
+  );
+  const centers: IPhysicalBodyCenterPoint[] = body.profile.segments.map(
+    (segment: IAutoMoviePhysicalSegment): IPhysicalBodyCenterPoint => ({
+      bone: segment.bone,
+      point: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+        segment.centerOfMass,
+      ),
+      share: segment.mass / body.profile.mass,
+    }),
+  );
+  const segments: readonly AutoMovieEngineXpbdBody[] = bound.segments[at]!;
   // Whether the support tracking reads the balance's own supports.
   const shared: boolean =
     body.supportTracking !== undefined &&
     body.supportTracking.pattern === body.balance?.pattern;
-  // Whether an impulse strikes the body, by output step.
-  const pushed: boolean[] = body.targets.map(
-    (_: IAutoMoviePhysicalSimulationInput.ITarget, step: number): boolean =>
-      input.impulses.some(
-        (impulse: (typeof input.impulses)[number]): boolean =>
-          impulse.body === body.id && impulse.step === step,
-      ),
-  );
-  // Each segment's share of the body's mass, in profile segment order.
-  const shares: number[] = body.profile.segments.map(
-    (segment: IAutoMoviePhysicalSegment): number =>
-      segment.mass / body.profile.mass,
-  );
   const plantedPoses: (
     authored: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>,
     state: IAutoMoviePhysicalRecoveryState | undefined,
   ) => Record<string, IAutoMovieRigidTransform> = preparePlantedPoses(body);
-  function supportsOf(
+  function prepareSupports(
     pattern: IAutoMovieFootfallPattern,
-    contacts: readonly IAutoMovieContactReceipt[],
-    t: number,
-  ): IAutoMovieCollectPhysicalSupports.ISupport[] {
-    return AutoMovieEnginePhysicalSupportCollector.collect({
+  ): ReturnType<typeof AutoMovieEnginePhysicalSupportCollector.prepareCollect> {
+    return AutoMovieEnginePhysicalSupportCollector.prepareCollect({
       world,
       body: body.id,
       profile: body.profile,
       pattern,
-      segments: bound.segments[at]!,
+      segments,
       colliders: bound.colliders,
-      contacts,
-      seconds: t,
       dt,
     });
   }
+  const balanceSupportsAt: ReturnType<typeof prepareSupports> | undefined = body.balance
+    ? prepareSupports(body.balance.pattern)
+    : undefined;
+  const endpointSupportsAt: ReturnType<typeof prepareSupports> | undefined = body.supportTracking && !shared
+    ? prepareSupports(body.supportTracking.pattern)
+    : undefined;
+  const release: () => void =
+    AutoMovieEnginePhysicalTracking.prepareRelease(world, body, bound);
+  const play: ReturnType<typeof AutoMovieEnginePhysicalSpanPose.preparePlay> =
+    AutoMovieEnginePhysicalSpanPose.preparePlay(bound, body);
+  const hand: ReturnType<typeof AutoMovieEnginePhysicalSpanPose.prepareHand> =
+    AutoMovieEnginePhysicalSpanPose.prepareHand(bound, body);
+  const spanPose: ReturnType<typeof AutoMovieEnginePhysicalSpanPose.preparePose> =
+    AutoMovieEnginePhysicalSpanPose.preparePose(body);
+  const trackContacts: ReturnType<
+    typeof AutoMovieEnginePhysics.prepareTrackPhysicalContactTargets
+  > = AutoMovieEnginePhysics.prepareTrackPhysicalContactTargets(
+    input,
+    preparedBody,
+    bound,
+    readScene,
+    trackCoupled,
+  );
+  const advanceOwnership: ReturnType<
+    typeof AutoMovieEnginePhysics.prepareAdvancePhysicalOwnership
+  > = AutoMovieEnginePhysics.prepareAdvancePhysicalOwnership({ body, bound, nativeRate });
+  const prepareBalance: ReturnType<
+    typeof AutoMovieEnginePhysicalWorldBalanceTracking.prepareTrack
+  > = AutoMovieEnginePhysicalWorldBalanceTracking.prepareTrack({
+    world, input, bound, body, at, dt,
+  });
+  const trackBalanceTargets: ReturnType<
+    typeof AutoMovieEnginePhysics.prepareTrackPhysicalBalanceTargets
+  > | undefined = body.balance
+    ? AutoMovieEnginePhysics.prepareTrackPhysicalBalanceTargets({
+      settings: input, body, bound, root,
+    })
+    : undefined;
+  const gravityTorques: ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalGravityTorques
+  > | undefined = body.compensateGravity
+    ? AutoMovieEnginePhysics.preparePhysicalGravityTorques(
+      body.profile, bound.gravityOrder[at]!, bound.links[at]!, gravityVector,
+    )
+    : undefined;
+  const trackSupports: ReturnType<
+    typeof AutoMovieEnginePhysicalSupportTracking.prepareTrack
+  > = AutoMovieEnginePhysicalSupportTracking.prepareTrack({
+    body, segments, dt, floor: input.floor, tolerance: input.contactTolerance!,
+  });
+  const trackRoot: ReturnType<
+    typeof AutoMovieEnginePhysicalRootTracking.prepareTrack
+  > = AutoMovieEnginePhysicalRootTracking.prepareTrack({ settings: input, body, bound, base, dt });
+  const trackRootSupports: ReturnType<
+    typeof AutoMovieEnginePhysics.prepareTrackPhysicalRootSupportTargets
+  > = AutoMovieEnginePhysics.prepareTrackPhysicalRootSupportTargets(
+    { body, bound, rate: input.rate, nativeRate },
+    root.bone,
+  );
+  const trackJoints: ReturnType<
+    typeof AutoMovieEnginePhysicalWorldJointTracking.prepareTrack
+  > = AutoMovieEnginePhysicalWorldJointTracking.prepareTrack({ world, input, bound, body });
+  const impulseSteps = new Set<number>();
+  for (const impulse of input.impulses)
+    if (impulse.body === body.id && !Number.isNaN(impulse.step))
+      impulseSteps.add(impulse.step);
   return (step: number): PhysicalBodyTrack => {
+    const pushed = impulseSteps.has(step);
     const declared: IAutoMoviePhysicalSimulationInput.ITarget =
       body.targets[step]!;
     const authoredAt: (
       t: number,
     ) => Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
       prepareAuthored(declared, step);
+    const assessBalance = prepareBalance(authoredAt);
     return (
     diagnostics: IAutoMoviePhysicalSimulationInput.IDiagnostic[],
     recovery: Record<string, IAutoMoviePhysicalRecoveryState>,
@@ -183,14 +267,12 @@ function prepareTrackPhysicalBody(
     t: number,
     before: PhysicalScene | undefined,
   ): PhysicalScene | undefined => {
-    const sampled: IAutoMoviePhysicalSimulationInput.ITarget =
-      AutoMovieEnginePhysicalTracking.sampleTarget(
-        body,
-        declared,
-        contacts,
-        t,
-        bound.contactReleased,
-      );
+    const released: boolean = bound.contactReleased[at] === true;
+    const sampled = sampleTarget(declared, contacts, t, released);
+    if (sampled.released && !released) {
+      bound.contactReleased[at] = true;
+      bound.contactReleaseOrder.push(at);
+    }
 
     // A biped's prepared disturbance response plays between its branch
     // points: the body is authored from it, every segment kinematic
@@ -200,47 +282,31 @@ function prepareTrackPhysicalBody(
       | undefined =
       body.mode.kind === "kinematic"
         ? undefined
-        : AutoMovieEnginePhysicalSpanPose.play(
-            bound,
-            body,
-            recovery[body.id],
-            t,
-          );
+        : play(recovery[body.id], t);
     const target: IAutoMoviePhysicalSimulationInput.ITarget = played
       ? {
-          ...sampled,
+          ...sampled.target,
           dynamicSegments: AutoMovieEnginePhysicalSpanPose.KINEMATIC,
         }
-      : sampled;
+      : sampled.target;
     // Fully dynamic withdrawal has no authored pose authority. Retain native
     // contacts, passive constraints and force cleanup without rebuilding goals.
     if (withdrawn(target)) {
       if (bound.released[at] !== true)
-        AutoMovieEnginePhysicalTracking.release(world, body, bound);
+        release();
       return before;
     }
     const authoredGoals: Record<
       string,
       IAutoMovieSamplePhysicalTarget.IResult
     > = authoredAt(t);
-    if (!played)
-      AutoMovieEnginePhysicalSpanPose.hand(
-        bound,
-        body,
-        recovery[body.id],
-        authoredGoals,
-        t,
-      );
+    if (!played) hand(recovery[body.id], authoredGoals, t);
     const earlyFit: boolean =
       body.mode.kind === "kinematic" ||
       target.dynamicSegments !== undefined ||
       hasPhysicalHandoff(bound.handoffs[at]);
-    const goals: typeof authoredGoals = played
-      ? AutoMovieEnginePhysicalSpanPose.pose({
-          body,
-          goals: authoredGoals,
-          sample: played,
-        })
+    let goals: typeof authoredGoals = played
+      ? spanPose(authoredGoals, played)
       : { ...authoredGoals };
     // The root's intent, an owned copy of its authored goal: the trackers
     // write into it.
@@ -256,35 +322,36 @@ function prepareTrackPhysicalBody(
       velocity: { ...intent.velocity },
       angularVelocity: { ...intent.angularVelocity },
     };
-    const fitted: PhysicalScene | undefined = earlyFit
-      ? AutoMovieEnginePhysics.trackPhysicalContactTargets(
-          input,
-          body,
+    let fitted: PhysicalScene | undefined = before;
+    if (earlyFit) {
+      const tracked = trackContacts(
           target,
-          bound,
           step,
-          goals,
           t,
           recovery[body.id]?.revision ?? 0,
           before,
           recovery[body.id],
           { contacts, recovery },
-        )
-      : before;
-    const dynamic: string[] =
-      AutoMovieEnginePhysics.advancePhysicalOwnership({
-        body,
+      );
+      if (tracked.planned) bound.contactTargets[at] = tracked.planned;
+      Object.assign(goals, tracked.goals);
+      fitted = tracked.scene;
+    }
+    const owned = advanceOwnership({
         target,
-        bound,
         goals,
         tick: Math.round(t * input.rate * input.substeps!),
-        nativeRate,
       });
+    const dynamic: string[] = owned.selected;
+    goals = owned.goals;
+    bound.dynamic[at] = dynamic;
+    bound.handoffs[at] = owned.transitions;
+    bound.ownership.push(...owned.ownership);
     const rootDynamic: boolean = dynamic.includes(root.bone);
     const scene: PhysicalScene | undefined = fitted
       ? readScene(fitted, at)
       : fitted;
-    for (const rigid of bound.segments[at]!) {
+    for (const rigid of segments) {
       rigid.resetForces();
       rigid.resetTorques();
     }
@@ -296,59 +363,55 @@ function prepareTrackPhysicalBody(
       return scene;
     }
     if (AutoMovieEnginePhysicalTracking.withdrawn(target)) {
-      AutoMovieEnginePhysicalTracking.release(world, body, bound);
+      release();
       return scene;
     }
-    const actuation: (IAutoMovieVector3 | undefined)[] | undefined =
+    let actuation: (IAutoMovieVector3 | undefined)[] | undefined =
       body.actuation === "internal"
         ? body.profile.joints.map((): undefined => undefined)
         : undefined;
     const supported: boolean =
       (actuation !== undefined || body.balance !== undefined) && rootDynamic;
     const balanceSupports: IAutoMovieCollectPhysicalSupports.ISupport[] =
-      body.balance && supported
-        ? supportsOf(body.balance.pattern, contacts, t)
-        : [];
+      supported ? (balanceSupportsAt?.(contacts, t) ?? []) : [];
     const endpointSupports: IAutoMovieCollectPhysicalSupports.ISupport[] =
       body.supportTracking
         ? shared
           ? balanceSupports
           : supported
-            ? supportsOf(body.supportTracking.pattern, contacts, t)
+            ? endpointSupportsAt!(contacts, t)
             : []
         : [];
     const supports: IAutoMovieCollectPhysicalSupports.ISupport[] =
       body.supportTracking ? endpointSupports : balanceSupports;
 
-    const assessment: IAutoMovieAdvancePhysicalBalance.IResult | undefined =
-      AutoMovieEnginePhysicalWorldBalanceTracking.track({
-        world,
-        input,
-        bound,
-        step,
-        recovery,
+    const assessment: AutoMovieEnginePhysicalBalance.IAdvanceResult | undefined =
+      assessBalance({
+        state: recovery[body.id],
         contacts,
-        seconds: t,
-        dt,
-        body,
+        t,
         target,
         authoredGoals,
         rootDynamic,
         actuation,
         balanceSupports,
       });
+    if (assessment) {
+      recovery[body.id] = assessment.state;
+      actuation = assessment.actuation ?? actuation;
+    }
     const balance: number = assessment?.rootStrength ?? 1;
     const effort: IAutoMoviePhysicalSimulationInput.ITarget = {
       ...target,
       strength: target.strength * balance,
     };
     if (AutoMovieEnginePhysicalTracking.withdrawn(effort)) {
-      AutoMovieEnginePhysicalTracking.release(world, body, bound);
+      release();
       return scene;
     }
     bound.released[at] = false;
     const endpointGoals: typeof goals = { ...authoredGoals };
-    for (const limb of limbs) {
+    for (const limb of plantedLimbs) {
       const point: IAutoMovieVector3 | undefined = assessment?.goals[limb.bone];
       if (point) {
         endpointGoals[limb.bone] = AutoMovieEnginePhysics.copyPhysicalTarget(
@@ -358,10 +421,7 @@ function prepareTrackPhysicalBody(
           endpointGoals[limb.bone]!.pose.position,
           AutoMovieEngineVector3.subtract(
             point,
-            AutoMovieEnginePhysics.physicalSupportPoint(
-              endpointGoals[limb.bone]!.pose,
-              limb.localPoint,
-            ),
+            limb.point(endpointGoals[limb.bone]!.pose),
           ),
         );
       }
@@ -379,55 +439,37 @@ function prepareTrackPhysicalBody(
           assessment.state.rootOffset,
         );
       }
-    if (assessment && body.balance) {
-      const lowering: IAutoMovieTrackPhysicalBalanceTargets.IResult =
-        AutoMovieEnginePhysics.trackPhysicalBalanceTargets({
-          settings: input,
-          body,
-          bound,
+    if (assessment && trackBalanceTargets) {
+      const lifted = AutoMovieEnginePhysics.physicalRecoveryLifted(assessment.state);
+      const lowering = trackBalanceTargets({
           step,
           seconds: t,
-          root,
-          goals,
           target: effort,
           planted: balanceSupports
             .filter(
               (support: (typeof supports)[number]): boolean =>
-                !AutoMovieEnginePhysics.physicalRecoveryLifted(assessment.state).includes(
-                  support.bone,
-                ),
+                !lifted.includes(support.bone),
             )
             .map((support: (typeof supports)[number]): string => support.bone),
           state: assessment.state,
           ...(assessment.swing ? { path: assessment.swing } : {}),
         });
+      bound.planned[at] = lowering.planned;
+      Object.assign(goals, lowering.goals);
       rootIntent.pose.position.y -= lowering.rootDrop;
       rootIntent.velocity.y -= lowering.rootDropVelocity;
     }
     const gravity: IAutoMoviePhysicalGravityTorques.IResult =
-      body.compensateGravity
-        ? AutoMovieEnginePhysics.physicalGravityTorques(
-            body.profile,
-            bound.gravityOrder[at]!,
-            bound.links[at]!,
-            bound.segments[at]!,
-            gravityVector,
-          )
-        : { joints: [], root: { x: 0, y: 0, z: 0 } };
-    AutoMovieEnginePhysicalSupportTracking.track({
-      body,
+      gravityTorques?.(segments) ?? { joints: [], root: { x: 0, y: 0, z: 0 } };
+    trackSupports({
       target: effort,
       goals: endpointGoals,
-      segments: bound.segments[at]!,
-      dt,
       recoveryBones: AutoMovieEnginePhysics.physicalRecoveryLifted(recovery[body.id]),
       actuation,
       constrained: endpointSupports.map(
         (support: (typeof endpointSupports)[number]): string => support.bone,
       ),
       dynamic,
-      floor: input.floor,
-      tolerance: input.contactTolerance!,
     });
     // The controllers' states begin with the body's first assessment.
     if (assessment && assessment.state.pressure === undefined)
@@ -441,12 +483,8 @@ function prepareTrackPhysicalBody(
         key: "",
       };
     const rooted: AutoMovieEnginePhysicalRootTracking.IResult =
-      AutoMovieEnginePhysicalRootTracking.track({
+      trackRoot({
         goals,
-        settings: input,
-        body,
-        bound,
-        base,
         rootDynamic,
         rootIntent,
         target: effort,
@@ -473,22 +511,18 @@ function prepareTrackPhysicalBody(
         ...(assessment?.state.omega !== undefined
           ? { omega: assessment.state.omega }
           : {}),
-        pushed: pushed[step]!,
+        pushed,
         center: AutoMovieEngineVector3.add(
-          body.profile.segments.reduce(
+          centers.reduce(
             (
               sum: IAutoMovieVector3,
-              segment: IAutoMoviePhysicalSegment,
-              index: number,
+              segment: IPhysicalBodyCenterPoint,
             ): IAutoMovieVector3 =>
               AutoMovieEngineVector3.add(
                 sum,
                 AutoMovieEngineVector3.scale(
-                  AutoMovieEnginePhysics.physicalSupportPoint(
-                    authoredGoals[segment.bone]!.pose,
-                    segment.centerOfMass,
-                  ),
-                  shares[index]!,
+                  segment.point(authoredGoals[segment.bone]!.pose),
+                  segment.share,
                 ),
               ),
             { x: 0, y: 0, z: 0 },
@@ -501,22 +535,21 @@ function prepareTrackPhysicalBody(
         recoveryBones: AutoMovieEnginePhysics.physicalRecoveryLifted(recovery[body.id]),
         requested: AutoMovieEnginePhysics.physicalRecoveryRequested(recovery[body.id]),
         step,
-        seconds: t,
-        dt,
+        t,
       });
+    if (assessment && rooted.integral)
+      Object.assign(assessment.state.pressure!, rooted.integral);
+    if (assessment && rooted.icp)
+      Object.assign(assessment.state.icp!, rooted.icp);
+    if (rooted.supportWrench) bound.supportWrenches.push(rooted.supportWrench);
     const posture: readonly string[] = assessment
       ? bound.posture[at]!
       : NO_POSTURE;
-    AutoMovieEnginePhysics.trackPhysicalRootSupportTargets({
-      body,
-      bound,
+    const rootedSupport = trackRootSupports({
       target,
-      goals,
       excluded: posture,
       step,
       seconds: t,
-      rate: input.rate,
-      nativeRate,
       revision:assessment?.state.revision ?? 0,
       root: {
         bone: root.bone,
@@ -524,30 +557,29 @@ function prepareTrackPhysicalBody(
         dynamic: rootDynamic,
       },
     });
-    const left: PhysicalScene | undefined = earlyFit
-      ? scene
-      : AutoMovieEnginePhysics.trackPhysicalContactTargets(
-          input,
-          body,
+    if (rootedSupport) {
+      bound.supportPlanned[at] = rootedSupport.planned;
+      Object.assign(goals, rootedSupport.goals);
+    }
+    let left: PhysicalScene | undefined = scene;
+    if (!earlyFit) {
+      const tracked = trackContacts(
           effort,
-          bound,
           step,
-          goals,
           t,
           assessment?.state.revision ?? 0,
           scene,
           assessment?.state,
           { contacts, recovery },
         );
-    AutoMovieEnginePhysicalWorldJointTracking.track({
-      world,
-      input,
-      bound,
+      if (tracked.planned) bound.contactTargets[at] = tracked.planned;
+      Object.assign(goals, tracked.goals);
+      left = tracked.scene;
+    }
+    diagnostics.push(...trackJoints({
       step,
-      diagnostics,
       recovery,
-      seconds: t,
-      body,
+      time: t,
       target,
       effort,
       authoredGoals,
@@ -557,10 +589,19 @@ function prepareTrackPhysicalBody(
       assessment,
       rooted,
       gravity,
-    });
+    }));
     return left;
   };
   };
+}
+
+interface IPhysicalBodyPoint {
+  bone: string;
+  point: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalSupportPoint>;
+}
+
+interface IPhysicalBodyCenterPoint extends IPhysicalBodyPoint {
+  share: number;
 }
 
 /*
@@ -583,7 +624,7 @@ function preparePlantedPoses(
     authored: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>,
     state: IAutoMoviePhysicalRecoveryState | undefined,
   ): Record<string, IAutoMovieRigidTransform> => {
-    const out: Record<string, IAutoMovieRigidTransform> = {};
+    const out: Record<string, IAutoMovieRigidTransform> = Object.create(null);
     for (const [bone, goal] of Object.entries(authored)) out[bone] = goal.pose;
     for (const limb of limbs) {
       const offset: IAutoMovieVector3 | undefined = state?.offsets[limb.bone];

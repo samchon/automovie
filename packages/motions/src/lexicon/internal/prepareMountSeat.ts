@@ -48,9 +48,9 @@ export function prepareMountSeat(
   const tolerance: number = seatPrecision(support, rise);
   let clear: Span[] = [[support.min.z, support.max.z]];
   const surrounding = obstacles.map((part: prepareMountSeat.ISolid) => ({
-    part,
     bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(part.shape)(part.pose),
     faces: boxFaces(part),
+    solid: AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(part.shape)(part.pose),
   }));
   for (const { part: body, bounds } of bodies) {
     const raised: IAutoMovieRigidTransform = {
@@ -63,7 +63,7 @@ export function prepareMountSeat(
     };
     const solid: AutoMovieEnginePhysicsGjkTypes.ISolid =
       AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(body.shape)(raised);
-    for (const { part: obstacle, bounds: limits, faces } of surrounding) {
+    for (const { solid: obstacle, bounds: limits, faces } of surrounding) {
       if (
         limits.max.x <= bounds.min.x ||
         limits.min.x >= bounds.max.x ||
@@ -76,7 +76,7 @@ export function prepareMountSeat(
       if (to <= from) continue;
       const blocked: Span | undefined = mountCastObstruction(
         solid,
-        AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(obstacle.shape)(obstacle.pose),
+        obstacle,
         PrepareMountSeatData.FORWARD,
         [from, to],
         tolerance,
@@ -93,10 +93,11 @@ export function prepareMountSeat(
   // A projected deck can overstate support for a curved top. Verify the
   // actual common lower-pelvis and deck-top feature at the chosen point.
   clear.sort((a: Span, b: Span): number => b[1] - b[0] - (a[1] - a[0]));
+  const bears = prepareBearsPatch(deck, pelvis, support.max.y, tolerance);
   for (const range of clear) {
     const z: number = AutoMovieEngineMath.midpoint(range[0], range[1]);
     const shift: IAutoMovieVector3 = { x: 0, y: rise, z };
-    if (bearsPatch(deck, pelvis, shift, support.max.y, tolerance))
+    if (bears(shift))
       return { point: shift, range };
   }
   return undefined;
@@ -120,15 +121,14 @@ export namespace prepareMountSeat {
   ): boolean {
     const { deck, pelvis } = input;
     const support: ReturnType<
-      typeof AutoMovieEnginePhysics.physicalShapeBounds
+      ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>
     > = AutoMovieEnginePhysics.preparePhysicalShapeBounds(deck.shape)(deck.pose);
-    return bearsPatch(
+    return prepareBearsPatch(
       deck,
       pelvis,
-      point,
       support.max.y,
       seatPrecision(support, point.y),
-    );
+    )(point);
   }
 
   /*
@@ -186,7 +186,7 @@ export namespace prepareMountSeat {
  * The roundoff shared by sagittal admission and a single support witness.
  */
 function seatPrecision(
-  support: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeBounds>,
+  support: ReturnType<ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>>,
   rise: number,
 ): number {
   return (
@@ -204,42 +204,42 @@ function seatPrecision(
 /*
  * The real contact patch and its supported socket projection at one pose.
  */
-function bearsPatch(
+function prepareBearsPatch(
   deck: prepareMountSeat.ISolid,
   pelvis: readonly prepareMountSeat.ISolid[],
-  point: IAutoMovieVector3,
   height: number,
   tolerance: number,
-): boolean {
-  const patch: IAutoMovieVector3[] = [];
-  for (const body of pelvis)
-    for (const witness of AutoMovieEnginePhysics.physicalShapeContactManifold(
-      {
-        ...body.pose,
-        position: AutoMovieEngineVector3.add(body.pose.position, point),
-      },
+): (point: IAutoMovieVector3) => boolean {
+  const patches = pelvis.map((body: prepareMountSeat.ISolid) => ({
+    pose: body.pose,
+    manifold: AutoMovieEnginePhysics.preparePhysicalShapeContactManifold(
       body.shape,
-      deck.pose,
       deck.shape,
-      PrepareMountSeatData.DOWN,
       tolerance,
-    ))
-      if (
-        Math.abs(witness.pointA.y - height) <= tolerance &&
-        AutoMovieEngineVector3.distance(witness.pointA, witness.pointB) <=
-          tolerance
-      )
-        patch.push(witness.pointA);
-  const polygon: IAutoMoviePlanarPoint[] = AutoMovieEngineMath.prepareConvexHull2D()(
-    patch,
-  ).map((p: IAutoMovieVector3): IAutoMoviePlanarPoint => ({ x: p.x, y: p.z }));
-  return (
-    polygon.length >= 3 &&
-    AutoMovieEnginePlanarGeometry.pointInPolygon(
-      { x: point.x, y: point.z },
-      polygon,
-    )
-  );
+    ),
+  }));
+  const hull = AutoMovieEngineMath.prepareConvexHull2D();
+  return (point: IAutoMovieVector3): boolean => {
+    const patch: IAutoMovieVector3[] = [];
+    for (const { pose, manifold } of patches)
+      for (const witness of manifold(
+        { ...pose, position: AutoMovieEngineVector3.add(pose.position, point) },
+        deck.pose,
+        PrepareMountSeatData.DOWN,
+      ))
+        if (
+          Math.abs(witness.pointA.y - height) <= tolerance &&
+          AutoMovieEngineVector3.distance(witness.pointA, witness.pointB) <= tolerance
+        )
+          patch.push(witness.pointA);
+    const polygon: IAutoMoviePlanarPoint[] = hull(patch).map(
+      (p: IAutoMovieVector3): IAutoMoviePlanarPoint => ({ x: p.x, y: p.z }),
+    );
+    return (
+      polygon.length >= 3 &&
+      AutoMovieEnginePlanarGeometry.pointInPolygon({ x: point.x, y: point.z }, polygon)
+    );
+  };
 }
 
 /*

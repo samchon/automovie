@@ -14,4 +14,7 @@ export interface IHumanLimbView {
    * The index of each of those records among the whole pose's joints, rising.
    */
   at: readonly number[];
+
+  /* The seed's upper and lower records in the reduced pose, when requested. */
+  seed?: readonly [upper: number, lower: number];
 }

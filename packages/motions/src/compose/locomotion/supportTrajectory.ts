@@ -16,7 +16,10 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 import { supportContactsByIdentity } from "./supportContact";
-import type { ISupportContactPlaced } from "./supportContact";
+import type {
+  ISupportContactPlaced,
+  ISupportContactStance,
+} from "./supportContact";
 import type { SupportContactPlace } from "./supportContact";
 import type { SupportWindowsObserve } from "./supportWindows";
 import type { PrepareSupportIntervalMaterial } from "./prepareSupportInterval";
@@ -35,6 +38,12 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  * The requirements of one staged route; each is optional.
  */
 export interface ISupportTrajectoryTrajectory {
+  /*
+   * The route's placed stances, including the contact identities its other
+   * readers use. Prepare these from the same stances the support law solves.
+   */
+  placements?: readonly ISupportContactStance[];
+
   /*
    * Ordered world points, metres, the toe joint of a foot stepping from
    * `previous` to `next` passes over; the ordinary mid-step swing when

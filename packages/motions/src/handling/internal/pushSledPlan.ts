@@ -7,7 +7,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -423,7 +422,6 @@ export function pushSledPlan(
   // performance is prepared.
   const carrier: IHumanArmJointTrajectoryCarrier =
     prepareHumanArmJointTrajectoryCarrier(body);
-  let carried: HumanArmJointTrajectoryReader | undefined;
   // The posture at a second before the settle's carry: the body leaned by the
   // share of the settle, the arms on their holds, the fists closed from the
   // grip on.
@@ -432,37 +430,38 @@ export function pushSledPlan(
     weight: number;
     posture: IAutoMovieMotionHumanPosture;
   }
-  function laying(
-    t: number,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
-  ): ILaid {
-    const read: number = Math.min(duration, Math.max(0, t));
-    const weight: number = share(Math.min(1, read / pushSled.SETTLE));
-    const posture: IAutoMovieMotionHumanPosture = leaned(
-      base.posture(read, undefined, projection),
-      weight,
-    );
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
-      ...posture.limbs,
-    };
-    const current: pushSledCarry.IFrame | undefined =
-      read < pushSled.SETTLE ? undefined : carry(chest(posture));
-    limbs.leftArm = goal(
-      leftHand.point,
-      current === undefined ? kept.left : current.hold(kept.left),
-    );
-    limbs.rightArm = goal(
-      rightHand.point,
-      current === undefined ? kept.right : current.hold(kept.right),
-    );
-    return {
-      read,
-      weight,
-      posture: {
-        ...posture,
-        joints: { ...posture.joints, ...(read >= pushSled.SETTLE ? fist : {}) },
-        limbs,
-      },
+  function prepareLaying(
+    readBase: IAutoMovieMotionHumanActionPlan.Read,
+  ): (...args: Parameters<IAutoMovieMotionHumanActionPlan.Read>) => ILaid {
+    return (t, projection, evaluation) => {
+      const read: number = Math.min(duration, Math.max(0, t));
+      const weight: number = share(Math.min(1, read / pushSled.SETTLE));
+      const posture: IAutoMovieMotionHumanPosture = leaned(
+        readBase(read, projection, evaluation),
+        weight,
+      );
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
+        ...posture.limbs,
+      };
+      const current: pushSledCarry.IFrame | undefined =
+        read < pushSled.SETTLE ? undefined : carry(chest(posture));
+      limbs.leftArm = goal(
+        leftHand.point,
+        current === undefined ? kept.left : current.hold(kept.left),
+      );
+      limbs.rightArm = goal(
+        rightHand.point,
+        current === undefined ? kept.right : current.hold(kept.right),
+      );
+      return {
+        read,
+        weight,
+        posture: {
+          ...posture,
+          joints: { ...posture.joints, ...(read >= pushSled.SETTLE ? fist : {}) },
+          limbs,
+        },
+      };
     };
   }
   // The arms' held angles at the second the posture reads, carried with it.
@@ -482,51 +481,57 @@ export function pushSledPlan(
       weight: laid.weight,
     };
   }
+  function preparePosture(
+    laying: ReturnType<typeof prepareLaying>,
+    carried?: HumanArmJointTrajectoryReader,
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    return (t, projection, evaluation) => {
+      const laid: ILaid = laying(t, projection, evaluation);
+      if (laid.weight >= 1) return laid.posture;
+      return carried === undefined
+        ? carrier.carry(held(laid))
+        : carried(laid.read, laid.posture, laid.weight);
+    };
+  }
+  const gripsOnSled: readonly IAutoMovieMotionHumanContactWindow[] = sides.map(
+    (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
+      part: side === "left" ? "leftHand" : "rightHand",
+      // A stationary load is pressed and bears none of the body's weight.
+      ...(p.moves === false
+        ? { kind: "bear" as const, load: 0 }
+        : { kind: "grip" as const }),
+      start: pushSled.SETTLE / duration,
+      end: 1,
+      support: { kind: "prop", subject: p.sled },
+    }),
+  );
   const plan: IAutoMovieMotionHumanActionPlan = {
     end: duration,
     events: [
       ...base.events,
       { name: "gripped", ratio: pushSled.SETTLE / duration },
     ],
-    contacts: [
-      ...base.contacts,
-      ...sides.map(
-        (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
-          part: `${side}Hand`,
-          // A load that does not move is pressed, bearing none of the
-          // body's weight, not gripped, so it stays where it stands.
-          ...(p.moves === false
-            ? { kind: "bear" as const, load: 0 }
-            : { kind: "grip" as const }),
-          start: pushSled.SETTLE / duration,
-          end: 1,
-          support: { kind: "prop", subject: p.sled },
-        }),
-      ),
-    ],
+    contacts: [...base.contacts, ...gripsOnSled],
     hands: sides,
-    posture: (
-      t: number,
-      _channels?: readonly AutoMovieMotionHumanChannel[],
-      projection?: IAutoMovieMotionHumanPosture.Projection,
-    ): IAutoMovieMotionHumanPosture => {
-      const laid: ILaid = laying(t, projection);
-      if (laid.weight >= 1) return laid.posture;
-      return carried === undefined
-        ? carrier.carry(held(laid))
-        : carried(laid.read, laid.posture, laid.weight);
-    },
-    prepare: (): void => {
-      base.prepare?.();
+    posture: preparePosture(prepareLaying(base.posture)),
+    prepare: (): IAutoMovieMotionHumanActionPlan => {
+      const prepared: IAutoMovieMotionHumanActionPlan = base.prepare?.() ?? base;
+      const laying: ReturnType<typeof prepareLaying> = prepareLaying(prepared.posture);
       // The settle, the stretch the arms are carried on.
-      carried = carrier.prepare(
+      const carried: HumanArmJointTrajectoryReader = carrier.prepare(
         [[0, pushSled.SETTLE]],
         (t: number): IHumanArmJointTrajectoryInput | undefined => {
           const laid: ILaid = laying(t);
           return laid.weight >= 1 ? undefined : held(laid);
         },
-        (t: number): IAutoMovieMotionHumanPosture => plan.posture(t),
+        preparePosture(laying),
       );
+      const { prepare: _prepare, ...placed } = plan;
+      return {
+        ...placed,
+        contacts: [...prepared.contacts, ...gripsOnSled],
+        posture: preparePosture(laying, carried),
+      };
     },
   };
   return plan;

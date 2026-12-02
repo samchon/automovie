@@ -13,8 +13,8 @@ export function prepareTravelHumanInput(
   );
   const place: number = speed?.place ?? 0;
   const turn: number = speed?.turn ?? 0;
-  return (start: number, end: number): IHumanTravel => ({
-    place: place * (end - start),
-    turn: turn * (end - start),
-  });
+  return (start: number, end: number): IHumanTravel => {
+    const span: number = end - start;
+    return { place: place * span, turn: turn * span };
+  };
 }

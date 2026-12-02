@@ -1,11 +1,17 @@
-import type { IAutoMovieMotionHumanLieDown } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanLieDown,
+} from "@automovie/interface";
 
 /*
  * The route of postures to each position, after standing, with each arrival's
  * event.
  */
 export const lieDownRoutes: Readonly<
-  Record<IAutoMovieMotionHumanLieDown.Position, readonly [string, string][]>
+  Record<
+    IAutoMovieMotionHumanLieDown.Position,
+    readonly (readonly [IAutoMovieMotionHumanBase.FloorPosture, string])[]
+  >
 > = {
   supine: [
     ["sit", "seatContact"],

@@ -8,6 +8,7 @@ import type { IAutoMovieMotionContactFreedom } from "./IAutoMovieMotionContactFr
 import type { IAutoMovieHumanEffectorPointLimit } from "./IAutoMovieHumanEffectorPointLimit";
 import type { IAutoMovieHumanLimbReference } from "./IAutoMovieHumanLimbReference";
 import type { IAutoMovieMotionHumanColliders } from "./IAutoMovieMotionHumanColliders";
+import type { IAutoMovieMotionHumanPrimitive } from "./IAutoMovieMotionHumanPrimitive";
 
 /**
  * An arm or leg effector goal with its bend direction, optional contact
@@ -267,20 +268,27 @@ export namespace IAutoMovieHumanLimbGoal {
    * unread. Where no value is admitted, the preferred values are taken and the
    * planner refuses as it would the goal alone.
    */
-  export interface IFamily {
+  export type IFamily = IValueFamily | IReadFamily | IPreparedFamily;
+
+  interface IFamilyAxes {
     /**
      * The family's identity across the instants of a hold and the arms of a
      * planned group: goals whose families share it take one choice of values
-     * (two hands on one ball), each arm its own goal from them (`at`).
+     * (two hands on one ball), each arm its own goal from them. When
+     * `identity` is given, this key labels the family in refusals.
      */
     key: string;
 
+    /** The authored object shared by the instants or arms of this family. */
+    identity?: object;
+
     /**
-     * The axes, in the order they are chosen; a value per axis is what `at`
-     * reads.
+     * The axes, in the order they are chosen.
      */
     axes: readonly IAxis[];
+  }
 
+  export interface IValueFamily extends IFamilyAxes {
     /**
      * Told the values the planner took, once it has chosen, so that the law's
      * own readings of the same hold (a carried object's path) follow the
@@ -300,6 +308,49 @@ export namespace IAutoMovieHumanLimbGoal {
      */
     at(values: readonly number[]): IAutoMovieHumanLimbGoal;
   }
+
+  /** A direct arm goal read from the inputs already known at this instant. */
+  export interface IReadFamily extends IFamilyAxes {
+    /** Identifies the arm's goal reader over its hold. */
+    readonly owner: object;
+
+    /** Read the goal at this instant at the candidate values. */
+    at(values: readonly number[]): IAutoMovieHumanLimbGoal;
+  }
+
+  /** A family whose candidate and selected movement use the same writer. */
+  export interface IPreparedFamily extends IFamilyAxes {
+    /** Identifies this arm's writer over every instant of its hold. */
+    readonly owner: object;
+
+    /** Prepare the movement at these values once per trial. */
+    prepare(values: readonly number[]): IAutoMovieMotionHumanPrimitive["write"];
+
+    /** Read the prepared movement on this instant's inputs. */
+    atPrepared(
+      write: IAutoMovieMotionHumanPrimitive["write"],
+    ): IAutoMovieHumanLimbGoal;
+  }
+
+  /** The selected candidate for an identified arm or authored writer. */
+  export interface IGoalChoice {
+    readonly owner: object;
+    readonly values: readonly number[];
+  }
+
+  /** The selected candidate when it also carries a prepared channel writer. */
+  export interface IPreparedChoice extends IGoalChoice {
+    readonly write: IAutoMovieMotionHumanPrimitive["write"];
+  }
+
+  /** The exact choice retained with the arm trajectory that used it. */
+  export type Choice = IGoalChoice | IPreparedChoice;
+
+  /** Prepared writers by owner, fixed when the plan is composed. */
+  export type Choices = ReadonlyMap<
+    object,
+    IAutoMovieMotionHumanPrimitive["write"]
+  >;
 
   /**
    * One axis of a goal family: a range of one quantity the law states, or the

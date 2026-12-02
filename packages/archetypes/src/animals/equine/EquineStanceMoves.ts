@@ -113,6 +113,8 @@ export namespace EquineStanceMoves {
     const loads: AutoMovieArchetypeFrame.IMotion[] = [];
     for (let k: number = 0; k < increments; ++k) {
       const goal: AutoMovieArchetypeFrame.IMotion = turned(k + 1);
+      const trunk: AutoMovieArchetypeFrame.IMotion =
+        AutoMovieArchetypeFrame.chain(goal, start.trunk);
       for (const [j, limb] of order.entries()) {
         const before: EquineStanceRows.IState = states.at(-1)!;
         const loaded: AutoMovieArchetypeFrame.IMotion =
@@ -122,11 +124,7 @@ export namespace EquineStanceMoves {
           );
         loads.push(loaded);
         states.push({
-          trunk: EquineStanceSupport.blend(
-            loaded,
-            AutoMovieArchetypeFrame.chain(goal, start.trunk),
-            (j + 1) / order.length,
-          ),
+          trunk: EquineStanceSupport.prepareBlend(loaded, trunk)((j + 1) / order.length),
           anchors: {
             ...before.anchors,
             [limb]: apply(goal, start.anchors[limb]),
@@ -139,6 +137,27 @@ export namespace EquineStanceMoves {
       anchors: states.at(-1)!.anchors,
     };
     const steps: number = increments * order.length;
+    const transfers: readonly ReturnType<typeof EquineStanceSupport.prepareBlend>[] =
+      loads.map((motion: AutoMovieArchetypeFrame.IMotion, index: number) =>
+        EquineStanceSupport.prepareBlend(states[index]!.trunk, motion),
+      );
+    const stepsOf: readonly ReturnType<typeof EquineStanceSupport.prepareBlend>[] =
+      loads.map((motion: AutoMovieArchetypeFrame.IMotion, index: number) =>
+        EquineStanceSupport.prepareBlend(motion, states[index + 1]!.trunk),
+      );
+    const settle: ReturnType<typeof EquineStanceSupport.prepareBlend> =
+      EquineStanceSupport.prepareBlend(states.at(-1)!.trunk, end.trunk);
+    const arcs: readonly ((share: number) => IAutoMovieVector3)[] = states.slice(0, -1).map(
+      (before: EquineStanceRows.IState, index: number): (share: number) => IAutoMovieVector3 => {
+        const limb: AutoMovieArchetypeQuadrupedBody.Limb =
+          order[index % order.length]!;
+        return EquineStanceSupport.prepareArc(
+          before.anchors[limb],
+          states[index + 1]!.anchors[limb],
+          LIFT,
+        );
+      },
+    );
     const piece: number = 1 / steps;
     const events: EquineStanceRows.IEvent[] = [];
     const timeOf: (travel: number) => number =
@@ -175,11 +194,7 @@ export namespace EquineStanceMoves {
       goal: (share: number): EquineBodyPose.IGoal => {
         if (share >= 1)
           return {
-            trunk: EquineStanceSupport.blend(
-              states.at(-1)!.trunk,
-              end.trunk,
-              share - 1,
-            ),
+            trunk: settle(share - 1),
             limbs: EquineStanceSupport.placed(end.anchors),
           };
         const s: number = Math.min(steps - 1, Math.floor(share / piece));
@@ -189,28 +204,15 @@ export namespace EquineStanceMoves {
           order[s % order.length]!;
         if (local <= LOAD)
           return {
-            trunk: EquineStanceSupport.blend(
-              before.trunk,
-              loads[s]!,
-              local / LOAD,
-            ),
+            trunk: transfers[s]!(local / LOAD),
             limbs: EquineStanceSupport.placed(before.anchors),
           };
         const swing: number = eased(
           (local - LOAD) / (1 - LOAD),
         );
-        const anchor: IAutoMovieVector3 = EquineStanceSupport.swingAnchor(
-          before.anchors[limb],
-          states[s + 1]!.anchors[limb],
-          swing,
-          LIFT,
-        );
+        const anchor: IAutoMovieVector3 = arcs[s]!(swing);
         return {
-          trunk: EquineStanceSupport.blend(
-            loads[s]!,
-            states[s + 1]!.trunk,
-            swing,
-          ),
+          trunk: stepsOf[s]!(swing),
           limbs: {
             ...EquineStanceSupport.placed(before.anchors),
             [limb]: { kind: "placed", anchor, fold: 0 },
@@ -314,6 +316,8 @@ export namespace EquineStanceMoves {
       ),
       start.trunk,
     );
+    const sit: ReturnType<typeof EquineStanceSupport.prepareBlend> =
+      EquineStanceSupport.prepareBlend(start.trunk, sat);
     // It stands up as it began: a state of its own, so the exit returns forward over 1 to 2.
     const end: EquineStanceRows.IState = { ...start };
     return {
@@ -323,11 +327,7 @@ export namespace EquineStanceMoves {
       keys: [0.5, 1, 1.5, 2],
       events: [],
       goal: (share: number): EquineBodyPose.IGoal => ({
-        trunk: EquineStanceSupport.blend(
-          start.trunk,
-          sat,
-          share <= 1 ? share : 2 - share,
-        ),
+        trunk: sit(share <= 1 ? share : 2 - share),
         limbs: EquineStanceSupport.placed(start.anchors),
       }),
     };

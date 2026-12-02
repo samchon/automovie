@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanTerrain } from "../../terrain/AutoMovieMotionHumanTerrain";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -53,8 +54,11 @@ export function stairsCases(
         FamilyCaseKit.perform(
           "stairs",
           [{ subject: "a", body: who.body }],
-          AutoMovieMotionHumanChain.subject("a").act("climbStairs", params)
-            .node,
+          AutoMovieMotionHumanChain.subject("a").play({
+            name: "climbStairs",
+            template: AutoMovieMotionHumanTerrain.climbStairs,
+            params,
+          }).node,
         );
       const segment = performance.segments("a")[0]!;
       // The flight the climb planned on: its nosing distance is the default

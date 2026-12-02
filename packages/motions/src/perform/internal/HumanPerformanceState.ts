@@ -40,6 +40,7 @@ import { sourceHumanLayers } from "./sourceHumanLayers";
 import { anchorHumanPerformanceLayers } from "./anchorHumanPerformanceLayers";
 import { createHumanPerformancePerson } from "./createHumanPerformancePerson";
 import { prepareHumanPerformance } from "./prepareHumanPerformance";
+import { prepareFindSettledHumanSegment } from "./findEnteredHumanSegment";
 import { findHumanPerson } from "./findHumanPerson";
 import { validateInitialPropMounts } from "./validateInitialPropMounts";
 
@@ -235,6 +236,8 @@ export class HumanPerformanceState {
           tethered: HumanPerformanceTether.lines(prop, props),
           writers: (): readonly IAutoMovieMotionHumanPerformanceState.IWriter[] =>
             HumanPerformanceObject.collect(this, prop),
+          travel: (t: number): Record<string, number> | undefined =>
+            HumanPerformanceObject.provisionalTravel(state.writers(), t),
           flights: (
             through?: number,
           ): readonly IAutoMovieMotionHumanPropFlight.IFlight[] =>
@@ -251,6 +254,8 @@ export class HumanPerformanceState {
         return state;
       },
     );
+    for (const state of this.props)
+      state.display = HumanPerformanceRead.preparePropDisplay(this, state);
     HumanPerformanceHold.indexSharedCarry(input, this.props);
     this.performers = [...input.performers];
     this.cues = input.cues ?? {};
@@ -379,8 +384,10 @@ export class HumanPerformanceState {
       if (segment !== undefined)
         segment.end = this.clipped[entry.index] ?? entry.end;
     }
+    for (const person of this.people)
+      person.entered = prepareFindSettledHumanSegment(person.segments);
     // Every action ends where it is placed, so the props' drives are known.
-    HumanPerformanceObject.admit(this);
+    const settleWriters: () => void = HumanPerformanceObject.prepareSettlement(this);
     this.end = this.schedule.end;
     admitHumanSharedCarry(this);
     for (const { prop } of this.props)
@@ -389,6 +396,7 @@ export class HumanPerformanceState {
 
     // Everything is resolved: every record a read evaluates is solved once
     // here, so every later read is a pure function of its film second.
+    settleWriters();
     this.hits = prepareHumanPerformance(this);
   }
 }

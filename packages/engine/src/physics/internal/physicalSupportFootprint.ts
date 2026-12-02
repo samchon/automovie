@@ -12,7 +12,6 @@ import { AutoMovieEnginePhysicalStanceBalance } from "../AutoMovieEnginePhysical
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import { physicalShapeBoundsImplementation } from "./physicalShapeBoundsImplementation";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import { physicalSegmentIndex } from "./physicalSegmentIndex";
 
 /*
  * Prepare the floor-plane outline of a limb's support patch: its contact carriers'
@@ -95,11 +94,11 @@ function prepareShapePoints(
 ): (pose: IAutoMovieRigidTransform) => IAutoMovieVector3[] {
   const corners: readonly IAutoMovieVector3[] | undefined =
     preparePhysicalSupportFootprint.corners(shape);
-  if (corners)
+  if (corners) {
+    const points = corners.map(AutoMovieEnginePhysics.preparePhysicalSupportPoint);
     return (pose: IAutoMovieRigidTransform): IAutoMovieVector3[] =>
-      corners.map((point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEnginePhysics.physicalSupportPoint(pose, point),
-      );
+      points.map((read) => read(pose));
+  }
   const bounds: ReturnType<
     typeof physicalShapeBoundsImplementation.preparePhysicalShapeBounds
   > = physicalShapeBoundsImplementation.preparePhysicalShapeBounds(shape);
@@ -130,29 +129,23 @@ export namespace preparePhysicalSupportFootprint {
    * Complete records and lists of native bodies are admitted at the public
    * boundary.
    */
-  export function lookup(
+  export function prepareLookup(
     profile: IAutoMoviePhysicalProfile,
-    source: PoseSource,
-  ): PoseLookup {
-    if (typeof source === "function") return source;
-    if (isBodies(source)) return native(profile, source);
-    return (bone: string): IAutoMovieRigidTransform | undefined => source[bone];
+  ): (source: PoseSource) => PoseLookup {
+    const indices = segmentIndices(profile);
+    return (source: PoseSource): PoseLookup => {
+      if (typeof source === "function") return source;
+      if (isBodies(source)) return nativePose(indices, source);
+      return (bone: string): IAutoMovieRigidTransform | undefined =>
+        source[bone];
+    };
   }
 
   export function native(
     profile: IAutoMoviePhysicalProfile,
     segments: readonly AutoMovieEngineXpbdBody[],
   ): PoseLookup {
-    return (bone: string): IAutoMovieRigidTransform | undefined => {
-      const body: AutoMovieEngineXpbdBody | undefined =
-        segments[physicalSegmentIndex(profile, bone)];
-      return body === undefined
-        ? undefined
-        : {
-            position: body.translation(),
-            rotation: body.rotation(),
-          };
-    };
+    return nativePose(segmentIndices(profile), segments);
   }
 
   /*
@@ -237,6 +230,29 @@ export namespace preparePhysicalSupportFootprint {
       return AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(LOCAL).points;
     return undefined;
   }
+}
+
+type ISegmentIndices = Readonly<Record<string, number | undefined>>;
+
+function segmentIndices(profile: IAutoMoviePhysicalProfile): ISegmentIndices {
+  const indices: Record<string, number | undefined> = Object.create(null);
+  profile.segments.forEach(({ bone }, index): void => {
+    indices[bone] ??= index;
+  });
+  return indices;
+}
+
+function nativePose(
+  indices: ISegmentIndices,
+  segments: readonly AutoMovieEngineXpbdBody[],
+): preparePhysicalSupportFootprint.PoseLookup {
+  return (bone: string): IAutoMovieRigidTransform | undefined => {
+    const body: AutoMovieEngineXpbdBody | undefined =
+      segments[indices[bone] ?? -1];
+    return body === undefined
+      ? undefined
+      : { position: body.translation(), rotation: body.rotation() };
+  };
 }
 
 function isBodies(

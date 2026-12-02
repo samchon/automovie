@@ -45,12 +45,14 @@ export function prepareJumpPath(
     slope: [v1.x, v1.y, v1.z],
     curvature: [0, 0, 0],
   };
+  const weights: ReturnType<typeof AutoMovieEngineStationHermite.prepareWeights> =
+    AutoMovieEngineStationHermite.prepareWeights(end, 0, true);
   return (t: number): IAutoMovieVector3 => {
     const u: number = Math.min(1, Math.max(0, t / end));
     const [x, y, z]: number[] = AutoMovieEngineStationHermite.combine(
       from,
       into,
-      AutoMovieEngineStationHermite.weights(u, end, 0, true),
+      weights(u),
     );
 
     // The copied endpoint arrays have exactly three entries.

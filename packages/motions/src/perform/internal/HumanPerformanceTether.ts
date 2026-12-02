@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
+  IAutoMovieMotionHumanPerformanceHold,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanTether,
@@ -39,7 +40,6 @@ export namespace HumanPerformanceTether {
    * Parameter self: The resolved performance.
    * Parameter subject: The prop the line runs from.
    * Parameter id: The line's id.
-   * Parameter frame: Reads a prop's displayed frame.
    * Returns: At film seconds, the ends, the length, whether taut and the drawn
    * points.
    * For an unknown prop, line or point, or a length of
@@ -49,9 +49,10 @@ export namespace HumanPerformanceTether {
     self: IAutoMovieMotionHumanPerformanceState,
     subject: string,
     id: string,
-    frame: (prop: string, t: number) => IAutoMovieRigidTransform,
   ): (t: number) => IAutoMovieMotionHumanTether.ISpan {
-    const owner: IAutoMovieMotionHumanProp = prop(self, subject);
+    const source: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
+      findHumanProp(self, subject);
+    const owner: IAutoMovieMotionHumanProp = declared(source, subject);
     const tether: IAutoMovieMotionHumanTether | undefined = owner.tethers?.find(
       (t: IAutoMovieMotionHumanTether): boolean => t.id === id,
     );
@@ -76,9 +77,13 @@ export namespace HumanPerformanceTether {
           tied.tether === tether,
       ),
     );
+    const fromFrame: IAutoMovieMotionHumanPerformanceState.IPropDisplay["frame"] =
+      source!.display!.frame;
+    const toFrame: IAutoMovieMotionHumanPerformanceState.IPropDisplay["frame"] =
+      target!.display!.frame;
     return (t: number): IAutoMovieMotionHumanTether.ISpan => {
-      const from: IAutoMovieVector3 = near(frame(subject, t));
-      const to: IAutoMovieVector3 = far(frame(tether.to.prop, t));
+      const from: IAutoMovieVector3 = near(fromFrame(t));
+      const to: IAutoMovieVector3 = far(toFrame(t));
       const length: number = out(t);
       const taut: boolean =
         AutoMovieEngineVector3.distance(from, to) >= length - 1e-9;
@@ -95,46 +100,67 @@ export namespace HumanPerformanceTether {
   /*
    * A prop's frame held by the lines that run to it.
    * Parameter self: The resolved performance.
-   * Parameter subject: The prop.
-   * Parameter frame: Reads a prop's displayed frame.
+   * Parameter state: The prop and the lines that run to it.
    * Returns: Of film seconds and the frame as its carriers leave it, the frame
    * pulled to each line's length while the prop rests.
    */
   export function preparePull(
     self: IAutoMovieMotionHumanPerformanceState,
-    subject: string,
-    frame: (prop: string, t: number) => IAutoMovieRigidTransform,
-  ): (
-    t: number,
-    rested: IAutoMovieRigidTransform,
-  ) => IAutoMovieRigidTransform {
-    const tied: readonly IAutoMovieMotionHumanPerformanceState.ITethered[] =
-      findHumanProp(self, subject)?.tethered ?? [];
+    state: IAutoMovieMotionHumanPerformanceState.IPropState,
+  ): IPull {
+    const { prop: target, tethered: tied }: IAutoMovieMotionHumanPerformanceState.IPropState =
+      state;
     if (tied.length === 0)
-      return (
-        _t: number,
-        rested: IAutoMovieRigidTransform,
-      ): IAutoMovieRigidTransform => rested;
-    const lines: readonly ILine[] = tied.map(
-      (line: IAutoMovieMotionHumanPerformanceState.ITethered): ILine =>
-        prepareLine(self, subject, line),
-    );
-    const held: (t: number) => boolean = prepareCarried(self, subject);
-    return (
+      return { apply: (_t, rested): IAutoMovieRigidTransform => rested };
+    const lines: ILine[] = [];
+    for (const line of tied) {
+      const { length }: IAutoMovieMotionHumanTether = line.tether;
+      const driver:
+        | IAutoMovieMotionHumanPerformanceState.IPropState
+        | undefined =
+        length.kind === "free"
+          ? undefined
+          : findHumanProp(self, length.articulation.prop);
+      if (length.kind === "driven" && driver === undefined) {
+        const subject: string = length.articulation.prop;
+        function missing(): never {
+          throw refuse("tether", subject, `no prop is named ${subject}`);
+        }
+        return { apply: missing, refuse: missing };
+      }
+      lines.push(prepareLine(self, target, line, driver?.prop));
+    }
+    const held: (t: number) => boolean = prepareCarried(self, target.subject);
+    function apply(
       t: number,
       rested: IAutoMovieRigidTransform,
-    ): IAutoMovieRigidTransform => {
+      own: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
+      path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[],
+    ): IAutoMovieRigidTransform {
       // A driven line pulls only once paid in: before its articulation moves it
       // is the line let out, which a cast only pays out further. Read first, it
       // spares the near prop's frame for every read of a prop no line pulls.
-      const pulling: readonly ILine[] = lines.filter(
-        ({ pulls }: ILine): boolean => pulls(t),
+      const pulling: readonly IPulling[] = lines.flatMap(
+        (line: ILine): readonly IPulling[] => {
+          const paid: number | undefined = line.paid?.(t);
+          return paid === undefined || paid > 0 ? [{ line, paid }] : [];
+        },
       );
       if (pulling.length === 0 || held(t)) return rested;
+      if (path.some((visit) => visit.subject === target.subject && visit.time === t))
+        throw refuse(
+          "tether",
+          target.subject,
+          `a line returns to ${target.subject} at ${t} s`,
+        );
+      const visited: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[] = [
+        ...path,
+        { subject: target.subject, time: t },
+      ];
       let placed: IAutoMovieRigidTransform = rested;
-      for (const line of pulling) {
-        const length: number = line.out(t);
-        const near: IAutoMovieVector3 = line.near(frame(line.owner, t));
+      for (const { line, paid } of pulling) {
+        const length: number = line.out(paid ?? 0);
+        const near: IAutoMovieVector3 = line.near(line.frame(t, own, visited));
         const far: IAutoMovieVector3 = line.far(placed);
         if (AutoMovieEngineVector3.distance(near, far) <= length) continue;
         const moved: IAutoMovieVector3 = humanTetherReach(near, far, length);
@@ -147,7 +173,8 @@ export namespace HumanPerformanceTether {
         };
       }
       return placed;
-    };
+    }
+    return { apply };
   }
 
   /*
@@ -199,20 +226,41 @@ export namespace HumanPerformanceTether {
  * A line that runs to a prop, as it pulls it.
  */
 interface ILine {
-  /* The prop that declares it. */
-  owner: string;
+  /* The displayed frame of the prop that declares it. */
+  frame: (
+    t: number,
+    own: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
+    path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[],
+  ) => IAutoMovieRigidTransform;
 
-  /* Whether it pulls at a film second. */
-  pulls: (t: number) => boolean;
+  /* The articulation travel at a film second, absent for a free line. */
+  paid: ((t: number) => number) | undefined;
 
-  /* The line out at a film second. */
-  out: (t: number) => number;
+  /* The line out at a given articulation travel. */
+  out: (paid: number) => number;
 
   /* Its near end in the world, of its owner's frame. */
   near: Point;
 
   /* Its far end in the world, of the prop's frame. */
   far: Point;
+}
+
+/* A line and the travel that makes it pull now. */
+interface IPulling {
+  line: ILine;
+  paid: number | undefined;
+}
+
+/* A prop's prepared tether pull and any missing-driver refusal. */
+interface IPull {
+  apply: (
+    t: number,
+    rested: IAutoMovieRigidTransform,
+    own: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
+    path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[],
+  ) => IAutoMovieRigidTransform;
+  refuse?: () => never;
 }
 
 /*
@@ -226,19 +274,23 @@ type Point = (frame: IAutoMovieRigidTransform) => IAutoMovieVector3;
  */
 function prepareLine(
   self: IAutoMovieMotionHumanPerformanceState,
-  subject: string,
+  target: IAutoMovieMotionHumanProp,
   tied: IAutoMovieMotionHumanPerformanceState.ITethered,
+  driver: IAutoMovieMotionHumanProp | undefined,
 ): ILine {
   const { owner, tether } = tied;
+  const source: IAutoMovieMotionHumanPerformanceState.IPropState =
+    findHumanProp(self, owner.subject)!;
   const { length }: IAutoMovieMotionHumanTether = tether;
   const paid: ((t: number) => number) | undefined =
-    length.kind === "free" ? undefined : preparePaid(self, length, tether, tied);
+    length.kind === "free" ? undefined : preparePaid(self, length, tied, driver);
   return {
-    owner: owner.subject,
-    pulls: (t: number): boolean => paid === undefined || paid(t) > 0,
-    out: prepareOut(self, tether, tied),
+    frame: (t, own, path): IAutoMovieRigidTransform =>
+      source.display!.frame(t, own, path),
+    paid,
+    out: prepareLength(tether),
     near: preparePoint(owner, tether.from),
-    far: preparePoint(prop(self, subject), tether.to.point),
+    far: preparePoint(target, tether.to.point),
   };
 }
 
@@ -270,27 +322,24 @@ function prepareOut(
   tether: IAutoMovieMotionHumanTether,
   tied: IAutoMovieMotionHumanPerformanceState.ITethered | undefined,
 ): (t: number) => number {
+  const read: (paid: number) => number = prepareLength(tether);
   const length: IAutoMovieMotionHumanTether.ILength = tether.length;
-  if (length.kind === "free")
-    return (): number => {
-      if (length.metres <= 0)
-        throw refuse(
-          "tether",
-          length.metres,
-          `the line ${tether.id} has no line out`,
-        );
-      return Math.max(0, length.metres);
-    };
-  const paid: (t: number) => number = preparePaid(self, length, tether, tied);
-  return (t: number): number => {
-    const metres: number = length.metres - length.per * paid(t);
+  if (length.kind === "free") return (): number => read(0);
+  const paid: (t: number) => number = preparePaid(self, length, tied);
+  return (t: number): number => read(paid(t));
+}
+
+/* The line out after its driver has paid it in. */
+function prepareLength({ id, length }: IAutoMovieMotionHumanTether): (paid: number) => number {
+  const per: number = length.kind === "free" ? 0 : length.per;
+  return (paid: number): number => {
     if (length.metres <= 0)
       throw refuse(
         "tether",
         length.metres,
-        `the line ${tether.id} has no line out`,
+        `the line ${id} has no line out`,
       );
-    return Math.max(0, metres);
+    return Math.max(0, length.metres - per * paid);
   };
 }
 
@@ -302,16 +351,16 @@ function prepareOut(
 function preparePaid(
   self: IAutoMovieMotionHumanPerformanceState,
   length: IAutoMovieMotionHumanTetherDriven,
-  tether: IAutoMovieMotionHumanTether,
   tied: IAutoMovieMotionHumanPerformanceState.ITethered | undefined,
+  owner: IAutoMovieMotionHumanProp = prop(self, length.articulation.prop),
 ): (t: number) => number {
-  const owner: IAutoMovieMotionHumanProp = prop(self, length.articulation.prop);
   const { point }: IAutoMovieMotionHumanTetherDriven["articulation"] =
     length.articulation;
   const state: ReturnType<typeof HumanPerformanceObject.prepareState> =
     HumanPerformanceObject.prepareState(self, owner);
+  const begin: () => number = prepareBegin(self, owner, point);
   return (t: number): number =>
-    (tied?.start ?? beginHumanTether(self, tether)) > t
+    (tied?.start ?? begin()) > t
       ? 0
       : (state(t)[point] ?? 0);
 }
@@ -326,24 +375,34 @@ export function beginHumanTether(
 ): number {
   if (length.kind === "free") return Infinity;
   const owner: IAutoMovieMotionHumanProp = prop(self, length.articulation.prop);
-  const articulation: string = length.articulation.point;
+  return prepareBegin(self, owner, length.articulation.point)();
+}
+
+/* The first writer, with fixed prop tracks selected before a live read. */
+function prepareBegin(
+  self: IAutoMovieMotionHumanPerformanceState,
+  owner: IAutoMovieMotionHumanProp,
+  articulation: string,
+): () => number {
   if (
     (owner.tracks ?? []).some(
       (track: IAutoMovieMotionHumanProp.ITrack): boolean =>
         track.articulation === articulation,
     )
   )
-    return -Infinity;
-  let first: number = Infinity;
-  for (const person of self.people)
-    for (const segment of [...person.segments, ...person.overlays])
-      for (const drive of segment.motion.drives)
-        if (
-          drive.prop === owner.subject &&
-          drive.articulation === articulation
-        )
-          first = Math.min(first, segment.offset + drive.travel.times[0]!);
-  return first;
+    return (): number => -Infinity;
+  return (): number => {
+    let first: number = Infinity;
+    for (const person of self.people)
+      for (const segment of [...person.segments, ...person.overlays])
+        for (const drive of segment.motion.drives)
+          if (
+            drive.prop === owner.subject &&
+            drive.articulation === articulation
+          )
+            first = Math.min(first, segment.offset + drive.travel.times[0]!);
+    return first;
+  };
 }
 
 /*

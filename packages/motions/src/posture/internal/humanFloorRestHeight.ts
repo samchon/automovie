@@ -10,9 +10,8 @@ import { prepareHumanFloorRest } from "./prepareHumanFloorRest";
  * support at zero: its limb goals are dropped, so a reach or a plant the
  * posture carries does not move what touches the floor.
  * Parameter body: The canonical body, unchanged for the owning plan.
- * Returns: A reader of a posture, its root height ignored, with the
- * optional exact FK source and same-body ROM projector borrowed from the
- * synchronous caller; the height in metres.
+ * Returns: A reader of a posture, its root height ignored, giving the height
+ * in metres.
  */
 export function prepareHumanFloorRestHeight(
   body: IAutoMovieMotionHumanBody,

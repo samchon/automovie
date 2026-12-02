@@ -45,6 +45,7 @@ import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
 
 /*
  * Set a neck loop over a partner's head. The loop's path is
@@ -156,7 +157,7 @@ function planPlaceOverHead(
   const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
     p.partner,
   );
-  const bones: IAutoMovieResolvedBones = partner.bones(context.offset);
+  const bones: IAutoMovieResolvedBones = partner.prepareBones()(context.offset);
   const loop: ReturnType<typeof context.prop> = context.prop(p.prop);
   // The loop's inside: its centre half the opening's length in from its
   // back edge, and its half-breadth.
@@ -364,10 +365,10 @@ function planPlaceOverHead(
     ],
   });
   const worn: number = clock.time("strokeEnd") / clock.end;
-  return {
-    ...traced,
+  return mapHumanActionPlan(traced, (plan) => ({
+    ...plan,
     contacts: [
-      ...traced.contacts,
+      ...plan.contacts,
       {
         part: side === "left" ? "leftHand" : "rightHand",
         kind: "grip",
@@ -384,7 +385,7 @@ function planPlaceOverHead(
       },
     ],
     wears: [
-      ...(traced.wears ?? []),
+      ...(plan.wears ?? []),
       {
         prop: p.prop,
         bone: partner.body.surfaces.regions.sternum.bone,
@@ -392,7 +393,7 @@ function planPlaceOverHead(
         wearer: p.partner,
       },
     ],
-  };
+  }));
 }
 
 /*

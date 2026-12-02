@@ -2,26 +2,30 @@ import { AutoMovieEngineVector3, AutoMovieEngineMotionSampling } from "@automovi
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { walkReachGround } from "../../compose/locomotion/walkReachGround";
+import { prepareWalkReachGround } from "../../compose/locomotion/walkReachGround";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { staggerBounds } from "./staggerBounds";
 import { prepareStaggerDorsal } from "./staggerDorsal";
+import type {
+  IStaggerDorsalFoot,
+  IStaggerDorsalPlant,
+  IStaggerDorsalSwing,
+} from "./staggerDorsal";
 import { staggerKnots } from "./staggerKnots";
 import { staggerLean } from "./staggerLean";
 import { staggerRecover } from "./staggerRecover";
 import { staggerSwingBow } from "./staggerSwingBow";
 import { walkReachPrepareSwing } from "../../compose/locomotion/walkReach";
-import { walkReachPelvis } from "../../compose/locomotion/walkReach";
-import { walkReachHeldTilt } from "../../compose/locomotion/walkReachHeld";
+import { prepareWalkReachPelvis } from "../../compose/locomotion/walkReach";
+import { prepareWalkReachHeldTilt } from "../../compose/locomotion/walkReachHeld";
 import { prepareWalkFootSwing } from "../../compose/locomotion/walkFoot";
 import type { IWalkReachGround } from "../../compose/locomotion/walkReach";
 import type { IWalkFootEnd } from "../../compose/locomotion/walkFoot";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A stagger's feet and pelvis at every second of its plan (`stagger`): the
@@ -67,7 +71,7 @@ export interface StaggerFeet {
    */
   readonly settle: (
     t: number,
-    feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>,
+    feet: Record<AutoMovieHumanSide, IStaggerDorsalFoot>,
     at?: ReturnType<ReturnType<typeof staggerLean>>,
     shift?: IAutoMovieVector3,
   ) => IWalkReachGround;
@@ -77,14 +81,14 @@ export interface StaggerFeet {
    */
   readonly standing: (
     t: number,
-  ) => Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>;
+  ) => Record<AutoMovieHumanSide, IStaggerDorsalPlant>;
 
   /*
    * The standing schedule with each active walking-foot swing written over it.
    */
   readonly scheduled: (
     t: number,
-  ) => Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>;
+  ) => Record<AutoMovieHumanSide, IStaggerDorsalFoot>;
 
   /*
    * The feet, the pelvis and the reached feet at a second: a swinging foot held
@@ -134,6 +138,14 @@ export namespace StaggerFeet {
     const entered: ReturnType<typeof StrikingTarget.feet> =
       StrikingTarget.feet(entry);
     const rising: number = staggerKnots.risingOf(body);
+    const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const ground: ReturnType<typeof prepareWalkReachGround> =
+      prepareWalkReachGround(body);
+    const pelvis: ReturnType<typeof prepareWalkReachPelvis> =
+      prepareWalkReachPelvis(body);
+    const tilt: ReturnType<typeof prepareWalkReachHeldTilt> =
+      prepareWalkReachHeldTilt(body);
     const swingReaches: Record<
       AutoMovieHumanSide,
       ReturnType<typeof walkReachPrepareSwing>
@@ -143,21 +155,26 @@ export namespace StaggerFeet {
     };
     const dorsal: ReturnType<typeof prepareStaggerDorsal> =
       prepareStaggerDorsal(body);
+    const initial: Readonly<Record<AutoMovieHumanSide, IStaggerDorsalPlant>> = {
+      left: dorsal.place.left(entered.left),
+      right: dorsal.place.right(entered.right),
+    };
+    const landings: readonly IStaggerDorsalPlant[] = recovery.steps.map(
+      (step: staggerRecover.IStep): IStaggerDorsalPlant =>
+        dorsal.place[step.side](step.to),
+    );
     const schedule: Record<AutoMovieHumanSide, staggerRecover.IFoot> = {
       left: staggerRecover.prepareFoot(recovery.steps, "left"),
       right: staggerRecover.prepareFoot(recovery.steps, "right"),
     };
-    const heading: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-      { x: 0, y: 0, z: 1 },
-    );
+    const heading: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw: posture.yaw,
+    })({ x: 0, y: 0, z: 1 });
 
     function settle(
       t: number,
-      feet: Record<
-        AutoMovieHumanSide,
-        IAutoMovieMotionHumanWalkFoot.IScheduled
-      >,
+      feet: Record<AutoMovieHumanSide, IStaggerDorsalFoot>,
       at: ReturnType<typeof lean> = lean(t),
       shift?: IAutoMovieVector3,
     ): IWalkReachGround {
@@ -165,11 +182,9 @@ export namespace StaggerFeet {
         shift === undefined
           ? at.root
           : { x: at.root.x + shift.x, y: at.root.y, z: at.root.z + shift.z };
-      return walkReachGround(
-        body,
+      return ground(
         root,
-        walkReachPelvis(
-          body,
+        pelvis(
           root,
           posture.yaw,
           posture.joints.hips ?? [0, 0, 0],
@@ -182,34 +197,33 @@ export namespace StaggerFeet {
           root: IAutoMovieVector3,
           yaw: number,
           joints: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
-        ): ReturnType<typeof walkReachHeldTilt> =>
-          walkReachHeldTilt(body, root, yaw, joints, at.trunk),
+        ): ReturnType<typeof tilt> => tilt(root, yaw, joints, at.trunk),
         // Each planted ankle bends as far as the weight it bears lets it
         // (`staggerDorsal`).
-        dorsal(recovery.pressure(t), feet),
+        dorsal.read(recovery.pressure(t), feet),
       );
     }
     function standing(
       t: number,
-    ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled> {
+    ): Record<AutoMovieHumanSide, IStaggerDorsalPlant> {
       return {
-        left: { placement: landed("left", t), toes: 0 },
-        right: { placement: landed("right", t), toes: 0 },
+        left: { ...landed("left", t) },
+        right: { ...landed("right", t) },
       };
     }
     function landed(
       side: AutoMovieHumanSide,
       t: number,
-    ): IAutoMovieMotionHumanFoot.IPlacement {
+    ): IStaggerDorsalPlant {
       const place: number | undefined = schedule[side].landed(t);
-      return place === undefined ? entered[side] : recovery.steps[place]!.to;
+      return place === undefined ? initial[side] : landings[place]!;
     }
     return (shift?: (t: number) => IAutoMovieVector3): StaggerFeet => {
       // Every recovery step's settled endpoints, raised-start walking swing
       // curve, nonzero-travel normal and bow under the plan's shift, each
       // endpoint settled as the pose settles it.
       function end(side: AutoMovieHumanSide, t: number): IWalkFootEnd {
-        return settle(t, standing(t), undefined, shift?.(t)).feet[side];
+        return settle(t, standing(t), undefined, shift?.(t)).stances[side]().end;
       }
       const prepared: IStaggerFeetStep[] = recovery.steps.map(
         (step: staggerRecover.IStep): IStaggerFeetStep => {
@@ -234,7 +248,7 @@ export namespace StaggerFeet {
               from: raised,
               velocity: { x: 0, y: 0, z: 0 },
               to,
-              seconds: (1 - rising) * (step.land - step.start),
+              end: (1 - rising) * (step.land - step.start),
               lift: staggerBounds.LIFT,
             });
 
@@ -247,22 +261,19 @@ export namespace StaggerFeet {
             step,
             standing(step.start)[stance].placement,
             normal,
-            prepareSwungAt(rising, step, from, at, normal, 0),
+            prepareSwungAt(jerk.share, rising, step, from, at, normal, 0),
           );
           return {
             normal,
             bow,
-            swung: prepareSwungAt(rising, step, from, at, normal, bow),
+            swung: prepareSwungAt(jerk.share, rising, step, from, at, normal, bow),
           };
         },
       );
       function scheduled(
         t: number,
-      ): Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled> {
-        const out: Record<
-          AutoMovieHumanSide,
-          IAutoMovieMotionHumanWalkFoot.IScheduled
-        > = standing(t);
+      ): Record<AutoMovieHumanSide, IStaggerDorsalFoot> {
+        const out: Record<AutoMovieHumanSide, IStaggerDorsalFoot> = standing(t);
         for (const side of ["left", "right"] as const) {
           const place: number | undefined = schedule[side].swinging(t);
           if (place !== undefined) out[side] = prepared[place]!.swung(t);
@@ -274,10 +285,8 @@ export namespace StaggerFeet {
         standing,
         scheduled,
         solve: (t: number, shifted?: IAutoMovieVector3): ISolveResult => {
-          const feet: Record<
-            AutoMovieHumanSide,
-            IAutoMovieMotionHumanWalkFoot.IScheduled
-          > = scheduled(t);
+          const feet: Record<AutoMovieHumanSide, IStaggerDorsalFoot> =
+            scheduled(t);
           const at: ReturnType<typeof lean> = lean(t);
           const trunk: ISolveTrunk = at.trunk;
 
@@ -286,40 +295,40 @@ export namespace StaggerFeet {
           // after, the claim's weight being none at mid-swing
           // (`walkReach.weight`), so the lowering is continuous at lift-off and
           // touch-down alike.
-          const claims: Record<
-            AutoMovieHumanSide,
-            IAutoMovieMotionHumanWalkFoot.IScheduled
-          > = { ...feet };
+          const claims: Record<AutoMovieHumanSide, IStaggerDorsalFoot> = {
+            ...feet,
+          };
           for (const side of ["left", "right"] as const) {
-            const place: number | undefined = schedule[side].swinging(t);
-            if (place === undefined) continue;
-            const step: staggerRecover.IStep = recovery.steps[place]!;
-            const swing: IAutoMovieMotionHumanWalkFoot.IScheduled["swing"] =
-              feet[side].swing;
+            const foot: IStaggerDorsalFoot = feet[side];
+            if (foot.swing === undefined) continue;
+            const { step, swing, ratio }: IStaggerDorsalSwing = foot;
             claims[side] = {
-              placement: (swing?.u ?? 0) < 0.5 ? step.from : step.to,
+              placement: swing.u < 0.5 ? step.from : step.to,
               toes: 0,
-              ...(swing === undefined ? {} : { swing }),
+              swing,
+              ratio,
+              step,
             };
           }
           const settled: IWalkReachGround = settle(t, claims, at, shifted);
-          const reached: Record<AutoMovieHumanSide, IWalkFootEnd> = {
-            ...settled.feet,
+          const stances: ISolveResult["stances"] = {
+            left: settled.stances.left(),
+            right: settled.stances.right(),
           };
-          for (const side of ["left", "right"] as const)
-            if (feet[side].swing !== undefined) {
-              const place: number | undefined = schedule[side].swinging(t);
-              const step: staggerRecover.IStep | undefined =
-                place === undefined ? undefined : recovery.steps[place];
-              reached[side] = swingReaches[side](
-                settled,
-                feet[side],
-                step === undefined
-                  ? 0
-                  : (t - step.start) / (step.land - step.start),
-              );
-            }
-          return { feet, settled, reached, trunk, ease: at.ease };
+          const reached: Record<AutoMovieHumanSide, IWalkFootEnd> = {
+            left: stances.left.end,
+            right: stances.right.end,
+          };
+          for (const side of ["left", "right"] as const) {
+            const foot: IStaggerDorsalFoot = feet[side];
+            if (foot.swing === undefined) continue;
+            reached[side] = swingReaches[side](
+              settled,
+              foot,
+              foot.ratio,
+            );
+          }
+          return { feet, settled, stances, reached, trunk, ease: at.ease };
         },
       };
     };
@@ -341,17 +350,20 @@ export namespace StaggerFeet {
    * Returns: The reader of the swinging foot at a second.
    */
   function prepareSwungAt(
+    minimumJerk: (u: number) => number,
     rising: number,
     step: staggerRecover.IStep,
     from: IWalkFootEnd,
     at: (share: number) => IAutoMovieMotionHumanWalkFoot.IFoot,
     normal: IAutoMovieVector3,
     bow: number,
-  ): (t: number) => IAutoMovieMotionHumanWalkFoot.IScheduled {
+  ): (t: number) => IStaggerDorsalSwing {
     const { CLEARANCE }: typeof staggerBounds = staggerBounds;
-    return (t: number): IAutoMovieMotionHumanWalkFoot.IScheduled => {
-      const u: number = (t - step.start) / (step.land - step.start);
-      const share: number = Math.max(0, (u - rising) / (1 - rising));
+    const swingTime: number = step.land - step.start;
+    const travel: number = 1 - rising;
+    return (t: number): IStaggerDorsalSwing => {
+      const u: number = (t - step.start) / swingTime;
+      const ratio: number = Math.max(0, (u - rising) / travel);
       const swung: IAutoMovieMotionHumanWalkFoot.IFoot =
         u < rising
           ? {
@@ -360,17 +372,14 @@ export namespace StaggerFeet {
                   ...from.ankle,
                   y:
                     from.ankle.y +
-                    CLEARANCE *
-                      AutoMovieEngineMotionSampling.minimumJerkShare(
-                        u / rising,
-                      ),
+                    CLEARANCE * minimumJerk(u / rising),
                 },
                 rotation: from.rotation,
               },
               toes: from.toes,
             }
-          : at(share);
-      const bump: number = 16 * share * share * (1 - share) * (1 - share);
+          : at(ratio);
+      const bump: number = 16 * ratio * ratio * (1 - ratio) * (1 - ratio);
       return {
         ...swung,
         placement: {
@@ -383,7 +392,9 @@ export namespace StaggerFeet {
 
         // The pelvis reads the swing from its lift-off on: a foot still
         // rising bears its claim on the hips as a stance does.
-        swing: { u: share, off: step.start, on: step.land },
+        swing: { u: ratio, off: step.start, on: step.land },
+        ratio: u,
+        step,
       };
     };
   }
@@ -396,7 +407,7 @@ export namespace StaggerFeet {
 type IStaggerFeetStep = {
   normal: IAutoMovieVector3;
   bow: number;
-  swung: (t: number) => IAutoMovieMotionHumanWalkFoot.IScheduled;
+  swung: (t: number) => IStaggerDorsalSwing;
 };
 
 /*
@@ -410,6 +421,7 @@ type ISolveTrunk = { pitch: number; roll: number };
 type ISolveResult = {
   feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot.IScheduled>;
   settled: IWalkReachGround;
+  stances: Record<AutoMovieHumanSide, ReturnType<IWalkReachGround["stances"]["left"]>>;
   reached: Record<AutoMovieHumanSide, IWalkFootEnd>;
   trunk: ISolveTrunk;
   ease: number;

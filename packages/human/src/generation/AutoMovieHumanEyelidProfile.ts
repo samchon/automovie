@@ -13,24 +13,34 @@ import { AutoMovieHumanEyelid } from "./AutoMovieHumanEyelid";
  */
 export namespace AutoMovieHumanEyelidProfile {
   /**
-   * One column of the lid band, outer edge excluded: anterior surface, rounded
-   * anterior edge, margin face, posterior edge and tuck.
-   *
-   * @param s Lid sample
-   * @param g Seated globe
-   * @param band Band width, mm
-   * @param skin Skin depth relative to the globe centre at the band's outer
-   *   edge, and its slope per mm outward
-   * @param drift Tangential offset of the cut vertex from the sample's smooth
-   *   outward line, which the anterior surface loses toward the margin
-   * @returns Row points in mm
+   * Prepare the seated globe for the lid band columns. Each column covers the
+   * anterior and rounded surfaces, the margin and the tuck.
    */
-  export function generate(
+  export function prepareProfile(g: IAutoMovieHumanEyelid.IGlobe): IProfile {
+    const radial: number = AutoMovieHumanEyeGlobe.dimensions.radial;
+    const radius: number = 0.95 * radial;
+    const blend: (rho: number) => number =
+      AutoMovieHumanEyelid.prepareSmoothstep(0.75 * radial, radius);
+    return (s, band, skin, drift = [0, 0, 0]): AutoMovieVector3Tuple[] =>
+      readProfile(g, radius, blend, s, band, skin, drift);
+  }
+
+  /** Read one lid column in millimetres, excluding the outer edge. */
+  export type IProfile = (
     s: IAutoMovieHumanEyelid.ISample,
-    g: IAutoMovieHumanEyelid.IGlobe,
     band: number,
     skin: IAutoMovieHumanEyelidProfile.IGenerateSkin,
-    drift: AutoMovieVector3Tuple = [0, 0, 0],
+    drift?: AutoMovieVector3Tuple,
+  ) => AutoMovieVector3Tuple[];
+
+  function readProfile(
+    g: IAutoMovieHumanEyelid.IGlobe,
+    radius: number,
+    blend: (rho: number) => number,
+    s: IAutoMovieHumanEyelid.ISample,
+    band: number,
+    skin: IAutoMovieHumanEyelidProfile.IGenerateSkin,
+    drift: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple[] {
     const contact: number = AutoMovieHumanEyelid.dot(
       AutoMovieHumanEyelid.sub(s.contact, g.centre),
@@ -147,16 +157,11 @@ export namespace AutoMovieHumanEyelidProfile {
     // the lid by its depth widened the opening by twice that, and one pulled
     // in onto the globe's silhouette, a 24 mm circle, put the canthi of a
     // 28 to 33 mm fissure inside it: 23.28 mm on every person.
-    const radial: number = AutoMovieHumanEyeGlobe.dimensions.radial;
-    const into: number = AutoMovieHumanEyelid.smoothstep(
-      0.75 * radial,
-      0.95 * radial,
-      s.rho,
-    );
+    const into: number = blend(s.rho);
     const tuckRho: number = s.rho;
     const tuckX: number =
       (1 - into) *
-        (AutoMovieHumanEyeGlobe.anterior(Math.min(s.rho, 0.95 * radial))! -
+        (AutoMovieHumanEyeGlobe.anterior(Math.min(s.rho, radius))! -
           TUCK) +
       into * -TUCK;
     function lost(u: number): AutoMovieVector3Tuple {

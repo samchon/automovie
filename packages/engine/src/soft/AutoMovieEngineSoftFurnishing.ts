@@ -101,14 +101,20 @@ export namespace AutoMovieEngineSoftFurnishing {
         surface: state === null ? null : surfaceOf(state),
       };
     }
+    function held(report: IAutoMovieSoftAnalysis): () => IAutoMovieSoftFurnishingFrame {
+      try {
+        const prepared = frame(report, simulate(0));
+        return () => structuredClone(prepared);
+      } catch (error) {
+        return (): never => { throw error; };
+      }
+    }
     if (domain.selfCollision === true) {
       const reason: string = `soft body "${domain.id}" asks for cloth-on-cloth contact, which this solver tier does not provide; the rest configuration is returned and no solve is claimed`;
-      return (): IAutoMovieSoftFurnishingFrame =>
-        frame(analysis("unsupported", reason, ["self-collision"]), simulate(0));
+      return held(analysis("unsupported", reason, ["self-collision"]));
     }
     if (furnishing.mode === "rest")
-      return (): IAutoMovieSoftFurnishingFrame =>
-        frame(analysis("rest", null), simulate(0));
+      return held(analysis("rest", null));
     return (t: number): IAutoMovieSoftFurnishingFrame => {
       const step: number = stepAt(t);
       if (step > domain.solver.maxSteps)
@@ -305,19 +311,17 @@ export namespace AutoMovieEngineSoftFurnishing {
           domain,
           holds ? furnishing.state : null,
         );
+        const contains = AutoMovieEngineBuiltEnvironment.prepareEnvironmentContainsPoint(
+          environment,
+          furnishing.space,
+        );
         for (let particle: number = 0; particle < particles; ++particle) {
           const point: IValidateSoftFurnishingsPoint = {
             x: configuration[particle * 3],
             y: configuration[particle * 3 + 1],
             z: configuration[particle * 3 + 2],
           };
-          if (
-            AutoMovieEngineBuiltEnvironment.environmentContainsPoint(
-              environment,
-              furnishing.space,
-              point,
-            ) === false
-          ) {
+          if (!contains(point)) {
             out.push(
               "type",
               `${path}.domain`,

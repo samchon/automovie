@@ -48,6 +48,9 @@ export interface IAutoMovieMotionHumanRefusal extends Error {
    */
   readonly instance: number;
 
+  /** The arm group whose solve was refused, when the law identifies one. */
+  readonly group?: number | undefined;
+
   /** The axis at fault: a parameter's name, or `cut`, `channel`, `base`. */
   readonly axis: string;
 
@@ -121,6 +124,9 @@ export namespace IAutoMovieMotionHumanRefusal {
   export interface IProps extends Partial<IAutoMovieMotionHumanRefusal.IWhere> {
     /** The class. */
     kind: IAutoMovieMotionHumanRefusal.Kind;
+
+    /** The arm group whose solve was refused, when the law identifies one. */
+    group?: number;
 
     /** The axis at fault. */
     axis: string;

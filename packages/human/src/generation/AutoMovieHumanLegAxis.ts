@@ -71,27 +71,49 @@ export namespace AutoMovieHumanLegAxis {
         angle: Math.atan2(sine, AutoMovieHumanLegVector.dot(a, b)),
       };
     }
-    const frames: IAutoMovieHumanLegAxis.IFrames = {
-      s0,
-      s1,
-      turns: [
-        turn(Y, shank, s0, ankle),
-        turn(shank, thigh, bones.knee[1] - knee, 2 * knee),
-        turn(thigh, Y, s1 - crotch, crotch),
-      ],
-      twist: 0,
-      knee: bones.knee,
-      origins: [],
-    };
+    const turns: IAutoMovieHumanLegAxis.ITurn[] = [
+      turn(Y, shank, s0, ankle),
+      turn(shank, thigh, bones.knee[1] - knee, 2 * knee),
+      turn(thigh, Y, s1 - crotch, crotch),
+    ];
+    const smoother: (ratio: number) => number =
+      AutoMovieEngineEnvelope.prepareSmoother();
+    function carry(s: number, vector: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+      let out: AutoMovieVector3Tuple = vector;
+      for (const t of turns)
+        out = AutoMovieHumanLegVector.rotate(
+          out,
+          t.axis,
+          t.angle * smoother((s - t.from) / t.span),
+        );
+      return out;
+    }
 
     // The three turns leave a twist about the vertical, which runs out evenly.
-    const end: AutoMovieVector3Tuple = rotated(frames, s1, [1, 0, 0], false);
-    frames.twist = Math.atan2(-end[2], end[0]);
+    const end: AutoMovieVector3Tuple = carry(s1, [1, 0, 0]);
+    const twist: number = Math.atan2(-end[2], end[0]);
+    const span: number = s1 - s0;
+    function rotate(
+      s: number,
+      vector: AutoMovieVector3Tuple,
+      twisted: boolean = true,
+    ): AutoMovieVector3Tuple {
+      return carry(
+        s,
+        twisted
+          ? AutoMovieHumanLegVector.rotate(
+              vector,
+              Y,
+              -twist * smoother((s - s0) / span),
+            )
+          : vector,
+      );
+    }
 
     // The origin runs along the section normal, through the knee: integrate
     // the normal's slope (Simpson over a millimetre) from below the ankle ring.
     function n(s: number): AutoMovieVector3Tuple {
-      const d: AutoMovieVector3Tuple = rotated(frames, s, Y, false);
+      const d: AutoMovieVector3Tuple = carry(s, Y);
       return AutoMovieEngineSolidVector.scale(d, 1 / d[1]);
     }
     const count: number = Math.ceil(s1 - s0 + 2 * PAD);
@@ -120,47 +142,21 @@ export namespace AutoMovieHumanLegAxis {
       s0 - PAD,
       bones.knee[1],
     );
-    frames.origins = origins.map(
-      (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
-        p[0] - anchor[0] + bones.knee[0],
-        p[1],
-        p[2] - anchor[2] + bones.knee[2],
-      ],
-    );
-    return frames;
-  }
-
-  /**
-   * A vector of the leg's straight frame carried to station s.
-   *
-   * @param frames The frames.
-   * @param s Station.
-   * @param x The vector in the straight frame.
-   * @param twisted Whether the residual twist is applied.
-   */
-  export function rotated(
-    frames: IAutoMovieHumanLegAxis.IFrames,
-    s: number,
-    x: AutoMovieVector3Tuple,
-    twisted: boolean = true,
-  ): AutoMovieVector3Tuple {
-    let out: AutoMovieVector3Tuple = twisted
-      ? AutoMovieHumanLegVector.rotate(
-          x,
-          [0, 1, 0],
-          -frames.twist *
-            AutoMovieEngineEnvelope.smoother(
-              (s - frames.s0) / (frames.s1 - frames.s0),
-            ),
-        )
-      : x;
-    for (const t of frames.turns)
-      out = AutoMovieHumanLegVector.rotate(
-        out,
-        t.axis,
-        t.angle * AutoMovieEngineEnvelope.smoother((s - t.from) / t.span),
-      );
-    return out;
+    return {
+      s0,
+      s1,
+      turns,
+      twist,
+      knee: bones.knee,
+      origins: origins.map(
+        (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
+          p[0] - anchor[0] + bones.knee[0],
+          p[1],
+          p[2] - anchor[2] + bones.knee[2],
+        ],
+      ),
+      rotate,
+    };
   }
 
   /**
@@ -200,11 +196,11 @@ export namespace AutoMovieHumanLegAxis {
     frames: IAutoMovieHumanLegAxis.IFrames,
     s: number,
   ): IAutoMovieHumanLegAxis.IFrame {
-    const n: AutoMovieVector3Tuple = rotated(frames, s, [0, 1, 0], false);
+    const n: AutoMovieVector3Tuple = frames.rotate(s, [0, 1, 0], false);
     const origin: AutoMovieVector3Tuple = interpolated(
       frames.origins,
       (q: number): AutoMovieVector3Tuple => {
-        const d: AutoMovieVector3Tuple = rotated(frames, q, [0, 1, 0], false);
+        const d: AutoMovieVector3Tuple = frames.rotate(q, [0, 1, 0], false);
         return AutoMovieEngineSolidVector.scale(d, 1 / d[1]);
       },
       frames.s0 - PAD,
@@ -212,8 +208,8 @@ export namespace AutoMovieHumanLegAxis {
     );
     return {
       origin: [origin[0], s, origin[2]],
-      u: rotated(frames, s, [1, 0, 0]),
-      v: rotated(frames, s, [0, 0, 1]),
+      u: frames.rotate(s, [1, 0, 0]),
+      v: frames.rotate(s, [0, 0, 1]),
       n,
     };
   }
@@ -232,7 +228,7 @@ export namespace AutoMovieHumanLegAxis {
     s: number,
     side: 1 | -1 | 0,
   ): IAutoMovieHumanLegAxis.IFrame {
-    const n: AutoMovieVector3Tuple = rotated(frames, s, [0, 1, 0], false);
+    const n: AutoMovieVector3Tuple = frames.rotate(s, [0, 1, 0], false);
     function derive(
       pick: (f: IAutoMovieHumanLegAxis.IFrame) => AutoMovieVector3Tuple,
     ): AutoMovieVector3Tuple {

@@ -14,14 +14,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
+import { prepareHumanRangeLimit } from "../../compose/internal/humanRangeLimit";
 import { kneelKeys } from "../../everyday/internal/kneelKeys";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
@@ -73,10 +73,9 @@ export namespace crawlFeet {
     const from: number = humanFootHeading(standing.rotation);
     const extension: number = Math.min(
       lift,
-      humanRangeLimit(`${side}Toes`, "flexion") ?? lift,
+      prepareHumanRangeLimit(`${side}Toes`)("flexion") ?? lift,
     );
-    const mtpAt: ReturnType<typeof prepareHumanFootPoint> =
-      prepareHumanFootPoint(body, side, "mtp");
+    const mtpAt = prepareHumanFootPoint(body, side, "mtp")();
     const offset: ReturnType<typeof prepareHumanFootOffset> =
       prepareHumanFootOffset(body, side, "toe");
 
@@ -91,7 +90,9 @@ export namespace crawlFeet {
     // they reach their range the foot turns on it. The heading's turn is
     // taken about that tip too; taken about the toes' joint, it would sweep
     // the flat toes across the floor.
-    const tip: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "toe", 0)(standing);
+    const tip: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "toe")()(
+      standing,
+    );
     return (ratio: number): IPrepareRollResult2 => {
       const q: number = lift * ratio;
       const toes: number = Math.min(q, extension);
@@ -131,6 +132,7 @@ export namespace crawlFeet {
     ahead: number,
   ): IPlantedResult {
     const forward: IAutoMovieVector3 = humanFrameForward(measured.yaw);
+    const point = prepareHumanFramePoint(measured);
     const sides = ["left", "right"] as const;
     const feet = sides.map((side: AutoMovieHumanSide) => {
       const goal: IAutoMovieHumanLimbGoal = standing.limbs[`${side}Leg`]!;
@@ -138,12 +140,9 @@ export namespace crawlFeet {
         ankle: goal.point,
         rotation: goal.rotation ?? humanFrameTurn(measured.yaw),
       };
-      const at: IAutoMovieVector3 = humanFramePoint(measured, knees[side]);
-      const mtpAt: ReturnType<typeof prepareHumanFootPoint> =
-        prepareHumanFootPoint(body, side, "mtp");
-      const foot: kneelKeys.IFoot = kneelKeys.tucked(
-        body,
-        side,
+      const at: IAutoMovieVector3 = point(knees[side]);
+      const mtpAt = prepareHumanFootPoint(body, side, "mtp")();
+      const foot: kneelKeys.IFoot = kneelKeys.prepareTucked(body, side)(
         at,
         measured.yaw,
         mtpAt(placement).y,

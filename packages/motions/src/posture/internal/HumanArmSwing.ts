@@ -55,17 +55,25 @@ export function prepareHumanArmSwing(
   resolved?: IAutoMoviePose,
   hinted?: HumanArmSwingAngles,
 ) => IAutoMovieMotionHumanPosture {
-  const cleared: ReturnType<typeof prepareCleared> = prepareCleared(
-    body,
-    sides,
-    entered,
-  );
-  return (
-    posture: IAutoMovieMotionHumanPosture,
-    resolved?: IAutoMoviePose,
-    hinted?: HumanArmSwingAngles,
-  ): IAutoMovieMotionHumanPosture =>
-    cleared(posture, resolved, undefined, hinted);
+  return prepareHumanArmSwingEntry(body, sides).bind(entered);
+}
+
+/* The body and its quiet clearance, with either a held or a borrowed entry. */
+export function prepareHumanArmSwingEntry(
+  body: IAutoMovieMotionHumanBody,
+  sides: readonly AutoMovieHumanSide[],
+): IPreparedSwingEntry {
+  const cleared: IPreparedSwingClearance = prepareCleared(body, sides);
+  return {
+    bind(entered?: HumanArmSwingEntered): IPreparedSwing {
+      const baseline = cleared.baseline(entered);
+      return (posture, resolved, hinted) =>
+        cleared.write(posture, resolved, undefined, hinted, baseline);
+    },
+    read(posture, entered): IAutoMovieMotionHumanPosture {
+      return cleared.write(posture, undefined, undefined, undefined, undefined, entered);
+    },
+  };
 }
 
 /*
@@ -190,11 +198,11 @@ export function prepareHumanArmCarriage(
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ): (
   times: readonly number[],
-  posture: IAutoMovieMotionHumanActionPlan["posture"],
+  posture: IAutoMovieMotionHumanActionPlan.Read,
 ) => Record<AutoMovieHumanSide, number> {
   const project: IAutoMovieMotionHumanPosture.Projection =
     projection ?? body.projection;
-  const cleared: ReturnType<typeof prepareCleared> = prepareCleared(
+  const { write: cleared }: IPreparedSwingClearance = prepareCleared(
     body,
     sides,
   );
@@ -206,14 +214,14 @@ export function prepareHumanArmCarriage(
   );
   return (
     times: readonly number[],
-    posture: IAutoMovieMotionHumanActionPlan["posture"],
+    posture: IAutoMovieMotionHumanActionPlan.Read,
   ): Record<AutoMovieHumanSide, number> =>
     times.reduce<Record<AutoMovieHumanSide, number>>(
       (
         most: Record<AutoMovieHumanSide, number>,
         t: number,
       ): Record<AutoMovieHumanSide, number> => {
-        const at: IAutoMovieMotionHumanPosture = posture(t, undefined, project);
+        const at: IAutoMovieMotionHumanPosture = posture(t, project);
         const raw: IAutoMovieMotionHumanPosture["joints"] = at.joints;
         const clear: IAutoMovieMotionHumanPosture["joints"] = cleared(
           at,
@@ -288,13 +296,7 @@ export function prepareCarryHumanArmSwing(
 function prepareCleared(
   body: IAutoMovieMotionHumanBody,
   sides: readonly AutoMovieHumanSide[],
-  entered?: HumanArmSwingEntered,
-): (
-  posture: IAutoMovieMotionHumanPosture,
-  resolved?: IAutoMoviePose,
-  maxima?: Readonly<Record<AutoMovieHumanSide, number>>,
-  hinted?: HumanArmSwingAngles,
-) => IAutoMovieMotionHumanPosture {
+): IPreparedSwingClearance {
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const posing: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
@@ -318,38 +320,36 @@ function prepareCleared(
         side,
         standing,
       );
-      // An arm handed on lying deeper may stay as deep as it entered.
-      const handed: IAutoMovieMotionHumanArmClearance.IBaseline | undefined =
-        left ? entered?.left : entered?.right;
       return {
         left,
         upper: left ? "leftUpperArm" : "rightUpperArm",
-        baseline:
-          handed === undefined
-            ? quiet
-            : {
-                forearm: Math.max(quiet.forearm, handed.forearm),
-                segments: Math.max(quiet.segments, handed.segments),
-              },
+        quiet,
         read: prepareReadArm(side),
         posed: HumanArmClearance.preparePosed(side),
         roomed: prepareHumanArmRoom(body, side),
       };
     },
   );
-  return (
+  return {
+    baseline: (entered) => arms.map((arm): Baseline => deeper(arm, entered)),
+    write,
+  };
+
+  function write(
     posture: IAutoMovieMotionHumanPosture,
     resolved?: IAutoMoviePose,
     maxima?: Readonly<Record<AutoMovieHumanSide, number>>,
     hinted?: HumanArmSwingAngles,
-  ): IAutoMovieMotionHumanPosture => {
+    held?: readonly Baseline[],
+    entered?: HumanArmSwingEntered,
+  ): IAutoMovieMotionHumanPosture {
     let pose: IAutoMoviePose = resolved ?? resolve(posture).pose;
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
     };
     for (let index: number = 0; index < arms.length; index++) {
-      const { left, upper, baseline, read, posed, roomed }: ISwungArm =
-        arms[index]!;
+      const side: ISwungArm = arms[index]!;
+      const { left, upper, read, posed, roomed }: ISwungArm = side;
       if ((left ? posture.limbs.leftArm : posture.limbs.rightArm) !== undefined)
         continue;
       const arm: IAutoMovieMotionHumanArmClearance.IArm = read(pose);
@@ -386,7 +386,7 @@ function prepareCleared(
       const room: ReturnType<ReturnType<typeof prepareHumanArmRoom>> = roomed(
         pose,
         [],
-        baseline,
+        held?.[index] ?? deeper(side, entered),
         { bones, placed: placement(bones) },
         HUMAN_ARM_SWING_TOLERANCE,
       );
@@ -416,7 +416,40 @@ function prepareCleared(
       if (index + 1 < arms.length) pose = posed(pose, clear);
     }
     return { ...posture, joints };
+  }
+}
+
+/* An arm handed on lying deeper may stay as deep as it entered. */
+function deeper({ left, quiet }: ISwungArm, entered?: HumanArmSwingEntered): Baseline {
+  const handed: Baseline | undefined = left ? entered?.left : entered?.right;
+  return handed === undefined ? quiet : {
+    forearm: Math.max(quiet.forearm, handed.forearm),
+    segments: Math.max(quiet.segments, handed.segments),
   };
+}
+
+type Baseline = IAutoMovieMotionHumanArmClearance.IBaseline;
+type IPreparedSwing = (
+  posture: IAutoMovieMotionHumanPosture,
+  resolved?: IAutoMoviePose,
+  hinted?: HumanArmSwingAngles,
+) => IAutoMovieMotionHumanPosture;
+
+interface IPreparedSwingEntry {
+  bind(entered?: HumanArmSwingEntered): IPreparedSwing;
+  read(posture: IAutoMovieMotionHumanPosture, entered: HumanArmSwingEntered): IAutoMovieMotionHumanPosture;
+}
+
+interface IPreparedSwingClearance {
+  baseline(entered?: HumanArmSwingEntered): readonly Baseline[];
+  write(
+    posture: IAutoMovieMotionHumanPosture,
+    resolved?: IAutoMoviePose,
+    maxima?: Readonly<Record<AutoMovieHumanSide, number>>,
+    hinted?: HumanArmSwingAngles,
+    held?: readonly Baseline[],
+    entered?: HumanArmSwingEntered,
+  ): IAutoMovieMotionHumanPosture;
 }
 
 /*
@@ -434,9 +467,9 @@ interface ISwungArm {
   upper: "leftUpperArm" | "rightUpperArm";
 
   /*
-   * The room it may lack: the quiet stance's, or as it entered.
+   * The room the quiet stance lacks.
    */
-  baseline: IAutoMovieMotionHumanArmClearance.IBaseline;
+  quiet: Baseline;
 
   /*
    * Its joint angles in a pose.

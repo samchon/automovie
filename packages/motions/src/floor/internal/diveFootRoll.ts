@@ -5,13 +5,12 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDive,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { dive } from "./dive";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 
 /*
@@ -28,7 +27,7 @@ export function diveFootRoll(
   const { feet, body, up }: diveFootRoll.IPrepared = prepared;
   return (side: AutoMovieHumanSide): dive.FootRoll => {
     const foot: IAutoMovieMotionHumanFoot.IPlacement = feet[side];
-    const local: IAutoMovieVector3 = humanFootOffset(body, side, "ball");
+    const local: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "ball")();
     const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       foot.ankle,
       AutoMovieEngineQuaternion.rotateVector(foot.rotation, local),
@@ -41,9 +40,10 @@ export function diveFootRoll(
       z: Math.cos(heading),
     };
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(up, along);
+    const turned = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
     return (degrees: number): IAutoMovieMotionHumanFoot.IPlacement => {
       const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(axis, degrees),
+        turned(degrees),
         foot.rotation,
       );
       return {
@@ -71,11 +71,6 @@ export namespace diveFootRoll {
      * The `body` `dive.plan` prepared.
      */
     body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The `entry` `dive.plan` prepared.
-     */
-    entry: IAutoMovieMotionHumanPosture;
 
     /*
      * The `up` `dive.plan` prepared.

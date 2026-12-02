@@ -6,8 +6,6 @@
 // that name one of its actions, so each family without a gallery consumer is
 // named for the owning issue. It computes no take; the coverage is read from
 // the compositions the bake would compute.
-import { AutoMovieMotionHumanActions } from "@automovie/motions";
-
 import { BakeJobs } from "../src/baked/BakeJobs";
 import type { IBakeJob } from "../src/baked/IBakeJob";
 import { MotionInventory } from "../src/motions/package/MotionInventory";
@@ -36,16 +34,13 @@ function main(): void {
       list.push(`${job.kind} ${job.id}`);
       consumers.set(name, list);
     }
-  const families: [string, readonly string[]][] = [
-    ["grammar", Object.keys(AutoMovieMotionHumanActions)],
-    ...Object.entries(MotionInventory.lexicon()).map(
-      ([family, laws]): [string, readonly string[]] => [
-        family,
-        laws.map(({ name }): string => name),
-      ],
-    ),
-  ];
-  const rows = families.map(([family, actions]) => {
+  const families: Map<string, string[]> = new Map();
+  for (const { name, family } of MotionInventory.templates.values()) {
+    const actions: string[] = families.get(family) ?? [];
+    actions.push(name);
+    families.set(family, actions);
+  }
+  const rows = [...families].map(([family, actions]) => {
     const covered: string[] = actions.filter((action: string): boolean =>
       consumers.has(action),
     );

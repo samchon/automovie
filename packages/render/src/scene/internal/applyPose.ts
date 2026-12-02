@@ -46,33 +46,21 @@ import { morphTargetDriversOf } from "./morphTargetDriversOf";
  * MEANT to map, so a typo in the bone map is distinguishable from an
  * intentional gap instead of both silently not articulating.
  */
-export function applyPose(
+export function prepareApplyPose(
   target: IAutoMovieRenderModelObject,
-  pose: IAutoMoviePose,
   skeleton: IAutoMovieSkeleton,
   jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
   restFrames?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>,
-): AutoMovieHumanoidBone[] {
-  const skipped: AutoMovieHumanoidBone[] = [];
-  for (const r of AutoMovieEngineKinematics.resolvePose(
-    pose,
-    skeleton,
-    jointAxes,
-    restFrames,
-  )) {
-    const bone: THREE.Object3D | undefined = target.bones.get(r.bone);
-    if (bone === undefined) {
-      skipped.push(r.bone);
-      continue;
-    }
-    bone.quaternion.set(
-      r.localRotation.x,
-      r.localRotation.y,
-      r.localRotation.z,
-      r.localRotation.w,
-    );
-  }
-  // Pose-driven morph targets follow the same pose, written beside the bones.
+): (pose: IAutoMoviePose) => AutoMovieHumanoidBone[] {
+  const topology = AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
+  const resolve = AutoMovieEngineKinematics.prepareResolvePose(skeleton, jointAxes, restFrames, topology);
+  const bones = topology.reachableBones.map((bone) => ({
+    bone,
+    object: target.bones.get(bone),
+  }));
+  const skipped = bones.filter(({ object }) => object === undefined).map(({ bone }) => bone);
+  const morphs: IPreparedPoseMorph[] = [];
+
   target.object.traverse((object: THREE.Object3D): void => {
     const drivers:
       | readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[]
@@ -84,31 +72,51 @@ export function applyPose(
       mesh.morphTargetInfluences === undefined
     )
       return;
-    const weights: readonly (number | undefined)[] =
-      AutoMovieEngineSkinning.resolveMorphTargetWeights(drivers, pose);
-    for (let k: number = 0; k < drivers.length; ++k) {
-      const weight: number | undefined = weights[k];
-      const index: number | undefined =
-        mesh.morphTargetDictionary[drivers[k]!.name];
-      if (weight !== undefined && index !== undefined)
-        mesh.morphTargetInfluences[index] = weight;
-    }
+    const dictionary = mesh.morphTargetDictionary;
+    morphs.push({
+      mesh,
+      indices: drivers.map((driver) => dictionary[driver.name]),
+      read: AutoMovieEngineSkinning.prepareMorphTargetWeights(drivers),
+    });
   });
 
-  // Bones and correctives moved: skinned bounds and vertex queries take a new
-  // pose revision, so culling, shadows and picking read this pose.
-  AutoMovieRenderSceneMotion.invalidateSkinnedPose(target.object);
+  return (pose): AutoMovieHumanoidBone[] => {
+    const resolved = resolve(pose);
+    for (const [index, r] of resolved.entries()) {
+      const bone = bones[index]!.object;
+      if (bone === undefined) continue;
+      bone.quaternion.set(
+        r.localRotation.x,
+        r.localRotation.y,
+        r.localRotation.z,
+        r.localRotation.w,
+      );
+    }
+    for (const { mesh, indices, read } of morphs) {
+      const influences = mesh.morphTargetInfluences;
+      if (influences === undefined) continue;
+      const weights = read(pose);
+      for (const [at, index] of indices.entries()) {
+        const weight = weights[at];
+        if (weight !== undefined && index !== undefined) influences[index] = weight;
+      }
+    }
 
-  // A null root means "at the node's staged base", the engine's convention
-  // (`resolvePose`/`animatedBaseAt` default it to identity, #1046). Keeping
-  // the previous pose's root here would strand the model at the LAST rooted
-  // pose (e.g. a walk's destination) when a gesture clip with null roots
-  // takes over. Root SCALE is dropped (#1052): the engine's FK ignores it,
-  // so a rendered root scale would be invisible to every validator that
-  // measured the pose. The rig convention is rotation + translation only.
-  const root: IAutoMovieTransform = pose.root ?? IDENTITY_ROOT;
-  AutoMovieRenderSceneMotion.applyTransform(target.object, { ...root, scale: UNIT_SCALE });
-  return skipped;
+    // Bones and correctives moved: culling, shadows and picking use this pose.
+    AutoMovieRenderSceneMotion.invalidateSkinnedPose(target.object);
+
+    // A null root puts the actor at its staged base. Root scale is excluded
+    // because the resolved bone transforms use rotation and translation only.
+    const root: IAutoMovieTransform = pose.root ?? IDENTITY_ROOT;
+    AutoMovieRenderSceneMotion.applyTransform(target.object, { ...root, scale: UNIT_SCALE });
+    return [...skipped];
+  };
+}
+
+interface IPreparedPoseMorph {
+  mesh: THREE.Mesh;
+  indices: readonly (number | undefined)[];
+  read: ReturnType<typeof AutoMovieEngineSkinning.prepareMorphTargetWeights>;
 }
 
 const UNIT_SCALE: IUnitScale = { x: 1, y: 1, z: 1 };

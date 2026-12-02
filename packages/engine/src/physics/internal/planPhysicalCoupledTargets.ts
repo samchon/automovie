@@ -18,8 +18,9 @@ import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import type { IPhysicalContactPoseReference } from "./IPhysicalContactPoseReference";
 import { PHYSICAL_COUPLED_RELATIONSHIP_LIMIT } from "./PHYSICAL_COUPLED_RELATIONSHIP_LIMIT";
 import { PHYSICAL_TARGET_LIMITS } from "./PHYSICAL_TARGET_LIMITS";
-import { initialPhysicalContactTargets } from "./initialPhysicalContactTargets";
-import { physicalContactTargetBones } from "./physicalContactTargetBones";
+import { prepareInitialPhysicalContactTargets } from "./initialPhysicalContactTargets";
+import { preparePhysicalContactTargetBones } from "./physicalContactTargetBones";
+import type { preparePhysicalContactBindingAdmission } from "./preparePhysicalContactBindingAdmission";
 import { physicalCoupledTargetDependencies } from "./physicalCoupledTargetDependencies";
 import { preparePhysicalContactTargetRows } from "./preparePhysicalContactTargetRows";
 import { prepareSolvePhysicalTargetForest } from "./solvePhysicalTargetForest";
@@ -33,24 +34,32 @@ import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
  */
 export function preparePlanPhysicalCoupledTargets(
   fixed: Pick<IInput, "scene" | "geometry" | "floor">,
+  participating: readonly string[],
+  admission: ReturnType<typeof preparePhysicalContactBindingAdmission>,
 ): (moment: Pick<IInput, "members" | "actual">) => IResult {
-  const repeated: boolean = fixed.scene.bodies.some(
-    (body: Body, index: number): boolean =>
-      fixed.scene.bodies
-        .slice(0, index)
-        .some((earlier: Body): boolean => earlier.id === body.id),
-  );
-  const profiles: Readonly<Record<string, IAutoMoviePhysicalProfile>> =
-    Object.fromEntries(
-      fixed.scene.bodies.map(
-        (body: Body): [string, IAutoMoviePhysicalProfile] => [
-          body.id,
-          body.profile,
-        ],
-      ),
-    );
+  const { repeated, profiles } = admission;
+  const bodies: IPreparedBody[] = repeated
+    ? []
+    : fixed.scene.bodies
+        .filter((body) => participating.includes(body.id))
+        .map((body) => ({
+          body,
+          admit: admission.forBody(body),
+          seed: prepareInitialPhysicalContactTargets(body.profile, body.id),
+          bonesOf: preparePhysicalContactTargetBones(
+            body.profile,
+            body.selfAvoidance,
+          ),
+          rowsOf: preparePhysicalContactTargetRows({
+            body: body.id,
+            profiles,
+            selfAvoidance: body.selfAvoidance,
+            geometry: fixed.geometry,
+            floor: fixed.floor,
+          }),
+        }));
   return (moment: Pick<IInput, "members" | "actual">): IResult =>
-    plan({ ...fixed, ...moment }, repeated, profiles);
+    plan({ ...fixed, ...moment }, repeated, profiles, bodies);
 }
 
 /*
@@ -60,6 +69,7 @@ function plan(
   input: IInput,
   repeated: boolean,
   profiles: Readonly<Record<string, IAutoMoviePhysicalProfile>>,
+  bodies: readonly IPreparedBody[],
 ): IResult {
   const members: Member[] = [...input.members].sort(
     (a: Member, b: Member): number =>
@@ -85,18 +95,17 @@ function plan(
   const plans: PreparedMember[] = [];
   let relationships: number = 0;
   for (const member of members) {
-    const body: Body | undefined = input.scene.bodies.find(
-      (candidate: Body): boolean => candidate.id === member.body,
-    );
+    const preparedBody = bodies.find(({ body }) => body.id === member.body);
     if (
-      body === undefined ||
-      (body.mode.kind !== "kinematic" && member.target.strength === 0)
+      preparedBody === undefined ||
+      (preparedBody.body.mode.kind !== "kinematic" && member.target.strength === 0)
     )
       return {
         kind: "refused",
         reason: "membership",
         detail: member.body + ": expected an active scene target.",
       };
+    const { body } = preparedBody;
     if (
       !body.profile.segments.every(
         (segment: IAutoMoviePhysicalProfile["segments"][number]): boolean =>
@@ -110,12 +119,7 @@ function plan(
         detail: member.body + ": expected complete authored and actual poses.",
       };
     try {
-      AutoMovieEnginePhysics.admitPhysicalContactBindings(
-        input.scene,
-        body,
-        member.target.bindings,
-        member.target.pointBounds,
-      );
+      preparedBody.admit(member.target.bindings, member.target.pointBounds);
     } catch (error: unknown) {
       if (!(error instanceof Error)) throw error;
       return {
@@ -178,8 +182,11 @@ function plan(
     };
     plans.push({
       body: body.id,
+      profile: body.profile,
       plan: own,
-      bones: physicalContactTargetBones(own),
+      seed: preparedBody.seed,
+      bones: preparedBody.bonesOf(own),
+      rowsOf: preparedBody.rowsOf,
     });
   }
   if (!physicalCoupledTargetDependencies(plans))
@@ -195,7 +202,7 @@ function plan(
   );
   const joints: IAutoMoviePhysicalJoint[] = plans.flatMap(
     (member: PreparedMember): IAutoMoviePhysicalJoint[] =>
-      profiles[member.body]!.joints.map(
+      member.profile.joints.map(
         (joint: IAutoMoviePhysicalJoint): IAutoMoviePhysicalJoint => ({
           ...joint,
           id: qualify(member.body, joint.id),
@@ -219,18 +226,18 @@ function plan(
 
   const initial: Record<string, IAutoMovieRigidTransform> = {};
   const localReaders: ReturnType<typeof localView>[] = [];
-  const prepared: ReturnType<typeof preparePhysicalContactTargetRows>[] = [];
+  const prepared: ReturnType<IPreparedBody["rowsOf"]>[] = [];
   let scalarRows: number = 0;
   try {
     for (const member of plans) {
-      const seed: IAutoMoviePoses = initialPhysicalContactTargets(member.plan);
+      const seed: IAutoMoviePoses = member.seed(member.plan);
       localReaders.push(localView(member.body, Object.keys(seed)));
       for (const [bone, pose] of Object.entries(seed))
         initial[qualify(member.body, bone)] = pose;
     }
     for (const [index, member] of plans.entries()) {
-      const rows: ReturnType<typeof preparePhysicalContactTargetRows> =
-        preparePhysicalContactTargetRows(member.plan, initial, {
+      const rows: ReturnType<IPreparedBody["rowsOf"]> =
+        member.rowsOf(member.plan, () => initial, {
           key: (bone: string): string => qualify(member.body, bone),
           local: localReaders[index]!,
           resolve,
@@ -276,10 +283,7 @@ function plan(
       iterations,
       measure: (poses: IAutoMoviePoses): number[] =>
         rows.flatMap((row: Rows): number[] => row.measure(poses)),
-      linearize: (
-        poses: IAutoMoviePoses,
-      ): ReturnType<typeof AutoMovieEnginePhysics.linearizePhysicalTargetRows> =>
-        AutoMovieEnginePhysics.linearizePhysicalTargetRows(rows, poses),
+      linearize: AutoMovieEnginePhysics.prepareLinearizePhysicalTargetRows(rows),
     });
   } catch (error: unknown) {
     if (!(error instanceof Error)) throw error;
@@ -400,10 +404,23 @@ type IResult =
     })
   | Refusal;
 
+interface IPreparedBody {
+  body: Body;
+  admit: ReturnType<
+    ReturnType<typeof preparePhysicalContactBindingAdmission>["forBody"]
+  >;
+  seed: ReturnType<typeof prepareInitialPhysicalContactTargets>;
+  bonesOf: ReturnType<typeof preparePhysicalContactTargetBones>;
+  rowsOf: ReturnType<typeof preparePhysicalContactTargetRows>;
+}
+
 type PreparedMember = {
+  readonly seed: IPreparedBody["seed"];
   readonly body: string;
+  readonly profile: IAutoMoviePhysicalProfile;
   readonly plan: Plan;
   readonly bones: readonly string[];
+  readonly rowsOf: IPreparedBody["rowsOf"];
 };
 
 /*

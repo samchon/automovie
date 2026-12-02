@@ -11,10 +11,10 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAssistedTransfer,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSeated,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -27,10 +27,11 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
 
 /*
  * One role of a helped transfer from one seat to another, a chair to a care
@@ -66,32 +67,25 @@ import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
  * prop for both seats, or a helped person not seated on the first
  * (`affordance` on `to` or `from`).
  */
-export const HumanAssistedTransfer: IAutoMovieMotionHumanAssistedTransfer.ILaw =
-  {
-    ...AutoMovieMotionHumanAuthoring.law({
+export const HumanAssistedTransfer = {
+  name: "assistedTransferBody",
+  plan: act,
+  mutual: {
+    name: "assistedTransfer",
+    roles: ["helper", "helped"],
+    act: (role, params, cast): IAutoMovieMotionHumanMutual.IAct => ({
       name: "assistedTransferBody",
-      interrupts: {},
-      plan: act,
+      params: {
+        ...params,
+        role,
+        partner: cast[role === "helper" ? "helped" : "helper"],
+      },
     }),
-    mutual: {
-      name: "assistedTransfer",
-      roles: ["helper", "helped"],
-      act: (
-        role: IAutoMovieMotionHumanAssistedTransfer.Role,
-        params: IAutoMovieMotionHumanAssistedTransfer,
-        cast: Readonly<
-          Record<IAutoMovieMotionHumanAssistedTransfer.Role, string>
-        >,
-      ): IAutoMovieMotionHumanMutual.IAct => ({
-        name: "assistedTransferBody",
-        params: {
-          ...params,
-          role,
-          partner: cast[role === "helper" ? "helped" : "helper"],
-        },
-      }),
-    },
-  };
+  } satisfies IAutoMovieMotionHumanMutual<
+    IAutoMovieMotionHumanAssistedTransfer,
+    IAutoMovieMotionHumanAssistedTransfer.Role
+  >,
+} as const;
 
 /*
  * Plan one role of the transfer.
@@ -102,10 +96,10 @@ export const HumanAssistedTransfer: IAutoMovieMotionHumanAssistedTransfer.ILaw =
  */
 function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAssistedTransfer.IRoleParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const params: IAutoMovieMotionHumanAssistedTransfer.IRoleParams =
     context.params;
-  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const phaseLength: number = AutoMovieMotionHumanRefusal.Bound.above(
     "duration",
     params.duration ?? PHASE,
     0,
@@ -118,13 +112,13 @@ function act(
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: STEPS.map((name: Step) => ({
         name,
-        length: duration,
+        length: phaseLength,
         fixed: true,
       })),
       names: EVENTS,
     });
   if (params.role === "helper")
-    return {
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.entered(context, { phases }),
       parts: [
@@ -141,7 +135,7 @@ function act(
           back: "end",
         }),
       ],
-    };
+    });
 
   const from: ISeat = seated(context, "from");
   const to: ISeat = seated(context, "to");
@@ -212,7 +206,6 @@ function act(
   const sit: IAutoMovieMotionHumanBase.IHangStance<TransferInstant>["prefer"] =
     GET_UP_POSES_POSES.sit;
   const turn: number = to.turn;
-  const duration: number = phases.end;
   // The clasp rides the helped trunk once it is made: held at the front of
   // the body through the stand, the step and pivot and the sit, as the
   // caregiver grasps the resident's hand "palm to palm" with "the front of
@@ -241,7 +234,7 @@ function act(
       rotation: AutoMovieEngineQuaternion.multiply(inverse, IDENTITY),
     },
   };
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.hang(context, {
       phases,
@@ -276,13 +269,13 @@ function act(
         }),
         ends: { kind: "seated", seat: to.seat },
       },
-      AutoMovieMotionHumanAuthoring.part({
+      prepareHumanPart({
         contacts: [
           {
             part: `${side}Hand`,
             kind: "grip",
-            from: phases.time("stand") / duration,
-            to: phases.time("release") / duration,
+            start: phases.time("stand") / phases.end,
+            end: phases.time("release") / phases.end,
             support: {
               kind: "person",
               subject: params.partner,
@@ -294,7 +287,7 @@ function act(
       }),
     ],
     yields: ["head"],
-  };
+  });
 }
 
 /*

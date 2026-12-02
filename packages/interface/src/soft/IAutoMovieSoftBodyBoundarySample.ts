@@ -3,7 +3,7 @@ import type { IAutoMovieSoftBodyResolvedAnchor } from "./IAutoMovieSoftBodyResol
 import type { IAutoMovieSoftBodyResolvedCapsule } from "./IAutoMovieSoftBodyResolvedCapsule";
 
 /**
- * Complete resolved boundary supplied to simulateSoftBodyWithBoundaries at one
+ * Complete resolved boundary supplied to prepareSimulateSoftBodyWithBoundaries at one
  * absolute step.
  */
 export interface IAutoMovieSoftBodyBoundarySample {

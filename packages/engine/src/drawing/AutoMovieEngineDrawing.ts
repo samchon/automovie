@@ -767,9 +767,7 @@ export namespace AutoMovieEngineDrawing {
         width: extent.width,
         height: extent.height,
       };
-    const boundary: IAutoMovieBuiltBoundary = boundaryOf(design, 
-      opening.boundary,
-    )!;
+    const boundary: IAutoMovieBuiltBoundary = boundaryOf(design, opening.boundary)!;
     return {
       ...identity,
       basis: "profile",
@@ -1396,26 +1394,9 @@ export namespace AutoMovieEngineDrawing {
     design: IAutoMovieDrawingDesignIndex,
     opening: IAutoMovieBuiltOpening,
   ): IAutoMovieOpeningNominalExtent.IResult {
-    if (opening.profile !== undefined)
-      return { basis: "profile", ...autoMovieOpeningExtent(opening.profile) };
-    const element: IAutoMovieBuiltElement | undefined =
-      opening.fill === null ? undefined : elementOf(design, opening.fill);
-    const model: IAutoMovieModel | undefined =
-      element === undefined || element.model === null
-        ? undefined
-        : modelOf(design, element.model);
-    if (element === undefined || model === undefined) return null;
-    const corners: IAutoMovieVector3[] = autoMovieDrawingElementTriangles(
-      design,
-      element,
-      model,
-    ).flatMap((triangle: IAutoMovieDrawingTriangle): IAutoMovieVector3[] => [
-      triangle.a,
-      triangle.b,
-      triangle.c,
-    ]);
-    if (corners.length === 0) return null;
-    return { basis: "fill", ...autoMovieOpeningFillExtent(corners) };
+    return openingNominalExtent(design, opening, () =>
+      opening.fill === null ? undefined : elementOf(design, opening.fill),
+    );
   }
   /**
    * Flatten a profile outline into the points a drawing drafts it through.
@@ -1562,9 +1543,26 @@ export namespace AutoMovieEngineDrawing {
     requireUniqueIds(view, "dimension", view.dimensions);
     requireUniqueIds(view, "annotation", view.annotations);
     const frame: IAutoMovieDrawingFrame = autoMovieDrawingFrame(view);
-    const design: IAutoMovieDrawingDesignIndex = indexAutoMovieDrawingDesign(environment);
     const cut: boolean = autoMovieDrawingHasCut(view.projection);
     const spaces: Set<string> | null = autoMovieDrawingIncludedSpaces(environment, view);
+    const drawn = (kind: string, space: string | null): boolean =>
+      (view.elementKinds.length === 0 || view.elementKinds.includes(kind)) &&
+      (spaces === null || (space !== null && spaces.has(space)));
+    const openingsInView = visibleOpenings(environment, spaces);
+    const design: IAutoMovieDrawingDesignIndex = indexAutoMovieDrawingDesign(
+      environment,
+      drawingPartDemand(
+        environment,
+        [
+          ...environment.elements.filter((element) => drawn(element.kind, element.space)).map((element) => element.id),
+          ...openingFillElements(openingsInView),
+        ],
+        [
+          ...view.dimensions.flatMap((dimension) => [dimension.from, dimension.to]),
+          ...view.annotations.map((annotation) => annotation.target),
+        ],
+      ),
+    );
     const gaps: IAutoMovieDrawingGap[] = [];
 
     // A space filter naming a space the design does not declare is a dangling
@@ -1592,9 +1590,7 @@ export namespace AutoMovieEngineDrawing {
       frame,
       design,
       cut,
-      drawn: (kind: string, space: string | null): boolean =>
-        (view.elementKinds.length === 0 || view.elementKinds.includes(kind)) &&
-        (spaces === null || (space !== null && spaces.has(space))),
+      drawn,
     });
     if (drafted.unresolvedModels !== 0)
       gaps.push({
@@ -1609,10 +1605,9 @@ export namespace AutoMovieEngineDrawing {
       ? sectionRegions(environment, frame, design, spaces, gaps)
       : [];
     const openings: IAutoMovieDrawingOpeningMark[] = markOpenings(
-      environment,
+      openingsInView,
       frame,
       design,
-      spaces,
       gaps,
     );
     gaps.push(...FIXED_GAPS);
@@ -1908,73 +1903,51 @@ export namespace AutoMovieEngineDrawing {
       unresolvedModels,
     };
   }
-  function elementOf(
-    design: IAutoMovieDrawingDesignIndex,
-    id: string,
-  ): IAutoMovieBuiltElement | undefined {
-    return design.elements.find(
-      (element: IAutoMovieBuiltElement): boolean => element.id === id,
-    );
-  }
-
-  function modelOf(
-    design: IAutoMovieDrawingDesignIndex,
-    id: string,
-  ): IAutoMovieModel | undefined {
-    return design.models.find(
-      (model: IAutoMovieModel): boolean => model.id === id,
-    );
-  }
-
-  function boundaryOf(
-    design: IAutoMovieDrawingDesignIndex,
-    id: string,
-  ): IAutoMovieBuiltBoundary | undefined {
-    return design.boundaries.find(
-      (boundary: IAutoMovieBuiltBoundary): boolean => boundary.id === id,
-    );
-  }
-
   /**
    * Index one validated built environment for a drawing derivation.
    *
    * Builds the id lookups every derivation needs, stages every element with
    * `builtEnvironmentWorldMatrices` in its current operating state, and wraps
-   * part tessellation in a per-index memo. A derivation builds one index and
-   * passes it to every helper, so no lookup scans the environment twice and no
-   * part is tessellated twice.
+   * the model-frame triangles of the parts the derivation requests. All
+   * consumers of those parts share the prepared triangles.
    *
    * The environment must be valid: parents must resolve and be acyclic, as
    * `validateBuiltEnvironment` enforces, or staging throws.
    *
    * @param environment Validated design to index.
+   * @param includes Part demand when the derivation knows which parts it uses.
    * @returns The index, owned by the caller for one derivation.
    */
   export function indexAutoMovieDrawingDesign(
     environment: IAutoMovieBuiltEnvironment,
+    includes: (model: IAutoMovieModel, part: IAutoMovieModelPart) => boolean = () => true,
   ): IAutoMovieDrawingDesignIndex {
-    const tessellated: Map<
-      IAutoMovieModelPart,
-      readonly IAutoMovieDrawingTriangle[]
-    > = new Map();
+    const matrices: number[][] = AutoMovieEngineBuiltEnvironment.environmentWorldMatrices(environment);
+    const tessellated = new Map<IAutoMovieModel, Map<IAutoMovieModelPart, ReadDrawingTriangles>>();
+    for (const model of environment.models) {
+      const parts = new Map<IAutoMovieModelPart, ReadDrawingTriangles>();
+      for (const part of model.parts) {
+        if (!includes(model, part) || parts.has(part)) continue;
+        try {
+          const triangles = autoMovieDrawingPartTriangles(model, part);
+          parts.set(part, () => triangles);
+        } catch (error) {
+          parts.set(part, (): never => { throw error; });
+        }
+      }
+      if (parts.size > 0) tessellated.set(model, parts);
+    }
     return {
       elements: environment.elements,
       models: environment.models,
       boundaries: environment.boundaries,
-      matrices: AutoMovieEngineBuiltEnvironment.environmentWorldMatrices(environment),
+      matrices,
       partTriangles: (
         model: IAutoMovieModel,
         part: IAutoMovieModelPart,
       ): readonly IAutoMovieDrawingTriangle[] => {
-        const cached: readonly IAutoMovieDrawingTriangle[] | undefined =
-          tessellated.get(part);
-        if (cached !== undefined) return cached;
-        const triangles: IAutoMovieDrawingTriangle[] = autoMovieDrawingPartTriangles(
-          model,
-          part,
-        );
-        tessellated.set(part, triangles);
-        return triangles;
+        const read = tessellated.get(model)?.get(part);
+        return read === undefined ? autoMovieDrawingPartTriangles(model, part) : read();
       },
     };
   }
@@ -2196,11 +2169,13 @@ export namespace AutoMovieEngineDrawing {
   export function resolveAutoMovieDrawingFeature(
     environment: IAutoMovieBuiltEnvironment,
     feature: IAutoMovieDrawingFeature,
-    design: IAutoMovieDrawingDesignIndex = indexAutoMovieDrawingDesign(environment),
+    design: IAutoMovieDrawingDesignIndex = indexAutoMovieDrawingDesign(
+      environment,
+      drawingPartDemand(environment, [], [feature]),
+    ),
   ): IAutoMovieDrawingFeatureResolution {
-    const element: IAutoMovieBuiltElement | undefined = elementOf(design, 
-      feature.element,
-    );
+    const element: IAutoMovieBuiltElement | undefined =
+      elementOf(design, feature.element);
     if (element === undefined)
       return stale(
         `built environment "${environment.id}" has no element "${feature.element}"`,
@@ -2611,6 +2586,111 @@ export namespace AutoMovieEngineDrawing {
   }
 }
 
+type ReadDrawingTriangles = () => readonly IAutoMovieDrawingTriangle[];
+
+function visibleOpenings(
+  environment: IAutoMovieBuiltEnvironment,
+  spaces: ReadonlySet<string> | null,
+): readonly IAutoMovieBuiltOpening[] {
+  if (spaces === null) return environment.openings;
+  const boundaries = new Set(
+    environment.boundaries
+      .filter((boundary) => boundary.spaces.some((space) => spaces.has(space)))
+      .map((boundary) => boundary.id),
+  );
+  return environment.openings.filter((opening) => boundaries.has(opening.boundary));
+}
+
+function openingFillElements(openings: readonly IAutoMovieBuiltOpening[]): string[] {
+  return openings.flatMap((opening): string[] =>
+    opening.profile === undefined && opening.fill !== null ? [opening.fill] : [],
+  );
+}
+
+function drawingPartDemand(
+  environment: IAutoMovieBuiltEnvironment,
+  wholeElements: readonly string[],
+  features: readonly IAutoMovieDrawingFeature[],
+): (model: IAutoMovieModel, part: IAutoMovieModelPart) => boolean {
+  const modelsByElement = new Map<string, string | null>();
+  for (const element of environment.elements)
+    if (!modelsByElement.has(element.id)) modelsByElement.set(element.id, element.model);
+  const whole = new Set(wholeElements.map((id) => modelsByElement.get(id)));
+  const parts = new Map<string, Set<string>>();
+  for (const feature of features) {
+    if (feature.kind === "axis") continue;
+    const model = modelsByElement.get(feature.element);
+    if (model === null || model === undefined) continue;
+    if (feature.part === null) whole.add(model);
+    else {
+      const own = parts.get(model);
+      if (own === undefined) parts.set(model, new Set([feature.part]));
+      else own.add(feature.part);
+    }
+  }
+  return (model, part): boolean => whole.has(model.id) || parts.get(model.id)?.has(part.id) === true;
+}
+
+function elementOf(
+  design: IAutoMovieDrawingDesignIndex,
+  id: string,
+): IAutoMovieBuiltElement | undefined {
+  return design.elements.find(
+    (element: IAutoMovieBuiltElement): boolean => element.id === id,
+  );
+}
+
+function modelOf(
+  design: IAutoMovieDrawingDesignIndex,
+  id: string,
+): IAutoMovieModel | undefined {
+  return design.models.find(
+    (model: IAutoMovieModel): boolean => model.id === id,
+  );
+}
+
+function boundaryOf(
+  design: IAutoMovieDrawingDesignIndex,
+  id: string,
+): IAutoMovieBuiltBoundary | undefined {
+  return design.boundaries.find(
+    (boundary: IAutoMovieBuiltBoundary): boolean => boundary.id === id,
+  );
+}
+
+/* Read the fill only when no authored profile answers the extent. */
+function openingNominalExtent(
+  design: IAutoMovieDrawingDesignIndex,
+  opening: IAutoMovieBuiltOpening,
+  readFill: () => IAutoMovieBuiltElement | undefined,
+): IAutoMovieOpeningNominalExtent.IResult {
+  if (opening.profile !== undefined)
+    return {
+      basis: "profile",
+      ...AutoMovieEngineDrawing.autoMovieOpeningExtent(opening.profile),
+    };
+  const element: IAutoMovieBuiltElement | undefined = readFill();
+  const model: IAutoMovieModel | undefined =
+    element === undefined || element.model === null
+      ? undefined
+      : modelOf(design, element.model);
+  if (element === undefined || model === undefined) return null;
+  const corners: IAutoMovieVector3[] = AutoMovieEngineDrawing.autoMovieDrawingElementTriangles(
+    design,
+    element,
+    model,
+  ).flatMap((triangle: IAutoMovieDrawingTriangle): IAutoMovieVector3[] => [
+    triangle.a,
+    triangle.b,
+    triangle.c,
+  ]);
+  if (corners.length === 0) return null;
+  return {
+    basis: "fill",
+    ...AutoMovieEngineDrawing.autoMovieOpeningFillExtent(corners),
+  };
+}
+
 /*
  * Keep the part of a convex page polygon where `a x + b y <= c`.
  */
@@ -3002,25 +3082,14 @@ function sectionRegions(
  * caller-owned gap sink survive, with no cross-view cache.
  */
 function markOpenings(
-  environment: IAutoMovieBuiltEnvironment,
+  visible: readonly IAutoMovieBuiltOpening[],
   frame: IAutoMovieDrawingFrame,
   design: IAutoMovieDrawingDesignIndex,
-  spaces: ReadonlySet<string> | null,
   gaps: IAutoMovieDrawingGap[],
 ): IAutoMovieDrawingOpeningMark[] {
   const openings: IAutoMovieDrawingOpeningMark[] = [];
   let arced: number = 0;
-  for (const opening of environment.openings) {
-    const boundary: IAutoMovieBuiltBoundary = boundaryOf(design, 
-      opening.boundary,
-    )!;
-    if (
-      spaces !== null &&
-      !boundary.spaces.some((candidate: string): boolean =>
-        spaces.has(candidate),
-      )
-    )
-      continue;
+  for (const opening of visible) {
     const mark: IAutoMovieDrawingOpeningMark = AutoMovieEngineDrawing.autoMovieDrawingOpeningMark(
       design,
       frame,
@@ -3249,13 +3318,16 @@ function scheduleGaps(
  * bounds and graph relations still resolve. Semantic containers remain schedule
  * members.
  *
- * Architecture queries scan the current environment per space, including
- * measured model geometry; only named contents are capped. Borrowed design data
- * is unchanged and returned occurrences own their temporary relation lists.
+ * The content boxes share one placement of the design. Only named contents
+ * are capped.
  */
 function spaceOccurrences(
   environment: IAutoMovieBuiltEnvironment,
 ): IOccurrence[] {
+  const bounds = AutoMovieEngineBuiltEnvironment.environmentSpacesContentBounds(
+    environment,
+    environment.spaces.map((space) => space.id),
+  );
   return environment.spaces.map((space: IAutoMovieBuiltSpace): IOccurrence => {
     const declared: IAutoMovieDrawingScheduleBox | null =
       AutoMovieEngineDrawing.autoMovieDrawingSpaceBox(space);
@@ -3263,8 +3335,7 @@ function spaceOccurrences(
       environment,
       space.id,
     ).sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds);
-    const content: IAutoMovieSubjectBox | null =
-      AutoMovieEngineBuiltEnvironment.environmentSpaceContentBounds(environment, space.id);
+    const content: IAutoMovieSubjectBox | null = bounds.get(space.id) ?? null;
     const extent: ISpaceOccurrencesExtent =
       declared === null
         ? { width: null, height: null }
@@ -3318,14 +3389,18 @@ function spaceOccurrences(
 function openingOccurrences(
   environment: IAutoMovieBuiltEnvironment,
 ): IOccurrence[] {
-  const design: IAutoMovieDrawingDesignIndex = AutoMovieEngineDrawing.indexAutoMovieDrawingDesign(environment);
+  const design: IAutoMovieDrawingDesignIndex = AutoMovieEngineDrawing.indexAutoMovieDrawingDesign(
+    environment,
+    drawingPartDemand(environment, openingFillElements(environment.openings), []),
+  );
   return environment.openings.map(
     (opening: IAutoMovieBuiltEnvironment["openings"][number]): IOccurrence => {
       const element: IAutoMovieBuiltElement | undefined =
         opening.fill === null ? undefined : elementOf(design, opening.fill);
-      const extent: IOpeningOccurrencesExtent | null = AutoMovieEngineDrawing.autoMovieOpeningNominalExtent(
+      const extent: IOpeningOccurrencesExtent | null = openingNominalExtent(
         design,
         opening,
+        () => element,
       );
       return {
         id: opening.id,

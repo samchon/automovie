@@ -158,10 +158,10 @@ function subject<Id extends string, Dimension extends string>(
     ],
     duration: clip.duration,
     instants: Object.entries(clip.events).map(
-      ([label, seconds]: [string, number]): {
-        seconds: number;
-        label: string;
-      } => ({ seconds, label }),
+      ([label, time]: [string, number]): archetypeCaptureCatalog.ISubjectInstant => ({
+        time,
+        label,
+      }),
     ),
   };
 }

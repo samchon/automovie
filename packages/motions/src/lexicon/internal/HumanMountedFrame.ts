@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -14,7 +13,6 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
-  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -270,32 +268,20 @@ export namespace HumanMountedFrame {
       local: IAutoMovieMotionHumanActionPlan,
     ) => IAutoMovieMotionHumanActionPlan,
   ): IAutoMovieMotionHumanActionPlan {
+    const toLocal = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read =>
+      (t, projection, evaluation) => move(read(t, projection, evaluation), carrier(start + t), LOCAL);
+    const toWorld = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read =>
+      (t, projection, evaluation) => move(read(t, projection, evaluation), LOCAL, carrier(start + t));
     const local: IAutoMovieMotionHumanActionPlan = {
       ...plan,
-      posture: (
-        t: number,
-        channels?: readonly AutoMovieMotionHumanChannel[],
-        projection?: (pose: IAutoMoviePose) => IAutoMoviePose,
-      ): IAutoMovieMotionHumanPosture =>
-        move(
-          plan.posture(t, channels, projection),
-          carrier(start + t),
-          LOCAL,
-        ),
+      posture: toLocal(plan.posture),
+      preparePosture: (channels) => toLocal(plan.preparePosture?.(channels) ?? plan.posture),
     };
     const laid: IAutoMovieMotionHumanActionPlan = lay(local);
     return {
       ...laid,
-      posture: (
-        t: number,
-        channels?: readonly AutoMovieMotionHumanChannel[],
-        projection?: (pose: IAutoMoviePose) => IAutoMoviePose,
-      ): IAutoMovieMotionHumanPosture =>
-        move(
-          laid.posture(t, channels, projection),
-          LOCAL,
-          carrier(start + t),
-        ),
+      posture: toWorld(laid.posture),
+      preparePosture: (channels) => toWorld(laid.preparePosture?.(channels) ?? laid.posture),
     };
   }
 
@@ -320,10 +306,10 @@ export namespace HumanMountedFrame {
   ): (t: number) => IAutoMovieVector3 {
     const held: number = AutoMovieEngineBoneIndex[bone];
     const wanted: readonly AutoMovieHumanoidBone[] = [bone, "hips"];
+    const readBones = partner.prepareBones(wanted);
     const clearance: number = partner.body.measure.thighRadius + SKIN;
     return (t: number): IAutoMovieVector3 => {
-      const bones: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> =
-        partner.bones(t, wanted);
+      const bones: ReturnType<typeof readBones> = readBones(t);
       const point: IAutoMovieVector3 = bones[held]!.worldPosition;
       const out: IAutoMovieVector3 = {
         ...AutoMovieEngineVector3.subtract(

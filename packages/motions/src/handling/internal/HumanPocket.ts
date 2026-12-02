@@ -10,6 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanHandling } from "../AutoMovieMotionHumanHandling";
 
 /*
  * Small props stowed in the body's pockets. A pocket is a named site on the
@@ -134,7 +135,11 @@ export namespace HumanPocket {
     handle: string,
     hand: AutoMovieHumanSide,
   ): Chain {
-    return chain.act("pickUp", { prop, handle, hand, lift: 0 });
+    return chain.play({
+      name: "pickUp",
+      template: AutoMovieMotionHumanHandling.pickUp,
+      params: { prop, handle, hand, lift: 0 },
+    });
   }
 
   /*
@@ -153,6 +158,12 @@ export namespace HumanPocket {
     site: Site,
     hand: AutoMovieHumanSide,
   ): Chain {
-    return chain.act("putDown", { prop, on: mount(body, site), hand });
+    return chain.play(
+      AutoMovieMotionHumanHandling.putDownPlaying({
+        prop,
+        on: mount(body, site),
+        hand,
+      }),
+    );
   }
 }

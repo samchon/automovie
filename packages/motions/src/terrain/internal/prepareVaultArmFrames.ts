@@ -68,7 +68,7 @@ function prepareSample(
   const right = prepareArmSample("right");
   return (t: number): number[] => {
     const bones: IAutoMovieResolvedBones = select.map(
-      resolve(supported.posture(t, undefined)).pose,
+      resolve(supported.posture(t)).pose,
     );
     return [...left(bones), ...right(bones)];
   };
@@ -176,7 +176,9 @@ function components(v: IAutoMovieVector3): [number, number, number] {
 /*
  * Read one vector from a prepared curve's sample.
  */
-function prepareAt(i: number): (sample: readonly number[]) => IAutoMovieVector3 {
+function prepareAt(
+  i: number,
+): (sample: readonly number[]) => IAutoMovieVector3 {
   const j: number = i + 1;
   const k: number = i + 2;
   return (sample: readonly number[]): IAutoMovieVector3 => ({

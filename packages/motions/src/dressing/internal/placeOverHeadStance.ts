@@ -144,8 +144,7 @@ export function placeOverHeadStance(
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPosture => posture,
   };
-  const reaches: ReturnType<typeof prepareHumanTouchStanceReaches> =
-    prepareHumanTouchStanceReaches(crowned);
+  const reaches = prepareHumanTouchStanceReaches(crowned);
   const stance: IStance = chooseHumanTouchStance<Stance, IStance>({
     candidates: ["standing", "stepped"],
     reach: (candidate: Stance): IStance => {

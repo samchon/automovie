@@ -182,6 +182,8 @@ export namespace AutoMovieEnginePlanting {
     const structure: IAutoMoviePlantingStructure = domain.structure;
     const branches: IAutoMoviePlantingBranch[] = [];
     const leaves: IAutoMoviePlantingLeaf[] = [];
+    const contains = preparePlantingContainsPoint(domain.pruning);
+    const prune = preparePlantingPruningDistance(domain.pruning);
     const span: number = 1 - domain.growth.onset * (structure.levels - 1);
     /*
      * Clamp this admitted level growth law to the normalized extension interval
@@ -220,15 +222,14 @@ export namespace AutoMovieEnginePlanting {
       const props: IGrowPlantingEmitProps = waiting.pop()!;
       const reach: number = extension(props.level);
       if (reach === 0) continue;
-      if (plantingContainsPoint(domain.pruning, props.base) === false) continue;
+      if (!contains(props.base)) continue;
       const length: number = props.fullLength * reach;
       const tip: IGrowPlantingTip = {
         x: props.base.x + props.axis.x * length,
         y: props.base.y + props.axis.y * length,
         z: props.base.z + props.axis.z * length,
       };
-      const cut: number | null = plantingPruningDistance(
-        domain.pruning,
+      const cut: number | null = prune(
         props.base,
         props.axis,
         length,
@@ -506,20 +507,28 @@ export namespace AutoMovieEnginePlanting {
     envelope: IAutoMoviePruningEnvelope,
     point: IAutoMovieVector3,
   ): boolean {
-    if (envelope.kind === "none") return true;
-    if (envelope.kind === "box")
-      return (
+    return preparePlantingContainsPoint(envelope)(point);
+  }
+
+  function preparePlantingContainsPoint(
+    envelope: IAutoMoviePruningEnvelope,
+  ): (point: IAutoMovieVector3) => boolean {
+    if (envelope.kind === "none") return () => true;
+    if (envelope.kind === "box") return (point) =>
         point.x >= envelope.min.x &&
         point.x <= envelope.max.x &&
         point.y >= envelope.min.y &&
         point.y <= envelope.max.y &&
         point.z >= envelope.min.z &&
-        point.z <= envelope.max.z
-      );
-    const dx: number = point.x - envelope.center.x;
-    const dy: number = point.y - envelope.center.y;
-    const dz: number = point.z - envelope.center.z;
-    return dx * dx + dy * dy + dz * dz <= envelope.radius * envelope.radius;
+        point.z <= envelope.max.z;
+    const { center, radius } = envelope;
+    const squared = radius * radius;
+    return (point) => {
+      const dx = point.x - center.x;
+      const dy = point.y - center.y;
+      const dz = point.z - center.z;
+      return dx * dx + dy * dy + dz * dz <= squared;
+    };
   }
 
   /**
@@ -533,29 +542,44 @@ export namespace AutoMovieEnginePlanting {
     axis: IAutoMovieVector3,
     length: number,
   ): number | null {
-    if (envelope.kind === "none") return null;
+    return preparePlantingPruningDistance(envelope)(base, axis, length);
+  }
+
+  function preparePlantingPruningDistance(
+    envelope: IAutoMoviePruningEnvelope,
+  ): (
+    base: IAutoMovieVector3,
+    axis: IAutoMovieVector3,
+    length: number,
+  ) => number | null {
+    if (envelope.kind === "none") return () => null;
     if (envelope.kind === "box") {
-      let exit: number = Infinity;
       const low: number[] = [envelope.min.x, envelope.min.y, envelope.min.z];
       const high: number[] = [envelope.max.x, envelope.max.y, envelope.max.z];
-      const from: number[] = [base.x, base.y, base.z];
-      const direction: number[] = [axis.x, axis.y, axis.z];
-      for (let at: number = 0; at < 3; ++at) {
-        if (direction[at] === 0) continue;
-        const bound: number = direction[at] > 0 ? high[at] : low[at];
-        const distance: number = (bound - from[at]) / direction[at];
-        if (distance < exit) exit = distance;
-      }
-      return exit < length ? exit : null;
+      return (base, axis, length) => {
+        let exit: number = Infinity;
+        const from: number[] = [base.x, base.y, base.z];
+        const direction: number[] = [axis.x, axis.y, axis.z];
+        for (let at: number = 0; at < 3; ++at) {
+          if (direction[at] === 0) continue;
+          const bound: number = direction[at] > 0 ? high[at] : low[at];
+          const distance: number = (bound - from[at]) / direction[at];
+          if (distance < exit) exit = distance;
+        }
+        return exit < length ? exit : null;
+      };
     }
-    const ox: number = base.x - envelope.center.x;
-    const oy: number = base.y - envelope.center.y;
-    const oz: number = base.z - envelope.center.z;
-    const b: number = ox * axis.x + oy * axis.y + oz * axis.z;
-    const c: number =
-      ox * ox + oy * oy + oz * oz - envelope.radius * envelope.radius;
-    const exit: number = -b + Math.sqrt(b * b - c);
-    return exit < length ? exit : null;
+    const { center, radius } = envelope;
+    const squared = radius * radius;
+    return (base, axis, length) => {
+      const ox = base.x - center.x;
+      const oy = base.y - center.y;
+      const oz = base.z - center.z;
+      const b = ox * axis.x + oy * axis.y + oz * axis.z;
+      const c = ox * ox + oy * oy + oz * oz - squared;
+      const exit = -b + Math.sqrt(b * b - c);
+      return exit < length ? exit : null;
+    };
   }
 
   /**
@@ -1275,20 +1299,22 @@ export namespace AutoMovieEnginePlanting {
         const bounded: boolean =
           space !== undefined &&
           AutoMovieEngineBuiltEnvironment.spaceStatesVolume(space);
+        const contains = bounded
+          ? AutoMovieEngineBuiltEnvironment.prepareEnvironmentContainsPoint(
+              environment,
+              installation.space,
+            )
+          : undefined;
         const freeSurfaceAt:
           | ((point: IFreeSurfaceAtPoint) => number | null)
           | undefined =
           water === undefined ? undefined : prepareFreeSurfaceAt(water);
         for (const placement of arrangement.placements) {
           const outside: IAutoMovieVector3 | undefined =
-            bounded
+            contains !== undefined
               ? [placement.translation, ...corners(placement)].find(
                   (point: IAutoMovieVector3): boolean =>
-                    AutoMovieEngineBuiltEnvironment.environmentContainsPoint(
-                      environment,
-                      installation.space,
-                      point,
-                    ) === false,
+                    !contains(point),
                 )
               : undefined;
           if (outside !== undefined) {

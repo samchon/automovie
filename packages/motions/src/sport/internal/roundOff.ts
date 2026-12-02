@@ -12,7 +12,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanGymnasticsWheel,
   IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
@@ -21,15 +20,16 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { GymnasticsWheel } from "./GymnasticsWheel";
 import { GymnasticsWheelPlants } from "./GymnasticsWheelPlants";
 import { cartwheel } from "./cartwheel";
 import { edgeGymnasticsWheelFeet } from "./edgeGymnasticsWheelFeet";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planStand } from "../../compose/locomotion/stand";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A round-off: a cartwheel that travels along the way the body faced, turns
@@ -103,8 +103,7 @@ export namespace roundOff {
   export function landed(
     body: IAutoMovieMotionHumanBody,
   ): IAutoMovieMotionHumanExerciseKey.IKey {
-    return ExerciseKey.from(
-      body,
+    return ExerciseKey.prepareFrom(body)(
       {},
       { ...ExerciseKey.stood(0, 30, 15), shoulder: 150, elbow: 5 },
     );
@@ -118,11 +117,9 @@ export namespace roundOff {
    * Returns: The turn, degrees, at the wheel's angle, degrees, 0 to 360.
    */
   export function prepareTurned(sign: number): (angle: number) => number {
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (angle: number): number =>
-      sign *
-      (90 * AutoMovieEngineMotionSampling.minimumJerkShare(angle / ENTRY) +
-        90 *
-          AutoMovieEngineMotionSampling.minimumJerkShare((angle - 180) / SNAP));
+      sign * (90 * share(angle / ENTRY) + 90 * share((angle - 180) / SNAP));
   }
   /*
    * Plan a round-off.
@@ -148,10 +145,11 @@ export namespace roundOff {
     const wheeled: IAutoMovieMotionHumanExerciseKey.IKey =
       cartwheel.wheel(body);
     // The wheel leaves the body as the entry shows it, its stance and feet.
-    const entering: ReturnType<typeof ExerciseKey.prepareBlend> =
-      ExerciseKey.prepareBlend(ExerciseKey.shown(context.entry.pose), wheeled);
-    const closing: ReturnType<typeof ExerciseKey.prepareBlend> =
-      ExerciseKey.prepareBlend(wheeled, landed(body));
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const entering: ReturnType<typeof prepareExerciseKeyBlend> =
+      prepareExerciseKeyBlend(ExerciseKey.shown(context.entry.pose), wheeled);
+    const closing: ReturnType<typeof prepareExerciseKeyBlend> =
+      prepareExerciseKeyBlend(wheeled, landed(body));
 
     // The heading's turn at an angle of the wheel: a quarter toward the
     // trailing side on the way to the hands, so the leading side faces the
@@ -164,16 +162,8 @@ export namespace roundOff {
       return {
         ...ExerciseKey.posed(
           angle <= 180
-            ? entering(
-                AutoMovieEngineMotionSampling.minimumJerkShare(
-                  angle / cartwheel.SHAPE,
-                ),
-              )
-            : closing(
-                AutoMovieEngineMotionSampling.minimumJerkShare(
-                  (angle - 180) / SNAP,
-                ),
-              ),
+            ? entering(share(angle / cartwheel.SHAPE))
+            : closing(share((angle - 180) / SNAP)),
           standing.yaw + turn(angle),
         ),
         roll: sign * angle,
@@ -181,11 +171,10 @@ export namespace roundOff {
     }
 
     // The spokes: both feet, each foot, each hand, the leading hand first.
-    const entered: IAutoMovieResolvedBones = poseBones(
-      body,
-      context.entry.pose,
-      ["leftFoot", "rightFoot"],
-    );
+    const entered: IAutoMovieResolvedBones = preparePoseBones(body, [
+      "leftFoot",
+      "rightFoot",
+    ])(context.entry.pose);
     const ankle: number =
       (entered[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition.y +
         entered[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition.y) /
@@ -244,10 +233,7 @@ export namespace roundOff {
      */
     function carried(t: number): IAutoMovieMotionHumanPosture {
       const angle: number =
-        360 *
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          Math.min(duration, Math.max(0, t)) / duration,
-        );
+        360 * share(Math.min(duration, Math.max(0, t)) / duration);
       return {
         ...shaped(angle),
         ...(t >= duration ? { roll: 0 } : {}),
@@ -257,10 +243,10 @@ export namespace roundOff {
     // The bearing hands and feet laid where they came down, the hands in the
     // T-shape the round-off is coached and measured in (Farana et al. 2014):
     // the first turned across the run, the second along it.
-    const frame: IAutoMovieMotionHumanFrame = {
+    const pointAt = prepareHumanFramePoint({
       origin: { x: 0, y: 0, z: 0 },
       yaw: standing.yaw,
-    };
+    });
     // A foot rolled past the ankle's range bears on its forefoot's edge.
     const borne: IAutoMovieMotionHumanContactWindow[] = edgeGymnasticsWheelFeet(
       body,
@@ -274,8 +260,8 @@ export namespace roundOff {
       duration,
       carried,
       {
-        first: humanFramePoint(frame, { x: -sign, y: 0, z: 0 }),
-        second: humanFramePoint(frame, { x: 0, y: 0, z: 1 }),
+        first: pointAt({ x: -sign, y: 0, z: 0 }),
+        second: pointAt({ x: 0, y: 0, z: 1 }),
       },
     );
     const goals: IAutoMovieMotionHumanActionPlan = {
@@ -293,8 +279,8 @@ export namespace roundOff {
       mode: "posture",
       phases: [
         {
-          from: 0,
-          to: duration,
+          start: 0,
+          end: duration,
           sample: (t: number): IAutoMovieMotionHumanPlayback.ISample => ({
             posture: result.posture(t),
           }),

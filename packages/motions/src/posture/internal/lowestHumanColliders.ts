@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { humanColliderPlacementMinima } from "./humanColliderPlacementMinima";
+import { prepareHumanColliderPlacementMinima } from "./humanColliderPlacementMinima";
 
 /*
  * Exact floor minimum from every current placed shape, world metres.
@@ -10,6 +10,6 @@ import { humanColliderPlacementMinima } from "./humanColliderPlacementMinima";
 export function prepareLowestHumanColliders(
   body: IAutoMovieMotionHumanBody,
 ): (bones: IAutoMovieResolvedBones) => number {
-  return (bones: IAutoMovieResolvedBones): number =>
-    humanColliderPlacementMinima(body.colliders.segments, bones)[0]!;
+  const minima = prepareHumanColliderPlacementMinima(body.colliders.segments);
+  return (bones: IAutoMovieResolvedBones): number => minima(bones)[0]!;
 }

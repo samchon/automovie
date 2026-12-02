@@ -20,9 +20,8 @@ export function prepareHumanBalanceMargin(
   ) => IHumanBalanceReadingPlaced = prepareHumanBalanceReadingPlacement(body);
   return (posture: IAutoMovieMotionHumanPosture): number => {
     const placed: IHumanBalanceReadingPlaced = place(posture);
-    return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
-      placed.centre,
+    return AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
       placed.base,
-    );
+    )(placed.centre);
   };
 }

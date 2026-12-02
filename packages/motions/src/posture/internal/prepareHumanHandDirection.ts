@@ -22,9 +22,10 @@ export function prepareHumanHandDirection(
   direction: AutoMovieMotionHumanHandAxis,
 ) => (yaw: number) => IAutoMovieVector3 {
   const axes: IHumanHandAxes = readHumanHandAxes(side);
+  const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   return (direction: AutoMovieMotionHumanHandAxis) => {
     const local: IAutoMovieVector3 = axes[direction];
     return (yaw: number): IAutoMovieVector3 =>
-      prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw })(local);
+      prepareHumanFramePoint({ origin, yaw })(local);
   };
 }

@@ -352,22 +352,24 @@ export namespace AutoMovieEngineSweep {
         if (v1 <= v0 || v1 - v0 > 1)
           throw new Error(`${what} v range must increase by at most one turn`);
         sweepRig(patch.sweep);
+        const du: number = (u1 - u0) / rows;
+        const dv: number = (v1 - v0) / columns;
         const grid: number[][] = Array.from(
           { length: rows + 1 },
           (_: unknown, j: number): number[] => {
             const u: number = j === rows ? u1 : u0 + ((u1 - u0) * j) / rows;
+            const [ub, ua]: [number, number] = reachSurfaceCell(
+              du,
+              j === 0,
+              j === rows,
+            );
             return Array.from(
               { length: columns + 1 },
               (__: unknown, i: number): number => {
                 const v: number =
                   i === columns ? v1 : v0 + ((v1 - v0) * i) / columns;
-                const [ub, ua]: [number, number] = reachSurfaceCell(
-                  (u1 - u0) / rows,
-                  j === 0,
-                  j === rows,
-                );
                 const [vb, va]: [number, number] = reachSurfaceCell(
-                  (v1 - v0) / columns,
+                  dv,
                   i === 0,
                   i === columns,
                 );
@@ -787,37 +789,12 @@ export namespace AutoMovieEngineSweep {
       writeFrame(surface.frame(j / (2 * steps)), planes, 12 * j);
     for (let i: number = 0; i < steps; ++i)
       middles[i] = surface.scale((i + 0.5) / steps);
-    const target: number = integrateSweepVolume(moments, middles, planes);
-    const previous: ((u: number) => number) | null =
-      sweep.scale === undefined
-        ? null
-        : interpolateSpline({
-            knots: sweep.scale.map((k: IAutoMovieSweep.IKnot): number => k.at),
-            values: sweep.scale.map(
-              (k: IAutoMovieSweep.IKnot): number => k.value,
-            ),
-          });
-    const knots: Float64Array = Float64Array.from(
-      [
-        ...new Set([
-          0,
-          1,
-          ...sweep.stations.map((st: IAutoMovieSweep.IStation): number => st.at),
-          ...(sweep.scale ?? []).map((k: IAutoMovieSweep.IKnot): number => k.at),
-        ]),
-      ].sort((a: number, b: number): number => a - b),
-    );
-    const jointAt: Set<number> = new Set(
-      sweep.stations
-        .filter((_: IAutoMovieSweep.IStation, k: number): boolean => joints[k]!)
-        .map((st: IAutoMovieSweep.IStation): number => st.at),
-    );
-    const base: Float64Array = Float64Array.from(
-      knots,
-      (at: number): number => previous?.(at) ?? 1,
-    );
-    const joint: Uint8Array = Uint8Array.from(knots, (at: number): number =>
-      jointAt.has(at) ? 1 : 0,
+    const changes: Float64Array = new Float64Array(moments.length);
+    writeSweepVolumeChanges(planes, changes);
+    const target: number = sumSweepVolume(moments, middles, changes);
+    const { knots, scaleAtKnot }: IPreparedJointScale = prepareJointScale(
+      sweep,
+      joints,
     );
     const values: Float64Array = new Float64Array(knots.length);
     const curvature: Float64Array = new Float64Array(knots.length);
@@ -826,7 +803,7 @@ export namespace AutoMovieEngineSweep {
     let tension: number = 0;
     function profile(factor: number): void {
       for (let k: number = 0; k < knots.length; ++k)
-        values[k] = base[k]! * (joint[k] === 1 ? factor : 1);
+        values[k] = scaleAtKnot(k, factor);
       tension = AutoMovieEngineSpline.fit(
         knots,
         values,
@@ -849,13 +826,19 @@ export namespace AutoMovieEngineSweep {
     }
     function volume(factor: number): number {
       profile(factor);
-      for (let i: number = 0; i < steps; ++i) middles[i] = at((i + 0.5) / steps);
-      return integrateSweepVolume(moments, middles, planes);
+      readSweepVolumeScales(at, middles);
+      return sumSweepVolume(moments, middles, changes);
     }
+    profile(1);
+    const unitScales: Float64Array = new Float64Array(steps);
+    readSweepVolumeScales(at, unitScales);
     return (): void => {
       for (let j: number = 0; j <= 2 * steps; ++j)
         orientation.frame(j / (2 * steps), planes, 12 * j);
-      profile(settleSweepVolume(target, volume));
+      writeSweepVolumeChanges(planes, changes);
+      // The search leaves its final trial's spline in the fit buffers.
+      const unitVolume: number = sumSweepVolume(moments, unitScales, changes);
+      settleVolumeFromUnitTrial(target, unitVolume, volume);
       for (let k: number = 0; k < scaleU.length; ++k) {
         const value: number = at(scaleU[k]!) * girth[k]!;
         if (value <= 0 || AutoMovieEngineMath.overflowsBinary64(value))
@@ -923,6 +906,9 @@ export namespace AutoMovieEngineSweep {
     const weights: Float64Array = new Float64Array(us.length);
     const vx: Float64Array = new Float64Array(vs.length);
     const vy: Float64Array = new Float64Array(vs.length);
+    const parameters: number[] = vs.map(
+      ([dv]: [number, number]): number => props.v + dv,
+    );
     const vw: Float64Array = Float64Array.from(
       vs,
       (entry: [number, number]): number => entry[1],
@@ -934,7 +920,7 @@ export namespace AutoMovieEngineSweep {
       weights[k] = us[k]![1];
       for (let j: number = 0; j < vs.length; j++) {
         const point: ReturnType<IAutoMovieSweepSurface["shape"]> =
-          props.surface.shape(at, props.v + vs[j]![0]);
+          props.surface.shape(at, parameters[j]!);
         vx[j] = point.x;
         vy[j] = point.y;
       }
@@ -1332,7 +1318,8 @@ export namespace AutoMovieEngineSweep {
    * disagrees with a station at the station's `u`, the network is incompatible
    * and the guide wins, so the station's section is moved by the guides'
    * disagreement interpolated round the turn; a single guide moves the whole
-   * section by its one difference. Rows are cached by `u`.
+   * section by its one difference. Consumers that sample a ring bind its
+   * correction at the ring's `u` before reading its directions.
    *
    * Features next: each feature curve is the smooth curve through its points
    * that `compileSweepFeature` builds, and at a query point the radius moves by
@@ -1446,6 +1433,8 @@ export namespace AutoMovieEngineSweep {
       if (k > 0 && g.angle === guides[k - 1]!.angle)
         throw new Error("sweep guides must have distinct directions");
     });
+    const correctRow: ReturnType<typeof prepareGuideCorrection> | undefined =
+      guides.length === 0 ? undefined : prepareGuideCorrection(guides);
     const scale: ((u: number) => number) | null =
       sweep.scale === undefined
         ? null
@@ -1466,45 +1455,50 @@ export namespace AutoMovieEngineSweep {
       sweep.features ?? []
     ).map(
       (f: IAutoMovieSweep.IFeature): IAutoMovieCompileSweepFeatureOutput =>
-        AutoMovieEngineSweep.compileSweepFeature(f, {
-          length: path.length,
-          // the sweep's mean station radius, which spaces a feature's knots in metres
-          radius: featureRadius,
-        }),
+        prepareSweepFeature(
+          f,
+          {
+            length: path.length,
+            // The mean station radius spaces a feature's knots in metres.
+            radius: featureRadius,
+          },
+          guided,
+        ),
     );
 
-    const cache: Map<number, Float64Array> = new Map();
-    function row(input: number): Float64Array {
-      const u: number = Math.min(1, Math.max(0, input));
-      const cached: Float64Array | undefined = cache.get(u);
-      if (cached !== undefined) return cached;
+    function row(u: number): Float64Array {
       const base: Float64Array = new Float64Array(GUIDE_DIRECTIONS);
       for (let d: number = 0; d < GUIDE_DIRECTIONS; ++d)
         base[d] = profiles[d]!(u);
-      const out: Float64Array =
-        guides.length === 0 ? base : guide(base, guides, u);
-      if (cache.size >= GUIDE_ROW_LIMIT) cache.clear();
-      cache.set(u, out);
-      return out;
+      return correctRow === undefined ? base : correctRow(base, u);
     }
-    function guided(u: number, angle: number): number {
-      const r: Float64Array = row(u);
+    function guided(u: number, angle: number, radii?: Float64Array): number {
+      const at: number = Math.min(1, Math.max(0, u));
       const x: number =
         ((((angle / (2 * Math.PI)) % 1) + 1) % 1) * GUIDE_DIRECTIONS;
       const d: number = Math.floor(x) % GUIDE_DIRECTIONS;
+      const next: number = (d + 1) % GUIDE_DIRECTIONS;
       const t: number = x - Math.floor(x);
+      const r: Float64Array | undefined =
+        radii ?? (guides.length === 0 ? undefined : row(at));
       const value: number =
-        r[d]! * (1 - t) + r[(d + 1) % GUIDE_DIRECTIONS]! * t;
+        r === undefined
+          ? profiles[d]!(at) * (1 - t) + profiles[next]!(at) * t
+          : r[d]! * (1 - t) + r[next]! * t;
       if (value <= 0)
         throw new Error(`sweep profile is not positive at u ${u}`);
       return value;
     }
-    function directional(u: number, v: number): number {
+    function directional(u: number, v: number, radii?: Float64Array): number {
       const angle: number = 2 * Math.PI * v;
-      const own: number = guided(u, angle);
+      const current: Float64Array | undefined =
+        radii ?? (correctRow === undefined ? undefined : row(u));
+      const own: number = guided(u, angle, current);
+      const readGuided = (at: number, direction: number): number =>
+        guided(at, direction, at === u ? current : undefined);
       let r: number = own;
       for (const feature of features)
-        r += feature.displacement(u, angle, own, path.length, guided);
+        r += feature.displacement(u, angle, own, path.length, readGuided);
       if (r <= 0)
         throw new Error(`featured sweep is not positive at u ${u}, v ${v}`);
       return r;
@@ -1517,11 +1511,12 @@ export namespace AutoMovieEngineSweep {
       input: number,
       v: number,
       loop: number = 0,
+      radii?: Float64Array,
     ): IAutoMovieSweepSection.IPoint {
       const u: number = Math.min(1, Math.max(0, input));
       if (!byParameter) {
         if (loop !== 0) throw new Error("a sweep by direction has one loop");
-        const r: number = directional(u, v);
+        const r: number = directional(u, v, radii);
         const angle: number = 2 * Math.PI * v;
         return { x: r * Math.cos(angle), y: r * Math.sin(angle) };
       }
@@ -1535,8 +1530,12 @@ export namespace AutoMovieEngineSweep {
       v: number,
       loop: number = 0,
     ): IAutoMovieSweepSection.IPoint {
-      const p: IAutoMovieSweepSection.IPoint = shaped(input, v, loop);
-      const k: number = scaleAt(input);
+      return scalePoint(shaped(input, v, loop), scaleAt(input));
+    }
+    function scalePoint(
+      p: IAutoMovieSweepSection.IPoint,
+      k: number,
+    ): IAutoMovieSweepSection.IPoint {
       const x: number = p.x * k;
       const y: number = p.y * k;
       // A finite scale and section point can overflow their product.
@@ -1553,12 +1552,22 @@ export namespace AutoMovieEngineSweep {
         throw new Error("scaled sweep section radius vanishes or overflows");
       return { x, y };
     }
-    function profile(input: number, v: number): number {
+    function profile(input: number, v: number, radii?: Float64Array): number {
       const u: number = Math.min(1, Math.max(0, input));
-      if (!byParameter) return directional(u, v);
+      if (!byParameter) return directional(u, v, radii);
       const p: IAutoMovieSweepSection.IPoint = shaped(u, v, 0);
       const value: number = Math.hypot(p.x, p.y);
       return value;
+    }
+    function prepareRow(input: number, dense: boolean = true): ISweepSectionRow {
+      const u: number = Math.min(1, Math.max(0, input));
+      const radii: Float64Array | undefined =
+        !byParameter && (dense || guides.length > 0) ? row(u) : undefined;
+      return {
+        profile: (v: number): number => profile(u, v, radii),
+        shape: (v: number, loop: number = 0): IAutoMovieSweepSection.IPoint =>
+          shaped(u, v, loop, radii),
+      };
     }
     function radius(u: number, v: number): number {
       const shape: number = profile(u, v);
@@ -1608,7 +1617,12 @@ export namespace AutoMovieEngineSweep {
     }
     function point(u: number, v: number, loop: number = 0): IAutoMovieVector3 {
       const f: IAutoMovieSweepFrame = frame(u);
-      const p: IAutoMovieSweepSection.IPoint = section(u, v, loop);
+      return place(f, section(u, v, loop));
+    }
+    function place(
+      f: IAutoMovieSweepFrame,
+      p: IAutoMovieSweepSection.IPoint,
+    ): IAutoMovieVector3 {
       return AutoMovieEngineVector3.add(
         f.origin,
         AutoMovieEngineVector3.add(
@@ -1626,15 +1640,24 @@ export namespace AutoMovieEngineSweep {
       );
     }
     function normal(u: number, v: number, loop: number = 0): IAutoMovieVector3 {
+      const f: IAutoMovieSweepFrame = frame(u);
+      if (!byParameter && loop !== 0)
+        throw new Error("a sweep by direction has one loop");
+      const band: ISweepSectionRow = prepareRow(u, false);
+      const after: IAutoMovieSweepSection.IPoint = band.shape(
+        v + GUIDE_STEP,
+        loop,
+      );
+      const k: number = scaleAt(u);
       const around: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        point(u, v + GUIDE_STEP, loop),
-        point(u, v - GUIDE_STEP, loop),
+        place(f, scalePoint(after, k)),
+        place(f, scalePoint(band.shape(v - GUIDE_STEP, loop), k)),
       );
       return AutoMovieEngineVector3.normalize(
         AutoMovieEngineVector3.cross(around, along(u, v, loop)),
       );
     }
-    return {
+    const surface: ICompiledSweepSurface = {
       sweep,
       path,
       step: GUIDE_STEP,
@@ -1655,7 +1678,10 @@ export namespace AutoMovieEngineSweep {
       point,
       normal,
       along,
+      prepareRow,
+      scalePoint,
     };
+    return surface;
   }
 
   /**
@@ -1696,6 +1722,14 @@ export namespace AutoMovieEngineSweep {
     feature: IAutoMovieSweep.IFeature,
     scale: IAutoMovieCompileSweepFeature.IScale,
   ): IAutoMovieCompileSweepFeatureOutput {
+    return prepareSweepFeature(feature, scale);
+  }
+
+  function prepareSweepFeature(
+    feature: IAutoMovieSweep.IFeature,
+    scale: IAutoMovieCompileSweepFeature.IScale,
+    fixedGuided?: (u: number, angle: number) => number,
+  ): IAutoMovieCompileSweepFeatureOutput {
     // unwrap the angles so consecutive points take the shorter way round, and drop repeats
     const relative: boolean = feature.points[0]!.offset !== undefined;
     const points: Array<ICompileSweepFeaturePoint> = [];
@@ -1717,6 +1751,10 @@ export namespace AutoMovieEngineSweep {
       });
     }
     const n: number = points.length;
+    const fixedResidual: number | undefined =
+      !relative && n === 1 && fixedGuided !== undefined
+        ? points[0]!.value - fixedGuided(points[0]!.at, points[0]!.angle)
+        : undefined;
     const xs: Float64Array = Float64Array.from(
       points,
       (p: { at: number }): number => p.at,
@@ -1821,10 +1859,10 @@ export namespace AutoMovieEngineSweep {
         (width * width)
       );
     }
-    const samples: number = COMPILE_SWEEP_FEATURE_DENSITY * Math.max(1, n - 1);
+    const samples: number = COMPILE_SWEEP_FEATURE_DENSITY * (n - 1);
     const seedS: Float64Array = Float64Array.from(
       { length: samples + 1 },
-      (_: unknown, j: number): number => (end * j) / samples,
+      (_: unknown, j: number): number => (samples === 0 ? 0 : (end * j) / samples),
     );
     const seedU: Float64Array = Float64Array.from(seedS, (s: number): number =>
       curve(xs, 0, s, 0),
@@ -1895,9 +1933,8 @@ export namespace AutoMovieEngineSweep {
       );
       if (distance >= feature.width) return 0;
       const x: number = distance / feature.width;
-      const residual: number = relative
-        ? value(s)
-        : value(s) - guided(on, direction);
+      const residual: number =
+        fixedResidual ?? (relative ? value(s) : value(s) - guided(on, direction));
       return residual * (1 - x * x) ** 3;
     }
     return {
@@ -2122,6 +2159,7 @@ export namespace AutoMovieEngineSweep {
       perimeter: number;
       members: number[];
       across: Int32Array;
+      controls: Float64Array;
       value: number;
     }
     const girths: IGirth[] = declared.map(
@@ -2171,6 +2209,7 @@ export namespace AutoMovieEngineSweep {
           perimeter,
           members,
           across,
+          controls: new Float64Array(3 * m),
           value: 1,
         };
       },
@@ -2190,21 +2229,48 @@ export namespace AutoMovieEngineSweep {
     const sweeps: string[] = [
       ...new Set(girths.map((g: IGirth): string => g.sweep)),
     ];
-    for (const sweep of sweeps) {
-      const us: number[] = [
-        ...(anchors.get(sweep) ?? []),
+    interface IGirthProfile {
+      sweep: string;
+      knots: number[];
+      sources: (IGirth | undefined)[];
+    }
+    const profiles: IGirthProfile[] = sweeps.map((sweep: string): IGirthProfile => {
+      const entries: [number, IGirth | undefined][] = [
+        ...(anchors.get(sweep) ?? []).map(
+          (u: number): [number, undefined] => [u, undefined],
+        ),
         ...girths
           .filter((g: IGirth): boolean => g.sweep === sweep)
-          .map((g: IGirth): number => g.u),
+          .map((g: IGirth): [number, IGirth] => [g.u, g]),
       ];
-      if (new Set(us).size !== us.length)
+      if (
+        new Set(entries.map(([u]): number => u)).size !== entries.length
+      )
         throw new Error(`two rings of sweep ${sweep} share one u`);
-    }
+      entries.sort(([a], [b]): number => a - b);
+      return {
+        sweep,
+        knots: entries.map(([u]): number => u),
+        sources: entries.map(([, source]): IGirth | undefined => source),
+      };
+    });
+
+    const quadrature: [number, number[]][] = GAUSS.map(
+      ([t, w]): [number, number[]] => [
+        w,
+        [
+          -((1 - t) ** 2) / 2,
+          (3 * t * t - 4 * t) / 2,
+          (-3 * t * t + 2 * t + 1) / 2,
+          (t * t) / 2,
+        ],
+      ],
+    );
 
     // the limit perimeter along a girth ring: the periodic cubic B-spline of the row-averaged controls
     function measure(g: IGirth): number {
       const m: number = g.members.length;
-      const q: Float64Array = new Float64Array(3 * m);
+      const q: Float64Array = g.controls;
       g.members.forEach((v: number, k: number): void => {
         const a: number = g.across[2 * k]!;
         const b: number = g.across[2 * k + 1]!;
@@ -2217,16 +2283,11 @@ export namespace AutoMovieEngineSweep {
       });
       let length: number = 0;
       for (let k: number = 0; k < m; ++k)
-        for (const [t, w] of GAUSS) {
-          // derivative of the uniform cubic B-spline span from control k - 1 to k + 2
-          const d0: number = -((1 - t) ** 2) / 2;
-          const d1: number = (3 * t * t - 4 * t) / 2;
-          const d2: number = (-3 * t * t + 2 * t + 1) / 2;
-          const d3: number = (t * t) / 2;
+        for (const [w, derivatives] of quadrature) {
           let dx: number = 0;
           let dy: number = 0;
           let dz: number = 0;
-          [d0, d1, d2, d3].forEach((d: number, j: number): void => {
+          derivatives.forEach((d: number, j: number): void => {
             const i: number = 3 * ((k - 1 + j + m) % m);
             dx += d * q[i]!;
             dy += d * q[i + 1]!;
@@ -2244,23 +2305,13 @@ export namespace AutoMovieEngineSweep {
     const previous: Float64Array = new Float64Array(n);
     const step: Float64Array = new Float64Array(n);
     for (let iteration: number = 0; iteration < MAX_ITERATIONS; ++iteration) {
-      for (const sweep of sweeps) {
-        const knots: Array<[number, number]> = [
-          ...(anchors.get(sweep) ?? []).map((u: number): [number, number] => [
-            u,
-            1,
-          ]),
-          ...girths
-            .filter((g: IGirth): boolean => g.sweep === sweep)
-            .map((g: IGirth): [number, number] => [g.u, g.value]),
-        ].sort((a: [number, number], b: [number, number]): number => a[0] - b[0]);
+      for (const { sweep, knots, sources } of profiles)
         props.sweepRig(sweep).girth(
           interpolateSpline({
-            knots: knots.map((k: [number, number]): number => k[0]),
-            values: knots.map((k: [number, number]): number => k[1]),
+            knots,
+            values: sources.map((g: IGirth | undefined): number => g?.value ?? 1),
           }),
         );
-      }
       props.rest(props.positions);
       let worst: number = 0;
       girths.forEach((g: IGirth, i: number): void => {
@@ -2349,22 +2400,9 @@ export namespace AutoMovieEngineSweep {
     scales: Float64Array,
     frames: Float64Array,
   ): number {
-    const steps: number = scales.length;
-    let volume: number = 0;
-    for (let i: number = 0; i < steps; ++i) {
-      const a: number = 24 * i;
-      const m: number = a + 12;
-      const b: number = a + 24;
-      const s: number = scales[i]!;
-      volume +=
-        s * s * moments[3 * i]! * change(frames, a, b, m, 0) +
-        s *
-          s *
-          s *
-          (moments[3 * i + 1]! * change(frames, a, b, m, 3) +
-            moments[3 * i + 2]! * change(frames, a, b, m, 6));
-    }
-    return volume;
+    const changes: Float64Array = new Float64Array(3 * scales.length);
+    writeSweepVolumeChanges(frames, changes);
+    return sumSweepVolume(moments, scales, changes);
   }
 
   /**
@@ -2470,17 +2508,7 @@ export namespace AutoMovieEngineSweep {
     const period: number = props.period ?? 0;
     if (props.period !== undefined && (xs[0]! < 0 || xs[n - 1]! >= period))
       throw new Error("periodic knots must lie in [0, period)");
-    const m: Float64Array = new Float64Array(n);
-    const tension: number = AutoMovieEngineSpline.fit(
-      xs,
-      ys,
-      n,
-      period,
-      m,
-      new Float64Array(7 * n + 17),
-    );
-    return (x: number): number =>
-      AutoMovieEngineSpline.evaluate(xs, ys, m, n, period, tension, x);
+    return fitSweepSpline(xs, ys, period);
   }
 
   /**
@@ -3149,22 +3177,9 @@ export namespace AutoMovieEngineSweep {
    */
   export function measureSweepVolume(surface: IAutoMovieSweepSurface): number {
     const moments: Float64Array = momentSweepSections(surface);
-    const steps: number = moments.length / 3;
-    const scales: Float64Array = Float64Array.from(
-      { length: steps },
-      (_: unknown, i: number): number => surface.scale((i + 0.5) / steps),
-    );
-    const frames: Float64Array = new Float64Array(12 * (2 * steps + 1));
-    for (let j: number = 0; j <= 2 * steps; ++j) {
-      const f: IAutoMovieSweepFrame = surface.frame(j / (2 * steps));
-      frames.set(
-        [f.origin, f.x, f.y, f.normal].flatMap(
-          (v: IAutoMovieVector3): number[] => [v.x, v.y, v.z],
-        ),
-        12 * j,
-      );
-    }
-    return integrateSweepVolume(moments, scales, frames);
+    const scales: Float64Array = new Float64Array(moments.length / 3);
+    readSweepVolumeScales((u: number): number => surface.scale(u), scales);
+    return sumSweepVolume(moments, scales, measureSweepVolumeChanges(surface));
   }
 
   /**
@@ -3209,16 +3224,13 @@ export namespace AutoMovieEngineSweep {
    *   other way from the first.
    */
   export function meshSweep(props: IAutoMovieMeshSweep.IProps): IAutoMovieMesh {
-    const surface: IAutoMovieSweepSurface = AutoMovieEngineSweep.compileSweep(
-      props.sweep,
-    );
+    const surface: IAutoMovieSweepSurface & Partial<ICompiledSweepSurface> =
+      AutoMovieEngineSweep.compileSweep(props.sweep);
     const spine: IAutoMovieVector3[] = props.sweep.spine.points;
     const rows: number[] =
       props.rows !== undefined
         ? [...props.rows]
-        : spine.map((_: IAutoMovieVector3, k: number): number =>
-            k === 0 ? 0 : k === spine.length - 1 ? 1 : chordShare(spine, k),
-          );
+        : chordShares(spine);
     if (rows.length < 2 || rows[0] !== 0 || rows[rows.length - 1] !== 1)
       throw new Error(
         "sweep mesh rows must run from 0 to 1 with at least two rings",
@@ -3249,11 +3261,16 @@ export namespace AutoMovieEngineSweep {
       },
     );
     const length: number = surface.path.length;
+    const scalePoint: ICompiledSweepSurface["scalePoint"] = surface.scalePoint!;
     const rings: IRing[] = rows.map((u: number, r: number): IRing => {
+      const row: ISweepSectionRow = surface.prepareRow!(u, false);
+      const first: IAutoMovieSweepSection.IPoint = row.shape(parameters[0]![0]!);
+      const scale: number = surface.scale(u);
       const loops: IAutoMovieProfilePoint[][] = parameters.map(
         (ts: number[], l: number): IAutoMovieProfilePoint[] =>
           ts.map(
-            (t: number): IAutoMovieProfilePoint => surface.section(u, t, l),
+            (t: number, k: number): IAutoMovieProfilePoint =>
+              scalePoint(l === 0 && k === 0 ? first : row.shape(t, l), scale),
           ),
       );
       const plan: Omit<IAutoMovieRegionTriangulation, "triangles"> =
@@ -3349,6 +3366,9 @@ export namespace AutoMovieEngineSweep {
     surface: IAutoMovieSweepSurface,
   ): Float64Array {
     const out: Float64Array = new Float64Array(3 * STEPS);
+    // A caller-supplied surface can provide its profile directly.
+    const compiled: IAutoMovieSweepSurface & Partial<ICompiledSweepSurface> =
+      surface;
     const cos: Float64Array = Float64Array.from(
       { length: DIRECTIONS },
       (_: unknown, d: number): number =>
@@ -3361,11 +3381,14 @@ export namespace AutoMovieEngineSweep {
     );
     for (let i: number = 0; i < STEPS; ++i) {
       const u: number = (i + 0.5) / STEPS;
+      const row: ISweepSectionRow | undefined = compiled.prepareRow?.(u);
       let area: number = 0;
       let mx: number = 0;
       let my: number = 0;
       for (let d: number = 0; d < DIRECTIONS; ++d) {
-        const r: number = surface.profile(u, (d + 0.5) / DIRECTIONS);
+        const v: number = (d + 0.5) / DIRECTIONS;
+        const r: number =
+          row === undefined ? surface.profile(u, v) : row.profile(v);
         area += r * r;
         mx += r * r * r * cos[d]!;
         my += r * r * r * sin[d]!;
@@ -3541,15 +3564,15 @@ export namespace AutoMovieEngineSweep {
       half.forEach((h: number): void => {
         if (h <= 0) throw new Error("superellipse half-axes must be positive");
       });
-      const exponents: number[] = [
+      const powers: number[] = [
         section.exponents.upperRight,
         section.exponents.upperLeft,
         section.exponents.lowerLeft,
         section.exponents.lowerRight,
-      ];
-      exponents.forEach((n: number): void => {
+      ].map((n: number): number => {
         if (n < 1 || n > 20)
           throw new Error("superellipse exponents must lie in [1, 20]");
+        return 2 / n;
       });
       const cx: number = section.centre?.x ?? 0;
       const cy: number = section.centre?.y ?? 0;
@@ -3558,14 +3581,14 @@ export namespace AutoMovieEngineSweep {
         point: (t: number): IAutoMovieSweepSection.IPoint => {
           const p: number = 2 * Math.PI * (t - Math.floor(t));
           const q: number = Math.min(3, Math.floor(p / (Math.PI / 2)));
-          const n: number = exponents[q]!;
+          const power: number = powers[q]!;
           const c: number = Math.cos(p);
           const s: number = Math.sin(p);
           const a: number = c >= 0 ? section.right : section.left;
           const b: number = s >= 0 ? section.up : section.down;
           return {
-            x: cx + a * Math.sign(c) * Math.pow(Math.abs(c), 2 / n),
-            y: cy + b * Math.sign(s) * Math.pow(Math.abs(s), 2 / n),
+            x: cx + a * Math.sign(c) * Math.pow(Math.abs(c), power),
+            y: cy + b * Math.sign(s) * Math.pow(Math.abs(s), power),
           };
         },
       };
@@ -3754,13 +3777,16 @@ export namespace AutoMovieEngineSweep {
             name,
             binding === undefined
               ? sweep
-              : AutoMovieEngineSweep.poseSweep({
-                  sweep,
-                  binding,
-                  rest: props.rest,
-                  posed: props.posed,
-                  preserveVolume: props.preserveVolume,
-                }),
+              : poseBoundSweep(
+                  {
+                    sweep,
+                    binding,
+                    rest: props.rest,
+                    posed: props.posed,
+                    preserveVolume: props.preserveVolume,
+                  },
+                  motion,
+                ),
           ];
         },
       ),
@@ -3896,16 +3922,23 @@ export namespace AutoMovieEngineSweep {
   export function poseSweep(
     props: IAutoMoviePoseSweep.IProps,
   ): IAutoMovieSweep {
+    return poseBoundSweep(props);
+  }
+
+  /*
+   * Pose one binding, reusing the network's rigid bone transforms when supplied.
+   */
+  function poseBoundSweep(
+    props: IAutoMoviePoseSweep.IProps,
+    networkMotion?: (bone: AutoMovieHumanoidBone) => IPoseSweepMotionResult,
+  ): IAutoMovieSweep {
     const { sweep, binding }: typeof props = props;
     if (binding.points.length !== sweep.spine.points.length)
       throw new Error("sweep binding needs one bone per spine point");
     if (binding.stations.length !== sweep.stations.length)
       throw new Error("sweep binding needs one bone or joint per station");
     const motion: (bone: AutoMovieHumanoidBone) => IPoseSweepMotionResult =
-      createBoneMotion({
-        rest: props.rest,
-        posed: props.posed,
-      });
+      networkMotion ?? createBoneMotion({ rest: props.rest, posed: props.posed });
     // declared end tangents turn with the bones of the first and last points
     function turnTangents(
       t: NonNullable<IAutoMovieSweepSpine["tangents"]>,
@@ -3950,7 +3983,7 @@ export namespace AutoMovieEngineSweep {
           rotation:
             turned.length === 1
               ? turned[0]!
-              : AutoMovieEngineQuaternion.slerp(turned[0]!, turned[1]!, 0.5),
+              : AutoMovieEngineQuaternion.prepareSlerp(turned[0]!, turned[1]!)(0.5),
         };
       },
     );
@@ -3984,45 +4017,43 @@ export namespace AutoMovieEngineSweep {
     )
       return posed;
     const target: number = AutoMovieEngineSweep.measureSweepVolume(rest);
-    const previous: ((u: number) => number) | null =
-      sweep.scale === undefined
-        ? null
-        : AutoMovieEngineSweep.interpolateSpline({
-            knots: sweep.scale.map((k: IAutoMovieSweep.IKnot): number => k.at),
-            values: sweep.scale.map(
-              (k: IAutoMovieSweep.IKnot): number => k.value,
-            ),
-          });
-    const knots: number[] = [
-      ...new Set([
-        0,
-        1,
-        ...sweep.stations.map((s: IAutoMovieSweep.IStation): number => s.at),
-        ...(sweep.scale ?? []).map((k: IAutoMovieSweep.IKnot): number => k.at),
-      ]),
-    ].sort((a: number, b: number): number => a - b);
-    const jointAt: Set<number> = new Set(
-      sweep.stations
-        .filter((_: IAutoMovieSweep.IStation, k: number): boolean => joints[k]!)
-        .map((s: IAutoMovieSweep.IStation): number => s.at),
+    const { knots, scaleAtKnot }: IPreparedJointScale = prepareJointScale(
+      sweep,
+      joints,
     );
-    function scaled(factor: number): IAutoMovieSweep {
-      return {
-        ...posed,
-        scale: knots.map(
-          (at: number): IAutoMovieSweep.IKnot => ({
-            at,
-            value: (previous?.(at) ?? 1) * (jointAt.has(at) ? factor : 1),
-          }),
-        ),
-      };
-    }
-    function volume(factor: number): number {
-      return AutoMovieEngineSweep.measureSweepVolume(
-        AutoMovieEngineSweep.compileSweep(scaled(factor)),
+    function scaleKnots(factor: number): IAutoMovieSweep.IKnot[] {
+      return Array.from(
+        knots,
+        (at: number, k: number): IAutoMovieSweep.IKnot => ({
+          at,
+          value: scaleAtKnot(k, factor),
+        }),
       );
     }
-    return scaled(AutoMovieEngineSweep.settleSweepVolume(target, volume));
+
+    // Compile the first trial in normal admission order. Only scale changes
+    // in later trials, so the posed features, moments and frames stay fixed.
+    const first: IAutoMovieSweepSurface = AutoMovieEngineSweep.compileSweep({
+      ...posed,
+      scale: scaleKnots(1),
+    });
+    const moments: Float64Array = momentSweepSections(first);
+    const scales: Float64Array = new Float64Array(moments.length / 3);
+    readSweepVolumeScales((u: number): number => first.scale(u), scales);
+    const changes: Float64Array = measureSweepVolumeChanges(first);
+    const unitVolume: number = sumSweepVolume(moments, scales, changes);
+    function volume(factor: number): number {
+      const scale: (u: number) => number = compileSweepProfile(
+        scaleKnots(factor),
+        "sweep scale",
+      );
+      readSweepVolumeScales(scale, scales);
+      return sumSweepVolume(moments, scales, changes);
+    }
+    return {
+      ...posed,
+      scale: scaleKnots(settleVolumeFromUnitTrial(target, unitVolume, volume)),
+    };
   }
 
   /**
@@ -4293,8 +4324,9 @@ export namespace AutoMovieEngineSweep {
       scratch[at + 2] = z / size;
     }
     return (targets: Float64Array): void => {
-      arcs(targets, ia, arcA);
-      arcs(targets, ib, arcB);
+      const { fromRule, toRule } = props;
+      if (fromRule === "across") arcs(targets, ia, arcA);
+      if (toRule === "across") arcs(targets, ib, arcB);
       for (let k: number = 0; k < n; ++k) {
         const a: number = 3 * ia[k]!;
         const b: number = 3 * ib[k]!;
@@ -4305,6 +4337,7 @@ export namespace AutoMovieEngineSweep {
             targets[b + 1]! - targets[a + 1]!,
             targets[b + 2]! - targets[a + 2]!,
           );
+        const reach: number = m / rows;
         direction(
           targets,
           props.from,
@@ -4312,8 +4345,8 @@ export namespace AutoMovieEngineSweep {
           arcA,
           probes[k]!,
           k,
-          m / rows,
-          props.fromRule,
+          reach,
+          fromRule,
           0,
         );
         direction(
@@ -4323,8 +4356,8 @@ export namespace AutoMovieEngineSweep {
           arcB,
           probes[n + k]!,
           k,
-          m / rows,
-          props.toRule,
+          reach,
+          toRule,
           3,
         );
         for (let j: number = 1; j < rows; ++j) {
@@ -4367,35 +4400,35 @@ export namespace AutoMovieEngineSweep {
         const s: number = i / columns;
         const t: number = j / rows;
         terms.push(
-          grid[j]![i]!,
-          grid[0]![i]!,
+          3 * grid[j]![i]!,
+          3 * grid[0]![i]!,
           1 - t,
-          grid[rows]![i]!,
+          3 * grid[rows]![i]!,
           t,
-          grid[j]![0]!,
+          3 * grid[j]![0]!,
           1 - s,
-          grid[j]![columns]!,
+          3 * grid[j]![columns]!,
           s,
         );
         terms.push(
-          grid[0]![0]!,
+          3 * grid[0]![0]!,
           -(1 - s) * (1 - t),
-          grid[0]![columns]!,
+          3 * grid[0]![columns]!,
           -s * (1 - t),
-          grid[rows]![0]!,
+          3 * grid[rows]![0]!,
           -(1 - s) * t,
-          grid[rows]![columns]!,
+          3 * grid[rows]![columns]!,
           -s * t,
         );
       }
     const coons: Float64Array = Float64Array.from(terms);
     return (targets: Float64Array): void => {
       for (let k: number = 0; k < coons.length; k += 17) {
-        const o: number = 3 * coons[k]!;
+        const o: number = coons[k]!;
         for (let c: number = 0; c < 3; ++c) {
           let sum: number = 0;
           for (let w: number = k + 1; w < k + 17; w += 2)
-            sum += targets[3 * coons[w]! + c]! * coons[w + 1]!;
+            sum += targets[coons[w]! + c]! * coons[w + 1]!;
           targets[o + c] = sum;
         }
       }
@@ -4443,8 +4476,20 @@ export namespace AutoMovieEngineSweep {
     if (curve.direction !== undefined)
       declared.set([curve.direction.x, curve.direction.y, curve.direction.z], 3);
     const turned: Float64Array = declared.slice();
+    const unit: Float64Array = new Float64Array(6);
     const scratch: Float64Array = new Float64Array(9);
     const moving: boolean = bone >= 0 && bones !== null;
+
+    function normalize(at: number): void {
+      const size: number = Math.hypot(
+        turned[at]!,
+        turned[at + 1]!,
+        turned[at + 2]!,
+      );
+      for (let a: number = 0; a < 3; ++a) unit[at + a] = turned[at + a]! / size;
+    }
+    if (curve.normal !== undefined) normalize(0);
+    if (curve.direction !== undefined) normalize(3);
 
     // an end on a sweep: the spline's own direction there less its part along the sweep's normal
     function flatten(
@@ -4477,6 +4522,8 @@ export namespace AutoMovieEngineSweep {
       if (moving) {
         bones!.turn(bone, declared, 0, turned, 0);
         bones!.turn(bone, declared, 3, turned, 3);
+        if (curve.normal !== undefined) normalize(0);
+        if (curve.direction !== undefined) normalize(3);
       }
       transport.start.fill(0);
       transport.end.fill(0);
@@ -4499,9 +4546,8 @@ export namespace AutoMovieEngineSweep {
         throw new Error(
           `curve ${name} needs a normal to be part of this bridge loop`,
         );
-      const size: number = Math.hypot(turned[0]!, turned[1]!, turned[2]!);
       // the declared normal holds at mid-curve; toward an end on a sweep it turns to that sweep's own normal there
-      for (let a: number = 0; a < 3; ++a) scratch[a] = turned[a]! / size;
+      for (let a: number = 0; a < 3; ++a) scratch[a] = unit[a]!;
       endNormal(t < 0.5 ? from : to, 3);
       if (from.probe === null && t < 0.5)
         for (let a: number = 0; a < 3; ++a) scratch[3 + a] = scratch[a]!;
@@ -4521,8 +4567,7 @@ export namespace AutoMovieEngineSweep {
         throw new Error(
           `curve ${name} needs a direction to be part of this bridge loop`,
         );
-      const size: number = Math.hypot(turned[3]!, turned[4]!, turned[5]!);
-      for (let a: number = 0; a < 3; ++a) out[at + a] = turned[3 + a]! / size;
+      for (let a: number = 0; a < 3; ++a) out[at + a] = unit[3 + a]!;
     }
     return {
       update,
@@ -4785,26 +4830,30 @@ export namespace AutoMovieEngineSweep {
       if (edge.type === "sweep") {
         const n: number = count(edge.segments, what);
         const rig: IAutoMovieSweepRig = sweepRig(edge.sweep);
+        const uSpan: number = edge.to.u - edge.from.u;
+        const vSpan: number = edge.to.v - edge.from.v;
+        const du: number = uSpan / n;
+        const dv: number = vSpan / n;
         return Array.from(
           { length: n + 1 },
           (_: unknown, i: number): IAutoMovieSurfaceSample => {
             const u: number =
               i === n
                 ? edge.to.u
-                : edge.from.u + ((edge.to.u - edge.from.u) * i) / n;
+                : edge.from.u + (uSpan * i) / n;
             const v: number =
               i === n
                 ? edge.to.v
-                : edge.from.v + ((edge.to.v - edge.from.v) * i) / n;
+                : edge.from.v + (vSpan * i) / n;
             const [ub, ua]: [number, number] =
               AutoMovieEngineSweep.reachSurfaceCell(
-                (edge.to.u - edge.from.u) / n,
+                du,
                 i === 0,
                 i === n,
               );
             const [vb, va]: [number, number] =
               AutoMovieEngineSweep.reachSurfaceCell(
-                (edge.to.v - edge.from.v) / n,
+                dv,
                 i === 0,
                 i === n,
               );
@@ -5078,7 +5127,7 @@ export namespace AutoMovieEngineSweep {
     props: IAutoMovieRigSweep.IProps,
   ): IAutoMovieSweepRig {
     const { sweep, binding }: typeof props = props;
-    const surface: IAutoMovieSweepSurface =
+    const surface: IAutoMovieSweepSurface & Partial<ICompiledSweepSurface> =
       AutoMovieEngineSweep.compileSweep(sweep);
     if (binding !== undefined) {
       if (binding.points.length !== sweep.spine.points.length)
@@ -5087,7 +5136,7 @@ export namespace AutoMovieEngineSweep {
         throw new Error("sweep binding needs one bone or joint per station");
     }
     const frameAt: Map<number, number> = new Map();
-    const scaleAt: Map<number, number> = new Map();
+    const scaleAt: Map<number, IRigSweepScaleSlot> = new Map();
     const frameU: number[] = [];
     const scaleU: number[] = [];
     // Four writers share one fixed cell per probe; their frame/scale slots are deduplicated with all other samples.
@@ -5115,8 +5164,32 @@ export namespace AutoMovieEngineSweep {
     function frame(u: number): number {
       return slot(frameAt, frameU, u);
     }
+    const hasGuides: boolean = (sweep.guides?.length ?? 0) > 0;
     function scale(u: number): number {
-      return slot(scaleAt, scaleU, u);
+      return registerScale(u);
+    }
+    // Bind a guided section to its scale slot during registration. Commit the
+    // slot only after its shape is admitted, and release the row at sealing.
+    function registerScale(
+      input: number,
+      prepareSample?: (row: ISweepSectionRow | undefined) => void,
+    ): number {
+      open();
+      const u: number = Math.min(1, Math.max(0, input));
+      const registered: IRigSweepScaleSlot | undefined = scaleAt.get(u);
+      let row: ISweepSectionRow | undefined = registered?.row;
+      if (prepareSample !== undefined) {
+        if (hasGuides) row ??= surface.prepareRow!(u);
+        prepareSample(row);
+      }
+      if (registered !== undefined) {
+        registered.row = row;
+        return registered.index;
+      }
+      const next: IRigSweepScaleSlot = { index: scaleU.length, row };
+      scaleU.push(u);
+      scaleAt.set(u, next);
+      return next.index;
     }
     function probe(
       u: number,
@@ -5164,10 +5237,14 @@ export namespace AutoMovieEngineSweep {
       const xs: number[] = [];
       const ys: number[] = [];
       if (cell.every((d: number): boolean => d === 0)) {
-        const p: IAutoMovieSweepSection.IPoint = surface.shape(u, v);
-        slots.push(scale(u));
-        xs.push(p.x);
-        ys.push(p.y);
+        slots.push(
+          registerScale(u, (row: ISweepSectionRow | undefined): void => {
+            const p: IAutoMovieSweepSection.IPoint =
+              row === undefined ? surface.shape(u, v) : row.shape(v);
+            xs.push(p.x);
+            ys.push(p.y);
+          }),
+        );
       } else {
         // the trapezoid rule over the cell from half the spacing below to half the spacing above, each axis
         function tent(below: number, above: number): number[][] {
@@ -5181,24 +5258,33 @@ export namespace AutoMovieEngineSweep {
               ];
         }
         const angle: number = 2 * Math.PI * v;
+        const cos: number = Math.cos(angle);
+        const sin: number = Math.sin(angle);
+        const around: number[][] = tent(cell[2], cell[3]);
         for (const [du, wu] of tent(cell[0], cell[1])) {
           const at: number = Math.min(1, Math.max(0, u + du!));
-          let r: number = 0;
-          let positive: boolean = false;
-          for (const [dv, wv] of tent(cell[2], cell[3])) {
-            const value: number = surface.profile(at, v + dv!);
-            positive ||= wu! > 0 && wv! > 0 && value > 0;
-            r += wu! * wv! * value;
-          }
-          if (
-            r < 0 ||
-            (positive && r === 0) ||
-            AutoMovieEngineMath.overflowsBinary64(r)
-          )
-            throw new Error("averaged sweep radius is not representable");
-          slots.push(scale(at));
-          xs.push(r * Math.cos(angle));
-          ys.push(r * Math.sin(angle));
+          slots.push(
+            registerScale(at, (row: ISweepSectionRow | undefined): void => {
+              let r: number = 0;
+              let positive: boolean = false;
+              for (const [dv, wv] of around) {
+                const value: number =
+                  row === undefined
+                    ? surface.profile(at, v + dv!)
+                    : row.profile(v + dv!);
+                positive ||= wu! > 0 && wv! > 0 && value > 0;
+                r += wu! * wv! * value;
+              }
+              if (
+                r < 0 ||
+                (positive && r === 0) ||
+                AutoMovieEngineMath.overflowsBinary64(r)
+              )
+                throw new Error("averaged sweep radius is not representable");
+              xs.push(r * cos);
+              ys.push(r * sin);
+            }),
+          );
         }
       }
       const terms: number = slots.length;
@@ -5255,6 +5341,7 @@ export namespace AutoMovieEngineSweep {
     let restFrames: Float64Array = new Float64Array(0);
     // the girth factor of each scale slot, 1 until a network sets it
     let girth: Float64Array = new Float64Array(0);
+    let baseScales: Float64Array = new Float64Array(0);
     let restScales: Float64Array = new Float64Array(0);
     let girthWork: Float64Array = new Float64Array(0);
     let probeWork: Float64Array = new Float64Array(0);
@@ -5319,10 +5406,12 @@ export namespace AutoMovieEngineSweep {
     rig.seal = (): void => {
       open();
       sealed = true;
+      scaleAt.clear();
       rig.frames = new Float64Array(12 * frameU.length);
-      rig.scales = Float64Array.from(scaleU, (u: number): number =>
+      baseScales = Float64Array.from(scaleU, (u: number): number =>
         surface.scale(u),
       );
+      rig.scales = baseScales.slice();
       rig.probes = new Float64Array(6 * probeWriters.length);
       frameU.forEach((u: number, s: number): void =>
         writeFrame(surface.frame(u), rig.frames, 12 * s),
@@ -5345,7 +5434,7 @@ export namespace AutoMovieEngineSweep {
         const g: number = factor(scaleU[k]!);
         if (g <= 0)
           throw new Error(`girth factor at u ${scaleU[k]} is not positive`);
-        const value: number = surface.scale(scaleU[k]!) * g;
+        const value: number = baseScales[k]! * g;
         if (value <= 0 || AutoMovieEngineMath.overflowsBinary64(value))
           throw new Error("girth scale is not positive or overflows");
         girthWork[k] = g;
@@ -5490,8 +5579,19 @@ export namespace AutoMovieEngineSweep {
     target: number,
     volume: (factor: number) => number,
   ): number {
+    return settleVolumeFromUnitTrial(target, volume(1), volume);
+  }
+
+  /*
+   * Continue the secant search after measuring the unit-factor trial.
+   */
+  function settleVolumeFromUnitTrial(
+    target: number,
+    unitVolume: number,
+    volume: (factor: number) => number,
+  ): number {
     let a: number = 1;
-    let va: number = volume(a);
+    let va: number = unitVolume;
     let b: number = Math.sqrt(target / va);
     let vb: number = volume(b);
     for (let round: number = 0; round < ROUNDS; ++round) {
@@ -5543,6 +5643,8 @@ export namespace AutoMovieEngineSweep {
     }
     let positions: ISolveSubdivisionLimitPositions = props.positions;
     let next: ISolveSubdivisionLimitNext = props.scratch;
+    const tolerance: number =
+      SOLVE_SUBDIVISION_LIMIT_TOLERANCE * Math.max(extent, Number.MIN_VALUE);
     for (let k: number = 0; k < 3 * count; ++k) {
       positions[k] = targets[k]!;
       next[k] = targets[k]!;
@@ -5576,7 +5678,7 @@ export namespace AutoMovieEngineSweep {
       }
       // Measure the returned controls after the last permitted update as well.
       if (
-        residual <= SOLVE_SUBDIVISION_LIMIT_TOLERANCE * Math.max(extent, Number.MIN_VALUE) ||
+        residual <= tolerance ||
         iteration === SOLVE_SUBDIVISION_LIMIT_MAX_ITERATIONS
       )
         break;
@@ -5954,12 +6056,17 @@ export namespace AutoMovieEngineSweep {
       if (!frames) throw new Error("this spine transport carries no frames");
       const c: number = clamp(u);
       const i: number = Math.min(samples, Math.floor(c * samples));
-      point(c, out, offset);
-      tangent(c, out, offset + 9);
-      if (i / samples === c)
+      if (i / samples === c) {
+        const at: number = 9 * i;
+        for (let a: number = 0; a < 6; ++a)
+          out[offset + a] = table[at + a]!;
         for (let a: number = 0; a < 3; ++a)
-          out[offset + 3 + a] = table[9 * i + 3 + a]!;
-      else reflect(i, out, offset, out, offset + 9, out, offset + 3);
+          out[offset + 9 + a] = table[at + 6 + a]!;
+      } else {
+        point(c, out, offset);
+        tangent(c, out, offset + 9);
+        reflect(i, out, offset, out, offset + 9, out, offset + 3);
+      }
       // second axis: normal crossed with the first
       const nx: number = out[offset + 9]!;
       const ny: number = out[offset + 10]!;
@@ -6132,6 +6239,126 @@ interface IHoldSurfaceGirthsLevelResult {
   sweep: string;
   u: number;
   turn: number;
+}
+
+/*
+ * Scale knots and base values shared by all trials of a joint multiplier.
+ */
+interface IPreparedJointScale {
+  knots: Float64Array;
+  scaleAtKnot: (index: number, factor: number) => number;
+}
+
+/*
+ * Read the authored scale once at each knot in the settlement profile.
+ */
+function prepareJointScale(
+  sweep: IAutoMovieSweep,
+  joints: readonly boolean[],
+): IPreparedJointScale {
+  const previous: ((u: number) => number) | null =
+    sweep.scale === undefined
+      ? null
+      : AutoMovieEngineSweep.interpolateSpline({
+          knots: sweep.scale.map((k: IAutoMovieSweep.IKnot): number => k.at),
+          values: sweep.scale.map((k: IAutoMovieSweep.IKnot): number => k.value),
+        });
+  const knots: Float64Array = Float64Array.from(
+    [
+      ...new Set([
+        0,
+        1,
+        ...sweep.stations.map((s: IAutoMovieSweep.IStation): number => s.at),
+        ...(sweep.scale ?? []).map((k: IAutoMovieSweep.IKnot): number => k.at),
+      ]),
+    ].sort((a: number, b: number): number => a - b),
+  );
+  const jointAt: Set<number> = new Set(
+    sweep.stations
+      .filter((_: IAutoMovieSweep.IStation, k: number): boolean => joints[k]!)
+      .map((s: IAutoMovieSweep.IStation): number => s.at),
+  );
+  const base: Float64Array = Float64Array.from(
+    knots,
+    (at: number): number => previous?.(at) ?? 1,
+  );
+  const joint: Uint8Array = Uint8Array.from(
+    knots,
+    (at: number): number => (jointAt.has(at) ? 1 : 0),
+  );
+  return {
+    knots,
+    scaleAtKnot: (index: number, factor: number): number =>
+      base[index]! * (joint[index] === 1 ? factor : 1),
+  };
+}
+
+/*
+ * Read scale at the centre of each volume integration step.
+ */
+function readSweepVolumeScales(
+  read: (u: number) => number,
+  out: Float64Array,
+): void {
+  for (let i: number = 0; i < out.length; ++i)
+    out[i] = read((i + 0.5) / out.length);
+}
+
+/*
+ * Read the frame changes for the standard volume integration grid.
+ */
+function measureSweepVolumeChanges(
+  surface: IAutoMovieSweepSurface,
+): Float64Array {
+  const frames: Float64Array = new Float64Array(12 * (2 * STEPS + 1));
+  for (let j: number = 0; j <= 2 * STEPS; ++j) {
+    const f: IAutoMovieSweepFrame = surface.frame(j / (2 * STEPS));
+    frames.set(
+      [f.origin, f.x, f.y, f.normal].flatMap(
+        (v: IAutoMovieVector3): number[] => [v.x, v.y, v.z],
+      ),
+      12 * j,
+    );
+  }
+  const changes: Float64Array = new Float64Array(3 * STEPS);
+  writeSweepVolumeChanges(frames, changes);
+  return changes;
+}
+
+/*
+ * Project one pose's frame changes onto the integration planes.
+ */
+function writeSweepVolumeChanges(frames: Float64Array, out: Float64Array): void {
+  for (let i: number = 0; i < out.length / 3; ++i) {
+    const a: number = 24 * i;
+    const m: number = a + 12;
+    const b: number = a + 24;
+    out[3 * i] = change(frames, a, b, m, 0);
+    out[3 * i + 1] = change(frames, a, b, m, 3);
+    out[3 * i + 2] = change(frames, a, b, m, 6);
+  }
+}
+
+/*
+ * Sum the volume at a trial scale with the section moments and pose fixed.
+ */
+function sumSweepVolume(
+  moments: Float64Array,
+  scales: Float64Array,
+  changes: Float64Array,
+): number {
+  let volume: number = 0;
+  for (let i: number = 0; i < scales.length; ++i) {
+    const s: number = scales[i]!;
+    volume +=
+      s * s * moments[3 * i]! * changes[3 * i]! +
+      s *
+        s *
+        s *
+        (moments[3 * i + 1]! * changes[3 * i + 1]! +
+          moments[3 * i + 2]! * changes[3 * i + 2]!);
+  }
+  return volume;
 }
 
 /*
@@ -6381,10 +6608,50 @@ interface ISolveSubdivisionLimitSwap {
  */
 const GUIDE_DIRECTIONS: number = 512;
 
-/*
- * Cached rows of guided radii before the cache is cleared.
- */
-const GUIDE_ROW_LIMIT: number = 8192;
+interface ISweepSectionRow {
+  profile: (v: number) => number;
+  shape: (v: number, loop?: number) => IAutoMovieSweepSection.IPoint;
+}
+
+interface ICompiledSweepSurface extends IAutoMovieSweepSurface {
+  prepareRow: (u: number, dense?: boolean) => ISweepSectionRow;
+  scalePoint: (
+    point: IAutoMovieSweepSection.IPoint,
+    scale: number,
+  ) => IAutoMovieSweepSection.IPoint;
+}
+
+interface IRigSweepScaleSlot {
+  index: number;
+  row: ISweepSectionRow | undefined;
+}
+
+function fitSweepSpline(
+  knots: Float64Array,
+  values: Float64Array,
+  period: number,
+): (x: number) => number {
+  const count: number = knots.length;
+  const derivatives: Float64Array = new Float64Array(count);
+  const tension: number = AutoMovieEngineSpline.fit(
+    knots,
+    values,
+    count,
+    period,
+    derivatives,
+    new Float64Array(7 * count + 17),
+  );
+  return (x: number): number =>
+    AutoMovieEngineSpline.evaluate(
+      knots,
+      values,
+      derivatives,
+      count,
+      period,
+      tension,
+      x,
+    );
+}
 
 /*
  * Parameter step of the central differences for normals and derivatives.
@@ -6472,38 +6739,46 @@ function compileLoop(
  * guide directions, interpolated round the turn by the periodic spline scheme
  * over the guide directions.
  */
-function guide(
-  base: Float64Array,
+function prepareGuideCorrection(
   guides: IAutoMovieCompileSweepGuideOutput[],
-  u: number,
-): Float64Array {
-  const n: number = base.length;
-  function at(angle: number): number {
-    const x: number = (angle / (2 * Math.PI)) * n;
-    const d: number = Math.floor(x) % n;
-    const t: number = x - Math.floor(x);
-    return base[d]! * (1 - t) + base[(d + 1) % n]! * t;
-  }
-  const correction: (angle: number) => number =
-    AutoMovieEngineSweep.interpolateSpline({
-      knots: guides.map(
-        (g: IAutoMovieCompileSweepGuideOutput): number => g.angle,
-      ),
-      values: guides.map(
-        (g: IAutoMovieCompileSweepGuideOutput): number =>
-          g.radius(u) - at(g.angle),
-      ),
-      period: 2 * Math.PI,
-    });
-  const out: Float64Array = new Float64Array(n);
-  for (let d: number = 0; d < n; ++d) {
-    out[d] = base[d]! + correction((2 * Math.PI * d) / n);
-    if (out[d]! <= 0)
-      throw new Error(
-        `sweep guides make the section's radius vanish at u = ${u}`,
-      );
-  }
-  return out;
+): (base: Float64Array, u: number) => Float64Array {
+  const n: number = GUIDE_DIRECTIONS;
+  const angles: Float64Array = Float64Array.from(
+    guides,
+    (g: IAutoMovieCompileSweepGuideOutput): number => g.angle,
+  );
+  const samples: [number, number, number][] = guides.map(
+    ({ angle }: IAutoMovieCompileSweepGuideOutput): [number, number, number] => {
+      const x: number = (angle / (2 * Math.PI)) * n;
+      const d: number = Math.floor(x) % n;
+      return [d, (d + 1) % n, x - Math.floor(x)];
+    },
+  );
+  return (base: Float64Array, u: number): Float64Array => {
+    const values: Float64Array = Float64Array.from(
+      guides,
+      (g: IAutoMovieCompileSweepGuideOutput, index: number): number => {
+        const [left, right, t]: [number, number, number] = samples[index]!;
+        const radius: number = g.radius(u);
+        const own: number = base[left]! * (1 - t) + base[right]! * t;
+        return radius - own;
+      },
+    );
+    const correction: (angle: number) => number = fitSweepSpline(
+      angles,
+      values,
+      2 * Math.PI,
+    );
+    const out: Float64Array = new Float64Array(n);
+    for (let d: number = 0; d < n; ++d) {
+      out[d] = base[d]! + correction((2 * Math.PI * d) / n);
+      if (out[d]! <= 0)
+        throw new Error(
+          `sweep guides make the section's radius vanish at u = ${u}`,
+        );
+    }
+    return out;
+  };
 }
 
 /*
@@ -6524,19 +6799,24 @@ interface ICompileSweepFeatureResult {
 const RING_COLUMNS: number = 32;
 
 /*
- * Chord-length share of spine point `k`.
+ * Chord-length shares of the spine points, in authored order.
  */
-function chordShare(points: IAutoMovieVector3[], k: number): number {
-  let before: number = 0;
+function chordShares(points: IAutoMovieVector3[]): number[] {
+  if (points.length <= 2)
+    return points.map((_: IAutoMovieVector3, k: number): number => k);
+  const shares: number[] = [0];
   let total: number = 0;
   for (let i: number = 1; i < points.length; ++i) {
     const d: number = AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(points[i]!, points[i - 1]!),
     );
     total += d;
-    if (i <= k) before += d;
+    shares.push(total);
   }
-  return before / total;
+  for (let k: number = 1; k < shares.length - 1; ++k)
+    shares[k] = shares[k]! / total;
+  shares[shares.length - 1] = 1;
+  return shares;
 }
 
 /*

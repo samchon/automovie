@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanConversation,
-  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanLook,
   IAutoMovieMotionTarget,

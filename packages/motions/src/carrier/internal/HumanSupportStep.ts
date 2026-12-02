@@ -70,12 +70,53 @@ export function HumanSupportStep(
     site?: string,
   ): (t: number) => IAutoMovieRigidTransform {
     const reader: IAutoMovieMotionHumanPropReader = context.prop(prop);
+    const siteAt: ((t: number) => IAutoMovieRigidTransform) | undefined =
+      site === undefined ? undefined : reader.prepareSite?.(site);
     return (t: number): IAutoMovieRigidTransform => {
-      const seconds: number = context.offset + t;
-      return (
-        (site === undefined ? undefined : reader.site?.(site, seconds)) ??
-        reader.frame(seconds)
-      );
+      const filmTime: number = context.offset + t;
+      return siteAt?.(filmTime) ?? reader.frame(filmTime);
+    };
+  }
+
+  // A material frame is read only when its plant is observed. At planning time
+  // later parts of the support's motion may still be unplaced.
+  function prepareMaterial(
+    prop: string | undefined,
+    site: string | undefined,
+    start: number,
+  ): IMaterial | undefined {
+    if (prop === undefined || site === undefined) return undefined;
+    const frame: (t: number) => IAutoMovieRigidTransform = prepareFrame(prop, site);
+    const fixed: IAutoMovieRigidTransform | undefined =
+      context.settled === true ? frame(start) : undefined;
+    const unturn: IAutoMovieQuaternion | undefined =
+      fixed === undefined ? undefined : AutoMovieEngineQuaternion.inverse(fixed.rotation);
+    return {
+      point: (t, point) => {
+        if (start === t) return point;
+        const from: IAutoMovieRigidTransform = fixed ?? frame(start);
+        const to: IAutoMovieRigidTransform = frame(t);
+        return AutoMovieEngineVector3.add(
+          to.position,
+          AutoMovieEngineQuaternion.rotateVector(
+            to.rotation,
+            AutoMovieEngineQuaternion.rotateVector(
+              unturn ?? AutoMovieEngineQuaternion.inverse(from.rotation),
+              AutoMovieEngineVector3.subtract(point, from.position),
+            ),
+          ),
+        );
+      },
+      turn: (t) => {
+        if (start === t) return 0;
+        const inverse: IAutoMovieQuaternion =
+          unturn ?? AutoMovieEngineQuaternion.inverse(frame(start).rotation);
+        const delta: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+          frame(t).rotation,
+          inverse,
+        );
+        return (2 * Math.atan2(delta.y, delta.w)) / AutoMovieEngineQuaternion.DEG2RAD;
+      },
     };
   }
 
@@ -207,10 +248,9 @@ export function HumanSupportStep(
     });
     return {
       ...floor,
-      posture: (
-        ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-      ): IAutoMovieMotionHumanPosture =>
-        HumanSupportCarry.posture(raise, floor.posture(...args)),
+      ...HumanSupportCarry.transformPosture(floor, (posture) =>
+        HumanSupportCarry.posture(raise, posture),
+      ),
     };
   }
   function touchdowns(plan: IAutoMovieMotionHumanActionPlan): number {
@@ -299,6 +339,10 @@ export function HumanSupportStep(
   const fromStart: ReturnType<HumanSupportStepPlants.PrepareMoved> =
     prepareMoved(from, 0);
   const fromStartTurn: (end: number) => number = prepareTurnOf(from, 0);
+  const landing: ReturnType<HumanSupportStepPlants.PrepareMoved> =
+    prepareMoved(onto, land);
+  const landingTurn: (end: number) => number = prepareTurnOf(onto, land);
+  const leaveTurn: number = fromStartTurn(leave);
 
   // Where a planned point is at a second while a plant bears it: on the
   // support left, carried by it from the start; on the support arrived on,
@@ -315,7 +359,13 @@ export function HumanSupportStep(
     const end: number = plant.window.end * duration;
     const gap: number =
       previous === undefined ? 0 : plant.window.start - previous.window.end;
-    if (!plant.arrived)
+    const material: IMaterial | undefined = prepareMaterial(
+      plant.arrived ? onto : from,
+      site,
+      down,
+    );
+    if (!plant.arrived) {
+      const turnAtDown: number = site === undefined ? 0 : fromStartTurn(down);
       return {
         plant,
         start,
@@ -329,17 +379,16 @@ export function HumanSupportStep(
           // Meet the deck at touchdown, then travel in that material frame.
           return site === undefined
             ? fromStart(t, shifted)
-            : prepareMoved(from, down, site)(t, fromStart(down, shifted));
+            : (material?.point(t, fromStart(down, shifted)) ??
+                fromStart(down, shifted));
         },
         turned: (t: number): number =>
           site === undefined
             ? fromStartTurn(t)
-            : fromStartTurn(down) + prepareTurnOf(from, down, site)(t),
+            : turnAtDown + (material?.turn(t) ?? 0),
       };
-    const landing: ReturnType<HumanSupportStepPlants.PrepareMoved> =
-      prepareMoved(onto, land);
-    const landingTurn: (end: number) => number = prepareTurnOf(onto, land);
-    const leaveTurn: number = fromStartTurn(leave);
+    }
+    const turnAtDown: number = site === undefined ? 0 : landingTurn(down);
     return {
       plant,
       start,
@@ -352,17 +401,17 @@ export function HumanSupportStep(
         );
         return site === undefined
           ? landing(Math.max(t, down), fromStart(leave, shifted))
-          : prepareMoved(onto, down, site)(
-              Math.max(t, down),
-              landing(down, fromStart(leave, shifted)),
-            );
+          : (material?.point(
+                Math.max(t, down),
+                landing(down, fromStart(leave, shifted)),
+              ) ?? landing(down, fromStart(leave, shifted)));
       },
       turned: (t: number): number =>
         site === undefined
           ? landingTurn(Math.max(t, down)) + leaveTurn
-          : landingTurn(down) +
+          : turnAtDown +
             leaveTurn +
-            prepareTurnOf(onto, down, site)(Math.max(t, down)),
+            (material?.turn(Math.max(t, down)) ?? 0),
     };
   }
   const leftBores: IBore[] = plants.left.map(
@@ -466,8 +515,7 @@ export function HumanSupportStep(
   return {
     ...walked,
     contacts: plants.contacts,
-    posture: (t: number): IAutoMovieMotionHumanPosture => {
-      const posture: IAutoMovieMotionHumanPosture = walked.posture(t);
+    ...HumanSupportCarry.transformPosture(walked, (posture, t) => {
       // An arm moves with the body, a leg with its own foot's plants.
       const arm = (
         goal: IAutoMovieHumanLimbGoal | undefined,
@@ -528,19 +576,22 @@ export function HumanSupportStep(
       // A swinging foot, carried onto a support at another height or slid
       // along it, turns its toes down rather than bend its ankle past what
       // a weightless ankle reaches, easing in and out with its plants.
-      const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipsOf(
-        out.root,
-        humanPostureHeading(out),
-        out.joints.hips,
-      );
       const leftFree: number = 1 - bearing(leftBores, t);
-      if (leftLeg !== undefined && leftFree > 0)
-        limbs.leftLeg = tips.left(hips.left, leftLeg, leftFree);
       const rightFree: number = 1 - bearing(rightBores, t);
-      if (rightLeg !== undefined && rightFree > 0)
-        limbs.rightLeg = tips.right(hips.right, rightLeg, rightFree);
+      if ((leftLeg !== undefined && leftFree > 0) ||
+          (rightLeg !== undefined && rightFree > 0)) {
+        const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipsOf(
+          out.root,
+          humanPostureHeading(out),
+          out.joints.hips,
+        );
+        if (leftLeg !== undefined && leftFree > 0)
+          limbs.leftLeg = tips.left(hips.left, leftLeg, leftFree);
+        if (rightLeg !== undefined && rightFree > 0)
+          limbs.rightLeg = tips.right(hips.right, rightLeg, rightFree);
+      }
       return out;
-    },
+    }),
   };
 }
 
@@ -556,6 +607,14 @@ interface IBore {
   gap: number;
   borne(t: number, point: IAutoMovieVector3): IAutoMovieVector3;
   turned(t: number): number;
+}
+
+/*
+ * The active prop surface's live frame relative to its touchdown.
+ */
+interface IMaterial {
+  point(t: number, point: IAutoMovieVector3): IAutoMovieVector3;
+  turn(t: number): number;
 }
 
 /*

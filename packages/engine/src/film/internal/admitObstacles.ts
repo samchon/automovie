@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieCameraClearanceObstacleState,
   IAutoMovieCameraClearanceSample,
+  IAutoMovieEvaluateCameraClearanceBox,
 } from "@automovie/interface";
 import { assertBox } from "./assertBox";
 
@@ -10,26 +10,13 @@ import { assertBox } from "./assertBox";
 export function admitObstacles(
   sample: IAutoMovieCameraClearanceSample,
   sampleIndex: number,
-): readonly IAutoMovieCameraClearanceObstacleState[] {
-  sample.obstacles.forEach(
-    (
-      obstacle: IAutoMovieCameraClearanceObstacleState,
-      obstacleIndex: number,
-    ): void => {
-      if (
-        sample.obstacles.some(
-          (earlier: IAutoMovieCameraClearanceObstacleState, index: number): boolean =>
-            index < obstacleIndex && earlier.node === obstacle.node,
-        )
-      )
-        throw new Error(
-          `$input.samples[${sampleIndex}].obstacles[${obstacleIndex}].node duplicates "${obstacle.node}"`,
-        );
-      assertBox(
-        obstacle.bounds,
-        `$input.samples[${sampleIndex}].obstacles[${obstacleIndex}].bounds`,
-      );
-    },
-  );
-  return sample.obstacles;
+): Map<string, IAutoMovieEvaluateCameraClearanceBox> {
+  const boxes: Map<string, IAutoMovieEvaluateCameraClearanceBox> = new Map();
+  for (const [index, { node, bounds }] of sample.obstacles.entries()) {
+    const path: string = `$input.samples[${sampleIndex}].obstacles[${index}]`;
+    if (boxes.has(node)) throw new Error(`${path}.node duplicates "${node}"`);
+    assertBox(bounds, `${path}.bounds`);
+    boxes.set(node, bounds);
+  }
+  return boxes;
 }

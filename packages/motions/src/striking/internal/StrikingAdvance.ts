@@ -4,7 +4,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -133,20 +132,14 @@ export namespace StrikingAdvance {
       end,
       events: [],
       contacts: plants(lead, clock, stroke.stay),
-      posture: (
-        t: number,
-        _channels?: readonly AutoMovieMotionHumanChannel[],
-      ): IAutoMovieMotionHumanPosture => {
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
         const going: number = out(t);
         const coming: number = back(t);
         const along: number = going - coming;
         const swinging: boolean =
           (going > 0 && going < 1) || (coming > 0 && coming < 1);
         const u: number = going < 1 ? going : coming;
-        return stand(
-          length * along,
-          swinging ? lift * 4 * u * (1 - u) : null,
-        );
+        return stand(length * along, swinging ? lift * 4 * u * (1 - u) : null);
       },
     };
   }
@@ -173,7 +166,9 @@ export namespace StrikingAdvance {
       IAutoMovieMotionHumanFoot.IPlacement
     > = StrikingTarget.feet(context.entry);
     const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
-    const stay: IAutoMovieMotionHumanFoot.IPlacement = feet[lead];
+    const legs: ReturnType<typeof StrikingLegGoals.prepareLifted> =
+      StrikingLegGoals.prepareLifted(context.body, feet, lead);
+    const left: boolean = lead === "left";
     // The entry posture carried by the frame the pelvis follows, and lowered
     // to where the legs reach their feet.
     const carry: ReturnType<ReturnType<typeof prepareCarryHumanPosture>> =
@@ -186,21 +181,6 @@ export namespace StrikingAdvance {
       along: number,
       raised: number | null,
     ): IAutoMovieMotionHumanPosture => {
-      const advanced: IAutoMovieMotionHumanFoot.IPlacement = {
-        ankle: AutoMovieEngineVector3.add(stay.ankle, {
-          x: line.x * along,
-          y: raised ?? 0,
-          z: line.z * along,
-        }),
-        rotation: stay.rotation,
-      };
-      const placed: Record<
-        AutoMovieHumanSide,
-        IAutoMovieMotionHumanFoot.IPlacement
-      > =
-        lead === "left"
-          ? { ...feet, left: advanced }
-          : { ...feet, right: advanced };
       const carried: IAutoMovieMotionHumanPosture = carry({
         position: AutoMovieEngineVector3.add(
           entry.root,
@@ -214,13 +194,13 @@ export namespace StrikingAdvance {
         limbs: {
           ...carried.limbs,
           // The leg goals follow the moment's placed feet.
-          ...StrikingLegGoals.prepare(
-            context.body,
-            placed,
-            lead === "left"
+          ...legs(
+            { left: left ? (raised ?? 0) : 0, right: left ? 0 : (raised ?? 0) },
+            left
               ? { left: planted, right: true }
               : { left: true, right: planted },
-          )(),
+            { x: line.x * along, z: line.z * along },
+          ),
         },
       });
     };

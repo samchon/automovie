@@ -55,7 +55,7 @@ export function prepareHumanAdaptiveKnots(
       evaluate: (
         t: number,
       ): IPrepareHumanAdaptiveKnotsPoint<undefined> => ({
-        values: props.evaluate(t),
+        values: [...props.evaluate(t)],
         payload: undefined,
       }),
     });

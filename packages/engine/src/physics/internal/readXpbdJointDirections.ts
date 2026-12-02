@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysicalJointChart } from "../AutoMovieEnginePhysicalJointChart";
+import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 
 /*
  * The directions of a joint's motion subspace at a relative rotation, in its
@@ -22,17 +22,22 @@ import { AutoMovieEnginePhysicalJointChart } from "../AutoMovieEnginePhysicalJoi
  */
 export function prepareReadXpbdJointDirections(
   joint: IAutoMoviePhysicalJoint,
-): (relative: IAutoMovieQuaternion) => IAutoMovieVector3[] {
+  chart: AutoMovieEngineXpbdJoint.IChart | undefined,
+): (
+  relative: IAutoMovieQuaternion,
+  angles?: readonly number[],
+) => IAutoMovieVector3[] {
   const order: readonly IAutoMoviePhysicalJointAxis["axis"][] | undefined =
     joint.order;
   const freeAxes: readonly IAutoMoviePhysicalJointAxis["axis"][] =
     joint.axes.map((declared) => declared.axis);
   const lockedAxes: readonly IAutoMoviePhysicalJointAxis["axis"][] =
     AXES.filter((axis): boolean => !freeAxes.includes(axis));
-  if (order === undefined) {
+  if (order === undefined || chart === undefined) {
     const free: readonly IAutoMovieVector3[] = freeAxes.map(unit);
     const locked: readonly IAutoMovieVector3[] = lockedAxes.map(unit);
-    return () => complete(free, locked);
+    const directions: IAutoMovieVector3[] = complete(free, locked);
+    return () => directions;
   }
   const freeTurns: readonly number[] = freeAxes.map((axis) =>
     order.indexOf(axis),
@@ -40,15 +45,13 @@ export function prepareReadXpbdJointDirections(
   const lockedTurns: readonly number[] = lockedAxes.map((axis) =>
     order.indexOf(axis),
   );
-  return (relative) => {
-    const chart: IAutoMovieVector3[] =
-      AutoMovieEnginePhysicalJointChart.directions(
-        order,
-        AutoMovieEnginePhysicalJointChart.nearest(joint, relative),
-      );
+  return (relative, angles) => {
+    const directions: IAutoMovieVector3[] = chart.directions(
+      angles ?? chart.nearest(relative),
+    );
     return complete(
-      freeTurns.map((turn) => chart[turn]!),
-      lockedTurns.map((turn) => chart[turn]!),
+      freeTurns.map((turn) => directions[turn]!),
+      lockedTurns.map((turn) => directions[turn]!),
     );
   };
 }

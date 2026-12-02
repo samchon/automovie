@@ -8,10 +8,10 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -71,21 +71,25 @@ export function AthleticsRunUp(
   // The rest of the run's own stance on that foot: its window's end and
   // the hips the run planned there, a reach the run's legs already met.
   const from: IAutoMovieMotionHumanEntryState.IFrom = entry.from;
-  const window: IAutoMovieMotionHumanContactWindow | undefined =
-    from.plan.contacts.find(
-      (c: IAutoMovieMotionHumanContactWindow): boolean =>
-        c.part === `${side}Foot` &&
+  const footPart = side === "left" ? "leftFoot" : "rightFoot";
+  const window: IAutoMovieMotionHumanPreparedContact | undefined =
+    from.motion.contacts.find(
+      (c: IAutoMovieMotionHumanPreparedContact): boolean =>
+        c.part === footPart &&
         c.start <= from.share + 1e-9 &&
         c.end >= from.share - 1e-9,
     );
-  const end: number = (window?.end ?? from.share) * from.plan.duration;
+  const end: number = (window?.end ?? from.share) * from.motion.end;
+  const track = from.motion.tracks.find((each) => each.type === "posture");
   return {
     foot: side,
     speed,
     heading: AutoMovieEngineVector3.scale(flat, 1 / speed),
     ankle: { ...entry.feet[side].ankle },
-    stance: end - from.share * from.plan.duration,
-    toeOff: AthleticsRunUp.prepareHips(context.body)(from.plan.posture(end)),
+    stance: end - from.share * from.motion.end,
+    toeOff: AthleticsRunUp.prepareHips(context.body)(
+      track?.read(end) ?? entry.posture,
+    ),
   };
 }
 
@@ -153,37 +157,24 @@ export namespace AthleticsRunUp {
       );
   }
 
-  /*
-   * The take-off foot's placement over the rest of the run's stance, as the run
-   * planned it.
-   * Parameter context: The event's context, entered from a run.
-   * Parameter foot: The planted take-off foot.
-   * Parameter t: Seconds after the cut, within the stance the approach
-   * reports.
-   * Returns: The ankle point and foot rotation the run's leg goal holds then,
-   * or the entry's foot when the run sets no goal.
-   */
+  /* Read the take-off foot throughout the rest of the preceding run's stance. */
   export function prepareStance(
     context: Pick<IAutoMovieMotionHumanActionContext, "entry">,
     foot: AutoMovieHumanSide,
   ): (t: number) => IAutoMovieMotionHumanFoot.IPlacement {
-    const from: IAutoMovieMotionHumanEntryState.IFrom | undefined =
-      context.entry.from;
-    const cut: number | undefined =
-      from === undefined ? undefined : from.share * from.plan.duration;
-    const entered: Pick<IAutoMovieMotionHumanFoot.IPlacement, "ankle" | "rotation"> =
-      context.entry.feet[foot];
-    const leg: "leftLeg" | "rightLeg" = foot === "left" ? "leftLeg" : "rightLeg";
+    const { from, feet }: IAutoMovieMotionHumanEntryState = context.entry;
+    const read = from?.motion.tracks.find(
+      (track) => track.type === "posture",
+    )?.read;
+    const cut: number = from === undefined ? 0 : from.share * from.motion.end;
+    const entered = feet[foot];
+    const leg = foot === "left" ? "leftLeg" : "rightLeg";
     return (t: number): IAutoMovieMotionHumanFoot.IPlacement => {
-      const goal: IAutoMovieHumanLimbGoal | undefined =
-        from === undefined || cut === undefined
-          ? undefined
-          : from.plan.posture(cut + t).limbs[leg];
+      const goal: IAutoMovieHumanLimbGoal | undefined = read?.(cut + t).limbs[
+        leg
+      ];
       return goal?.rotation === undefined
-        ? {
-            ankle: { ...entered.ankle },
-            rotation: entered.rotation,
-          }
+        ? { ankle: { ...entered.ankle }, rotation: entered.rotation }
         : { ankle: { ...goal.point }, rotation: goal.rotation };
     };
   }

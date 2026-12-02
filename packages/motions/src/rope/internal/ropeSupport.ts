@@ -2,10 +2,10 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRope,
   IAutoMovieMotionHumanRopeClimb,
   IAutoMovieMotionHumanRopeDescend,
@@ -16,6 +16,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { ropeHolds } from "./ropeHolds";
 import { ropeLine } from "./ropeLine";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
@@ -48,7 +49,7 @@ export namespace ropeSupport {
   export function upright(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRope.IParams>,
     p: UprightP,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPrepared {
     const measure: IAutoMovieMotionHumanActionContext["body"]["measure"] =
       context.body.measure;
     // The defaults the plan reads, each with the use it reports, in the order
@@ -310,26 +311,27 @@ export namespace ropeSupport {
       ropeHolds.oneFootAtATime(steps),
       p.manner,
     );
-    return {
-      ...AutoMovieMotionHumanAuthoring.act(context, {
-        phases: clock.phases,
-        base: AutoMovieMotionHumanBase.hang(context, clock),
-        parts: [
-          AutoMovieMotionHumanAuthoring.part({
-            defaults: [
-              beatRead.use,
-              depthRead.use,
-              splitRead.use,
-              standOffRead.use,
-              spreadRead.use,
-              stepRead.use,
-              ...(descentRead === undefined ? [] : [descentRead.use]),
-            ],
-          }),
-        ],
-      }),
-      base: { kind: "standing" },
-    };
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      yields: [],
+      phases: clock.phases,
+      base: {
+        ...AutoMovieMotionHumanBase.hang(context, clock),
+        ends: { kind: "standing" },
+      },
+      parts: [
+        prepareHumanPart({
+          defaults: [
+            beatRead.use,
+            depthRead.use,
+            splitRead.use,
+            standOffRead.use,
+            spreadRead.use,
+            stepRead.use,
+            ...(descentRead === undefined ? [] : [descentRead.use]),
+          ],
+        }),
+      ],
+    });
   }
 }
 

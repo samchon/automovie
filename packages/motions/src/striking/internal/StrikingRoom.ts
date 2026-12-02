@@ -267,10 +267,9 @@ export namespace StrikingRoom {
       line,
       limit: StrikingStance.length(context.body),
     });
-    const colliders: readonly AutoMovieHumanoidBone[] =
-      other.body.colliders.bones;
+    const otherAt = other.prepareBones(other.body.colliders.bones);
     return (bones: IAutoMovieResolvedBones, launch: number): number =>
-      along(bones, other.bones(launch - StrikingTarget.LOOK, colliders));
+      along(bones, otherAt(launch - StrikingTarget.LOOK));
   }
 
   /*
@@ -354,11 +353,9 @@ export namespace StrikingRoom {
       AutoMovieEngineBoneIndex.leftLowerArm,
       AutoMovieEngineBoneIndex.rightLowerArm,
     ];
+    const guardAt = other.prepareBones(GUARD);
     return (feint: IFeint): number => {
-      const theirs: IAutoMovieResolvedBones = other.bones(
-        feint.launch - StrikingTarget.LOOK,
-        GUARD,
-      );
+      const theirs: IAutoMovieResolvedBones = guardAt(feint.launch - StrikingTarget.LOOK);
       const guard: number = Math.max(
         0,
         ...guards.map((bone: number): number =>

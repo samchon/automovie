@@ -1,6 +1,5 @@
 import {
   AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
@@ -20,6 +19,7 @@ import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrup
 import { EquineExpressionAdmission } from "./equine/EquineExpressionAdmission";
 import { EquineExpressionPose } from "./equine/EquineExpressionPose";
 import { EquineHeadTrajectory } from "./equine/EquineHeadTrajectory";
+import { prepareQuadrupedFrames } from "./quadruped/prepareQuadrupedFrames";
 import { EquineHeadReach } from "./equine/EquineHeadReach";
 
 /**
@@ -104,14 +104,9 @@ export namespace AutoMovieArchetypeCanineAttention {
     });
     if (sorted.length === 0) return ride;
 
-    const rigOf: ReturnType<typeof AutoMovieArchetypeQuadrupedSkeleton.prepareOf> =
-      AutoMovieArchetypeQuadrupedSkeleton.prepareOf(dog);
-    const rest: readonly (IAutoMovieTransform | undefined)[] =
-      AutoMovieEngineKinematics.prepareArticulatedRig(
-        rigOf(dog),
-      )
-        .demand()
-        .read();
+    const framesOf: ReturnType<typeof prepareQuadrupedFrames> =
+      prepareQuadrupedFrames(dog, AutoMovieArchetypeQuadrupedSkeleton.BONES);
+    const rest: readonly IAutoMovieTransform[] = framesOf(dog);
     const prepared: EquineExpressionPose.IPrepared =
       EquineExpressionPose.prepare(
         dog,
@@ -143,12 +138,7 @@ export namespace AutoMovieArchetypeCanineAttention {
       const hit: IWindow | undefined = find(t);
       if (hit === undefined || t <= hit.start) return base;
       const cue: IAttend = hit.cue;
-      const current: readonly (IAutoMovieTransform | undefined)[] =
-        AutoMovieEngineKinematics.prepareArticulatedRig(
-          rigOf(base.archetype),
-        )
-          .demand()
-          .read();
+      const current: readonly IAutoMovieTransform[] = framesOf(base.archetype);
       const ratio: number = share(
         Math.min(1, (t - cue.from) / cue.ease, (cue.to - t) / cue.ease),
       );
@@ -158,12 +148,7 @@ export namespace AutoMovieArchetypeCanineAttention {
       );
       const posed: AutoMovieArchetypeRide.IPose<Id, D> = pose(base, current, {
         head: {
-          turn: EquineHeadTrajectory.shown(
-            { direct: true, via: still },
-            still,
-            goal,
-            ratio,
-          ),
+          turn: EquineHeadTrajectory.prepareLeg(still, goal)(ratio),
           share: 1,
         },
         ears: {},

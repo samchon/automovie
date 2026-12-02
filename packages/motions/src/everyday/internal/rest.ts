@@ -1,12 +1,12 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanRest,
 } from "@automovie/interface";
@@ -45,30 +45,21 @@ import { restGoal } from "./restGoal";
  * Events: `reach` at the start, `placed` once both hands arrive; crossed arms
  * add `wrapped` and `gripClosed` once the digits have closed round the arms.
  */
-export const rest: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRest.IParams> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "rest",
-    // Holding a rest place has no stroke, so it can be cut anywhere.
-    interrupts: {
-      stand: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-      walk: [
-        {
-          window: { start: 0, end: 1 },
-          kind: "inertialize",
-          entry: 0,
-          blend: AutoMovieMotionHumanCut.blend("deliberate"),
-        },
-      ],
-      look: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-      gesture: [
-        { window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 },
-      ],
-      rest: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+// Holding a rest place has no stroke, so it can be cut anywhere.
+const INTERRUPTS: IAutoMovieMotionHumanPrepared["interrupts"] = {
+  stand: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+  walk: [
+    {
+      window: { start: 0, end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      blend: AutoMovieMotionHumanCut.blend("deliberate"),
     },
-    // Over a carrier, a rest claims the arms it places, with their hands.
-    overlay: true,
-    plan: act,
-  });
+  ],
+  look: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+  gesture: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+  rest: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+};
 
 /*
  * Places that hold both hands together, so both hands must name them.
@@ -147,13 +138,13 @@ function shapeOf(
  * A rest's act: the hands' reach to their places and the hold, over a stand or
  * over the carried body.
  * Parameter context: The authored places and hold.
- * Returns: The act.
+ * Returns: The prepared act.
  * When a paired place names one hand only, `elbowSupport` lacks the other
  * hand at `chinRest`, or the hold is not positive.
  */
-function act(
+export function rest(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRest.IParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const left: IAutoMovieMotionHumanRest.Place =
     context.params.left ?? "side";
   const right: IAutoMovieMotionHumanRest.Place =
@@ -256,7 +247,7 @@ function act(
   }
   const arms: readonly IAutoMovieMotionHumanReach.IArm<RestInstant>[] =
     moving.map(armOf);
-  const reaching: IAutoMovieMotionHumanAuthoring.IPart[] =
+  const reaching: IAutoMovieMotionHumanPreparedPart[] =
     arms.length === 2
       ? [
           AutoMovieMotionHumanReach.both(context, {
@@ -267,7 +258,7 @@ function act(
       : arms.map(
           (
             arm: IAutoMovieMotionHumanReach.IArm<RestInstant>,
-          ): IAutoMovieMotionHumanAuthoring.IPart =>
+          ): IAutoMovieMotionHumanPreparedPart =>
             AutoMovieMotionHumanReach.arm(context, arm),
         );
   // A crossed hand lies round the other upper arm: it opens on the way
@@ -278,15 +269,15 @@ function act(
   // 12 mm inside the arm. Both close over the same window, so the act
   // publishes one `gripClosed`, as `AutoMovieMotionHumanGrip.together` does
   // for two hands on one handle.
-  const wrapping: IAutoMovieMotionHumanAuthoring.IPart[] =
+  const wrapping: IAutoMovieMotionHumanPreparedPart[] =
     crossed === undefined
       ? []
       : moving.map(
           (
             { side }: IMove,
             index: number,
-          ): IAutoMovieMotionHumanAuthoring.IPart => {
-            const part: IAutoMovieMotionHumanAuthoring.IPart =
+          ): IAutoMovieMotionHumanPreparedPart => {
+            const part: IAutoMovieMotionHumanPreparedPart =
               AutoMovieMotionHumanHand.close(context, {
                 phases,
                 side,
@@ -300,7 +291,7 @@ function act(
             return index === 0 ? part : { ...part, events: [] };
           },
         );
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base:
       context.carrier === undefined
@@ -308,7 +299,9 @@ function act(
         : AutoMovieMotionHumanBase.entered(context, { phases }),
     decisive: "placed",
     parts: [...reaching, ...wrapping],
-  };
+    interrupts: INTERRUPTS,
+    overlay: true,
+  });
 }
 
 /*

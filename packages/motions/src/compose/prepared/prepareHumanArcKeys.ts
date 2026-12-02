@@ -15,7 +15,7 @@ import { prepareHumanPathKeys } from "./prepareHumanPathKeys";
 
 /*
  * The keys of an arc between two goals, its goal turned about the axis on
- * minimum-jerk progress (Flash and Hogan 1985) and keyed as closely as the
+ * a minimum-jerk curve (Flash and Hogan 1985) and keyed as closely as the
  * evaluator's curves need to stay on it.
  */
 export function prepareHumanArcKeys({
@@ -32,13 +32,13 @@ export function prepareHumanArcKeys({
     goal.position,
     centre,
   );
+  const share: (u: number) => number =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+  const span: number = end - start;
   return prepareHumanPathKeys(
     (t: number): IAutoMovieRigidTransform => {
       const turn: IAutoMovieQuaternion = about(
-        degrees *
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            (t - start) / (end - start),
-          ),
+        degrees * share((t - start) / span),
       );
       return {
         position: AutoMovieEngineVector3.add(
@@ -48,7 +48,6 @@ export function prepareHumanArcKeys({
         rotation: AutoMovieEngineQuaternion.multiply(turn, goal.rotation),
       };
     },
-    start,
-    end,
+    [start, end],
   );
 }

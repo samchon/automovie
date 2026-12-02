@@ -473,7 +473,6 @@ export namespace handToFace {
         ...(screen && side === first
           ? {
               turn: {
-                key: `handToFace:${context.subject}:${side}:face`,
                 axis: {
                   from: 0,
                   to: 180,
@@ -550,16 +549,21 @@ export namespace handToFace {
       screen && p.prop !== undefined && body.profile.earRayOrigin !== undefined
         ? prepareHandToFaceHeldPhone(context, first, p.prop, clock)
         : undefined;
-    const plan: IAutoMovieMotionHumanActionPlan =
-      verify === undefined
-        ? composed
-        : {
-            ...composed,
-            verifyDisplayed: (bones, interval): void => {
-              composed.verifyDisplayed?.(bones, interval);
-              verify(bones, interval);
-            },
-          };
+    function prepareVerification(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
+      if (verify === undefined) return source;
+      const { prepare, ...prepared } = source;
+      return {
+        ...prepared,
+        verifyDisplayed: (bones, interval): void => {
+          source.verifyDisplayed?.(bones, interval);
+          verify(bones, interval);
+        },
+        ...(prepare === undefined
+          ? {}
+          : { prepare: () => prepareVerification(prepare()) }),
+      };
+    }
+    const plan: IAutoMovieMotionHumanActionPlan = prepareVerification(composed);
 
     // With a prop, the hand grips it through the whole task and keeps it after.
     return p.prop === undefined

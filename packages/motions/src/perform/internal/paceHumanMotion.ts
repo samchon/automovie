@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
@@ -29,25 +30,44 @@ export function preparePaceHumanMotion(
   ) => IAutoMovieMotionHumanPrepared,
 ): (
   context: IAutoMovieMotionHumanActionContext,
+  warm?: readonly IAutoMovieMotionHumanArmPlanned.IWarm[],
 ) => preparePaceHumanMotion.IPaced {
   return (
     context: IAutoMovieMotionHumanActionContext,
+    warm: readonly IAutoMovieMotionHumanArmPlanned.IWarm[] = [],
   ): preparePaceHumanMotion.IPaced => {
     const first: number = context.tempo ?? 1;
     function attempt(
       tempo: number,
       sources: readonly ISource[],
+      earlier: readonly IAutoMovieMotionHumanArmPlanned.IWarm[],
     ): preparePaceHumanMotion.IPaced {
       const paced: IAutoMovieMotionHumanActionContext =
         tempo === first ? context : { ...context, tempo };
+      let refused: IRefusedGroup | undefined;
+      const handover: IAutoMovieMotionHumanActionContext.IHandover =
+        preparePaceHumanMotion.handover(
+          earlier,
+          (group: string, error: unknown): void => {
+            refused = { group, error };
+          },
+        );
       try {
-        return { context: paced, motion: prepare(paced) };
+        return {
+          context: paced,
+          motion: prepare({ ...paced, handover }),
+          arms: handover.last,
+        };
       } catch (error: unknown) {
         const read: ISpan | undefined = span(error);
         const factor: number = read === undefined ? 1 : read.needs / read.had;
         if (read === undefined || factor <= 1) throw error;
+        const group: ISource["group"] =
+          refused !== undefined && refused.error === error
+            ? refused.group
+            : read.group;
         const last: ISource | undefined = sources.find(
-          ({ group }: ISource): boolean => group === read.group,
+          (source: ISource): boolean => source.group === group,
         );
         const replans: number = last?.replans ?? 0;
         if (replans >= REPLANS) {
@@ -67,13 +87,17 @@ export function preparePaceHumanMotion(
             : (read.had - last.had) / (tempo - last.tempo);
         const secant: number =
           slope > 0 ? tempo + (read.needs - read.had) / slope : 0;
-        return attempt(Math.max(secant, tempo * factor), [
-          ...sources.filter((source: ISource): boolean => source !== last),
-          { group: read.group, replans: replans + 1, tempo, had: read.had },
-        ]);
+        return attempt(
+          Math.max(secant, tempo * factor),
+          [
+            ...sources.filter((source: ISource): boolean => source !== last),
+            { group, replans: replans + 1, tempo, had: read.had },
+          ],
+          handover.last,
+        );
       }
     }
-    return attempt(first, []);
+    return attempt(first, [], warm);
   };
 }
 
@@ -85,7 +109,29 @@ export namespace preparePaceHumanMotion {
 
     /* The motion. */
     motion: IAutoMovieMotionHumanPrepared;
+
+    /* Arm solutions for another preparation of this occurrence. */
+    arms: readonly IAutoMovieMotionHumanArmPlanned.IWarm[];
   }
+
+  /* One preparation borrows the previous solutions and owns its writes. */
+  export function handover(
+    warm: readonly IAutoMovieMotionHumanArmPlanned.IWarm[],
+    refuse?: IAutoMovieMotionHumanActionContext.IHandover["refuse"],
+  ): IAutoMovieMotionHumanActionContext.IHandover {
+    let ordinal: number = 0;
+    return {
+      warm,
+      last: [...warm],
+      next: (): number => ordinal++,
+      ...(refuse === undefined ? {} : { refuse }),
+    };
+  }
+}
+
+interface IRefusedGroup {
+  group: string;
+  error: unknown;
 }
 
 /*
@@ -94,7 +140,7 @@ export namespace preparePaceHumanMotion {
  */
 interface ISource {
   /* The refusing arm group; none for any other refusal. */
-  group: number | undefined;
+  group: string | number | undefined;
 
   /* How many replans it has had. */
   replans: number;

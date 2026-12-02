@@ -14,6 +14,10 @@ export function humanReachEntityOf(
   target: IAutoMovieMotionFrameTarget,
 ): string | undefined {
   if (target.type === "offset") return humanReachEntityOf(context, target.of);
+  if (target.type === "surfacePatch")
+    return "kind" in target.of
+      ? undefined
+      : humanReachEntityOf(context, target.of);
   if (
     target.type === "site" ||
     target.type === "root" ||

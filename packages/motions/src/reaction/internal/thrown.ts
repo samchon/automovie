@@ -6,13 +6,12 @@ import {
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanThrown,
   IAutoMovieMotionHumanVariation,
   IAutoMovieRigidTransform,
@@ -29,6 +28,7 @@ import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPo
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 
 /*
  * A struck body thrown clear of the floor by a blast or a jerk-back
@@ -51,17 +51,6 @@ import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
  * `stroke`: the impact on a wall, the landing otherwise). Nothing cancels
  * it: a thrown performer lands and lies.
  */
-export const thrown: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanThrown.IParams> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "thrown",
-    interrupts: {},
-    // A throw interrupts whatever the body was doing, at any instant.
-    accepts: AutoMovieMotionHumanCut.table({
-      rows: [{ target: "any", window: "anytime", blend: "reflex" }],
-    }),
-    plan: act,
-  });
-
 /*
  * Seconds the rig's shape takes before the feet leave, about a reaction time
  * of the rig.
@@ -153,9 +142,9 @@ const SITTING: IShape = {
  * Returns: The act.
  * When the distance or the height is not positive, or the hold is negative.
  */
-function act(
+export function thrown(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanThrown.IParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanThrown.IParams = context.params;
   const distance: number = AutoMovieMotionHumanRefusal.Bound.above("distance", p.distance, 0, "m");
   const height: number = AutoMovieMotionHumanRefusal.Bound.above("height", p.height, 0, "m");
@@ -166,12 +155,12 @@ function act(
     AutoMovieMotionHumanVariation.quantity(context, { range: SIZE });
 
   // The travel: away from a blast's source, toward a pulling cable, level.
-  const travel: IAutoMovieVector3 = direction(context, rig);
+  const yaw: IAutoMovieRigidTransform["rotation"] =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(entry.yaw);
+  const travel: IAutoMovieVector3 = direction(context, rig, yaw);
   const back: number = context.body.measure.chestDepth / 2;
   const wall: IWall | undefined = struck(context, travel, back, distance);
   const flown: number = wall === undefined ? distance : wall.along;
-  const yaw: IAutoMovieRigidTransform["rotation"] =
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, entry.yaw);
 
   // Where the flight ends: on the floor in the supine lie, or at the wall's
   // face at the take-off height.
@@ -193,10 +182,9 @@ function act(
     wall === undefined
       ? {
           ...lying.root,
-          y: AutoMovieMotionHumanPose.rest(context, {
-            posture: lying,
+          y: AutoMovieMotionHumanPose.prepareRest(context, {
             support: { type: "surface", under: lying.root },
-          }),
+          })(lying),
         }
       : { ...lying.root, y: entry.root.y };
   const solved: IAutoMovieMotionHumanFlight.ISolved = AutoMovieMotionHumanFlight.solve(context, {
@@ -207,10 +195,9 @@ function act(
   const sitting: IAutoMovieMotionHumanPosture = posed(ending, SITTING);
   const sat: IAutoMovieVector3 = {
     ...ending,
-    y: AutoMovieMotionHumanPose.rest(context, {
-      posture: sitting,
+    y: AutoMovieMotionHumanPose.prepareRest(context, {
       support: { type: "surface", under: ending },
-    }),
+    })(sitting),
   };
   const slide: number =
     wall === undefined
@@ -245,12 +232,16 @@ function act(
     joints: scaled(shape.joints, size.value),
   });
   const final: IAutoMovieMotionHumanPosture = wall === undefined ? lying : sitting;
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    interrupts: {},
+    accepts: AutoMovieMotionHumanCut.table({
+      rows: [{ target: "any", window: "anytime", blend: "reflex" }],
+    }),
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     decisive: arrive,
     parts: [
-      AutoMovieMotionHumanAuthoring.part({
+      prepareHumanPart({
         variations: [size.use],
         contacts: [lie(phases, arrive, wall?.subject)],
         ...(wall === undefined ? { ends: { kind: "lying" as const } } : {}),
@@ -283,11 +274,11 @@ function act(
                 { time: arrive, posture: { ...lying, root: ending } },
                 ...(wall === undefined
                   ? []
-                  : [{ at: "land" as const, posture: { ...sitting, root: sat } }]),
+                  : [{ time: "land" as const, posture: { ...sitting, root: sat } }]),
                 ...(hold > 0
                   ? [
                       {
-                        at: "end" as const,
+                        time: "end" as const,
                         posture: { ...final, root: wall === undefined ? ending : sat },
                       },
                     ]
@@ -296,7 +287,7 @@ function act(
             }),
           ]),
     ],
-  };
+  });
 }
 
 /*
@@ -306,17 +297,17 @@ function act(
 function direction(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanThrown.IParams>,
   rig: IAutoMovieMotionHumanThrown.Rig,
+  yaw: IAutoMovieRigidTransform["rotation"],
 ): IAutoMovieVector3 {
-  const source: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+  const source: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: AutoMovieMotionHumanFrame.of(context, { target: context.params.target }),
-    seconds: 0,
-  }).position;
+  })(0).position;
   const root: IAutoMovieVector3 = context.entry.posture.root;
   const away: IAutoMovieVector3 = { x: root.x - source.x, y: 0, z: root.z - source.z };
   const level: IAutoMovieVector3 =
     AutoMovieEngineVector3.length(away) < 1e-9
       ? AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, context.entry.posture.yaw),
+          yaw,
           { x: 0, y: 0, z: -1 },
         )
       : AutoMovieEngineVector3.normalize(away);
@@ -336,10 +327,9 @@ function struck(
 ): IWall | undefined {
   const named: IAutoMovieMotionHumanThrown.IParams["wall"] = context.params.wall;
   if (named === undefined) return undefined;
-  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
+  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: AutoMovieMotionHumanFrame.of(context, { target: named }),
-    seconds: 0,
-  });
+  })(0);
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
     x: 0,
     y: 1,
@@ -384,14 +374,14 @@ function preparePosed(
  */
 function scaled(
   joints: IAutoMovieMotionHumanJoints.Angles,
-  share: number,
+  ratio: number,
 ): IAutoMovieMotionHumanJoints.Angles {
   const out: IAutoMovieMotionHumanJoints.Angles = {};
   for (const [bone, angles] of Object.entries(joints) as [
     keyof IAutoMovieMotionHumanJoints.Angles,
     readonly [number, number, number],
   ][])
-    out[bone] = [angles[0] * share, angles[1] * share, angles[2] * share];
+    out[bone] = [angles[0] * ratio, angles[1] * ratio, angles[2] * ratio];
   return out;
 }
 

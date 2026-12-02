@@ -79,6 +79,14 @@ export namespace IAutoMovieMotionHumanArmCarry {
     ): IAutoMovieHumanLimbGoal;
 
     /**
+     * Bind the selected goal for display outside a planned span and for
+     * following a live site. A choice belonging to another goal is ignored.
+     */
+    prepareChosenGoal?(
+      choice: IAutoMovieHumanLimbGoal.IGoalChoice,
+    ): ICarry["goal"];
+
+    /**
      * How far the arm is from its held angles to its goal.
      *
      * @param t Seconds since the action's start.

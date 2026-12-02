@@ -16,6 +16,6 @@ export namespace AutoMovieHumanLegHull {
   export function girth(points: IAutoMovieHumanLegHull.GirthPoints): number {
     return points.length < 3
       ? 0
-      : AutoMovieEnginePlanarHull.perimeter(points, 0, 1);
+      : AutoMovieEnginePlanarHull.preparePerimeter(0, 1)(points);
   }
 }

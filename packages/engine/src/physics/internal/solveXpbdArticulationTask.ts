@@ -10,6 +10,7 @@ import {
 import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 import { solveXpbdSupportCascadeImplementation } from "./solveXpbdSupportCascade";
 import { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
+import type { solveXpbdArticulationResponse } from "./solveXpbdArticulationResponse";
 
 /*
  * One articulated tree's support task (`solveXpbdArticulationContacts`): the
@@ -46,7 +47,6 @@ export namespace solveXpbdArticulationTask {
    */
   export function prepareSolveTask(
     h: number,
-    preparePropagate: typeof AutoMovieEngineXpbdArticulation.preparePropagate,
   ): (
     tree: AutoMovieEngineXpbdArticulation.ITree,
     factored: AutoMovieEngineXpbdArticulation.IFactor,
@@ -54,15 +54,13 @@ export namespace solveXpbdArticulationTask {
     set: ISet,
     task: AutoMovieEngineXpbdWorld.IRootTask,
     warm: AutoMovieEngineXpbdSupportRows.IWarm,
+    propagate: ReturnType<typeof solveXpbdArticulationResponse.preparePropagate>,
   ) => IHeld | null {
     const chain: ReturnType<typeof prepareChain> = prepareChain(h);
     const room: ReturnType<typeof AutoMovieEngineXpbdArticulation.prepareRoom> =
       AutoMovieEngineXpbdArticulation.prepareRoom(h);
-    return (tree, factored, base, set, task, warm) => {
+    return (tree, factored, base, set, task, warm, propagate) => {
       const actuators: IActuator[] = chain(tree, set, task.stance ?? []);
-      const propagate: ReturnType<
-        typeof AutoMovieEngineXpbdArticulation.preparePropagate
-      > = preparePropagate(tree, factored, false);
       const responses: AutoMovieEngineXpbdArticulation.IResponse[] = [
         ...set.rows.map(
           (row: IRow): AutoMovieEngineXpbdArticulation.IResponse =>
@@ -140,6 +138,13 @@ export namespace solveXpbdArticulationTask {
       // the moment about the desired centre of pressure over its body's rows.
       const objective: AutoMovieEngineXpbdWorld.IObjective | undefined =
         task.objective;
+      const objectiveRow = objective === undefined
+        ? undefined
+        : readXpbdArticulationContactResponse.prepareObjectiveRow(objective);
+      const pressureMembers: boolean[] | undefined =
+        objective?.pressure?.bodies === undefined
+          ? undefined
+          : membership(tree, objective.pressure.bodies);
       const width: number = objective
         ? 3 + (objective.yaw ? 1 : 0) + (objective.pressure ? 2 : 0)
         : 6;
@@ -147,31 +152,33 @@ export namespace solveXpbdArticulationTask {
         (_: AutoMovieEngineXpbdArticulation.IResponse, s: number): number[] =>
           s >= set.rows.length
             ? new Array<number>(width).fill(0)
-            : objective
-              ? readXpbdArticulationContactResponse.objectiveRow(
+            : objectiveRow
+              ? objectiveRow(
                   set.rows[s]!,
                   AutoMovieEngineVector3.add(set.rows[s]!.point, tree.origin),
-                  tree.states[set.rows[s]!.state]!.body,
-                  objective,
+                  pressureMembers === undefined ||
+                    pressureMembers[set.rows[s]!.state] === true,
                 )
               : wrench(set.rows[s]!, levers[s]!),
       );
       // The contact passes already gave each pressed point its normal impulse
       // and each patch its friction; the task asks the total.
+      const givenAt: number[] = set.rows.map((row) =>
+        row.lower === undefined ? 0 : -row.lower,
+      );
+      for (const patch of set.patches) {
+        const [first, second] = patch.tangents;
+        if (first !== undefined && set.rows[first]!.lower === undefined)
+          givenAt[first]! += patch.prior.first;
+        if (
+          second !== undefined &&
+          second !== first &&
+          set.rows[second]!.lower === undefined
+        )
+          givenAt[second]! += patch.prior.second;
+      }
       let prior: number[] = new Array<number>(width).fill(0);
-      set.rows.forEach((row: IRow, r: number): void => {
-        const given: number =
-          row.lower !== undefined
-            ? -row.lower
-            : set.patches.reduce(
-                (sum: number, patch: IPatch): number =>
-                  patch.tangents[0] === r
-                    ? sum + patch.prior.first
-                    : patch.tangents[1] === r
-                      ? sum + patch.prior.second
-                      : sum,
-                0,
-              );
+      givenAt.forEach((given, r) => {
         prior = prior.map(
           (value: number, m: number): number => value + given * columns[r]![m]!,
         );
@@ -215,10 +222,10 @@ export namespace solveXpbdArticulationTask {
         (
           bound: AutoMovieEngineXpbdWorld.IBound,
         ): AutoMovieEngineXpbdSupportRows.IBound => {
-          const patches: IPatch[] = set.patches.filter((patch: IPatch): boolean =>
-            bound.bodies.includes(
-              tree.states[set.rows[patch.normals[0]!]!.state]!.body,
-            ),
+          const members: boolean[] = membership(tree, bound.bodies);
+          const patches: IPatch[] = set.patches.filter(
+            (patch: IPatch): boolean =>
+              members[set.rows[patch.normals[0]!]!.state] === true,
           );
           return {
             rows: patches.flatMap((patch: IPatch): number[] => patch.normals),
@@ -287,6 +294,19 @@ export namespace solveXpbdArticulationTask {
       if (x === null) return null;
       return readXpbdArticulationContactResponse.combine(free, responses, x, set);
     };
+  }
+
+  function membership(
+    tree: AutoMovieEngineXpbdArticulation.ITree,
+    bodies: readonly AutoMovieEngineXpbdBody[],
+  ): boolean[] {
+    const states: boolean[] = [];
+    for (const body of bodies) {
+      const state: number | undefined = tree.places[body.handle];
+      if (state !== undefined && tree.states[state]!.body === body)
+        states[state] = true;
+    }
+    return states;
   }
 
   /*

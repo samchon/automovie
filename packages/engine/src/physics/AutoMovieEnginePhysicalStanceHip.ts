@@ -34,39 +34,48 @@ export namespace AutoMovieEnginePhysicalStanceHip {
     segments: readonly AutoMovieEngineXpbdBody[],
     center: IAutoMovieVector3,
   ) => number {
+    const axes: readonly IAutoMovieVector3[] = [
+      { x: 1, y: 0, z: 0 },
+      { x: 0, y: 0, z: 1 },
+    ];
     return (
       segments: readonly AutoMovieEngineXpbdBody[],
       center: IAutoMovieVector3,
     ): number => {
-    let total: number = 0;
-    for (const axis of [
-      { x: 1, y: 0, z: 0 },
-      { x: 0, y: 0, z: 1 },
-    ])
+      const parts: (ITrunkMoment & { squared: number })[] = [];
       for (const [index, segment] of profile.segments.entries()) {
-      const rigid: AutoMovieEngineXpbdBody | undefined = segments[index];
+        const rigid: AutoMovieEngineXpbdBody | undefined = segments[index];
         if (!rigid) continue;
-        const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(
-            AutoMovieEngineQuaternion.multiply(
-              rigid.rotation(),
-              segment.inertiaRotation,
-            ),
+        const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+          AutoMovieEngineQuaternion.multiply(
+            rigid.rotation(),
+            segment.inertiaRotation,
           ),
-          axis,
         );
         const arm: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           rigid.worldCom(),
           center,
         );
-        const along: number = AutoMovieEngineVector3.dot(arm, axis);
-        total +=
-          segment.inertia.x * local.x * local.x +
-          segment.inertia.y * local.y * local.y +
-          segment.inertia.z * local.z * local.z +
-          segment.mass * (AutoMovieEngineVector3.dot(arm, arm) - along * along);
+        parts.push({
+          segment,
+          turned,
+          arm,
+          squared: AutoMovieEngineVector3.dot(arm, arm),
+        });
       }
-    return total / 2;
+      let total: number = 0;
+      for (const axis of axes)
+        for (const { segment, turned, arm, squared } of parts) {
+          const local: IAutoMovieVector3 =
+            AutoMovieEngineQuaternion.rotateVector(turned, axis);
+          const along: number = AutoMovieEngineVector3.dot(arm, axis);
+          total +=
+            segment.inertia.x * local.x * local.x +
+            segment.inertia.y * local.y * local.y +
+            segment.inertia.z * local.z * local.z +
+            segment.mass * (squared - along * along);
+        }
+      return total / 2;
     };
   }
 
@@ -109,6 +118,8 @@ export namespace AutoMovieEnginePhysicalStanceHip {
   ): (
     input: IHipInput,
   ) => (direction: IAutoMovieVector3) => IHipResult | undefined {
+    const maximumSpread: number =
+      AutoMovieEnginePhysicalStanceBalance.LIFT / HIP_RANGE;
     const hips: readonly StanceHip[] = prepared.stance.map(
       (limb: IAutoMovieFootfallPattern.ILimb): StanceHip =>
         prepareStanceHip(prepared.profile, limb),
@@ -190,10 +201,7 @@ export namespace AutoMovieEnginePhysicalStanceHip {
         const along: number[] = stance.map((h: IStanceHip): number =>
           AutoMovieEngineVector3.dot(h.pivot, n),
         );
-        if (
-          Math.max(...along) - Math.min(...along) >
-          AutoMovieEnginePhysicalStanceBalance.LIFT / HIP_RANGE
-        )
+        if (Math.max(...along) - Math.min(...along) > maximumSpread)
           return undefined;
         const torque: number = stance.reduce(
           (sum: number, h: IStanceHip): number =>

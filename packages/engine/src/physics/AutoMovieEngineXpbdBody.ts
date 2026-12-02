@@ -28,7 +28,24 @@ export class AutoMovieEngineXpbdBody {
   public readonly handle: number;
 
   /** Whether forces and corrections move it. */
-  public dynamic: boolean;
+  public get dynamic(): boolean {
+    return this.movable;
+  }
+
+  public set dynamic(dynamic: boolean) {
+    if (this.movable === dynamic) return;
+    this.movable = dynamic;
+    this.dynamicChanged?.();
+  }
+
+  private movable: boolean;
+
+  private dynamicChanged: (() => void) | undefined;
+
+  /** Invalidate the owning world's joint topology when this body changes kind. */
+  public onDynamicChange(changed: () => void): void {
+    this.dynamicChanged = changed;
+  }
   /** World centre of mass, metres. */
   public center: IAutoMovieVector3;
 
@@ -112,7 +129,7 @@ export class AutoMovieEngineXpbdBody {
     rotation: IAutoMovieQuaternion,
   ) {
     this.handle = handle;
-    this.dynamic = dynamic;
+    this.movable = dynamic;
     this.orientation = AutoMovieEngineQuaternion.normalize(rotation);
     this.center = { ...position };
     this.previousCenter = { ...position };
@@ -223,12 +240,15 @@ export class AutoMovieEngineXpbdBody {
    * @returns The product, world frame, per kilogram square metre.
    */
   public inverseInertia(v: IAutoMovieVector3): IAutoMovieVector3 {
-    if (!this.dynamic) return { x: 0, y: 0, z: 0 };
+    return this.prepareInverseInertia()(v);
+  }
+
+  private prepareInverseInertia(): (v: IAutoMovieVector3) => IAutoMovieVector3 {
+    if (!this.dynamic) return () => ({ x: 0, y: 0, z: 0 });
     const inertia: IAutoMovieVector3 = this.inertia;
-    return AutoMovieEngineXpbdInertia.apply(
+    return AutoMovieEngineXpbdInertia.prepareApply(
       this.orientation,
       this.inertiaRotation,
-      v,
       (local: IAutoMovieVector3): IAutoMovieVector3 => ({
         x: inertia.x > 0 ? local.x / inertia.x : 0,
         y: inertia.y > 0 ? local.y / inertia.y : 0,
@@ -245,9 +265,7 @@ export class AutoMovieEngineXpbdBody {
    * images of the world axes.
    */
   public freezeInverseInertia(): void {
-    this.frozen = AutoMovieEngineXpbdInertia.freeze(
-      (v: IAutoMovieVector3): IAutoMovieVector3 => this.inverseInertia(v),
-    );
+    this.frozen = AutoMovieEngineXpbdInertia.freeze(this.prepareInverseInertia());
   }
 
   /**
@@ -270,11 +288,15 @@ export class AutoMovieEngineXpbdBody {
    * @returns The product, world frame, times kilogram square metres.
    */
   public worldInertia(v: IAutoMovieVector3): IAutoMovieVector3 {
+    return this.prepareWorldInertia()(v);
+  }
+
+  /** The world inertia map at the body's current orientation. */
+  public prepareWorldInertia(): (v: IAutoMovieVector3) => IAutoMovieVector3 {
     const inertia: IAutoMovieVector3 = this.inertia;
-    return AutoMovieEngineXpbdInertia.apply(
+    return AutoMovieEngineXpbdInertia.prepareApply(
       this.orientation,
       this.inertiaRotation,
-      v,
       (local: IAutoMovieVector3): IAutoMovieVector3 => ({
         x: local.x * inertia.x,
         y: local.y * inertia.y,

@@ -723,7 +723,7 @@ export namespace AutoMovieEngineMotionBallistic {
   ): (t: number) => IState {
     return (t: number): IState => ({
       position: AutoMovieEngineVector3.addScaled(p, v, t),
-      velocity: v,
+      velocity: AutoMovieEngineVector3.copy(v),
     });
   }
 

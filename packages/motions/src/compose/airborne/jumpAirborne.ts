@@ -21,8 +21,8 @@ import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareWalkLegAnkleRange } from "../locomotion/walkLeg";
 import type { IJumpStateLeg } from "./jumpState";
 import type { IJumpStateState } from "./jumpState";
-import { humanFramePreparePoint } from "../../posture/internal/humanFramePreparePoint";
-import { humanFramePrepareLerp } from "../../posture/internal/humanFramePrepareLerp";
+import { prepareHumanFrameFixedPoint } from "../../posture/internal/humanFramePreparePoint";
+import { prepareHumanFrameLerp } from "../../posture/internal/humanFramePrepareLerp";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
@@ -153,12 +153,12 @@ export function prepareJumpAirborneKnee(
   yaw: number,
 ) => (root: IAutoMovieVector3) => IAutoMovieVector3 {
   const left: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
-    humanFramePreparePoint(
+    prepareHumanFrameFixedPoint(
       heading,
       body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!,
     );
   const right: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
-    humanFramePreparePoint(
+    prepareHumanFrameFixedPoint(
       heading,
       body.rest[AutoMovieEngineBoneIndex.rightLowerLeg]!,
     );
@@ -169,7 +169,7 @@ export function prepareJumpAirborneKnee(
     const lower: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
       side === "left" ? left : right;
     const pole: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
-      humanFramePreparePoint(yaw, { x: 0, y: 0, z: 1 });
+      prepareHumanFrameFixedPoint(yaw, { x: 0, y: 0, z: 1 });
     return (root: IAutoMovieVector3): IAutoMovieVector3 => pole(lower(root));
   };
 }
@@ -243,10 +243,10 @@ export function prepareJumpAirborne(
     arch: number,
     passed: IAutoMovieVector3,
   ) => IAutoMovieHumanLimbGoal {
-    const points: ReturnType<typeof humanFramePrepareLerp> =
-      humanFramePrepareLerp(frame, start.point, end.point);
-    const bends: ReturnType<typeof humanFramePrepareLerp> =
-      humanFramePrepareLerp(frame, start.bend, end.bend);
+    const points: ReturnType<typeof prepareHumanFrameLerp> =
+      prepareHumanFrameLerp(frame, start.point, end.point);
+    const bends: ReturnType<typeof prepareHumanFrameLerp> =
+      prepareHumanFrameLerp(frame, start.bend, end.bend);
     const rotations: (u: number) => IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareSlerp(start.rotation, end.rotation);
     return (root: IAutoMovieVector3) => {

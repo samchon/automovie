@@ -15,7 +15,6 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_KEY_FINEST } from "./HUMAN_KEY_FINEST";
 import type { IHumanFollow } from "./IHumanFollow";
-import { prepareFrameHumanBone } from "./frameHumanBone";
 import { prepareReadHumanChainTip } from "./readHumanChainTip";
 
 /*
@@ -28,6 +27,7 @@ export function prepareHumanFollowChain(
   driver: (t: number) => IAutoMovieRigidTransform,
   opening: IAutoMovieSkeletonPoseResolution.IReading,
   opened: IAutoMovieRigidTransform,
+  links: readonly IAutoMovieRigidTransform[],
 ): IAutoMovieSecondaryChain.IPrepared {
   const local: (point: IAutoMovieVector3) => IAutoMovieVector3 =
     AutoMovieEngineRigidTransform.prepareLocalPoint(opened);
@@ -35,18 +35,15 @@ export function prepareHumanFollowChain(
     | IAutoMovieSecondaryChain.ISuccess
     | IAutoMovieSecondaryChain.IFailure =
     AutoMovieEngineMotionSecondary.prepare({
-      root: local(
-        prepareFrameHumanBone(body, props.chain[0]!)(opening).position,
-      ),
+      root: local(links[0]!.position),
       joints: props.chain.map(
         (
           bone: AutoMovieHumanoidBone,
           i: number,
         ): IAutoMovieSecondaryChain.IJoint => ({
           tip: local(
-            i + 1 < props.chain.length
-              ? prepareFrameHumanBone(body, props.chain[i + 1]!)(opening)
-                  .position
+            i + 1 < links.length
+              ? links[i + 1]!.position
               : prepareReadHumanChainTip(body, bone)(opening),
           ),
           frequency: props.frequency,

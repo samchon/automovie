@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineMath,
+  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -16,9 +17,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { crossingClearance } from "../../terrain/internal/crossingClearance";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
-import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
-import { humanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
-import { humanMaterialContactPreparePosture } from "../../posture/internal/humanMaterialContactPreparePosture";
+import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
+import { prepareHumanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
+import { prepareHumanMaterialContactPosture } from "../../posture/internal/humanMaterialContactPreparePosture";
 
 /*
  * Admit the resolved toes, feet and shanks crossing the sill. Evaluate the
@@ -49,11 +50,10 @@ export function verifyCarExitSill(
   const prepared: IHumanMaterialContactSite | undefined =
     sill === undefined
       ? undefined
-      : humanMaterialContactPrepare(
+      : prepareHumanMaterialContact(
           context.prop(sill.subject),
           sill.point,
-          context.offset,
-        );
+        )(context.offset);
   if (sill !== undefined && prepared === undefined)
     return refuse(name + " declares no sill surface");
   const initial: IHumanMaterialContactFace | undefined = prepared?.at(
@@ -64,10 +64,12 @@ export function verifyCarExitSill(
     UP,
   );
   if (initial !== undefined) {
+    const world: ReturnType<typeof prepareHumanMaterialContactWorld> =
+      prepareHumanMaterialContactWorld(initial);
     const positions: IAutoMovieVector3[] = initial.outline.map(
       (point: IAutoMovieVector3): IAutoMovieVector3 =>
         AutoMovieEngineVector3.subtract(
-          humanMaterialContactWorld(initial, point),
+          world(point),
           through.at,
         ),
     );
@@ -90,11 +92,6 @@ export function verifyCarExitSill(
         name + " is outside the selected aperture's level threshold",
       );
   }
-  const read: ReturnType<typeof humanMaterialContactPreparePosture> =
-    humanMaterialContactPreparePosture(
-      context.body,
-      crossingClearance.LOWER_LEGS,
-    );
   const fallback: IHumanMaterialContactFace = {
     frame: {
       position: through.at,
@@ -111,6 +108,24 @@ export function verifyCarExitSill(
       { x: -through.width / 2, y: 0, z: ALLOWANCE / 2 },
     ],
   };
+  const site: IHumanMaterialContactSite = prepared ?? {
+    support: { kind: "ground" },
+    prepareContact: () =>
+      AutoMovieEnginePhysics.preparePhysicalShapeFaceContact(
+        {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: AutoMovieEngineQuaternion.identity(),
+        },
+        fallback.outline,
+      ),
+    at: (): IHumanMaterialContactFace => fallback,
+  };
+  const read: ReturnType<typeof prepareHumanMaterialContactPosture> =
+    prepareHumanMaterialContactPosture(
+      context.body,
+      site,
+      crossingClearance.LOWER_LEGS,
+    );
   let lowest: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
   let at: number = 0;
   // A second named twice reads the same clearance twice, and a clearance
@@ -121,10 +136,9 @@ export function verifyCarExitSill(
     ...marks,
     duration,
   ]) {
-    const face: IHumanMaterialContactFace =
-      prepared?.at(context.offset + t) ?? fallback;
+    const face: IHumanMaterialContactFace = site.at(context.offset + t);
     const clearance: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-      read(posture(t), face);
+      read(posture(t), face.frame);
     if (
       clearance !== undefined &&
       clearance.clearance < (lowest?.clearance ?? -ALLOWANCE)

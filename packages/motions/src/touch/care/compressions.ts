@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanCare } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanTouch } from "../AutoMovieMotionHumanTouch";
 import { COMPRESSION_CYCLE } from "./COMPRESSION_CYCLE";
 
 /*
@@ -13,13 +14,17 @@ export function compressions<Chain extends AutoMovieMotionHumanChainCore>(
   chain: Chain,
   params: IAutoMovieMotionHumanCare.ICompressions,
 ): Chain {
-  return chain.act("touch", {
-    target: { kind: "person", subject: params.partner, region: "sternum" },
-    other: { kind: "person", subject: params.partner, region: "sternum" },
-    kind: "press",
-    effector: "palm",
-    arms: "straight",
-    count: COMPRESSION_CYCLE,
-    hold: 0,
+  return chain.play({
+    name: "touch",
+    template: AutoMovieMotionHumanTouch.touch,
+    params: {
+      target: { kind: "person", subject: params.partner, region: "sternum" },
+      other: { kind: "person", subject: params.partner, region: "sternum" },
+      kind: "press",
+      effector: "palm",
+      arms: "straight",
+      count: COMPRESSION_CYCLE,
+      hold: 0,
+    },
   });
 }

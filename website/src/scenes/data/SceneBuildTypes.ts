@@ -5,13 +5,7 @@ import type {
   IAutoMovieMotionHumanSeated,
   IAutoMovieMotionObstacleAperture,
 } from "@automovie/interface";
-import type {
-  AutoMovieMotionHumanCarryPerson,
-  AutoMovieMotionHumanTouch,
-} from "@automovie/motions";
-
-import type { HumanSocial } from "../../../../packages/motions/src/lexicon/internal/HumanSocial";
-import type { shoulderClasp } from "../../../../packages/motions/src/lexicon/internal/shoulderClasp";
+import type { MotionInventory } from "../../motions/package/MotionInventory";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 
 /**
@@ -181,24 +175,7 @@ export namespace SceneBuildTypes {
   }[ActionName];
 
   /** The mutual law records the site's scenes call, by name. */
-  type MutualLaws = Pick<
-    typeof HumanSocial,
-    | "armWrestle"
-    | "rockPaperScissors"
-    | "thumbWrestle"
-    | "toast"
-    | "toastOfFour"
-  > &
-    Pick<
-      typeof AutoMovieMotionHumanCarryPerson,
-      "grappling" | "carry" | "helpUp" | "supportWalk"
-    > & {
-      hug: typeof AutoMovieMotionHumanTouch.hug;
-      shoulderClasp: typeof shoulderClasp;
-      assistedTransfer: NonNullable<
-        (typeof AutoMovieMotionHumanCarryPerson.assistedTransfer)["mutual"]
-      >;
-    };
+  type MutualLaws = typeof MotionInventory.mutuals;
 
   /** Mutual actions supplied by the installed records used in scene data. */
   type MutualName = keyof MutualLaws;

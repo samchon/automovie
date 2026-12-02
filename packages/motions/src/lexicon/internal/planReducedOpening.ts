@@ -1,8 +1,4 @@
-import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -14,27 +10,19 @@ import type {
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieMotionObstacleAperture,
-  IAutoMoviePhysicalShapeBounds,
-  IAutoMoviePose,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
+import { AutoMovieMotionHumanClearance } from "../../authoring/AutoMovieMotionHumanClearance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareFitHumanPlants } from "../../posture/internal/prepareFitHumanPlants";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { planProneOpening } from "./planProneOpening";
-import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
+import { planHumanGait } from "../../compose/locomotion/planHumanGait";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { planWalk } from "../../compose/locomotion/walk";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
 
 /*
@@ -76,7 +64,7 @@ export function planReducedOpening(
     origin: opening.at,
     yaw: (Math.atan2(out.x, out.z) * 180) / Math.PI,
   };
-  const local: IHumanFramePrepared = humanFramePrepare(frame);
+  const local: IHumanFramePrepared = prepareHumanFrame(frame);
   const footprint: IAutoMovieVector3[] = obstacle.footprint.map(local.local);
   const near: number = Math.min(
     ...footprint.map((point: IAutoMovieVector3): number => point.z),
@@ -99,14 +87,13 @@ export function planReducedOpening(
           opening.height,
           originalLane,
         );
-  let envelope: IOpeningEnvelope = measureOpening(
+  const measureOpening = AutoMovieMotionHumanClearance.prepareOpeningEnvelope(
     context.body,
-    plan,
-    frame.yaw,
-    local,
-    near,
-    far,
+    frame,
+    local.local,
+    { near, far, margin: ROOM },
   );
+  let envelope = measureOpening(plan);
 
   // A side step's knees and torso need not extend equally on both sides
   // of the root. If its span fits, center that measured envelope and re-fit
@@ -128,7 +115,7 @@ export function planReducedOpening(
       opening.height,
       centered,
     );
-    envelope = measureOpening(context.body, plan, frame.yaw, local, near, far);
+    envelope = measureOpening(plan);
   }
   const neededWidth: number = widthOf(envelope);
   const neededHeight: number = envelope.height + ROOM;
@@ -202,73 +189,12 @@ const HEAD_ROOM: number = 0.06;
 const PITCH: number = 19;
 
 /*
- * The extrema of shapes that overlap the depth, in aperture-local metres.
- */
-interface IOpeningEnvelope {
-  left: number;
-  right: number;
-  height: number;
-}
-
-/*
  * Width at the current lateral placement, including both jamb margins.
  */
-function widthOf(envelope: IOpeningEnvelope): number {
+function widthOf(
+  envelope: AutoMovieMotionHumanClearance.IOpeningEnvelope,
+): number {
   return 2 * (Math.max(-envelope.left, envelope.right) + JAMB);
-}
-
-/*
- * Observe the fully fitted body throughout the depth of the fixed opening.
- */
-function measureOpening(
-  body: IAutoMovieMotionHumanBody,
-  plan: IAutoMovieMotionHumanActionPlan,
-  yaw: number,
-  local: IHumanFramePrepared,
-  near: number,
-  far: number,
-): IOpeningEnvelope {
-  // Check the posed shape only when it intersects the solid's depth.
-  // Project the already-posed shapes into aperture axes to measure the
-  // lintel and jambs across the full thickness rather than the centre line.
-  const inverse: IAutoMovieRigidTransform["rotation"] = humanFrameTurn(-yaw);
-  const envelope: IOpeningEnvelope = { left: 0, right: 0, height: 0 };
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
-  const plant: ReturnType<typeof prepareFitHumanPlants> =
-    prepareFitHumanPlants(body);
-  for (const t of [
-    ...AutoMovieMotionHumanSignature.times(0, plan.end),
-    plan.end,
-  ]) {
-    const current: IAutoMovieMotionHumanPosture = plan.posture(t);
-    const fit: IAutoMoviePose = resolve(current).pose;
-    const resolved: IAutoMoviePose = plant(
-      body.projection(fit),
-      current.limbs,
-    ).pose;
-    for (const segment of HumanColliderPlacement(
-      body,
-      poseBones(body, resolved),
-    )) {
-      const parent: IAutoMovieRigidTransform = {
-        position: local.local(segment.pose.position),
-        rotation: AutoMovieEngineQuaternion.multiply(
-          inverse,
-          segment.pose.rotation,
-        ),
-      };
-      for (const shape of segment.shapes) {
-        const bounds: IAutoMoviePhysicalShapeBounds.IResult =
-          AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(parent);
-        if (bounds.max.z < near - ROOM || bounds.min.z > far + ROOM) continue;
-        envelope.left = Math.min(envelope.left, bounds.min.x);
-        envelope.right = Math.max(envelope.right, bounds.max.x);
-        envelope.height = Math.max(envelope.height, bounds.max.y);
-      }
-    }
-  }
-  return envelope;
 }
 
 /*
@@ -323,7 +249,7 @@ function planReducedWalk(
     WALK_FROUDE[gaitContext.params.pace ?? "slow"],
   );
   const walked: IAutoMovieMotionHumanActionPlan = sideOn
-    ? AutoMovieMotionHumanStep.gait(gaitContext, { gait: { ...gait, lift: SIDE_LIFT } })
+    ? planHumanGait(gaitContext, { gait: { ...gait, lift: SIDE_LIFT } })
     : planWalk(gaitContext);
 
   // Marry the walk's actual rooted feet to an eased change in pelvis height
@@ -334,13 +260,15 @@ function planReducedWalk(
   );
   const sideStep: ReturnType<typeof prepareSideStepPosture> | undefined =
     sideOn ? prepareSideStepPosture(context.body) : undefined;
-  const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const prepareOpening = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read => (
     ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
   ): IAutoMovieMotionHumanPosture => {
-    const base: IAutoMovieMotionHumanPosture = walked.posture(...args);
+    const base: IAutoMovieMotionHumanPosture = read(...args);
     const depth: number = local.local(base.root).z;
     const outside: number = Math.max(0, near - depth, depth - far);
-    const lowered: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+    const lowered: number = share(
       Math.min(1, Math.max(0, (fringe - outside) / (fringe * 0.5))),
     );
     if (sideStep !== undefined) return sideStep(base, lowered);
@@ -353,7 +281,11 @@ function planReducedWalk(
         };
   };
 
-  return { ...walked, posture };
+  return {
+    ...walked,
+    posture: prepareOpening(walked.posture),
+    preparePosture: (channels) => prepareOpening(walked.preparePosture?.(channels) ?? walked.posture),
+  };
 }
 
 /*
@@ -367,13 +299,13 @@ function prepareSideStepPosture(
 ) => IAutoMovieMotionHumanPosture {
   const length: number = (body.measure.thigh + body.measure.shank) * STRAIGHT;
   const rise: number = SIDE_RISE * body.measure.hipHeight;
+  const hipsAt = prepareHipJoints(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
     weight: number,
   ): IAutoMovieMotionHumanPosture => {
     if (weight === 0) return posture;
-    const hips: ReturnType<typeof hipJoints> = hipJoints(
-      body,
+    const hips: ReturnType<typeof hipsAt> = hipsAt(
       posture.root,
       humanPostureHeading(posture),
       posture.joints.hips,

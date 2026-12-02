@@ -1,7 +1,6 @@
 import { AutoMovieEngineMotionFrame } from "@automovie/engine";
 import type {
   IAutoMovieMotionEntityReader,
-  IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedContact,

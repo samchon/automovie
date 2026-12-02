@@ -216,6 +216,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
     holding === undefined
       ? undefined
       : prepareHumanCollidersPlaced(holding.body, segments);
+  const partnerBones = holding?.prepareBones(segments);
   const waist: ((t: number) => IAutoMovieVector3) | undefined =
     handover === undefined || holding === undefined
       ? undefined
@@ -286,13 +287,12 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
       if (released)
         reached.limbs = armGoal(reached.limbs, hand.side, { planted: false });
       // A hand on a partner rests on the partner's body: every segment the audit reads, placed as displayed, is a collider the arm keeps clear of up to the wrist.
-      if (holding === undefined || colliders === undefined) return reached;
-      const partner: IAutoMovieMotionHumanPerformerReader = holding;
+      if (partnerBones === undefined || colliders === undefined) return reached;
       function rests(
         until: number,
       ): ReturnType<ReturnType<typeof prepareHumanCollidersPlaced>> {
         return colliders!(
-          partner.bones(context.offset + Math.min(clamped, until), segments),
+          partnerBones!(context.offset + Math.min(clamped, until)),
         );
       }
       if (!released)

@@ -18,20 +18,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { carryHumanPosture } from "../../posture/internal/carryHumanPosture";
-import { poseBones } from "../../posture/internal/poseBones";
+import { prepareCarryHumanPosture } from "../../posture/internal/carryHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
-import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
-import { humanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
-import { humanMaterialContactPreparePosture } from "../../posture/internal/humanMaterialContactPreparePosture";
-import { humanMaterialContactPrepareFloor } from "../../posture/internal/humanMaterialContactPrepareFloor";
+import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
+import { prepareHumanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
+import { prepareHumanMaterialContactPosture } from "../../posture/internal/humanMaterialContactPreparePosture";
+import { prepareHumanMaterialContactFloor } from "../../posture/internal/humanMaterialContactPrepareFloor";
 import type { IHumanMaterialContactInterval } from "../../posture/internal/IHumanMaterialContactInterval";
-import { humanMaterialContactIntervals } from "../../posture/internal/humanMaterialContactIntervals";
+import { prepareHumanMaterialContactIntervals } from "../../posture/internal/humanMaterialContactIntervals";
 
 /*
  * Measure the held knee/shin exterior at the nominal landing, stance and
@@ -61,8 +61,8 @@ export function prepareDryKneeSupport(
         window.support;
       if (support.kind === "ground") {
         const height: number = support.height ?? 0;
-        const sample: ReturnType<typeof humanMaterialContactPrepareFloor> =
-          humanMaterialContactPrepareFloor(context.body, names);
+        const sample: ReturnType<typeof prepareHumanMaterialContactFloor> =
+          prepareHumanMaterialContactFloor(context.body, names);
         return {
           window,
           side,
@@ -81,11 +81,10 @@ export function prepareDryKneeSupport(
       if (support.kind !== "prop" || support.point === undefined)
         return undefined;
       const site: IHumanMaterialContactSite | undefined =
-        humanMaterialContactPrepare(
+        prepareHumanMaterialContact(
           context.prop(support.subject),
           support.point,
-          context.offset,
-        );
+        )(context.offset);
       if (site === undefined) return undefined;
       const face: IHumanMaterialContactFace = site.at(context.offset);
       const up: number = AutoMovieEngineQuaternion.rotateVectorY(
@@ -93,8 +92,8 @@ export function prepareDryKneeSupport(
         HUMAN_MATERIAL_CONTACT_NORMAL,
       );
       if (up <= 0) return undefined;
-      const sample: ReturnType<typeof humanMaterialContactPreparePosture> =
-        humanMaterialContactPreparePosture(context.body, names);
+      const sample: ReturnType<typeof prepareHumanMaterialContactPosture> =
+        prepareHumanMaterialContactPosture(context.body, site, names);
       return {
         window,
         side,
@@ -104,9 +103,8 @@ export function prepareDryKneeSupport(
         site,
         sample: (
           posture: IAutoMovieMotionHumanPosture,
-        ): Measure | undefined => sample(posture, face),
-        world: (point: IAutoMovieVector3): IAutoMovieVector3 =>
-          humanMaterialContactWorld(face, point),
+        ): Measure | undefined => sample(posture, face.frame),
+        world: prepareHumanMaterialContactWorld(face),
       };
     },
   );
@@ -124,23 +122,29 @@ export function prepareDryKneeSupport(
   );
   const approach: number = Math.min(0.1, first);
   const release: number = Math.min(0.1, plan.end - last);
+  const ending: readonly IContact[] = contacts.filter(
+    (contact: IContact): boolean => contact.end === last,
+  );
+  const knees: IAutoMovieMotionHumanActionPlan.Read =
+    plan.preparePosture?.(CHANNELS) ?? plan.posture;
+  const ease = AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
   const height: (t: number) => number[] = prepareHumanSampledTrajectory({
-    from: first - approach,
-    to: last + release,
+    start: first - approach,
+    end: last + release,
     marks: contacts.flatMap((contact: IContact): number[] => [
       contact.start,
       contact.end,
     ]),
     sample: (t: number): readonly number[] => {
       const clamped: number = Math.min(last, Math.max(first, t));
-      const active: IContact[] = contacts.filter(
-        (contact: IContact): boolean =>
-          contact.start <= clamped && clamped <= contact.end,
-      );
-      const raw: IAutoMovieMotionHumanPosture = plan.posture(
-        clamped,
-        CHANNELS,
-      );
+      // After the last window, fade from its closing correction.
+      const active: readonly IContact[] = clamped === last
+        ? ending
+        : contacts.filter(
+            (contact: IContact): boolean =>
+              contact.start <= clamped && clamped < contact.end,
+          );
+      const raw: IAutoMovieMotionHumanPosture = knees(clamped);
       let offset: number = 0;
       for (let i: number = 0; i < 3; ++i) {
         const moved: IAutoMovieMotionHumanPosture = translate(raw, offset);
@@ -159,24 +163,21 @@ export function prepareDryKneeSupport(
       const fade: number =
         approach === 0
           ? 1
-          : AutoMovieEngineMotionSampling.minimumJerkShare(
-              (t - first + approach) / approach,
-            );
+          : ease((t - first + approach) / approach);
       const end: number =
         release === 0
           ? 1
-          : 1 -
-            AutoMovieEngineMotionSampling.minimumJerkShare(
-              (t - last) / release,
-            );
+          : 1 - ease((t - last) / release);
       return [offset * fade * end];
     },
     tolerance: { kind: "absolute", absolute: HUMAN_FOOT_BEARING / 4 },
     step: 1 / 60,
   });
   function posed(t: number): IAutoMovieMotionHumanPosture {
-    return translate(plan.posture(t, CHANNELS), height(t)[0]!);
+    return translate(knees(t), height(t)[0]!);
   }
+  const bonesOf = preparePoseBones(context.body);
+  const resolve = prepareResolveHumanPosture(context.body);
   const windows: IAutoMovieMotionHumanContactWindow[] = plan.contacts.flatMap(
     (
       window: IAutoMovieMotionHumanContactWindow,
@@ -184,9 +185,10 @@ export function prepareDryKneeSupport(
     ): IAutoMovieMotionHumanContactWindow[] => {
       const contact: IContact | undefined = candidates[index];
       if (contact === undefined) return [window];
-      return humanMaterialContactIntervals(
+      return prepareHumanMaterialContactIntervals(
         contact.start,
         contact.end,
+      )(
         (t: number): number => {
           const candidate: Measure | undefined = contact.sample(posed(t));
           return candidate === undefined
@@ -195,15 +197,12 @@ export function prepareDryKneeSupport(
         },
       ).map(
         ({
-          from,
-          to,
+          start,
+          end,
         }: IHumanMaterialContactInterval): IAutoMovieMotionHumanContactWindow => {
-          const posture: IAutoMovieMotionHumanPosture = posed((from + to) / 2);
+          const posture: IAutoMovieMotionHumanPosture = posed((start + end) / 2);
           const bearing: Measure = contact.sample(posture)!;
-          const bones: IAutoMovieResolvedBones = poseBones(
-            context.body,
-            resolveHumanPosture(context.body, posture).pose,
-          );
+          const bones: IAutoMovieResolvedBones = bonesOf(resolve(posture).pose);
           const knee: IAutoMovieVector3 =
             bones[AutoMovieEngineBoneIndex[`${contact.side}LowerLeg`]]!
               .worldPosition;
@@ -228,8 +227,8 @@ export function prepareDryKneeSupport(
                 : "kneeRight";
           return {
             ...window,
-            start: from / plan.end,
-            end: to / plan.end,
+            start: start / plan.end,
+            end: end / plan.end,
             region,
             material: bearing,
           };
@@ -241,25 +240,30 @@ export function prepareDryKneeSupport(
   const origin: IAutoMovieRigidTransform | undefined = carrier?.at(
     context.offset,
   ).frame;
+  const carry = origin === undefined ? undefined : prepareCarryHumanPosture(origin);
+  function prepareCorrected(
+    read: IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+      const posture: IAutoMovieMotionHumanPosture = translate(
+        read(t, projection, evaluation),
+        height(t)[0]!,
+      );
+      return carrier === undefined || carry === undefined
+        ? posture
+        : carry(posture)(carrier.at(context.offset + t).frame);
+    };
+  }
   return {
     ...plan,
     contacts: windows,
-    posture: (
-      ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-    ): IAutoMovieMotionHumanPosture => {
-      const t: number = args[0];
-      const posture: IAutoMovieMotionHumanPosture = translate(
-        plan.posture(...args),
-        height(t)[0]!,
-      );
-      return carrier === undefined || origin === undefined
-        ? posture
-        : carryHumanPosture(
-            posture,
-            origin,
-            carrier.at(context.offset + t).frame,
-          );
-    },
+    posture: prepareCorrected(plan.posture),
+    ...(plan.preparePosture === undefined
+      ? {}
+      : {
+          preparePosture: (channels: readonly AutoMovieMotionHumanChannel[]) =>
+            prepareCorrected(plan.preparePosture!(channels)),
+        }),
   };
 }
 

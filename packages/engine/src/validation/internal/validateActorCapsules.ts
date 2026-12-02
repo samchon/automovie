@@ -8,7 +8,6 @@ import {
   IAutoMovieBone,
   IAutoMovieCapsuleProxy,
 } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "../../kinematics";
 import { AutoMovieEngineShapeValidation } from "../AutoMovieEngineShapeValidation";
 
 /*
@@ -27,10 +26,7 @@ export function validateActorCapsules(
       (bone: IAutoMovieBone): AutoMovieHumanoidBone => bone.bone,
     ),
   );
-  const reachable: AutoMovieHumanoidBone[] = AutoMovieEngineKinematics.reachableBoneNames(
-    actor.skeleton,
-    topology,
-  );
+  const reachable = topology.reachableBones;
   let valid: boolean = true;
   actor.capsules.forEach(
     (capsule: IAutoMovieCapsuleProxy, index: number): void => {

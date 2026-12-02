@@ -13,10 +13,12 @@ import type {
   IAutoMovieMotionHumanLean,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { prepareSwungArms } from "../../carrier/internal/swungArms";
 import { prepareHipJoints } from "../../posture/internal/hipJoints";
@@ -25,6 +27,7 @@ import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHum
 import { composeMotionHumanAction } from "../internal/composeMotionHumanAction";
 import { humanBaseStill } from "../internal/humanBaseStill";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
+import { planHumanAction } from "../prepared/planHumanAction";
 import { motionClock } from "../internal/motionClock";
 import { prepareClimbStairsCarry } from "./climbStairsCarry";
 import { prepareClimbStairsFeet } from "./climbStairsFeet";
@@ -54,9 +57,8 @@ import type { IStandFootprints } from "../locomotion/stand";
 import type { IClimbStairsPrintsPrints } from "./climbStairsPrints";
 import { CLIMB_STAIRS_BOUNDS_EDGE_MARGIN } from "./climbStairsBounds";
 import type { IClimbStairsPrintsStep } from "./climbStairsPrints";
-import type { IClimbStairsToesScope } from "./climbStairsToes";
 import type { IClimbStairsToesFrame } from "./climbStairsToes";
-import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import type { IAutoMovieMotionHumanTrunk } from "@automovie/interface";
 import { WALK_LEAN } from "../locomotion/WALK_LEAN";
@@ -132,11 +134,8 @@ export function climbStairsStepTiming(
   body: Pick<IAutoMovieMotionHumanBody, "measure">,
   props: IAutoMovieMotionHumanStep.IClimbing,
 ): { steps: number; period: number } {
-  const steps: number = climbStairsPrintsSchedule(
-    props.pattern ?? "stepOverStep",
-    props.count,
-    "right",
-  ).length;
+  const count: number = AutoMovieMotionHumanRefusal.Bound.whole("count", props.count);
+  const steps: number = props.pattern === "stepByStep" ? 2 * count : count + 1;
   return {
     steps,
     period:
@@ -160,17 +159,15 @@ export function planHumanClimb<Instant extends string>(
   props: IAutoMovieMotionHumanStep.IClimb<Instant>,
   values: IClimbStairsStepValues,
 ): IHumanPlan {
-  const plan: IAutoMovieMotionHumanActionPlan = climb(context, props, values);
+  const plan: IHumanPlan = planHumanAction(climb(context, props, values), context);
   const own: readonly string[] = props.phases
     .events()
     .map((event: IAutoMovieMotionEvent): string => event.name);
   return {
-    end: plan.end,
-    contacts: plan.contacts,
+    ...plan,
     events: plan.events.filter(
       (event: IAutoMovieMotionEvent): boolean => !own.includes(event.name),
     ),
-    posture: (t: number): IAutoMovieMotionHumanPosture => plan.posture(t),
   };
 }
 
@@ -195,7 +192,7 @@ function climb<Instant extends string>(
   const yaw: number = standing.yaw;
   const stairs: IAutoMovieMotionHumanClimbStairsFlight.IFlight =
     prepareClimbStairsFlightFlight(body)(standing, p, values.start);
-  const framed: IHumanFramePrepared = humanFramePrepare(stairs.frame);
+  const framed: IHumanFramePrepared = prepareHumanFrame(stairs.frame);
   const sign: number = stairs.direction === "up" ? 1 : -1;
 
   // Footprints: the settled flat sole on its tread at the standing lateral
@@ -328,12 +325,11 @@ function climb<Instant extends string>(
   const pivot: ReturnType<typeof prepareHumanTrunkPosePivot> =
     prepareHumanTrunkPosePivot(body);
   // The pelvis and both feet at a second, the root as high as both legs
-  // reach (`prepareLowerHumanPosture`, closed form) and the hips under it.
-  const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
-  const frameAt: IClimbStairsToesScope["frameAt"] = (
+  // reach (`prepareLowerHumanPosture`, closed form).
+  function frameAt(
     posture: IAutoMovieMotionHumanPosture,
     t: number,
-  ): IClimbStairsToesFrame => {
+  ): IClimbStairsFrame {
     const placed: IAutoMovieMotionHumanPosture = pivot(
       {
         ...posture,
@@ -345,7 +341,7 @@ function climb<Instant extends string>(
     );
     // The root stays where the swinging leg reaches its foot too, so the
     // foot keeps its clearing path.
-    const feet: IClimbStairsToesFrame["feet"] = {
+    const feet: IClimbStairsFrame["feet"] = {
       left: footAt.left(t),
       right: footAt.right(t),
     };
@@ -354,21 +350,22 @@ function climb<Instant extends string>(
       feet.left.placement,
       feet.right.placement,
     );
-    const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = hipsOf(
-      root,
-      humanPostureHeading(placed),
-      placed.joints.hips,
-    );
-    return { placed, feet, root, hips };
-  };
+    return { placed, feet, root };
+  }
+  const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
   const flexions: Record<AutoMovieHumanSide, (t: number) => number[]> =
     prepareClimbStairsToes({
-      duration,
+      end: duration,
       prints,
-      frameAt,
+      frameAt: (t): IClimbStairsToesFrame => {
+        const { placed, feet, root } = frameAt(standing, t);
+        return {
+          feet,
+          hips: hipsOf(root, humanPostureHeading(placed), placed.joints.hips),
+        };
+      },
       rightLoad,
       rockers: prepareClimbStairsRocker(body, prints),
-      standing,
     });
   const leftLeg: ClimbStairsLeg = prepareClimbStairsLeg(
     body,
@@ -394,7 +391,7 @@ function climb<Instant extends string>(
       t: number,
       _before?: IAutoMovieMotionHumanPrimitive.Reader,
     ): IAutoMovieMotionHumanPosture => {
-      const { placed, feet, root }: IClimbStairsToesFrame = frameAt(posture, t);
+      const { placed, feet, root }: IClimbStairsFrame = frameAt(posture, t);
       const left: IClimbStairsLegStep = leftLeg(t, root, feet.left);
       const right: IClimbStairsLegStep = rightLeg(t, root, feet.right);
       return {
@@ -434,10 +431,12 @@ function climb<Instant extends string>(
     events: [...p.phases.events(), ...clock.events()],
     contacts,
   };
+  const prop: IAutoMovieMotionHumanPropReader | undefined =
+    p.on === undefined ? undefined : context.prop(p.on);
   const railed: IAutoMovieMotionHumanActionPlan =
     p.rail === undefined
       ? planned
-      : prepareClimbStairsRail(context, planned, p.rail, p.on);
+      : prepareClimbStairsRail(context, planned, p.rail, p.on, prop);
 
   // A flight on a moving prop is planned where it stood at the start and
   // carried by the prop. A rider already on it (an escalator's inclined
@@ -446,11 +445,11 @@ function climb<Instant extends string>(
   // carried footprint by footprint, a floor print staying in the world and a
   // tread print riding from its touchdown (`prepareClimbStairsCarry`).
   const moved: IAutoMovieMotionHumanActionPlan =
-    p.on === undefined || context.prop(p.on).prop.motion === undefined
+    p.on === undefined || prop?.prop.motion === undefined
       ? railed
       : climbStairsCarryBoarded(context)
         ? HumanSupportCarry.on(context, railed, p.on)
-        : prepareClimbStairsCarry(context, railed, p.on);
+        : prepareClimbStairsCarry(context.offset, railed, p.on, prop);
   // The arms the climb leaves hanging are let out of the thighs the steps
   // raise and spread under them (`prepareSwungArms`); a hand on the rail is
   // the rail's.
@@ -461,6 +460,13 @@ function climb<Instant extends string>(
       (side: AutoMovieHumanSide): boolean => p.rail?.hand !== side,
     ),
   );
+}
+
+/* The placed posture and scheduled feet shared by preparation and playback. */
+interface IClimbStairsFrame {
+  placed: IAutoMovieMotionHumanPosture;
+  feet: IClimbStairsToesFrame["feet"];
+  root: IAutoMovieVector3;
 }
 
 /*
@@ -481,16 +487,14 @@ function scheduleClimbStairs(
   arrival: number,
   duration: number,
 ): IClimbStairsSchedule {
-  const weights: readonly number[] = steps.map(
-    (_: unknown, j: number): number => values.durations[j] ?? 1,
-  );
+  const weights: readonly number[] = values.durations;
   const total: number = weights.reduce((a: number, b: number): number => a + b, 0);
   const moves: IClimbStairsPrintsMove[] = [];
   const instants: IAutoMovieMotionClockInstant[] = [];
   let landed: number = 0;
   for (const [j, step] of steps.entries()) {
     const period: number = (arrival * weights[j]!) / total;
-    landed += period;
+    landed = j === steps.length - 1 ? arrival : landed + period;
     const off: number = landed - values.swing * period;
     moves.push({
       ...step,

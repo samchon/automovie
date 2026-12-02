@@ -1,6 +1,6 @@
 import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
-import { prepareHumanQuadraticBandFactor } from "./humanQuadraticBandFactor";
+import type { prepareHumanQuadraticBandFactor } from "./humanQuadraticBandFactor";
 
 /*
  * The initial ADMM factor for these scaled matrices, row step sizes and
@@ -8,6 +8,7 @@ import { prepareHumanQuadraticBandFactor } from "./humanQuadraticBandFactor";
  * changes rho. Adaptive factors and polishing are made by their own readers.
  * Parameter s: The scaled program with this solve's bounds and weights.
  * Parameter sigma: The positive proximal term.
+ * Parameter factor: The factor preparation shared with adaptive steps.
  * Returns: The reader of the immutable initial Cholesky factor from this solve's
  * initial positive row step sizes.
  * For nonpositive or nonfinite parameters or a nonfinite
@@ -16,8 +17,8 @@ import { prepareHumanQuadraticBandFactor } from "./humanQuadraticBandFactor";
 export function prepareHumanQuadraticPreparationFactor(
   s: IHumanQuadraticBandScaled,
   sigma: number,
+  factor: ReturnType<typeof prepareHumanQuadraticBandFactor>,
 ): (rho: Float64Array) => IHumanQuadraticWorkspaceFactor {
-  const factor = prepareHumanQuadraticBandFactor(s, sigma);
   return (rho: Float64Array): IHumanQuadraticWorkspaceFactor => {
     if (sigma <= 0 || rho.length !== s.m)
       throw new RangeError("Quadratic step sizes must be positive");

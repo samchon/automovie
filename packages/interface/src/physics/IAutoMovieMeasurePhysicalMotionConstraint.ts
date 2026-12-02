@@ -17,7 +17,7 @@ export namespace IAutoMovieMeasurePhysicalMotionConstraint {
    *
    * The union excludes simultaneous localPoint, ray and blend; offsets and ray
    * distance are metres, while blend weight is dimensionless in [0,1].
-   * measurePhysicalMotionConstraint resolves witnesses from the supplied body's
+   * The prepared motion-constraint reader resolves witnesses from the supplied body's
    * frame without modifying it; an omitted localPoint uses the bone origin.
    * Motion-audit admission checks bone references and parameters; measurement
    * rejects missing poses or coincident ray origins instead of inventing a

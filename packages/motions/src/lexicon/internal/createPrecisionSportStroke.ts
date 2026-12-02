@@ -73,11 +73,8 @@ export function createPrecisionSportStroke<P extends Stroke>(
       );
       const prop = context.prop(params.ball);
       const incoming: IAutoMovieRigidTransform = prop.frame(time);
-      const ball: HumanBall.IBall = HumanBall.placed(
-        prop.prop,
-        (): IAutoMovieRigidTransform => incoming,
-        "ball",
-      );
+      const ball: HumanBall.IBall = HumanBall.preparePlaced(prop.prop, "ball")
+        .read(incoming);
       const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         context.prepareAim(params.target)(time).point,
         ball.centre,
@@ -280,20 +277,20 @@ export function createPrecisionSportStroke<P extends Stroke>(
         "strokeStart",
         "stroke",
       );
-      const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
+      const prepareStroke = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read => (
         t,
-        channels,
         projection,
+        evaluation,
       ): IAutoMovieMotionHumanPosture => {
         const influence: number = presence(t);
         // A bare hand meets the ball open and firm, with the heel and palm of
         // a float serve or the fingers of a set, never the fist a bare strike
         // closes, whose curled fingers stand off the palm into the thigh the
         // swing passes (provisional: no measured digit angles).
-        const raw: IAutoMovieMotionHumanPosture = plan.posture(
+        const raw: IAutoMovieMotionHumanPosture = read(
           t,
-          channels,
           projection,
+          evaluation,
         );
         const planned: IAutoMovieMotionHumanPosture =
           held === undefined
@@ -340,6 +337,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
           limbs: { ...current.limbs, ...guideBones.arm(goal) },
         };
       };
+      const posture = prepareStroke(plan.posture);
       const requested: readonly AutoMovieHumanoidBone[] = (
         bridge === undefined
           ? [sideBones.hand]
@@ -416,6 +414,7 @@ export function createPrecisionSportStroke<P extends Stroke>(
         },
         ...(bridge === undefined ? {} : { hands: [side, guide] }),
         posture,
+        preparePosture: (channels) => prepareStroke(plan.preparePosture?.(channels) ?? plan.posture),
         launches:
           params.miss === true || form.check !== undefined
             ? []

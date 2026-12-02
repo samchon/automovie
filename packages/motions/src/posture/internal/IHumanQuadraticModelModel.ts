@@ -1,4 +1,8 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
+import type {
+  IHumanQuadraticInitial,
+  IHumanQuadraticSolveResult,
+} from "./HumanQuadraticSolve";
 
 /*
  * A fixed P/q/A snapshot with a synchronous changing-bounds solve. Rebuild it
@@ -12,7 +16,9 @@ export interface IHumanQuadraticModelModel {
    * Parameter warm: Optional compatible caller-owned unscaled iterates, left
    * unchanged.
    * Parameter duals: Optional multiplier of each row when warm is absent.
-   * Returns: Fresh caller-owned unscaled iterates and current diagnostics.
+   * Parameter initial: The preceding solve's initial factor on this model.
+   * Returns: Fresh unscaled iterates, diagnostics and the factor of the initial
+   * step sizes for the next solve of this model.
    * For malformed intervals, incompatible warm data or
    * nonfinite computation.
    */
@@ -23,7 +29,8 @@ export interface IHumanQuadraticModelModel {
     >[],
     warm?: IAutoMovieMotionHumanQuadraticProgram.IState,
     duals?: readonly (number | undefined)[],
-  ): IAutoMovieMotionHumanQuadraticProgram.IState;
+    initial?: IHumanQuadraticInitial,
+  ): IHumanQuadraticSolveResult;
 }
 
 type SolveBoundsItem = "l" | "u" | "weight" | "key";

@@ -32,6 +32,7 @@ import { HumanMountRider } from "./HumanMountRider";
 import { HumanRideHands } from "./HumanRideHands";
 import { HumanTendHorseData } from "./HumanTendHorseData";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
+import { preparePlaceRideReinPalm } from "./placeRideReinPalm";
 import {
   humanRideGripTiming,
   prepareHumanRideGripTiming,
@@ -147,6 +148,7 @@ function planHumanTendHorse(
     side,
     "palm",
   )();
+  const palmPlacement = preparePlaceRideReinPalm(palm);
   const held: IHeldTool | undefined =
     context.params.tool === undefined
       ? undefined
@@ -253,7 +255,7 @@ function planHumanTendHorse(
           : AutoMovieEngineVector3.addScaled(read.point, read.axis!, along);
       const grip: HumanRideHands.IMaterialGrip = {
         ...read,
-        reinPalm: palm,
+        reinPalm: palmPlacement,
         point:
           held === undefined
             ? surface

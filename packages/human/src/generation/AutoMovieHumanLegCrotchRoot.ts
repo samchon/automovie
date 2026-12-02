@@ -209,12 +209,13 @@ export namespace AutoMovieHumanLegCrotchRoot {
   ): IAutoMovieHumanLimbRootStrip.IJet[] {
     const loop: IAutoMovieHumanLegCrotchFillet.ILoop = root.ring;
 
+    const smoother = AutoMovieEngineEnvelope.prepareSmoother();
     return loop.points.map(
       (
         p: AutoMovieVector3Tuple,
         m: number,
       ): IAutoMovieHumanLimbRootStrip.IJet => {
-        const w: number = AutoMovieEngineEnvelope.smoother(
+        const w: number = smoother(
           loop.edges[m]! / AutoMovieHumanEventJoinRing.TAPER,
         );
         const r: AutoMovieVector3Tuple = loop.rates[m]!;

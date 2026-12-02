@@ -1,8 +1,9 @@
-import { IAutoMovieMotion } from "@automovie/interface";
+import type { IAutoMovieMotionSample } from "@automovie/interface";
 
 /** A layered clip and the first and last seconds it covers. */
 export interface IClipEnvelope {
-  clip: IAutoMovieMotion;
-  first: number;
-  last: number;
+  skeleton: string;
+  start: number;
+  end: number;
+  sample: (t: number) => IAutoMovieMotionSample;
 }

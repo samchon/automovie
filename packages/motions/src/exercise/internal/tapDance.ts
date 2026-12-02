@@ -129,6 +129,14 @@ export namespace tapDance {
       step.beats * repeats,
       p.lock,
     );
+    const pickup: number = Math.min(0, ...step.strikes.map(({ at }) => at));
+    if (pickup < 0)
+      AutoMovieMotionHumanRefusal.Bound.least(
+        "first beat",
+        beats.lead,
+        (-pickup / 4) * beats.period,
+        "s",
+      );
     function quarter(k: number): number {
       return beats.at(1 + k / 4);
     }

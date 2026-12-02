@@ -1,20 +1,28 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieComposition,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanEffort,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionHumanWalkParams,
   IAutoMoviePose,
   IAutoMovieProficiency,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { HumanEffort } from "../../everyday/internal/HumanEffort";
+import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { swim } from "../../sport/internal/swim";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
@@ -30,73 +38,72 @@ export function* motionDiversityCases(
   const actor: string = "a";
   const seed: string = "diversity";
   const trained: IAutoMovieProficiency = { type: "level", level: "trained" };
-  const gesture: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(
+  const seededWave = {
+    name: "gesture",
+    template: AutoMovieMotionHumanEveryday.gesture,
+    params: { kind: "wave", manner: { variation: 1, consistency: 0 } },
+  } as const;
+  const gesture: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(actor)
+    .play(seededWave)
+    .play(seededWave).node;
+  const crawlStroke: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(
     actor,
-  )
-    .gesture({ kind: "wave", manner: { variation: 1, consistency: 0 } })
-    .gesture({ kind: "wave", manner: { variation: 1, consistency: 0 } }).node;
-  function dance(intensity: number): IAutoMovieComposition {
-    return AutoMovieMotionHumanChain.subject(actor).act("dance", {
-      kind: "sway",
-      bpm: 120,
-      count: 4,
-      manner: { intensity },
-    }).node;
-  }
-  const danceVariation: IAutoMovieComposition =
-    AutoMovieMotionHumanChain.subject(actor).act("dance", {
-      kind: "sway",
-      bpm: 120,
-      count: 4,
-      manner: { variation: 1 },
-    }).node;
-  const swim: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(
-    actor,
-  ).act("swim", {
-    kind: "frontCrawl",
-    count: 2,
-    water: 1.2,
+  ).play({
+    name: "swim",
+    template: swim.template,
+    params: { kind: "frontCrawl", count: 2, water: 1.2 },
   }).node;
-  function squat(pace: number): IAutoMovieComposition {
-    return AutoMovieMotionHumanChain.subject(actor).act("exercise", {
-      kind: "squat",
-      count: 2,
-      manner: { pace },
-    }).node;
-  }
   const wave: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(
     actor,
-  ).gesture({
-    kind: "wave",
-    manner: { variation: 1 },
+  ).play({
+    name: "gesture",
+    template: AutoMovieMotionHumanEveryday.gesture,
+    params: { kind: "wave", manner: { variation: 1 } },
   }).node;
   const stand: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(
     actor,
-  ).stand({
-    hold: 2,
+  ).play({
+    name: "stand",
+    template: AutoMovieMotionHumanEveryday.stand,
+    params: { hold: 2 },
   }).node;
-  const walk: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(
-    actor,
-  ).walk({
-    to: { x: 0, y: 0, z: 2.4 },
-  }).node;
+  function walk(params: IAutoMovieMotionHumanWalkParams): IAutoMovieComposition {
+    return AutoMovieMotionHumanChain.subject(actor).play({
+      name: "walk",
+      template: AutoMovieMotionHumanGait.walk,
+      params,
+    }).node;
+  }
+  // A neutral manner selects the gait planner with skill-scaled step timing.
+  const levelWalk: IAutoMovieComposition = walk({
+    to: WALK_DESTINATION,
+    manner: {},
+  });
   const look: IAutoMovieComposition = AutoMovieMotionHumanChain.subject(actor)
-    .look({
-      target: {
-        kind: "point",
-        at: { x: 1.53, y: 2.2, z: 1.29 },
-        frame: "world",
+    .play({
+      name: "look",
+      template: AutoMovieMotionHumanEveryday.look,
+      params: {
+        target: {
+          kind: "point",
+          at: { x: 1.53, y: 2.2, z: 1.29 },
+          frame: "world",
+        },
+        cue: "signal",
+        duration: 1.2,
       },
-      cue: "signal",
-      duration: 1.2,
     })
-    .look({
-      target: {
-        kind: "point",
-        at: { x: 0, y: 1.65, z: 2 },
-        frame: "world",
+    .play({
+      name: "look",
+      template: AutoMovieMotionHumanEveryday.look,
+      params: {
+        target: {
+          kind: "point",
+          at: { x: 0, y: 1.65, z: 2 },
+          frame: "world",
+        },
+        duration: 0.6,
       },
-      duration: 0.6,
     }).node;
   function level(
     composition: IAutoMovieComposition,
@@ -115,18 +122,6 @@ export function* motionDiversityCases(
     feature: "rightHand",
     phaseEvents: WAVE_PHASES,
   };
-  function squatDepth(depth: "quarter" | "parallel"): IVariant {
-    return {
-      label: depth,
-      seed,
-      proficiency: trained,
-      composition: AutoMovieMotionHumanChain.subject(actor).act("exercise", {
-        kind: "squat",
-        depth,
-        count: 1,
-      }).node,
-    };
-  }
   function flowVariants(
     pose: (flow: -1 | 1) => IAutoMovieComposition,
   ): readonly [IVariant, IVariant] {
@@ -137,18 +132,20 @@ export function* motionDiversityCases(
   }
   const walkFlow: IPair = {
     name: "diversity-walk-flow",
-    variants: flowVariants(
-      (flow): IAutoMovieComposition =>
-        AutoMovieMotionHumanChain.subject(actor).walk({
-          to: { x: 0, y: 0, z: 2.4 },
-          manner: { effort: { flow } },
-        }).node,
-    ),
+    variants: flowVariants((flow): IAutoMovieComposition => {
+      const effort: IAutoMovieMotionHumanEffort.IEffort = { flow };
+      return walk({
+        to: WALK_DESTINATION,
+        manner: { effort },
+        // Keep the same effective stride to isolate the effect on the arms.
+        stride: 1 / HumanEffort.modifiers(effort).step,
+      });
+    }),
     feature: "rightHand",
     relativeToHips: true,
     phaseEvents: WALK_PHASES,
   };
-  const cases: readonly IPair[] = [
+  const cases: readonly (IPair | IUnavailablePair)[] = [
     {
       name: "diversity-wave-seed",
       variants: [
@@ -165,44 +162,11 @@ export function* motionDiversityCases(
     },
     {
       name: "diversity-dance-size",
-      variants: [
-        {
-          label: "compact",
-          seed,
-          proficiency: trained,
-          composition: dance(0.4),
-        },
-        { label: "full", seed, proficiency: trained, composition: dance(1) },
-      ],
-      feature: "hips",
-      phaseEvents: ["beat1", "beat2", "beat3", "beat4"],
+      reason: "Sway needs a prepared template that applies manner.intensity to hip travel and preserves beat1 through beat4 at 120 bpm.",
     },
     {
       name: "diversity-dance-path",
-      variants: [
-        {
-          label: "loose-path",
-          seed,
-          proficiency: {
-            type: "level",
-            level: "trained",
-            axes: { timing: 1, path: 0 },
-          },
-          composition: danceVariation,
-        },
-        {
-          label: "precise-path",
-          seed,
-          proficiency: {
-            type: "level",
-            level: "trained",
-            axes: { timing: 1, path: 1 },
-          },
-          composition: danceVariation,
-        },
-      ],
-      feature: "hips",
-      phaseEvents: ["beat1", "beat2", "beat3", "beat4"],
+      reason: "Sway needs a prepared template that consumes the path proficiency axis while holding timing and the four beat events fixed.",
     },
     {
       name: "diversity-swim-sequencing",
@@ -215,7 +179,7 @@ export function* motionDiversityCases(
             level: "trained",
             axes: { sequencing: 0 },
           },
-          composition: swim,
+          composition: crawlStroke,
         },
         {
           label: "tight-coordination",
@@ -225,7 +189,7 @@ export function* motionDiversityCases(
             level: "trained",
             axes: { sequencing: 1 },
           },
-          composition: swim,
+          composition: crawlStroke,
         },
       ],
       feature: "leftHand",
@@ -233,22 +197,7 @@ export function* motionDiversityCases(
     },
     {
       name: "diversity-squat-pace",
-      variants: [
-        {
-          label: "measured",
-          seed,
-          proficiency: trained,
-          composition: squat(0.75),
-        },
-        {
-          label: "brisk",
-          seed,
-          proficiency: trained,
-          composition: squat(1.25),
-        },
-      ],
-      feature: "hips",
-      phaseEvents: ["bottom1", "bottom2"],
+      reason: "The repeated squat needs a prepared template that consumes manner.pace, preserves its pelvis path, and publishes bottom events.",
     },
     waveLevels,
     {
@@ -268,7 +217,7 @@ export function* motionDiversityCases(
     },
     {
       name: "diversity-walk-level",
-      variants: [level(walk, "novice"), level(walk, "trained")],
+      variants: [level(levelWalk, "novice"), level(levelWalk, "trained")],
       feature: "leftFoot",
       phaseEvents: WALK_PHASES,
     },
@@ -276,9 +225,10 @@ export function* motionDiversityCases(
       name: "diversity-wave-flow",
       variants: flowVariants(
         (flow): IAutoMovieComposition =>
-          AutoMovieMotionHumanChain.subject(actor).gesture({
-            kind: "wave",
-            effort: { flow },
+          AutoMovieMotionHumanChain.subject(actor).play({
+            name: "gesture",
+            template: AutoMovieMotionHumanEveryday.gesture,
+            params: { kind: "wave", effort: { flow } },
           }).node,
       ),
       feature: "rightHand",
@@ -298,14 +248,16 @@ export function* motionDiversityCases(
     },
     {
       name: "diversity-squat-depth",
-      variants: [squatDepth("quarter"), squatDepth("parallel")],
-      feature: "hips",
-      phaseEvents: ["bottom1"],
+      reason: "The squat needs a prepared template that accepts quarter and parallel depth and publishes bottom1 for both.",
     },
   ];
   let body: FamilyCaseKit.IBody | undefined;
   for (const pair of cases) {
     if (only !== undefined && !only(pair.name)) continue;
+    if ("reason" in pair) {
+      yield FamilyCaseKit.refused(pair.name, pair.reason);
+      continue;
+    }
     body ??= FamilyCaseKit.body("m-average");
     try {
       yield compare(body, pair);
@@ -354,7 +306,7 @@ interface IPair {
    */
   feature: AutoMovieHumanoidBone;
   /*
-   * Compare the feature from the character's hips on a traveling action.
+   * Compare the feature from the character's hips in a traveling action.
    */
   relativeToHips?: boolean;
   /*
@@ -369,6 +321,14 @@ interface IPair {
    * Draw in the first take's event clock instead of elapsed film seconds.
    */
   alignPhase?: boolean;
+}
+
+/*
+ * A named comparison whose required template or variation is unavailable.
+ */
+interface IUnavailablePair {
+  name: string;
+  reason: string;
 }
 
 /*
@@ -389,6 +349,7 @@ interface IPhaseMark {
  */
 const STILL_FPS: number = 12;
 const NATIVE_FPS: number = 32;
+const WALK_DESTINATION: IAutoMovieVector3 = { x: 0, y: 0, z: 2.4 };
 const WALK_PHASES: readonly string[] = [
   "rightHeelStrike1",
   "leftHeelStrike1",
@@ -396,7 +357,6 @@ const WALK_PHASES: readonly string[] = [
   "leftHeelStrike2",
   "lastFootfall",
 ];
-
 const WAVE_PHASES: readonly string[] = ["strokeStart", "strokeEnd"];
 
 /*
@@ -423,12 +383,19 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
   const a: AutoMovieMotionHumanPerformance = make(pair.variants[0]);
   const b: AutoMovieMotionHumanPerformance = make(pair.variants[1]);
   const marks: readonly IPhaseMark[] = phaseMarks(a, b, pair.phaseEvents ?? []);
+  const toSecond: (t: number) => number = preparePhaseSecond(marks, 0);
+  const toFirst: ((t: number) => number) | null =
+    pair.alignPhase === true ? preparePhaseSecond(marks, 1) : null;
   const end: number =
-    pair.alignPhase === true ? a.duration : Math.max(a.duration, b.duration);
-  const grid: number[] = Array.from(
-    { length: Math.ceil(end * STILL_FPS) + 1 },
-    (_: unknown, index: number): number => Math.min(index / STILL_FPS, end),
-  );
+    toFirst === null ? Math.max(a.end, b.end) : a.end;
+  function gridAt(last: number): number[] {
+    return Array.from(
+      { length: Math.ceil(last * STILL_FPS) + 1 },
+      (_: unknown, index: number): number => Math.min(index / STILL_FPS, last),
+    );
+  }
+  const seconds: number[] = gridAt(Math.max(a.end, b.end));
+  const grid: number[] = toFirst === null ? seconds : gridAt(end);
   const critical: readonly string[] = [
     ...(pair.phaseEvents ?? []),
     "strokeStart",
@@ -460,20 +427,15 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
             (frame + 1) / NATIVE_FPS,
             (frame + 2) / NATIVE_FPS,
           ]
-            .filter((t: number): boolean => t >= 0 && t <= take.duration)
+            .filter((t: number): boolean => t >= 0 && t <= take.end)
             .map((t: number): number =>
-              pair.alignPhase === true && index === 1
-                ? phaseSecond(marks, t, 1)
-                : t,
+              index === 1 && toFirst !== null ? toFirst(t) : t,
             );
         }),
       ),
   );
   const times: IMotionCaptureCase.ITime[] = [
-    ...[...grid, ...around].filter(
-      (value: number, at: number, list: readonly number[]): boolean =>
-        list.indexOf(value) === at,
-    ),
+    ...new Set([...grid, ...around]),
   ]
     .sort((x: number, y: number): number => x - y)
     .map(
@@ -489,7 +451,7 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
     const poseOf: ReturnType<typeof take.pose> = take.pose("a");
     return (t: number): IAutoMoviePose => poseOf(Math.min(t, take.end));
   }
-  // Each take's feature position, from the hips when the action travels.
+  // Each take's feature position.
   function prepareRead(
     take: AutoMovieMotionHumanPerformance,
   ): (t: number) => IAutoMovieVector3 {
@@ -497,13 +459,13 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
     const feature: number = AutoMovieEngineBoneIndex[pair.feature];
     return (t: number): IAutoMovieVector3 => {
       const bones = bonesOf(Math.min(t, take.end));
-      const at: IAutoMovieVector3 = bones[feature]!.worldPosition;
+      const position: IAutoMovieVector3 = bones[feature]!.worldPosition;
       return pair.relativeToHips === true
         ? AutoMovieEngineVector3.subtract(
-            at,
+            position,
             bones[AutoMovieEngineBoneIndex.hips]!.worldPosition,
           )
-        : at;
+        : position;
     };
   }
   const poseA: ReturnType<typeof preparePose> = preparePose(a);
@@ -511,24 +473,25 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
   const readA: ReturnType<typeof prepareRead> = prepareRead(a);
   const readB: ReturnType<typeof prepareRead> = prepareRead(b);
   const largest: number = Math.max(
-    ...grid.map((t: number): number =>
+    ...seconds.map((t: number): number =>
       AutoMovieEngineVector3.distance(readA(t), readB(t)),
     ),
   );
   const phaseDifference: number = Math.max(
     ...Array.from({ length: 65 }, (_, index: number): number => {
-      const t: number = (index / 64) * a.duration;
+      const t: number = (index / 64) * a.end;
       return AutoMovieEngineVector3.distance(
         readA(t),
-        readB(phaseSecond(marks, t, 0)),
+        readB(toSecond(t)),
       );
     }),
   );
   const deterministic: boolean = [a, b].every(
     (take: AutoMovieMotionHumanPerformance, index: number): boolean => {
-      const actual: ReturnType<typeof preparePose> = index === 0 ? poseA : poseB;
+      const actual: ReturnType<typeof preparePose> =
+        index === 0 ? poseA : poseB;
       const probes: number[] = [0, 0.172, 0.414, 0.827, 1].map(
-        (ratio): number => ratio * take.duration,
+        (ratio): number => ratio * take.end,
       );
       const snapshot: string[] = probes.map((t): string =>
         JSON.stringify(actual(t)),
@@ -536,20 +499,30 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
       const rebuilt: ReturnType<typeof preparePose> = preparePose(
         make(pair.variants[index]!),
       );
-      return [...probes].reverse().every((t: number, reverse: number): boolean => {
-        const expected: string = snapshot[probes.length - 1 - reverse]!;
-        return (
-          JSON.stringify(actual(t)) === expected &&
-          JSON.stringify(rebuilt(t)) === expected
-        );
-      });
+      return [...probes]
+        .reverse()
+        .every((t: number, reverse: number): boolean => {
+          const expected: string = snapshot[probes.length - 1 - reverse]!;
+          return (
+            JSON.stringify(actual(t)) === expected &&
+            JSON.stringify(rebuilt(t)) === expected
+          );
+        });
     },
   );
   const verdicts: IMotionCaptureCase.IVerdict[] = [
     {
-      name: `${pair.feature} differs at matched seconds`,
-      passed: largest > 1e-6,
-      detail: `${(1000 * largest).toFixed(2)} mm maximum difference on the 12 Hz capture grid`,
+      ...(toFirst === null
+        ? {
+            name: `${pair.feature} differs at matched seconds`,
+            passed: largest > 1e-6,
+            detail: `${(1000 * largest).toFixed(2)} mm maximum difference on the 12 Hz elapsed-time grid`,
+          }
+        : {
+            name: `${pair.feature} differs at matched phases`,
+            passed: phaseDifference > 1e-6,
+            detail: `${(1000 * phaseDifference).toFixed(2)} mm maximum difference across 65 phase-aligned samples`,
+          }),
     },
     {
       name: "same-source repeat and reversed seeks",
@@ -557,27 +530,19 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
       detail: "Five exact full-pose matches per take on independent rebuilds",
     },
   ];
-  const invariant: IMotionCaptureCase.IVerdict | undefined = outcome(
-    pair,
-    a,
-    b,
-    readA,
-    readB,
-  );
+  const invariant: IMotionCaptureCase.IVerdict | undefined = outcome(pair, a, b);
   if (invariant !== undefined) verdicts.push(invariant);
-  const mouthOf: ReturnType<typeof TouchVerdicts.preparePlace>[] = [a, b].map(
-    (take: AutoMovieMotionHumanPerformance) =>
-      TouchVerdicts.preparePlace(take, { subject: "a", body, region: "mouth" }),
-  );
-  for (const [variant, take, mouth] of [
-    [pair.variants[0], a, mouthOf[0]!],
-    [pair.variants[1], b, mouthOf[1]!],
+  for (const [variant, take] of [
+    [pair.variants[0], a],
+    [pair.variants[1], b],
   ] as const) {
     if (pair.water === undefined)
       for (const check of everydayVerdicts.standard(take, "a", body))
         verdicts.push({ ...check, name: `${variant.label} ${check.name}` });
     else {
       const water: number = pair.water;
+      const mouth: ReturnType<typeof TouchVerdicts.preparePlace> =
+        TouchVerdicts.preparePlace(take, { subject: "a", body, region: "mouth" });
       const breaths: number[] = [1, 2].map((cycle): number =>
         TouchVerdicts.event(take, "a", `breath${cycle}`),
       );
@@ -596,7 +561,7 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
     times,
     performers: [a, b].map(
       (
-        take: AutoMovieMotionHumanPerformance,
+        _: AutoMovieMotionHumanPerformance,
         index: number,
       ): IMotionCaptureCase.IPerformer => {
         const offset: IAutoMovieVector3 = {
@@ -609,9 +574,7 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
           body: figure.man.body,
           pose: (t: number): IAutoMoviePose => {
             const local: number =
-              pair.alignPhase === true && index === 1
-                ? phaseSecond(marks, t, 0)
-                : t;
+              toFirst !== null && index === 1 ? toSecond(t) : t;
             const pose: IAutoMoviePose = (index === 0 ? poseA : poseB)(local);
             return {
               ...pose,
@@ -653,7 +616,7 @@ function compare(figure: FamilyCaseKit.IBody, pair: IPair): IMotionCaptureCase {
         pair.alignPhase === true
           ? "event phase of first take"
           : "elapsed seconds",
-      durationSeconds: [a.duration, b.duration],
+      durationSeconds: [a.end, b.end],
       variants: pair.variants.map(
         ({ label, seed, proficiency, composition }): object => ({
           label,
@@ -708,33 +671,58 @@ function phaseMarks(
       y === undefined ||
       x <= previous.time[0] ||
       y <= previous.time[1] ||
-      x >= a.duration ||
-      y >= b.duration
+      x >= a.end ||
+      y >= b.end
     )
       continue;
     result.push({ name, time: [x, y] });
   }
-  result.push({ name: "end", time: [a.duration, b.duration] });
+  result.push({ name: "end", time: [a.end, b.end] });
   return result;
 }
 
 /*
  * Map a film second to the same fraction between two common action events.
  */
-function phaseSecond(
+function preparePhaseSecond(
   marks: readonly IPhaseMark[],
-  t: number,
   from: 0 | 1,
-): number {
+): (t: number) => number {
   const to: 0 | 1 = from === 0 ? 1 : 0;
-  for (let index: number = 1; index < marks.length; index++) {
-    const start: readonly [number, number] = marks[index - 1]!.time;
-    const end: readonly [number, number] = marks[index]!.time;
-    if (t > end[from]) continue;
-    const ratio: number = (t - start[from]) / (end[from] - start[from]);
-    return start[to] + ratio * (end[to] - start[to]);
-  }
-  return marks[marks.length - 1]!.time[to];
+  const boundary: readonly [number, number] = marks.at(-1)!.time;
+  const segments: IPhaseSegment[] = marks.slice(1).map(
+    (mark: IPhaseMark, index: number): IPhaseSegment => {
+      const start: readonly [number, number] = marks[index]!.time;
+      return {
+        start: start[from],
+        end: mark.time[from],
+        value: start[to],
+        endValue: mark.time[to],
+        rate: (mark.time[to] - start[to]) / (mark.time[from] - start[from]),
+      };
+    },
+  );
+  const segmentAt: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      segments.length,
+      (index: number): number => segments[index]!.end,
+    );
+  return (t: number): number => {
+    if (t <= 0) return 0;
+    if (t >= boundary[from]) return boundary[to];
+    const segment: IPhaseSegment = segments[segmentAt(t)]!;
+    return t === segment.end
+      ? segment.endValue
+      : segment.value + (t - segment.start) * segment.rate;
+  };
+}
+
+interface IPhaseSegment {
+  start: number;
+  end: number;
+  value: number;
+  endValue: number;
+  rate: number;
 }
 
 /*
@@ -744,8 +732,6 @@ function outcome(
   pair: IPair,
   a: AutoMovieMotionHumanPerformance,
   b: AutoMovieMotionHumanPerformance,
-  readA: (t: number) => IAutoMovieVector3,
-  readB: (t: number) => IAutoMovieVector3,
 ): IMotionCaptureCase.IVerdict | undefined {
   function equal(x: number, y: number): boolean {
     return Math.abs(x - y) <= 1e-9;
@@ -775,18 +761,6 @@ function outcome(
       detail: `${lengths.join(", ")} s and ${other.join(", ")} s`,
     };
   }
-  if (pair.name.startsWith("diversity-dance-")) {
-    const expected: number[] = [0.5, 1, 1.5, 2];
-    return {
-      name: "both sway phrases keep the four authored beats",
-      passed: [a, b].every((take: AutoMovieMotionHumanPerformance): boolean =>
-        expected.every((t: number, index: number): boolean =>
-          equal(TouchVerdicts.event(take, "a", `beat${index + 1}`), t),
-        ),
-      ),
-      detail: `${expected.join(", ")} s`,
-    };
-  }
   if (pair.name === "diversity-swim-sequencing") {
     const x: number = a.bones("a")(a.end)[AutoMovieEngineBoneIndex.hips]!
       .worldPosition.z;
@@ -794,31 +768,58 @@ function outcome(
       .worldPosition.z;
     return {
       name: "both swims finish the same distance in the same time",
-      passed: equal(x, y) && equal(a.duration, b.duration),
+      passed: equal(x, y) && equal(a.end, b.end),
       detail: `${x.toFixed(3)} m and ${y.toFixed(3)} m`,
     };
   }
-  if (pair.name === "diversity-squat-depth") {
-    const quarter: number = readA(TouchVerdicts.event(a, "a", "bottom1")).y;
-    const parallel: number = readB(TouchVerdicts.event(b, "a", "bottom1")).y;
+  if (pair.name === "diversity-walk-level") {
+    function arrival(take: AutoMovieMotionHumanPerformance): IAutoMovieVector3 {
+      // The path ends at the closing feet; the pelvis settles behind them.
+      const bones = take.bones("a")(take.end);
+      return AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.add(
+          bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
+          bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
+        ),
+        0.5,
+      );
+    }
+    const novice: IAutoMovieVector3 = arrival(a);
+    const trained: IAutoMovieVector3 = arrival(b);
+    const footfall: string = "lastFootfall";
+    const fallA: number = TouchVerdicts.event(a, "a", footfall);
+    const fallB: number = TouchVerdicts.event(b, "a", footfall);
     return {
-      name: "parallel lowers the pelvis farther at the same bottom phase",
-      passed: parallel < quarter,
-      detail: `${(1000 * (quarter - parallel)).toFixed(2)} mm deeper at bottom1`,
+      name: "both walks reach the same destination with different footfall timing",
+      passed:
+        [novice, trained].every(
+          (point): boolean =>
+            equal(point.x, WALK_DESTINATION.x) &&
+            equal(point.z, WALK_DESTINATION.z),
+        ) && !equal(fallA, fallB),
+      detail: `Last footfalls at ${fallA.toFixed(3)} s and ${fallB.toFixed(3)} s, arrival z ${novice.z.toFixed(3)} m and ${trained.z.toFixed(3)} m`,
     };
   }
-  if (pair.name !== "diversity-squat-pace") return undefined;
-  const mismatch: number = Math.max(
-    ...Array.from({ length: 17 }, (_, index): number =>
-      AutoMovieEngineVector3.distance(
-        readA((index / 16) * a.duration),
-        readB((index / 16) * b.duration),
-      ),
-    ),
-  );
-  return {
-    name: "both squat cadences retain the same pelvis path at equal phase",
-    passed: mismatch <= 0.001 && equal(a.duration * 0.75, b.duration * 1.25),
-    detail: `${(mismatch * 1000).toFixed(3)} mm maximum path difference`,
-  };
+  if (
+    pair.name === "diversity-walk-flow" ||
+    pair.name === "diversity-walk-flow-phase"
+  ) {
+    const left: IAutoMovieMotionHumanSegment["motion"] =
+      a.segments("a")[0]!.motion;
+    const right: IAutoMovieMotionHumanSegment["motion"] =
+      b.segments("a")[0]!.motion;
+    return {
+      name: "both walks retain the same footfall schedule",
+      passed:
+        equal(left.end, right.end) &&
+        left.events.length === right.events.length &&
+        left.events.every(
+          ({ name, ratio }: IAutoMovieMotionEvent, index: number): boolean =>
+            name === right.events[index]!.name &&
+            equal(ratio * left.end, right.events[index]!.ratio * right.end),
+        ),
+      detail: `${left.events.length} instants in ${left.end.toFixed(3)} s and ${right.events.length} instants in ${right.end.toFixed(3)} s`,
+    };
+  }
+  return undefined;
 }

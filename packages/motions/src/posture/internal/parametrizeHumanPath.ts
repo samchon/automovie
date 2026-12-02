@@ -1,7 +1,7 @@
 import { HUMAN_PATH_PARAMETERIZATION_INITIAL_X } from "./HUMAN_PATH_PARAMETERIZATION_INITIAL_X";
 import type { IHumanPathParameterizationProblem } from "./IHumanPathParameterizationProblem";
 import type { IHumanPathParameterizationResult } from "./IHumanPathParameterizationResult";
-import type { IHumanPathParameterizationStages } from "./IHumanPathParameterizationStages";
+import type { IHumanPathParameterizationStage } from "./IHumanPathParameterizationStages";
 import type { IHumanSeidelFeasible2 } from "./IHumanSeidelFeasible2";
 import type { IHumanSeidelInfeasible } from "./IHumanSeidelInfeasible";
 import { prepareSolveHumanPathStage } from "./solveHumanPathStage";
@@ -34,12 +34,10 @@ import { solveHumanPathStages } from "./solveHumanPathStages";
 export function parametrizeHumanPath(
   problem: IHumanPathParameterizationProblem,
 ): IHumanPathParameterizationResult {
-  const stages: IHumanPathParameterizationStages =
+  const stages: readonly IHumanPathParameterizationStage[] =
     solveHumanPathStages(problem);
-  const solve = stages.deltas.map((_delta: number, i: number) =>
-    prepareSolveHumanPathStage(stages, i),
-  );
   const n: number = problem.path.gridpoints.length - 1;
+  const solve = stages.slice(0, n).map(prepareSolveHumanPathStage);
   const parametrization: number[] = new Array<number>(n + 1).fill(0);
   const controllable: [number, number][] = problem.path.gridpoints.map(
     (): [number, number] => [0, 0],
@@ -75,7 +73,7 @@ export function parametrizeHumanPath(
   // TOPPRA::computeForwardPass.
   parametrization[0] = problem.start * problem.start;
   for (let i: number = 0; i < n; ++i) {
-    const delta: number = stages.deltas[i]!;
+    const delta: number = stages[i]!.delta!;
     const x: number = parametrization[i]!;
     const solved: IHumanSeidelFeasible2 | IHumanSeidelInfeasible =
       solve[i]!(

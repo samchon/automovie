@@ -2,7 +2,6 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
   IAutoMoviePhysicalShapeHull,
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -11,9 +10,12 @@ import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../AutoMovieEnginePhysicsPairDistanceTypes";
-import "../internal/physicalHullEdges";
 import { PhysicalShapePairDistanceImplementationData } from "./PhysicalShapePairDistanceImplementationData";
 import { physicalShapeBoundsImplementation } from "./physicalShapeBoundsImplementation";
+import {
+  preparePhysicalShapeFrame,
+  type physicalShapeFrame,
+} from "./physicalShapeFrame";
 import { physicalShapeQueryImplementation } from "./physicalShapeQueryImplementation";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
@@ -56,9 +58,9 @@ function preparePhysicalShapePairDistance(
 ) => number {
   const solidA: IAutoMoviePhysicalShape = bind(shapeA);
   const solidB: IAutoMoviePhysicalShape = bind(shapeB);
-  const ofA: ReturnType<typeof prepareSide> = prepareSide(solidA, solidB);
-  const ofB: ReturnType<typeof prepareSide> = prepareSide(solidB, solidA);
-  return (poseA, poseB) => ofB(poseB, poseA, ofA(poseA, poseB, Infinity));
+  const a: IShapeDistance = prepareShapeDistance(solidA);
+  const b: IShapeDistance = prepareShapeDistance(solidB);
+  return (poseA, poseB) => readShapePairDistance(a, b, poseA, poseB);
 }
 
 /*
@@ -79,71 +81,85 @@ function bind(shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape {
 }
 
 /*
- * The least of a distance found so far and one shape's wires' distance to the
- * other shape, less the wires' radius.
+ * A shape's fixed geometry, shared whether it supplies the wires or the solid.
  */
-function prepareSide(
-  shape: IAutoMoviePhysicalShape,
-  other: IAutoMoviePhysicalShape,
-): (
-  pose: IAutoMovieRigidTransform,
-  otherPose: IAutoMovieRigidTransform,
-  least: number,
-) => number {
-  const frame: AutoMovieEnginePhysicsPairDistanceTypes.IWires =
-    PhysicalShapePairDistanceImplementationData.frameOf(shape);
-  const boundsAt: ReturnType<
-    typeof physicalShapeBoundsImplementation.preparePhysicalShapeBounds
-  > = physicalShapeBoundsImplementation.preparePhysicalShapeBounds(other);
-  const distanceAt: ReturnType<
-    typeof physicalShapeQueryImplementation.prepareDistance
-  > = physicalShapeQueryImplementation.prepareDistance(other);
-  return (pose, otherPose, found) => {
-    let least: number = found;
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      pose.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        pose.rotation,
-        shape.transform.position,
-      ),
-    );
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      pose.rotation,
-      shape.transform.rotation,
-    );
-    function world(p: IAutoMovieVector3): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
-        centre,
-        AutoMovieEngineQuaternion.rotateVector(rotation, p),
-      );
-    }
-
-    // The other shape lies inside the sphere about its bounds, so a wire is
-    // no nearer it than the wire is to that sphere, inside the shape or out:
-    // a wire that far cannot lower the least found so far and is not queried.
-    const bounds: IAutoMoviePhysicalShapeBounds.IResult = boundsAt(otherPose);
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(bounds.min, bounds.max),
-      0.5,
-    );
-    const around: number = AutoMovieEngineVector3.distance(middle, bounds.max);
-    const distance: AutoMovieEnginePhysics.ISegmentDistance =
-      distanceAt(otherPose);
-    for (const [a, b] of frame.segments) {
-      const from: IAutoMovieVector3 = world(a);
-      const to: IAutoMovieVector3 = a === b ? from : world(b);
-      const bound: number = least + around + frame.radius;
-      if (
-        bound <= 0 ||
-        AutoMovieEngineMath.pointSegmentDistanceSquared(middle, from, to) >=
-          bound * bound
-      )
-        continue;
-
-      least = Math.min(least, distance(from, to) - frame.radius);
-    }
-    return least;
+function prepareShapeDistance(shape: IAutoMoviePhysicalShape): IShapeDistance {
+  return {
+    frame: preparePhysicalShapeFrame(shape),
+    wires: PhysicalShapePairDistanceImplementationData.frameOf(shape),
+    bounds:
+      physicalShapeBoundsImplementation.preparePhysicalShapeBoundsFromFrame(shape),
+    distance: physicalShapeQueryImplementation.prepareDistanceFromFrame(shape),
   };
+}
+
+/** Read signed distance using geometry prepared for each shape. */
+function readShapePairDistance(
+  a: IShapeDistance,
+  b: IShapeDistance,
+  poseA: IAutoMovieRigidTransform,
+  poseB: IAutoMovieRigidTransform,
+): number {
+  const frameA: physicalShapeFrame.IFrame = a.frame(poseA);
+  const frameB: physicalShapeFrame.IFrame = b.frame(poseB);
+  return readSide(b, a, frameB, frameA, readSide(a, b, frameA, frameB, Infinity));
+}
+
+/* Read one shape's wires against the other shape in their original order. */
+function readSide(
+  own: IShapeDistance,
+  other: IShapeDistance,
+  { centre, rotation }: physicalShapeFrame.IFrame,
+  otherFrame: physicalShapeFrame.IFrame,
+  found: number,
+): number {
+  const { segments, radius } = own.wires;
+  let least: number = found;
+  function world(p: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      centre,
+      AutoMovieEngineQuaternion.rotateVector(rotation, p),
+    );
+  }
+
+  // The other shape lies inside the sphere about its bounds, so a wire is
+  // no nearer it than the wire is to that sphere, inside the shape or out.
+  const bounds: IAutoMoviePhysicalShapeBounds.IResult = other.bounds(
+    otherFrame.centre,
+    otherFrame.rotation,
+  );
+  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    AutoMovieEngineVector3.add(bounds.min, bounds.max),
+    0.5,
+  );
+  const around: number = AutoMovieEngineVector3.distance(middle, bounds.max);
+  const distance: AutoMovieEnginePhysics.ISegmentDistance =
+    other.distance(otherFrame);
+  for (const [a, b] of segments) {
+    const from: IAutoMovieVector3 = world(a);
+    const to: IAutoMovieVector3 = a === b ? from : world(b);
+    const bound: number = least + around + radius;
+    if (
+      bound <= 0 ||
+      AutoMovieEngineMath.preparePointSegmentDistanceSquared(from, to)(middle) >=
+        bound * bound
+    )
+      continue;
+
+    least = Math.min(least, distance(from, to) - radius);
+  }
+  return least;
+}
+
+interface IShapeDistance {
+  frame: ReturnType<typeof preparePhysicalShapeFrame>;
+  wires: AutoMovieEnginePhysicsPairDistanceTypes.IWires;
+  bounds: ReturnType<
+    typeof physicalShapeBoundsImplementation.preparePhysicalShapeBoundsFromFrame
+  >;
+  distance: ReturnType<
+    typeof physicalShapeQueryImplementation.prepareDistanceFromFrame
+  >;
 }
 
 interface IPhysicalShapePairDistanceImplementation {

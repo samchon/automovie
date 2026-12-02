@@ -21,6 +21,7 @@ import { ExerciseKey } from "./ExerciseKey";
 import { balletPositions } from "./balletPositions";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
 
 /*
  * A grand jeté: a leap from the supporting foot onto the leading one, the legs
@@ -115,7 +116,7 @@ export namespace balletJete {
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
 
     // Timing: plié, push, flight, landing, closing.
-    const take: number = beats.at(1);
+    const take: number = danceGrooveEnvelope.setupEnd(beats);
     const push: number = Math.min(PUSH, 0.5 * take);
 
     // The hips: over the supporting foot in plié, up to the take-off

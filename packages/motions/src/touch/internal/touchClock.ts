@@ -15,9 +15,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { humanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
-import { humanTouchFormPeriod } from "../../compose/internal/humanTouchFormPeriod";
+import { prepareHumanTouchFormPeriod } from "../../compose/internal/humanTouchFormPeriod";
 import { motionClock } from "../../compose/internal/motionClock";
 import type { touchCrossedSupport } from "./touchCrossedSupport";
 import type { touchHold } from "./touchHold";
@@ -59,12 +59,11 @@ export function touchClock(
   let far: number = 0;
   for (const [side, target] of hands) {
     const at: IAutoMovieVector3 = region(target)(entry, 0).point;
-    const from: IAutoMovieVector3 = humanTouchEffectorPoint(
+    const from: IAutoMovieVector3 = prepareHumanTouchEffectorPoint(
       body,
-      bones,
       side,
       effector,
-    );
+    )(bones);
     far = Math.max(
       far,
       Math.hypot(at.x - from.x, at.y - from.y, at.z - from.z),
@@ -86,12 +85,8 @@ export function touchClock(
   );
   const repetition: number =
     repeated ??
-    humanTouchFormPeriod(
-      body,
-      kind,
-      humanTimingSeconds(
-        HUMAN_TOUCH_FORM_FORMS[kind].period,
-      ),
+    prepareHumanTouchFormPeriod(body, kind)(
+      humanTimingSeconds(HUMAN_TOUCH_FORM_FORMS[kind].period),
     );
   return touchClock.phrase(context, {
     reach,

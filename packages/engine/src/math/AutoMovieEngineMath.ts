@@ -59,11 +59,13 @@ import { AutoMovieEngineQuaternion } from "./AutoMovieEngineQuaternion";
 import { AutoMovieEngineQuaternionNlerpDotThreshold } from "./AutoMovieEngineQuaternionNlerpDotThreshold";
 import { AutoMovieEngineVector3 } from "./AutoMovieEngineVector3";
 import { AutoMovieEngineMathDelaunay } from "./internal/AutoMovieEngineMathDelaunay";
-import type { IClosestSegmentParameters } from "./internal/IClosestSegmentParameters";
 import { preparePointSegmentParameter } from "./internal/pointSegmentParameter";
 import { prepareDenseSolver } from "./internal/prepareDenseSolver";
 import { readBasisQuaternion } from "./internal/readBasisQuaternion";
-import { solveClosestSegmentParameters } from "./internal/solveClosestSegmentParameters";
+import {
+  closestPreparedSegmentPoints,
+  prepareClosestSegment,
+} from "./internal/solveClosestSegmentParameters";
 import { solveDenseSystem } from "./internal/solveDenseSystem";
 import { AutoMovieEngineMathPinnedElastica } from "./internal/AutoMovieEngineMathPinnedElastica";
 import { prepareShortestArcFrom } from "./internal/prepareShortestArcFrom";
@@ -494,7 +496,9 @@ export namespace AutoMovieEngineMath {
    *   argument's unit; positive. A tolerance finer than the spacing of doubles
    *   at the boundary stops at two adjacent doubles instead, the finest bracket
    *   the arithmetic holds.
-   * @returns The end of the final bracket where the condition does not hold,
+   * @param end Which side of the final bracket to return. The default is
+   *   the end where the condition does not hold.
+   * @returns The requested side of the final bracket,
    *   within `tolerance` of the boundary, or one double from it when the
    *   tolerance is finer than that; `high` itself when the bracket is already
    *   no wider than `tolerance`.
@@ -505,6 +509,7 @@ export namespace AutoMovieEngineMath {
     low: number,
     high: number,
     tolerance: number,
+    end: "lower" | "upper" = "upper",
   ): number {
     if (tolerance <= 0)
       throw new Error("A bracketed bisection needs a positive tolerance");
@@ -525,7 +530,7 @@ export namespace AutoMovieEngineMath {
       if (holds(mid)) lo = mid;
       else hi = mid;
     }
-    return hi;
+    return end === "lower" ? lo : hi;
   }
 
   /**
@@ -800,13 +805,12 @@ export namespace AutoMovieEngineMath {
   ): (point: Pick<IAutoMovieVector3, "x" | "z">) => IAutoMovieVector3 {
     const flatStart: IAutoMovieVector3 = { x: start.x, y: 0, z: start.z };
     const flatEnd: IAutoMovieVector3 = { x: end.x, y: 0, z: end.z };
+    const flat = prepareClosestSegment(flatStart, flatEnd);
     return (point: Pick<IAutoMovieVector3, "x" | "z">): IAutoMovieVector3 => {
       const query: IAutoMovieVector3 = { x: point.x, y: 0, z: point.z };
-      return AutoMovieEngineMath.closestPointsBetweenSegments(
-        query,
-        query,
-        flatStart,
-        flatEnd,
+      return closestPreparedSegmentPoints(
+        prepareClosestSegment(query, query),
+        flat,
       ).pointB;
     };
   }
@@ -845,31 +849,10 @@ export namespace AutoMovieEngineMath {
     c: IAutoMovieVector3,
     d: IAutoMovieVector3,
   ): IAutoMovieClosestSegmentPoints {
-    const along: IClosestSegmentParameters | null =
-      solveClosestSegmentParameters(a, b, c, d);
-    if (along === null)
-      return { pointA: { ...a }, pointB: { ...c }, distance: 0 };
-    const { s, t }: IClosestSegmentParameters = along;
-    const pointA: IAutoMovieVector3 = {
-      x: a.x + (b.x - a.x) * s,
-      y: a.y + (b.y - a.y) * s,
-      z: a.z + (b.z - a.z) * s,
-    };
-    const pointB: IAutoMovieVector3 = {
-      x: c.x + (d.x - c.x) * t,
-      y: c.y + (d.y - c.y) * t,
-      z: c.z + (d.z - c.z) * t,
-    };
-    const distance: number = Math.hypot(
-      pointA.x - pointB.x,
-      pointA.y - pointB.y,
-      pointA.z - pointB.z,
+    return closestPreparedSegmentPoints(
+      prepareClosestSegment(a, b),
+      prepareClosestSegment(c, d),
     );
-    if (AutoMovieEngineMath.overflowsBinary64(distance))
-      throw new Error(
-        "Segment proximity cannot represent its witness distance.",
-      );
-    return { pointA, pointB, distance };
   }
 
   /**

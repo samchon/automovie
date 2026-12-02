@@ -73,6 +73,12 @@ export interface IAutoMoviePhysicalControllerCheckpoint {
    */
   contactTargets?: Record<string, IAutoMoviePhysicalTargetInterval.IPlan>;
 
+  /**
+   * Disturbance playback lifecycle by body. The corresponding recorded inputs
+   * are in the balance checkpoint.
+   */
+  spanPlayback?: [body: string, started: boolean, handed: boolean][];
+
   /** Causal handoff state by body then bone; absent restores no handoffs. */
   handoffs?: Record<string, Record<string, IAutoMoviePhysicalHandoff>>;
 

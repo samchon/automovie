@@ -9,6 +9,7 @@ import type {
 import { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { AutoMovieEngineXpbdCollider } from "./AutoMovieEngineXpbdCollider";
 import { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
+import type { AutoMovieEngineXpbdSupportRows } from "./AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 
@@ -27,6 +28,9 @@ export namespace AutoMovieEngineXpbdSnapshot {
    * records it.
    */
   export interface IState {
+    /** Contact collider references are handles in version 2. */
+    format?: 2;
+
     /** World gravity. */
     gravity: IAutoMovieVector3;
 
@@ -114,10 +118,10 @@ export namespace AutoMovieEngineXpbdSnapshot {
     AutoMovieEngineXpbdWorld.IContact,
     "a" | "b"
   > {
-    /** The first collider's index in the state's colliders. */
+    /** The first collider's handle in version 2. */
     a: number;
 
-    /** The second collider's index in the state's colliders. */
+    /** The second collider's handle in version 2. */
     b: number;
   }
 
@@ -129,25 +133,17 @@ export namespace AutoMovieEngineXpbdSnapshot {
    *   creation order.
    */
   export function write(world: AutoMovieEngineXpbdWorld): IState {
+    let next: number = 0;
+    for (const entries of [world.bodies, world.colliders, world.joints])
+      for (const { handle } of entries) next = Math.max(next, handle + 1);
     return {
+      format: 2,
       gravity: { ...world.gravity },
       settings: [
         world.timestep,
         world.allowedError,
         world.contactFrequency,
-        Math.max(
-          0,
-          ...world.bodies.map(
-            (body: AutoMovieEngineXpbdBody): number => body.handle + 1,
-          ),
-          ...world.colliders.map(
-            (collider: AutoMovieEngineXpbdCollider): number =>
-              collider.handle + 1,
-          ),
-          ...world.joints.map(
-            (joint: AutoMovieEngineXpbdJoint): number => joint.handle + 1,
-          ),
-        ),
+        next,
       ],
       bodies: world.bodies.map(
         (body: AutoMovieEngineXpbdBody): IBodyState => ({
@@ -194,8 +190,8 @@ export namespace AutoMovieEngineXpbdSnapshot {
       contacts: world.lastContacts().map(
         (contact: AutoMovieEngineXpbdWorld.IContact): IContactState => ({
           ...structuredClone({ ...contact, a: undefined, b: undefined }),
-          a: world.colliders.indexOf(contact.a),
-          b: world.colliders.indexOf(contact.b),
+          a: contact.a.handle,
+          b: contact.b.handle,
         }),
       ),
       activeSets: world.bodies.flatMap(
@@ -205,8 +201,8 @@ export namespace AutoMovieEngineXpbdSnapshot {
             : [
                 {
                   body: body.handle,
-                  first: [...body.activeSet.first],
-                  second: [...body.activeSet.second],
+                  first: body.activeSet.first.map(writeWarmPlace),
+                  second: body.activeSet.second.map(writeWarmPlace),
                 },
               ],
       ),
@@ -221,6 +217,8 @@ export namespace AutoMovieEngineXpbdSnapshot {
    * @param world An empty world built with the state's gravity.
    */
   export function read(state: IState, world: AutoMovieEngineXpbdWorld): void {
+    if (state.format !== undefined && state.format !== 2)
+      throw new Error("Unsupported XPBD snapshot format");
     [world.timestep, world.allowedError, world.contactFrequency] =
       state.settings;
     const bodies: (AutoMovieEngineXpbdBody | undefined)[] = [];
@@ -271,19 +269,28 @@ export namespace AutoMovieEngineXpbdSnapshot {
         if (motor !== null) joint.motors[axis] = motor;
       world.adoptJoint(joint);
     }
+    const colliders = new Map(
+      world.colliders.map((collider) => [collider.handle, collider] as const),
+    );
+    const byIndex: boolean = legacyContactIndices(state, world, colliders);
+    function collider(reference: number): AutoMovieEngineXpbdCollider {
+      const found = byIndex ? world.colliders[reference] : colliders.get(reference);
+      if (found === undefined) throw new Error("Unknown XPBD snapshot collider");
+      return found;
+    }
     world.adoptContacts(
       state.contacts.map(
         (entry: IContactState): AutoMovieEngineXpbdWorld.IContact => ({
           ...entry,
-          a: world.colliders[entry.a]!,
-          b: world.colliders[entry.b]!,
+          a: collider(entry.a),
+          b: collider(entry.b),
         }),
       ),
     );
     for (const entry of state.activeSets)
       bodies[entry.body]!.activeSet = {
-        first: [...entry.first],
-        second: [...entry.second],
+        first: readWarmLevel(entry.first),
+        second: readWarmLevel(entry.second),
       };
     world.resume(state.settings[3]);
   }
@@ -310,6 +317,67 @@ export namespace AutoMovieEngineXpbdSnapshot {
   export function revive(_key: string, value: unknown): unknown {
     return value === NEGATIVE_ZERO ? -0 : value;
   }
+}
+
+/*
+ * Older snapshots used handles or indices without a discriminator. Restore
+ * only when the references identify one unambiguous set of colliders.
+ */
+function legacyContactIndices(
+  state: AutoMovieEngineXpbdSnapshot.IState,
+  world: AutoMovieEngineXpbdWorld,
+  colliders: ReadonlyMap<number, AutoMovieEngineXpbdCollider>,
+): boolean {
+  if (state.format !== undefined) return false;
+  let indexed: boolean = true;
+  let handled: boolean = true;
+  let different: boolean = false;
+  for (const { a, b } of state.contacts)
+    for (const reference of [a, b]) {
+      const index = world.colliders[reference];
+      const handle = colliders.get(reference);
+      indexed &&= index !== undefined;
+      handled &&= handle !== undefined;
+      different ||= index !== handle;
+    }
+  if (indexed && handled && different)
+    throw new Error("Ambiguous legacy XPBD snapshot collider references");
+  return indexed;
+}
+
+/** Encode a warm row with the snapshot's existing key grammar. */
+function writeWarmPlace(
+  [kind, owner, group, row]: AutoMovieEngineXpbdSupportRows.WarmPlace,
+): string {
+  if (kind === 0) return `n${owner}.${group}:${row}`;
+  if (kind === 1)
+    return `p${owner}.${group}:${row < 2 ? -1 : 1}${row % 2 === 0 ? -1 : 1}`;
+  if (kind === 2) return `t${owner}.${group}:${row === 0 ? -1 : 1}`;
+  if (kind === 3) return `c${owner}:${group}${row === 0 ? "-" : "+"}`;
+  return `b${owner}`;
+}
+
+/** Read each snapshot key into the matching solver place once. */
+function readWarmLevel(keys: readonly string[]): AutoMovieEngineXpbdSupportRows.WarmPlace[] {
+  const active: AutoMovieEngineXpbdSupportRows.WarmPlace[] = [];
+  for (const key of keys) {
+    const patch = /^([npt])(\d+)\.(\d+):(-?\d+(?:-\d+)?)$/.exec(key);
+    if (patch !== null) {
+      const [kind, owner, group, row] = patch.slice(1);
+      if (kind === "n") active.push([0, Number(owner), Number(group), Number(row)]);
+      else if (kind === "p") {
+        const place = ["-1-1", "-11", "1-1", "11"].indexOf(row!);
+        if (place >= 0) active.push([1, Number(owner), Number(group), place]);
+      } else if (row === "-1" || row === "1")
+        active.push([2, Number(owner), Number(group), row === "-1" ? 0 : 1]);
+      continue;
+    }
+    const cap = /^c(\d+):(\d+)([-+])$/.exec(key);
+    if (cap !== null) active.push([3, Number(cap[1]), Number(cap[2]), cap[3] === "-" ? 0 : 1]);
+    const bound = /^b(\d+)$/.exec(key);
+    if (bound !== null) active.push([4, Number(bound[1]), 0, 0]);
+  }
+  return active;
 }
 
 /*

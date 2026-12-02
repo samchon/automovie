@@ -12,7 +12,7 @@ import type { IAutoMovieMotionSlotSuccess } from "./IAutoMovieMotionSlotSuccess"
  *
  * An entity declares its slots (`ISlot`). A law writes its claims (`IClaim`) in
  * seconds since its action's start; the performance shifts them by the action's
- * start and the ledger (`AutoMovieEngineMotionSlot.admit`) admits them in film
+ * start and the ledger (`AutoMovieEngineMotionSlot.prepareAdmit`) admits them in film
  * seconds. A claim is admitted when its slot lists its role, the claims
  * overlapping it stay within the slot's capacity, and the weight they bear
  * stays within the slot's load; a failed admission becomes an `affordance`

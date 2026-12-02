@@ -229,14 +229,25 @@ export namespace AutoMovieArchetypeFrame {
     direction: IAutoMovieVector3,
     degrees: number,
   ): IMotion {
-    const rotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle(direction)(degrees);
-    return {
-      rotation,
-      translation: AutoMovieEngineVector3.subtract(
-        through,
-        AutoMovieEngineQuaternion.rotateVector(rotation, through),
-      ),
+    return prepareTurn(through, direction)(degrees);
+  }
+
+  /** Prepare a turn about a fixed parent-space line for reads in degrees. */
+  export function prepareTurn(
+    through: IAutoMovieVector3,
+    direction: IAutoMovieVector3,
+  ): (degrees: number) => IMotion {
+    const pivot: IAutoMovieVector3 = { ...through };
+    const rotate = AutoMovieEngineQuaternion.prepareAxisAngle(direction);
+    return (degrees): IMotion => {
+      const rotation: IAutoMovieQuaternion = rotate(degrees);
+      return {
+        rotation,
+        translation: AutoMovieEngineVector3.subtract(
+          pivot,
+          AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
+        ),
+      };
     };
   }
 }

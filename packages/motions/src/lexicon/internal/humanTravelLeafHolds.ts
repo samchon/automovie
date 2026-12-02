@@ -160,7 +160,7 @@ export namespace humanTravelLeafHolds {
     const tip: ReturnType<typeof prepareHumanTrunkPoseTip> =
       prepareHumanTrunkPoseTip(context.body);
     function standing(t: number): IAutoMovieMotionHumanPosture {
-      return props.standing.posture(t, undefined, projection);
+      return props.standing.posture(t, projection);
     }
     const base: (t: number) => IAutoMovieMotionHumanPosture =
       lean > 0 ? (t) => tip(standing(t), lean, 0) : standing;
@@ -268,21 +268,27 @@ export namespace humanTravelLeafHolds {
     // The fit at the knots, and between two knots at the interval's middle
     // wherever the miss there is farther than `HOLD` from the line between
     // its ends (AutoKnots, Vitenti et al. 2024), down to one reading apart.
-    function at(t: number): IMiss {
-      return miss(t === props.take ? first : fit(t));
-    }
-    function refine(a: number, b: number): number | undefined {
-      if (b - a <= props.tick) return undefined;
-      const middle: number = (a + b) / 2;
-      const value: IMiss = at(middle);
+    function refine(a: IFittedKnot, b: IFittedKnot): number | undefined {
+      if (b.time - a.time <= props.tick) return undefined;
+      const middle: number = (a.time + b.time) / 2;
+      const value: IMiss =
+        middle === a.time ? a : middle === b.time ? b : miss(fit(middle));
       if (value.lost) return middle;
-      if (Math.abs(value.error - (at(a).error + at(b).error) / 2) <= HOLD)
+      if (Math.abs(value.error - (a.error + b.error) / 2) <= HOLD)
         return undefined;
-      return refine(a, middle) ?? refine(middle, b);
+      const knot: IFittedKnot = { time: middle, ...value };
+      return refine(a, knot) ?? refine(knot, b);
     }
-    for (const knot of knots) if (at(knot).lost) return knot;
-    for (let i: number = 1; i < knots.length; ++i) {
-      const found: number | undefined = refine(knots[i - 1]!, knots[i]!);
+    const anchor: IMiss = miss(first);
+    const fitted: IFittedKnot[] = [];
+    for (const time of knots) {
+      if (fitted.at(-1)?.time === time) continue;
+      const value: IMiss = time === props.take ? anchor : miss(fit(time));
+      if (value.lost) return time;
+      fitted.push({ time, ...value });
+    }
+    for (let i: number = 1; i < fitted.length; ++i) {
+      const found: number | undefined = refine(fitted[i - 1]!, fitted[i]!);
       if (found !== undefined) return found;
     }
     return undefined;
@@ -297,6 +303,11 @@ interface IFit {
   goal: IAutoMovieHumanLimbGoal;
   bone: IAutoMovieResolvedBone;
   turn: IAutoMovieQuaternion;
+}
+
+/* A fitted endpoint reused by both neighbouring intervals. */
+interface IFittedKnot extends IMiss {
+  time: number;
 }
 
 /*

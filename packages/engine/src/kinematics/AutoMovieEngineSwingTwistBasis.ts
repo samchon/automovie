@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
+import { normalizeJointAxes } from "./internal/jointAxes";
 
 /**
  * The frame a ball joint's swing and twist are read in: its unit axes, the
@@ -38,9 +38,7 @@ export namespace AutoMovieEngineSwingTwistBasis {
   export function of(
     axes: IAutoMovieJointAxes,
   ): IAutoMovieSwingTwistBasis.IBasis {
-    return fromNormalized(
-      AutoMovieEngineKinematics.normalizeJointAxes(axes, "swingTwistRange axes"),
-    );
+    return fromNormalized(normalizeJointAxes(axes, "swingTwistRange axes"));
   }
 
   /**

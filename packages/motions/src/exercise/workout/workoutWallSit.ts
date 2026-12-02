@@ -28,9 +28,10 @@ import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
-import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
+import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
 import { prepareHumanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
-import { humanMaterialContactPreparePosture } from "../../posture/internal/humanMaterialContactPreparePosture";
+import { prepareHumanMaterialContactPosture } from "../../posture/internal/humanMaterialContactPreparePosture";
+import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
 
 /*
  * Fit the held wall sit to its named fixed face and verify the floor friction
@@ -47,7 +48,7 @@ export function workoutWallSit(
   if (context.params.kind !== "wallSit" || on === undefined) return plan;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(on.prop);
   const site: IHumanMaterialContactSite | undefined =
-    humanMaterialContactPrepare(reader, on.affordance)(context.offset);
+    prepareHumanMaterialContact(reader, on.affordance)(context.offset);
   const source: IAutoMovieMotionHumanPosture = plan.posture(ready);
   const face: IHumanMaterialContactFace | undefined = site?.at(context.offset);
   if (
@@ -70,10 +71,10 @@ export function workoutWallSit(
       on.affordance,
       "the wall must be upright and face the sitter's back",
     );
-  const measure: ReturnType<typeof humanMaterialContactPreparePosture> =
-    humanMaterialContactPreparePosture(context.body, WorkoutWallSitData.TORSO);
+  const measure: ReturnType<typeof prepareHumanMaterialContactPosture> =
+    prepareHumanMaterialContactPosture(context.body, site, WorkoutWallSitData.TORSO);
   const approach: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-    measure(source, face);
+    measure(source, face.frame);
   if (approach === undefined)
     throw refusal(on.affordance, "the sitter's back misses the wall");
   const delta: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -105,7 +106,7 @@ export function workoutWallSit(
       );
   }
   const bearing: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-    measure(held, face);
+    measure(held, face.frame);
   if (bearing === undefined || Math.abs(bearing.clearance) > 1e-5)
     throw refusal(on.affordance, "the held back misses the wall");
   const center: IAutoMovieVector3 =
@@ -149,27 +150,32 @@ export function workoutWallSit(
   const envelope: (t: number) => number = (t: number): number =>
     share(ready > 0 ? t / ready : 1) *
     (release >= duration ? 1 : 1 - share((t - release) / tail));
-  return {
-    ...plan,
-    contacts: [
-      ...plan.contacts,
-      {
-        part: "back",
-        kind: "bear",
-        region: bearing.bone === "hips" ? "lowerBack" : "upperBack",
-        start: ready / duration,
-        end: release / duration,
-        support: site.support,
-        material: bearing,
-        load: 0,
-      },
-    ],
-    posture: (
-      ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-    ): IAutoMovieMotionHumanPosture => {
-      return fit(plan.posture(...args), envelope(args[0]));
-    },
+  const contact: IAutoMovieMotionHumanContactWindow = {
+    part: "back",
+    kind: "bear",
+    region: bearing.bone === "hips" ? "lowerBack" : "upperBack",
+    start: ready / duration,
+    end: release / duration,
+    support: site.support,
+    material: bearing,
+    load: 0,
   };
+  function wrap(
+    read: IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    return (t, projection, evaluation) =>
+      fit(read(t, projection, evaluation), envelope(t));
+  }
+  return mapHumanActionPlan(plan, (source) => ({
+    ...source,
+    contacts: [...source.contacts, contact],
+    posture: wrap(source.posture.bind(source)),
+    preparePosture: (channels) => {
+      const read: IAutoMovieMotionHumanActionPlan.Read =
+        source.preparePosture?.(channels) ?? source.posture.bind(source);
+      return channels.includes("root") ? wrap(read) : read;
+    },
+  }));
 }
 
 /*

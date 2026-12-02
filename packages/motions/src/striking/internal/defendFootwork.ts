@@ -24,11 +24,9 @@ export function defendFootwork(
   timing: defendGeometry.ITiming,
   checking: AutoMovieHumanSide | undefined,
 ): defendFootwork.ISupport | undefined {
-  const stepped: strikingStepSupport.ISupport | undefined =
+  const recovery: strikingStepSupport.ISupport | undefined =
     strikingStepSupport(context);
-  if (stepped === undefined) return undefined;
-  // Bound after narrowing: the hoisted `foot` below reads it.
-  const recovery: strikingStepSupport.ISupport = stepped;
+  if (recovery === undefined) return undefined;
   const feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement> =
     {
       ...StrikingTarget.feet(context.entry),
@@ -63,31 +61,16 @@ export function defendFootwork(
       timing.end,
     ),
   };
-  // A foot lifted by the height it still hangs above its landing.
-  function lifted(
-    placement: IAutoMovieMotionHumanFoot.IPlacement,
-    rise: number,
-  ): IAutoMovieMotionHumanFoot.IPlacement {
-    return rise === 0
-      ? placement
-      : {
-          ...placement,
-          ankle: { ...placement.ankle, y: placement.ankle.y + rise },
-        };
-  }
+  const legs = StrikingLegGoals.prepareLifted(context.body, feet);
   return {
     touchdown,
     release,
     // The leg goals follow the moment's lifted feet.
-    legs: (t: number): ReturnType<ReturnType<typeof StrikingLegGoals.prepare>> =>
-      StrikingLegGoals.prepare(
-        context.body,
-        {
-          left: lifted(feet.left, rising.left(t)),
-          right: lifted(feet.right, rising.right(t)),
-        },
+    legs: (t: number): ReturnType<typeof legs> =>
+      legs(
+        { left: rising.left(t), right: rising.right(t) },
         { left: bearing.left(t), right: bearing.right(t) },
-      )(),
+      ),
   };
 }
 

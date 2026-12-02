@@ -42,7 +42,7 @@ import {
  */
 export function prepareFirstContactImpact(
   weapon: IAutoMovieResolveContactEvents.IWeapon,
-  input: firstContactImpact.IScanInput,
+  input: Pick<IAutoMovieResolveContactEvents.IInput, "step" | "bodies">,
 ): (
   stops: IAutoMovieResolveContactEvents.IStops,
   start: number,
@@ -59,17 +59,17 @@ export function prepareFirstContactImpact(
     end: number,
     horizon: number,
   ): firstContactImpact.IScanHit | undefined => {
+    const until: number = Math.min(end, horizon);
+    if (until < start) return undefined;
     const search: firstContactImpact.IScan = scan(
       firstContactImpact.stopBodies(input.bodies, stops),
       stops,
       start,
-      end,
+      until,
     );
     let step: firstContactImpact.IScanStep = search.start();
-    while (step.hit === undefined && step.state.next !== Infinity) {
-      if (step.state.previous >= horizon) return undefined;
+    while (step.hit === undefined && step.state.next !== Infinity)
       step = search.advance(step.state);
-    }
     return step.hit;
   };
 }
@@ -92,14 +92,22 @@ export namespace firstContactImpact {
     bodies: readonly IAutoMovieResolveContactEvents.IBody[],
     stops: IAutoMovieResolveContactEvents.IStops,
   ): readonly IAutoMovieResolveContactEvents.IBody[] {
-    return bodies.map(
-      (
-        body: IAutoMovieResolveContactEvents.IBody,
-      ): IAutoMovieResolveContactEvents.IBody => ({
-        ...body,
-        ...body.stopped?.(stops),
-      }),
-    );
+    return bodies.map((body): IAutoMovieResolveContactEvents.IBody => {
+      const stopped = body.stopped?.(stops);
+      if (stopped === undefined) return body;
+      return {
+        id: body.id,
+        distance: stopped.distance.bind(stopped),
+        axis: "axis" in stopped ? stopped.axis?.bind(stopped) : body.axis?.bind(body),
+        speed: "speed" in stopped ? stopped.speed?.bind(stopped) : body.speed?.bind(body),
+        departure: "departure" in stopped
+          ? stopped.departure?.bind(stopped)
+          : body.departure?.bind(body),
+        carried: "carried" in stopped
+          ? stopped.carried?.bind(stopped)
+          : body.carried?.bind(body),
+      };
+    });
   }
 
   /*
@@ -128,9 +136,10 @@ export namespace firstContactImpact {
 
     /*
      * Read the next grid step: the contact whose crossing lies in the bracket
-     * it closes, or none when the step is clear.
+     * it closes, or none when the step is clear. A contact found by a peer
+     * can shorten the bracket to its own impact time.
      */
-    advance(state: IScanState): IScanStep;
+    advance(state: IScanState, limit?: number): IScanStep;
   }
 
   /*
@@ -222,18 +231,6 @@ export namespace firstContactImpact {
       start: number,
       end: number,
     ): IScan => {
-      const others: readonly IOther[] = bodies.flatMap(
-        (body: IAutoMovieResolveContactEvents.IBody, place: number): IOther[] =>
-          body.id === weapon.owner
-            ? []
-            : [
-                {
-                  body,
-                  place,
-                  distance: prepareDistance(weapon, body),
-                },
-              ],
-      );
       // The grid's steps are counted by a whole-number index `next`: a count past
       // 2^53, where `next + 1` stops moving, gives a scan that never reaches the
       // span's end.
@@ -245,12 +242,35 @@ export namespace firstContactImpact {
           `A contact scan needs a positive step with a safe-integer count, got ${start} to ${end} by ${input.step}`,
         );
       const until: number = Math.min(end, gone);
+      const first: number = live > start
+        ? Math.max(1, Math.floor((live - start) / input.step))
+        : 1;
+      const opening: IScanState = {
+        next: until < start || live > until ? Infinity : first,
+        previous: first === 1 ? start : start + (first - 1) * input.step,
+        cleared: undefined,
+        continuing: 0,
+        departures: [],
+        ahead: [],
+      };
+      if (opening.next === Infinity)
+        return {
+          start: () => ({ state: opening, hit: undefined }),
+          advance: (state) => ({ state, hit: undefined }),
+        };
+      const others: readonly IOther[] = bodies.flatMap(
+        (body, place): IOther[] => body.id === weapon.owner ? [] : [{
+          body,
+          place,
+          distance: prepareDistance(weapon, body),
+        }],
+      );
 
       // The bounds each side closes at on this search's grid: every body's that
       // states one, then the weapon's, where both sides of a pair do.
       const grid: IAutoMovieResolveContactEvents.IGrid = {
         start: start,
-        end: end,
+        end: until,
         step: input.step,
       };
       const bounds: readonly (
@@ -258,7 +278,7 @@ export namespace firstContactImpact {
         | undefined
       )[] = others.map(
         ({ body }: IOther): IAutoMovieResolveContactEvents.Speed | undefined =>
-          weapon.speed === undefined ? undefined : body.speed?.(grid, stops),
+          until <= start || weapon.speed === undefined ? undefined : body.speed?.(grid, stops),
       );
       const moving: IAutoMovieResolveContactEvents.Speed | undefined =
         bounds.some(
@@ -274,7 +294,7 @@ export namespace firstContactImpact {
        * the body's bounds together), 0 where a bound is not stated or the weapon
        * is not live.
        */
-      function clear(at: number, t: number, d: number, k: number): number {
+      function clear(at: number, t: number, d: number, k: number, limit: number): number {
         const reader: IAutoMovieResolveContactEvents.Speed | undefined =
           bounds[at];
         if (reader === undefined || moving === undefined || d <= 0) return 0;
@@ -293,7 +313,7 @@ export namespace firstContactImpact {
         // holds reads exactly those.
         let kept: number = 0;
         for (let m: number = 1; ; m *= 2) {
-          const to: number = Math.min(until, start + (k + m) * input.step);
+          const to: number = Math.min(limit, start + (k + m) * input.step);
           const h: number = to - t;
           const other: number | undefined = certified(
             reader(t, to),
@@ -306,7 +326,7 @@ export namespace firstContactImpact {
           );
           if (own === undefined) return kept;
           const spare: number = own + other > 0 ? d / (own + other) : Infinity;
-          if (spare < h || to >= until) return spare;
+          if (spare < h || to >= limit) return spare;
           kept = h;
         }
       }
@@ -321,6 +341,7 @@ export namespace firstContactImpact {
         t: number,
         initial: boolean = false,
         certify?: number,
+        limit: number = until,
       ): IScanGapResult {
         if (t < live || t > gone)
           return { ...state, distance: Infinity, against: -1, safe: 0 };
@@ -350,7 +371,7 @@ export namespace firstContactImpact {
 
           // On the grid the gap closes no faster than the two bounds together.
           const spared: number =
-            certify !== undefined ? clear(at, t, d, certify) : 0;
+            certify !== undefined && t < limit ? clear(at, t, d, certify, limit) : 0;
           free = Math.min(free, spared);
           if (spared > 0) ahead[at] = t + spared;
           if (initial && d <= 0 && body.departure !== undefined) {
@@ -462,28 +483,14 @@ export namespace firstContactImpact {
           hit: { against, time: inside },
         };
       }
-      const first: number =
-        live > start
-          ? Math.max(1, Math.floor((live - start) / input.step))
-          : 1;
-
-      // The next step, the time before it and, when the scan read that
-      // time, the gap it read there: clear, since the scan went on.
-      const opening: IScanState = {
-        next: until < start ? Infinity : first,
-        previous: first === 1 ? start : start + (first - 1) * input.step,
-        cleared: undefined,
-        continuing: 0,
-        departures: [],
-        ahead: [],
-      };
       return {
         start: (): IScanStep => {
-          if (opening.next === Infinity || first !== 1)
+          if (first !== 1)
             return { state: opening, hit: undefined };
           const read: IScanGapResult = gap(opening, start, true);
           const state: IScanState = {
             ...opening,
+            next: start >= until ? Infinity : opening.next,
             departures: read.departures,
             ahead: read.ahead,
           };
@@ -494,11 +501,14 @@ export namespace firstContactImpact {
               }
             : { state: { ...state, cleared: read.distance }, hit: undefined };
         },
-        advance: (given: IScanState): IScanStep => {
+        advance: (given: IScanState, limit: number = until): IScanStep => {
           if (given.next === Infinity) return { state: given, hit: undefined };
+          const stop: number = Math.min(until, limit);
+          if (stop <= given.previous)
+            return { state: { ...given, next: Infinity }, hit: undefined };
           let state: IScanState = given;
           const next: number = given.next;
-          const t: number = Math.min(end, start + next * input.step);
+          const t: number = Math.min(stop, start + next * input.step);
 
           // Conservative advancement between grid times (Mirtich 1996; FCL
           // ae86ecd `conservative_advancement_func_matrix-inl.h`): where every
@@ -518,7 +528,7 @@ export namespace firstContactImpact {
           ) {
             const tt: number = state.previous + state.continuing;
             if (!(tt < t)) break;
-            const between: IScanGapResult = gap(state, tt, false, next - 1);
+            const between: IScanGapResult = gap(state, tt, false, next - 1, stop);
             const eligible: IScanState = {
               ...state,
               departures: between.departures,
@@ -532,7 +542,7 @@ export namespace firstContactImpact {
               continuing: between.safe,
             };
           }
-          const reached: IScanGapResult = gap(state, t, false, next);
+          const reached: IScanGapResult = gap(state, t, false, next, stop);
           const eligible: IScanState = {
             ...state,
             continuing: 0,
@@ -543,7 +553,7 @@ export namespace firstContactImpact {
           const safe: number = reached.safe;
           const read: IScanState = {
             ...eligible,
-            next: t >= until ? Infinity : next + 1,
+            next: t >= stop ? Infinity : next + 1,
             previous: t,
             cleared: reached.distance,
             continuing: safe,
@@ -556,7 +566,7 @@ export namespace firstContactImpact {
           // read would have left; a window certified to its end is finished.
           if (read.next === Infinity || !(safe > 0))
             return { state: read, hit: undefined };
-          if (t + safe > until)
+          if (t + safe > stop)
             return { state: { ...read, next: Infinity }, hit: undefined };
           let clear: number = Math.floor((t + safe - start) / input.step);
           while (clear >= read.next && start + clear * input.step >= t + safe)

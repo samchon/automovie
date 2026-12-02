@@ -1,3 +1,5 @@
+import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
+
 /**
  * The explicit context of one evaluation of an action plan's posture and of the
  * primitives it composes, beyond the second, the channels, the resolution and
@@ -9,6 +11,9 @@
  * projection. Absent, the evaluation borrows nothing.
  */
 export interface IAutoMovieMotionHumanEvaluation {
+  /** Prepared goal-family writers from the composed plan. */
+  armChoices?: Pick<IAutoMovieHumanLimbGoal.Choices, "get">;
+
   /**
    * A numerical trial's loan of the arm bends it has already completed, which
    * the arm writers of this evaluation may reuse instead of solving again.

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -141,17 +142,7 @@ export function prepareHumanPropFrame(
       supersededAt === undefined ? [] : [supersededAt],
   );
   const flying: ReturnType<typeof prepareSelectHumanFlight<IFlown>> =
-    prepareSelectHumanFlight<IFlown>(
-      flights.map(
-        (flight: IAutoMovieMotionHumanPropFlight.IFlight): IFlown => ({
-          launch: flight.launch,
-          ...(flight.supersededAt === undefined
-            ? {}
-            : { supersededAt: flight.supersededAt }),
-          frame: flight.frame,
-        }),
-      ),
-    );
+    state.activeFlight ?? prepareSelectHumanFlight<IFlown>(flights);
   return (
     t: number,
     own?: IAutoMovieMotionHumanPerformanceHold.IPropOwn,
@@ -196,15 +187,16 @@ function prepareHold(
     body?.surfaces.sockets[grip.side === "left" ? "gripLeft" : "gripRight"]
       .bone;
   const carrier: IHumanHoldCarrier = prepareHumanHoldCarrier(self, grip);
-  const offset: (t: number) => IAutoMovieRigidTransform = prepareMoveHumanHold(
+  const offset: ReturnType<typeof prepareMoveHumanHold> = prepareMoveHumanHold(
     grip,
     grip.offset!,
     grip.arrives,
   );
-  const requested: readonly AutoMovieHumanoidBone[] | undefined =
-    grip.mount !== undefined || bone === undefined ? undefined : [bone];
+  const boneIndex = grip.mount !== undefined || bone === undefined
+    ? undefined
+    : AutoMovieEngineBoneIndex[bone];
   const read: ReturnType<typeof HumanPropHold.prepareFrame> | undefined =
-    body === undefined || requested === undefined
+    body === undefined || boneIndex === undefined
       ? undefined
       : HumanPropHold.prepareFrame(body, grip);
   return {
@@ -213,18 +205,18 @@ function prepareHold(
       own: IAutoMovieMotionHumanPerformanceHold.IPropOwn | undefined,
       path: readonly IAutoMovieMotionHumanPerformanceState.IMountVisit[],
       carried: boolean,
-    ): HumanPropHold.IHand => ({
-      offset: offset(t),
+    ): HumanPropHold.IHand => {
       // Carried by the performer reading it: their own body as the read gives
       // it.
-      hand:
+      const hand: IAutoMovieRigidTransform =
         carried &&
         own !== undefined &&
         read !== undefined &&
         grip.subject === own.subject
-          ? read(own.prepareBones(requested)())
-          : carrier(t, own, path),
-    }),
+          ? read(own.bones(boneIndex!))
+          : carrier(t, own, path);
+      return { offset: offset(t, hand), hand };
+    },
   };
 }
 

@@ -21,6 +21,7 @@ export function prepareClimbStairsPelvis(
   duration: number,
 ): (t: number) => IAutoMovieVector3 {
   const last: IAutoMovieVector3 = stance.at(-1)!;
+  const { share: ease } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const steps: readonly IStep[] = moves.map(
     (
       { start, end }: Pick<IClimbStairsPrintsMove, "start" | "end">,
@@ -44,6 +45,7 @@ export function prepareClimbStairsPelvis(
           ((i === 0 ? 0 : moves[i - 1]!.end) + end) / 2,
           arrival,
           AutoMovieEngineVector3.prepareLerp(from, to),
+          ease,
         ),
       };
     },
@@ -60,11 +62,7 @@ export function prepareClimbStairsPelvis(
     );
   return (t: number): IAutoMovieVector3 => {
     const y: number = steps[rising(t)]?.height(t) ?? last.y;
-    const point: IAutoMovieVector3 = steps[travelling(t)]?.place(t) ?? {
-      ...last,
-    };
-    point.y = y;
-    return point;
+    return { ...(steps[travelling(t)]?.place(t) ?? last), y };
   };
 }
 
@@ -86,10 +84,9 @@ function preparePlace(
   start: number,
   end: number,
   position: (ratio: number) => IAutoMovieVector3,
+  ease: (u: number) => number,
 ): (t: number) => IAutoMovieVector3 {
   const span: number = end - start;
-  const ease: (u: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
   return (t: number): IAutoMovieVector3 =>
     position(ease(Math.min(1, Math.max(0, (t - start) / span))));
 }

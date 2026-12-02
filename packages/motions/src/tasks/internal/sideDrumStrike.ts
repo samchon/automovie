@@ -1,11 +1,9 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSideDrumStrike,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { stickStrike } from "./stickStrike";
 
 /*
@@ -17,19 +15,9 @@ import { stickStrike } from "./stickStrike";
  * Align `contact1` with a cue through the chain's `sync`. Events: `ready`,
  * `contact1`, `recover`.
  */
-export const sideDrumStrike: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSideDrumStrike> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "sideDrumStrike",
-    interrupts: {},
-    plan: planSideDrumStrike,
-  });
-
-/*
- * The stroke on the drum's `head`.
- */
-function planSideDrumStrike(
+export function sideDrumStrike(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSideDrumStrike>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   return stickStrike(context, {
     hand: context.params.hand,
     stick: context.params.stick,

@@ -84,7 +84,7 @@ export namespace staggerRecover {
   }
 
   /*
-   * A span's start, held centre of pressure and initial travel/velocity.
+   * A span's start, final centre of pressure and prepared trajectory.
    */
   export interface IPhase {
     /*
@@ -93,30 +93,21 @@ export namespace staggerRecover {
     start: number;
 
     /*
-     * Its centre of pressure, from the entry's centre of mass.
+     * The centre of pressure at its end, from the entry's centre of mass.
      */
     p: IAutoMovieVector3;
 
     /*
-     * The travel it started from.
+     * Pressure, travel and velocity at an elapsed second in this phase.
      */
+    read(t: number): IPhaseState;
+  }
+
+  /* Pressure, travel and velocity relative to the entry's centre of mass. */
+  export interface IPhaseState {
+    p: IAutoMovieVector3;
     s: IAutoMovieVector3;
-
-    /*
-     * The velocity it started from.
-     */
     v: IAutoMovieVector3;
-
-    /*
-     * Where a weight shift's centre of pressure runs to on its minimum-jerk
-     * trajectory from `p` (`staggerTransfer`); held at `p` when absent.
-     */
-    to?: IAutoMovieVector3;
-
-    /*
-     * The weight shift's seconds, with `to`; held at `to` after them.
-     */
-    duration?: number;
   }
 
   /*
@@ -230,23 +221,21 @@ export namespace staggerRecover {
     });
     const start = (index: number): number => steps[places[index]!]!.start;
     const land = (index: number): number => steps[places[index]!]!.land;
+    const afterStart: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(places.length, start);
+    const afterLand: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(places.length, land);
     function landed(t: number): number | undefined {
-      return places[
-        AutoMovieEngineKeyframeSearch.firstAfter(places.length, land, t) - 1
-      ];
+      return places[afterLand(t) - 1];
     }
     return {
       steps: places.map((place: number): IStep => steps[place]!),
       started: (t: number): number | undefined =>
-        places[
-          AutoMovieEngineKeyframeSearch.firstAfter(places.length, start, t) - 1
-        ],
+        places[afterStart(t) - 1],
       landed,
       swinging: (t: number): number | undefined => {
         const place: number | undefined =
-          places[
-            AutoMovieEngineKeyframeSearch.firstAfter(places.length, land, t)
-          ];
+          places[afterLand(t)];
         return place !== undefined && steps[place]!.start <= t
           ? place
           : undefined;

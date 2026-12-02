@@ -133,9 +133,10 @@ function planHumanHandrimStroke(
         (part: IAutoMovieAffordance): boolean =>
           part.id === rim && part.kind === "wheel",
       );
-    if (geometry === undefined || geometry.radius! <= 0)
+    const radius: number | undefined = geometry?.radius;
+    if (geometry === undefined || radius === undefined || radius <= 0)
       return HumanHandrimStrokeRefuseRim(on, rim, side);
-    return { side, rim, geometry };
+    return { side, rim, geometry, radius };
   });
 
   const chairSeat: ReturnType<
@@ -215,11 +216,10 @@ function planHumanHandrimStroke(
   const carryProbeToRelease: ReturnType<
     typeof HumanHandrimStrokeData.prepareCarry
   > = HumanHandrimStrokeData.prepareCarry(releaseProbeFrame);
-  const hands: IHand[] = wheels.map(({ side, rim, geometry }: IRim): IHand => {
+  const hands: IHand[] = wheels.map(({ side, rim, geometry, radius }: IRim): IHand => {
     const sideOffset: number =
       (side === "left" ? 1 : -1) * (geometry.frame.translation.x - seatCentre);
     if (sideOffset <= 0) return HumanHandrimStrokeRefuseRim(on, rim, side);
-    const radius: number = geometry.radius!;
     const rimAt: ReturnType<NonNullable<typeof chair.prop.point>> | undefined =
       chair.prop.point?.(rim);
 
@@ -510,7 +510,8 @@ interface IRim {
    */
   rim: string;
   /*
-   * Its declared axle frame and radius.
+   * Its declared axle frame.
    */
   geometry: IAutoMovieAffordance;
+  radius: number;
 }

@@ -1,9 +1,9 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
-  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
+import type { IPreparedRideReinPalm } from "./placeRideReinPalm";
 
 /*
  * A holding hand's affordance and resting geometry, fixed for this ride.
@@ -22,7 +22,7 @@ export interface IHumanRideHandsHandle {
   /*
    * The canonical palm frame retained for a rein over all pose reads.
    */
-  reinPalm?: IAutoMovieMotionHumanHand.IFrame;
+  reinPalm?: IPreparedRideReinPalm;
   /*
    * The angle a rein crosses the palm at, degrees, chosen once where the ride
    * begins (`IMaterialGrip.cross`).

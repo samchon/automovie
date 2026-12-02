@@ -65,23 +65,21 @@ export namespace AutoMovieHumanCanonicalSolids {
       const hull: IAutoMoviePhysicalHullFaces.IHull =
         AutoMovieEnginePhysicalHullFaces.build(points);
       if (hull.buried > hull.tolerance) return false;
-      const distance: ReturnType<
-        typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
-      > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance({
-        id: "ring",
-        material: "skin",
-        kind: "hull",
-        points,
-        hull,
-        transform: frame,
-      })(frame);
+      const distance: AutoMovieEnginePhysics.ISegmentDistance =
+        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance({
+          id: "ring",
+          material: "skin",
+          kind: "hull",
+          points,
+          hull,
+          transform: frame,
+        })(frame);
       return run.every((ring: IAutoMovieVector3[]): boolean =>
         ring.every((p: IAutoMovieVector3, index: number): boolean => {
-          const midpoint: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+          const midpoint: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
             p,
             ring[(index + 1) % ring.length]!,
-            0.5,
-          );
+          )(0.5);
           return distance(midpoint, midpoint) >= -hull.tolerance;
         }),
       );

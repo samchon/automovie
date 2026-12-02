@@ -16,9 +16,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { handReach } from "../../everyday/internal/handReach";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { readHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
+import { prepareHandReach } from "../../everyday/internal/handReach";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 
 /*
  * Prepare a wheel's laid arm (`GymnasticsWheelPlants`) solved on its laid goal
@@ -43,24 +43,22 @@ export function prepareSolveGymnasticsLaidArm(
   digits: IAutoMovieMotionHumanPosture["joints"],
 ) => (readonly [number, number, number] | undefined)[] {
   const side: AutoMovieHumanSide = limb === "leftArm" ? "left" : "right";
+  const reach = prepareHandReach(body, side, "palm", "flat");
+  const resolve = prepareResolveHumanPosture(body);
+  const readSeed = prepareReadHumanLimbSeed(body, limb);
   const goalOf: (
     value: IAutoMovieHumanLimbGoal,
   ) => IAutoMovieMotionHumanPosture["limbs"] = prepareLimbRecord(limb);
   const nearOf: (
     value: IAutoMovieSwivelNear,
-  ) => IAutoMovieMotionHumanResolveHumanPosture.INear =
-    prepareLimbRecord(limb);
+  ) => IAutoMovieMotionHumanResolveHumanPosture.INear = prepareLimbRecord(limb);
   return (
     posture: IAutoMovieMotionHumanPosture,
     shown: IAutoMoviePose,
     goal: IAutoMovieHumanLimbGoal,
     digits: IAutoMovieMotionHumanPosture["joints"],
   ): (readonly [number, number, number] | undefined)[] => {
-    const seed: IAutoMovieSwivelSeed | null = readHumanLimbSeed(
-      body,
-      shown,
-      limb,
-    );
+    const seed: IAutoMovieSwivelSeed | null = readSeed(shown);
     const laid: IAutoMovieMotionHumanPosture = {
       ...posture,
       joints: { ...posture.joints, ...digits },
@@ -73,19 +71,8 @@ export function prepareSolveGymnasticsLaidArm(
     const depth: number =
       goal.rotation === undefined
         ? 0
-        : Math.max(
-            0,
-            handReach(
-              body,
-              { ...laid, limbs: {} },
-              side,
-              goal.rotation,
-              "palm",
-              "flat",
-            )(DOWN),
-          );
-    const solved: IAutoMoviePose = resolveHumanPosture(
-      body,
+        : Math.max(0, reach({ ...laid, limbs: {} })(goal.rotation, DOWN));
+    const solved: IAutoMoviePose = resolve(
       {
         ...laid,
         limbs: goalOf(

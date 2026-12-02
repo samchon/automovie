@@ -39,7 +39,7 @@ import type {
 } from "../../compose/locomotion/supportContact";
 import type { ISupportTrajectoryStaged } from "../../compose/locomotion/supportTrajectory";
 import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
-import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
@@ -63,7 +63,7 @@ export function planLadderAccess(
   exit: IAutoMovieMotionHumanClimbLadder.ILanding,
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
-  const frame: IHumanFramePrepared = humanFramePrepare(ladder.frame);
+  const frame: IHumanFramePrepared = prepareHumanFrame(ladder.frame);
   const down: boolean = exit.direction === "down";
   const landing: IAutoMovieMotionHumanPropReader = context.prop(exit.prop);
   const surface: ladderAccessSurface.ISurface | undefined = ladderAccessSurface(
@@ -244,11 +244,7 @@ export function planLadderAccess(
   function neutralToe(side: AutoMovieHumanSide): IAutoMovieVector3 {
     const leg: IAutoMovieHumanLimbGoal =
       floor.limbs[side === "left" ? "leftLeg" : "rightLeg"]!;
-    return prepareHumanFootPoint(
-      body,
-      side,
-      "mtp",
-    )()({
+    return prepareHumanFootPoint(body, side, "mtp")()({
       ankle: leg.point,
       rotation: leg.rotation!,
     });
@@ -263,9 +259,10 @@ export function planLadderAccess(
   };
   for (const side of planLadderAccessBounds.SIDES) {
     const sole: number = Math.min(
-      ...prepareHumanFootSockets(body, side)(entered).map(
-        (socket) => socket.point.y,
-      ),
+      ...prepareHumanFootSockets(
+        body,
+        side,
+      )(entered).map((socket) => socket.point.y),
     );
     const expected: number = ladder.frame.origin.y + (down ? height : 0);
     if (Math.abs(sole - expected) > 0.025)
@@ -289,7 +286,12 @@ export function planLadderAccess(
       contact: {
         part,
         kind: "bear",
-        target: { kind: "point", frame: "world", at, normal: { x: 0, y: 1, z: 0 } },
+        target: {
+          kind: "point",
+          frame: "world",
+          at,
+          normal: { x: 0, y: 1, z: 0 },
+        },
       },
     };
   }
@@ -362,15 +364,17 @@ export function planLadderAccess(
         event: side + "Grip",
       }),
     ),
-    ...Array.from({ length: expected }, (_: unknown, i: number): number => i + 1)
-      .flatMap((n: number): ILadderStep[] =>
-        planLadderAccessBounds.SIDES.flatMap(
-          (side: AutoMovieHumanSide): ILadderStep[] => [
-            { place: [hand(side, grips + n)], event: side + "Hand" + n },
-            { place: [foot(side, n)], event: side + "Foot" + n },
-          ],
-        ),
+    ...Array.from(
+      { length: expected },
+      (_: unknown, i: number): number => i + 1,
+    ).flatMap((n: number): ILadderStep[] =>
+      planLadderAccessBounds.SIDES.flatMap(
+        (side: AutoMovieHumanSide): ILadderStep[] => [
+          { place: [hand(side, grips + n)], event: side + "Hand" + n },
+          { place: [foot(side, n)], event: side + "Foot" + n },
+        ],
       ),
+    ),
     ...(grips + expected <= ladder.count
       ? planLadderAccessBounds.SIDES.map(
           (side: AutoMovieHumanSide): ILadderStep => ({
@@ -423,8 +427,9 @@ export function planLadderAccess(
         {
           stance: {
             contacts: entry[0]!.map(
-              (placing: ILadderPlacing): IAutoMovieMotionHumanSupport.IContact =>
-                placing.contact,
+              (
+                placing: ILadderPlacing,
+              ): IAutoMovieMotionHumanSupport.IContact => placing.contact,
             ),
             event: "landingEntry",
             duration: planLadderAccessBounds.SETTLE,
@@ -435,8 +440,9 @@ export function planLadderAccess(
         {
           stance: {
             contacts: entry[1]!.map(
-              (placing: ILadderPlacing): IAutoMovieMotionHumanSupport.IContact =>
-                placing.contact,
+              (
+                placing: ILadderPlacing,
+              ): IAutoMovieMotionHumanSupport.IContact => placing.contact,
             ),
             event: "leftEdge",
             duration: planLadderAccessBounds.BEAT,
@@ -459,12 +465,13 @@ export function planLadderAccess(
   // identity in the plan (`supportContactPlacements`, the numbering the support
   // planner gives), read from the placing laid for it.
   const stagedOf: (ILadderPoint | undefined)[] = [];
-  supportContactPlacements(
-    trajectory.map(
-      ({ stance }: ILadderStanced): IAutoMovieMotionHumanSupport.IStance =>
-        stance,
-    ),
-  ).forEach((stance: ISupportContactStance, i: number): void => {
+  const authored: IAutoMovieMotionHumanSupport.IStance[] = trajectory.map(
+    ({ stance }: ILadderStanced): IAutoMovieMotionHumanSupport.IStance =>
+      stance,
+  );
+  const placements: readonly ISupportContactStance[] =
+    supportContactPlacements(authored);
+  placements.forEach((stance: ISupportContactStance, i: number): void => {
     stance.contacts.forEach(
       (contact: ISupportContactPlaced, j: number): void => {
         // The point is written where the contact is set down.
@@ -485,14 +492,10 @@ export function planLadderAccess(
   const plan: IAutoMovieMotionHumanActionPlan = planSupport(
     {
       ...context,
-      params: {
-        stances: trajectory.map(
-          ({ stance }: ILadderStanced): IAutoMovieMotionHumanSupport.IStance =>
-            stance,
-        ),
-      },
+      params: { stances: authored },
     },
     {
+      placements,
       via: (
         previous: IAutoMovieMotionHumanSupport.IContact,
         next: IAutoMovieMotionHumanSupport.IContact,
@@ -550,32 +553,38 @@ export function planLadderAccess(
     },
   );
   // The direction the gripping palms face, for the rung and rail seats.
-  const intoLadder: IAutoMovieVector3 = humanFramePrepare({
+  const intoLadder: IAutoMovieVector3 = prepareHumanFrame({
     origin: { x: 0, y: 0, z: 0 },
     yaw,
   }).point({ x: 0, y: 0, z: -1 });
-  let seated: IAutoMovieMotionHumanActionPlan["posture"] =
-    seatLadderAccessGrips(body, intoLadder, plan, gripWindows);
-  const access: IAutoMovieMotionHumanActionPlan = {
-    ...plan,
-    prepare: (): void => {
-      plan.prepare?.();
-      seated = seatLadderAccessGrips(body, intoLadder, plan, gripWindows);
-    },
-    posture: (
-      ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-    ): IAutoMovieMotionHumanPosture => seated(...args),
-    contacts: plan.contacts.map(
-      (
-        window: IAutoMovieMotionHumanContactWindow,
-      ): IAutoMovieMotionHumanContactWindow =>
-        window.kind === "grip"
-          ? { ...window, load: planLadderAccessBounds.GRIP_LOAD }
-          : window,
-    ),
-    base: { kind: "standing" },
+  const contacts: IAutoMovieMotionHumanContactWindow[] = plan.contacts.map(
+    (
+      window: IAutoMovieMotionHumanContactWindow,
+    ): IAutoMovieMotionHumanContactWindow =>
+      window.kind === "grip"
+        ? { ...window, load: planLadderAccessBounds.GRIP_LOAD }
+        : window,
+  );
+  function prepareAccess(
+    source: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanActionPlan {
+    const { prepare: _prepare, ...prepared } = source;
+    return HumanPreparedPlayback.rebindPosture(
+      {
+        ...prepared,
+        ...seatLadderAccessGrips(body, intoLadder, source, gripWindows),
+        contacts,
+        base: { kind: "standing" },
+      },
+      source,
+      body,
+    );
+  }
+  return {
+    ...prepareAccess(plan),
+    prepare: (): IAutoMovieMotionHumanActionPlan =>
+      prepareAccess(plan.prepare?.() ?? plan),
   };
-  return HumanPreparedPlayback.rebindPosture(access, plan, body);
 }
 
 /*

@@ -159,7 +159,7 @@ export function createTrackedPath(
         rotation: AutoMovieEngineQuaternion.normalize(
           AutoMovieEngineQuaternion.multiply(
             rotation,
-            AutoMovieEngineQuaternion.prepareAxisAngle(FORWARD)(bank),
+            turnBank(bank),
           ),
         ),
         scale: { ...AutoMovieArchetypeFrame.UNIT },
@@ -182,3 +182,4 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
  * The axis of the bank in the local track frame.
  */
 const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+const turnBank = AutoMovieEngineQuaternion.prepareAxisAngle(FORWARD);

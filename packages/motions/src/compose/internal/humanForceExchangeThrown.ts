@@ -83,7 +83,7 @@ export function prepareHumanForceExchangeThrown(
   const point: IAutoMovieVector3 = prepareHumanForceExchangeSite(thrower.body, {
     type: "region",
     region: props.fulcrum,
-  })(thrower.bones(context.offset + broken));
+  })(thrower.prepareBones()(context.offset + broken));
 
   // The swing's plane holds the vertical and the pull; its axis turns the
   // vertical toward the pull.

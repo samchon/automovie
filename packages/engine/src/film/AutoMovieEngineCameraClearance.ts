@@ -19,7 +19,6 @@ import type {
   IAutoMovieSubjectBox,
   IAutoMovieSectionPlane,
   IAutoMovieCameraClearanceRuntime,
-  IAutoMovieCameraClearanceObstacleState,
   IAutoMovieCameraClearanceSample,
   IAutoMovieEvaluateCameraClearanceBox,
 } from "@automovie/interface";
@@ -189,32 +188,81 @@ export namespace AutoMovieEngineCameraClearance {
       return undefined;
     }
 
-    const states: Map<number, IObstacleState[]> = new Map();
-    function obstaclesAt(time: number): IObstacleState[] {
-      const cached: IObstacleState[] | undefined = states.get(time);
-      if (cached !== undefined) return cached;
+    function sampleObstacles(time: number): IObstacleState[] {
       const sampled: (IAutoMovieSampledChannel | undefined)[] =
         objects.sample(time);
-      const result: IObstacleState[] = measured.map(
+      return measured.map(
         (obstacle: IMeasuredObstacle, place: number): IObstacleState => ({
           node: obstacle.node.id,
           bounds: obstacle.bounds ?? movers[place]!(sampled, time),
         }),
       );
-      states.set(time, result);
-      return result;
     }
 
+    // Assign one obstacle place to the same instant in every take before
+    // sampling. Materialize those places in take order, after the owning
+    // camera sample succeeds, so an earlier refusal still wins.
+    const scheduled: IScheduledTake[] = takes.map((take): IScheduledTake => {
+      try {
+        const cameraAt = AutoMovieEngineCamera.prepareResolveCameraAt(
+          take.camera.transform,
+          take.motion,
+          take.camera.id,
+        );
+        const clock: IClearanceClockSample[] = clockOf(take.motion).map(
+          (time) => ({ time, place: -1 }),
+        );
+        return { take, ready: true, cameraAt, clock };
+      } catch (error) {
+        return { take, ready: false, error };
+      }
+    });
+    const shared: IClearanceClockSample[] = scheduled.flatMap((plan) =>
+      plan.ready ? plan.clock : [],
+    );
+    shared.sort((left, right) => compareClearanceTimes(left.time, right.time));
+    let place: number = -1;
+    let previous: IClearanceClockSample | undefined;
+    for (const sample of shared) {
+      if (
+        previous === undefined ||
+        compareClearanceTimes(previous.time, sample.time) !== 0
+      )
+        ++place;
+      sample.place = place;
+      previous = sample;
+    }
+    const obstacleSamples: (IObstacleState[] | undefined)[] = [];
+
     const reports: IAutoMovieCameraClearanceReport[] = [];
-    for (const take of takes) {
+    for (const scheduledTake of scheduled) {
+      const { take } = scheduledTake;
+      if (!scheduledTake.ready) {
+        refuseEvaluation(props.out, take, scheduledTake.error);
+        continue;
+      }
       let report: IAutoMovieCameraClearanceReport;
       try {
-        const cameraAt: (time: number) => IAutoMovieResolvedCamera =
-          AutoMovieEngineCamera.prepareResolveCameraAt(
-            take.camera.transform,
-            take.motion,
-            take.camera.id,
-          );
+        const samples: IAutoMovieCameraClearanceEvaluation["samples"][number][] =
+          [];
+        for (const sample of scheduledTake.clock) {
+          const { time, place } = sample;
+          const resolved: IAutoMovieResolvedCamera = scheduledTake.cameraAt(time);
+          let obstacles: IObstacleState[] | undefined = obstacleSamples[place];
+          if (obstacles === undefined) {
+            obstacles = sampleObstacles(time);
+            obstacleSamples[place] = obstacles;
+          }
+          samples.push({
+            time,
+            camera: {
+              translation: resolved.position,
+              rotation: resolved.rotation,
+              scale: take.camera.transform.scale,
+            },
+            obstacles,
+          });
+        }
         report = evaluateCameraClearance({
           camera: take.camera.id,
           envelope: take.camera.clearance!,
@@ -222,20 +270,7 @@ export namespace AutoMovieEngineCameraClearance {
           currentRevision: runtime.currentRevision,
           sampleRate: runtime.sampleRate,
           duration: props.duration,
-          samples: clockOf(take.motion).map(
-            (time: number): IAutoMovieCameraClearanceEvaluation["samples"][number] => {
-              const resolved: IAutoMovieResolvedCamera = cameraAt(time);
-              return {
-                time,
-                camera: {
-                  translation: resolved.position,
-                  rotation: resolved.rotation,
-                  scale: take.camera.transform.scale,
-                },
-                obstacles: obstaclesAt(time),
-              };
-            },
-          ),
+          samples,
         });
       } catch (error) {
         refuseEvaluation(props.out, take, error);
@@ -312,7 +347,7 @@ export namespace AutoMovieEngineCameraClearance {
     const suppliedTimes: number[] = input.samples.map(
       (sample: IAutoMovieCameraClearanceSample): number => sample.time,
     );
-    const suppliedTimeSet: number[] = [...suppliedTimes];
+    const suppliedTimeSet: Set<number> = new Set(suppliedTimes);
     if (
       suppliedTimes.some(
         (time: number): boolean => time < 0 || time > input.duration,
@@ -321,48 +356,28 @@ export namespace AutoMovieEngineCameraClearance {
         (time: number, index: number): boolean =>
           index > 0 && time <= suppliedTimes[index - 1]!,
       ) ||
-      fixedTimes.some((time: number): boolean => !suppliedTimeSet.includes(time))
+      fixedTimes.some((time: number): boolean => !suppliedTimeSet.has(time))
     )
       throw new Error(
         "$input.samples must contain every endpoint-inclusive fixed-clock instant in strict time order; additional causal instants are allowed",
       );
 
-    const obstacleLists: (readonly IAutoMovieCameraClearanceObstacleState[])[] =
+    const obstacleMaps: Map<string, IAutoMovieEvaluateCameraClearanceBox>[] =
       input.samples.map(admitObstacles);
-    for (let index: number = 1; index < obstacleLists.length; index++) {
-      const previous: readonly IAutoMovieCameraClearanceObstacleState[] =
-        obstacleLists[index - 1]!;
-      const current: readonly IAutoMovieCameraClearanceObstacleState[] =
-        obstacleLists[index]!;
+    const nodes: string[] = [...obstacleMaps[0]!.keys()].sort(
+      AutoMovieEngineText.compareCodeUnits,
+    );
+    for (let index: number = 1; index < obstacleMaps.length; index++) {
+      const current: ReadonlyMap<string, IAutoMovieEvaluateCameraClearanceBox> =
+        obstacleMaps[index]!;
       if (
-        previous.length !== current.length ||
-        previous.some(
-          (before: IAutoMovieCameraClearanceObstacleState): boolean =>
-            !current.some(
-              (now: IAutoMovieCameraClearanceObstacleState): boolean =>
-                now.node === before.node,
-            ),
-        )
+        nodes.length !== current.size ||
+        nodes.some((node: string): boolean => !current.has(node))
       )
         throw new Error(
           `$input.samples[${index}].obstacles must preserve the current resolved identity set`,
         );
     }
-    const nodes: string[] = obstacleLists[0]!
-      .map((obstacle: IAutoMovieCameraClearanceObstacleState): string => obstacle.node)
-      .sort(AutoMovieEngineText.compareCodeUnits);
-    const boxes: IAutoMovieEvaluateCameraClearanceBox[][] = obstacleLists.map(
-      (
-        list: readonly IAutoMovieCameraClearanceObstacleState[],
-      ): IAutoMovieEvaluateCameraClearanceBox[] =>
-        nodes.map(
-          (node: string): IAutoMovieEvaluateCameraClearanceBox =>
-            list.find(
-              (obstacle: IAutoMovieCameraClearanceObstacleState): boolean =>
-                obstacle.node === node,
-            )!.bounds,
-        ),
-    );
     const parts: Array<
       readonly [
         IAutoMovieCameraClearanceFinding["part"],
@@ -402,10 +417,10 @@ export namespace AutoMovieEngineCameraClearance {
         const radius: number =
           sphere.radius * scale +
           rotationArcMargin(first.camera, second.camera, sphere.center);
-        for (const [place, node] of nodes.entries()) {
+        for (const node of nodes) {
           const obstacle: IAutoMovieEvaluateCameraClearanceBox = unionBoxes(
-            boxes[previous]![place]!,
-            boxes[index]![place]!,
+            obstacleMaps[previous]!.get(node)!,
+            obstacleMaps[index]!.get(node)!,
           );
           if (segmentIntersectsBox(start, end, inflateBox(obstacle, radius)))
             findings.push({
@@ -600,3 +615,25 @@ export namespace AutoMovieEngineCameraClearance {
     );
   }
 }
+
+/* Sort the fixed clock, coalescing equal numbers and any NaNs as Map keys did. */
+function compareClearanceTimes(left: number, right: number): number {
+  if (left === right) return 0;
+  if (Number.isNaN(left)) return Number.isNaN(right) ? 0 : 1;
+  if (Number.isNaN(right)) return -1;
+  return left - right;
+}
+
+interface IClearanceClockSample {
+  time: number;
+  place: number;
+}
+
+type IScheduledTake =
+  | {
+      take: ITake;
+      ready: true;
+      cameraAt: (t: number) => IAutoMovieResolvedCamera;
+      clock: IClearanceClockSample[];
+    }
+  | { take: ITake; ready: false; error: unknown };

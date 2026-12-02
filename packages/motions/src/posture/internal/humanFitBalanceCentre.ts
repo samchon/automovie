@@ -13,9 +13,7 @@ import { AutoMovieEngineKinematics } from "@automovie/engine";
 export function prepareHumanFitBalanceCentre(
   body: IAutoMovieMotionHumanBody,
 ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
-  return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 =>
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-      body.massModel,
-      bones,
-    );
+  return AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+    body.massModel,
+  );
 }

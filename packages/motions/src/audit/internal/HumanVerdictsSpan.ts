@@ -19,16 +19,20 @@ export function prepareHumanVerdictsSpan(
   start: number,
   end: number,
 ): IAutoMovieMotionHumanAuditMotion {
+  const duration: number = end - start;
+  function absolute(t: number): number {
+    return t === duration ? end : start + t;
+  }
   return start === 0 && end === motion.end
     ? motion
     : {
-        end: end - start,
+        end: duration,
         bones: (
           subject: string,
         ): ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]> => {
           const read: ReturnType<IAutoMovieMotionHumanAuditMotion["bones"]> =
             motion.bones(subject);
-          return (t: number): ReturnType<typeof read> => read(start + t);
+          return (t: number): ReturnType<typeof read> => read(absolute(t));
         },
         ...(motion.support === undefined
           ? {}
@@ -39,7 +43,7 @@ export function prepareHumanVerdictsSpan(
                 const read: (t: number) => IAutoMovieRigidTransform =
                   motion.support!(support);
                 return (t: number): IAutoMovieRigidTransform =>
-                  read(start + t);
+                  read(absolute(t));
               },
             }),
         ...(motion.water === undefined
@@ -47,7 +51,7 @@ export function prepareHumanVerdictsSpan(
           : {
               water: (subject: string): ((t: number) => boolean) => {
                 const read: (t: number) => boolean = motion.water!(subject);
-                return (t: number): boolean => read(start + t);
+                return (t: number): boolean => read(absolute(t));
               },
             }),
         segments: (subject: string): IAutoMovieMotionHumanAuditMotion.ISpan[] =>

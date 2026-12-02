@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanRitual } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 
 /*
  * Append a kneeling prayer: both knees down with the palms together before the
@@ -22,11 +23,20 @@ export function kneelingPrayer<Chain extends AutoMovieMotionHumanChainCore>(
 ): Chain {
   const hold: number = params.hold;
   return chain
-    .act("kneel", { kind: "both", hold, rise: true }, anchor)
+    .play({
+      name: "kneel",
+      template: AutoMovieMotionHumanEveryday.kneel,
+      params: { kind: "both", hold, rise: true },
+      anchor,
+    })
     .over(
       (overlay: Chain): AutoMovieMotionHumanChainCore =>
         overlay
-          .act("gesture", { kind: "palmsTogether", hold })
+          .play({
+            name: "gesture",
+            template: AutoMovieMotionHumanEveryday.gesture,
+            params: { kind: "palmsTogether", hold },
+          })
           .sync({ of: anchor, event: "settled", align: "strokeEnd" }),
     );
 }

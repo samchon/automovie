@@ -17,6 +17,7 @@ import { HumanPropFlight } from "./HumanPropFlight";
 import type { IHumanHoldSeat } from "./IHumanHoldSeat";
 import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
 import { findHumanProp } from "./findHumanProp";
+import { displaceHumanHold } from "./moveHumanHold";
 
 /*
  * The offset a span keeps its prop at from its carrier.
@@ -26,9 +27,8 @@ import { findHumanProp } from "./findHumanProp";
  * opening on a hand that already holds the prop (a put down after a pick up)
  * keeps that grip's offset: the hand never re-seats what it holds, so no
  * action boundary moves the prop in the hand. Any other span seats the prop
- * where the previous carrier displayed it at closure, read on its own path:
- * just before the span opens, or at its first second for a prop caught from
- * a flight or taken from a shared carry.
+ * where the previous carrier displayed it at closure, including the end of a
+ * flight or shared carry.
  */
 export function solveHumanHoldSeat(
   input: IHumanHoldSeat,
@@ -54,36 +54,37 @@ export function solveHumanHoldSeat(
   const episodes:
     | readonly IAutoMovieMotionHumanSharedCarry.IPreparedEpisode[]
     | undefined = findHumanProp(self, subject)?.sharedCarry;
-  const afterSharedCarry: boolean =
+  let earlier: IAutoMovieMotionHumanPerformanceState.IGrip | undefined;
+  if (
     w.bone === undefined &&
     w.mount === undefined &&
-    episodes?.some(
-      (episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode): boolean =>
-        episode.end <= w.start,
-    ) === true;
-  const earlier: IAutoMovieMotionHumanPerformanceState.IGrip | undefined =
-    w.bone !== undefined || w.mount !== undefined || w.caught !== undefined || taken
-      ? undefined
-      : grips.find(
-          (g: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-            g !== w &&
-            g.bone === undefined &&
-            g.mount === undefined &&
-            g.subject === w.subject &&
-            g.side === w.side &&
-            g.start < w.start &&
-            g.end >= w.start &&
-            !episodes?.some(
-              (
-                episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode,
-              ): boolean =>
-                episode.end <= w.start &&
-                episode.start <= g.start &&
-                g.start < episode.end,
-            ),
-        );
-  if (earlier !== undefined)
-    return solveHumanHoldSeat({ ...input, grip: earlier });
+    w.caught === undefined &&
+    !taken
+  )
+    for (let i: number = grips.length - 1; i >= 0; --i) {
+      const g: IAutoMovieMotionHumanPerformanceState.IGrip = grips[i]!;
+      if (
+        g.bone === undefined &&
+        g.mount === undefined &&
+        g.subject === w.subject &&
+        g.side === w.side &&
+        g.start < w.start &&
+        g.end >= w.start &&
+        !episodes?.some(
+          (episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode): boolean =>
+            episode.end <= w.start && episode.start <= g.start && g.start < episode.end,
+        )
+      ) {
+        earlier = g;
+        break;
+      }
+    }
+  if (earlier !== undefined) {
+    const seat: IAutoMovieRigidTransform = solveHumanHoldSeat({ ...input, grip: earlier });
+    return earlier.inHand === undefined
+      ? seat
+      : displaceHumanHold(earlier, seat, w.start, earlier.hand?.(w.start));
+  }
 
   // A catch ends its flight, whose last second is read at the catch itself.
   const flight: IAutoMovieMotionHumanPropFlight.IFlight | undefined =

@@ -178,9 +178,9 @@ export class QuadrupedEquipmentSolids {
       },
       halfExtents: { x: size.x / 2, y: size.y / 2, z: size.z / 2 },
     };
+    const distanceTo = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose);
     for (const sphere of this.#spheres) {
-      const distance: number =
-        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose)(sphere.centre, sphere.centre);
+      const distance: number = distanceTo(sphere.centre, sphere.centre);
       if (distance < sphere.radius + clearance)
         this.refuse(id, { size, at, clearance, sphere: sphere.id }, sphere.id);
     }

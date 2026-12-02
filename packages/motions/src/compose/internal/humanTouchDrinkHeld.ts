@@ -111,7 +111,10 @@ export function prepareHumanTouchDrinkHeld(
         axis,
       );
     }
-    const { found, kept } = prepareHumanDrinkingLeanLeast(
+    const { found, kept } = prepareHumanDrinkingLeanLeast<
+      IAutoMovieMotionHumanTouchDrink.IHeld,
+      IAutoMovieMotionHumanDrinkingArm.INearest | undefined
+    >(
       (
         lean: number,
         nearest: IAutoMovieMotionHumanDrinkingArm.INearest | undefined,

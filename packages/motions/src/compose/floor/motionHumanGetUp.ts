@@ -28,6 +28,7 @@ import { planSupport } from "../locomotion/support";
 import { GET_UP_POSES_POSES } from "./getUpPoses";
 import { LIE_DOWN_POSES_POSES } from "./lieDownPoses";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
+import { planHumanAction } from "../prepared/planHumanAction";
 
 /*
  * The base plan of a rise from the floor (`AutoMovieMotionHumanBase.getUp`):
@@ -180,7 +181,10 @@ export function motionHumanGetUp<Instant extends string>(
     ...context,
     params: { stances },
   });
-  return { ...planned, events: [], base: { kind: "standing" } };
+  return planHumanAction(
+    { ...planned, events: [], base: { kind: "standing" } },
+    context,
+  );
 }
 
 /*

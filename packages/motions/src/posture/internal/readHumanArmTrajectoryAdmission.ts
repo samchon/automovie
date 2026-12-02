@@ -1,6 +1,6 @@
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 
 /*
@@ -24,19 +24,16 @@ export function prepareReadHumanArmTrajectoryAdmission(
   x: readonly (readonly (readonly number[])[])[],
   rates: HumanArmTrajectoryKnots.IRates,
 ) => IHumanArmTrajectoryReading {
+  const read = HumanArmTrajectoryKnots.prepareRead(c.times, fine.times);
+  const evaluate = prepareHumanArmTrajectoryEvaluate(fine);
   return (
     x: readonly (readonly (readonly number[])[])[],
     rates: HumanArmTrajectoryKnots.IRates,
   ): IHumanArmTrajectoryReading => {
-    const at: number[][][] = HumanArmTrajectoryKnots.read(
-      c.times,
-      fine.times,
-      x,
-      rates,
-    );
+    const at: number[][][] = read(x, rates);
     return {
       x: at,
-      evaluation: HumanArmTrajectoryEvaluate(fine, at),
+      evaluation: evaluate(at),
     };
   };
 }

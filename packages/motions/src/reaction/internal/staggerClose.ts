@@ -66,9 +66,10 @@ export function prepareStaggerClose(
 
   // The centre over the entry's feet: where the middle of the ankles stood
   // under the centre of mass.
+  const entryMiddle: IAutoMovieVector3 = middle(entered);
   const over: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     flat(centre),
-    middle(entered),
+    entryMiddle,
   );
   const loading: number = humanTimingSeconds(TRANSFER);
   const longest: number = righting + 20 / w;
@@ -77,7 +78,10 @@ export function prepareStaggerClose(
   const decay: number = 1 / grow;
   const rate: number = righting * w;
 
-  const first: number = AutoMovieEngineMotionSampling.minimumJerk(0).ds / rate;
+  const { profile, share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const initial: IAutoMovieMinimumJerk.IProfile = profile(0);
+  const first: number = initial.ds / rate;
   return (
     state: staggerRecover.IState,
     stepped: AutoMovieHumanSide,
@@ -209,7 +213,7 @@ export function prepareStaggerClose(
     // held it to where the tracking law puts it, so it never jumps.
     const rest: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       middle(feet),
-      middle(entered),
+      entryMiddle,
     );
     const landed: IAutoMovieVector3 = pendulum.pressure(closed);
     const begin: IAutoMovieVector3 = pendulum.xi(closed);
@@ -226,6 +230,8 @@ export function prepareStaggerClose(
       rest,
       begin,
     );
+    const towardRest: (u: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(begin, rest);
     // The landing's offset from the first aimed point, which the loading
     // carries off: the first step's aim, from the drift's start, where it
     // tracks nothing yet.
@@ -240,12 +246,10 @@ export function prepareStaggerClose(
     );
     for (let i: number = 1; i * STEP <= longest; i++) {
       const reference: IAutoMovieMinimumJerk.IProfile =
-        AutoMovieEngineMotionSampling.minimumJerk(((i - 1) * STEP) / righting);
-      const towards: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-        begin,
-        rest,
-        reference.s,
-      );
+        i === 1 && righting !== 0
+          ? initial
+          : profile(((i - 1) * STEP) / righting);
+      const towards: IAutoMovieVector3 = towardRest(reference.s);
       const aimed: IAutoMovieVector3 = nearest(
         AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.subtract(
@@ -264,7 +268,7 @@ export function prepareStaggerClose(
           AutoMovieEngineVector3.scale(
             jump,
             1 -
-              AutoMovieEngineMotionSampling.minimumJerkShare(
+              share(
                 Math.min(1, ((i - 1) * STEP) / loading),
               ),
           ),
@@ -305,23 +309,17 @@ export function prepareStaggerClose(
     const settled: number = last + (settle.length - 1) * STEP;
     const readers: staggerRecover.ITrajectories =
       pendulum.trajectories(closed);
+    const travelAt: (t: number) => IAutoMovieVector3 =
+      prepareStaggerCloseTrack(settle, last, STEP);
+    const driftAt: (t: number) => IAutoMovieVector3 =
+      prepareStaggerCloseTrack(drifting, last, STEP);
     return {
       steps,
       caught: caughtAt,
       settled,
       centre,
-      trajectory: (t: number): IAutoMovieVector3 => {
-        if (t >= last) {
-          const at: number = Math.min(settle.length - 1, (t - last) / STEP);
-          const i: number = Math.floor(at);
-          return AutoMovieEngineVector3.lerp(
-            settle[i]!,
-            settle[Math.min(settle.length - 1, i + 1)]!,
-            at - i,
-          );
-        }
-        return readers.trajectory(t);
-      },
+      trajectory: (t: number): IAutoMovieVector3 =>
+        t >= last ? travelAt(t) : readers.trajectory(t),
       pressure: (t: number): IAutoMovieVector3 => {
         if (t >= last)
           return flat(
@@ -335,23 +333,32 @@ export function prepareStaggerClose(
         return readers.pressure(t);
       },
       extrapolated: (t: number): IAutoMovieVector3 => {
-        if (t >= last) {
-          const at: number = Math.min(drifting.length - 1, (t - last) / STEP);
-          const i: number = Math.floor(at);
-          return flat(
-            AutoMovieEngineVector3.add(
-              centre,
-              AutoMovieEngineVector3.lerp(
-                drifting[i]!,
-                drifting[Math.min(drifting.length - 1, i + 1)]!,
-                at - i,
-              ),
-            ),
-          );
-        }
+        if (t >= last)
+          return flat(AutoMovieEngineVector3.add(centre, driftAt(t)));
         return readers.extrapolated(t);
       },
     };
+  };
+}
+
+/*
+ * Interpolate the close's existing uniform integration grid, holding its last
+ * point.
+ */
+function prepareStaggerCloseTrack(
+  values: readonly IAutoMovieVector3[],
+  start: number,
+  step: number,
+): (t: number) => IAutoMovieVector3 {
+  const last: number = values.length - 1;
+  const segments: readonly ((u: number) => IAutoMovieVector3)[] = values.map(
+    (value: IAutoMovieVector3, i: number): ((u: number) => IAutoMovieVector3) =>
+      AutoMovieEngineVector3.prepareLerp(value, values[Math.min(last, i + 1)]!),
+  );
+  return (t: number): IAutoMovieVector3 => {
+    const sample: number = Math.min(last, (t - start) / step);
+    const i: number = Math.floor(sample);
+    return segments[i]!(sample - i);
   };
 }
 

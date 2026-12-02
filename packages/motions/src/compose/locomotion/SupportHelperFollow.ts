@@ -4,11 +4,13 @@ import type {
 } from "@automovie/interface";
 
 /*
- * A helper's posture at an action second with its palm kept on the rising
- * person's displayed palm.
+ * Prepare the helper's palm follow for the channels being read.
  */
 export type SupportHelperFollow = (
+  channels?: readonly AutoMovieMotionHumanChannel[],
+) => SupportHelperRead;
+
+export type SupportHelperRead = (
   posture: IAutoMovieMotionHumanPosture,
   t: number,
-  channels?: readonly AutoMovieMotionHumanChannel[],
 ) => IAutoMovieMotionHumanPosture;

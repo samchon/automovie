@@ -1,10 +1,8 @@
 import type {
   AutoMovieHumanoidBone,
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
@@ -12,8 +10,9 @@ import type {
 
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 
 /*
@@ -30,15 +29,15 @@ export function planSwimSurfacePaddle(
   props: IProps,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, water, tempo, turn } = props;
-  const reach: IAutoMovieMotionHumanExerciseKey.IKey = ExerciseKey.from(
-    body,
+  const makeKey: ReturnType<typeof ExerciseKey.prepareFrom> =
+    ExerciseKey.prepareFrom(body);
+  const reach: IAutoMovieMotionHumanExerciseKey.IKey = makeKey(
     { pitch: 67, neck: -37 },
     { ankle: -25, raise: 20 },
     { shoulder: 32, elbow: 76, hip: 12, knee: 29 },
     { shoulder: 91, elbow: 25, hip: -6, knee: 13 },
   );
-  const pull: IAutoMovieMotionHumanExerciseKey.IKey = ExerciseKey.from(
-    body,
+  const pull: IAutoMovieMotionHumanExerciseKey.IKey = makeKey(
     { pitch: 67, neck: -37 },
     { ankle: -25, raise: 20 },
     { shoulder: 56, elbow: 83, hip: -5, knee: 14 },
@@ -50,8 +49,7 @@ export function planSwimSurfacePaddle(
         { ratio: 0.31, key: pull, air: 0.022 },
         {
           ratio: DIP,
-          key: ExerciseKey.from(
-            body,
+          key: makeKey(
             { pitch: 52, roll: 13, neck: -20 },
             { ankle: -20, raise: 28 },
             { shoulder: 66, elbow: 86, hip: 26, knee: 49 },
@@ -73,7 +71,15 @@ export function planSwimSurfacePaddle(
     .slice(1)
     .map((to: IPhase, index: number): ISpan => {
       const from: IPhase = phases[index]!;
-      return { from, to, blend: ExerciseKey.prepareBlend(from.key, to.key) };
+      return {
+        from,
+        to,
+        blend: prepareExerciseKeyBlend(from.key, to.key),
+        progress: AutoMovieMotionHumanPhases.prepareProgress({
+          from: from.ratio,
+          to: to.ratio,
+        }),
+      };
     });
   const spanAt: (ratio: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAfter(
@@ -83,23 +89,24 @@ export function planSwimSurfacePaddle(
   const period: number =
     planSwimSurfacePaddle.CYCLE[props.falter ? "falter" : "paddle"] * tempo;
   const duration: number = period * props.cycles;
-  const trajectory: number = props.falter ? 0 : props.cycles * TRAVEL_PER_CYCLE;
+  const trajectory: number =
+    props.falter || props.stationary === true
+      ? 0
+      : props.cycles * TRAVEL_PER_CYCLE;
   const heading: number = (entry.yaw * Math.PI) / 180;
+  const mouth: ReturnType<typeof prepareHumanTrunkRegion> =
+    prepareHumanTrunkRegion({ body, region: "mouth" });
+  const pin: ReturnType<typeof ExerciseKey.preparePinnedHeading> =
+    ExerciseKey.preparePinnedHeading(body, HIPS, HIPS);
   function posture(
     t: number,
-    _channels?: readonly AutoMovieMotionHumanChannel[],
     projection?: IAutoMovieMotionHumanPosture.Projection,
-    _evaluation?: IAutoMovieMotionHumanEvaluation,
   ): IAutoMovieMotionHumanPosture {
     const clamped: number = Math.max(0, Math.min(duration, t));
     const cycles: number = clamped / period;
     const cycle: number = props.falter ? cycles : cycles - Math.floor(cycles);
     const span: ISpan = spans[Math.min(spanAt(cycle), spans.length - 1)]!;
-    const u: number = AutoMovieMotionHumanPhases.progress({
-      value: cycle,
-      from: span.from.ratio,
-      to: span.to.ratio,
-    });
+    const u: number = span.progress(cycle);
     const ratio: number = clamped / duration;
     const headed: number = turn * ratio;
     // The chord of a constant-curvature path lies along the midpoint heading.
@@ -112,30 +119,18 @@ export function planSwimSurfacePaddle(
       y: water,
       z: entry.root.z + Math.cos(along) * distance,
     };
-    const posed: IAutoMovieMotionHumanPosture = ExerciseKey.pinned(
-      body,
+    const posed: IAutoMovieMotionHumanPosture = pin(
       span.blend(u),
       entry.yaw + headed,
-      HIPS,
       hip,
-      HIPS,
       projection,
     );
-    const clearance: number =
-      span.from.air + (span.to.air - span.from.air) * u;
+    const clearance: number = span.from.air + (span.to.air - span.from.air) * u;
     return {
       ...posed,
       root: {
         ...posed.root,
-        y:
-          posed.root.y +
-          water +
-          clearance -
-          solveHumanTrunkRegion({
-            body,
-            posture: posed,
-            region: "mouth",
-          }).point.y,
+        y: posed.root.y + water + clearance - mouth(posed).point.y,
       },
     };
   }
@@ -164,12 +159,10 @@ export function planSwimSurfacePaddle(
     mode: "posture",
     phases: [
       {
-        from: 0,
-        to: duration,
-        sample: (
-          ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-        ): IPlanSwimSurfacePaddleSampleResult => ({
-          posture: posture(...args),
+        start: 0,
+        end: duration,
+        sample: (t, projection) => ({
+          posture: posture(t, projection),
         }),
       },
     ],
@@ -200,6 +193,7 @@ interface IProps {
   cycles: number;
   turn: number;
   falter: boolean;
+  stationary?: boolean;
 }
 
 interface IPhase {
@@ -211,7 +205,8 @@ interface IPhase {
 interface ISpan {
   from: IPhase;
   to: IPhase;
-  blend: ReturnType<typeof ExerciseKey.prepareBlend>;
+  blend: ReturnType<typeof prepareExerciseKeyBlend>;
+  progress: (ratio: number) => number;
 }
 
 // Provisional neutral-pace advance per dog-paddle cycle, metres.
@@ -222,7 +217,3 @@ const HIPS: readonly AutoMovieHumanoidBone[] = [
   "leftUpperLeg",
   "rightUpperLeg",
 ];
-
-interface IPlanSwimSurfacePaddleSampleResult {
-  posture: IAutoMovieMotionHumanPosture;
-}

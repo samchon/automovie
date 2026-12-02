@@ -15,7 +15,6 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
@@ -90,17 +89,12 @@ export namespace kiss {
    */
   export const RAISE: number = 35;
 
-  /*
-   * The kiss law.
-   */
-  const LAW: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanKiss.IParams> =
-    AutoMovieMotionHumanAuthoring.law({ name, interrupts, plan: act });
-
-  /*
-   * Plan a kiss.
-   */
-  export const plan: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanKiss.IParams>["plan"] =
-    LAW.plan;
+  /* Prepare the kiss's entered base, arm or head track, and phases. */
+  export function prepareAct(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
+  ): IAutoMovieMotionHumanAuthoring.IPrepare {
+    return { ...act(context), interrupts };
+  }
 }
 
 /*
@@ -112,7 +106,7 @@ export namespace kiss {
  */
 function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanAuthoring.IPrepare {
   const p: IAutoMovieMotionHumanKiss.IParams = context.params;
   const hold: number = p.hold ?? kiss.HOLD;
   const turn: number = TURNED.includes(p.region)
@@ -127,9 +121,8 @@ function act(
     site: p.region,
   };
   const travel: number = AutoMovieEngineVector3.distance(
-    AutoMovieMotionHumanFrame.at(context, { target: MOUTH, seconds: 0 })
-      .position,
-    AutoMovieMotionHumanFrame.at(context, { target, seconds: 0 }).position,
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: MOUTH })(0).position,
+    AutoMovieMotionHumanFrame.prepareAt(context, { target })(0).position,
   );
   const phases: IAutoMovieMotionHumanPhases<KissInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
@@ -173,7 +166,7 @@ function shared(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
   hold: number,
   turn: number,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanAuthoring.IPrepare {
   const p: IAutoMovieMotionHumanKiss.IParams = context.params;
   const side: AutoMovieHumanSide | undefined =
     p.region === "handBackLeft"

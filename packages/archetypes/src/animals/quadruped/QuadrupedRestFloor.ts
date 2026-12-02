@@ -5,7 +5,6 @@ import {
 import type {
   IAutoMovieModelPart,
   IAutoMoviePhysicalShape,
-  IAutoMoviePhysicalShapeBounds,
   IAutoMoviePrimitiveShape,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -13,7 +12,32 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
+import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+
+export type QuadrupedPartFloor = (
+  part: IAutoMovieModelPart,
+  transform: IAutoMovieTransform | null,
+) => number;
+
+/** Prepare indexed floor readers. Only a declared span changes its geometry. */
+export function prepareQuadrupedPoseFloors(
+  source: Pick<AutoMovieArchetype, "parts" | "convexCells" | "spans">,
+  parts: readonly IAutoMovieModelPart[] = source.parts,
+): readonly QuadrupedPartFloor[] {
+  const flexible: ReadonlySet<string> = new Set(
+    source.spans.map((span: AutoMovieArchetypeSpan.ISpan): string => span.id),
+  );
+  return parts.map((part: IAutoMovieModelPart): QuadrupedPartFloor => {
+    if (flexible.has(part.id))
+      return (current: IAutoMovieModelPart, transform: IAutoMovieTransform | null): number =>
+        prepareQuadrupedRestFloor(current)(transform);
+    const lowest: ReturnType<typeof prepareQuadrupedRestFloor> =
+      prepareQuadrupedRestFloor(part, source.convexCells);
+    return (_current: IAutoMovieModelPart, transform: IAutoMovieTransform | null): number => lowest(transform);
+  });
+}
 
 /*
  * Prepare the exact lowest world Y of one rigid solid used by a rest cycle.
@@ -32,6 +56,19 @@ export function prepareQuadrupedRestFloor(
     part.geometry.type === "primitive" ? part.geometry.shape : undefined;
   const cell: AutoMovieArchetypeConvexCell.ICell | undefined =
     shape === undefined ? cells?.get(part.id) : undefined;
+  if (shape === undefined) {
+    if (cell === undefined || cell.geometry !== part.geometry)
+      throw new RangeError(`Rest requires matching convex material: ${part.id}`);
+  } else if (shape.type !== "plane") {
+    const dimensions: readonly number[] =
+      shape.type === "box"
+        ? [shape.width, shape.height, shape.depth]
+        : shape.type === "sphere"
+          ? [shape.radius]
+          : [shape.height, shape.radius];
+    if (dimensions.some((value: number): boolean => value <= 0))
+      throw new RangeError(`Rest requires positive dimensions: ${part.id}`);
+  }
   const base: Pick<IAutoMoviePhysicalShape, "id" | "material" | "transform"> = {
     id: part.id,
     material: "rest-bound",
@@ -42,25 +79,23 @@ export function prepareQuadrupedRestFloor(
   };
   // The bounds of a sphere, a capsule or a box, prepared once from its geometry.
   const bounds:
-    | ((
-        pose: IAutoMovieRigidTransform,
-      ) => IAutoMoviePhysicalShapeBounds.IResult)
+    | ((pose: IAutoMovieRigidTransform) => number)
     | undefined =
     shape?.type === "sphere"
-      ? AutoMovieEnginePhysics.preparePhysicalShapeBounds({
+      ? AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest({
           ...base,
           kind: "sphere",
           radius: shape.radius,
         })
       : shape?.type === "capsule"
-        ? AutoMovieEnginePhysics.preparePhysicalShapeBounds({
+        ? AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest({
             ...base,
             kind: "capsule",
             radius: shape.radius,
             halfLength: shape.height / 2,
           })
         : shape?.type === "box"
-          ? AutoMovieEnginePhysics.preparePhysicalShapeBounds({
+          ? AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest({
               ...base,
               kind: "box",
               halfExtents: {
@@ -76,16 +111,6 @@ export function prepareQuadrupedRestFloor(
         `Rest requires transformed rigid geometry: ${part.id}`,
       );
     if (shape?.type === "plane") return Infinity;
-    if (shape !== undefined) {
-      const dimensions: readonly number[] =
-        shape.type === "box"
-          ? [shape.width, shape.height, shape.depth]
-          : shape.type === "sphere"
-            ? [shape.radius]
-            : [shape.height, shape.radius];
-      if (dimensions.some((value: number): boolean => value <= 0))
-        throw new RangeError(`Rest requires positive dimensions: ${part.id}`);
-    }
     for (const axis of ["x", "y", "z"] as const)
       if (transform.scale[axis] !== 1)
         throw new RangeError(`Rest requires a rigid part: ${part.id}`);
@@ -101,21 +126,17 @@ export function prepareQuadrupedRestFloor(
     const unit: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.normalize(rotation);
     if (shape === undefined) {
-      if (cell === undefined || cell.geometry !== part.geometry)
-        throw new RangeError(
-          `Rest requires matching convex material: ${part.id}`,
-        );
       // A linear coordinate on a closed convex cell takes its minimum at a corner.
       let minimum: number = Infinity;
-      for (const point of cell.points)
+      for (const point of cell!.points)
         minimum = Math.min(
           minimum,
           AutoMovieEngineQuaternion.rotateVectorY(unit, point),
         );
       return transform.translation.y + minimum;
     }
-    if (bounds !== undefined)
-      return bounds({ position: transform.translation, rotation: unit }).min.y;
+    if (shape.type === "sphere" || shape.type === "capsule" || shape.type === "box")
+      return bounds!({ position: transform.translation, rotation: unit });
     const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       unit,
       { x: 0, y: 1, z: 0 },

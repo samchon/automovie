@@ -7,7 +7,6 @@ import {
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
@@ -463,17 +462,18 @@ export namespace HumanMountOff {
       seat === undefined ? [] : [{ ...seat, start: 0, end: seatOff / duration }];
     for (const side of ["left", "right"] as const) {
       const part: PlanPart = `${side}Foot`;
-      if (entry.feet[side].planted)
+      if (entry.feet[side].planted) {
+        const held = carriedFeet[side]?.contact;
         contacts.push({
           part,
           kind: "plant",
           start: 0,
           end: flight[side][0] / duration,
-          // The foot bears where the entry held it, a stirrup or a rest,
-          // under its ball.
-          support: HumanSupportFrame.contact(context, part),
-          socket: "ball",
+          // Keep the entry's material socket while that foot still bears.
+          support: held?.support ?? HumanSupportFrame.contact(context, part),
+          socket: held?.socket ?? "ball",
         });
+      }
       contacts.push({
         part,
         kind: "plant",
@@ -497,6 +497,31 @@ export namespace HumanMountOff {
     > = {
       left: HumanMountPush.prepareTip(body, "left"),
       right: HumanMountPush.prepareTip(body, "right"),
+    };
+    function prepareFlight(
+      side: AutoMovieHumanSide,
+    ): ReturnType<typeof HumanMount.prepareBetweenToBend> {
+      return HumanMount.prepareBetweenToBend(
+        holds[side],
+        {
+          ankle: landing[side],
+          yaw: yaw + (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT),
+        },
+        WALK_LIFT * m.hipHeight,
+        sideways && side === leader ? over : undefined,
+      );
+    }
+    const flyFeet: Record<AutoMovieHumanSide, ReturnType<typeof prepareFlight>> = {
+      left: prepareFlight("left"),
+      right: prepareFlight("right"),
+    };
+    const heldGoals: Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal> = {
+      left: legOf.left(holds.left, entry.feet.left.planted),
+      right: legOf.right(holds.right, entry.feet.right.planted),
+    };
+    const flightLength: Record<AutoMovieHumanSide, number> = {
+      left: flight.left[1] - flight.left[0],
+      right: flight.right[1] - flight.right[0],
     };
     // The body getting off with its legs' goals at a second, before the hands.
     function lower(
@@ -564,23 +589,14 @@ export namespace HumanMountOff {
           lay(
             tipOf[side](
               hip,
-              legOf[side](holds[side], entry.feet[side].planted),
+              heldGoals[side],
               entry.feet[side].planted ? share(t / departs) : 1,
             ),
           );
         else {
-          const u: number = share((t - departs) / (arrives - departs));
+          const u: number = share((t - departs) / flightLength[side]);
           const flightGoal: IAutoMovieHumanLimbGoal = legOf[side](
-            HumanMount.prepareBetween(
-              holds[side],
-              {
-                ankle: landing[side],
-                bend: down.bend,
-                yaw: yaw + (side === "left" ? STAND_TOE_OUT : -STAND_TOE_OUT),
-              },
-              WALK_LIFT * m.hipHeight,
-              sideways && side === leader ? over : undefined,
-            )(u),
+            flyFeet[side](u, down.bend),
             false,
           );
           const tipped: IAutoMovieHumanLimbGoal = tipOf[side](
@@ -592,10 +608,11 @@ export namespace HumanMountOff {
             lay(tipped);
             continue;
           }
-          const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+          const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
             flightGoal.point,
-            tipped.point,
-          )(u);
+            AutoMovieEngineVector3.subtract(tipped.point, flightGoal.point),
+            u,
+          );
           const rotation: IAutoMovieQuaternion =
             AutoMovieEngineQuaternion.prepareSlerp(
               carried.end.rotation,
@@ -762,22 +779,21 @@ export namespace HumanMountOff {
     // The hands' goals over the release: eased from the palms on the thighs
     // to the hanging hands, met at its end (`humanHangingGoals`), hanging
     // after.
-    const released: IAutoMovieMotionHumanActionPlan = {
-      ...swung,
-      posture: (
-        t: number,
-        channels?: readonly AutoMovieMotionHumanChannel[],
-        projection?: IAutoMovieMotionHumanPosture.Projection,
-      ): IAutoMovieMotionHumanPosture => {
+    const prepareReleased = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read =>
+      (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
         const clamped: number = Math.min(duration, Math.max(0, t));
         const hanging: IAutoMovieMotionHumanPosture = hung(
           clamped,
-          swung.posture(clamped, channels, projection),
+          read(clamped, projection, evaluation),
         );
         if (clamped > handRelease) return hanging;
         if (clamped === handRelease) return hangingGoals(hanging);
         return arms(hanging, 1 - share(clamped / handRelease));
-      },
+      };
+    const released: IAutoMovieMotionHumanActionPlan = {
+      ...swung,
+      posture: prepareReleased(swung.posture),
+      preparePosture: (channels) => prepareReleased(swung.preparePosture?.(channels) ?? swung.posture),
     };
     // Both hands leave the arms the entry shows (the grips a ride ends on)
     // for the hanging carriage as one planned trajectory over the release

@@ -8,14 +8,11 @@ import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
   IAutoMovieBone,
-  IAutoMovieJointAxes,
-  IAutoMovieJointConstraint,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedJointAngles,
-  IAutoMovieRestFrame,
 } from "@automovie/interface";
 
 import type { IHumanChainPrepared } from "./IHumanChainPrepared";
@@ -50,15 +47,17 @@ export function prepareHumanChainWrite(
         body.bones[AutoMovieEngineBoneIndex[bone]]!;
       return {
         bone,
-        axes: axesOf(bone),
-        rest: AutoMovieEngineHumanoidRestFrame[bone],
-        domain: {
-          bone,
-          constraint: AutoMovieEngineKinematics.getConstraint(
+        decompose: AutoMovieEngineKinematics.prepareDecomposeJointRotation(
+          axesOf(bone),
+          AutoMovieEngineHumanoidRestFrame[bone],
+          {
             bone,
-            record.constraint,
-          ),
-        },
+            constraint: AutoMovieEngineKinematics.getConstraint(
+              bone,
+              record.constraint,
+            ),
+          },
+        ),
       };
     },
   );
@@ -87,14 +86,9 @@ export function prepareHumanChainWrite(
           ];
       }
     }
-    links.forEach(({ bone, axes, rest, domain }: ILink, i: number): void => {
+    links.forEach(({ bone, decompose }: ILink, i: number): void => {
       const angles: IAutoMovieResolvedJointAngles =
-        AutoMovieEngineKinematics.decomposeJointRotation(
-          AutoMovieEngineQuaternion.normalize(rotations[i]!),
-          axes,
-          rest,
-          domain,
-        );
+        decompose(AutoMovieEngineQuaternion.normalize(rotations[i]!));
       joints[bone] = [angles.flexion, angles.abduction, angles.twist];
     });
     return { ...posture, joints, limbs: goals };
@@ -107,12 +101,7 @@ export function prepareHumanChainWrite(
  */
 interface ILink {
   bone: AutoMovieHumanoidBone;
-  axes: IAutoMovieJointAxes | undefined;
-  rest: IAutoMovieRestFrame | undefined;
-  domain: {
-    bone: AutoMovieHumanoidBone;
-    constraint: IAutoMovieJointConstraint | null;
-  };
+  decompose: ReturnType<typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation>;
 }
 
 /*

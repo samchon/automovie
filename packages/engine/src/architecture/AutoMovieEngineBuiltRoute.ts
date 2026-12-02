@@ -104,17 +104,20 @@ export namespace AutoMovieEngineBuiltRoute {
       throw new Error(
         `a route through built environment "${environment.id}" needs a positive radius, but was given ${props.radius}`,
       );
-    AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, props.from.space);
-    AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, props.to.space);
     const radius: number = props.radius;
     const connectors: IAutoMovieBuiltConnector[] = [
       ...environment.connectors,
     ].sort((a: IAutoMovieBuiltConnector, b: IAutoMovieBuiltConnector): number =>
       AutoMovieEngineText.compareCodeUnits(a.id, b.id),
     );
+    const geometry: IConnectorGeometry[] = connectors.map((connector) => ({
+      connector,
+      spaces: AutoMovieEngineBuiltEnvironment.connectorStops(connector),
+      lengths: cumulativeLengths(connector.route),
+    }));
     const floorsOf: (space: string) => ISpaceFloors = floorReader(
       environment,
-      connectors,
+      geometry,
       props,
     );
     const start: IPlacedEnd = placeEnd(floorsOf, "from", props.from, props);
@@ -124,9 +127,9 @@ export namespace AutoMovieEngineBuiltRoute {
 
     const faults: IStopFault[] = [];
     const stops: IRouteNode[] = [];
-    for (const connector of connectors)
-      if (open(connector, props.at))
-        stops.push(...connectorNodes(connector, floorsOf, faults));
+    for (const route of geometry)
+      if (open(route.connector, props.at))
+        stops.push(...connectorNodes(route, floorsOf, faults));
     const nodes: IRouteNode[] = [start.node, goal.node, ...stops];
     nodes.forEach((node: IRouteNode, place: number): void => {
       node.place = place;
@@ -290,6 +293,7 @@ interface IRouteNode {
  */
 interface IRouteStop {
   connector: IAutoMovieBuiltConnector;
+  geometry: IConnectorGeometry;
 
   /*
    * Index into the connector's stops: from, landings, to.
@@ -305,6 +309,12 @@ interface IRouteStop {
    * The authored route point there.
    */
   point: IAutoMovieVector3;
+}
+
+interface IConnectorGeometry {
+  connector: IAutoMovieBuiltConnector;
+  spaces: readonly string[];
+  lengths: readonly number[];
 }
 
 /*
@@ -424,39 +434,52 @@ interface IStopFault {
  */
 function floorReader(
   environment: IAutoMovieBuiltEnvironment,
-  connectors: readonly IAutoMovieBuiltConnector[],
+  connectors: readonly IConnectorGeometry[],
   props: IAutoMovieBuiltRoute.IProps,
 ): (space: string) => ISpaceFloors {
-  const prepared: (ISpaceFloors | undefined)[] = [];
+  const spaces = new Map<string, IAutoMovieBuiltSpace>();
+  for (const space of environment.spaces)
+    if (!spaces.has(space.id)) spaces.set(space.id, space);
+  function spaceOf(id: string): IAutoMovieBuiltSpace {
+    return spaces.get(id) ?? AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, id);
+  }
+  spaceOf(props.from.space);
+  spaceOf(props.to.space);
+  const walkable = new Set(environment.walkable);
+  const surfacesBySpace = new Map<string, IAutoMovieBuiltSurface[]>();
+  for (const entry of environment.surfaces) {
+    if (!walkable.has(entry.surface.id)) continue;
+    const own = surfacesBySpace.get(entry.space);
+    if (own === undefined) surfacesBySpace.set(entry.space, [entry]);
+    else own.push(entry);
+  }
+  const obstaclesBySpace = new Map<string, (readonly IAutoMovieVector3[])[]>();
+  for (const obstacle of props.obstacles ?? []) {
+    const own = obstaclesBySpace.get(obstacle.space);
+    if (own === undefined) obstaclesBySpace.set(obstacle.space, [obstacle.footprint]);
+    else own.push(obstacle.footprint);
+  }
+  const connectorsBySpace = new Map<string, IConnectorGeometry[]>();
+  for (const route of connectors)
+    for (const space of new Set(route.spaces)) {
+      const own = connectorsBySpace.get(space);
+      if (own === undefined) connectorsBySpace.set(space, [route]);
+      else own.push(route);
+    }
+  const prepared = new Map<string, ISpaceFloors>();
   return (space: string): ISpaceFloors => {
-    const place: number = environment.spaces.findIndex(
-      (candidate: IAutoMovieBuiltSpace): boolean => candidate.id === space,
-    );
-    const known: ISpaceFloors | undefined = prepared[place];
+    const known: ISpaceFloors | undefined = prepared.get(space);
     if (known !== undefined) return known;
-    const record: IAutoMovieBuiltSpace = AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, space);
-    const bounded: boolean = AutoMovieEngineBuiltEnvironment.spaceStatesVolume(record);
-    const obstacles: (readonly IAutoMovieVector3[])[] = (props.obstacles ?? [])
-      .filter(
-        (obstacle: IAutoMovieBuiltRoute.IObstacle): boolean =>
-          obstacle.space === space,
-      )
-      .map(
-        (
-          obstacle: IAutoMovieBuiltRoute.IObstacle,
-        ): readonly IAutoMovieVector3[] => obstacle.footprint,
-      );
-    const serving: IAutoMovieBuiltConnector[] = connectors.filter(
-      (connector: IAutoMovieBuiltConnector): boolean =>
-        AutoMovieEngineBuiltEnvironment.connectorStops(connector).includes(space),
-    );
+    const record: IAutoMovieBuiltSpace = spaceOf(space);
     const floors: ISpaceFloors = { available: [], later: [] };
-    for (const entry of environment.surfaces
-      .filter(
-        (entry: IAutoMovieBuiltSurface): boolean =>
-          entry.space === space &&
-          environment.walkable.includes(entry.surface.id),
-      )
+    prepared.set(space, floors);
+    const surfaces = surfacesBySpace.get(space);
+    if (surfaces === undefined) return floors;
+    const bounded: boolean = AutoMovieEngineBuiltEnvironment.spaceStatesVolume(record);
+    const contains = bounded && AutoMovieEngineBuiltEnvironment.prepareSpaceContainsPoint(record);
+    const obstacles = obstaclesBySpace.get(space) ?? [];
+    const serving = connectorsBySpace.get(space) ?? [];
+    for (const entry of surfaces
       .sort((a: IAutoMovieBuiltSurface, b: IAutoMovieBuiltSurface): number =>
         AutoMovieEngineText.compareCodeUnits(a.surface.id, b.surface.id),
       )) {
@@ -466,15 +489,15 @@ function floorReader(
       const floor: builtRouteFloor.IFloor = builtRouteFloor({
         space,
         surface,
+        ground,
         flights: serving.flatMap(
-          (connector: IAutoMovieBuiltConnector): IAutoMovieVector3[][] =>
-            flights(connector, ground),
+          (route: IConnectorGeometry): IAutoMovieVector3[][] => flights(route, ground),
         ),
         obstacles,
         radius: props.radius,
-        headroom: bounded
+        headroom: contains
           ? (point: IAutoMovieVector3): boolean =>
-              AutoMovieEngineBuiltEnvironment.spaceContainsPoint(record, {
+              contains({
                 x: point.x,
                 y: ground(point.x, point.z) + props.height,
                 z: point.z,
@@ -485,7 +508,6 @@ function floorReader(
       if (availableFrom <= props.at) floors.available.push(floor);
       else floors.later.push({ floor, availableFrom });
     }
-    prepared[place] = floors;
     return floors;
   };
 }
@@ -498,11 +520,10 @@ function floorReader(
  * plan length, cut nothing.
  */
 function flights(
-  connector: IAutoMovieBuiltConnector,
+  { connector, lengths }: IConnectorGeometry,
   ground: (x: number, z: number) => number,
 ): IAutoMovieVector3[][] {
   const route: readonly IAutoMovieVector3[] = connector.route;
-  const lengths: number[] = cumulativeLengths(route);
   const total: number = lengths[lengths.length - 1]!;
   const rings: IAutoMovieVector3[][] = [];
   for (let index: number = 1; index < route.length; ++index) {
@@ -640,11 +661,11 @@ function earliest(
  * blocker for every stop that does not.
  */
 function connectorNodes(
-  connector: IAutoMovieBuiltConnector,
+  geometry: IConnectorGeometry,
   floorsOf: (space: string) => ISpaceFloors,
   faults: IStopFault[],
 ): IRouteNode[] {
-  const spaces: string[] = AutoMovieEngineBuiltEnvironment.connectorStops(connector);
+  const { connector, spaces, lengths }: IConnectorGeometry = geometry;
   const nodes: IRouteNode[] = [];
   spaces.forEach((space: string, index: number): void => {
     const at: number =
@@ -653,7 +674,7 @@ function connectorNodes(
         : index === spaces.length - 1
           ? 1
           : connector.landings![index - 1]!.at;
-    const point: IAutoMovieVector3 = routeAt(connector.route, at);
+    const point: IAutoMovieVector3 = routeAt(connector.route, lengths, at);
     const floors: ISpaceFloors = floorsOf(space);
     const holding: builtRouteFloor.IFloor[] = floors.available.filter(
       (floor: builtRouteFloor.IFloor): boolean =>
@@ -691,7 +712,7 @@ function connectorNodes(
         key: `${connector.id}#${index}`,
         floor,
         point: stand,
-        stop: { connector, index, at, point },
+        stop: { connector, geometry, index, at, point },
         place: -1,
         floorGroup: -1,
         connectorGroup: -1,
@@ -756,11 +777,11 @@ function currentDrive(
  */
 function routeAt(
   route: readonly IAutoMovieVector3[],
+  lengths: readonly number[],
   at: number,
 ): IAutoMovieVector3 {
   if (at <= 0) return route[0]!;
   if (at >= 1) return route[route.length - 1]!;
-  const lengths: number[] = cumulativeLengths(route);
   const target: number = at * lengths[lengths.length - 1]!;
   let index: number = 0;
   while (index + 2 < lengths.length && lengths[index + 1]! < target) ++index;
@@ -792,7 +813,7 @@ function cumulativeLengths(route: readonly IAutoMovieVector3[]): number[] {
  */
 function connectorSpan(from: IRouteStop, to: IRouteStop): IConnectorSpan {
   const route: readonly IAutoMovieVector3[] = from.connector.route;
-  const lengths: number[] = cumulativeLengths(route);
+  const lengths: readonly number[] = from.geometry.lengths;
   const total: number = lengths[lengths.length - 1]!;
   const start: number = from.at * total;
   const end: number = to.at * total;

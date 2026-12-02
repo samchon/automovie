@@ -177,6 +177,20 @@ interface IScheduled {
     | undefined;
 }
 
+/*
+ * A scheduled swing and its position among that foot's footfalls.
+ */
+export interface IWalkStepFootFlight extends IAutoMovieMotionHumanWalkFoot.IScheduledSwing {
+  place: number;
+}
+
+/*
+ * The foot schedule with a direct reference to the active footfall.
+ */
+export interface IWalkStepFootScheduled extends IAutoMovieMotionHumanWalkFoot.IScheduled {
+  swing?: IWalkStepFootFlight;
+}
+
 interface IWindowsResult {
   events: IWindowsEvent[];
   stances: IWindowsStance[];
@@ -485,7 +499,7 @@ export function prepareWalkStepFootSchedule(
   inPlace: boolean = false,
   airborne?: IWalkStepFootAirborne,
   landing: number = typical,
-): (t: number) => IAutoMovieMotionHumanWalkFoot.IScheduled {
+): (t: number) => IWalkStepFootScheduled {
   const stance: ReturnType<typeof prepareWalkFootStance> =
     prepareWalkFootStance(body, side);
   const footfalls: readonly (IWalkStepFootStep | undefined)[] = [
@@ -564,7 +578,7 @@ export function prepareWalkStepFootSchedule(
       own.length,
       (index: number): number => own[index]!.heelStrike,
     );
-  return (t: number): IAutoMovieMotionHumanWalkFoot.IScheduled => {
+  return (t: number): IWalkStepFootScheduled => {
     const place: number = next(t);
     const { step, stance: stood, swing }: IScheduled = scheduled[place]!;
     if (step === undefined || swing === undefined) return stood(t);
@@ -591,7 +605,7 @@ export function prepareWalkStepFootSchedule(
         rotation: { ...end.placement.rotation },
       },
       toes: end.toes,
-      swing: { u, off: step.toeOff, on: step.heelStrike },
+      swing: { place, u, off: step.toeOff, on: step.heelStrike },
     };
   };
 }

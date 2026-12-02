@@ -59,7 +59,7 @@ export function planVehicleHit(
   const g: number = AutoMovieEngineGravity.STANDARD;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.vehicle);
   const front: vehicleFront.IFront = vehicleFront.read(
-    context,
+    reader,
     p.vehicle,
     p.edge,
   );
@@ -99,10 +99,9 @@ export function planVehicleHit(
   const speed: number = AutoMovieEngineVector3.length(v0);
   // The class reads the body's centre of mass against the leading edge.
   const centre: IAutoMovieVector3 = local(
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
+    AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
       body.massModel,
-      resting,
-    ),
+    )(resting),
   );
   const trajectory: IAutoMovieMotionHumanVehicleHit.Trajectory =
     centre.y <= front.top
@@ -116,7 +115,7 @@ export function planVehicleHit(
   // The body as it stood, its legs' solved joints kept, every orientation
   // carried by the posture's turn about its hips.
   const joints: IAutoMovieMotionHumanPosture["joints"] =
-    GymnasticsFlight.frozen(body, entry).joints;
+    GymnasticsFlight.prepareFrozen(body)(entry).joints;
   const q0: IAutoMovieQuaternion = humanPostureHeading(entry);
   function shaped(
     hips: IAutoMovieVector3,
@@ -343,9 +342,19 @@ export function planVehicleHit(
 
   const blend: ReturnType<typeof prepareHumanShapeBlend> =
     prepareHumanShapeBlend(joints, supine.joints);
+  const turnOf: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
+    AutoMovieEngineQuaternion.prepareSlerp(qS, qLie);
+  const { share: flightShare }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const stopped: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     landing,
     AutoMovieEngineVector3.scale(direction, (slideSpeed * slide) / 2),
+  );
+  const restPose: IAutoMovieMotionHumanPosture = shaped(
+    { ...stopped, y: lieHips },
+    qLie,
+    supine.joints,
+    lieOffset,
   );
 
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
@@ -354,21 +363,14 @@ export function planVehicleHit(
     const held: number = Math.max(0, Math.min(duration, t));
     if (held < impact) return entry;
     if (held < leave) return wrapped(context.offset + held);
-    if (held >= rest)
-      return shaped({ ...stopped, y: lieHips }, qLie, supine.joints, lieOffset);
+    if (held >= rest) return restPose;
     // In the air the body turns onto its back by the landing; on the road it
     // slides to rest on it.
     if (held < land) {
       const tau: number = held - leave;
-      const w: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        flight > 0 ? tau / flight : 1,
-      );
+      const w: number = flightShare(flight > 0 ? tau / flight : 1);
       const shape: IAutoMovieMotionHumanPosture["joints"] = blend(w);
-      const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-        qS,
-        qLie,
-        w,
-      );
+      const turn: IAutoMovieQuaternion = turnOf(w);
       const offset: IAutoMovieVector3 = offsetOf(bare(shape));
       const ballistic: IAutoMovieVector3 = {
         x: hipsS.x + vS.x * tau,
@@ -400,8 +402,8 @@ export function planVehicleHit(
     );
   };
 
-  function share(seconds: number): number {
-    return seconds / duration;
+  function share(t: number): number {
+    return t / duration;
   }
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
     ...(["leftFoot", "rightFoot"] as const).map(
@@ -421,8 +423,8 @@ export function planVehicleHit(
             part: "back" as const,
             kind: "lie" as const,
             support: { kind: "prop" as const, subject: p.vehicle },
-            from: share(ridden - context.offset),
-            to: share(leave),
+            start: share(ridden - context.offset),
+            end: share(leave),
           },
         ]
       : []),

@@ -10,6 +10,8 @@ import type {
   IAutoMovieBodyMeasure,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanCustodyJuggled,
   IAutoMovieMotionHumanCustodyPaced,
@@ -24,6 +26,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanPutDown,
   IAutoMovieMotionHumanPutDownPlacement,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanVariation,
@@ -46,11 +49,15 @@ import type { IHumanCustodyReboundBall } from "../compose/internal/IHumanCustody
 import { motionHumanHeld } from "../compose/internal/motionHumanHeld";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { planHumanAction } from "../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
+import { putDownPlan } from "../handling/internal/putDownPlan";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "./AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
@@ -79,6 +86,46 @@ import { prepareHumanHeldPoint } from "../compose/internal/humanHeldPoint";
  * the offset stored at closure; custody passes without a gap or an overlap).
  */
 export namespace AutoMovieMotionHumanCustody {
+  /**
+   * Prepare a held prop's placement and release at its requested destination.
+   *
+   * Uses the admitted arm transport, grip offset, support recourse and release
+   * path. A mount or wear takes custody at placement. A carrier keeps every
+   * channel except the working arm and hand.
+   *
+   * @param context The occurrence, including the held prop and destination.
+   * @returns The placement's phases and prepared parts.
+   * @throws {AutoMovieMotionHumanRefusal} When the destination or approach
+   *   cannot be reached.
+   */
+  export function preparePutDown(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
+  ): IAutoMovieMotionHumanAuthoring.IPrepare {
+    const action: IAutoMovieMotionHumanActionPlan = putDownPlan(context);
+    const motion = planHumanAction(action, context);
+    const side: AutoMovieHumanSide = context.params.hand ?? "right";
+    return {
+      phases: AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [
+          { name: "placement", length: motion.end, fixed: true, event: false },
+        ],
+      }),
+      base: prepareHumanPlan(
+        motion,
+        context.carrier === undefined
+          ? undefined
+          : {
+              name: "placement",
+              channels: [`${side}Arm`, `${side}Hand`],
+              start: 0,
+              end: motion.end,
+            },
+      ),
+      parts: [],
+      decisive: "placed",
+    };
+  }
+
   /**
    * Cradle a carried body (an infant) in one elbow's crook, the other hand
    * under it, with an optional rocking sway.

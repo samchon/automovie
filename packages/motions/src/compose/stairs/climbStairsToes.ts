@@ -2,11 +2,10 @@ import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
+import { prepareHumanSampledTracks } from "../../posture/internal/prepareHumanSampledTrajectory";
 import type { IClimbStairsFeetFoot } from "./climbStairsFeet";
 import type { IClimbStairsPrintsEntry } from "./climbStairsPrints";
 import type { IClimbStairsRockerFoot } from "./climbStairsRocker";
@@ -25,7 +24,7 @@ import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHe
  * the standing posture the climb writes over, at knots AutoKnots places
  * (Vitenti et al. 2024, arXiv:2412.13423) to the rocker's angular resolution
  * (`AutoMovieEngineRomTolerance`); each foot's extension is read between them from a trajectory
- * split at its own toe-offs and tread contacts (`prepareHumanSampledTrajectory`),
+ * split at its own toe-offs and tread contacts (`prepareHumanSampledTracks`),
  * so a read searches nothing.
  * Parameter scope: The climb's prints, frames, loads and rockers.
  * Returns: Each foot's toe extension at a second, degrees.
@@ -34,60 +33,55 @@ export function prepareClimbStairsToes(
   scope: IClimbStairsToesScope,
 ): Record<AutoMovieHumanSide, (t: number) => number[]> {
   const {
-    duration,
+    end,
     prints,
     frameAt,
     rightLoad,
     rockers,
-    standing,
   }: IClimbStairsToesScope = scope;
-  return {
-    left: prepareTrajectory(duration, prints.left, (t: number): number => {
-      const { feet, hips }: IClimbStairsToesFrame = frameAt(standing, t);
-      return flexionOf(rockers.left, feet.left, hips.left, 1 - rightLoad(t));
-    }),
-    right: prepareTrajectory(duration, prints.right, (t: number): number => {
-      const { feet, hips }: IClimbStairsToesFrame = frameAt(standing, t);
-      return flexionOf(rockers.right, feet.right, hips.right, rightLoad(t));
-    }),
-  };
+  const left: RockedFlexion = prepareFlexion(rockers.left);
+  const right: RockedFlexion = prepareFlexion(rockers.right);
+  const flexion = { left, right };
+  const [ofLeft, ofRight] = prepareHumanSampledTracks<IToeSample>(
+    (["left", "right"] as const).map((side) => ({
+      start: 0,
+      end,
+      breaks: prints[side].flatMap(({ move }): number[] =>
+        move === undefined ? [] : [move.start, move.end],
+      ),
+      tolerance: {
+        kind: "absolute" as const,
+        absolute: AutoMovieEngineRomTolerance,
+      },
+      step: HUMAN_ARM_TRAJECTORY_STEP,
+      value: ({ frame: { feet, hips }, load }: IToeSample) => [
+        flexion[side](feet[side], hips[side], side === "left" ? 1 - load : load),
+      ],
+    })),
+    (t) => ({ frame: frameAt(t), load: rightLoad(t) }),
+  );
+  return { left: ofLeft!, right: ofRight! };
 }
 
-/*
- * A foot's toe extension over the climb, split at its own toe-offs and tread
- * contacts.
- */
-function prepareTrajectory(
-  duration: number,
-  prints: readonly IClimbStairsPrintsEntry[],
-  flexion: (t: number) => number,
-): (t: number) => number[] {
-  return prepareHumanSampledTrajectory({
-    start: 0,
-    end: duration,
-    breaks: prints.flatMap(({ move }: IClimbStairsPrintsEntry): number[] =>
-      move === undefined ? [] : [move.start, move.end],
-    ),
-    sample: (t: number): number[] => [flexion(t)],
-    tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
-    step: HUMAN_ARM_TRAJECTORY_STEP,
-  });
+interface IToeSample {
+  frame: IClimbStairsToesFrame;
+  load: number;
 }
 
 /*
  * The toe extension a foot's rocker takes under its share of the weight.
  */
-function flexionOf(
-  rocker: IClimbStairsRockerFoot,
+type RockedFlexion = (
   foot: IClimbStairsFeetFoot,
   hip: IAutoMovieVector3,
   load: number,
-): number {
-  return (
-    foot.print === undefined
+) => number;
+
+function prepareFlexion(rocker: IClimbStairsRockerFoot): RockedFlexion {
+  return (foot, hip, load): number =>
+    (foot.print === undefined
       ? rocker.swinging(foot.placement)
-      : rocker.prints[foot.print]!
-  )(hip, walkLegDorsal(load)).flexion;
+      : rocker.prints[foot.print]!)(hip, walkLegDorsal(load)).flexion;
 }
 
 /*
@@ -95,23 +89,13 @@ function flexionOf(
  */
 
 /*
- * The climb's pelvis and feet at a second.
+ * The standing frame used at a toe extension's knot.
  */
 export interface IClimbStairsToesFrame {
-  /*
-   * The leaned posture over the root path.
-   */
-  placed: IAutoMovieMotionHumanPosture;
-
   /*
    * Each foot as its stance or swing has it.
    */
   feet: Record<AutoMovieHumanSide, IClimbStairsFeetFoot>;
-
-  /*
-   * The root as high as both legs reach.
-   */
-  root: IAutoMovieVector3;
 
   /*
    * The hip joints under it, world metres.
@@ -126,7 +110,7 @@ export interface IClimbStairsToesScope {
   /*
    * The climb's length, seconds.
    */
-  duration: number;
+  end: number;
 
   /*
    * Each foot's prints in order, with the step that brings it.
@@ -136,12 +120,9 @@ export interface IClimbStairsToesScope {
   >;
 
   /*
-   * The pelvis and feet at a second on a posture.
+   * The standing frame's hips and scheduled feet at a knot second.
    */
-  frameAt: (
-    posture: IAutoMovieMotionHumanPosture,
-    t: number,
-  ) => IClimbStairsToesFrame;
+  frameAt: (t: number) => IClimbStairsToesFrame;
 
   /*
    * The right foot's share of the weight at a second.
@@ -152,11 +133,6 @@ export interface IClimbStairsToesScope {
    * Each foot's stair rockers.
    */
   rockers: Record<AutoMovieHumanSide, IClimbStairsRockerFoot>;
-
-  /*
-   * The standing posture the climb writes over.
-   */
-  standing: IAutoMovieMotionHumanPosture;
 }
 
 /*

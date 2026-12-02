@@ -175,11 +175,7 @@ function planHumanCaneSweep(
   // cane pose: after the reach to it and before the return from it.
   const touches: humanCaneSweepTouches.ITouch[] = humanCaneSweepTouches(
     (t: number): Record<AutoMovieHumanSide, boolean> => {
-      const posture: IAutoMovieMotionHumanPosture = carrier.posture(t, [
-        "root",
-        "leftLeg",
-        "rightLeg",
-      ]);
+      const posture: IAutoMovieMotionHumanPosture = carrier.posture(t);
       return {
         left: posture.limbs.leftLeg?.planted === true,
         right: posture.limbs.rightLeg?.planted === true,
@@ -312,6 +308,26 @@ function planHumanCaneSweep(
     HumanHand.preparePlace(body, side, "grip");
   // The held hand is driven only under a grip on its prop, which keeps
   // the cane in it through the sweep and leaves it held after.
+  const posture: IAutoMovieMotionHumanActionPlan.Read = (
+    t: number,
+  ): IAutoMovieMotionHumanPosture => {
+    const base: IAutoMovieMotionHumanPosture = carrier.posture(t);
+    const target: IAutoMovieMotionHumanArmTarget.ITarget = holding(
+      elbow(base),
+    )(frameAt(t, base));
+    const arm: IAutoMovieHumanLimbGoal = {
+      ...place(target.point, target.rotation),
+      bend: target.bend,
+    };
+    return {
+      ...base,
+      joints: { ...base.joints, ...grip },
+      limbs:
+        side === "left"
+          ? { ...base.limbs, leftArm: arm }
+          : { ...base.limbs, rightArm: arm },
+    };
+  };
   const goals: IAutoMovieMotionHumanActionPlan = {
     ...under,
     events: touches.map(
@@ -327,38 +343,9 @@ function planHumanCaneSweep(
     holds: [hold],
     channels,
     enteredChannels: channels,
-    posture: (
-      ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-    ): IAutoMovieMotionHumanPosture => {
-      const [t, requested, projection] = args;
-      const base: IAutoMovieMotionHumanPosture = carrier.posture(
-        t,
-        requested,
-        projection,
-      );
-      if (
-        requested !== undefined &&
-        !channels.some((channel: AutoMovieMotionHumanChannel): boolean =>
-          requested.includes(channel),
-        )
-      )
-        return base;
-      const target: IAutoMovieMotionHumanArmTarget.ITarget = holding(
-        elbow(base),
-      )(frameAt(t, base));
-      const arm: IAutoMovieHumanLimbGoal = {
-        ...place(target.point, target.rotation),
-        bend: target.bend,
-      };
-      return {
-        ...base,
-        joints: { ...base.joints, ...grip },
-        limbs:
-          side === "left"
-            ? { ...base.limbs, leftArm: arm }
-            : { ...base.limbs, rightArm: arm },
-      };
-    },
+    posture,
+    preparePosture: (requested): IAutoMovieMotionHumanActionPlan.Read =>
+      channels.some((channel) => requested.includes(channel)) ? posture : carrier.posture,
   };
   return trajectoryArmGoal({
     context,

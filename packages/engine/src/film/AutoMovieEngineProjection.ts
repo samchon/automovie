@@ -1,5 +1,4 @@
 import {
-  AutoMovieHumanoidBone,
   IAutoMovieDeliveryCrop,
   IAutoMoviePoseKeypoint,
   IAutoMovieQuaternion,
@@ -13,7 +12,6 @@ import type {
   IAutoMovieProjectToNdc,
   IAutoMovieResolvePoseKeypoints,
   IAutoMovieResolvedCamera,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
@@ -234,20 +232,47 @@ export namespace AutoMovieEngineProjection {
     aspect: number,
     crop?: IAutoMovieDeliveryCrop,
   ): IAutoMovieProjectToNdc.IResult {
-    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(camera.rotation),
-      AutoMovieEngineVector3.subtract(point, camera.position),
-    );
-    const depth: number = -local.z;
-    const ndcX: number = local.x / (depth * halfY * aspect);
-    const ndcY: number = local.y / (depth * halfY);
-    const gate: IAutoMovieDeliveryCropNdc = deliveryCropNdc(crop);
-    if (gate.whole) return { ndcX, ndcY, depth };
-    return {
-      ndcX: (ndcX - (gate.left + gate.right) / 2) / gate.width,
-      ndcY: (ndcY - (gate.bottom + gate.top) / 2) / gate.height,
-      depth,
+    return prepareNdcProjection(halfY, aspect, crop)(prepareCameraLocal(camera)(point));
+  }
+
+  function prepareNdcProjection(
+    halfY: number,
+    aspect: number,
+    crop: IAutoMovieDeliveryCrop | undefined,
+  ): (local: IAutoMovieVector3) => INdcPoint {
+    let gate: IAutoMovieDeliveryCropNdc;
+    try {
+      gate = deliveryCropNdc(crop);
+    } catch (error) {
+      return (): never => {
+        throw error;
+      };
+    }
+    const centerX: number = (gate.left + gate.right) / 2;
+    const centerY: number = (gate.bottom + gate.top) / 2;
+    return (local): INdcPoint => {
+      const depth: number = -local.z;
+      const ndcX: number = local.x / (depth * halfY * aspect);
+      const ndcY: number = local.y / (depth * halfY);
+      return gate.whole
+        ? { ndcX, ndcY, depth }
+        : {
+            ndcX: (ndcX - centerX) / gate.width,
+            ndcY: (ndcY - centerY) / gate.height,
+            depth,
+          };
     };
+  }
+
+  function prepareCameraLocal(
+    camera: IAutoMovieResolvedCamera,
+  ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
+    const inverse = AutoMovieEngineQuaternion.inverse(camera.rotation);
+    return (point): IAutoMovieVector3 =>
+      AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(point, camera.position),
+      );
   }
 
   /**
@@ -337,53 +362,94 @@ export namespace AutoMovieEngineProjection {
   export function resolvePoseKeypoints(
     props: IAutoMovieResolvePoseKeypoints.IProps,
   ): IAutoMoviePoseKeypoint[] {
-    const joints: readonly AutoMovieHumanoidBone[] =
-      props.joints ?? AutoMovieEngineDefaultKeypointBones;
-    const resolved: IAutoMovieResolvedBone[] =
-      AutoMovieEngineKinematics.prepareResolvePose(
-        props.skeleton,
-        undefined,
-        undefined,
-        undefined,
-        joints,
-      )(props.pose);
+    const place = preparePoseKeypoints(props);
+    return place(props.pose, () =>
+      preparePoseKeypointCamera(props)(
+        AutoMovieEngineCamera.prepareResolveCameraAt(
+          props.camera.transform,
+          props.cameraMotion ?? null,
+          props.camera.id,
+        )(props.time ?? 0),
+      ),
+    );
+  }
+
+  /** Read pose keypoints and world depth through one resolved camera. */
+  export interface IPoseKeypointCamera {
+    /** Project a named bone's world position through the delivery gate. */
+    keypoint: (
+      bone: IAutoMoviePoseKeypoint["bone"],
+      point: IAutoMovieVector3,
+    ) => IAutoMoviePoseKeypoint;
+
+    /** Read viewing depth in metres without applying the delivery gate. */
+    depth: (point: IAutoMovieVector3) => number;
+  }
+
+  /** Prepare fixed optics once and bind each resolved camera's placement. */
+  export function preparePoseKeypointCamera(
+    props: Pick<IAutoMovieResolvePoseKeypoints.IProps, "camera" | "aspect" | "crop">,
+  ): (lens: IAutoMovieResolvedCamera) => IPoseKeypointCamera {
+    const halfY: number = Math.tan((props.camera.fovY * Math.PI) / 360);
+    const aspect: number = props.aspect ?? DEFAULT_ASPECT;
+    const project = prepareNdcProjection(halfY, aspect, props.crop);
+    const { near, far } = props.camera;
+    return (lens): IPoseKeypointCamera => {
+      const local = prepareCameraLocal(lens);
+      return {
+        keypoint: (bone, point): IAutoMoviePoseKeypoint => {
+          const projected: INdcPoint = project(local(point));
+          return {
+            bone,
+            x: (projected.ndcX + 1) / 2,
+            y: (1 - projected.ndcY) / 2,
+            inFrame:
+              projected.depth >= near &&
+              projected.depth <= far &&
+              Math.abs(projected.ndcX) <= 1 &&
+              Math.abs(projected.ndcY) <= 1,
+          };
+        },
+        depth: (point): number => -local(point).z,
+      };
+    };
+  }
+
+  /** Prepare a rig and staged placement for projection of its live poses. */
+  export function preparePoseKeypoints(
+    props: Pick<IAutoMovieResolvePoseKeypoints.IProps, "skeleton" | "node" | "joints">,
+  ): (
+    pose: IAutoMovieResolvePoseKeypoints.IProps["pose"],
+    readCamera: () => IPoseKeypointCamera,
+  ) => IAutoMoviePoseKeypoint[] {
+    const joints = props.joints ?? AutoMovieEngineDefaultKeypointBones;
+    const topology = AutoMovieEngineKinematics.indexSkeletonTopology(props.skeleton);
+    const resolve = AutoMovieEngineKinematics.prepareResolvePose(
+      props.skeleton,
+      undefined,
+      undefined,
+      topology,
+      joints,
+    );
+    const resolvedBones = topology.reachableBones.filter((bone) => joints.includes(bone));
+    const requested = joints.flatMap((bone) => {
+      const place = resolvedBones.indexOf(bone);
+      return place === -1 ? [] : [{ bone, place }];
+    });
     const world: number[] = AutoMovieEngineMatrix4.compose(
       props.node.transform.translation,
       props.node.transform.rotation,
       props.node.transform.scale,
     );
-    const lens: IAutoMovieResolvedCamera = AutoMovieEngineCamera.prepareResolveCameraAt(
-      props.camera.transform,
-      props.cameraMotion ?? null,
-      props.camera.id,
-    )(props.time ?? 0);
-    const halfY: number = Math.tan((props.camera.fovY * Math.PI) / 360);
-    const aspect: number = props.aspect ?? DEFAULT_ASPECT;
-
-    const keypoints: IAutoMoviePoseKeypoint[] = [];
-    for (const bone of joints) {
-      const rig: IAutoMovieVector3 | undefined = resolved.find(
-        (candidate: IAutoMovieResolvedBone): boolean => candidate.bone === bone,
-      )?.worldPosition;
-      if (rig === undefined) continue;
-      const projected: INdcPoint = projectToNdc(
-        lens,
-        AutoMovieEngineMatrix4.transformPoint(world, rig),
-        halfY,
-        aspect,
-        props.crop,
+    return (pose, readCamera): IAutoMoviePoseKeypoint[] => {
+      const resolved = resolve(pose);
+      const camera: IPoseKeypointCamera = readCamera();
+      return requested.map(({ bone, place }): IAutoMoviePoseKeypoint =>
+        camera.keypoint(
+          bone,
+          AutoMovieEngineMatrix4.transformPoint(world, resolved[place]!.worldPosition),
+        ),
       );
-      keypoints.push({
-        bone,
-        x: (projected.ndcX + 1) / 2,
-        y: (1 - projected.ndcY) / 2,
-        inFrame:
-          projected.depth >= props.camera.near &&
-          projected.depth <= props.camera.far &&
-          Math.abs(projected.ndcX) <= 1 &&
-          Math.abs(projected.ndcY) <= 1,
-      });
-    }
-    return keypoints;
+    };
   }
 }

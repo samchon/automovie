@@ -62,17 +62,17 @@ export function checkPlaygroundCues(): void {
   const built: PlaygroundPerformance.IBuilt =
     PlaygroundPerformance.build(composition);
   assert.equal(
-    built.performance.instant({ of: "stage", event: "charge" }),
+    built.performance.time({ of: "stage", event: "charge" }),
     6,
     "an authored track's instant resolves at its second",
   );
   assert.ok(
-    built.performance.instant({ of: "h0:gaits", event: "gait:walk-trot" }) >
+    built.performance.time({ of: "h0:gaits", event: "gait:walk-trot" }) >
       DEPART,
     "the ridden horse's own gait change resolves on its gaits track after it sets off",
   );
   assert.throws(
-    (): number => built.performance.instant({ of: "missing", event: "charge" }),
+    (): number => built.performance.time({ of: "missing", event: "charge" }),
     (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal,
     "an unnamed track refuses",
   );

@@ -213,9 +213,10 @@ export function operateLongInsert(
           undefined,
         )
       : undefined;
-  let ended: IAutoMovieMotionHumanPosture | undefined = opening?.posture(
+  const openedAt: IAutoMovieMotionHumanPosture | undefined = opening?.posture(
     opening.end,
   );
+  let ended: IAutoMovieMotionHumanPosture | undefined = openedAt;
   const aimed: ReturnType<typeof prepareHumanTimingAimed> =
     prepareHumanTimingAimed(props.width);
   // One record per segment: its walk and its length, and where its walk ends.
@@ -331,7 +332,7 @@ export function operateLongInsert(
               context.entry.posture,
               toward,
               trajectory.presented.x,
-              opening.posture(opening.end),
+              openedAt,
             ),
           },
         ]),
@@ -410,27 +411,35 @@ export function operateLongInsert(
   // The hands keep the grips they entered with through each step's walk.
   const gripping: IAutoMovieMotionHumanPosture["joints"] =
     operateLongInsertStep.prepareGrips()(context.entry.posture);
-  const base: IAutoMovieMotionHumanActionPlan = {
-    end,
-    events: [],
-    contacts: stands,
-    posture: (
-      t: number,
-      channels?: readonly AutoMovieMotionHumanChannel[],
-      projection?: IAutoMovieMotionHumanPosture.Projection,
-    ): IAutoMovieMotionHumanPosture => {
-      const w: operateLongInsert.IWindow | undefined =
-        windows[opened(t) - 1];
-      if (w !== undefined && t < w.end) {
-        const walked: IAutoMovieMotionHumanPosture = w.plan.posture(
-          t - w.start,
-          channels,
+  function preparePosture(
+    channels?: readonly AutoMovieMotionHumanChannel[],
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    const readings = windows.map((window) => ({
+      start: window.start,
+      end: window.end,
+      read: channels === undefined
+        ? window.plan.posture
+        : (window.plan.preparePosture?.(channels) ?? window.plan.posture),
+    }));
+    return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+      const step = readings[opened(t) - 1];
+      if (step !== undefined && t < step.end) {
+        const walked: IAutoMovieMotionHumanPosture = step.read(
+          t - step.start,
           projection,
+          evaluation,
         );
         return { ...walked, joints: { ...walked.joints, ...gripping } };
       }
       return stood(t);
-    },
+    };
+  }
+  const base: IAutoMovieMotionHumanActionPlan = {
+    end,
+    events: [],
+    contacts: stands,
+    posture: preparePosture(),
+    preparePosture,
   };
 
   // The two arms, each translating along the axis with its fixed attitude.
@@ -524,28 +533,35 @@ export function operateLongInsert(
     since = one.end;
   }
   if (relax > since) bears.push(steadied(since / end, relax / end));
-  return {
-    ...composed,
-    hands: [A, B],
-    contacts: [
-      ...composed.contacts,
-      {
-        part: `${A}Hand`,
-        kind: "grip",
-        start: 0,
-        end: 1,
-        support: { kind: "prop", subject: mechanism.prop },
-        inHand: (ratio: number): IAutoMovieRigidTransform => ({
-          position: AutoMovieEngineVector3.scale(
-            along,
-            state(ratio * end).slide,
-          ),
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-        }),
-      },
-      ...bears,
-    ],
-  };
+  const custody: readonly IAutoMovieMotionHumanContactWindow[] = [
+    {
+      part: `${A}Hand`,
+      kind: "grip",
+      start: 0,
+      end: 1,
+      support: { kind: "prop", subject: mechanism.prop },
+      inHand: (ratio: number): IAutoMovieRigidTransform => ({
+        position: AutoMovieEngineVector3.scale(along, state(ratio * end).slide),
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      }),
+    },
+    ...bears,
+  ];
+  return prepareCustody(composed);
+
+  function prepareCustody(
+    source: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanActionPlan {
+    const { prepare, ...motion } = source;
+    return {
+      ...motion,
+      hands: [A, B],
+      contacts: [...source.contacts, ...custody],
+      ...(prepare === undefined
+        ? {}
+        : { prepare: () => prepareCustody(prepare.call(source)) }),
+    };
+  }
 }
 
 /*

@@ -7,12 +7,13 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -20,6 +21,7 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
@@ -30,7 +32,7 @@ import { ballCourtClock } from "./ballCourtClock";
 import { ballCourtHand, prepareBallCourtHand } from "./ballCourtHand";
 import { ballCourtSphere } from "./ballCourtSphere";
 
-/*
+/**
  * Plan a planted basketball or handball phrase on the same clock as its
  * release. Basketball's return from the floor and the handball throw keep the
  * actual ball as a single performance prop. The contest raises the hands
@@ -58,16 +60,16 @@ import { ballCourtSphere } from "./ballCourtSphere";
  * authored score or pass into a miss: an intended miss is authored through
  * `at`. Pace reaches the phrase through `manner` and the performance's tempo,
  * which move the release with the phrase as one clock.
- * Parameter context: The ball-sport action instance and its actor and prop readers.
- * Parameter kind: The checked court phrase selected by ballSport.
- * Returns: Planted motion with named beats and, for a release, a grip window
+ * @param context The occurrence's actor and prop readers.
+ * @param kind The selected court phrase.
+ * @returns Planted motion with named beats and, for a release, a grip window
  * and the one prop launch.
- * For an unavailable spherical prop or required aim.
+ * @throws {AutoMovieMotionHumanRefusal} When the spherical prop or required aim is unavailable.
  */
 export function ballCourt(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IParams>,
   kind: Kind,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieMotionHumanPrepared {
   const { body, params }: typeof context = context;
   const row: (typeof PHRASES)[Kind] = PHRASES[kind];
   const guard: boolean = kind === "highHandContest";
@@ -106,21 +108,16 @@ export function ballCourt(
   // The body's own frame at the entry: the shoulders' midpoint, held from
   // the chest the crouch carries, and the heading turned about the vertical.
   const at0 = (frame: IAutoMovieMotionFrameTarget): IAutoMovieVector3 =>
-    AutoMovieMotionHumanFrame.at(context, { target: frame, seconds: 0 })
-      .position;
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: frame })(0).position;
   const chest: IAutoMovieMotionFrameTarget = { type: "link", link: "chest" };
   const shoulders: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    AutoMovieEngineVector3.lerp(
+    AutoMovieEngineVector3.prepareLerp(
       at0({ type: "link", link: "leftUpperArm" }),
       at0({ type: "link", link: "rightUpperArm" }),
-      0.5,
-    ),
+    )(0.5),
     at0(chest),
   );
-  const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    context.entry.posture.yaw,
-  );
+  const heading: IAutoMovieQuaternion = headingTurn(context.entry.posture.yaw);
   // A key in the body's frame (+X left, +Y up, +Z ahead, from the shoulders'
   // midpoint), carried with the chest.
   function key(
@@ -229,21 +226,19 @@ export function ballCourt(
     prop !== undefined && context.entry.holds[side] === prop;
   const carriers: readonly AutoMovieHumanSide[] = hands.filter(holding);
   const extend: boolean = kind === "setShot" || kind === "handballThrow";
-  const arms: IAutoMovieMotionHumanAuthoring.IPart[] = hands.map(
-    (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart =>
+  const arms: IAutoMovieMotionHumanPreparedPart[] = hands.map(
+    (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart =>
       AutoMovieMotionHumanReach.arm(context, {
         phases,
         side,
         stages: stages(side),
         back: "end",
         shape: "flat",
-        // The phrase's crouch places the body; the arms reach from it.
         recourse: [],
       }),
   );
-  const parts: IAutoMovieMotionHumanAuthoring.IPart[] = [
-    // The phrase's crouch: the knees give over the preparation and come up
-    // with the return, or drive the shot and the throw up into the release.
+  const parts: IAutoMovieMotionHumanPreparedPart[] = [
+    // The knees give over the preparation and rise at the throw or return.
     AutoMovieMotionHumanTrunk.crouch(context, {
       phases,
       start: "start",
@@ -278,11 +273,12 @@ export function ballCourt(
         aim: aim(context, ball, kind, row, target),
       }),
     );
-  return AutoMovieMotionHumanAuthoring.act(context, {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts,
     decisive: "stroke",
+    interrupts: BALL_SPORT_INTERRUPTS,
   });
 }
 
@@ -343,11 +339,10 @@ function facingUp(facing: IAutoMovieVector3): IAutoMovieQuaternion {
   if (sine < 1e-9)
     return cosine > 0
       ? IDENTITY
-      : AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 180);
-  return AutoMovieEngineQuaternion.fromAxisAngle(
+      : DOWNWARD;
+  return AutoMovieEngineQuaternion.prepareAxisAngle(
     AutoMovieEngineVector3.scale(axis, 1 / sine),
-    (Math.atan2(sine, cosine) * 180) / Math.PI,
-  );
+  )((Math.atan2(sine, cosine) * 180) / Math.PI);
 }
 
 /*
@@ -358,13 +353,27 @@ const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 /*
  * The court phrases handled by this planner.
  */
-type Kind =
-  | "dribbleRelease"
-  | "chestPass"
-  | "bouncePass"
-  | "setShot"
-  | "handballThrow"
-  | "highHandContest";
+type Kind = ballCourtHand.Kind;
+
+const headingTurn = AutoMovieEngineQuaternion.prepareAxisAngle({
+  x: 0,
+  y: 1,
+  z: 0,
+});
+
+const DOWNWARD: IAutoMovieQuaternion =
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180);
+
+/** The cuts available after a ball-sport phrase or a released ball. */
+export const BALL_SPORT_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] =
+  AutoMovieMotionHumanCut.table({
+    rows: [
+      { target: "stand", window: "fromRelax", blend: "smooth" },
+      { target: "ballSport", window: "fromRelax", blend: "smooth" },
+      { target: "walk", window: "fromRelax", blend: "smooth" },
+      { target: "stageCatch", window: "fromStroke", blend: "smooth" },
+    ],
+  });
 
 /*
  * The record of `IPHRASESEntryItem`'s site.

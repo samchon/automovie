@@ -5,7 +5,6 @@ import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanRefusal } from "./IAutoMovieMotionHumanRefusal";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
-import type { IAutoMovieMotionHumanResolveHumanPosture } from "./IAutoMovieMotionHumanResolveHumanPosture";
 import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
 
 /**
@@ -38,7 +37,7 @@ export interface IAutoMovieMotionHumanPlayback {
   readonly preparePlaced?: (
     person: IAutoMovieMotionHumanSegment.IPerson,
     segment: IAutoMovieMotionHumanSegment,
-  ) => IAutoMovieMotionHumanPlayback.Placed | undefined;
+  ) => IAutoMovieMotionHumanPlayback.IPlacement | undefined;
 }
 
 /** Phase ranges and samples consumed by a human display leaf. */
@@ -85,6 +84,15 @@ export namespace IAutoMovieMotionHumanPlayback {
     demanded?: readonly AutoMovieHumanoidBone[],
   ) => IAutoMoviePose;
 
+  /** Operations supplied by a completed native trajectory. */
+  export interface IPlacement {
+    /** Write the prepared joints after composing the displayed pose. */
+    readonly placed: Placed;
+
+    /** Read the underlying posture without the goals supplied by the writer. */
+    readonly read?: IAutoMovieMotionHumanActionPlan.Read;
+  }
+
   /** One closed event interval on the human action's own clock. */
   export interface IPhase extends IAutoMovieMotionPlayback<
     ISample | undefined,
@@ -97,17 +105,9 @@ export namespace IAutoMovieMotionHumanPlayback {
     readonly end: number;
   }
 
-  /** Current authored channels and goals and an optional single-use fit. */
+  /** Current authored channels and goals for a native phase. */
   export interface ISample {
     /** Authored posture consumed by the ordinary composition and contact stages. */
     readonly posture: IAutoMovieMotionHumanPosture;
-
-    /**
-     * Transfer the genuine fit to the same unchanged, complete bare leaf at
-     * most once.
-     */
-    readonly takeFit?: () =>
-      | IAutoMovieMotionHumanResolveHumanPosture.ISeeded
-      | undefined;
   }
 }

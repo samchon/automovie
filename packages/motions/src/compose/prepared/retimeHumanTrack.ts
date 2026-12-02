@@ -1,4 +1,5 @@
 import type {
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanFollow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPosture,
@@ -56,6 +57,25 @@ export function retimeHumanTrack(
       return {
         ...track,
         ...retimeHumanTrackBase(track, retiming),
+        ...(track.balanceWindow == null
+          ? {}
+          : {
+              balanceWindow: {
+                ...retimeHumanSpan(track.balanceWindow, retiming),
+                ...(track.balanceWindow.phase === undefined
+                  ? {}
+                  : {
+                      phase: retimeHumanSpan(track.balanceWindow.phase, retiming),
+                    }),
+                ramp: {
+                  in: scale * track.balanceWindow.ramp.in,
+                  out: scale * track.balanceWindow.ramp.out,
+                },
+              },
+            }),
+        ...(track.physicalWindow == null
+          ? {}
+          : { physicalWindow: retimeHumanSpan(track.physicalWindow, retiming) }),
         ...(track.legsStill === undefined
           ? {}
           : {
@@ -84,7 +104,7 @@ export function retimeHumanTrack(
             }),
         ...retimePlaced(track, retiming),
         ...retimeStop(track, retiming),
-        read: retimeRead(track.read, retiming),
+        ...retimeReads(track, retiming),
       };
     case "goals":
       return {
@@ -100,6 +120,25 @@ export function retimeHumanTrack(
   }
 }
 
+/* The complete and channel-specific reads under a time placement. */
+function retimeReads(
+  reads: IAutoMovieMotionHumanPreparedPosture.IReads,
+  retiming: IHumanRetiming,
+): IAutoMovieMotionHumanPreparedPosture.IReads {
+  const { prepareRead }: IAutoMovieMotionHumanPreparedPosture.IReads = reads;
+  return {
+    read: retimeRead(reads.read, retiming),
+    ...(prepareRead === undefined
+      ? {}
+      : {
+          prepareRead: (
+            channels: readonly AutoMovieMotionHumanChannel[],
+          ): IAutoMovieMotionHumanPreparedPosture["read"] =>
+            retimeRead(prepareRead.call(reads, channels), retiming),
+        }),
+  };
+}
+
 /*
  * A posture's reader, read at the second it stands for.
  */
@@ -107,8 +146,10 @@ function retimeRead(
   read: IAutoMovieMotionHumanPreparedPosture["read"],
   { offset, scale }: IHumanRetiming,
 ): IAutoMovieMotionHumanPreparedPosture["read"] {
-  return (t: number): IAutoMovieMotionHumanPosture =>
-    read((t - offset) / scale);
+  return (
+    ...[t, projection, evaluation]: Parameters<typeof read>
+  ): IAutoMovieMotionHumanPosture =>
+    read((t - offset) / scale, projection, evaluation);
 }
 
 /*
@@ -127,7 +168,7 @@ function retimePlaced(
 }
 
 /*
- * A posture's reader under its stops, read at the second it stands for.
+ * A posture's readers under its stops, read at the second it stands for.
  */
 function retimeStop(
   { stop }: IAutoMovieMotionHumanPreparedPosture,
@@ -138,7 +179,7 @@ function retimeStop(
     : {
         stop: (
           contacts: readonly IAutoMovieMotionWeaponContact[],
-        ): IAutoMovieMotionHumanPreparedPosture["read"] =>
-          retimeRead(stop(contacts), retiming),
+        ): IAutoMovieMotionHumanPreparedPosture.IReads =>
+          retimeReads(stop(contacts), retiming),
       };
 }

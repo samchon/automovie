@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanSit,
   IAutoMovieVector3,
-  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
@@ -148,8 +147,8 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
     // trajectory (`prepareHumanSampledTrajectory`, Flash and Hogan's minimum-jerk
     // path through them), so a read evaluates one quintic.
     return prepareHumanSampledTrajectory({
-      from: Math.min(held, Math.max(0, window.start - prefix)),
-      to: Math.min(held, Math.max(0, window.end - prefix)),
+      start: Math.min(held, Math.max(0, window.start - prefix)),
+      end: Math.min(held, Math.max(0, window.end - prefix)),
       sample: (t: number): number[] => [balanced(t)],
       tolerance: { kind: "absolute", absolute: HUMAN_BALANCE_TOLERANCE / way },
       step: HUMAN_ARM_TRAJECTORY_STEP,

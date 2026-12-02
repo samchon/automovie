@@ -1,5 +1,9 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
-import { prepareHumanQuadraticSolve } from "./HumanQuadraticSolve";
+import {
+  type IHumanQuadraticInitial,
+  type IHumanQuadraticSolveResult,
+  prepareHumanQuadraticSolve,
+} from "./HumanQuadraticSolve";
 import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
 import { humanQuadraticPreparationScaled } from "./humanQuadraticPreparationScaled";
 import type { IHumanQuadraticModelModel } from "./IHumanQuadraticModelModel";
@@ -38,7 +42,8 @@ export function prepareHumanQuadraticModel(
       >[],
       warm?: IAutoMovieMotionHumanQuadraticProgram.IState,
       duals?: readonly (number | undefined)[],
-    ): IAutoMovieMotionHumanQuadraticProgram.IState => {
+      initial?: IHumanQuadraticInitial,
+    ): IHumanQuadraticSolveResult => {
       if (bounds.length !== s.m)
         throw new RangeError("Malformed quadratic row count");
       const current: readonly IScaled[] = rows.map(
@@ -81,6 +86,7 @@ export function prepareHumanQuadraticModel(
         },
         warm,
         duals,
+        initial,
       );
     },
   };

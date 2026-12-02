@@ -18,7 +18,7 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareStandPosture } from "../../compose/locomotion/stand";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/humanColliderPlacementPlace";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
@@ -68,8 +68,6 @@ export function solveHumanCarryAbduction(
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
-  const place: ReturnType<typeof prepareHumanColliderPlacement> =
-    prepareHumanColliderPlacement(body);
   const forearm: AutoMovieHumanoidBone = left
     ? "leftLowerArm"
     : "rightLowerArm";
@@ -83,6 +81,8 @@ export function solveHumanCarryAbduction(
   // pair, taken once from the segments' shapes.
   const segments: readonly IAutoMovieMotionHumanColliders.ISegment[] =
     body.colliders.segments;
+  const place: ReturnType<typeof prepareHumanColliderPlacementPlace<number>> =
+    prepareHumanColliderPlacementPlace(segments, (_, index): number => index);
   const pairs: {
     arm: number;
     other: number;
@@ -142,10 +142,15 @@ export function solveHumanCarryAbduction(
             },
       }).pose,
     );
-    const placed: IAutoMovieMotionHumanColliders.IPlaced[] = place(bones);
+    const placed: (IAutoMovieRigidTransform | undefined)[] = [];
+    for (const { prepared, pose } of place(bones)) placed[prepared] = pose;
     let least: number = Infinity;
-    for (const { arm, other, distance } of pairs)
-      least = Math.min(least, distance(placed[arm]!.pose, placed[other]!.pose));
+    for (const { arm, other, distance } of pairs) {
+      const a: IAutoMovieRigidTransform | undefined = placed[arm];
+      const b: IAutoMovieRigidTransform | undefined = placed[other];
+      if (a !== undefined && b !== undefined)
+        least = Math.min(least, distance(a, b));
+    }
     return least - AutoMovieEngineFilmTolerance.SELF;
   }
   const range: number =

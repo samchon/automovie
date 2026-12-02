@@ -3,6 +3,7 @@ import {
   AutoMovieEngineComposition,
 } from "@automovie/engine";
 import type {
+  AutoMovieMotionHumanActionKey,
   IAutoMovieComposition,
   IAutoMovieIntent,
   IAutoMovieMotionHumanChainCore,
@@ -12,18 +13,11 @@ import type {
 import { HumanHitTrack } from "../perform/internal/HumanHitTrack";
 
 /**
- * The part of a person's chain that knows no action: whose chain it is, how an
- * action is appended by name with that action's own parameter type, and how the
- * last action is cut.
+ * A person's chain of action intents. `play` takes the template function and
+ * the parameters it reads. `until`, `sync` and `over` shape the last act.
  *
- * `AutoMovieMotionHumanChain` is this class with one vocabulary method per
- * action, added by the family classes between them. Each of those methods is
- * `act` under the action's name, so `chain.touch(params)` and
- * `chain.act("touch", params)` append the same intent and are checked against
- * the same parameter type.
- *
- * Every action method takes an optional anchor after its parameters. An anchor
- * is an id, unique in the whole composition, that names the appended action so
+ * A playing may carry an anchor. An anchor is an id, unique in the whole
+ * composition, that names the appended action so
  * another chain can time itself to it: `sync({ of: anchor })` places an action
  * on one of its instants, and `until({ type: "anchor-event", of: anchor, event
  * })` cuts an action when one of its events happens. An anchor already taken by
@@ -32,8 +26,8 @@ import { HumanHitTrack } from "../perform/internal/HumanHitTrack";
  * Appending only records the intent; nothing is planned yet. The parameters are
  * checked when an `AutoMovieMotionHumanPerformance` is constructed from the
  * composition, and a value the action cannot perform throws an
- * `AutoMovieMotionHumanRefusal` there, whose `kind` names what to change. Each
- * action method's `params` note lists the refusals its own fields can raise.
+ * `AutoMovieMotionHumanRefusal` there, whose `kind` names what to change. The
+ * template documents the refusals its parameters can raise.
  * Any action can also meet refusals that depend on the scene: `reach` (a target
  * the body cannot reach from where it is), `channel` (two movements claim one
  * body part at one time), `cut` (a cut outside the windows the action allows)
@@ -64,11 +58,14 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
   public play<P extends object>(
     playing: IAutoMovieMotionHumanPlaying<P>,
   ): this {
+    const subject: string = this.subject;
+    const capability: AutoMovieMotionHumanActionKey = playing.name;
+    const anchor: string | undefined = playing.anchor;
     const intent: IAutoMovieIntent = {
-      subject: this.subject,
-      capability: playing.name,
+      subject,
+      capability,
       parameters: { playing },
-      ...(playing.anchor === undefined ? {} : { anchor: playing.anchor }),
+      ...(anchor === undefined ? {} : { anchor }),
     };
     return this.next(intent);
   }
@@ -118,13 +115,8 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
    * (`over`) before syncing it.
    *
    * ```ts
-   * a.stand().gesture({ kind: "beat" }).sync({
-   *   of: "dialogue",
-   *   event: "accent",
-   *   index: 2,
-   *   align: "strokeEnd",
-   * });
-   * b.stand().flinch().sync({ of: "strike" });
+   * chain.play({ name: "walk", template: AutoMovieMotionHumanGait.walk, params: { to } })
+   *   .sync({ of: "dialogue", event: "accent", index: 2 });
    * ```
    *
    * @param sync The instant to meet and which instant of the action meets it.
@@ -204,7 +196,7 @@ export class AutoMovieMotionHumanChainCore extends AutoMovieEngineChain {
    * one channel at one time, naming both claims.
    *
    * ```ts
-   * a.walk({ to }).over((u) => u.handToFace({ kind: "phone" }));
+   * chain.play(walk).over((overlay) => overlay.play(headTilt));
    * ```
    *
    * @param build Appends the overlaid actions to an empty chain of this person.

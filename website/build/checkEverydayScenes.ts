@@ -1,18 +1,18 @@
+import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanStrike } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 import { Group, type Object3D, PointLight } from "three";
 
-import { HumanColliders } from "../../packages/motions/src/posture/internal/HumanColliders";
-import { HumanFoot } from "../../packages/motions/src/posture/internal/HumanFoot";
+import { prepareHumanCollidersReading } from "../../packages/motions/src/posture/internal/HumanColliders";
+import { prepareHumanFootSockets } from "../../packages/motions/src/posture/internal/humanFootSockets";
+import { HUMAN_FOOT_BEARING } from "../../packages/motions/src/posture/internal/HUMAN_FOOT_BEARING";
 import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
 import type { IPlaygroundTimeline } from "../src/playground/structures/IPlaygroundTimeline";
 import { SCENES } from "../src/scenes/SCENES";
@@ -170,13 +170,13 @@ function checkRecovery(
     [cue(stagger, "caught"), "caught"],
     [rise.end, "risen"],
   ] as const) {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const bones: IAutoMovieResolvedBones =
       performance.bones("dee")(seconds);
     for (const side of ["left", "right"] as const)
       assert(
-        HumanFoot.sockets(stagger.context.body, bones, side).some(
+        prepareHumanFootSockets(stagger.context.body, side)(bones).some(
           (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
-            Math.abs(socket.point.y) <= HumanFoot.BEARING,
+            Math.abs(socket.point.y) <= HUMAN_FOOT_BEARING,
         ),
         `${label}: Dee's ${side} sole bears on the floor when ${beat}`,
       );
@@ -195,23 +195,25 @@ function checkHipHold(
   const ready: number = cue(touch, "ready");
   const relax: number = cue(touch, "relax");
   assert(named(eve, "kneel").end <= ready, label + " touches after the kneel");
-  assert(named(eve, "wipe").start > relax, label + " wipes after the touch");
+  assert(named(eve, "wipe").entryTime > relax, label + " wipes after the touch");
+  const surface = body.surfaces.regions.hipRight;
+  const locate = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface);
+  const colliders = prepareHumanCollidersReading(body);
+  const posed = performance.bones("eve");
   for (
     let frame: number = Math.ceil(ready * SCENE_FPS);
     frame < relax * SCENE_FPS;
     frame++
   ) {
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      performance.bones("eve")(frame / SCENE_FPS);
+    const bones: IAutoMovieResolvedBones =
+      posed(frame / SCENE_FPS);
 
     // The visible hip is a physical patch. Read its central skin point on
     // the posed pelvis independently of the aim used to bring the hand in.
-    const distance: number = HumanColliders.distance(
-      body,
-      new Map([["rightHand", bones.get("rightHand")!]]),
-      AutoMovieMotionHumanStrike.bodyRegion(body, bones, "hipRight")
-        .point,
-    ).distance;
+    const hand = AutoMovieEngineBoneIndex.rightHand;
+    const selected: IAutoMovieResolvedBones = Object.assign([], { [hand]: bones[hand] });
+    const point = locate(bones[AutoMovieEngineBoneIndex[surface.bone]]!);
+    const distance: number = colliders(selected).segment(point, point).distance;
     assert(
       distance <= 0 && distance >= -PRESS,
       `${label}: palm-to-hip distance ${distance} m`,
@@ -234,11 +236,11 @@ function named(
 
 /** The film second of a segment's named event. */
 function cue(segment: IAutoMovieMotionHumanSegment, name: string): number {
-  const event: IAutoMovieMotionEvent | undefined = segment.plan.events.find(
+  const event: IAutoMovieMotionEvent | undefined = segment.motion.events.find(
     (candidate: IAutoMovieMotionEvent): boolean => candidate.name === name,
   );
   assert(event, segment.name + " supplies " + name);
-  return segment.start + segment.plan.duration * event.share;
+  return segment.offset + segment.motion.end * event.ratio;
 }
 
 /** A composition's placed object by its scene id. */

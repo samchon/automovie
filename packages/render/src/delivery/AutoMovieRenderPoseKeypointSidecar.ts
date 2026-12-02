@@ -8,8 +8,6 @@ import {
   AutoMovieEngineScene,
 } from "@automovie/engine";
 import type {
-  IAutoMovieCamera,
-  IAutoMovieDeliveryCrop,
   IAutoMovieMotion,
   IAutoMoviePlanPoseKeypointSidecarProps,
   IAutoMoviePlaybackLayer,
@@ -18,11 +16,8 @@ import type {
   IAutoMoviePoseKeypointActor,
   IAutoMoviePoseKeypointFrame,
   IAutoMoviePoseKeypointSidecar,
-  IAutoMovieScene,
-  IAutoMovieSceneNode,
+  IAutoMovieResolvedCamera,
   IAutoMovieShot,
-  IAutoMovieSkeleton,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { shotBeat } from "../shotBeat";
@@ -42,58 +37,28 @@ export namespace AutoMovieRenderPoseKeypointSidecar {
       throw new Error(
         `planPoseKeypointSidecar requires at least one frame; fps ${props.fps} and duration ${timeline.runtime} produced zero frames`,
       );
-    const shotById: Map<string, IAutoMovieShot> = new Map(
-      props.shots.map((shot: IAutoMovieShot): [string, IAutoMovieShot] => [
-        shot.id,
-        shot,
-      ]),
+    const shots: Map<string, IAutoMovieShot> = new Map(
+      props.shots.map((shot) => [shot.id, shot]),
     );
-    const sceneById: Map<string, IAutoMovieScene> = new Map(
-      props.scenes.map((scene: IAutoMovieScene): [string, IAutoMovieScene] => [
-        scene.id,
-        scene,
-      ]),
-    );
-    const lookups: IPoseLookups = {
-      motionById: new Map(
-        props.motions.map(
-          (motion: IAutoMovieMotion): [string, IAutoMovieMotion] => [
-            motion.id,
-            motion,
-          ],
-        ),
-      ),
-      skeletonById: new Map(
-        props.skeletons.map(
-          (skeleton: IAutoMovieSkeleton): [string, IAutoMovieSkeleton] => [
-            skeleton.id,
-            skeleton,
-          ],
-        ),
-      ),
-      aspect: props.aspect,
-      crop: props.crop,
-    };
-    const stagingByShot: Map<string, IShotStaging | null> = new Map();
+    const sources: Map<string, ReturnType<typeof prepareActors>> = new Map();
+    const entries = props.sequence.shots.map(({ shot }) => {
+      let read = sources.get(shot);
+      if (read === undefined) {
+        read = prepareActors(shots.get(shot)!, props);
+        sources.set(shot, read);
+      }
+      return read;
+    });
     const frames: IAutoMoviePoseKeypointFrame[] = times.map(
-      (time: number, frame: number): IAutoMoviePoseKeypointFrame => {
+      (t, frame): IAutoMoviePoseKeypointFrame => {
         const sample: IAutoMoviePlaybackLayer =
           AutoMovieEnginePlayback.playbackShownLayer(
-            AutoMovieEnginePlayback.playbackLayersAt(props.sequence, timeline, time),
+            AutoMovieEnginePlayback.playbackLayersAt(props.sequence, timeline, t),
           );
-        // sequenceTimeline already threw for any entry whose shot was not
-        // provided, so every cursor sample names a known shot.
-        const shot: IAutoMovieShot = shotById.get(sample.shot)!;
-        let staging: IShotStaging | null | undefined = stagingByShot.get(shot.id);
-        if (staging === undefined) {
-          staging = stageShot(shot, sceneById);
-          stagingByShot.set(shot.id, staging);
-        }
         return {
           frame,
           beat: shotBeat(sample.shot),
-          actors:
-            staging === null ? [] : actorsAt(shot, staging, sample.time, lookups),
+          actors: entries[sample.entry]!(sample.time),
         };
       },
     );
@@ -121,138 +86,100 @@ export namespace AutoMovieRenderPoseKeypointSidecar {
 }
 
 /*
- * The call-wide lookups every frame's actor projection reads.
+ * Resolve one shot's rig, placement, motion and camera before reading its
+ * output frames. The catalogs keep the last record for a repeated id.
  */
-interface IPoseLookups {
-  motionById: ReadonlyMap<string, IAutoMovieMotion>;
-  skeletonById: ReadonlyMap<string, IAutoMovieSkeleton>;
-  aspect: number | undefined;
-  crop: IAutoMovieDeliveryCrop | undefined;
-}
-
-/*
- * A shot's resolved scene, camera and node index, shared by all its frames.
- */
-interface IShotStaging {
-  scene: IAutoMovieScene;
-  camera: IAutoMovieCamera;
-  nodeById: ReadonlyMap<string, IAutoMovieSceneNode>;
-}
-
-/*
- * Resolve a shot's scene and camera, or null when either is missing.
- */
-function stageShot(
+function prepareActors(
   shot: IAutoMovieShot,
-  sceneById: ReadonlyMap<string, IAutoMovieScene>,
-): IShotStaging | null {
-  const scene: IAutoMovieScene | undefined = sceneById.get(shot.scene);
-  const camera: IAutoMovieCamera | undefined = scene?.cameras.find(
-    (candidate: IAutoMovieCamera): boolean => candidate.id === shot.camera,
-  );
-  if (scene === undefined || camera === undefined) return null;
-  return {
-    scene,
+  props: IAutoMoviePlanPoseKeypointSidecarProps,
+): (t: number) => IAutoMoviePoseKeypointActor[] {
+  const scene = props.scenes.filter((source) => source.id === shot.scene).at(-1);
+  const camera = scene?.cameras.find((source) => source.id === shot.camera);
+  if (scene === undefined || camera === undefined) return () => [];
+  const actors = shot.performances.flatMap((performance) => {
+    if (performance.motion === null) return [];
+    const motion = props.motions.filter((item) => item.id === performance.motion).at(-1);
+    const node = scene.nodes.filter((item) => item.id === performance.node).at(-1);
+    if (motion === undefined || node === undefined) return [];
+    const skeleton = props.skeletons.filter((item) => item.id === motion.skeleton).at(-1);
+    if (skeleton === undefined) return [];
+    const offset = performance.startOffset;
+    const read = prepareSidecarPose(motion);
+    const project = prepareSidecarProjection({ skeleton, node });
+    return [{
+      node,
+      pose: (t: number): IAutoMoviePose => read(Math.max(0, t - offset)).pose,
+      project,
+    }];
+  });
+  if (actors.length === 0) return () => [];
+
+  const projectThrough = AutoMovieEngineProjection.preparePoseKeypointCamera({
     camera,
-    nodeById: new Map(
-      scene.nodes.map(
-        (node: IAutoMovieSceneNode): [string, IAutoMovieSceneNode] => [
-          node.id,
-          node,
-        ],
-      ),
-    ),
+    aspect: props.aspect,
+    crop: props.crop,
+  });
+  const cameraAt = prepareSidecarCamera(camera, shot.cameraMotion);
+  const fixed: AutoMovieEngineProjection.IPoseKeypointCamera | undefined =
+    shot.cameraMotion === null ? projectThrough(cameraAt(0)) : undefined;
+  const fog = scene.fog;
+  return (t): IAutoMoviePoseKeypointActor[] => {
+    let view: AutoMovieEngineProjection.IPoseKeypointCamera | undefined = fixed;
+    function readView(): AutoMovieEngineProjection.IPoseKeypointCamera {
+      return (view ??= projectThrough(cameraAt(t)));
+    }
+    return actors.map(({ node, pose: poseAt, project }) => {
+      const pose = poseAt(t);
+      return {
+        node: node.id,
+        keypoints: project(pose, readView),
+        // Fog reads the actor's sampled world root through this same camera.
+        ...(fog === undefined || fog === null
+          ? {}
+          : {
+              atmosphere: AutoMovieEngineScene.sceneFogTransmittance(
+                fog,
+                readView().depth(
+                  AutoMovieEngineBeat.foldRoot(node.transform, pose.root).translation,
+                ),
+              ),
+            }),
+      };
+    });
   };
 }
 
-/*
- * Project every resolvable performing actor of one shot at a shot-local
- * instant.
- */
-function actorsAt(
-  shot: IAutoMovieShot,
-  staging: IShotStaging,
-  time: number,
-  lookups: IPoseLookups,
-): IAutoMoviePoseKeypointActor[] {
-  const actors: IAutoMoviePoseKeypointActor[] = [];
-  for (const performance of shot.performances) {
-    if (performance.motion === null) continue;
-    const motion: IAutoMovieMotion | undefined = lookups.motionById.get(
-      performance.motion,
-    );
-    const node: IAutoMovieSceneNode | undefined = staging.nodeById.get(
-      performance.node,
-    );
-    if (motion === undefined || node === undefined) continue;
-    const skeleton: IAutoMovieSkeleton | undefined = lookups.skeletonById.get(
-      motion.skeleton,
-    );
-    if (skeleton === undefined) continue;
-    const pose: IAutoMoviePose = AutoMovieEngineMotionSampling.sampleMotion(
-      motion,
-      Math.max(0, time - performance.startOffset),
-    ).pose;
-    const fog: IAutoMovieScene["fog"] = staging.scene.fog;
-    actors.push({
-      node: performance.node,
-      keypoints: AutoMovieEngineProjection.resolvePoseKeypoints({
-        pose,
-        skeleton,
-        node,
-        camera: staging.camera,
-        cameraMotion: shot.cameraMotion,
-        time,
-        aspect: lookups.aspect,
-        crop: lookups.crop,
-      }),
-      // Spread only when the scene declares fog, so a fogless scene's sidecar
-      // carries no `atmosphere` key at all. The depth sample is the actor's
-      // world root, its staged placement with the sampled pose root folded
-      // in, because the staged placement alone would keep the atmosphere an
-      // actor had at frame zero while its clip carries it away.
-      ...(fog === undefined || fog === null
-        ? {}
-        : {
-            atmosphere: AutoMovieEngineScene.sceneFogTransmittance(
-              fog,
-              cameraDepth(
-                staging.camera,
-                shot.cameraMotion,
-                time,
-                AutoMovieEngineBeat.foldRoot(node.transform, pose.root)
-                  .translation,
-              ),
-            ),
-          }),
-    });
+function prepareSidecarCamera(
+  camera: Parameters<typeof AutoMovieEngineProjection.preparePoseKeypointCamera>[0]["camera"],
+  motion: IAutoMovieShot["cameraMotion"],
+): (t: number) => IAutoMovieResolvedCamera {
+  try {
+    return AutoMovieEngineCamera.prepareResolveCameraAt(camera.transform, motion, camera.id);
+  } catch (error) {
+    return (): never => { throw error; };
   }
-  return actors;
 }
 
-/*
- * The distance of `point` along the camera's forward axis at `time`, the length
- * the fog is integrated over and what the fog shader interpolates as
- * `vFogDepth`.
- *
- * `projectToNdc` computes that depth as `-localZ` before its perspective
- * divide, so the frustum half-height and aspect, which only scale the discarded
- * `ndcX` and `ndcY`, are passed as 1.
- */
-function cameraDepth(
-  camera: IAutoMovieCamera,
-  cameraMotion: IAutoMovieShot["cameraMotion"],
-  time: number,
-  point: IAutoMovieVector3,
-): number {
-  return AutoMovieEngineProjection.projectToNdc(
-    AutoMovieEngineCamera.prepareResolveCameraAt(
-      camera.transform,
-      cameraMotion,
-      camera.id,
-    )(time),
-    point,
-    1,
-    1,
-  ).depth;
+function prepareSidecarPose(
+  motion: IAutoMovieMotion,
+): ReturnType<typeof AutoMovieEngineMotionSampling.prepareSampleMotion> {
+  try {
+    return AutoMovieEngineMotionSampling.prepareSampleMotion(motion);
+  } catch (error) {
+    // A source that never appears in a frame never samples its motion.
+    return (): never => { throw error; };
+  }
+}
+
+function prepareSidecarProjection(
+  props: Parameters<typeof AutoMovieEngineProjection.preparePoseKeypoints>[0],
+): ReturnType<typeof AutoMovieEngineProjection.preparePoseKeypoints> {
+  try {
+    return AutoMovieEngineProjection.preparePoseKeypoints(props);
+  } catch (error) {
+    // Report rig preparation errors after that actor has sampled its pose.
+    return (): never => {
+      throw error;
+    };
+  }
 }

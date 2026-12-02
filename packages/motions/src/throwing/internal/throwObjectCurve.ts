@@ -8,7 +8,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * Parameter b: The last world point, metres.
  * Parameter vb: Its world velocity, metres per second.
  * Parameter span: The segment's duration in seconds.
- * Returns: The actual world point at each ratio of the segment.
+ * Returns: The world point at seconds from the start of the segment.
  */
 export function prepareThrowObjectCurve(
   a: IAutoMovieVector3,
@@ -16,7 +16,7 @@ export function prepareThrowObjectCurve(
   b: IAutoMovieVector3,
   vb: IAutoMovieVector3,
   span: number,
-): (u: number) => IAutoMovieVector3 {
+): (t: number) => IAutoMovieVector3 {
   const first: Parameters<typeof AutoMovieEngineStationHermite.combine>[0] = {
     value: [a.x, a.y, a.z],
     slope: [va.x, va.y, va.z],
@@ -25,12 +25,14 @@ export function prepareThrowObjectCurve(
     value: [b.x, b.y, b.z],
     slope: [vb.x, vb.y, vb.z],
   };
-  return (u: number): IAutoMovieVector3 => {
+  const weights = AutoMovieEngineStationHermite.prepareWeights(span, 0, false);
+  return (t: number): IAutoMovieVector3 => {
+    const u: number = t / span;
     const [x, y, z]: ReturnType<typeof AutoMovieEngineStationHermite.combine> =
       AutoMovieEngineStationHermite.combine(
         first,
         last,
-        AutoMovieEngineStationHermite.weights(u, span, 0, false),
+        weights(u),
       );
     return { x: x!, y: y!, z: z! };
   };

@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
@@ -21,11 +22,12 @@ import type {
  */
 export function orderHumanLimbs(
   limbs: IAutoMovieMotionHumanPosture["limbs"],
+  ownerOf: (bone: AutoMovieHumanoidBone) => number = owner,
 ): AutoMovieHumanLimb[] {
   // The limb each limb's goal rides, by the limbs' order.
   const after: number[] = OWNERS.map(({ limb }, k): number => {
     const on: AutoMovieHumanoidBone | undefined = limbs[limb]?.on;
-    const first: number = on === undefined ? -1 : owner(on);
+    const first: number = on === undefined ? -1 : ownerOf(on);
     return first === k ? -1 : first;
   });
   after.forEach((first: number, k: number): void => {
@@ -41,6 +43,21 @@ export function orderHumanLimbs(
       visited(after, out, k, 0),
     [],
   ).map((k: number): AutoMovieHumanLimb => OWNERS[k]!.limb);
+}
+
+/*
+ * Prepare the fixed humanoid attachment groups before fitting current goals.
+ */
+export function prepareOrderHumanLimbs(): (
+  limbs: IAutoMovieMotionHumanPosture["limbs"],
+) => AutoMovieHumanLimb[] {
+  const owners: number[] = [];
+  for (const [bone, index] of Object.entries(AutoMovieEngineBoneIndex))
+    owners[index] = owner(bone as AutoMovieHumanoidBone);
+  function ownerOf(bone: AutoMovieHumanoidBone): number {
+    return owners[AutoMovieEngineBoneIndex[bone]] ?? owner(bone);
+  }
+  return (limbs) => orderHumanLimbs(limbs, ownerOf);
 }
 
 /*

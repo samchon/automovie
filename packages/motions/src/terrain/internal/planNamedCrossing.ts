@@ -21,7 +21,7 @@ import { prepareCrossingClearance } from "./crossingClearance";
 import { crossingSurface } from "./crossingSurface";
 import { preparePlanNamedVault } from "./planNamedVault";
 import { planJump } from "../../compose/airborne/jump";
-import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
@@ -56,7 +56,7 @@ export function planNamedCrossing(
     return plan;
   }
 
-  const frame: IHumanFramePrepared = humanFramePrepare({
+  const frame: IHumanFramePrepared = prepareHumanFrame({
     origin: { ...context.entry.posture.root, y: 0 },
     yaw: context.entry.posture.yaw,
   });

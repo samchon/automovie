@@ -184,7 +184,7 @@ interface IStart {
   /*
    * The contact point, world metres.
    */
-  point: ReturnType<typeof HumanArmTrajectoryPairs.pad>;
+  point: IAutoMovieVector3;
   /*
    * The hand's attitude.
    */

@@ -2,12 +2,16 @@ import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import { HUMAN_CHANNEL_ORDER } from "./HUMAN_CHANNEL_ORDER";
 import { prepareHumanArmObservationLimbs } from "./humanArmObservationReaching";
 import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
-import type { ITrajectoryArmGoalBaseScope } from "./ITrajectoryArmGoalBaseScope";
+import type {
+  ITrajectoryArmGoalBaseScope,
+  ITrajectoryArmGoalEndings,
+} from "./ITrajectoryArmGoalBaseScope";
 import { prepareTrajectoryArmGoalBaseEnded } from "./trajectoryArmGoalBaseEnded";
 import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";
 
@@ -27,9 +31,8 @@ export function trajectoryArmGoalBase(
   const {
     props,
     plan,
-    kept,
+    endingOwner,
     returned,
-    read,
     laid,
     composed,
   }: ITrajectoryArmGoalBaseScope = scope;
@@ -52,56 +55,68 @@ export function trajectoryArmGoalBase(
   );
   // Once laid, an arm on its trajectory (`AutoMovieMotionHumanArmCarry.carried`
   // writes the planned trajectory there, not tracking a live goal) reads no
-  // goal, and the base deletes it: the base asks the law for every channel
-  // but those arms, so a law that honours the demand skips their goals
-  // (`IAutoMovieMotionHumanActionPlan.posture`'s `channels`): demand-driven
-  // evaluation of only the required parts, as an engine's animation graph
-  // evaluates only its required bones. The demand by the arms left unread.
-  const unleft: readonly AutoMovieMotionHumanChannel[] = without("leftArm");
-  const unright: readonly AutoMovieMotionHumanChannel[] = without("rightArm");
-  const neither: readonly AutoMovieMotionHumanChannel[] = without(
-    "leftArm",
-    "rightArm",
-  );
-  function demand(
-    t: number,
-  ): readonly AutoMovieMotionHumanChannel[] | undefined {
-    if (!laid()) return undefined;
-    let left: boolean = false;
-    let right: boolean = false;
-    for (const arm of arms) {
-      if (t < arm.start) continue;
-      if (!arm.tracked && (t < arm.end || keeps)) {
-        if (arm.limb === "leftArm") left = true;
-        else right = true;
-      }
-      // An arm whose carry writes this second off its trajectory reads its goal
-      // (`AutoMovieMotionHumanArmCarry.carried`): the whole posture is read
-      // once for both, as before.
-      else if (t < arm.end) return undefined;
+  // goal. The base removes such arms from the requested channels while their
+  // trajectories supply them, so the law can skip their goal reads.
+  function prepareRead(
+    source: IAutoMovieMotionHumanActionPlan,
+    channels?: readonly AutoMovieMotionHumanChannel[],
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    const selected: readonly AutoMovieMotionHumanChannel[] =
+      channels ?? HUMAN_CHANNEL_ORDER;
+    const requested: readonly [number, IArm][] = Array.from(
+      arms.entries(),
+    ).filter(([, arm]): boolean => selected.includes(arm.limb));
+    const full: IAutoMovieMotionHumanActionPlan.Read =
+      source.posture.bind(source);
+    function prepare(selected: readonly AutoMovieMotionHumanChannel[]): IAutoMovieMotionHumanActionPlan.Read {
+      return source.preparePosture?.(selected) ?? full;
     }
-    if (left) return right ? neither : unleft;
-    return right ? unright : undefined;
-  }
-  return {
-    ...plan,
-    posture: (
+    const all: IAutoMovieMotionHumanActionPlan.Read =
+      channels === undefined ? full : prepare(selected);
+    if (requested.length === 0) return all;
+    const left: boolean = requested.some(([, arm]) => arm.limb === "leftArm" && !arm.tracked);
+    const right: boolean = requested.some(([, arm]) => arm.limb === "rightArm" && !arm.tracked);
+    function demand(t: number): "all" | "unleft" | "unright" | "neither" {
+      if (!laid()) return "all";
+      let left: boolean = false;
+      let right: boolean = false;
+      for (const [, arm] of requested) {
+        if (t < arm.start) continue;
+        if (!arm.tracked && (t < arm.end || keeps)) {
+          if (arm.limb === "leftArm") left = true;
+          else right = true;
+        }
+        // A tracked arm still needs its live goal during its hold.
+        else if (t < arm.end) return "all";
+      }
+      if (left) return right ? "neither" : "unleft";
+      return right ? "unright" : "all";
+    }
+    const readers: Readonly<
+      Record<ReturnType<typeof demand>, IAutoMovieMotionHumanActionPlan.Read>
+    > = {
+      all,
+      unleft: left ? prepare(without(selected, "leftArm")) : all,
+      unright: right ? prepare(without(selected, "rightArm")) : all,
+      neither: left && right ? prepare(without(selected, "leftArm", "rightArm")) : all,
+    };
+    return (
       t: number,
-      _channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
+      evaluation?: IAutoMovieMotionHumanEvaluation,
     ): IAutoMovieMotionHumanPosture => {
       // A law whose goal reads another performer gives its posture without
       // the traced goals (`base`), so laying the trajectory never evaluates the
       // live goal, and the other performer is read only as `perceived` says.
-      const channels: readonly AutoMovieMotionHumanChannel[] | undefined =
-        demand(t);
       const posture: IAutoMovieMotionHumanPosture =
-        base === undefined
-          ? read(t, projection, channels)
-          : base.posture(t, channels, projection);
+        readers[demand(t)](t, projection, evaluation);
       let limbs: IAutoMovieMotionHumanPosture["limbs"] = posture.limbs;
       let joints: IAutoMovieMotionHumanPosture["joints"] = posture.joints;
-      for (const [a, arm] of arms.entries()) {
+      const endings: ITrajectoryArmGoalEndings | undefined =
+        evaluation?.loan?.owner === endingOwner
+          ? (evaluation.loan as ITrajectoryArmGoalEndings)
+          : undefined;
+      for (const [a, arm] of requested) {
         // Before its trajectory the arm is the plan's own: its goal stays, so a
         // trajectory that starts after the action does takes over from the arm
         // the plan shows, never from a frozen rest.
@@ -124,15 +139,45 @@ export function trajectoryArmGoalBase(
         // runs on is planned on this base past this arm's end: the arm then
         // stands where its trajectory returns it, the plan's own arm at the span's
         // end (`returned`, its `back`). Once laid, the angles the trajectory ended
-        // with, which the plan's preparation keeps (`kept`); a read before that
+        // with, which the plan's preparation lends; a read before that
         // reads them off the composition.
         const angles: IAutoMovieMotionHumanPosture["joints"] = laid()
-          ? (kept[a] ?? arm.ended(composed().posture(arm.end)))
+          ? (endings?.read(a) ?? arm.ended(composed().posture(arm.end)))
           : arm.returned;
         joints = { ...joints, ...angles };
       }
       return { ...posture, limbs, joints };
-    },
+    };
+  }
+  const { prepare, preparePosture: _preparePosture, ...motion } = plan;
+  const original: IAutoMovieMotionHumanActionPlan = base ?? plan;
+  return {
+    ...motion,
+    goals: plan,
+    posture: prepareRead(original),
+    preparePosture: (channels) => prepareRead(original, channels),
+    ...(prepare === undefined && base?.prepare === undefined
+      ? {}
+      : {
+          prepare: (): IAutoMovieMotionHumanActionPlan => {
+            const preceding: IAutoMovieMotionHumanActionPlan | undefined =
+              base?.prepare?.();
+            const goals: IAutoMovieMotionHumanActionPlan =
+              preceding?.goals ?? prepare?.call(plan) ?? plan;
+            const source: IAutoMovieMotionHumanActionPlan =
+              preceding ?? base ?? goals;
+            return {
+              ...motion,
+              contacts: goals.contacts,
+              goals,
+              ...(preceding?.armChoices === undefined
+                ? {}
+                : { armChoices: preceding.armChoices }),
+              posture: prepareRead(source),
+              preparePosture: (channels) => prepareRead(source, channels),
+            };
+          },
+        }),
   };
 }
 
@@ -180,9 +225,10 @@ interface IArm {
  * Every channel but the given arms.
  */
 function without(
+  channels: readonly AutoMovieMotionHumanChannel[],
   ...limbs: readonly TrajectoryArmGoalLimb[]
 ): readonly AutoMovieMotionHumanChannel[] {
-  return HUMAN_CHANNEL_ORDER.filter(
+  return channels.filter(
     (channel: AutoMovieMotionHumanChannel): boolean =>
       !limbs.some((limb: TrajectoryArmGoalLimb): boolean => limb === channel),
   );

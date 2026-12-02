@@ -12,6 +12,7 @@ import type {
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieCurlChainUntilContact,
   IAutoMovieHumanDigitGoal,
@@ -46,6 +47,10 @@ import { motionHumanHeld } from "../compose/internal/motionHumanHeld";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import type { IHumanPlan } from "../compose/prepared/IHumanPlan";
+import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
+import { retimeHumanPart } from "../compose/prepared/retimeHumanPart";
+import { HumanTypingPassage } from "../compose/internal/HumanTypingPassage";
 import { prepareCloseHumanGrip } from "../compose/internal/closeHumanGrip";
 import { heldDigits } from "../handling/internal/heldDigits";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
@@ -61,7 +66,6 @@ import { humanFrameScope } from "./internal/humanFrameScope";
 import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
 import type { IHumanLimbBeneathGoal } from "./internal/IHumanLimbBeneathGoal";
 import { prepareHumanLimbBeneath } from "./internal/humanLimbBeneath";
-import { prepareHumanLimbBeneathGoal } from "./internal/humanLimbBeneathGoal";
 import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanColliderPlacementPlaced";
@@ -196,15 +200,14 @@ export namespace AutoMovieMotionHumanHand {
   }
 
   /**
-   * Type text on a keyboard prop: each key pressed by its touch-typing finger at
-   * its time, the arms carrying the hands over the keys.
+   * Type text on a keyboard prop with the index fingertips.
    *
    * Use it for text. Use `chord` or `press` for single keys, and `sequence` for
-   * thumbs on a phone. Lay the phases with `measureType`, whose times it presses
-   * at from `from`, and whose fingering is `fingering`'s `typing`.
+   * thumbs on a phone. The passage starts at `start` and follows the key clock
+   * measured by `measureType`. Choose either hand alone or assign keys by side.
    *
-   * Result: the typing arms and hands, a contact window and a drive per key, and
-   * an event per key. It reports the defaults `press.hold` and `reach.margin`.
+   * The typing arms and hands report one event per key. They overlay the
+   * entered body by default. A base passage carries the entered supports.
    *
    * Skill sets the interval between keys, and the seed scatters it, as
    * `measureType` states. The fingers never change with them.
@@ -220,16 +223,62 @@ export namespace AutoMovieMotionHumanHand {
    *   prop without key sites: give it keys. `parameter` (axis `text`) for a
    *   character with no key: type its unshifted key. `reach` (axis `keyboard`)
    *   for a keyboard out of reach: bring it nearer.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function type<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IType<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanHand.type",
-      [context, props],
+    const start: number = props.phases.time(props.start);
+    const prepared: IAutoMovieMotionHumanHand.IPreparedTyping = prepareTyping(
+      { ...context, offset: context.offset + start },
+      { ...props, placement: props.placement ?? "overlay" },
     );
+    AutoMovieMotionHumanRefusal.Bound.within(
+      "typing.end",
+      start + prepared.end,
+      start,
+      props.phases.end,
+      "s",
+    );
+    return retimeHumanPart(prepared.part, {
+      offset: start,
+      scale: 1,
+      sourceEnd: prepared.end,
+      targetEnd: props.phases.end,
+    });
+  }
+
+  /**
+   * Prepare a keyboard passage once for a caller that uses its natural length.
+   *
+   * Resolves the keyboard and the characters before fitting the selected hands.
+   * The returned part carries the typing clock's events and variation draw.
+   *
+   * @param context The body, entry posture, keyboard reader and draws.
+   * @param props The keyboard and text, including an optional pause and hand.
+   * @returns The passage's duration and prepared part.
+   */
+  export function prepareTyping(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanHand.IPrepareTyping,
+  ): IAutoMovieMotionHumanHand.IPreparedTyping {
+    const passage: IHumanPlan = HumanTypingPassage.prepare(context, props);
+    const channels: readonly AutoMovieMotionHumanChannel[] | undefined =
+      passage.hands?.flatMap(
+        (side: AutoMovieHumanSide): AutoMovieMotionHumanChannel[] => [
+          `${side}Arm`,
+          `${side}Hand`,
+        ],
+      );
+    return {
+      end: passage.end,
+      part: prepareHumanPlan(
+        passage,
+        channels === undefined
+          ? undefined
+          : { name: "typing", channels, start: 0, end: passage.end },
+      ),
+    };
   }
 
   /**
@@ -398,21 +447,23 @@ export namespace AutoMovieMotionHumanHand {
    * next after the interval between keystrokes of everyday typists, 60 / (34 *
    * 5) s for a novice to 60 / (79 * 5) s for an elite (Feit, Weir and Oulasvirta
    * 2016, How We Type, figure 3), scattered per key by the performer's seeded
-   * draws, so the same seed gives the same times. No refusal.
+   * draws, so the same seed gives the same times. An authored pause extends
+   * the interval after its selected key.
    *
    * Modeled on Unity `AnimationCurve` keys at the keystroke times.
    *
    * @param context The occurrence's context.
-   * @param props The text.
+   * @param props The text and optional pause.
    * @returns The keystroke times and the whole length.
+   * @throws {AutoMovieMotionHumanRefusal} When the pause has an invalid key or length.
    */
   export function measureType(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanHand.IMeasureType,
   ): IAutoMovieMotionHumanHand.ITypeMeasure {
     const timing: ReturnType<typeof typeTextTiming> = typeTextTiming(
-      { ...context, params: { keyboard: "", text: props.text } },
-      props.text.length,
+      { ...context, params: { keyboard: "", ...props } },
+      [...props.text].length,
     );
     return { times: timing.times, duration: timing.duration };
   }
@@ -732,7 +783,7 @@ export namespace AutoMovieMotionHumanHand {
         { name: "gripClosed", ratio: closed / props.phases.end },
         ...(props.end === undefined
           ? []
-          : [{ name: "gripOpen", share: opened / props.phases.end }]),
+          : [{ name: "gripOpen", ratio: opened / props.phases.end }]),
       ],
       defaults: [
         closure.use,
@@ -1632,9 +1683,11 @@ function prepareSolidsAt(
     context.performer(entity);
   const place: ReturnType<typeof prepareHumanColliderPlacement> =
     prepareHumanColliderPlacement(performer.body);
+  const bones: ReturnType<IAutoMovieMotionHumanPerformerReader["prepareBones"]> =
+    performer.prepareBones();
   return (t: number): ISolids => ({
     grip: "power",
-    colliders: placed(place(performer.bones(context.offset + t))),
+    colliders: placed(place(bones(context.offset + t))),
   });
 }
 
@@ -1664,10 +1717,7 @@ function prepareWristAt(
   return (t: number): IAutoMovieMotionHumanHand.IWrist => {
     const beneath: IHumanLimbBeneath | undefined = beneathAt(t);
     if (beneath === undefined) return entry();
-    const goal: IHumanLimbBeneathGoal = prepareHumanLimbBeneathGoal(
-      context,
-      beneath,
-    )(t);
+    const goal: IHumanLimbBeneathGoal = beneath.goal(t);
     return {
       point: goal.world,
       rotation:

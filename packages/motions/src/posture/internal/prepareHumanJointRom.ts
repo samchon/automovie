@@ -27,6 +27,10 @@ export function prepareHumanJointRom(
       bone,
       readHumanBone(body, bone)?.constraint ?? null,
     );
+    const overshoot = AutoMovieEngineKinematics.prepareJointRomOvershoot(
+      bone,
+      constraint,
+    );
     return (angles: readonly [number, number, number]): number => {
       const joint: IAutoMovieJointPose = {
         bone,
@@ -34,7 +38,7 @@ export function prepareHumanJointRom(
         abduction: angles[1],
         twist: angles[2],
       };
-      return AutoMovieEngineKinematics.jointRomOvershoot(joint, constraint);
+      return overshoot(joint);
     };
   };
 }

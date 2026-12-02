@@ -344,33 +344,40 @@ export namespace juggle {
           events.length,
           (index: number): number => events[index]!.time,
         );
+      const keys: readonly IEvent[] = [opening, ...events, closing];
+      const spans = keys.slice(0, -1).map((before, index) => {
+        const after: IEvent = keys[index + 1]!;
+        return {
+          start: before.time,
+          duration: Math.max(1e-9, after.time - before.time),
+          point: AutoMovieEngineVector3.prepareLerp(
+            spots[before.kind],
+            spots[after.kind],
+          ),
+          scoops: before.kind === "catch" && after.kind === "throw",
+        };
+      });
       const bend: IAutoMovieVector3 = AutoMovieEngineVector3.scale(pole, 0.3);
       function elbowPole(): IAutoMovieVector3 {
         return pole;
       }
       function palm(t: number): IAutoMovieMotionHumanArmTarget.ITarget {
         // The strict upper bound keeps the last event in stable order at a tie.
-        const next: number = firstAfter(t);
-        const before: IEvent = events[next - 1] ?? opening;
-        const after: IEvent = events[next] ?? closing;
-        const a: IAutoMovieVector3 = spots[before.kind];
-        const b: IAutoMovieVector3 = spots[after.kind];
+        const span = spans[firstAfter(t)]!;
         const u: number = share(
           Math.max(
             0,
             Math.min(
               1,
-              (t - before.time) / Math.max(1e-9, after.time - before.time),
+              (t - span.start) / span.duration,
             ),
           ),
         );
-        const dip: number =
-          before.kind === "catch" && after.kind === "throw"
-            ? SCOOP * Math.sin(Math.PI * u)
-            : 0;
+        const point: IAutoMovieVector3 = span.point(u);
+        const dip: number = span.scoops ? SCOOP * Math.sin(Math.PI * u) : 0;
         const at: IAutoMovieVector3 = {
-          ...AutoMovieEngineVector3.prepareLerp(a, b)(u),
-          y: a.y + (b.y - a.y) * u - dip,
+          ...point,
+          y: point.y - dip,
         };
         return {
           surface: "palm",

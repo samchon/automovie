@@ -31,7 +31,7 @@ export const GALLERY_MOTION_EXAMPLES: readonly IScene[] = [
           kind: "setShot",
           prop: "ball",
           at: RING,
-          flightSeconds: 1.05,
+          flightDuration: 1.05,
         }),
         act("stand", { hold: 0.6 }),
       ]),

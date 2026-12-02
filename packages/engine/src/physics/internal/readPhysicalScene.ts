@@ -32,17 +32,21 @@ export function prepareReadPhysicalScene(
     > = (previous as Record<
       string,
       Record<string, IAutoMovieRigidTransform>
-    >) ?? {};
+    >) ?? Object.create(null);
     for (const at of body === undefined ? every : [body]) {
       const id: string = bound.ids[at]!;
-      let current: Record<string, IAutoMovieRigidTransform> = result[id] ?? {};
-      let owned: boolean = previous === undefined || result[id] === undefined;
+      const prior: Record<string, IAutoMovieRigidTransform> | undefined =
+        Object.hasOwn(result, id) ? result[id] : undefined;
+      let current: Record<string, IAutoMovieRigidTransform> =
+        prior ?? Object.create(null);
+      let owned: boolean = prior === undefined;
       for (const [segment, rigid] of bound.segments[at]!.entries()) {
         const bone: string = bound.bones[at]![segment]!;
         const position: IAutoMovieRigidTransform["position"] =
           rigid.translation();
         const rotation: IAutoMovieRigidTransform["rotation"] = rigid.rotation();
-        const before: IAutoMovieRigidTransform | undefined = current[bone];
+        const before: IAutoMovieRigidTransform | undefined =
+          Object.hasOwn(current, bone) ? current[bone] : undefined;
         if (
           before &&
           before.position.x === position.x &&
@@ -55,13 +59,13 @@ export function prepareReadPhysicalScene(
         )
           continue;
         if (!owned) {
-          current = { ...current };
+          current = Object.assign(Object.create(null), current);
           owned = true;
         }
         current[bone] = { position, rotation };
       }
-      if (current !== result[id]) {
-        if (result === previous) result = { ...result };
+      if (current !== prior) {
+        if (result === previous) result = Object.assign(Object.create(null), result);
         result[id] = current;
       }
     }

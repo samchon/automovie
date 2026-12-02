@@ -1,10 +1,10 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanHoldHandles,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -30,23 +30,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * `base` on `carrier` with no walk underneath; and `Grip.on`'s refusals for a
  * handle the implement does not declare or the arm cannot reach.
  */
-export const HumanHoldHandles: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHoldHandles> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "holdHandles",
-    overlay: true,
-    interrupts: {},
-    plan: act,
-  });
-
-/*
- * Reach both handles, hold them and let go over the walk.
- * Parameter context: The implement, its handles and the times.
- * Returns: The act.
- * When the times leave no hold or no walk carries the overlay.
- */
-function act(
+export function HumanHoldHandles(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHoldHandles>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const {
     on,
     left = "leftHandle",
@@ -86,11 +72,12 @@ function act(
       ],
       names: { held: "handlesOn", letGo: "handlesOff" },
     });
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
+    overlay: true,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: (["left", "right"] as const).map(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart =>
+      (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart =>
         AutoMovieMotionHumanGrip.on(context, {
           phases,
           target: {
@@ -104,7 +91,7 @@ function act(
           back: "end",
         }),
     ),
-  };
+  });
 }
 
 /*

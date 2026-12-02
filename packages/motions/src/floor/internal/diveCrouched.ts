@@ -14,28 +14,19 @@ import { dive } from "./dive";
  */
 export function diveCrouched(
   prepared: diveCrouched.IPrepared,
-): (
-  t: number,
-  projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
-) => IAutoMovieMotionHumanPosture {
+): (t: number) => IAutoMovieMotionHumanPosture {
   const { crouch, toeOff, lift, crouchedOn, rolled }: diveCrouched.IPrepared =
     prepared;
-  return (
-    t: number,
-    projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
-  ): IAutoMovieMotionHumanPosture => {
-    const ratio: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      t / crouch,
-    );
-    const toe: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.max(0, (t - (crouch - toeOff)) / toeOff),
-    );
+  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const rollStart: number = crouch - toeOff;
+  return (t: number): IAutoMovieMotionHumanPosture => {
+    const ratio: number = share(t / crouch);
+    const toe: number = share(Math.max(0, (t - rollStart) / toeOff));
     if (toe <= 0 || (lift.left <= 0 && lift.right <= 0))
-      return crouchedOn(ratio, undefined, projection);
+      return crouchedOn(ratio);
     const posture: IAutoMovieMotionHumanPosture = crouchedOn(
       ratio,
       rolled({ left: lift.left * toe, right: lift.right * toe }),
-      projection,
     );
     // With the heels up the toes bend at their joints and stay on the floor.
     return {
@@ -78,7 +69,6 @@ export namespace diveCrouched {
     crouchedOn: (
       ratio: number,
       on?: dive.Feet,
-      projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
     ) => IAutoMovieMotionHumanPosture;
 
     /*

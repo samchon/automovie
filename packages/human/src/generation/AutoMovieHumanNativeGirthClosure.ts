@@ -60,7 +60,7 @@ export namespace AutoMovieHumanNativeGirthClosure {
       return [r * Math.cos(phi), r * Math.sin(phi)];
     });
 
-    return AutoMovieEnginePlanarHull.perimeter(points, 0, 1);
+    return AutoMovieEnginePlanarHull.preparePerimeter(0, 1)(points);
   }
 
   /**

@@ -8,9 +8,9 @@ export interface IHumanRetiming {
   /* Seconds it now takes per second it took, positive. */
   scale: number;
 
-  /* The duration of the motion its shares are of, seconds. */
-  from: number;
+  /* The end of the motion the ratios were authored in, seconds. */
+  sourceEnd: number;
 
-  /* The duration of the motion they are now of, seconds. */
-  to: number;
+  /* The end of the motion the ratios now refer to, seconds. */
+  targetEnd: number;
 }

@@ -11,7 +11,7 @@ import type {
  */
 export function createHumanPostureCurve(
   posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieMotionHumanActionPlan["posture"] {
+): IAutoMovieMotionHumanActionPlan.Read {
   const saved: IAutoMovieMotionHumanPosture = structuredClone(posture);
   return (): IAutoMovieMotionHumanPosture => structuredClone(saved);
 }

@@ -93,7 +93,7 @@ export function planProneOpening(
     2,
     Math.ceil(distance / (STROKE * body.measure.forearm)),
   );
-  const duration: number =
+  const end: number =
     strokes * STROKE_SECONDS * Math.sqrt(body.measure.hipHeight / STROKE_HIP);
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
     { part: "back", kind: "lie", support: { kind: "ground" }, start: 0, end: 1 },
@@ -150,6 +150,9 @@ export function planProneOpening(
   }
   const leftHand: ISupport = support("left");
   const rightHand: ISupport = support("right");
+  const rootAt = AutoMovieEngineVector3.prepareLerp(from, finish);
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const placements: IPalmPlacement[] = [];
   for (let index: number = 0; index < strokes; index++) {
     const side: AutoMovieHumanSide = index % 2 === 0 ? "left" : "right";
@@ -162,14 +165,16 @@ export function planProneOpening(
       y: 0,
       z: shoulder.z + (distance * (index + REACH)) / strokes,
     });
+    const wrist = hand.reach({
+      point,
+      normal: { x: 0, y: -1, z: 0 },
+      forward,
+    });
     placements.push({
       side,
       hand,
-      wrist: hand.reach({
-        point,
-        normal: { x: 0, y: -1, z: 0 },
-        forward,
-      }),
+      wrist,
+      rotation: AutoMovieEngineQuaternion.prepareSlerp(hand.hand.worldRotation, wrist.rotation),
     });
     contacts.push({
       part: `${side}Hand`,
@@ -187,37 +192,32 @@ export function planProneOpening(
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
     t: number,
   ): IAutoMovieMotionHumanPosture => {
-    const ratio: number = Math.min(1, Math.max(0, t / duration));
+    const ratio: number = Math.min(1, Math.max(0, t / end));
     const scaled: number = ratio * strokes;
     const index: number = Math.min(strokes - 1, Math.floor(scaled));
-    const phase: number = scaled - index;
-    const progress: number =
-      (index + AutoMovieEngineMotionSampling.minimumJerkShare(phase)) / strokes;
-    const root: IAutoMovieVector3 = frame.point(
-      AutoMovieEngineVector3.lerp(from, finish, progress),
-    );
+    const u: number = scaled - index;
+    const distanceRatio: number = (index + share(u)) / strokes;
+    const root: IAutoMovieVector3 = frame.point(rootAt(distanceRatio));
     const base: IAutoMovieMotionHumanPosture = { ...entry, root };
     const mount: number = Math.min(
       1,
-      (2 * phase) / (1 - BEAR),
-      (2 * (1 - phase)) / (1 - BEAR),
+      (2 * u) / (1 - BEAR),
+      (2 * (1 - u)) / (1 - BEAR),
     );
     if (mount <= 0) return base;
 
-    const { side, hand: held, wrist } = placements[index]!;
+    const { side, hand: held, wrist, rotation } = placements[index]!;
     const { forearm, hand }: ISupport = held;
     const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       root,
       entry.root,
     );
     const lifted: number = LIFT * Math.sin(Math.PI * mount);
-    const weight: number =
-      AutoMovieEngineMotionSampling.minimumJerkShare(mount);
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const weight: number = share(mount);
+    const point: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       AutoMovieEngineVector3.add(hand.worldPosition, offset),
       wrist.point,
-      weight,
-    );
+    )(weight);
     const joints: IAutoMovieMotionHumanPosture["joints"] = { ...entry.joints };
     for (const { bone, before, delta } of held.fingers)
       joints[bone] = [
@@ -227,11 +227,7 @@ export function planProneOpening(
       ];
     const goal: IAutoMovieHumanLimbGoal = {
       point: { ...point, y: point.y + lifted },
-      rotation: AutoMovieEngineQuaternion.slerp(
-        hand.worldRotation,
-        wrist.rotation,
-        weight,
-      ),
+      rotation: rotation(weight),
       bend: AutoMovieEngineVector3.add(forearm.worldPosition, offset),
       ...(mount === 1 ? { contact: held.palm.point, planted: true } : {}),
     };
@@ -242,7 +238,7 @@ export function planProneOpening(
     };
   };
   return {
-    end: duration,
+    end,
     events,
     contacts,
     base: { kind: "lying" },
@@ -313,6 +309,7 @@ interface IPalmPlacement {
    * Its wrist goal with the palm flat on the floor.
    */
   wrist: IAutoMovieMotionHumanHand.IWrist;
+  rotation: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp>;
 }
 
 /*

@@ -265,6 +265,8 @@ function borne(
     context.body,
     coupling,
     row(props.key),
+    members.bearer.body,
+    members.second?.body,
   );
   // Each bearer is read only at the bones the coupling names on it: the
   // first bearer's anchor and every region a borne hand clings to.
@@ -289,11 +291,13 @@ function borne(
             body.surfaces.regions[contact.on.region].bone,
         ),
     ];
+    const bones: ReturnType<IAutoMovieMotionHumanPerformerReader["prepareBones"]> =
+      read.prepareBones(requested);
     return (
       t: number,
     ): IAutoMovieMotionHumanCarriedCouplingPose.IBearer => ({
       body,
-      bones: read.bones(t, requested),
+      bones: bones(t),
     });
   }
   const first: IAutoMovieMotionHumanPerformerReader = members.bearer.reader!;
@@ -487,8 +491,9 @@ function prepareLift(
   const { phases }: typeof props = props;
   const reach: string = props.reach ?? props.start;
   const landing: IAutoMovieMotionHumanPosture = ridden(at.start);
-  const anchor: IAutoMovieResolvedBone = bearer
-    .bones(context.offset + at.start)[AutoMovieEngineBoneIndex[coupling.anchor]]!;
+  const anchor: IAutoMovieResolvedBone = bearer.prepareBones()(
+    context.offset + at.start,
+  )[AutoMovieEngineBoneIndex[coupling.anchor]]!;
   const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     anchor.worldRotation,
   );
@@ -954,12 +959,13 @@ function bearer(
     clock: props.phases.clock,
     primitives,
   });
-  composed.prepare?.();
+  const prepared: IAutoMovieMotionHumanActionPlan =
+    composed.prepare?.() ?? composed;
   const plan: IHumanPlan = {
     end,
     events: [],
-    contacts: composed.contacts,
-    posture: (t: number): IAutoMovieMotionHumanPosture => composed.posture(t),
+    contacts: prepared.contacts,
+    posture: (t: number): IAutoMovieMotionHumanPosture => prepared.posture(t),
   };
   if (
     !lone ||

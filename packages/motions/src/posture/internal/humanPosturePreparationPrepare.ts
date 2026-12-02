@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 import type { IHumanPostureRoute } from "./IHumanPostureRoute";
 import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
-import { fitHumanPosture } from "./fitHumanPosture";
-import { assembleHumanPosture } from "./assembleHumanPosture";
+import { prepareFitHumanPosture } from "./fitHumanPosture";
+import { prepareAssembleHumanPosture } from "./assembleHumanPosture";
 import { humanPostureRawEligible } from "./humanPostureRawEligible";
 
 /*
@@ -28,18 +28,14 @@ export function humanPosturePreparationPrepare(
   near?: IAutoMovieMotionHumanResolveHumanPosture.INear,
 ) => IHumanPosturePreparationPrepared {
   const route: IHumanPostureRoute = { assembled: true, policy };
+  const fit = prepareFitHumanPosture(body, undefined, route);
+  const assemble = prepareAssembleHumanPosture(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
     near: IAutoMovieMotionHumanResolveHumanPosture.INear = {},
   ): IHumanPosturePreparationPrepared => {
     const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      fitHumanPosture(
-        body,
-        assembleHumanPosture(body, posture),
-        near,
-        undefined,
-        route,
-      );
+      fit(assemble(posture), near);
     return {
       pose: solved.pose,
       source: {

@@ -18,6 +18,10 @@ import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareHumanArmPlayedWritten } from "./humanArmPlayedWritten";
 import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
+import {
+  captureHumanArmFitInput,
+  sameHumanArmFitInput,
+} from "./humanArmFitInput";
 import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
 import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
 import { trajectoryHumanElbowPathLaid } from "./trajectoryHumanElbowPathLaid";
@@ -150,7 +154,7 @@ export function prepareHumanArmChainContinued(
             },
           };
       }
-    return { left, right, near: next, text: undefined };
+    return { left, right, near: next, input: undefined };
   }
   // An instant whose posture, goals included, is the one before it keeps
   // that instant's fit: the refinement a continued fit runs never returns
@@ -171,10 +175,11 @@ export function prepareHumanArmChainContinued(
     goaled: IAutoMovieMotionHumanPosture,
     before?: IInstant,
   ): IInstant {
-    const text: string = JSON.stringify(goaled);
-    return before !== undefined && text === before.text
+    const input: ReturnType<typeof captureHumanArmFitInput> =
+      captureHumanArmFitInput(goaled);
+    return before !== undefined && sameHumanArmFitInput(input, before.input)
       ? before
-      : { ...fit(goaled, before === undefined ? {} : before.near), text };
+      : { ...fit(goaled, before === undefined ? {} : before.near), input };
   }
   const trajectory: readonly IInstant[] = trajectoryHumanElbowPathLaid<IInstant>(
     {
@@ -390,12 +395,12 @@ interface ITrack {
 
 /*
  * A grid instant of the trajectory: each goaled arm's fitted angles, the seeds
- * that continue them and the posture it was fitted of, as text, none for a
- * planned arm's.
+ * that continue them and the sampled inputs it was fitted on. A re-laid arm
+ * does not carry the input of the replaced fit.
  */
 interface IInstant {
   left: IAutoMovieMotionHumanArmAngles.IAngles | undefined;
   right: IAutoMovieMotionHumanArmAngles.IAngles | undefined;
   near: IAutoMovieMotionHumanResolveHumanPosture.INear;
-  text: string | undefined;
+  input: ReturnType<typeof captureHumanArmFitInput> | undefined;
 }

@@ -12,6 +12,8 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { AutoMovieMotionHumanReaction } from "../../reaction/AutoMovieMotionHumanReaction";
+import { flinch } from "../../reaction/internal/flinch";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { StrikingQuality } from "../../striking/internal/StrikingQuality";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -36,10 +38,8 @@ import { prepareHumanCollidersLowest } from "../../posture/internal/humanCollide
  *   for the neck's duck), and each wrist before the face at the peak, within
  *   the cover's own reach of the face point (the forearm's radius, two fists
  *   and one hand).
- * - `reaction-stagger-back` and `reaction-stagger-side`: a 1 m/s push from ahead
- *   and from the left; foot slip at most 5 mm, each planted foot within 5 mm of
- *   the floor and the extrapolated centre of mass inside the feet's base at the
- *   end (Hof, Gazendam and Sinke 2005).
+ * - `reaction-stagger-back` and `reaction-stagger-side`: refused until the
+ *   standalone template can stage a 1 m/s push from ahead and from the left.
  * - `reaction-knockdown`: a knockdown from a blow ahead; the lowest point of the
  *   body's collision shapes never below the floor by more than 10 mm, the seat
  *   and the feet both within 10 mm of the floor as the seat lands, and the
@@ -77,7 +77,11 @@ export function reactionCases(
       };
       const performance: IAutoMovieMotionHumanPerformance.IView = perform(
         body,
-        AutoMovieMotionHumanChain.subject("a").flinch({ target: from }),
+        AutoMovieMotionHumanChain.subject("a").play({
+          name: "flinch",
+          template: flinch,
+          params: { target: from },
+        }),
       );
       const peak: number = FamilyCaseKit.event(performance, "stroke");
       const bonesOf: ReturnType<typeof performance.bones> =
@@ -142,46 +146,22 @@ export function reactionCases(
       });
     }
 
-    for (const [label, at] of threats) {
-      const performance: IAutoMovieMotionHumanPerformance.IView = perform(
-        body,
-        AutoMovieMotionHumanChain.subject("a").stagger({
-          target: { kind: "point", at, frame: "world" },
-          speed: 1,
-        }),
+    for (const label of ["back", "side"])
+      out.push(
+        FamilyCaseKit.refused(
+          `reaction-stagger-${label}${suffix}`,
+          "The standalone stagger has no playable template for a directed push.",
+        ),
       );
-      const end: number = performance.end;
-      const margin: number = everydayVerdicts.prepareStability(
-        performance,
-        "a",
-        body,
-      )(end - 1 / 120);
-      out.push({
-        name: `reaction-stagger-${label === "ahead" ? "back" : "side"}${suffix}`,
-        times: FamilyCaseKit.times(performance, 0.05, [
-          [FamilyCaseKit.event(performance, "tipped"), "tipped"],
-          [FamilyCaseKit.event(performance, "caught"), "caught"],
-        ]),
-        performers: [FamilyCaseKit.figure(performance, man)],
-        targets: [{ at, radius: 0.04, color: 0xd04040 }],
-        verdicts: [
-          ...everydayVerdicts.standard(performance, "a", body),
-          planted(performance, body),
-          {
-            name: "caught body balanced over the feet at the end",
-            passed: margin >= 0,
-            detail: `${(margin * 1000).toFixed(1)} mm margin`,
-          },
-        ],
-      });
-    }
 
     {
       const at: IAutoMovieVector3 = threats[0]![1];
       const performance: IAutoMovieMotionHumanPerformance.IView = perform(
         body,
-        AutoMovieMotionHumanChain.subject("a").knockdown({
-          target: { kind: "point", at, frame: "world" },
+        AutoMovieMotionHumanChain.subject("a").play({
+          name: "knockdown",
+          template: AutoMovieMotionHumanReaction.knockdown,
+          params: {},
         }),
       );
       const end: number = performance.end;

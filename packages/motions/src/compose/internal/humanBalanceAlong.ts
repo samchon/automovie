@@ -29,7 +29,8 @@ export function prepareHumanBalanceAlong(
       return { a, ex, ez, denominator: dx * ez - dz * ex };
     })
     .filter((edge: IEdge): boolean => !(Math.abs(edge.denominator) < 1e-12));
-  const area: boolean = hull.length >= 3;
+  const inside: (point: IAutoMovieVector3) => boolean =
+    AutoMovieEngineMath.preparePointInHull(hull);
   return (point: IAutoMovieVector3): number => {
     let exit: number = -Infinity;
     for (const { a, ex, ez, denominator } of edges) {
@@ -40,9 +41,7 @@ export function prepareHumanBalanceAlong(
       if (u >= -1e-12 && u <= 1 + 1e-12) exit = Math.max(exit, away);
     }
     if (exit === -Infinity) return -Infinity;
-    return area && AutoMovieEngineMath.pointInHull(point, hull)
-      ? exit
-      : -Math.abs(exit);
+    return inside(point) ? exit : -Math.abs(exit);
   };
 }
 

@@ -92,7 +92,7 @@ export function HumanBoardKey(
         AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
           frame,
         )(
-          other.bones(context.offset + flight, [frame.bone])[
+          other.prepareBones([frame.bone])(context.offset + flight)[
             AutoMovieEngineBoneIndex[frame.bone]
           ]!,
         ).point,

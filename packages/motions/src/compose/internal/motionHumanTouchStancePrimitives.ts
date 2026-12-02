@@ -96,6 +96,7 @@ export function prepareMotionHumanTouchStancePrimitives(
       "strokeStart",
       "strokeEnd",
     );
+    const heels = props.prepareHeels?.(clock);
     return [
       {
         channels,
@@ -108,7 +109,7 @@ export function prepareMotionHumanTouchStancePrimitives(
           projection?: IAutoMovieMotionHumanPosture.Projection,
         ): IAutoMovieMotionHumanPosture => {
           const weight: number = envelope(t);
-          const degrees: number = raise * (props.heels?.(clock, t) ?? weight);
+          const degrees: number = raise * (heels?.(t) ?? weight);
           const placed: IAutoMovieMotionHumanRise.Stance | undefined =
             degrees === 0 ? undefined : props.placements?.(posture);
           const rise: ReturnType<IHumanTouchStanceMoves["moved"]> =

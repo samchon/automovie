@@ -10,6 +10,8 @@ import type {
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 
 /*
  * Small directed screen groups: who yields at a restricted passage, and how a
@@ -39,26 +41,46 @@ export namespace sceneSocial {
     const passing: string = `${passage.id}/${passer.subject}/pass`;
     const going: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject(
       passer.subject,
-    ).walk(through(passer), passing);
+    ).play({
+      name: "walk",
+      template: AutoMovieMotionHumanGait.walk,
+      params: through(passer),
+      anchor: passing,
+    });
 
     const entry: IAutoMovieMotionHumanScene.IPassageRole["through"][number] =
       yielder.through[0] ?? yielder.exit;
     let waiting: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject(
       yielder.subject,
-    ).walk(
-      {
+    ).play({
+      name: "walk",
+      template: AutoMovieMotionHumanGait.walk,
+      params: {
         to: yielder.hold,
         face: heading(yielder.hold, entry),
         ...(yielder.pace === undefined ? {} : { pace: yielder.pace }),
       },
-      `${passage.id}/${yielder.subject}/yield`,
-    );
+      anchor: `${passage.id}/${yielder.subject}/yield`,
+    });
     if (passage.acknowledge === true)
-      waiting = waiting.gesture({ kind: "nod" });
+      waiting = waiting.play({
+        name: "gesture",
+        template: AutoMovieMotionHumanEveryday.gesture,
+        params: { kind: "nod" },
+      });
     // The hold is cut where the synced resumption starts.
     const resumed: AutoMovieMotionHumanChain = waiting
-      .stand({ hold: HOLD, sway: 0 })
-      .walk(through(yielder), `${passage.id}/${yielder.subject}/pass`)
+      .play({
+        name: "stand",
+        template: AutoMovieMotionHumanEveryday.stand,
+        params: { hold: HOLD, sway: 0 },
+      })
+      .play({
+        name: "walk",
+        template: AutoMovieMotionHumanGait.walk,
+        params: through(yielder),
+        anchor: `${passage.id}/${yielder.subject}/pass`,
+      })
       .sync({ of: passing, event: "end", offset: passage.delay ?? 0.3 });
     return passage.priority === "first" ? [going, resumed] : [resumed, going];
   }
@@ -94,17 +116,33 @@ export namespace sceneSocial {
     switch (address.response.type) {
       case "still":
         return chain
-          .act("stand", { hold: address.response.hold, sway: 0 })
+          .play({
+            name: "stand",
+            template: AutoMovieMotionHumanEveryday.stand,
+            params: { hold: address.response.hold, sway: 0 },
+          })
           .sync(sync);
       case "look":
         return chain
-          .act("look", { target: speaker, cue: "signal", recruit: "head" })
+          .play({
+            name: "look",
+            template: AutoMovieMotionHumanEveryday.look,
+            params: { target: speaker, cue: "signal", recruit: "head" },
+          })
           .sync(sync);
       case "acknowledge":
         return chain
-          .act("look", { target: speaker, cue: "signal", recruit: "head" })
+          .play({
+            name: "look",
+            template: AutoMovieMotionHumanEveryday.look,
+            params: { target: speaker, cue: "signal", recruit: "head" },
+          })
           .sync(sync)
-          .act("gesture", { kind: "nod" });
+          .play({
+            name: "gesture",
+            template: AutoMovieMotionHumanEveryday.gesture,
+            params: { kind: "nod" },
+          });
     }
   }
 }

@@ -25,7 +25,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * no handle of that name, listing its affordances.
  */
 export function pushSledHandles(
-  context: Pick<IAutoMovieMotionHumanActionContext, OfContext>,
+  context: Pick<IAutoMovieMotionHumanActionContext, "prop" | "offset">,
   sled: string,
   left: string,
   right: string,
@@ -108,8 +108,3 @@ export namespace pushSledHandles {
     length: number;
   }
 }
-
-/*
- * The alternatives of `OfContext`'s site.
- */
-type OfContext = "prop" | "start";

@@ -20,9 +20,7 @@ export function prepareHumanSupportPatchPoint(
 ): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
   const surface: IAutoMovieHumanoidSurfaces.IFrame = humanSupportPatchFrame(body, contact);
   const index: number = AutoMovieEngineBoneIndex[surface.bone];
+  const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(surface);
   return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 =>
-    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-      surface,
-      bones[index]!,
-    ).point;
+    place(bones[index]!).point;
 }

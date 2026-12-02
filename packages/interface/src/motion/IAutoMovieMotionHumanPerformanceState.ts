@@ -1,5 +1,6 @@
 import type { IAutoMovieInteractionEvent } from "../cinematics/IAutoMovieInteractionEvent";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReader";
 import type { IAutoMovieMotionHumanBlast } from "./IAutoMovieMotionHumanBlast";
@@ -196,6 +197,9 @@ export namespace IAutoMovieMotionHumanPerformanceState {
      */
     writers: () => readonly IAutoMovieMotionHumanPerformanceState.IWriter[];
 
+    /** Read the writers' travel, absent only for a prop with no writers. */
+    travel: (t: number) => Record<string, number> | undefined;
+
     /**
      * The spans in which it is held or worn: who holds it in which hand or
      * wears it on which bone, from when to when and at which offset; solved
@@ -213,12 +217,21 @@ export namespace IAutoMovieMotionHumanPerformanceState {
       through?: number,
     ) => readonly IAutoMovieMotionHumanPropFlight.IFlight[];
 
+    /** Which completed flight displays the prop after the latest grip. */
+    activeFlight?: (
+      t: number,
+      since?: number,
+    ) => IAutoMovieMotionHumanPropFlight.IFlight | undefined;
+
     /**
      * Its world frame as its carriers and flights leave it, before the lines
      * that hold it: read on the actions placed so far, then on its prepared
      * grips and flights (`prepareHumanPropFrame`).
      */
     frame: IAutoMovieMotionHumanPerformanceState.IPropFrame;
+
+    /** Its displayed frame, with the declared lines that hold it. */
+    display?: IAutoMovieMotionHumanPerformanceState.IPropDisplay;
 
     /**
      * Its flights while they are being found, so a launch reading its prop sees
@@ -233,13 +246,22 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     soft?: IAutoMovieMotionHumanPerformanceSoft.ISolved;
   }
 
+  /** The display of a prop, prepared after every prop is declared. */
+  export interface IPropDisplay {
+    /** The frame after any active lines pull it. */
+    frame: IPropFrame;
+
+    /** Refuse a missing driver when the frame is first requested. */
+    refuse?: () => never;
+  }
+
   /** Reads a prop's world frame. */
   export interface IPropFrame {
     /**
      * @param t Film seconds.
      * @param own The performer reading the prop and their own bones, for a prop
      *   they may carry.
-     * @param path The socket samples the read is inside.
+     * @param path The prop dependencies the read is inside.
      * @returns Its frame.
      */
     (
@@ -249,7 +271,7 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     ): IAutoMovieRigidTransform;
   }
 
-  /** One socket sample a mounted carrier's read is inside. */
+  /** One prop sample a mounted or tethered carrier's read is inside. */
   export interface IMountVisit {
     /** The prop read. */
     subject: string;
@@ -357,6 +379,13 @@ export namespace IAutoMovieMotionHumanPerformanceState {
     /** The span's last film second. */
     end: number;
 
+    /** In-hand displacement on the contact's film clock. */
+    inHand?: (
+      t: number,
+      grip?: IAutoMovieRigidTransform,
+      readGrip?: (t: number) => IAutoMovieRigidTransform,
+    ) => IAutoMovieRigidTransform;
+
     /**
      * The prop's frame in the hand's or the bone's frame, kept from the span's
      * start.
@@ -453,5 +482,8 @@ export namespace IAutoMovieMotionHumanPerformanceState {
 
     /** Film second of contact. */
     time: number;
+
+    /** The striking point's velocity from its free path, world metres per second. */
+    velocity: IAutoMovieVector3;
   }
 }

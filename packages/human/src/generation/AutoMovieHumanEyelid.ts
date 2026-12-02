@@ -156,6 +156,10 @@ export namespace AutoMovieHumanEyelid {
     const upperArc: Set<number> = new Set(
       height(first) > height(second) ? first : second,
     );
+    const smooth = AutoMovieEngineEnvelope.prepareSmooth();
+    const radial: number = AutoMovieHumanEyeGlobe.dimensions.radial;
+    const taper = prepareSmoothstep(0, rule.taper, smooth);
+    const globeBlend = prepareSmoothstep(0.85 * radial, 0.95 * radial, smooth);
 
     const samples: IAutoMovieHumanEyelid.ISample[] = raw.map(
       (p: AutoMovieVector3Tuple, i: number): IAutoMovieHumanEyelid.ISample => {
@@ -180,11 +184,10 @@ export namespace AutoMovieHumanEyelid {
         const rho: number = Math.hypot(plane[i]![0], plane[i]![1]);
         const depth: number = dot(sub(p, globe.centre), globe.forward);
         const globeDepth: number | null = AutoMovieHumanEyeGlobe.anterior(rho);
-        const radial: number = AutoMovieHumanEyeGlobe.dimensions.radial;
         let placed: number = depth;
         if (globeDepth !== null) {
           const surface: number = globeDepth + rule.gap;
-          const w: number = 1 - smoothstep(0.85 * radial, 0.95 * radial, rho);
+          const w: number = 1 - globeBlend(rho);
           const free: number = Math.max(depth, surface);
           placed = w > 0 ? w * surface + (1 - w) * free : free;
         }
@@ -203,7 +206,7 @@ export namespace AutoMovieHumanEyelid {
         const corner: number = Math.min(toMedial, toLateral);
         const thickness: number =
           (upper ? rule.upper : rule.lower) *
-          (rule.merge + (1 - rule.merge) * smoothstep(0, rule.taper, corner));
+          (rule.merge + (1 - rule.merge) * taper(corner));
         return {
           phase: (2 * Math.PI * i) / SAMPLES,
           contact,
@@ -321,8 +324,13 @@ export namespace AutoMovieHumanEyelid {
     return length > 0 ? scale(a, 1 / length) : [0, 0, 0];
   }
 
-  /** Hermite smoothstep of `x` between `a` and `b`. */
-  export function smoothstep(a: number, b: number, x: number): number {
-    return AutoMovieEngineEnvelope.smooth((x - a) / (b - a));
+  /** Prepare the Hermite smoothstep between two profile positions. */
+  export function prepareSmoothstep(
+    a: number,
+    b: number,
+    smooth: (ratio: number) => number = AutoMovieEngineEnvelope.prepareSmooth(),
+  ): (x: number) => number {
+    const span: number = b - a;
+    return (x: number): number => smooth((x - a) / span);
   }
 }

@@ -37,6 +37,10 @@ export function prepareReadHumanLegSwivel(
   const ankle: number = AutoMovieEngineBoneIndex[`${side}Foot`];
   const geometry = prepareHumanLegGeometry(body, side);
   const { prepared, read } = prepareHumanLegSwivel(body, side);
+  const axis: IAutoMovieVector3 | undefined =
+    body.chains[side === "left" ? "leftLeg" : "rightLeg"]?.hinge;
+  const hinge: IAutoMovieVector3 | undefined =
+    axis === undefined ? undefined : AutoMovieEngineVector3.normalize(axis);
   return (
     bones: IAutoMovieResolvedBones,
   ): IAutoMovieMotionHumanLegChain.ISwivel => {
@@ -57,13 +61,10 @@ export function prepareReadHumanLegSwivel(
       ),
       shank.worldRotation,
     );
-    const hinge: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      chain.hinge,
-    );
     const theta: number =
       2 *
       Math.atan2(
-        lower.x * hinge.x + lower.y * hinge.y + lower.z * hinge.z,
+        lower.x * hinge!.x + lower.y * hinge!.y + lower.z * hinge!.z,
         lower.w,
       );
     const stops: IAutoMovieHingedArmSwivel.IStop[] =

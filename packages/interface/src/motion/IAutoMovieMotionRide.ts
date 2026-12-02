@@ -5,7 +5,7 @@ import type { IAutoMovieMotionFrameSample } from "./IAutoMovieMotionFrameSample"
 /**
  * A base carried by a moving site: a rider on a saddle, a driver on a seat, a
  * passenger on a deck, a dog in a car, a crate on a truck's bed
- * (`AutoMovieEngineMotionRide.base`).
+ * (`AutoMovieEngineMotionRide.prepareBase`).
  *
  * The carried root is the site's frame composed with the root's offset on it,
  * and its trunk inclines against the site's horizontal acceleration by the

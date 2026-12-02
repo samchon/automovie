@@ -48,6 +48,7 @@ export namespace AutoMovieHumanF1NativeRoots {
       zero,
       rootCalibrations,
       projectionOwner,
+      breastProjection,
       family,
       maps,
       generated,
@@ -321,9 +322,9 @@ export namespace AutoMovieHumanF1NativeRoots {
                 skin,
                 fields.breastProjection,
                 // The mound scales about the chest wall's foot, as the trunk round its loop does (`AutoMovieHumanF1BreastProjection`).
-                AutoMovieHumanF1BreastProjection.prepare(original, originals).origin,
+                breastProjection.origin,
                 AutoMovieHumanF1BreastProjection.shift(
-                  AutoMovieHumanF1BreastProjection.prepare(original, originals),
+                  breastProjection,
                   fields.breastProjection / zero.breastProjection,
                   AutoMovieHumanSegmentFrame.sub(
                     placed.centres[1]! as AutoMovieVector3Tuple,
@@ -584,6 +585,7 @@ interface IContext {
    * Same immutable original endpoint datum for complete and tape construction.
    */
   projectionOwner: IAutoMovieHumanNativeProjectionPath.IProjectionOwner;
+  breastProjection: AutoMovieHumanF1BreastProjection.IPrepared;
   /*
    * Already defined original trunk source, not a completed loft.
    */

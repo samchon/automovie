@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { motionHumanBendChain } from "./motionHumanBendChain";
-import { motionHumanBendSweep } from "./motionHumanBendSweep";
+import { prepareHumanBendChain } from "./motionHumanBendChain";
+import { prepareHumanBendSweep } from "./motionHumanBendSweep";
 import type { IHumanBendChain } from "./IHumanBendChain";
 import type { IHumanBendSearchAngles } from "./IHumanBendSearchAngles";
 import type { IHumanBendSearchCandidate } from "./IHumanBendSearchCandidate";
@@ -39,14 +39,13 @@ export function prepareSearchHumanBendSearch(
   const trunked: (
     posture: IAutoMovieMotionHumanBend.ISolve["posture"],
   ) => IAutoMovieMotionHumanBend.ITrunk = prepareHumanBendTrunk(body);
+  const chainOf = prepareHumanBendChain(body, side);
   const left: boolean = side === "left";
   return (
     placed: Pick<IAutoMovieMotionHumanBend.ISolve, "posture" | "trunk">,
   ) => {
-    const chain: IHumanBendChain | null = motionHumanBendChain(
-      body,
+    const chain: IHumanBendChain | null = chainOf(
       placed.trunk ?? trunked(placed.posture),
-      side,
     );
     const neutral: IHumanBendSearchAngles | null = left
       ? body.hanging.left
@@ -67,18 +66,15 @@ export function prepareSearchHumanBendSearch(
       const ranking: (
         candidate: IHumanBendSearchCandidate,
       ) => IHumanBendSearchScore = rank(chain);
+      const { point, rotation } = goal;
       return (
-        motionHumanBendSweep(
+        prepareHumanBendSweep(
           chain,
           body,
           side,
-          goal.point,
-          goal.rotation,
           neutral,
-          ranking,
-          undefined,
           ranking === humanBendSearchStrained,
-        )?.candidate ?? "the arm chain is degenerate"
+        )(point, rotation, ranking)?.candidate ?? "the arm chain is degenerate"
       );
     };
   };

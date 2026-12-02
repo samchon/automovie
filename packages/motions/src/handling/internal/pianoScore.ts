@@ -28,7 +28,7 @@ import type {
 
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { typeText } from "../../everyday/internal/typeText";
+import { HumanTypingPassage as typeText } from "../../compose/internal/HumanTypingPassage";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { PianoScoreData } from "./PianoScoreData";
@@ -260,6 +260,7 @@ function plan(
             ? AutoMovieEngineBoneIndex.leftLowerArm
             : AutoMovieEngineBoneIndex.rightLowerArm
         ]!.worldPosition,
+        voicings,
       ),
     });
   }
@@ -409,35 +410,47 @@ function prepareDepression(
 function prepareMovingArm(
   entry: IAutoMovieResolvedBone,
   elbow: IAutoMovieVector3,
+  voicings: readonly resolvePianoScoreVoicing.Voicing[],
 ): (hand: pianoScoreHand.ISample) => IAutoMovieHumanLimbGoal {
-  return ({
-    note,
-    previous,
-    transport,
-  }: pianoScoreHand.ISample): IAutoMovieHumanLimbGoal => {
-    if (transport === 1) return note.arm;
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+  function prepareTravel(
+    note: resolvePianoScoreVoicing.Voicing,
+    previous?: resolvePianoScoreVoicing.Voicing,
+  ): (transport: number) => IAutoMovieHumanLimbGoal {
+    const point = AutoMovieEngineVector3.prepareLerp(
       previous?.arm.point ?? entry.worldPosition,
       note.arm.point,
-    )(transport);
-    return {
+    );
+    const bend = AutoMovieEngineVector3.prepareLerp(
+      previous?.arm.bend ?? elbow,
+      note.arm.bend,
+    );
+    const rotation = AutoMovieEngineQuaternion.prepareSlerp(
+      previous?.arm.rotation ?? entry.worldRotation,
+      note.arm.rotation!,
+    );
+    return (transport: number): IAutoMovieHumanLimbGoal => ({
       ...note.arm,
       point: AutoMovieEngineVector3.add(
-        point,
+        point(transport),
         AutoMovieEngineVector3.scale(
           note.normal,
           typeText.HOVER * Math.sin(Math.PI * transport),
         ),
       ),
-      bend: AutoMovieEngineVector3.prepareLerp(
-        previous?.arm.bend ?? elbow,
-        note.arm.bend,
-      )(transport),
-      rotation: AutoMovieEngineQuaternion.prepareSlerp(
-        previous?.arm.rotation ?? entry.worldRotation,
-        note.arm.rotation!,
-      )(transport),
-    };
+      bend: bend(transport),
+      rotation: rotation(transport),
+    });
+  }
+  const forward = voicings.map((note, i) => prepareTravel(note, voicings[i - 1]));
+  const home = voicings.length > 1 ? prepareTravel(voicings.at(-1)!) : forward[0]!;
+  return ({
+    index,
+    note,
+    previous,
+    transport,
+  }: pianoScoreHand.ISample): IAutoMovieHumanLimbGoal => {
+    if (transport === 1) return note.arm;
+    return (index > 0 && previous === undefined ? home : forward[index]!)(transport);
   };
 }
 
@@ -457,6 +470,13 @@ function prepareFingers(
   const depressions: ((t: number) => number)[] = voicings.map(
     ({ score }: resolvePianoScoreVoicing.Voicing): ((t: number) => number) =>
       prepareDepression(score),
+  );
+  const contacts = voicings.map(({ notes }) =>
+    notes.map(({ digit, normal, points }) => ({
+      digit,
+      normal,
+      point: AutoMovieEngineVector3.prepareLerp(points[0], points[1]),
+    })),
   );
   return (
     t: number,
@@ -486,14 +506,8 @@ function prepareFingers(
       return { ...posture, joints, digits };
     }
     const travel: number = depressions[index]!(t);
-    for (const contact of note.notes)
-      digits[contact.digit] = goal(
-        AutoMovieEngineVector3.prepareLerp(
-          contact.points[0],
-          contact.points[1],
-        )(travel),
-        contact.normal,
-      );
+    for (const contact of contacts[index]!)
+      digits[contact.digit] = goal(contact.point(travel), contact.normal);
     return {
       ...posture,
       joints: { ...posture.joints, ...note.shape },

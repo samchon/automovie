@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
@@ -40,6 +39,22 @@ export function prepareStandFeet(
   const placeRight: ReturnType<typeof preparePlaceStandFoot> =
     preparePlaceStandFoot(body, "right");
   return (entry, yaw) => {
+    const wantsLeft: boolean = entry.feet.left.planted;
+    const wantsRight: boolean = entry.feet.right.planted;
+    let leftToes: number | undefined;
+    let rightToes: number | undefined;
+    if (wantsLeft || wantsRight)
+      for (const joint of entry.pose.joints) {
+        if (wantsLeft && joint.bone === "leftToes")
+          leftToes ??= joint.flexion ?? 0;
+        else if (wantsRight && joint.bone === "rightToes")
+          rightToes ??= joint.flexion ?? 0;
+        if (
+          (!wantsLeft || leftToes !== undefined) &&
+          (!wantsRight || rightToes !== undefined)
+        )
+          break;
+      }
     const leftSockets: readonly IAutoMovieMotionHumanFoot.ISocket[] = entry.feet
       .left.planted
       ? leftFoot.sockets(entry.pose)
@@ -56,10 +71,10 @@ export function prepareStandFeet(
         ? Math.min(...heights)
         : 0;
     const left: IHumanStandFoot = entry.feet.left.planted
-      ? leftFoot.planted(entry, leftSockets)
+      ? leftFoot.planted(entry, leftSockets, leftToes ?? 0)
       : leftFoot.placed(entry, yaw, floor);
     const right: IHumanStandFoot = entry.feet.right.planted
-      ? rightFoot.planted(entry, rightSockets)
+      ? rightFoot.planted(entry, rightSockets, rightToes ?? 0)
       : rightFoot.placed(entry, yaw, floor);
     return {
       yaw,
@@ -82,6 +97,7 @@ interface IFoot {
   planted: (
     entry: IAutoMovieMotionHumanEntryState,
     sockets: readonly IAutoMovieMotionHumanFoot.ISocket[],
+    toes: number,
   ) => IHumanStandFoot;
   placed: (
     entry: IAutoMovieMotionHumanEntryState,
@@ -95,7 +111,6 @@ function prepareFoot(
   side: AutoMovieHumanSide,
 ): IFoot {
   const left: boolean = side === "left";
-  const toes: AutoMovieHumanoidBone = left ? "leftToes" : "rightToes";
   const turn: number = left ? STAND_TOE_OUT : -STAND_TOE_OUT;
   const rest: IAutoMovieVector3 =
     body.rest[
@@ -134,7 +149,7 @@ function prepareFoot(
     // A planted foot keeps the heading it stands at: turned on the floor
     // about its bearing socket, the rest of a sole lying on the floor would
     // slide across it, so the stance's legs take the difference instead.
-    planted: (entry, points) => {
+    planted: (entry, points, toes) => {
       const rotation: IAutoMovieQuaternion = footOf(entry).rotation;
       return {
         type: "planted",
@@ -148,10 +163,7 @@ function prepareFoot(
         heading: humanFootHeading(rotation),
         pitch: humanFootPitch(rotation),
         roll: humanFootRoll(rotation),
-        toes:
-          entry.pose.joints.find(
-            (j: IAutoMovieJointPose): boolean => j.bone === toes,
-          )?.flexion ?? 0,
+        toes,
       };
     },
     placed: (entry, yaw, floor) => ({

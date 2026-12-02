@@ -94,6 +94,18 @@ export namespace EquineCampOut {
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const timeOf: (travel: number) => number =
       AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
+    const transfers: readonly ReturnType<typeof EquineStanceSupport.prepareBlend>[] =
+      loads.map((motion: AutoMovieArchetypeFrame.IMotion, index: number) =>
+        EquineStanceSupport.prepareBlend(states[index]!.trunk, motion),
+      );
+    const arcs: readonly ((share: number) => IAutoMovieVector3)[] = HINDS.map(
+      (limb: AutoMovieArchetypeQuadrupedBody.Limb, index: number): (share: number) => IAutoMovieVector3 =>
+        EquineStanceSupport.prepareArc(
+          states[index]!.anchors[limb],
+          states[index + 1]!.anchors[limb],
+          LIFT,
+        ),
+    );
     return {
       cue,
       start,
@@ -151,11 +163,7 @@ export namespace EquineCampOut {
         const limb: AutoMovieArchetypeQuadrupedBody.Limb = HINDS[k]!;
         if (local <= LOAD)
           return {
-            trunk: EquineStanceSupport.blend(
-              before.trunk,
-              loads[k]!,
-              local / LOAD,
-            ),
+            trunk: transfers[k]!(local / LOAD),
             limbs: EquineStanceSupport.placed(before.anchors),
           };
         return {
@@ -164,14 +172,7 @@ export namespace EquineCampOut {
             ...EquineStanceSupport.placed(before.anchors),
             [limb]: {
               kind: "placed",
-              anchor: EquineStanceSupport.arc(
-                before.anchors[limb],
-                states[k + 1]!.anchors[limb],
-                eased(
-                  (local - LOAD) / (1 - LOAD),
-                ),
-                LIFT,
-              ),
+              anchor: arcs[k]!(eased((local - LOAD) / (1 - LOAD))),
               fold: 0,
             },
           },

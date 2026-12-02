@@ -12,7 +12,7 @@ import { humanHandForm } from "./humanHandForm";
 import { humanTouchContactsWindows } from "./humanTouchContactsWindows";
 import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
 import { TOUCH_TIP } from "./TOUCH_TIP";
-import { touchGoal } from "./touchGoal";
+import { prepareTouchGoal } from "./touchGoal";
 
 /*
  * A touch: the arm and the fingers on one clock. The arm's whole touch is
@@ -40,19 +40,25 @@ export function touchPrimitive(
     HUMAN_TOUCH_FORM_FORMS[props.kind];
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const weight = clock.envelope(["start", "ready"], ["relax", "end"]);
+  const goal = prepareTouchGoal(props);
+  const perceived =
+    props.perceived === undefined
+      ? undefined
+      : prepareTouchGoal({ ...props, ...props.perceived }).goal;
   const arm: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried({
     body,
     side,
     start: 0,
     end: clock.end,
     rest: props.rest,
-    weight: clock.envelope(["start", "ready"], ["relax", "end"]),
-    goal: touchGoal(props),
+    weight,
+    ...goal,
     // A person read as perceived when the plan starts, then followed on the hold.
-    ...(props.perceived === undefined
+    ...(perceived === undefined
       ? {}
       : {
-          perceived: touchGoal({ ...props, ...props.perceived }),
+          perceived,
           tracked: true,
         }),
     // The whole touch planned as one trajectory: the reach from `start`,

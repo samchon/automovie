@@ -112,15 +112,14 @@ export function motionHumanLongTool(
   const bowed: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     hips,
     AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.fromAxisAngle(
+      AutoMovieEngineQuaternion.prepareAxisAngle(
         AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.cross(
             { x: 0, y: 1, z: 0 },
             axes({ x: 0, y: 0, z: 1 }),
           ),
         ),
-        BOW * down,
-      ),
+      )(BOW * down),
       AutoMovieEngineVector3.subtract(trailShoulder, hips),
     ),
   );
@@ -352,7 +351,11 @@ function prepareElbow(
   );
   return (grip: IAutoMovieVector3): IAutoMovieVector3 =>
     AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.lerp(grip, shoulder, 0.5),
+      {
+        x: grip.x + (shoulder.x - grip.x) * 0.5,
+        y: grip.y + (shoulder.y - grip.y) * 0.5,
+        z: grip.z + (shoulder.z - grip.z) * 0.5,
+      },
       out,
     );
 }

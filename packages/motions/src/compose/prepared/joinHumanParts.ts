@@ -28,13 +28,11 @@ export function joinHumanParts(
     ): IAutoMovieMotionHumanPreparedPart["ends"] => part.ends ?? last,
     undefined,
   );
-  const wields: IAutoMovieMotionHumanPreparedPart["wields"] = parts.reduce(
-    (
-      first: IAutoMovieMotionHumanPreparedPart["wields"],
-      part: IAutoMovieMotionHumanPreparedPart,
-    ): IAutoMovieMotionHumanPreparedPart["wields"] => first ?? part.wields,
-    undefined,
-  );
+  let wields: IAutoMovieMotionHumanPreparedPart["wields"];
+  for (const part of parts) {
+    wields = part.wields;
+    if (wields !== undefined) break;
+  }
   return {
     tracks: parts.flatMap(
       (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["tracks"] =>

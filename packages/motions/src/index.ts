@@ -1,5 +1,4 @@
 export * from "./chain";
-export * from "./actions";
 export * from "./everyday";
 export * from "./touch";
 export * from "./body";
@@ -15,3 +14,5 @@ export * from "./terrain";
 export * from "./grappling";
 export * from "./locomotion";
 export * from "./striking";
+export * from "./affordance";
+export * from "./handling";

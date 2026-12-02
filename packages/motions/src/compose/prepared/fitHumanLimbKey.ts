@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { fitHumanLimb } from "../../posture/internal/fitHumanLimb";
+import { prepareFitHumanLimb } from "../../posture/internal/fitHumanLimb";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import { worldHumanLimbGoal } from "./worldHumanLimbGoal";
@@ -22,6 +22,8 @@ export function prepareFitHumanLimbKey(
   >,
 ): (key: IHumanLimbKey, index: number) => IAutoMovieSwivelSeed {
   const { input, limb, body, command }: typeof props = props;
+  const fit: ReturnType<typeof prepareFitHumanLimb> =
+    prepareFitHumanLimb(body, limb);
   return (key: IHumanLimbKey, index: number): IAutoMovieSwivelSeed => {
     if (input !== undefined && key.frame === undefined)
       throw new AutoMovieMotionHumanRefusal({
@@ -37,10 +39,8 @@ export function prepareFitHumanLimbKey(
         : worldHumanLimbGoal(key.frame, key.goal);
     props.work?.({ kind: "fit", operation: "fitHumanLimb", command });
     try {
-      const seed: IAutoMovieSwivelSeed | null = fitHumanLimb(
-        body,
+      const seed: IAutoMovieSwivelSeed | null = fit(
         key.pose,
-        limb,
         goal,
         key.placed ?? [],
       ).seed;

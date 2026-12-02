@@ -5,17 +5,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
+import type { AutoMovieEngineXpbdArticulation } from "./AutoMovieEngineXpbdArticulation";
 import { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { AutoMovieEngineXpbdCollider } from "./AutoMovieEngineXpbdCollider";
 import { AutoMovieEngineXpbdIntegration } from "./AutoMovieEngineXpbdIntegration";
 import { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import { AutoMovieEngineXpbdSnapshot } from "./AutoMovieEngineXpbdSnapshot";
 import { prepareRespondXpbdArticulation } from "./internal/respondXpbdArticulation";
+import { solveXpbdArticulation } from "./internal/solveXpbdArticulation";
 import { prepareSolveXpbdContactVelocities } from "./internal/solveXpbdContactVelocities";
 import { solveXpbdContacts } from "./internal/solveXpbdContacts";
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
+import { solveXpbdJoints } from "./internal/solveXpbdJoints";
 
 /**
  * The engine's rigid-body world: extended position-based dynamics in plain
@@ -23,8 +26,9 @@ import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
  * Rigid Body Simulation with Extended Position Based Dynamics", SCA, Algorithm
  * 2; compliance from Macklin, Mueller and Chentanez 2016).
  *
- * One `step` advances one substep `timestep`: dynamic bodies integrate their
- * velocities under gravity and their accumulated wrench (with the gyroscopic
+ * The reader returned by `prepareStep` advances one substep `timestep`:
+ * dynamic bodies integrate their velocities under gravity and their
+ * accumulated wrench (with the gyroscopic
  * term `w x I w`) and predict their poses; kinematic bodies move to the pose
  * set for the step's end; contacts are detected at the predicted poses; one
  * position pass corrects the joints and the contacts; velocities are re-derived
@@ -71,6 +75,30 @@ export class AutoMovieEngineXpbdWorld {
    * The next handle.
    */
   private counter: number = 0;
+
+  private jointTopology: IJointTopology | undefined;
+  private readonly joined: boolean[][] = [];
+
+  /** The current joint topology, in creation order. */
+  public forest(): AutoMovieEngineXpbdArticulation.IForest {
+    return this.topology().forest;
+  }
+
+  private readonly invalidateTopology = (): void => {
+    this.jointTopology = undefined;
+  };
+
+  private topology(): IJointTopology {
+    if (this.jointTopology === undefined) {
+      const forest = solveXpbdArticulation.forest(this.joints);
+      this.jointTopology = {
+        forest,
+        positions: solveXpbdJoints.preparePositions(forest),
+        loopMotors: forest.loops.map(solveXpbdJoints.prepareLoopMotors),
+      };
+    }
+    return this.jointTopology;
+  }
 
   /**
    * Create an empty world.
@@ -169,6 +197,13 @@ export class AutoMovieEngineXpbdWorld {
    */
   public adoptJoint(joint: AutoMovieEngineXpbdJoint): void {
     this.joints.push(joint);
+    const { parent, child } = joint;
+    const first: number = Math.min(parent.handle, child.handle);
+    const second: number = Math.max(parent.handle, child.handle);
+    (this.joined[first] ??= [])[second] = true;
+    parent.onDynamicChange(this.invalidateTopology);
+    child.onDynamicChange(this.invalidateTopology);
+    this.invalidateTopology();
   }
 
   /**
@@ -196,44 +231,38 @@ export class AutoMovieEngineXpbdWorld {
     filter?: AutoMovieEngineXpbdWorld.Filter,
   ): (predicted?: () => void) => void {
     const h: number = this.timestep;
-    const predict: (body: AutoMovieEngineXpbdBody) => void =
-      AutoMovieEngineXpbdIntegration.preparePredict(this.gravity, h);
     const derive: (body: AutoMovieEngineXpbdBody) => void =
       AutoMovieEngineXpbdIntegration.prepareDerive(h);
-    const detect: ReturnType<typeof AutoMovieEngineXpbdWorld.prepareDetect> =
-      AutoMovieEngineXpbdWorld.prepareDetect(
-        (a, b): boolean => filter === undefined || filter(a, b),
+    const predict: (body: AutoMovieEngineXpbdBody) => void =
+      AutoMovieEngineXpbdIntegration.preparePredict(this.gravity, h, derive);
+    const detect: () => AutoMovieEngineXpbdWorld.IContact[] =
+      solveXpbdContacts.prepareDetect(
+        (a, b): boolean => {
+          const first: number = Math.min(a.body.handle, b.body.handle);
+          const second: number = Math.max(a.body.handle, b.body.handle);
+          return (
+            this.joined[first]?.[second] !== true &&
+            (filter === undefined || filter(a, b))
+          );
+        },
         this.allowedError,
-        this.colliders.map(({ body: first }): boolean[] =>
-          this.colliders.map(({ body: second }): boolean =>
-            this.joints.some(
-              (joint): boolean =>
-                (joint.parent === first && joint.child === second) ||
-                (joint.parent === second && joint.child === first),
-            ),
-          ),
-        ),
-      );
-    const jointPositions: ReturnType<
-      typeof AutoMovieEngineXpbdJoint.preparePositions
-    > = AutoMovieEngineXpbdJoint.preparePositions(h);
+      )(this.colliders);
     const contactPositions: ReturnType<
-      typeof AutoMovieEngineXpbdWorld.preparePositions
-    > = AutoMovieEngineXpbdWorld.preparePositions(
+      typeof solveXpbdContacts.preparePositions
+    > = solveXpbdContacts.preparePositions(
       h,
       this.allowedError,
       this.contactFrequency,
     );
-    const respond: ReturnType<typeof prepareRespondXpbdArticulation> =
-      prepareRespondXpbdArticulation(this.joints);
     const contactVelocities: ReturnType<
       typeof prepareSolveXpbdContactVelocities
     > = prepareSolveXpbdContactVelocities(
       h,
       AutoMovieEngineVector3.length(this.gravity),
     );
-    const motors: ReturnType<typeof AutoMovieEngineXpbdJoint.prepareMotors> =
-      AutoMovieEngineXpbdJoint.prepareMotors(h);
+    const acceleration: number = h ** 4;
+    const respond = prepareRespondXpbdArticulation();
+    const motors = solveXpbdJoints.prepareMotors(h);
     return (predicted) => {
       for (const body of this.bodies) {
         predict(body);
@@ -249,18 +278,21 @@ export class AutoMovieEngineXpbdWorld {
         for (const body of this.bodies) body.rootTask = undefined;
         return;
       }
-      this.found = detect(this.colliders);
+      this.found = detect();
       const dynamic: AutoMovieEngineXpbdBody[] = this.bodies.filter(
         (body: AutoMovieEngineXpbdBody): boolean => body.dynamic,
       );
-      jointPositions(this.joints);
+      const patches: AutoMovieEngineXpbdWorld.IPatches =
+        AutoMovieEngineXpbdWorld.manifolds(this.found);
+      const joints: IJointTopology = this.topology();
+      joints.positions(acceleration);
       // The contacts' corrections move each jointed body's whole tree along
       // its joints' free axes (`respondXpbdArticulation`), so a contact
       // no longer pulls a body off its joints after the joints' pass.
-      contactPositions(this.found, respond(this.found));
+      contactPositions(patches, respond(joints.forest, this.found));
       for (const body of dynamic) derive(body);
-      contactVelocities(this.found);
-      motors(this.joints, this.found);
+      contactVelocities(patches);
+      motors(joints.forest.roots, joints.loopMotors, patches);
       for (const body of this.bodies) body.rootTask = undefined;
     };
   }
@@ -361,8 +393,16 @@ export class AutoMovieEngineXpbdWorld {
   }
 }
 
+interface IJointTopology {
+  forest: AutoMovieEngineXpbdArticulation.IForest;
+  positions: ReturnType<typeof solveXpbdJoints.preparePositions>;
+  loopMotors: readonly ReturnType<typeof solveXpbdJoints.prepareLoopMotors>[];
+}
+
 /** Companion types of {@link AutoMovieEngineXpbdWorld}. */
 export namespace AutoMovieEngineXpbdWorld {
+  /** Responding contacts by collider pair, in creation order. */
+  export type IPatches = readonly (readonly IContact[])[];
   /**
    * A unit positional impulse at a point of a body.
    */
@@ -712,46 +752,6 @@ export namespace AutoMovieEngineXpbdWorld {
      * @returns The row's response, or none.
      */
     respond(impulses: readonly IPointImpulse[]): IPointResponse | null;
-  }
-
-  /**
-   * Find the overlapping pairs at the predicted poses and their manifolds: each
-   * responding pair contributes one contact per point of its patch
-   * (`physicalShapeContactManifold`, features within `band` of the deepest
-   * plane), or its nearest-feature witnesses when the patch is a single
-   * crossing; a pair with a sensor contributes one overlap record.
-   *
-   * @param colliders Every collider, in creation order.
-   * @param filter The pair filter.
-   * @param band Depth below a support plane still counted as touching, metres.
-   * @returns The contacts, in pair order; sensors included, flagged by their
-   *   colliders.
-   */
-  export function prepareDetect(
-    filter: Filter,
-    band: number,
-    joined?: readonly (readonly boolean[])[],
-  ): (colliders: readonly AutoMovieEngineXpbdCollider[]) => IContact[] {
-    return solveXpbdContacts.prepareDetect(filter, band, joined);
-  }
-
-  /**
-   * One position pass over the contacts.
-   *
-   * @param contacts The step's contacts; sensors are skipped.
-   * @param h The substep, seconds.
-   * @param allowed The depth left uncorrected, metres.
-   * @param frequency The contact spring's natural frequency, hertz.
-   * @param trees The pass's articulated response: a
-   *   jointed body's correction moves its whole tree along its joints' free
-   *   axes; each body alone when absent.
-   */
-  export function preparePositions(
-    h: number,
-    allowed: number,
-    frequency: number,
-  ): (contacts: readonly IContact[], trees?: IArticulationResponder) => void {
-    return solveXpbdContacts.preparePositions(h, allowed, frequency);
   }
 
   /**

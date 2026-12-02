@@ -8,7 +8,6 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
-  IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieMotionEntityVerdicts,
   IAutoMovieMotionHumanVerdicts,
@@ -19,10 +18,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuditMotion } from "./internal/AutoMovieMotionHumanAuditMotion";
+
 /**
  * The verdict report of an entity's motion: the physical bounds any animal,
  * vehicle or fixture plan meets whatever it means to do, read on the frames
- * the film draws of it (`AutoMovieEngineEntity.draw`).
+ * the film draws of it.
  *
  * Use it as the whole-take check of a non-human motion, such as a legged gait
  * (`AutoMovieMotionLegged.move`), the way `AutoMovieMotionHumanVerdicts` checks
@@ -55,7 +56,7 @@ import type {
  * worst reading of each bound at each place (a part, an effector, a link or
  * the root) is reported, at its film second. The report reads the plan's
  * frames at `rate` from `from` to `to`, and every stance's start and end; it
- * costs one draw per frame read, and one pose per halving.
+ * resolves one pose per frame read and one per halving.
  *
  * Skill and seed change nothing here; the report is a pure function of its
  * inputs.
@@ -85,53 +86,80 @@ export namespace AutoMovieMotionEntityVerdicts {
       AutoMovieEngineEntity.prepare(plan.entity);
     const start: number = props.start ?? plan.start;
     const end: number = props.end ?? plan.end;
-    const step: number = 1 / (props.rate ?? 24);
+    const rate: number = props.rate ?? 24;
+    const step: number = 1 / rate;
 
-    // Every reading over its bound in the order they are read, each at the slot
-    // of its bound and place.
-    const over: IOver[] = [];
+    // Keep each slot's worst finding in the order its first violation occurs.
+    const worst: IAutoMovieMotionHumanVerdicts.IFinding[] = [];
+    const kept: (number | undefined)[] = [];
+    function record({ slot, check, where, value, limit, time }: IOver): void {
+      const place: number | undefined = kept[slot];
+      if (place !== undefined && !(value > worst[place]!.value)) return;
+      const finding: IAutoMovieMotionHumanVerdicts.IFinding = {
+        check,
+        subject,
+        act: "",
+        instance: 0,
+        value,
+        limit,
+        time,
+        where,
+      };
+      if (place === undefined) {
+        kept[slot] = worst.length;
+        worst.push(finding);
+      } else worst[place] = finding;
+    }
     const posed: (t: number) => IAutoMovieEntity.IPosed<Link, string> = (
       t: number,
     ): IAutoMovieEntity.IPosed<Link, string> => prepared.pose(plan.pose(t));
 
-    // Each solid's drawn part, resolved from its id once, and the first solid
-    // of that id, whose slot its readings take.
-    const solids: readonly ISolid[] = props.shapes.map(
-      (shape: IAutoMoviePhysicalShape): ISolid => {
-        const part: number = model.parts.findIndex(
-          (p: IAutoMovieModelPart): boolean => p.id === shape.id,
-        );
+    // Match each part with its first carrier, as the drawing reader does.
+    const partById = new Map<string, IAutoMovieModelPart>();
+    for (const part of model.parts)
+      if (!partById.has(part.id)) partById.set(part.id, part);
+    const carrierByPart = new Map<string, Link>();
+    for (const body of prepared.entity.bodies)
+      for (const id of body.parts)
+        if (!carrierByPart.has(id)) carrierByPart.set(id, body.link);
+    const rest = prepared.pose({ root: ORIGIN, links: {}, travels: {} }).links;
+    const firstSolid = new Map<string, number>();
+    const solids: readonly ISolid<Link>[] = props.shapes.map(
+      (shape: IAutoMoviePhysicalShape, i: number): ISolid<Link> => {
+        const carrier: Link | undefined = carrierByPart.get(shape.id);
+        if (!firstSolid.has(shape.id)) firstSolid.set(shape.id, i);
         return {
           id: shape.id,
-          slot: props.shapes.findIndex(
-            (other: IAutoMoviePhysicalShape): boolean => other.id === shape.id,
+          slot: firstSolid.get(shape.id)!,
+          carrier,
+          lowest: prepareLowest(
+            partById.get(shape.id),
+            shape,
+            carrier === undefined ? ORIGIN : rest[carrier],
           ),
-          part,
-          lowest: prepareLowest(model.parts[part], shape),
         };
       },
     );
 
     // Floor, frame by frame, keeping each frame's links and root height.
-    const times: number[] = [];
-    for (let k: number = 0; start + k * step <= end; ++k)
-      times.push(start + k * step);
+    const times: number[] =
+      end < start ? [] : AutoMovieMotionHumanAuditMotion.grid(start, end, rate);
+    const widths: number[] = times.slice(1).map(
+      (time: number, i: number): number => time - times[i]!,
+    );
     const frames: IAutoMovieEntity.IPosed<Link, string>[] = [];
     const heights: number[] = [];
-    const draw: ReturnType<typeof AutoMovieEngineEntity.prepareDraw> =
-      AutoMovieEngineEntity.prepareDraw(model, prepared);
     for (const t of times) {
       const pose: IAutoMovieMotionPose<Link> = plan.pose(t);
-      const drawn: IAutoMovieModel = draw(pose);
-      for (const { id, slot, part, lowest } of solids) {
+      const frame: IAutoMovieEntity.IPosed<Link, string> = prepared.pose(pose);
+      for (const { id, slot, carrier, lowest } of solids) {
         const point: IAutoMovieVector3 | null = lowest(
-          drawn.parts[part],
-          pose.root,
+          carrier === undefined ? pose.root : frame.links[carrier],
         );
         if (point === null) continue;
         const value: number = ground(point.x, point.z) - point.y;
         if (value > AutoMovieEngineFilmTolerance.RIGID)
-          over.push({
+          record({
             slot,
             check: "floor",
             where: id,
@@ -140,7 +168,7 @@ export namespace AutoMovieMotionEntityVerdicts {
             time: t,
           });
       }
-      frames.push(prepared.pose(pose));
+      frames.push(frame);
       heights.push(pose.root.position.y);
     }
 
@@ -158,7 +186,10 @@ export namespace AutoMovieMotionEntityVerdicts {
         .slice(1)
         .map(
           (point: IAutoMovieVector3, i: number): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.subtract(point, points[i]!),
+            AutoMovieEngineVector3.scale(
+              AutoMovieEngineVector3.subtract(point, points[i]!),
+              step / widths[i]!,
+            ),
         );
       for (let i: number = 0; i + 1 < frames.length; ++i) {
         const here: IAutoMovieVector3 = moves[i]!;
@@ -186,7 +217,7 @@ export namespace AutoMovieMotionEntityVerdicts {
               );
         if (
           !(
-            AutoMovieEngineVector3.distance(here, predicted) >
+            (AutoMovieEngineVector3.distance(here, predicted) * widths[i]!) / step >
             AutoMovieEngineFilmTolerance.JUMP
           )
         )
@@ -211,7 +242,7 @@ export namespace AutoMovieMotionEntityVerdicts {
         }
         const value: number = AutoMovieEngineVector3.distance(first, last);
         if (value > AutoMovieEngineFilmTolerance.JUMP)
-          over.push({
+          record({
             slot: solids.length + l,
             check: "jump",
             where: link,
@@ -226,10 +257,13 @@ export namespace AutoMovieMotionEntityVerdicts {
     // height over consecutive frames.
     const pull: number = solids.length + links.length;
     for (let i: number = 1; i + 1 < heights.length; ++i) {
-      const value: number =
-        -(heights[i - 1]! - 2 * heights[i]! + heights[i + 1]!) / (step * step);
+      const before: number = widths[i - 1]!;
+      const after: number = widths[i]!;
+      const incoming: number = (heights[i]! - heights[i - 1]!) / before;
+      const outgoing: number = (heights[i + 1]! - heights[i]!) / after;
+      const value: number = (2 * (incoming - outgoing)) / (before + after);
       if (value > AutoMovieEngineGravity.STANDARD)
-        over.push({
+        record({
           slot: pull,
           check: "pull",
           where: "root",
@@ -266,10 +300,10 @@ export namespace AutoMovieMotionEntityVerdicts {
       for (let t: number = touchdown + step; t < liftoff; t += step)
         reads.push(t);
       for (const t of reads) {
-        const point: IAutoMovieVector3 = contact(t)!;
+        const point: IAutoMovieVector3 = t === touchdown ? landed : contact(t)!;
         const slip: number = Math.hypot(point.x - landed.x, point.z - landed.z);
         if (slip > AutoMovieEngineFilmTolerance.SLIP)
-          over.push({
+          record({
             slot,
             check: "slip",
             where: effector,
@@ -279,7 +313,7 @@ export namespace AutoMovieMotionEntityVerdicts {
           });
         const lift: number = point.y - ground(point.x, point.z);
         if (lift > AutoMovieEngineFilmTolerance.SLIP)
-          over.push({
+          record({
             slot: slot + 1,
             check: "lift",
             where: effector,
@@ -290,29 +324,7 @@ export namespace AutoMovieMotionEntityVerdicts {
       }
     }
 
-    // The worst reading of each slot, in the order their first ones are read.
-    const worst: IAutoMovieMotionHumanVerdicts.IFinding[] = [];
-    const kept: (number | undefined)[] = [];
-    for (const { slot, check, where, value, limit, time } of over) {
-      const place: number | undefined = kept[slot];
-      const finding: IAutoMovieMotionHumanVerdicts.IFinding = {
-        check,
-        subject,
-        act: "",
-        instance: 0,
-        value,
-        limit,
-        time: time,
-        where,
-      };
-      if (place === undefined) {
-        kept[slot] = worst.length;
-        worst.push(finding);
-      } else if (value > worst[place]!.value) worst[place] = finding;
-    }
-    const findings: IAutoMovieMotionHumanVerdicts.IFinding[] = [
-      ...worst,
-    ].sort(
+    const findings: IAutoMovieMotionHumanVerdicts.IFinding[] = worst.sort(
       (
         a: IAutoMovieMotionHumanVerdicts.IFinding,
         b: IAutoMovieMotionHumanVerdicts.IFinding,
@@ -325,49 +337,36 @@ export namespace AutoMovieMotionEntityVerdicts {
 }
 
 /*
- * A solid's lowest point in the world as the drawn model places its part: the
- * solid carried by its part's motion from the part's rest frame to its drawn
- * one, the drawn model standing at the pose's root. Null for a solid whose
- * part is not drawn.
+ * A solid's lowest point in the world, following the same carrier as its
+ * drawn part. The resting shape is already expressed in the model frame.
  */
 function prepareLowest(
-  rest: IAutoMovieModelPart | undefined,
+  part: IAutoMovieModelPart | undefined,
   shape: IAutoMoviePhysicalShape,
+  rest: IAutoMovieRigidTransform,
 ): Lowest {
-  if (rest?.transform === undefined || rest.transform === null)
-    return (): null => null;
+  if (part?.transform == null) return (): null => null;
   const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    rest.transform.rotation,
+    rest.rotation,
   );
   const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     shape.transform.position,
-    rest.transform.translation,
+    rest.position,
   );
-  return (
-    drawn: IAutoMovieModelPart | undefined,
-    root: IAutoMovieRigidTransform,
-  ): IAutoMovieVector3 | null => {
-    if (drawn?.transform === undefined || drawn.transform === null) return null;
+  const rotation: IAutoMovieQuaternion = { ...shape.transform.rotation };
+  const boundsAt = AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame(shape);
+  return (world: IAutoMovieRigidTransform): IAutoMovieVector3 => {
     const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      drawn.transform.rotation,
+      world.rotation,
       unturn,
     );
-    const placed: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.add(
-        drawn.transform.translation,
+    const bounds: ReturnType<typeof boundsAt> = boundsAt(
+      AutoMovieEngineVector3.add(
+        world.position,
         AutoMovieEngineQuaternion.rotateVector(turn, offset),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(
-        turn,
-        shape.transform.rotation,
-      ),
-    };
-    const bounds: ReturnType<
-      ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>
-    > = AutoMovieEnginePhysics.preparePhysicalShapeBounds({
-      ...shape,
-      transform: placed,
-    })(root);
+      AutoMovieEngineQuaternion.multiply(turn, rotation),
+    );
     return {
       x: (bounds.min.x + bounds.max.x) / 2,
       y: bounds.min.y,
@@ -377,18 +376,19 @@ function prepareLowest(
 }
 
 /*
- * A solid's lowest point in the world, read at its drawn part and the pose's
- * root.
+ * A solid's lowest point at its carrier's world frame.
  */
-type Lowest = (
-  drawn: IAutoMovieModelPart | undefined,
-  root: IAutoMovieRigidTransform,
-) => IAutoMovieVector3 | null;
+type Lowest = (world: IAutoMovieRigidTransform) => IAutoMovieVector3 | null;
+
+const ORIGIN: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
 
 /*
  * A solid as the floor reads it.
  */
-interface ISolid {
+interface ISolid<Link extends string> {
   /*
    * Its id, the part's.
    */
@@ -400,9 +400,9 @@ interface ISolid {
   slot: number;
 
   /*
-   * Its part's place in the model; -1 for none.
+   * Its part's link, when the rig carries that part.
    */
-  part: number;
+  carrier: Link | undefined;
 
   /*
    * Its lowest point.

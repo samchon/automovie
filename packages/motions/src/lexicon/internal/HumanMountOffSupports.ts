@@ -63,10 +63,15 @@ export namespace HumanMountOffSupports {
     at(t: number): Foot;
   }
 
+  /* A held entry foot and the exact socket declared on its support. */
+  export interface IContactFoot extends IFoot {
+    readonly contact: IAutoMovieMotionHumanEntryState.ISupport;
+  }
+
   /*
    * The dismount's already-authored world trajectory receives this offset.
    */
-  export type Offset = (elapsed: number) => IAutoMovieRigidTransform;
+  export type Offset = (t: number) => IAutoMovieRigidTransform;
 
   /*
    * Prepare a named entry plant from its displayed ankle and knee. The raw
@@ -76,7 +81,7 @@ export namespace HumanMountOffSupports {
   export function prepareFeet(
     context: Context,
     off: (side: AutoMovieHumanSide) => number,
-  ): Partial<Record<AutoMovieHumanSide, IFoot>> {
+  ): Partial<Record<AutoMovieHumanSide, IContactFoot>> {
     const { body, entry, offset: start }: Context = context;
     const held: IAutoMovieMotionHumanEntryState.ISupport[] = [];
     const requested: AutoMovieHumanoidBone[] = [];
@@ -105,7 +110,7 @@ export namespace HumanMountOffSupports {
       // Each side is visited once, so its lower leg is requested once.
       requested.push(side === "left" ? "leftLowerLeg" : "rightLowerLeg");
     }
-    const out: Partial<Record<AutoMovieHumanSide, IFoot>> = {};
+    const out: Partial<Record<AutoMovieHumanSide, IContactFoot>> = {};
     if (requested.length === 0) return out;
     const bones: IAutoMovieResolvedBones = preparePoseBones(
       body,
@@ -154,21 +159,24 @@ export namespace HumanMountOffSupports {
         body,
         limb,
       )(entry.pose);
-      out[side] = prepareFoot(
-        {
-          point: displayed.ankle,
-          rotation: displayed.rotation,
-          bend: knee.worldPosition,
-          contact:
-            socket?.type === "point"
-              ? socket.point
-              : (entry.posture.limbs[limb]?.contact ??
-                prepareHumanFootOffset(body, side, "ball")()),
-          planted: true,
-          ...(seed === null ? {} : { seed }),
-        },
-        frame,
-      );
+      out[side] = {
+        ...prepareFoot(
+          {
+            point: displayed.ankle,
+            rotation: displayed.rotation,
+            bend: knee.worldPosition,
+            contact:
+              socket?.type === "point"
+                ? socket.point
+                : (entry.posture.limbs[limb]?.contact ??
+                  prepareHumanFootOffset(body, side, "ball")()),
+            planted: true,
+            ...(seed === null ? {} : { seed }),
+          },
+          frame,
+        ),
+        contact: bearing,
+      };
     }
     return out;
   }
@@ -184,8 +192,9 @@ export namespace HumanMountOffSupports {
     release: number,
     world: IAutoMovieRigidTransform,
   ): IFrame | undefined {
-    const site: IAutoMovieMotionHumanPropReader["site"] = prop.site;
-    if (name !== undefined && site === undefined) return undefined;
+    const read: Read | undefined =
+      name === undefined ? prop.frame.bind(prop) : prop.prepareSite?.(name);
+    if (read === undefined) return undefined;
     const fixed: boolean =
       name === undefined &&
       (AutoMovieEngineRigidCarrierSample.holds(prop.prop)?.some(
@@ -193,16 +202,7 @@ export namespace HumanMountOffSupports {
           hold.contains(start) && hold.contains(start + release),
       ) ??
         false);
-    return prepareFrame(
-      name === undefined
-        ? (film: number): IAutoMovieRigidTransform => prop.frame(film)
-        : (film: number): IAutoMovieRigidTransform =>
-            site!.call(prop, name, film),
-      start,
-      release,
-      world,
-      fixed,
-    );
+    return prepareFrame(read, start, release, world, fixed);
   }
 
   /*
@@ -321,14 +321,10 @@ export namespace HumanMountOffSupports {
       return undefined;
     const turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
       AutoMovieEngineQuaternion.prepareAxisAngle(rate.spin);
-    return (elapsed: number): IAutoMovieRigidTransform => {
-      const u: number = Math.min(1, Math.max(0, elapsed / span));
-      const weight: number = AutoMovieEngineStationHermite.weights(
-        u,
-        span,
-        0,
-        true,
-      )[1]!;
+    const weights = AutoMovieEngineStationHermite.prepareWeights(span, 0, true);
+    return (t: number): IAutoMovieRigidTransform => {
+      const u: number = Math.min(1, Math.max(0, t / span));
+      const weight: number = weights(u)[1]!;
       return {
         position: AutoMovieEngineVector3.scale(rate.velocity, weight),
         rotation: turn(speed * weight),

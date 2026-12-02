@@ -5,12 +5,14 @@ import {
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanClimbStairs,
+  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
@@ -51,6 +53,7 @@ export function prepareClimbStairsRail(
   stairs: IAutoMovieMotionHumanActionPlan,
   rail: IAutoMovieMotionHumanClimbStairs.IRail,
   subject: string | undefined,
+  reader: IAutoMovieMotionHumanPropReader | undefined,
 ): IAutoMovieMotionHumanActionPlan {
   function refuse(reason: string): never {
     throw new AutoMovieMotionHumanRefusal({
@@ -61,9 +64,8 @@ export function prepareClimbStairsRail(
       fix: "name a reachable fixed stair rail and stage the performer beside it",
     });
   }
-  if (subject === undefined)
+  if (subject === undefined || reader === undefined)
     return refuse("a handrail needs the flight's prop subject");
-  const reader: IAutoMovieMotionHumanPropReader = context.prop(subject);
   const bar: IAutoMovieAffordance | undefined = reader.prop.affordances?.find(
     (affordance: IAutoMovieAffordance): boolean =>
       affordance.id === rail.point && affordance.kind === "bar",
@@ -119,9 +121,10 @@ export function prepareClimbStairsRail(
   function gripped(
     t: number,
     bodyPose: IAutoMovieMotionHumanPosture,
+    point: IAutoMovieVector3 = toPoint(bodyPose.root),
   ): IHumanArmJointTrajectoryInput {
     const goal: IAutoMovieHumanLimbGoal = target(
-      place(bodyPose).place(toPoint(bodyPose.root)),
+      place(bodyPose).place(point),
       bend(bodyPose),
     );
     const weight: number = Math.min(1, t / transit, (duration - t) / transit);
@@ -137,7 +140,7 @@ export function prepareClimbStairsRail(
       },
       sides,
       held: entry,
-      share: ease(weight),
+      weight: ease(weight),
       planned: bodyPose,
     };
   }
@@ -154,21 +157,22 @@ export function prepareClimbStairsRail(
     HumanHand.prepareFrame(body, side, "grip");
   const miss: number = Math.max(
     0,
-    ...[
-      ...AutoMovieMotionHumanSignature.times(transit, release),
-      release,
-    ].map((t: number): number => {
-      const bodyPose: IAutoMovieMotionHumanPosture = stairs.posture(t);
-      const observed: IAutoMovieMotionHumanPosture = carries(t)
-        ? carrier.carry(gripped(t, bodyPose))
-        : bodyPose;
-      return AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
-          grip(pose(resolve(observed).pose)).point,
-          toPoint(observed.root),
-        ),
-      );
-    }),
+    ...Array.from(
+      new Set([...AutoMovieMotionHumanSignature.times(transit, release), release]),
+      (t: number): number => {
+        const bodyPose: IAutoMovieMotionHumanPosture = stairs.posture(t);
+        const point: IAutoMovieVector3 = toPoint(bodyPose.root);
+        const observed: IAutoMovieMotionHumanPosture = carries(t)
+          ? carrier.carry(gripped(t, bodyPose, point))
+          : bodyPose;
+        return AutoMovieEngineVector3.length(
+          AutoMovieEngineVector3.subtract(
+            grip(pose(resolve(observed).pose)).point,
+            point,
+          ),
+        );
+      },
+    ),
   );
   if (miss > MISS)
     throw new AutoMovieMotionHumanRefusal({
@@ -188,56 +192,74 @@ export function prepareClimbStairsRail(
   // transits, the stretches the arm is carried on.
   const read: HumanArmJointTrajectoryReader = carrier.prepare(
     [
-      { start: 0, end: transit },
-      { start: release, end: duration },
+      [0, transit],
+      [release, duration],
     ],
     (t: number): IHumanArmJointTrajectoryInput | undefined =>
       carries(t) ? gripped(t, stairs.posture(t)) : undefined,
     (t: number): IAutoMovieMotionHumanPosture => stairs.posture(t),
   );
-  return {
-    ...stairs,
-    posture: (
-      t,
-      channels,
-      projection,
-      evaluation,
+  function prepareRead(
+    posture: IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    return (
+      t: number,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
+      evaluation?: IAutoMovieMotionHumanEvaluation,
     ): IAutoMovieMotionHumanPosture => {
-      const bodyPose: IAutoMovieMotionHumanPosture = stairs.posture(
-        t,
-        channels,
-        projection,
-        evaluation,
-      );
-      if (!carries(t) || (channels !== undefined && !channels.includes(arm)))
-        return bodyPose;
+      const bodyPose: IAutoMovieMotionHumanPosture = posture(t, projection, evaluation);
+      if (!carries(t)) return bodyPose;
       const input: IHumanArmJointTrajectoryInput = gripped(t, bodyPose);
-      return read(t, input.posture, input.share);
-    },
-    yields: stairs.yields?.filter(
-      (channel) => channel !== arm && channel !== hand,
-    ) ?? [
-      "head",
-      left ? "rightArm" : "leftArm",
-      left ? "rightHand" : "leftHand",
-    ],
-    events: [
-      ...stairs.events,
-      { name: "railContact", share: transit / duration },
-      { name: "railRelease", share: release / duration },
-    ].sort((a, b) => a.ratio - b.ratio),
-    contacts: [
-      ...stairs.contacts,
-      {
-        part: hand,
-        kind: "grip",
-        support: { kind: "prop", subject, carries: false },
-        start: transit / duration,
-        end: release / duration,
-        load: LOAD,
+      return read(t, input.posture, input.weight);
+    };
+  }
+  function preparePlan(
+    plan: IAutoMovieMotionHumanActionPlan,
+    railSubject: string,
+  ): IAutoMovieMotionHumanActionPlan {
+    const { prepare, preparePosture, ...source } = plan;
+    return {
+      ...source,
+      posture: prepareRead(plan.posture),
+      preparePosture: (
+        channels: readonly AutoMovieMotionHumanChannel[],
+      ): IAutoMovieMotionHumanActionPlan.Read => {
+        const posture: IAutoMovieMotionHumanActionPlan.Read =
+          preparePosture?.call(plan, channels) ?? plan.posture;
+        return channels.includes(arm) ? prepareRead(posture) : posture;
       },
-    ],
-  };
+      ...(prepare === undefined
+        ? {}
+        : {
+            prepare: (): IAutoMovieMotionHumanActionPlan =>
+              preparePlan(prepare.call(plan), railSubject),
+          }),
+      yields: plan.yields?.filter(
+        (channel) => channel !== arm && channel !== hand,
+      ) ?? [
+        "head",
+        left ? "rightArm" : "leftArm",
+        left ? "rightHand" : "leftHand",
+      ],
+      events: [
+        ...plan.events,
+        { name: "railContact", ratio: transit / duration },
+        { name: "railRelease", ratio: release / duration },
+      ].sort((a, b) => a.ratio - b.ratio),
+      contacts: [
+        ...plan.contacts,
+        {
+          part: hand,
+          kind: "grip",
+          support: { kind: "prop", subject: railSubject, carries: false },
+          start: transit / duration,
+          end: release / duration,
+          load: LOAD,
+        },
+      ],
+    };
+  }
+  return preparePlan(stairs, subject);
 }
 
 /*

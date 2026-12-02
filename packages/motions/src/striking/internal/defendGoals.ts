@@ -5,7 +5,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanoidSurfaces,
@@ -130,11 +129,6 @@ export namespace defendGoals {
      * The sign along `across` that leads outside the weapon: +1 or -1.
      */
     outside: number;
-
-    /*
-     * The defender's side the struck region lies on.
-     */
-    attackedSide: AutoMovieHumanSide;
   }
 
   /*
@@ -162,11 +156,6 @@ export namespace defendGoals {
     aimed: IAutoMovieHumanoidSurfaces.ITangent | undefined;
 
     /*
-     * What the defender saw.
-     */
-    sight: ISight;
-
-    /*
      * This exact body's fixed region/tangent frame, when already prepared by
      * the defence's geometry.
      */
@@ -183,41 +172,28 @@ export namespace defendGoals {
    */
   export function prepareAt(
     props: IProps,
+    attackedSide: AutoMovieHumanSide,
   ): (
+    sight: ISight,
+  ) => (
     posture: IAutoMovieMotionHumanPosture,
     placed?: IAutoMovieResolvedBones,
   ) => Partial<IAutoMovieMotionHumanPosture["limbs"]> {
     if (props.kind === "slip" || props.kind === "roll" || props.kind === "sway")
-      return (): Partial<IAutoMovieMotionHumanPosture["limbs"]> => ({});
-    const { body, sight } = props;
-    const { incoming, across, outside, attackedSide } = sight;
+      return () => (): Partial<IAutoMovieMotionHumanPosture["limbs"]> => ({});
+    const { body } = props;
     const m = body.measure;
     const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
     const fist: number = StrikingQuality.fist(m.hand);
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
-      x: -incoming.x,
-      y: 0,
-      z: -incoming.z,
-    });
     const shoulderAt: Record<AutoMovieHumanSide, number> = {
       left: AutoMovieEngineBoneIndex.leftUpperArm,
       right: AutoMovieEngineBoneIndex.rightUpperArm,
     };
-    // The checking leg's goal for a hip, and the hip's bone: the check's alone.
-    const checkGoal: ReturnType<typeof prepareCheck> | undefined =
-      props.kind === "check"
-        ? prepareCheck(
-            incoming,
-            AutoMovieEngineVector3.scale(across, outside),
-            m.thigh,
-            m.shank,
-          )
-        : undefined;
     const hipAt: number | undefined =
       props.kind === "check"
-        ? AutoMovieEngineBoneIndex[
-            `${attackedSide}UpperLeg` as AutoMovieHumanoidBone
-          ]
+        ? attackedSide === "left"
+          ? AutoMovieEngineBoneIndex.leftUpperLeg
+          : AutoMovieEngineBoneIndex.rightUpperLeg
         : undefined;
     // The trunk read when the caller gives no posed bones, the attacked
     // region's centre and placed frame, each a closed form of the posed bones
@@ -273,115 +249,142 @@ export namespace defendGoals {
             attackedSide === "left" ? "templeLeft" : "templeRight",
           )
         : undefined;
-    return (
-      posture: IAutoMovieMotionHumanPosture,
-      placed?: IAutoMovieResolvedBones,
-    ): Partial<IAutoMovieMotionHumanPosture["limbs"]> => {
-    const bones: IAutoMovieResolvedBones = placed ?? trunk(posture);
-    function regionPoint(): IAutoMovieVector3 {
-      return pointAt!(bones[AutoMovieEngineBoneIndex[framed!.bone]]!);
-    }
-    function region(): IAutoMovieHumanoidSurfaces.IPlaceResult {
-      return placeAt!(bones[AutoMovieEngineBoneIndex[framed!.bone]]!);
-    }
-    function glove(
-      side: AutoMovieHumanSide,
-      at: IAutoMovieVector3,
-      elbow: IAutoMovieVector3,
-    ): IAutoMovieHumanLimbGoal {
-      return gloves[side](at, elbow);
-    }
-    function shoulder(side: AutoMovieHumanSide): IAutoMovieVector3 {
-      return bones[shoulderAt[side]]!.worldPosition;
-    }
-    function low(side: AutoMovieHumanSide): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
-        shoulder(side),
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(up, -0.8 * m.upperArm),
-          AutoMovieEngineVector3.scale(toward, 0.5 * m.upperArm),
-        ),
+    const singleCover: boolean = /Left$|Right$/.test(props.region);
+    return ({ incoming, across, outside }: ISight) => {
+      const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+        x: -incoming.x,
+        y: 0,
+        z: -incoming.z,
+      });
+      const lowOffset: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.scale(up, -0.8 * m.upperArm),
+        AutoMovieEngineVector3.scale(toward, 0.5 * m.upperArm),
       );
-    }
-    const out: Partial<IAutoMovieMotionHumanPosture["limbs"]> = {};
-    function arm(side: AutoMovieHumanSide): AtArmResult {
-      return side === "left" ? "leftArm" : "rightArm";
-    }
-    function cover(side: AutoMovieHumanSide): void {
-      // The glove on the incoming line just in front of the region, where
-      // the weapon will pass, not merely on the region's own normal.
-      const at: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        regionPoint(),
-        AutoMovieEngineVector3.scale(incoming, m.forearmRadius + 2 * fist),
-      );
-      out[arm(side)] = glove(side, at, low(side));
-    }
-    switch (props.kind) {
-      case "cover":
-        if (/Left$|Right$/.test(props.region)) cover(attackedSide);
-        else {
-          cover("left");
-          cover("right");
+      const checkGoal: ReturnType<typeof prepareCheck> | undefined =
+        hipAt === undefined
+          ? undefined
+          : prepareCheck(
+              incoming,
+              AutoMovieEngineVector3.scale(across, outside),
+              m.thigh,
+              m.shank,
+            );
+      return (
+        posture: IAutoMovieMotionHumanPosture,
+        placed?: IAutoMovieResolvedBones,
+      ): Partial<IAutoMovieMotionHumanPosture["limbs"]> => {
+        const bones: IAutoMovieResolvedBones = placed ?? trunk(posture);
+        function regionPoint(): IAutoMovieVector3 {
+          return pointAt!(bones[AutoMovieEngineBoneIndex[framed!.bone]]!);
         }
-        break;
-      case "parry": {
-        const side: AutoMovieHumanSide = outside > 0 ? "left" : "right";
-        const meet: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.subtract(
-            regionPoint(),
-            AutoMovieEngineVector3.scale(incoming, 0.6 * m.forearm),
-          ),
-          AutoMovieEngineVector3.scale(across, -outside * 0.5 * fist),
-        );
-        out[arm(side)] = glove(side, meet, low(side));
-        break;
-      }
-      case "elbowBlock": {
-        const jaw = jawAt!(bones);
-        const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          jaw.point,
-          AutoMovieEngineVector3.scale(jaw.normal, 2 * m.forearmRadius),
-        );
-        out[arm(attackedSide)] = glove(
-          attackedSide,
-          at,
-          AutoMovieEngineVector3.add(
-            region().point,
-            AutoMovieEngineVector3.scale(region().normal, 0.5 * m.upperArm),
-          ),
-        );
-        break;
-      }
-      case "highBlock": {
-        const temple = templeAt!(bones);
-        const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(
-            temple.point,
-            AutoMovieEngineVector3.scale(temple.normal, 2 * m.forearmRadius),
-          ),
-          AutoMovieEngineVector3.scale(up, 0.3 * m.forearm),
-        );
-        const elbow: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          shoulder(attackedSide),
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.scale(temple.normal, m.upperArm),
-            AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.scale(incoming, -1),
-              0.3 * m.upperArm,
-            ),
-          ),
-        );
-        out[arm(attackedSide)] = glove(attackedSide, at, elbow);
-        break;
-      }
-      case "check": {
-        const hip: IAutoMovieVector3 = bones[hipAt!]!.worldPosition;
-        out[attackedSide === "left" ? "leftLeg" : "rightLeg"] =
-          checkGoal!(hip);
-        break;
-      }
-    }
-    return out;
+        function region(): IAutoMovieHumanoidSurfaces.IPlaceResult {
+          return placeAt!(bones[AutoMovieEngineBoneIndex[framed!.bone]]!);
+        }
+        function glove(
+          side: AutoMovieHumanSide,
+          at: IAutoMovieVector3,
+          elbow: IAutoMovieVector3,
+        ): IAutoMovieHumanLimbGoal {
+          return gloves[side](at, elbow);
+        }
+        function shoulder(side: AutoMovieHumanSide): IAutoMovieVector3 {
+          return bones[shoulderAt[side]]!.worldPosition;
+        }
+        function low(side: AutoMovieHumanSide): IAutoMovieVector3 {
+          return AutoMovieEngineVector3.add(shoulder(side), lowOffset);
+        }
+        const out: Partial<IAutoMovieMotionHumanPosture["limbs"]> = {};
+        function arm(side: AutoMovieHumanSide): AtArmResult {
+          return side === "left" ? "leftArm" : "rightArm";
+        }
+        function cover(side: AutoMovieHumanSide, at: IAutoMovieVector3): void {
+          // The glove on the incoming line just in front of the region, where
+          // the weapon will pass, not merely on the region's own normal.
+          out[arm(side)] = glove(side, at, low(side));
+        }
+        switch (props.kind) {
+          case "cover": {
+            const at: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+              regionPoint(),
+              AutoMovieEngineVector3.scale(
+                incoming,
+                m.forearmRadius + 2 * fist,
+              ),
+            );
+            if (singleCover) cover(attackedSide, at);
+            else {
+              cover("left", at);
+              cover("right", at);
+            }
+            break;
+          }
+          case "parry": {
+            const side: AutoMovieHumanSide = outside > 0 ? "left" : "right";
+            const meet: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+              AutoMovieEngineVector3.subtract(
+                regionPoint(),
+                AutoMovieEngineVector3.scale(incoming, 0.6 * m.forearm),
+              ),
+              AutoMovieEngineVector3.scale(across, -outside * 0.5 * fist),
+            );
+            out[arm(side)] = glove(side, meet, low(side));
+            break;
+          }
+          case "elbowBlock": {
+            const jaw = jawAt!(bones);
+            const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+              jaw.point,
+              AutoMovieEngineVector3.scale(jaw.normal, 2 * m.forearmRadius),
+            );
+            const placedRegion: IAutoMovieHumanoidSurfaces.IPlaceResult =
+              region();
+            out[arm(attackedSide)] = glove(
+              attackedSide,
+              at,
+              AutoMovieEngineVector3.add(
+                placedRegion.point,
+                AutoMovieEngineVector3.scale(
+                  placedRegion.normal,
+                  0.5 * m.upperArm,
+                ),
+              ),
+            );
+            break;
+          }
+          case "highBlock": {
+            const temple = templeAt!(bones);
+            const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+              AutoMovieEngineVector3.add(
+                temple.point,
+                AutoMovieEngineVector3.scale(
+                  temple.normal,
+                  2 * m.forearmRadius,
+                ),
+              ),
+              AutoMovieEngineVector3.scale(up, 0.3 * m.forearm),
+            );
+            const elbow: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+              shoulder(attackedSide),
+              AutoMovieEngineVector3.add(
+                AutoMovieEngineVector3.scale(temple.normal, m.upperArm),
+                AutoMovieEngineVector3.scale(
+                  AutoMovieEngineVector3.scale(incoming, -1),
+                  0.3 * m.upperArm,
+                ),
+              ),
+            );
+            out[arm(attackedSide)] = glove(attackedSide, at, elbow);
+            break;
+          }
+          case "check": {
+            const hip: IAutoMovieVector3 = bones[hipAt!]!.worldPosition;
+            out[attackedSide === "left" ? "leftLeg" : "rightLeg"] =
+              checkGoal!(hip);
+            break;
+          }
+        }
+        return out;
+      };
     };
   }
 }

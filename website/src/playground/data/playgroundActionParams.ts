@@ -11,6 +11,10 @@ export function playgroundActionParams(
   action: IPlaygroundComposition.IAction,
   sex: AutoMovieHumanSex | undefined,
 ): Record<string, unknown> {
+  if (action.name === "stand" && action.params.hold === undefined && "seconds" in action.params) {
+    const { seconds, ...params } = action.params;
+    return { ...params, hold: seconds };
+  }
   if (
     (action.name !== "athletics" && action.name !== "sprintStart") ||
     action.params.sex !== undefined ||

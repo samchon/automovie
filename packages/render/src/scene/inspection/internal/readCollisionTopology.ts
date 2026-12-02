@@ -2,22 +2,13 @@ import type { IAutoMovieSubjectBox } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
+import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import type { collectCollisionParts } from "./collectCollisionParts";
 
 /*
- * Read the drawn triangle list of a resident geometry from its current buffers.
- *
- * The reading depends only on the position and index buffers and the draw
- * range, so it is kept per geometry and returned again while the same buffers
- * at the same `version` and the same range are drawn: a check that places a
- * scene at many instants reads each rigid mesh's triangles and closure once,
- * not once per instant. This is Godot's triangle mesh cache
- * (`Mesh::generate_triangle_mesh`, godot `7c97c29`,
- * `scene/resources/mesh.cpp:290-293`, dropped by `clear_cache` on a surface
- * change), with the buffers' version counters standing for the change.
- * Parameter geometry: The drawn geometry.
- * Returns: Its drawn triangles, rest bounds and closure, or null when the
- * buffers or draw range cannot be read. The result is shared and read only.
+ * Read the drawn triangles, local bounds and closure of the current geometry.
+ * A producer binding reuses the latest reading until its buffers, versions
+ * or draw range change.
  */
 export function readCollisionTopology(
   geometry: THREE.BufferGeometry,
@@ -28,69 +19,72 @@ export function readCollisionTopology(
     | undefined = geometry.getAttribute("position");
   if (positions === undefined) return null;
   const index: THREE.BufferAttribute | null = geometry.getIndex();
-  const key: ITopologyKey = {
+  const interleaved: THREE.InterleavedBufferAttribute | undefined =
+    AutoMovieRenderThreeKind.isInterleavedBufferAttribute(positions)
+      ? positions
+      : undefined;
+  const input: ITopologyInput = {
     positions,
-    positionsVersion: versionOf(positions),
+    positionArray: positions.array,
+    positionsVersion:
+      interleaved?.data.version ?? (positions as THREE.BufferAttribute).version,
+    positionStride: interleaved?.data.stride,
+    positionOffset: interleaved?.offset,
+    positionCount: positions.count,
+    positionItemSize: positions.itemSize,
+    positionNormalized: positions.normalized,
     index,
-    indexVersion: index === null ? -1 : index.version,
+    indexArray: index?.array,
+    indexVersion: index?.version,
+    indexCount: index?.count,
+    indexItemSize: index?.itemSize,
+    indexNormalized: index?.normalized,
     start: geometry.drawRange.start,
     count: geometry.drawRange.count,
   };
-  const known: ITopologyEntry | undefined = TOPOLOGIES.get(geometry);
-  if (
-    known !== undefined &&
-    known.positions === key.positions &&
-    known.positionsVersion === key.positionsVersion &&
-    known.index === key.index &&
-    known.indexVersion === key.indexVersion &&
-    known.start === key.start &&
-    known.count === key.count
-  )
-    return known.topology;
-  const topology: readCollisionTopology.ITopology | null = extract(
-    positions,
-    index,
-    geometry,
-  );
-  TOPOLOGIES.set(geometry, { ...key, topology });
-  return topology;
+  const bound: IBoundGeometry = geometry;
+  const read: IReadTopology | undefined = bound[TOPOLOGY];
+  return read === undefined ? extract(input) : read(input);
 }
 
 /*
  * The buffers, versions and draw range a topology reading was taken from.
  */
-interface ITopologyKey {
+interface ITopologyInput {
   readonly positions: THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
+  readonly positionArray: ArrayLike<number>;
   readonly positionsVersion: number;
+  readonly positionStride: number | undefined;
+  readonly positionOffset: number | undefined;
+  readonly positionCount: number;
+  readonly positionItemSize: number;
+  readonly positionNormalized: boolean;
   readonly index: THREE.BufferAttribute | null;
-  readonly indexVersion: number;
+  readonly indexArray: ArrayLike<number> | undefined;
+  readonly indexVersion: number | undefined;
+  readonly indexCount: number | undefined;
+  readonly indexItemSize: number | undefined;
+  readonly indexNormalized: boolean | undefined;
   readonly start: number;
   readonly count: number;
 }
 
 /*
- * One geometry's last topology reading and what it was read from.
+ * A bound geometry's latest topology reading and its source revision.
  */
-interface ITopologyEntry extends ITopologyKey {
+interface IPreparedTopology {
+  readonly input: ITopologyInput;
   readonly topology: readCollisionTopology.ITopology | null;
 }
 
-/*
- * Each geometry's last topology reading, dropped with the geometry.
- */
-const TOPOLOGIES: WeakMap<THREE.BufferGeometry, ITopologyEntry> = new WeakMap();
+const TOPOLOGY: unique symbol = Symbol("automovieCollisionTopology");
 
-/*
- * The change counter of a position buffer: its own, or its interleaved
- * buffer's.
- */
-function versionOf(
-  attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
-): number {
-  return (attribute as THREE.InterleavedBufferAttribute)
-    .isInterleavedBufferAttribute === true
-    ? (attribute as THREE.InterleavedBufferAttribute).data.version
-    : (attribute as THREE.BufferAttribute).version;
+type IReadTopology = (
+  input: ITopologyInput,
+) => readCollisionTopology.ITopology | null;
+
+interface IBoundGeometry extends THREE.BufferGeometry {
+  readonly [TOPOLOGY]?: IReadTopology;
 }
 
 /*
@@ -98,6 +92,38 @@ function versionOf(
  * collision source.
  */
 export namespace readCollisionTopology {
+  /* Attach a stock geometry's reader without extracting triangles until used. */
+  export function bindGeometry(geometry: IBoundGeometry): void {
+    if (geometry[TOPOLOGY] !== undefined || !Object.isExtensible(geometry))
+      return;
+    let current: IPreparedTopology | undefined;
+    const read: IReadTopology = (input: ITopologyInput): ITopology | null => {
+      const before: ITopologyInput | undefined = current?.input;
+      if (
+        before === undefined ||
+        before.positions !== input.positions ||
+        before.positionArray !== input.positionArray ||
+        before.positionsVersion !== input.positionsVersion ||
+        before.positionStride !== input.positionStride ||
+        before.positionOffset !== input.positionOffset ||
+        before.positionCount !== input.positionCount ||
+        before.positionItemSize !== input.positionItemSize ||
+        before.positionNormalized !== input.positionNormalized ||
+        before.index !== input.index ||
+        before.indexArray !== input.indexArray ||
+        before.indexVersion !== input.indexVersion ||
+        before.indexCount !== input.indexCount ||
+        before.indexItemSize !== input.indexItemSize ||
+        before.indexNormalized !== input.indexNormalized ||
+        before.start !== input.start ||
+        before.count !== input.count
+      )
+        current = { input, topology: extract(input) };
+      return current!.topology;
+    };
+    Object.defineProperty(geometry, TOPOLOGY, { value: read });
+  }
+
   /*
    * The drawn triangle list of one geometry in its own space.
    */
@@ -186,16 +212,13 @@ export namespace readCollisionTopology {
 /*
  * Read the drawn triangles of a resident geometry inside its draw range.
  */
-function extract(
-  positions: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
-  index: THREE.BufferAttribute | null,
-  geometry: THREE.BufferGeometry,
-): readCollisionTopology.ITopology | null {
+function extract(input: ITopologyInput): readCollisionTopology.ITopology | null {
+  const { positions, index }: ITopologyInput = input;
   if (positions.itemSize !== 3 || positions.normalized || positions.count <= 0)
     return null;
   const total: number = index?.count ?? positions.count;
-  const start: number = Math.max(0, geometry.drawRange.start);
-  const end: number = Math.min(total, start + geometry.drawRange.count);
+  const start: number = Math.max(0, input.start);
+  const end: number = Math.min(total, start + input.count);
   if (end <= start || (end - start) % 3 !== 0 || start % 3 !== 0) return null;
   const triangles: Uint32Array = new Uint32Array(end - start);
   for (let i: number = start; i < end; ++i)

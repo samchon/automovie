@@ -15,7 +15,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * base's right palm and its right foot on the right base's left palm, the hands
  * nearest the group's middle. The timing is authored for this film figure.
  * Parameter subject: The performer.
- * Parameter params: The performer's role, its bases when it flies, and its phase.
+ * Parameter params: The performer's role, its bases when it flies, and its delay ratio.
  * Returns: The schedule.
  * When a flyer has no bases, two of the same, or itself
  * among them.
@@ -40,15 +40,18 @@ export function aquaticArtisticSchedule(
       fix: "name two other performers as the flyer's left and right bases",
     });
   const assisted: boolean = lifted || params.role === "base";
-  const duration: number = aquaticArtisticSchedule.DURATION;
-  const lag: number = 0.35 * (params.phase ?? 0);
+  const end: number = aquaticArtisticSchedule.DURATION;
+  const lag: number = 0.35 * (params.ratio ?? 0);
   const vertical: number = 1.35 + lag;
   const high: number = 2.3 + lag;
   const back: number = 3.15 + lag;
   const gripStart: number = high - 0.14;
   const gripEnd: number = high + 0.14;
+  const inGrip: number = gripStart / end;
+  const outOfGrip: number = gripEnd / end;
   return {
     bases,
+    lag,
     vertical,
     high,
     back,
@@ -56,15 +59,11 @@ export function aquaticArtisticSchedule(
     gripEnd,
     events: [
       { name: "flatScull", ratio: 0 },
-      { name: "supportScull", ratio: vertical / duration },
-      ...(assisted
-        ? [{ name: "supportAcquire", share: gripStart / duration }]
-        : []),
-      { name: "figure", ratio: high / duration },
-      ...(assisted
-        ? [{ name: "supportRelease", share: gripEnd / duration }]
-        : []),
-      { name: "return", ratio: back / duration },
+      { name: "supportScull", ratio: vertical / end },
+      ...(assisted ? [{ name: "supportAcquire", ratio: inGrip }] : []),
+      { name: "figure", ratio: high / end },
+      ...(assisted ? [{ name: "supportRelease", ratio: outOfGrip }] : []),
+      { name: "return", ratio: back / end },
       { name: "relax", ratio: 1 },
     ],
     contacts:
@@ -77,8 +76,8 @@ export function aquaticArtisticSchedule(
             ): IAutoMovieMotionHumanContactWindow => ({
               part: `${side}Foot`,
               kind: "bear",
-              start: gripStart / duration,
-              end: gripEnd / duration,
+              start: inGrip,
+              end: outOfGrip,
               support: {
                 kind: "person",
                 subject: bases[i]!,
@@ -115,7 +114,7 @@ export namespace aquaticArtisticSchedule {
     /*
      * The performer's delay in 0.35 s steps.
      */
-    phase?: number;
+    ratio?: number;
   }
 
   /*
@@ -126,6 +125,9 @@ export namespace aquaticArtisticSchedule {
      * The flyer's bases; none for another role.
      */
     bases: readonly [string, string] | undefined;
+
+    /** The delay applied to the figure and scull, seconds. */
+    lag: number;
 
     /*
      * The support scull's start, seconds.

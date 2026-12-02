@@ -49,6 +49,8 @@ export namespace AutoMovieEnginePhysicalRootServo {
       (body.supportTracking?.pattern ?? body.balance?.pattern)?.limbs ?? [],
     );
     const { rootTorque } = body;
+    const inertia = AutoMovieEnginePhysics.preparePhysicalJointInertia(base);
+    const worldAxes: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
     const torque:
       | ReturnType<typeof AutoMovieEnginePhysicalTracking.prepareTorque>
       | undefined =
@@ -75,13 +77,14 @@ export namespace AutoMovieEnginePhysicalRootServo {
       : rootIntent.pose.rotation;
     if (!input.rootDynamic || !torque || input.strength <= 0)
       return { intended, orientation: { x: 0, y: 0, z: 0 } };
+    const rotation: IAutoMovieQuaternion = base.rotation();
     return {
       intended,
       orientation: torque(
-        base.rotation(),
+        rotation,
         input.internal
           ? AutoMovieEnginePhysicalStanceBalance.saturate(
-              base.rotation(),
+              rotation,
               intended,
               AutoMovieEnginePhysicalStanceBalance.TORSO_ERROR,
             )
@@ -90,7 +93,7 @@ export namespace AutoMovieEnginePhysicalRootServo {
           base.angvel(),
           rootIntent.angularVelocity,
         ),
-        AutoMovieEnginePhysics.physicalJointInertia({ x: 0, y: 0, z: 0, w: 1 }, base),
+        inertia(worldAxes),
         input.strength,
       ).torque,
     };
@@ -160,6 +163,7 @@ export namespace AutoMovieEnginePhysicalRootServo {
 function prepareLatchedHeading(
   limbs: readonly IAutoMovieFootfallPattern.ILimb[],
 ): LatchedHeading {
+  const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   return (
     seating: Readonly<Record<string, ILatchedHeadingSeatingEntry>> | undefined,
     planted: Readonly<Record<string, IAutoMovieRigidTransform>> | undefined,
@@ -184,10 +188,7 @@ function prepareLatchedHeading(
     count += 1;
   }
   return count > 0
-    ? AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 1, z: 0 },
-        ((sum / count) * 180) / Math.PI,
-      )
+    ? turn(((sum / count) * 180) / Math.PI)
     : { x: 0, y: 0, z: 0, w: 1 };
   };
 }

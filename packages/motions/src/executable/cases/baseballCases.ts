@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanBaseball,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanTemplate,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -20,6 +21,11 @@ import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+
+// This case waits for its action's prepared entry.
+const TEMPLATE:
+  | IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanBaseball.IParams>
+  | undefined = undefined;
 
 /*
  * Capture cases of the baseball positions from quiet standing.
@@ -41,19 +47,30 @@ export function baseballCases(
   bodies: readonly string[] = ["m-average"],
 ): IMotionCaptureCase[] {
   const out: IMotionCaptureCase[] = [];
+  const kinds = [
+    "catcherCrouch",
+    "groundBall",
+    "battingStance",
+  ] as const satisfies readonly IAutoMovieMotionHumanBaseball.Kind[];
   for (const id of bodies) {
+    const suffix: string = bodies.length === 1 ? "" : `-${id}`;
+    if (TEMPLATE === undefined) {
+      for (const kind of kinds)
+        out.push(
+          FamilyCaseKit.refused(
+            `baseball-${kind}${suffix}`,
+            "baseball has no prepared template",
+          ),
+        );
+      continue;
+    }
     const man: humanPolygonMan.IPolygonMan = MotionBodies.population(id);
     const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
       man.body.skeleton,
       man.body.profile,
     );
     const m = body.measure;
-    const suffix: string = bodies.length === 1 ? "" : `-${id}`;
-    for (const kind of [
-      "catcherCrouch",
-      "groundBall",
-      "battingStance",
-    ] as IAutoMovieMotionHumanBaseball.Kind[]) {
+    for (const kind of kinds) {
       const name: string = `baseball-${kind}${suffix}`;
       let performance: IAutoMovieMotionHumanPerformance.IView;
 
@@ -70,8 +87,10 @@ export function baseballCases(
               proficiency: { type: "level", level: "trained" as const },
             },
           ],
-          composition: AutoMovieMotionHumanChain.subject("a").act("baseball", {
-            kind,
+          composition: AutoMovieMotionHumanChain.subject("a").play({
+            name: "baseball",
+            template: TEMPLATE,
+            params: { kind },
           }).node,
         });
       } catch (error) {

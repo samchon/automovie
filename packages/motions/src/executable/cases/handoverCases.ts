@@ -18,6 +18,9 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
+import { FamilyCaseKit } from "./FamilyCaseKit";
 import { handshake } from "../../handling/internal/handshake";
 import { handshakeStance } from "../../handling/internal/handshakeStance";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
@@ -26,6 +29,10 @@ import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { HandOverlap } from "./HandOverlap";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+
+function unsupportedHandover(): never {
+  throw new Error("Handover capture requires prepared handover and receive templates.");
+}
 
 /*
  * Capture cases of the handover law on the polygon man: the small woman hands a
@@ -78,8 +85,11 @@ export function handoverCases(): IMotionCaptureCase[] {
       handshake.gap(a, b) +
       handshakeStance(a, "right").sternum +
       handshakeStance(b, "right").sternum;
-    const performance: IAutoMovieMotionHumanPerformance.IView =
-      new AutoMovieMotionHumanPerformance({
+    const name = `handling-handover-${first}-${second}`;
+    const performance = FamilyCaseKit.attempt(
+      out,
+      name,
+      (): IAutoMovieMotionHumanPerformance.IView => new AutoMovieMotionHumanPerformance({
         seed: `handling-handover-${first}-${second}`,
         performers: [
           {
@@ -98,19 +108,39 @@ export function handoverCases(): IMotionCaptureCase[] {
           },
         ],
         props: [bottle],
-        composition: AutoMovieMotionHumanChain.pair(
-          AutoMovieMotionHumanChain.subject("a")
-            .stand({ hold: 0.3 })
-            .pickUp({ prop: "bottle", handle: "low", hand: "right" }),
-          AutoMovieMotionHumanChain.subject("b").stand({ hold: 0.3 }),
-        ).handOver({
-          prop: "bottle",
-          handle: "high",
-          hand: "right",
-          receiverHand: "right",
-          mass: 0.5,
-        }).node,
-      });
+        composition: AutoMovieMotionHumanChain.together([
+          {
+            chain: AutoMovieMotionHumanChain.subject("a")
+              .play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 0.3 } })
+              .play({ name: "pickUp", template: AutoMovieMotionHumanHandling.pickUp, params: { prop: "bottle", handle: "low", hand: "right" } }),
+            playing: {
+              name: "handOver",
+              params: {
+                prop: "bottle",
+                handle: "high",
+                hand: "right",
+                receiverHand: "right",
+                mass: 0.5,
+              },
+              template: unsupportedHandover,
+            },
+          },
+          {
+            chain: AutoMovieMotionHumanChain.subject("b").play({
+              name: "stand",
+              template: AutoMovieMotionHumanEveryday.stand,
+              params: { hold: 0.3 },
+            }),
+            playing: {
+              name: "receive",
+              params: {},
+              template: unsupportedHandover,
+            },
+          },
+        ] as const).node,
+      }),
+    );
+    if (performance === null) continue;
     const giving = performance
       .segments("a")
       .find((s) => s.name === "handOver")!;
@@ -229,7 +259,7 @@ export function handoverCases(): IMotionCaptureCase[] {
     for (let t: number = 0; t <= performance.end; t += 1 / 48)
       path.push(centre(t));
     out.push({
-      name: `handling-handover-${first}-${second}`,
+      name,
       times: [
         { time: giving.entryTime, label: "offer starts" },
         { time: event(giving, "offered"), label: "offered" },

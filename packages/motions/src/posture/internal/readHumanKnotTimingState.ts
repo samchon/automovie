@@ -1,6 +1,6 @@
 import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
 import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
-import { alongHumanKnotTiming } from "./alongHumanKnotTiming";
+import { prepareAlongHumanKnotTiming } from "./alongHumanKnotTiming";
 import { prepareHumanLastAtOrBelow } from "./humanLastAtOrBelow";
 import { prepareHumanQuinticSegmentState } from "./humanQuinticSegmentState";
 
@@ -16,15 +16,13 @@ export function prepareReadHumanKnotTimingState(
   timed: IHumanKnotTimingTimed,
 ): (t: number) => IHumanQuinticSegmentState {
   const { stations } = timed;
+  const along = prepareAlongHumanKnotTiming(timed);
   const find = prepareHumanLastAtOrBelow(stations, timed.segments.length - 1);
   const segments = timed.segments.map((segment) =>
     prepareHumanQuinticSegmentState(segment),
   );
   return (t: number): IHumanQuinticSegmentState => {
-    const [s, sd, sdd]: [number, number, number] = alongHumanKnotTiming(
-      timed,
-      t,
-    );
+    const [s, sd, sdd]: [number, number, number] = along(t);
     const j: number = find(s);
     const at: IHumanQuinticSegmentState = segments[j]!(s - stations[j]!);
     return {

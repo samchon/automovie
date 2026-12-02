@@ -18,7 +18,9 @@ export function rankHumanTrack(
   if (track.type === "compression") return 1;
   if (track.type === "limb" || track.type === "prop") return 2;
   const channel: AutoMovieMotionHumanChannel = motionHumanChannel(
-    track.type === "aim" ? track.bones[track.bones.length - 1]! : track.bone,
+    track.type === "aim"
+      ? track.chain[track.chain.length - 1]!.bone
+      : track.bone,
   );
   return channel === "trunk" || channel === "head" ? 1 : 2;
 }

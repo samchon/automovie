@@ -1,3 +1,4 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieMotionHumanChannel,
@@ -10,9 +11,10 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-import { prepareHumanFits } from "../../compose/prepared/prepareHumanFits";
+import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
+import { prepareHumanLimbSeeds } from "../../compose/prepared/prepareHumanLimbSeeds";
 import { rankHumanTrack } from "../../compose/prepared/rankHumanTrack";
-import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
 import { composeHumanSegment } from "./composeHumanSegment";
 import { humanMotionChannels } from "./humanMotionChannels";
@@ -28,6 +30,10 @@ export function fitHumanSegment(
   segment: IAutoMovieMotionHumanSegment,
 ): IAutoMovieMotionHumanPrepared {
   const motion: IAutoMovieMotionHumanPrepared = segment.motion;
+  const postures: IAutoMovieMotionHumanPreparedPosture[] = [];
+  for (const track of motion.tracks)
+    if (track.type === "posture" && postures[track.slot] === undefined)
+      postures[track.slot] = track;
   return {
     ...motion,
     tracks: motion.tracks.map(
@@ -36,18 +42,13 @@ export function fitHumanSegment(
       ): IAutoMovieMotionHumanPreparedTrack => {
         if (track.type !== "goals") return track;
         const posture: IAutoMovieMotionHumanPreparedPosture =
-          motion.tracks.find(
-            (
-              other: IAutoMovieMotionHumanPreparedTrack,
-            ): other is IAutoMovieMotionHumanPreparedPosture =>
-              other.type === "posture" && other.name === track.of,
-          )!;
+          postures[track.slot]!;
         return {
           ...track,
-          fits: prepareHumanFits({
+          fits: prepareHumanLimbSeeds({
             body: person.performer.body,
             entry: segment.context.entry.pose,
-            duration: motion.end,
+            end: motion.end,
             events: motion.events,
             contacts: motion.contacts,
             posture: prepareOpened(person, segment, posture),
@@ -71,17 +72,37 @@ function prepareOpened(
   posture: IAutoMovieMotionHumanPreparedPosture,
 ): (t: number) => IAutoMovieMotionHumanPosture {
   const { body } = person.performer;
+  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
+    prepareAssembleHumanPosture(body);
   const { offset: start }: IAutoMovieMotionHumanSegment = segment;
+  const end: number = segment.motion.end;
+  const readOpen: IAutoMovieMotionHumanPreparedPosture["read"] =
+    prepareReadUnfollowed(posture, end);
   const trunk: composeHumanSegment.ISegment = {
     ...segment,
     entryTime: -Infinity,
     stops: [],
     motion: {
       ...segment.motion,
-      tracks: segment.motion.tracks.filter(
-        (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
-          rankHumanTrack(track) < 2,
-      ),
+      tracks: segment.motion.tracks
+        .filter(
+          (track: IAutoMovieMotionHumanPreparedTrack): boolean =>
+            rankHumanTrack(track) < 2,
+        )
+        .map(
+          (
+            track: IAutoMovieMotionHumanPreparedTrack,
+          ): IAutoMovieMotionHumanPreparedTrack =>
+            track.type !== "posture" || track.follows === undefined
+              ? track
+              : {
+                  ...track,
+                  read:
+                    track === posture
+                      ? readOpen
+                      : prepareReadUnfollowed(track, end),
+                },
+        ),
     },
   };
   const { leaf }: IAutoMovieMotionHumanComposed = composeHumanSegment(
@@ -103,11 +124,8 @@ function prepareOpened(
     }),
   );
   return (t: number): IAutoMovieMotionHumanPosture => {
-    const read: IAutoMovieMotionHumanPosture = posture.read(t);
-    const goals: IAutoMovieMotionHumanPosture["limbs"] = assembleHumanPosture(
-      body,
-      read,
-    ).limbs;
+    const read: IAutoMovieMotionHumanPosture = readOpen(t);
+    const goals: IAutoMovieMotionHumanPosture["limbs"] = assemble(read).limbs;
     const open: IAutoMovieMotionHumanPosture["limbs"] = {};
     for (const { limb, closed } of limbs)
       if (goals[limb] !== undefined && !closed(t)) open[limb] = goals[limb];
@@ -117,6 +135,63 @@ function prepareOpened(
       limbs: open,
     };
   };
+}
+
+/*
+ * Read the plan without its live follower channels while seeding the other
+ * limbs. A follow through the action's end also applies at the clamped end.
+ */
+function prepareReadUnfollowed(
+  track: IAutoMovieMotionHumanPreparedPosture,
+  motionEnd: number,
+): IAutoMovieMotionHumanPreparedPosture["read"] {
+  const { follows, prepareRead, read }: IAutoMovieMotionHumanPreparedPosture =
+    track;
+  if (follows === undefined || follows.length === 0 || prepareRead === undefined)
+    return read;
+  const windows: readonly IAutoMovieMotionHumanFollow[] = follows.map(
+    ({ channel, start, end }: IAutoMovieMotionHumanFollow): IAutoMovieMotionHumanFollow => ({
+      channel,
+      start,
+      end: end >= motionEnd ? Infinity : end,
+    }),
+  );
+  const times: readonly number[] = windows
+    .flatMap(({ start, end }: IWindow): number[] => [start, end])
+    .sort((a: number, b: number): number => a - b)
+    .filter(
+      (time: number, index: number, all: readonly number[]): boolean =>
+        time !== Infinity && (index === 0 || time !== all[index - 1]),
+    );
+  const demands: readonly IFollowDemand[] = times.map(
+    (time: number): IFollowDemand => {
+      const open: AutoMovieMotionHumanChannel[] = HUMAN_CHANNEL_ORDER.filter(
+        (channel: AutoMovieMotionHumanChannel): boolean =>
+          !windows.some(
+            (follow: IAutoMovieMotionHumanFollow): boolean =>
+              follow.channel === channel &&
+              follow.start <= time &&
+              time < follow.end,
+          ),
+      );
+      return {
+        time,
+        read:
+          open.length === HUMAN_CHANNEL_ORDER.length
+            ? read
+            : prepareRead.call(track, open),
+      };
+    },
+  );
+  const after: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      demands.length,
+      (index: number): number => demands[index]!.time,
+    );
+  return (
+    ...[t, projection, evaluation]: Parameters<typeof read>
+  ): IAutoMovieMotionHumanPosture =>
+    (demands[after(t) - 1]?.read ?? read)(t, projection, evaluation);
 }
 
 /*
@@ -181,6 +256,12 @@ interface IWindow {
 
   /* The one it is open again at. */
   end: number;
+}
+
+/* A read with the channel demand that begins at this second. */
+interface IFollowDemand {
+  time: number;
+  read: IAutoMovieMotionHumanPreparedPosture["read"];
 }
 
 /*

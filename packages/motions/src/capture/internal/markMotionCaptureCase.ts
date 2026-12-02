@@ -27,26 +27,20 @@ export function markMotionCaptureCase(
   props: IAutoMovieMotionHumanMotionCaptureOverlays,
 ): IAutoMovieMark[] {
   // A kind per colour, labelled by the overlays drawn in it.
-  function uses(color: number): string {
-    return [
-      ...(props.trails.some(
-        (trail): boolean => trail.points.length !== 0 && trail.color === color,
-      )
-        ? ["trail"]
-        : []),
-      ...(props.targets.some((target): boolean => target.color === color)
-        ? ["target"]
-        : []),
-    ].join(" and ");
-  }
-  function kind(
-    color: number,
-  ): Pick<IAutoMovieMark, MarkMotionCaptureCaseKind> {
-    const hex: string = color.toString(16).padStart(6, "0");
-    return {
+  const colors: Record<number, "trail" | "target" | "trail and target"> = {};
+  for (const trail of props.trails)
+    if (trail.points.length !== 0) colors[trail.color] = "trail";
+  for (const target of props.targets)
+    colors[target.color] =
+      colors[target.color] === undefined || colors[target.color] === "target"
+        ? "target"
+        : "trail and target";
+  const kinds: Record<number, Pick<IAutoMovieMark, "kind" | "label">> = {};
+  for (const [color, used] of Object.entries(colors)) {
+    const hex: string = Number(color).toString(16).padStart(6, "0");
+    kinds[Number(color)] = {
       kind: `case/${hex}`,
-      label: `${uses(color)} ${hex}`,
-      color,
+      label: `${used} ${hex}`,
     };
   }
   function flat(points: readonly IAutoMovieVector3[]): number[] {
@@ -58,7 +52,8 @@ export function markMotionCaptureCase(
     if (trail.points.length === 0) continue;
     marks.push({
       path: `case/trail/${index}`,
-      ...kind(trail.color),
+      ...kinds[trail.color]!,
+      color: trail.color,
       shape:
         trail.points.length === 1
           ? { type: "points", points: flat(trail.points) }
@@ -70,33 +65,33 @@ export function markMotionCaptureCase(
   for (const [index, target] of props.targets.entries())
     marks.push({
       path: `case/target/${index}`,
-      ...kind(target.color),
+      ...kinds[target.color]!,
+      color: target.color,
       shape: { type: "points", points: flat([target.at]) },
       flagged: false,
       anchor: null,
     });
-  for (const [index, set] of props.drift.entries())
-    for (const beyond of [false, true]) {
-      const samples: IAutoMovieVector3[] = set.samples
-        .filter(
-          (sample: IMarkMotionCaptureCaseSamplesSample): boolean =>
-            sample.drift > set.limit === beyond,
-        )
-        .map(
-          (sample: IMarkMotionCaptureCaseSamplesSample2): IAutoMovieVector3 =>
-            sample.at,
-        );
+  for (const [index, set] of props.drift.entries()) {
+    const within: IAutoMovieVector3[] = [];
+    const beyond: IAutoMovieVector3[] = [];
+    for (const sample of set.samples)
+      (sample.drift > set.limit ? beyond : within).push(sample.at);
+    for (const [flagged, samples] of [
+      [false, within],
+      [true, beyond],
+    ] as const) {
       if (samples.length === 0) continue;
       marks.push({
-        path: `case/drift/${index}/${beyond ? "beyond" : "within"}`,
+        path: `case/drift/${index}/${flagged ? "beyond" : "within"}`,
         kind: "case/drift",
         label: "drift",
         color: DRIFT,
         shape: { type: "points", points: flat(samples) },
-        flagged: beyond,
+        flagged,
         anchor: null,
       });
     }
+  }
   return marks;
 }
 /*
@@ -104,24 +99,3 @@ export function markMotionCaptureCase(
  * reserves for nothing.
  */
 const DRIFT: number = 0x7b4fa8;
-
-/*
- * The record of `IMarkMotionCaptureCaseSamplesSample2`'s site.
- */
-type IMarkMotionCaptureCaseSamplesSample2 = {
-  at: IAutoMovieVector3;
-  drift: number;
-};
-
-/*
- * The record of `IMarkMotionCaptureCaseSamplesSample`'s site.
- */
-type IMarkMotionCaptureCaseSamplesSample = {
-  at: IAutoMovieVector3;
-  drift: number;
-};
-
-/*
- * The alternatives of `MarkMotionCaptureCaseKind`'s site.
- */
-type MarkMotionCaptureCaseKind = "kind" | "label" | "color";

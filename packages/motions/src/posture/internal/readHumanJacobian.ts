@@ -128,29 +128,24 @@ export function prepareReadHumanJacobian(
   const readers: IJointReader[] = joints.map((joint) =>
     prepareJointReader(joint, clamp!),
   );
+  const yaw = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   return {
     moves: reads.map(([moves]) => moves),
     read: (
       posture: IAutoMovieMotionHumanPosture,
       bones: readonly (IAutoMovieChainBone | undefined)[],
     ): IReading => {
-      const yawed: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 0, y: 1, z: 0 },
-          posture.yaw,
-        );
+      const yawed: IAutoMovieQuaternion = yaw(posture.yaw);
       const pitched: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         yawed,
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 1, y: 0, z: 0 },
-          posture.pitch,
-        ),
+        pitch(posture.pitch),
       );
       const heading: IAutoMovieQuaternion = humanPostureHeading(posture);
-      const clamped: (IAutoMovieJointPose | undefined)[] = [];
+      const clamped: IAutoMovieJointPose[] = [];
       const prefixes: IAutoMovieQuaternion[][] = readers.map((reader) => {
         const joint: IAutoMovieJointPose = reader.joint(posture);
-        clamped[reader.index] = joint;
+        clamped.push(joint);
         return reader.prefix(joint, heading, bones);
       });
       const moment: IMoment = { posture, bones, yawed, pitched, prefixes };
@@ -221,15 +216,14 @@ function prepareJointReader(
   joint: IJoint,
   clamp: (joint: IAutoMovieJointPose) => IAutoMovieJointPose,
 ): IJointReader {
-  const { bone, index, parent, rest, basis, frame }: IJoint = joint;
+  const { bone, parent, rest, basis, frame }: IJoint = joint;
   const factors = joint.order.slice(0, joint.depth).map((name: Name) => ({
     name,
-    axis: basis[name],
+    turn: AutoMovieEngineQuaternion.prepareAxisAngle(basis[name]),
     neutral: frame?.[name]?.neutral ?? 0,
     sign: frame?.[name]?.sign ?? 1,
   }));
   return {
-    index,
     joint: (posture: IAutoMovieMotionHumanPosture): IAutoMovieJointPose => {
       const set: readonly [number, number, number] = posture.joints[bone] ?? [
         0, 0, 0,
@@ -252,14 +246,11 @@ function prepareJointReader(
           rest,
         ),
       ];
-      for (const { name, axis, neutral, sign } of factors)
+      for (const { name, turn, neutral, sign } of factors)
         prefix.push(
           AutoMovieEngineQuaternion.multiply(
             prefix[prefix.length - 1]!,
-            AutoMovieEngineQuaternion.fromAxisAngle(
-              axis,
-              ((joint[name] ?? 0) - neutral) / sign,
-            ),
+            turn(((joint[name] ?? 0) - neutral) / sign),
           ),
         );
       return prefix;
@@ -324,16 +315,16 @@ interface IReading {
   motions: IAutoMovieMotionHumanJacobian.IMotion[];
 
   /*
-   * Exact actual projections already used while forming joint variables.
+   * Exact projections used while forming the joint variables, in the order
+   * each joint first appears among those variables.
    */
-  clamped: readonly (IAutoMovieJointPose | undefined)[];
+  clamped: readonly IAutoMovieJointPose[];
 }
 
 /*
  * A joint's readers at one candidate.
  */
 interface IJointReader {
-  index: number;
   joint: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieJointPose;
   prefix: (
     joint: IAutoMovieJointPose,

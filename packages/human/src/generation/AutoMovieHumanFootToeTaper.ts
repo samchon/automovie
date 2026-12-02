@@ -33,14 +33,13 @@ export namespace AutoMovieHumanFootToeTaper {
    * @param index Which toe, 0 for the hallux.
    * @param length The line's length, head to apex, mm.
    * @param shaft The toe's shaft half breadth, mm.
-   * @param s Length along the line from the metatarsal head, mm.
+   * @returns The shares at a length along the line from the head in millimetres.
    */
-  export function at(
+  export function prepareTaper(
     index: number,
     length: number,
     shaft: number,
-    s: number,
-  ): IAutoMovieHumanFootToeTaper.AtResult {
+  ): (s: number) => IAutoMovieHumanFootToeTaper.AtResult {
     const joints: readonly number[] =
       AutoMovieHumanFootPrior.PRIOR.toes[index]!.joints;
     const first: IAutoMovieHumanDigitSpan.IKnot =
@@ -69,20 +68,28 @@ export namespace AutoMovieHumanFootToeTaper {
       (q: [number, IAutoMovieHumanDigitSpan.IKnot], i: number): boolean =>
         i === 0 || q[0] > stations[i - 1]![0] + MIN_GAP,
     );
-    function share(key: keyof IAutoMovieHumanDigitSpan.IKnot): number {
-      return kept.length < 2
-        ? 1
-        : AutoMovieHumanMonotoneCubic.interpolate(
-            kept.map(
-              (
-                q: [number, IAutoMovieHumanDigitSpan.IKnot],
-              ): [number, number] => [q[0], q[1][key] / first[key]],
-            ),
-            Math.min(kept[kept.length - 1]![0], Math.max(kept[0]![0], s)),
-          );
+    if (kept.length < 2) return (): IAutoMovieHumanFootToeTaper.AtResult => [1, 1, 1];
+    function prepareShare(
+      key: keyof IAutoMovieHumanDigitSpan.IKnot,
+    ): (s: number) => number {
+      return AutoMovieHumanMonotoneCubic.prepareInterpolate(
+        kept.map(
+          (q: [number, IAutoMovieHumanDigitSpan.IKnot]): [number, number] => [
+            q[0],
+            q[1][key] / first[key],
+          ],
+        ),
+      );
     }
-
-    return [share("width"), share("palmar"), share("dorsal")];
+    const width = prepareShare("width");
+    const palmar = prepareShare("palmar");
+    const dorsal = prepareShare("dorsal");
+    const start: number = kept[0]![0];
+    const end: number = kept[kept.length - 1]![0];
+    return (s: number): IAutoMovieHumanFootToeTaper.AtResult => {
+      const held: number = Math.min(end, Math.max(start, s));
+      return [width(held), palmar(held), dorsal(held)];
+    };
   }
 }
 

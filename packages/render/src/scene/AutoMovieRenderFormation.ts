@@ -7,13 +7,11 @@ import {
   IAutoMovieCompiledFormationHero,
   IAutoMovieCompiledFormationLod,
   IAutoMovieDeliveryCrop,
-  type IAutoMovieFormationCadenceSegment,
   IAutoMovieFormationChunk,
   type IAutoMovieFormationReform,
   IAutoMovieFormationSlot,
   IAutoMovieFormationSlotMotion,
   IAutoMovieFormationSlotState,
-  type IAutoMovieSampledFormationMotion,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -27,16 +25,16 @@ import type { IAutoMovieRenderFormationViewerObject } from "./IAutoMovieRenderFo
 import type { IAutoMovieRenderFormationViewerStats } from "./IAutoMovieRenderFormationViewerStats";
 import { AutoMovieRenderSceneDeliveryCrop } from "./deliveryCrop";
 import type { IBuildInstancedFormationProps } from "./internal/IBuildInstancedFormationProps";
-import type { IChunkObject } from "./internal/IChunkObject";
+import type { IChunkObject, IFormationChunkSlot } from "./internal/IChunkObject";
 import type { IFormationTierRepresentation } from "./internal/IFormationTierRepresentation";
 import type { ISlotException } from "./internal/ISlotException";
 import { bindFormationTierCycle } from "./internal/bindFormationTierCycle";
 import { createFormationRepresentations } from "./internal/createFormationRepresentations";
 import { describeFormationTextureSources } from "./internal/describeFormationTextureSources";
 import { disposeFormationRepresentations } from "./internal/disposeFormationRepresentations";
-import { formationSpacingOffset } from "./internal/formationSpacingOffset";
+import { prepareFormationSpacingOffset } from "./internal/formationSpacingOffset";
 import { objectTransform } from "./internal/objectTransform";
-import { slotMatrix } from "./internal/slotMatrix";
+import { prepareSlotMatrix } from "./internal/slotMatrix";
 import { vector } from "./internal/vector";
 
 /** Public operations for Auto Movie Render Formation. */
@@ -54,6 +52,26 @@ export namespace AutoMovieRenderFormation {
         const root: THREE.Group<THREE.Object3DEventMap> = new THREE.Group();
         root.name = `formation:${input.formation.id}`;
         root.position.copy(vector(input.formation.anchor));
+        const restOffset = prepareFormationSpacingOffset(
+          input.formation.anchor,
+          0,
+        )({ lateral: 1, depth: 1 });
+        const prepareSpacingOffset = prepareFormationSpacingOffset(
+          input.formation.anchor,
+          input.formation.facingDeg,
+        );
+        const sampleMotion =
+          AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(
+            input.motions ?? [],
+            input.formation.id,
+          );
+        const slotPositions = sampleMotion.prepareSlots(input.formation);
+        const compiledSlot = AutoMovieEnginePopulationRuntime.prepareCompiledFormationSlot(
+          input.formation,
+          slotPositions.rest,
+        );
+        const headings: Map<number, THREE.Matrix4> = new Map();
+        const instanceMatrix: THREE.Matrix4 = new THREE.Matrix4();
         const heroes: Set<number> = new Set(
           input.formation.heroes.map(
             (hero: IAutoMovieCompiledFormationHero): number => hero.slot,
@@ -81,14 +99,25 @@ export namespace AutoMovieRenderFormation {
         const selectionRadius: number = input.formation.projectionRadius;
         const chunks: IChunkObject[] = input.formation.chunks.map(
           (chunk: IAutoMovieFormationChunk): IChunkObject => {
-            const slots: IAutoMovieFormationSlot[] = [];
+            const slots: IChunkObject["slots"] = [];
             for (
               let slot: number = chunk.start;
               slot < chunk.start + chunk.count;
               ++slot
             )
-              if (heroes.has(slot) === false)
-                slots.push(AutoMovieEnginePopulationRuntime.compiledFormationSlot(input.formation, slot));
+              if (heroes.has(slot) === false) {
+                const member = compiledSlot(slot);
+                let baseMatrix: THREE.Matrix4 | undefined = headings.get(member.facingDeg);
+                if (baseMatrix === undefined) {
+                  baseMatrix = prepareSlotMatrix(member.facingDeg);
+                  headings.set(member.facingDeg, baseMatrix);
+                }
+                slots.push({
+                  ...member,
+                  baseMatrix,
+                  positionAt: slotPositions.prepareMember(slot, member.position),
+                });
+              }
             const tiers: Map<
               "hero" | "near" | "far",
               THREE.InstancedMesh<
@@ -149,10 +178,12 @@ export namespace AutoMovieRenderFormation {
               });
               bindFormationTierCycle(mesh, representation);
               slots.forEach(
-                (slot: IAutoMovieFormationSlot, index: number): void => {
+                (slot: IFormationChunkSlot, index: number): void => {
                   mesh.setMatrixAt(
                     index,
-                    slotMatrix(slot, input.formation.anchor),
+                    instanceMatrix
+                      .copy(slot.baseMatrix)
+                      .setPosition(restOffset(slot.position)),
                   );
                 },
               );
@@ -209,6 +240,21 @@ export namespace AutoMovieRenderFormation {
         // no exception to sample for.
         const slotMotions: readonly IAutoMovieFormationSlotMotion[] =
           input.slotMotions ?? [];
+        const sampleCadence =
+          AutoMovieEnginePopulationFormation.prepareFormationCadenceSegments(
+            input.motions ?? [],
+            input.formation.id,
+          );
+        const applyCadence = cycles.map((cycle) =>
+          AutoMovieRenderFormationCycle.prepareApplyFormationCycleCadence(
+            cycle,
+            sampleCadence,
+          ),
+        );
+        const turnOffset =
+          AutoMovieEnginePopulationFormation.prepareRotateFormationLocalOffset(
+            input.formation.facingDeg,
+          );
         // Every member a cue singles out, located once. Nothing is stored for the
         // members no cue names, which is what keeps a crowd of a hundred thousand
         // paying for the three exceptions it has and not for its own size.
@@ -228,7 +274,17 @@ export namespace AutoMovieRenderFormation {
               (member: IAutoMovieFormationSlot): boolean => member.slot === slot,
             ) ?? -1;
           if (chunk === undefined || index < 0) continue;
-          exceptions.push({ slot, chunk, index, designed: chunk.slots[index]! });
+          exceptions.push({
+            slot,
+            chunk,
+            index,
+            designed: chunk.slots[index]!,
+            sample: AutoMovieEnginePopulationFormation.prepareSampleFormationSlotMotion(
+              slotMotions,
+              input.formation.id,
+              slot,
+            ),
+          });
         }
         let spacing: IBuildInstancedFormationSpacing = {
           lateral: 1,
@@ -237,15 +293,20 @@ export namespace AutoMovieRenderFormation {
         // The arrangement currently written into the instance matrices, so a
         // frame that changes neither spacing nor arrangement writes nothing.
         let reform: IAutoMovieFormationReform | null = null;
-        const initialHeroSources: Map<string, IAutoMovieTransform> = new Map(
-          [...(input.heroObjects ?? [])].map(
-            ([actor, object]: [
-              string,
-              THREE.Object3D<THREE.Object3DEventMap>,
-            ]): readonly [string, IAutoMovieTransform] =>
-              [actor, objectTransform(object)] as const,
-          ),
-        );
+        const placedHeroes = input.formation.heroes.flatMap((hero) => {
+          const object = input.heroObjects?.get(hero.actor);
+          return object === undefined ? [] : [{
+            actor: hero.actor,
+            object,
+            visual: input.heroVisualObjects?.get(hero.actor) ?? object,
+            source: objectTransform(object),
+            place: AutoMovieEnginePopulationFormation.prepareComposeFormationHeroTransform(
+              hero.transform,
+              input.formation.anchor,
+              input.formation.facingDeg,
+            ),
+          }];
+        });
         const stats: IAutoMovieRenderFormationViewerStats = {
           visible: { hero: 0, near: 0, far: 0 },
           culled: 0,
@@ -303,7 +364,7 @@ export namespace AutoMovieRenderFormation {
               cycles.length = 0;
               chunks.length = 0;
               exceptions.length = 0;
-              initialHeroSources.clear();
+              placedHeroes.length = 0;
               retirements = undefined;
             } catch (error) {
               disposalFailure = { error };
@@ -321,28 +382,9 @@ export namespace AutoMovieRenderFormation {
             stats.visible = { hero: 0, near: 0, far: 0 };
             stats.culled = 0;
             stats.removed = 0;
-            const sampled: IAutoMovieSampledFormationMotion =
-              AutoMovieEnginePopulationFormation.sampleFormationMotion(
-                input.motions ?? [],
-                input.formation.id,
-                time ?? 0,
-              );
-            // What the unit has done up to this instant, cut into the intervals its
-            // cadence is made of. Every member lands somewhere else in the resulting
-            // cycle, because the phase it adds is its own; every tier folds the same
-            // intervals against its own figure's strides, because a near stickman and
-            // a far one cover ground with the same feet.
-            const cadence: IAutoMovieFormationCadenceSegment[] =
-              AutoMovieEnginePopulationFormation.formationCadenceSegments(
-                input.motions ?? [],
-                input.formation.id,
-                time ?? 0,
-              );
-            for (const cycle of cycles)
-              AutoMovieRenderFormationCycle.applyFormationCycleCadence(
-                cycle,
-                cadence,
-              );
+            const t: number = time ?? 0;
+            const { motion: sampled, arrangement } = sampleMotion.sample(t);
+            for (const apply of applyCadence) apply(t);
             root.position.set(
               input.formation.anchor.x + sampled.translation.x,
               input.formation.anchor.y + sampled.translation.y,
@@ -357,53 +399,31 @@ export namespace AutoMovieRenderFormation {
             // neither can ride on the group transform above and both rewrite the
             // same instance matrices -- together, so a frame that changes both pays
             // for one pass and cannot apply one against the other's stale reading.
-            if (
+            const arrangementChanged: boolean =
               sampled.spacingScale.lateral !== spacing.lateral ||
               sampled.spacingScale.depth !== spacing.depth ||
               sampled.reform?.layout !== reform?.layout ||
               sampled.reform?.fromLayout !== reform?.fromLayout ||
-              sampled.reform?.progress !== reform?.progress
-            ) {
+              sampled.reform?.progress !== reform?.progress;
+            if (arrangementChanged) {
               spacing = { ...sampled.spacingScale };
               reform = sampled.reform;
+            }
+            const offsetBySpacing = prepareSpacingOffset(spacing);
+            if (arrangementChanged) {
               for (const chunk of chunks) {
                 const bounds: THREE.Box3 = new THREE.Box3();
-                const position: THREE.Vector3 = new THREE.Vector3();
-                chunk.slots.forEach(
-                  (slot: IAutoMovieFormationSlot, index: number): void => {
-                    const matrix: THREE.Matrix4 = slotMatrix(
-                      reform === null
-                        ? slot
-                        : {
-                            ...slot,
-                            position:
-                              AutoMovieEnginePopulationFormation.formationSlotPosition(
-                                input.formation,
-                                slot.slot,
-                                reform,
-                              ),
-                          },
-                      input.formation.anchor,
-                      spacing,
-                      input.formation.facingDeg,
-                    );
-                    if (reform !== null)
-                      bounds.expandByPoint(
-                        position.setFromMatrixPosition(matrix),
-                      );
-                    for (const mesh of chunk.tiers.values())
-                      mesh.setMatrixAt(index, matrix);
-                  },
-                );
-                if (reform === null) {
-                  chunk.center.copy(
-                    formationSpacingOffset(
-                      chunk.runtime.centroid,
-                      input.formation.anchor,
-                      spacing,
-                      input.formation.facingDeg,
-                    ),
+                chunk.slots.forEach((slot, index): void => {
+                  const position: THREE.Vector3 = offsetBySpacing(
+                    slot.positionAt(arrangement),
                   );
+                  instanceMatrix.copy(slot.baseMatrix).setPosition(position);
+                  if (reform !== null) bounds.expandByPoint(position);
+                  for (const mesh of chunk.tiers.values())
+                    mesh.setMatrixAt(index, instanceMatrix);
+                });
+                if (reform === null) {
+                  chunk.center.copy(offsetBySpacing(chunk.runtime.centroid));
                   chunk.radius =
                     chunk.restRadius *
                     Math.max(1, spacing.lateral, spacing.depth);
@@ -429,32 +449,12 @@ export namespace AutoMovieRenderFormation {
               chunk.removed = 0;
               chunk.exceptionRadius = 0;
             }
-            const turnOffset: ReturnType<
-              typeof AutoMovieEnginePopulationFormation.prepareRotateFormationLocalOffset
-            > =
-              AutoMovieEnginePopulationFormation.prepareRotateFormationLocalOffset(
-                input.formation.facingDeg,
-              );
             for (const exception of exceptions) {
               const state: IAutoMovieFormationSlotState =
-                AutoMovieEnginePopulationFormation.sampleFormationSlotMotion(
-                  slotMotions,
-                  input.formation.id,
-                  exception.slot,
-                  time ?? 0,
-                );
+                exception.sample(t);
               const offset: IAutoMovieVector3 = turnOffset(state.offset);
-              const position: THREE.Vector3 = formationSpacingOffset(
-                reform === null
-                  ? exception.designed.position
-                  : AutoMovieEnginePopulationFormation.formationSlotPosition(
-                      input.formation,
-                      exception.slot,
-                      reform,
-                    ),
-                input.formation.anchor,
-                spacing,
-                input.formation.facingDeg,
+              const position: THREE.Vector3 = offsetBySpacing(
+                exception.designed.positionAt(arrangement),
               );
               position.x += offset.x;
               position.y += offset.y;
@@ -512,20 +512,11 @@ export namespace AutoMovieRenderFormation {
               (deliveryCrop === undefined
                 ? 1
                 : deliveryCrop.bottom - deliveryCrop.top);
-            for (const hero of input.formation.heroes) {
-              const object: THREE.Object3D<THREE.Object3DEventMap> | undefined =
-                input.heroObjects?.get(hero.actor);
-              if (object === undefined) continue;
-              const source: IAutoMovieTransform = (heroSources?.get(hero.actor) ??
-                initialHeroSources.get(hero.actor))!;
-              const transformed: IAutoMovieTransform =
-                AutoMovieEnginePopulationFormation.composeFormationHeroTransform(
-                  hero.transform,
-                  source,
-                  input.formation.anchor,
-                  sampled,
-                  input.formation.facingDeg,
-                );
+            for (const { actor, object, visual, source, place } of placedHeroes) {
+              const transformed: IAutoMovieTransform = place(
+                heroSources?.get(actor) ?? source,
+                sampled,
+              );
               object.position.copy(vector(transformed.translation));
               object.quaternion.set(
                 transformed.rotation.x,
@@ -539,10 +530,8 @@ export namespace AutoMovieRenderFormation {
                 transformed.scale.z,
               );
               object.updateMatrixWorld(true);
-              const visualObject: THREE.Object3D<THREE.Object3DEventMap> =
-                input.heroVisualObjects?.get(hero.actor) ?? object;
               const worldPosition: THREE.Vector3 = new THREE.Vector3();
-              visualObject.getWorldPosition(worldPosition);
+              visual.getWorldPosition(worldPosition);
               const worldRadius: number =
                 selectionRadius *
                 Math.max(

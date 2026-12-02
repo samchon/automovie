@@ -96,26 +96,22 @@ export namespace IAutoMovieMotionFixture {
      * The level tread that holds a station at the epoch, at a film second.
      *
      * @param station Metres along the path from its first vertex at the epoch.
-     * @param t Film seconds.
-     * @returns The tread's top centre frame, world metres, level.
+     * @returns The tread's level top-centre frame in world metres, by film second.
      */
-    tread(station: number, t: number): IAutoMovieRigidTransform;
+    tread(station: number): (t: number) => IAutoMovieRigidTransform;
 
     /**
      * A handrail's point above the tread that holds a station at the epoch, at
      * a film second.
      *
      * @param rail The rail's name.
-     * @param station Metres along the path at the epoch.
-     * @param t Film seconds.
-     * @returns The rail's frame, world metres, level.
+     * @returns The station selector in metres along the path at the epoch,
+     *   returning the level frame in world metres by film second.
      * @throws {Error} For a rail the conveyor lacks.
      */
     rail(
       rail: string,
-      station: number,
-      t: number,
-    ): IAutoMovieRigidTransform;
+    ): (station: number) => (t: number) => IAutoMovieRigidTransform;
   }
 
   /**

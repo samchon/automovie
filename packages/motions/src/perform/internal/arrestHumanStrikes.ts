@@ -2,6 +2,7 @@ import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineCompositionContact,
   AutoMovieEngineMath,
+  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
@@ -22,8 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { prepareHumanCollidersDistance } from "../../posture/internal/humanCollidersDistance";
-import { prepareHumanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
+import { prepareHumanColliderDistanceBody } from "../../posture/internal/prepareHumanColliderDistance";
 import { humanLimbChain } from "../../posture/internal/humanLimbChain";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSegmentClock } from "./HumanSegmentClock";
@@ -76,6 +76,21 @@ export function arrestHumanStrikes(
       Math.min(...strikes.map((s: IStriking): number => s.swept.start)),
       Math.max(...strikes.map((s: IStriking): number => s.swept.end)),
     );
+  const contacts: IAutoMovieMotionHumanPerformanceState.IStrike[] = events.map(
+    (
+      event: IAutoMovieResolveContactEvents.IEvent,
+    ): IAutoMovieMotionHumanPerformanceState.IStrike => {
+      const strike: IStriking = struck(strikes, event);
+      return {
+        subject: strike.person.performer.subject,
+        segment: strike.segment,
+        weapon: strike.weapon,
+        against: event.against,
+        time: event.time,
+        velocity: incomingVelocity(strike.swept, event.time),
+      };
+    },
+  );
   for (const person of self.people) {
     if (!strikes.some((strike: IStriking): boolean => strike.person === person))
       continue;
@@ -87,20 +102,26 @@ export function arrestHumanStrikes(
     );
     composeHumanPerson(person);
   }
-  return events.map(
-    (
-      event: IAutoMovieResolveContactEvents.IEvent,
-    ): IAutoMovieMotionHumanPerformanceState.IStrike => {
-      const strike: IStriking = struck(strikes, event);
-      return {
-        subject: strike.person.performer.subject,
-        segment: strike.segment,
-        weapon: strike.weapon,
-        against: event.against,
-        time: event.time,
-      };
-    },
-  );
+  return contacts;
+}
+
+/* Differentiate the free path inside the weapon's live span. */
+function incomingVelocity(
+  weapon: IHumanSweptWeapon,
+  t: number,
+): IAutoMovieVector3 {
+  const from: number = Math.max(weapon.start, t - HumanSegmentClock.CONTACT);
+  const to: number =
+    from < t ? t : Math.min(weapon.end, t + HumanSegmentClock.CONTACT);
+  return to <= from
+    ? AutoMovieEngineVector3.create()
+    : AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(
+          weapon.carried(to).position,
+          weapon.carried(from).position,
+        ),
+        1 / (to - from),
+      );
 }
 
 /*
@@ -252,10 +273,12 @@ export function haltHumanMotion(
         tracks: motion.tracks.map(
           (
             track: IAutoMovieMotionHumanPreparedTrack,
-          ): IAutoMovieMotionHumanPreparedTrack =>
-            track.type === "posture" && track.stop !== undefined
-              ? { ...track, read: track.stop(contacts) }
-              : track,
+          ): IAutoMovieMotionHumanPreparedTrack => {
+            if (track.type !== "posture" || track.stop === undefined)
+              return track;
+            const { prepareRead: _prepareRead, ...base } = track;
+            return { ...base, ...track.stop(contacts) };
+          },
         ),
       }
     : undefined;
@@ -333,10 +356,8 @@ function prepareMeasured(
     (strike: IStriking): boolean => strike.person === person,
   );
   const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
-  const distanceOf: ReturnType<typeof prepareHumanCollidersDistance> =
-    prepareHumanCollidersDistance(body);
-  const segmentOf: ReturnType<typeof prepareHumanCollidersDistanceToSegment> =
-    prepareHumanCollidersDistanceToSegment(body);
+  const segmentOf: ReturnType<typeof prepareHumanColliderDistanceBody> =
+    prepareHumanColliderDistanceBody(body);
   return (stops: IAutoMovieResolveContactEvents.IStops): Measured => {
     const segments: readonly IAutoMovieMotionHumanSegment[] = stopped(
       person,
@@ -367,16 +388,14 @@ function prepareMeasured(
     }
     return {
       distance: (point: IAutoMovieVector3, t: number): number =>
-        distanceOf(bones(t))(point).distance,
+        segmentOf(bones(t))(point, point).distance,
       axis: (
         a: IAutoMovieVector3,
         b: IAutoMovieVector3,
         t: number,
         _stops: IAutoMovieResolveContactEvents.IStops,
         taper?: readonly [number, number],
-      ): number =>
-        prepareHumanCollidersDistanceToSegment(body, taper)(bones(t))(a, b)
-          .distance,
+      ): number => segmentOf(bones(t))(a, b, taper).distance,
       speed:
         (): IAutoMovieResolveContactEvents.Speed =>
         (from: number, to: number): number | undefined =>

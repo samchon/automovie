@@ -1,3 +1,4 @@
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieGaitTable } from "@automovie/interface";
 
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
@@ -207,6 +208,16 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     tempo: number = 0,
     withers: number = species.table.reference,
   ): ITiming {
+    return prepareTiming(species, gait, tempo, withers)(speed);
+  }
+
+  /** Bind an admitted gait table and height to read stride timing by speed. */
+  export function prepareTiming(
+    species: ClockSource,
+    gait: Gait,
+    tempo: number = 0,
+    withers: number = species.table.reference,
+  ): (speed: number) => ITiming {
     /*
      * Report a malformed timing coordinate with its dimensional range.
      */
@@ -241,56 +252,59 @@ export namespace AutoMovieArchetypeQuadrupedGait {
       );
     const rows: readonly IAutoMovieGaitTable.IRow[] = of(species, gait).rows;
     const by: number = scale(species, withers);
-    const { minimum, maximum }: { minimum: number; maximum: number } = range(
-      species,
-      gait,
-      withers,
+    const lowest: number = rows[0]!.speed;
+    const highest: number = rows[rows.length - 1]!.speed;
+    const minimum: number = lowest * by;
+    const maximum: number = highest * by;
+    const bracket = AutoMovieEngineKeyframeSearch.prepareSegment(
+      rows.length,
+      (index) => rows[index]!.speed,
+      "previous",
     );
-    if (speed < minimum || speed > maximum)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: species.archetype,
-        axis: "speed",
-        value: speed,
-        feasible: { kind: "range", minimum, maximum, unit: "m/s" },
-        reason: `a ${species.archetype} of ${withers} m has no declared ${gait} at ${speed} m/s`,
-        fix: "choose a speed inside the gait's range, or another gait",
-      });
+    const single: boolean = rows.length === 1;
+    const segments = (single ? rows : rows.slice(0, -1)).map((low, index) => {
+      const high: IAutoMovieGaitTable.IRow = single ? low : rows[index + 1]!;
+      const span: number = high.speed - low.speed;
+      const deviationOf = prepareBlend(low.deviation, high.deviation);
+      const strideOf = prepareBlend(low.stride, high.stride);
+      const stanceOf = prepareBlend(low.stance, high.stance);
+      const hindOf = low.hindStance === undefined && high.hindStance === undefined
+        ? undefined
+        : prepareBlend(low.hindStance ?? low.stance, high.hindStance ?? high.stance);
+      return (similar: number): ITiming => {
+        const share: number = single ? 0 : (similar - low.speed) / span;
+        const deviation: number = deviationOf(share);
+        const stride: number = strideOf(share);
+        return {
+          stride: (stride + tempo * deviation) * by,
+          deviation: deviation * by,
+          duty: stanceOf(share) / stride,
+          ...(hindOf === undefined ? {} : { hindDuty: hindOf(share) / stride }),
+        };
+      };
+    });
+    return (speed: number): ITiming => {
+      if (speed < minimum || speed > maximum)
+        throw new AutoMovieArchetypeRefusal({
+          kind: "parameter",
+          archetype: species.archetype,
+          axis: "speed",
+          value: speed,
+          feasible: { kind: "range", minimum, maximum, unit: "m/s" },
+          reason: `a ${species.archetype} of ${withers} m has no declared ${gait} at ${speed} m/s`,
+          fix: "choose a speed inside the gait's range, or another gait",
+        });
 
-    // The declared reference speed at the same Froude number, held inside the rows against rounding at the ends.
-    const similar: number = Math.max(
-      rows[0]!.speed,
-      Math.min(rows[rows.length - 1]!.speed, speed / by),
-    );
-    let k: number = 0;
-    while (k < rows.length - 2 && similar > rows[k + 1]!.speed) k++;
-    const low: IAutoMovieGaitTable.IRow = rows[k]!;
-    const high: IAutoMovieGaitTable.IRow =
-      rows.length === 1 ? low : rows[k + 1]!;
-    const share: number =
-      rows.length === 1 ? 0 : (similar - low.speed) / (high.speed - low.speed);
-    /*
-     * Interpolate one pair at the already admitted speed bracket.
-     */
-    function mix(a: number, b: number): number {
-      return a + (b - a) * share;
-    }
-    const deviation: number = mix(low.deviation, high.deviation);
-    const stride: number = mix(low.stride, high.stride);
-    return {
-      stride: (stride + tempo * deviation) * by,
-      deviation: deviation * by,
-      duty: mix(low.stance, high.stance) / stride,
-      ...(low.hindStance === undefined && high.hindStance === undefined
-        ? {}
-        : {
-            hindDuty:
-              mix(
-                low.hindStance ?? low.stance,
-                high.hindStance ?? high.stance,
-              ) / stride,
-          }),
+      // Read the reference speed at the same Froude number, held inside the
+      // rows against rounding at the ends.
+      const similar: number = Math.max(lowest, Math.min(highest, speed / by));
+      return segments[bracket(similar)]!(similar);
     };
+  }
+
+  function prepareBlend(from: number, to: number): (share: number) => number {
+    const span: number = to - from;
+    return (share) => from + span * share;
   }
 
   /**

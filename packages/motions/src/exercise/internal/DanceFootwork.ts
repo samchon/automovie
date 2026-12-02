@@ -327,12 +327,7 @@ export namespace DanceFootwork {
     support: IAutoMovieMotionHumanContactWindow["support"],
     feet?: Readonly<Record<AutoMovieHumanSide, IFoot>>,
   ): IAutoMovieMotionHumanActionPlan {
-    const left: IFoot =
-      feet?.left ??
-      foot(body, "left", trajectory.left, trajectory.end, support);
-    const right: IFoot =
-      feet?.right ??
-      foot(body, "right", trajectory.right, trajectory.end, support);
+    const { left, right } = feet ?? prepareFeet(body, trajectory, support);
     return composeMotionHumanAction({
       base: humanBaseStill(trajectory.end, entry, [
         ...left.contacts,
@@ -365,6 +360,21 @@ export namespace DanceFootwork {
     });
   }
 
+  /** Prepare the same feet for the hips reader and the composed motion. */
+  export function prepareFeet(
+    body: IAutoMovieMotionHumanBody,
+    trajectory: Pick<
+      IAutoMovieMotionHumanDanceTrajectory,
+      "end" | "left" | "right"
+    >,
+    support: IAutoMovieMotionHumanContactWindow["support"],
+  ): Readonly<Record<AutoMovieHumanSide, IFoot>> {
+    return {
+      left: foot(body, "left", trajectory.left, trajectory.end, support),
+      right: foot(body, "right", trajectory.right, trajectory.end, support),
+    };
+  }
+
   /*
    * A trajectory's hips set over its feet: the feet's midpoint on the floor plan at
    * the entry's standing height above the entry's feet, lowered by a crouch,
@@ -372,33 +382,18 @@ export namespace DanceFootwork {
    * its ankle (`pelvisReachHeight`).
    * Parameter body: The dancer's body.
    * Parameter entry: The entry state.
-   * Parameter trajectory: The trajectory, whose feet are read.
+   * Parameter yaw: The trajectory's heading.
+   * Parameter feet: Its prepared foot trajectories.
    * Parameter crouch: How far below standing the hips ride, metres.
    * Returns: The hips path.
    */
   export function over(
     body: IAutoMovieMotionHumanBody,
     entry: IAutoMovieMotionHumanEntryState,
-    trajectory: Pick<IAutoMovieMotionHumanDanceTrajectory, OverTrajectory>,
+    yaw: IAutoMovieMotionHumanDanceTrajectory["yaw"],
+    { left, right }: Readonly<Record<AutoMovieHumanSide, IFoot>>,
     crouch: number,
   ): (t: number) => IAutoMovieVector3 {
-    const ground: IAutoMovieMotionHumanContactWindow["support"] = {
-      kind: "ground",
-    };
-    const left: IFoot = foot(
-      body,
-      "left",
-      trajectory.left,
-      trajectory.end,
-      ground,
-    );
-    const right: IFoot = foot(
-      body,
-      "right",
-      trajectory.right,
-      trajectory.end,
-      ground,
-    );
     const hips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       entry.posture.root,
       AutoMovieEngineQuaternion.rotateVector(
@@ -424,7 +419,7 @@ export namespace DanceFootwork {
       // Feet a stride apart lower the hips until both legs reach.
       return {
         ...asked,
-        y: reach(asked, trajectory.yaw(t), {
+        y: reach(asked, yaw(t), {
           left: a,
           right: b,
         }),
@@ -464,8 +459,3 @@ export namespace DanceFootwork {
     return (t: number): number => Math.max(0, firstAfter(t) - 1);
   }
 }
-
-/*
- * The alternatives of `OverTrajectory`'s site.
- */
-type OverTrajectory = "end" | "left" | "right" | "yaw";

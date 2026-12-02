@@ -41,35 +41,46 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
       IAutoMovieEnginePhysicalBinding,
       "ids" | "bones" | "colliders" | "supportWrenches" | "spans" | "segments"
     >,
+    record = AutoMovieEnginePhysics.prepareRecordPhysicalContact(bound.colliders),
   ): (input: IInput) => void {
+    const rate: number = settings.rate;
     const substeps: number = settings.substeps!;
-    const dt: number = 1 / (settings.rate * substeps);
-    const floor: IAutoMovieContactReceipt["a"] | undefined = bound.colliders.find(
+    const dt: number = 1 / (rate * substeps);
+    const sampleDuration: number = 1 / rate;
+    const floor: number = bound.colliders.findIndex(
       (collider: IAutoMovieContactReceipt["a"] | undefined): boolean =>
         collider?.body === "floor",
     );
-    if (!floor) return (): void => {};
+    if (floor === -1) return (): void => {};
+    const byBody: Map<string, Map<string, number>> = new Map();
+    bound.colliders.forEach((collider, handle) => {
+      if (collider === undefined) return;
+      const { body, bone } = collider;
+      let bones: Map<string, number> | undefined = byBody.get(body);
+      if (bones === undefined) byBody.set(body, (bones = new Map()));
+      if (!bones.has(bone)) bones.set(bone, handle);
+    });
     const bodies: readonly IPlayedBody[] = settings.bodies.flatMap(
-      (body: ISettingsBody): IPlayedBody[] => {
+      (body: ISettingsBody, at: number): IPlayedBody[] => {
         if (body.mode.kind === "kinematic") return [];
         return [
           {
             id: body.id,
-            play: AutoMovieEnginePhysicalSpanPose.preparePlay(bound, body),
-            colliders: bound.colliders.filter(
-              (
-                candidate: IAutoMovieContactReceipt["a"] | undefined,
-              ): boolean => candidate?.body === body.id,
-            ),
+            at,
+            colliders: byBody.get(body.id),
           },
         ];
       },
     );
     return (input: IInput): void => {
-      for (const { id, play, colliders } of bodies) {
+      for (const { id, at, colliders } of bodies) {
         const sample:
           | AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample
-          | undefined = play(input.recovery[id], input.t);
+          | undefined = AutoMovieEnginePhysicalSpanPose.readPlayed(
+          bound,
+          at,
+          input.t,
+        );
         if (!sample) continue;
         const bones: string[] = Object.keys(sample.loads);
         const pivot: IAutoMovieVector3 = sample.reaction.point;
@@ -93,21 +104,15 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
         );
         for (const bone of bones) {
           const load: number = sample.loads[bone]!;
-          const collider: IAutoMovieContactReceipt["a"] | undefined =
-            colliders.find(
-              (candidate: IAutoMovieContactReceipt["a"]): boolean =>
-                candidate.bone === bone,
-            );
-          if (!collider || load <= 0) continue;
+          const collider: number | undefined = colliders?.get(bone);
+          if (collider === undefined || load <= 0) continue;
           const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
             sample.feet[bone]!,
             offset,
           );
-          AutoMovieEnginePhysics.recordPhysicalContact({
-            a: collider,
-            b: floor,
+          record(collider, floor, {
             time: input.completed,
-            dt: 1 / settings.rate,
+            dt: sampleDuration,
             point,
             normal: { x: 0, y: -1, z: 0 },
             impulse: load * sample.reaction.force.y * dt,
@@ -117,24 +122,22 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
             found: input.found,
           });
         }
-        if (Math.round(input.t * settings.rate * substeps) % substeps === 0)
+        if (Math.round(input.t * rate * substeps) % substeps === 0) {
+          const torque: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+            AutoMovieEngineVector3.subtract(pivot, sample.center),
+            sample.reaction.force,
+          );
           bound.supportWrenches.push({
             body: id,
-            time: input.step / settings.rate,
+            time: input.step / rate,
             origin: sample.center,
             requested: {
               force: sample.reaction.force,
-              torque: AutoMovieEngineVector3.cross(
-                AutoMovieEngineVector3.subtract(pivot, sample.center),
-                sample.reaction.force,
-              ),
+              torque,
             },
             allocated: {
               force: sample.reaction.force,
-              torque: AutoMovieEngineVector3.cross(
-                AutoMovieEngineVector3.subtract(pivot, sample.center),
-                sample.reaction.force,
-              ),
+              torque: { ...torque },
             },
             residual: {
               force: { x: 0, y: 0, z: 0 },
@@ -142,6 +145,7 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
             },
             pointCount: bones.length,
           });
+        }
       }
     };
   }
@@ -151,8 +155,8 @@ export namespace AutoMovieEnginePhysicalSpanContacts {
    */
   interface IPlayedBody {
     id: string;
-    play: ReturnType<typeof AutoMovieEnginePhysicalSpanPose.preparePlay>;
-    colliders: readonly IAutoMovieContactReceipt["a"][];
+    at: number;
+    colliders: ReadonlyMap<string, number> | undefined;
   }
 
   /** Inputs for one recorded span substep. */

@@ -9,10 +9,11 @@ import type {
   IAutoMoviePhysicalSupportWrench,
 } from "@automovie/interface";
 
+import { physicalPlaybackInterpolation } from "./internal/physicalPlaybackInterpolation";
 import {
-  physicalPlaybackInterpolation,
-} from "./internal/physicalPlaybackInterpolation";
-import { prepareSamplePhysicalOwnership } from "./internal/samplePhysicalOwnership";
+  prepareCompletedPhysicalOwnership,
+  prepareSamplePhysicalOwnership,
+} from "./internal/samplePhysicalOwnership";
 
 /**
  * Owned fixed-step replay data. Readers never advance a solver. Checkpoints
@@ -25,7 +26,7 @@ export class AutoMovieEnginePhysicsCache {
    * Native controller, target-fitting and ownership policy epoch, included in
    * content identity.
    */
-  public static readonly protocol: string = "automovie.physical-cache.v28";
+  public static readonly protocol: string = "automovie.physical-cache.v29";
   /** Stored with replay data so incompatible checkpoints never resume. */
   public readonly protocol: string = AutoMovieEnginePhysicsCache.protocol;
   /** Frame zero followed by every completed fixed step. */
@@ -55,7 +56,7 @@ export class AutoMovieEnginePhysicsCache {
   )[] = [];
   /** Actual recovery requests, exposed to the authored support-plan consumer. */
   public readonly recovery: Record<string, IAutoMoviePhysicalRecoveryState> =
-    {};
+    Object.create(null);
   /** Contact episodes, in start-time order. */
   public readonly contacts: IAutoMovieContactReceipt[] = [];
   /**
@@ -70,6 +71,10 @@ export class AutoMovieEnginePhysicsCache {
   private readonly breaks: (
     step: number,
   ) => (body: string, bone: string) => boolean;
+
+  private completedBreaks:
+    | ReturnType<typeof physicalPlaybackInterpolation.prepareCompletedBreaks>
+    | undefined;
   /*
    * A segment's recorded native authority, by its body and bone.
    */
@@ -80,12 +85,9 @@ export class AutoMovieEnginePhysicsCache {
   /*
    * One segment's state between two fixed steps.
    */
-  private readonly segment: (
-    from: IAutoMoviePhysicalSegmentState,
-    to: IAutoMoviePhysicalSegmentState,
-    u: number,
-    chord: boolean,
-  ) => IAutoMoviePhysicalSegmentState;
+  private readonly segment: ReturnType<
+    typeof physicalPlaybackInterpolation.prepareSegment
+  >;
 
   /**
    * Identity includes solver version, profiles, settings and all sampled
@@ -97,9 +99,9 @@ export class AutoMovieEnginePhysicsCache {
     /** Fixed steps per second. */
     public readonly rate: number,
     /** Complete film seconds. */
-    public readonly duration: number,
+    public readonly end: number,
   ) {
-    this.owner = prepareSamplePhysicalOwnership(this.ownership, duration);
+    this.owner = prepareSamplePhysicalOwnership(this.ownership, end);
     this.breaks = physicalPlaybackInterpolation.prepareBreaks(
       this.contacts,
       this.impulses,
@@ -119,28 +121,75 @@ export class AutoMovieEnginePhysicsCache {
    * (`IAutoMoviePhysicsCache.at`).
    */
   public at(t: number): IAutoMoviePhysicalFrame {
-    if (t < 0 || t > this.duration || this.frames.length === 0)
-      throw new Error("Physics cache read outside completed film");
-    const step: number = t * this.rate;
+    const step: number = this.stepAt(t);
     const low: number = Math.floor(step);
     const a: IAutoMoviePhysicalFrame | undefined = this.frames[low];
     const b: IAutoMoviePhysicalFrame | undefined = this.frames[Math.ceil(step)];
     if (!a || !b) throw new Error("Physics cache is incomplete");
     const u: number = step - low;
+    if (u === 0) return { time: t, bodies: structuredClone(a.bodies) };
     const broken: (body: string, bone: string) => boolean = this.breaks(low);
-    const bodies: IAutoMoviePhysicalFrame["bodies"] = {};
-    for (const [id, segments] of Object.entries(a.bodies)) {
-      const out: Record<string, IAutoMoviePhysicalSegmentState> = (bodies[id] =
-        {});
-      for (const [bone, state] of Object.entries(segments))
-        out[bone] = this.segment(
-          state,
-          b.bodies[id]![bone]!,
-          u,
-          broken(id, bone),
-        );
-    }
+    const bodies: IAutoMoviePhysicalFrame["bodies"] = Object.fromEntries(
+      Object.entries(a.bodies).map(([id, segments]) => [
+        id,
+        Object.fromEntries(
+          Object.entries(segments).map(([bone, state]) => [
+            bone,
+            this.segment(state, b.bodies[id]![bone]!, broken(id, bone))(u),
+          ] as const),
+        ),
+      ] as const),
+    );
     return { time: t, bodies };
+  }
+
+  /**
+   * Prepare one displayed body's reads over a finished, fixed cache.
+   * @internal
+   */
+  public prepareCompletedBodyAt(
+    id: string,
+  ): (t: number) => Record<string, IAutoMoviePhysicalSegmentState> {
+    const hasBreak = (this.completedBreaks ??=
+      physicalPlaybackInterpolation.prepareCompletedBreaks(
+        this.contacts,
+        this.impulses,
+        this.rate,
+      ));
+    const breaks = new Map<string, (step: number) => boolean>();
+    type Read = (u: number) => IAutoMoviePhysicalSegmentState;
+    let interval: number = -1;
+    let curves: [string, Read][] = [];
+    const bodyAt = (step: number): Record<string, IAutoMoviePhysicalSegmentState> => {
+      const bodies: IAutoMoviePhysicalFrame["bodies"] | undefined =
+        this.frames[step]?.bodies;
+      if (bodies === undefined || !Object.hasOwn(bodies, id))
+        throw new Error("Physics cache is incomplete");
+      return bodies[id]!;
+    };
+    return (t) => {
+      const step: number = this.stepAt(t);
+      const low: number = Math.floor(step);
+      const u: number = step - low;
+      if (u === 0) return structuredClone(bodyAt(low));
+      if (interval !== low) {
+        const next = bodyAt(low + 1);
+        curves = Object.entries(bodyAt(low)).map(([bone, state]): [string, Read] => {
+          if (!Object.hasOwn(next, bone)) throw new Error("Physics cache is incomplete");
+          let broken = breaks.get(bone);
+          if (broken === undefined) breaks.set(bone, (broken = hasBreak(id, bone)));
+          return [bone, this.segment(state, next[bone]!, broken(low))];
+        });
+        interval = low;
+      }
+      return Object.fromEntries(curves.map(([bone, read]) => [bone, read(u)]));
+    };
+  }
+
+  private stepAt(t: number): number {
+    if (!(t >= 0 && t <= this.end) || this.frames.length === 0)
+      throw new Error("Physics cache read outside completed film");
+    return physicalPlaybackInterpolation.stepAt(t, this.rate, this.end);
   }
 
   /**
@@ -155,5 +204,15 @@ export class AutoMovieEnginePhysicsCache {
     t: number,
   ): IAutoMoviePhysicalOwnershipEvent["kind"] {
     return this.owner(body, bone)(t);
+  }
+
+  /**
+   * Prepare fixed ownership histories once their native run has finished.
+   * @internal
+   */
+  public prepareCompletedOwnership(): ReturnType<
+    typeof prepareCompletedPhysicalOwnership
+  > {
+    return prepareCompletedPhysicalOwnership(this.ownership, this.end);
   }
 }

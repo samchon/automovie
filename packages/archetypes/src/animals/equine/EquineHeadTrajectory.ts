@@ -95,31 +95,13 @@ export namespace EquineHeadTrajectory {
     head: number;
   }
 
-  /*
-   * A chosen trajectory: the turns it passes through, the start itself for a direct
-   * trajectory.
-   */
-  export interface IPath {
-    /*
-     * Whether the trajectory runs straight from start to goal.
-     */
-    direct: boolean;
-
-    /*
-     * The dip it passes through when not direct.
-     */
-    via: EquineHeadReach.ITurn;
-  }
+  /** One admitted neck and head trajectory by its normalized share. */
+  export type TurnReader = (share: number) => EquineHeadReach.ITurn;
 
   /*
-   * Plan a trajectory from start turns to goal turns around another body.
-   * Parameter bars: The current bars.
-   * Parameter radii: The neck's and head's radii.
-   * Parameter start: The turns the trajectory starts from.
-   * Parameter goal: The turns it ends at.
-   * Parameter obstacles: The other body's bars.
-   * Returns: The trajectory.
-   * When no candidate trajectory clears the other body.
+   * Plan against the currently displayed bars and obstacles. Each candidate
+   * samples its two prepared quaternion curves for the checks and, if admitted,
+   * the final pose read.
    */
   export function plan(
     bars: EquineHeadReach.IBars,
@@ -127,58 +109,26 @@ export namespace EquineHeadTrajectory {
     start: EquineHeadReach.ITurn,
     goal: EquineHeadReach.ITurn,
     obstacles: readonly IObstacle[],
-  ): IPath {
-    const direct: IPath = { direct: true, via: start };
+  ): TurnReader {
+    const direct: TurnReader = prepareLeg(start, goal);
     if (obstacles.length === 0) return direct;
-    const prepared: IPreparedObstacle[] = obstacles.map(prepareObstacle);
-    let best: IClearance = clearance(
-      bars,
-      radii,
-      start,
-      goal,
-      direct,
-      prepared,
-    );
+    const clearance: (turnAt: TurnReader) => IClearance =
+      prepareClearance(bars, radii, obstacles.map(prepareObstacle));
+    let best: IClearance = clearance(direct);
     if (best.gap >= 0) return direct;
     for (const dip of DIPS) {
-      const path: IPath = {
-        direct: false,
-        via: EquineHeadReach.pitched(bars, dip, dip / 2),
-      };
-      const clear: IClearance = clearance(
-        bars,
-        radii,
-        start,
-        goal,
-        path,
-        prepared,
-      );
+      const via: EquineHeadReach.ITurn = EquineHeadReach.pitched(bars, dip, dip / 2);
+      const first: TurnReader = prepareLeg(start, via);
+      const second: TurnReader = prepareLeg(via, goal);
+      const path: TurnReader = (share: number): EquineHeadReach.ITurn =>
+        share <= 0.5 ? first(2 * share) : second(2 * share - 1);
+      const clear: IClearance = clearance(path);
       if (clear.gap >= 0) return path;
       if (clear.gap > best.gap) best = clear;
     }
     throw new RangeError(
       `No head trajectory clears the other body: the best still passes ${-best.gap} m into its ${best.where}`,
     );
-  }
-
-  /*
-   * The turns a trajectory shows at a share.
-   * Parameter path: The trajectory.
-   * Parameter start: Its start turns.
-   * Parameter goal: Its goal turns.
-   * Parameter share: The share, 0 to 1.
-   * Returns: The turns to show in full.
-   */
-  export function shown(
-    path: IPath,
-    start: EquineHeadReach.ITurn,
-    goal: EquineHeadReach.ITurn,
-    share: number,
-  ): EquineHeadReach.ITurn {
-    if (path.direct) return between(start, goal, share);
-    return share <= 0.5
-      ? between(start, path.via, 2 * share)
-      : between(path.via, goal, 2 * share - 1);
   }
 
   /*
@@ -189,22 +139,9 @@ export namespace EquineHeadTrajectory {
     return { neck: IDENTITY, head: IDENTITY };
   }
 
-  /*
-   * Each bar slerped between two turns.
-   */
-  function between(
-    from: EquineHeadReach.ITurn,
-    to: EquineHeadReach.ITurn,
-    share: number,
-  ): EquineHeadReach.ITurn {
-    return {
-      neck: AutoMovieEngineQuaternion.prepareSlerp(from.neck, to.neck)(share),
-      head: AutoMovieEngineQuaternion.prepareSlerp(from.head, to.head)(share),
-    };
-  }
 
   /* Prepare the fixed neck and head endpoints for a candidate leg. */
-  function prepareLeg(
+  export function prepareLeg(
     from: EquineHeadReach.ITurn,
     to: EquineHeadReach.ITurn,
   ): (share: number) => EquineHeadReach.ITurn {
@@ -224,15 +161,11 @@ export namespace EquineHeadTrajectory {
    * A trajectory's least clearance from every obstacle over its checked shares, its
    * end allowed to touch: negative where it passes into one.
    */
-  function clearance(
+  function prepareClearance(
     bars: EquineHeadReach.IBars,
     radii: IRadii,
-    start: EquineHeadReach.ITurn,
-    goal: EquineHeadReach.ITurn,
-    path: IPath,
     obstacles: readonly IPreparedObstacle[],
-  ): IClearance {
-    let least: IClearance = { gap: Infinity, where: "" };
+  ): (turnAt: TurnReader) => IClearance {
     const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(bars.head, {
       x: 0,
       y: 1,
@@ -251,46 +184,38 @@ export namespace EquineHeadTrajectory {
       nose,
       bars.poll,
     );
-    const first: (share: number) => EquineHeadReach.ITurn = prepareLeg(
-      start,
-      path.direct ? goal : path.via,
-    );
-    const second: ((share: number) => EquineHeadReach.ITurn) | undefined =
-      path.direct ? undefined : prepareLeg(path.via, goal);
-    const turnAt: (share: number) => EquineHeadReach.ITurn =
-      second === undefined
-        ? first
-        : (share: number): EquineHeadReach.ITurn =>
-            share <= 0.5 ? first(2 * share) : second(2 * share - 1);
-    for (let k: number = 0; k <= CHECKS; k++) {
-      const share: number = k / CHECKS;
-      const turn: EquineHeadReach.ITurn = turnAt(share);
-      const poll: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        bars.root,
-        AutoMovieEngineQuaternion.rotateVector(turn.neck, neckOffset),
-      );
-      const tip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        poll,
-        AutoMovieEngineQuaternion.rotateVector(turn.head, muzzleOffset),
-      );
-      const allowance: number = k === CHECKS ? TOUCH : 0;
-      for (const obstacle of obstacles) {
-        const neck: number =
-          obstacle.gap(bars.root, poll, radii.neck) + allowance;
-        const head: number = obstacle.gap(poll, tip, radii.head) + allowance;
-        if (neck < least.gap)
-          least = {
-            gap: neck,
-            where: `${obstacle.id} with the neck at share ${share}`,
-          };
-        if (head < least.gap)
-          least = {
-            gap: head,
-            where: `${obstacle.id} with the head at share ${share}`,
-          };
+    return (turnAt: TurnReader): IClearance => {
+      let least: IClearance = { gap: Infinity, where: "" };
+      for (let k: number = 0; k <= CHECKS; k++) {
+        const share: number = k / CHECKS;
+        const turn: EquineHeadReach.ITurn = turnAt(share);
+        const poll: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          bars.root,
+          AutoMovieEngineQuaternion.rotateVector(turn.neck, neckOffset),
+        );
+        const tip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          poll,
+          AutoMovieEngineQuaternion.rotateVector(turn.head, muzzleOffset),
+        );
+        const allowance: number = k === CHECKS ? TOUCH : 0;
+        for (const obstacle of obstacles) {
+          const neck: number =
+            obstacle.gap(bars.root, poll, radii.neck) + allowance;
+          const head: number = obstacle.gap(poll, tip, radii.head) + allowance;
+          if (neck < least.gap)
+            least = {
+              gap: neck,
+              where: `${obstacle.id} with the neck at share ${share}`,
+            };
+          if (head < least.gap)
+            least = {
+              gap: head,
+              where: `${obstacle.id} with the head at share ${share}`,
+            };
+        }
       }
-    }
-    return least;
+      return least;
+    };
   }
 
   /*
@@ -300,9 +225,8 @@ export namespace EquineHeadTrajectory {
     if (obstacle.kind === "solid") {
       // Godot's convex polygon shape builds its hull in _setup and reuses it
       // for segment queries. This reader belongs to the current obstacle pose.
-      const distance: ReturnType<
-        typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
-      > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(obstacle.shape)(ORIGIN);
+      const distance: AutoMovieEnginePhysics.ISegmentDistance =
+        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(obstacle.shape)(ORIGIN);
       return {
         id: obstacle.id,
         gap: (

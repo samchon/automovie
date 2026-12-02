@@ -29,7 +29,7 @@ export namespace physicalBalanceStance {
 export function preparePhysicalBalanceStanceImplementation(
   fixed: Pick<
     AutoMovieEnginePhysicalBalanceTypes.ISense,
-    "limbs" | "legMass" | "policy" | "gravity"
+    "profile" | "limbs" | "legMass" | "policy" | "gravity"
   >,
 ): (
   input: AutoMovieEnginePhysicalBalance.IStanceInput,
@@ -37,26 +37,32 @@ export function preparePhysicalBalanceStanceImplementation(
   // The policy's force bound over the heaviest leg less its weight.
   const heaviest: number = Math.max(
     ...fixed.limbs.map(
-      (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): number =>
-        fixed.legMass(limb),
+      (_limb: AutoMovieEnginePhysicalBalanceTypes.ILimb, place: number): number =>
+        fixed.legMass(place),
     ),
   );
   const bound: number = fixed.policy.maximumForce / heaviest - fixed.gravity;
+  const swingLegs = fixed.limbs.map((limb) =>
+    AutoMovieEnginePhysicalStanceSwing.prepareSwingLeg(fixed.profile, limb),
+  );
+  const momentum = AutoMovieEnginePhysicalStanceSwing.prepareMomentum(fixed.profile);
+  const inertia = AutoMovieEnginePhysicalStanceHip.prepareInertia(fixed.profile);
+  const assess = AutoMovieEnginePhysicalBalance.prepareAssess({
+    gravity: fixed.gravity,
+    pattern: fixed.policy.pattern,
+    maximumStep: fixed.policy.maximumStep,
+    margin: fixed.policy.margin,
+    swingDuration: fixed.policy.duration,
+    inset: AutoMovieEnginePhysicalStanceBalance.MARGIN,
+  });
   return (
     input: AutoMovieEnginePhysicalBalance.IStanceInput,
   ): AutoMovieEnginePhysicalBalance.IStance => {
   const { state, sense } = input;
   const lifted: string[] = AutoMovieEnginePhysics.physicalRecoveryLifted(state);
-  const planted: IAutoMoviePhysicalSupportPatch[] = sense.limbs
-    .filter(
-      (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): boolean =>
-        !lifted.includes(limb.bone),
-    )
-    .map(
-      (
-        limb: AutoMovieEnginePhysicalBalanceTypes.ILimb,
-      ): IAutoMoviePhysicalSupportPatch => sense.footprint(limb, state),
-    );
+  const planted: IAutoMoviePhysicalSupportPatch[] = sense.limbs.flatMap(
+    (limb, place) => lifted.includes(limb.bone) ? [] : [sense.footprint(place, state)],
+  );
   const plane: number =
     planted.length > 0
       ? Math.min(
@@ -72,14 +78,7 @@ export function preparePhysicalBalanceStanceImplementation(
   // (`AutoMovieEnginePhysicalStanceSwing.swingBound`), under the policy's force bound over
   // the heaviest leg less its weight; the swing lasts at least
   // `AutoMovieEnginePhysicalBalance.MINIMUM_SWING`.
-  const legs = sense.limbs.map(
-    (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb) =>
-      AutoMovieEnginePhysicalStanceSwing.swingLeg(
-        sense.profile,
-        sense.segments,
-        limb,
-      ),
-  );
+  const legs = swingLegs.map((read) => read(sense.segments));
   const leg = legs.reduce((a, b) => (b.mass > a.mass ? b : a));
   const omega: number = Math.sqrt(
     sense.gravity / Math.max(1e-6, sense.center.y - plane),
@@ -88,11 +87,7 @@ export function preparePhysicalBalanceStanceImplementation(
   // The body's rotation counts in its capture point (`AutoMovieEnginePhysicalStanceBalance`
   // `.momentum`, `.spin`).
   const angular: IAutoMovieVector3 =
-    AutoMovieEnginePhysicalStanceSwing.momentum(
-      sense.profile,
-      sense.segments,
-      sense.center,
-    );
+    momentum(sense.segments, sense.center);
   const spin: IAutoMovieVector3 = AutoMovieEnginePhysicalStanceSwing.spin(
     angular,
     omega,
@@ -118,7 +113,7 @@ export function preparePhysicalBalanceStanceImplementation(
     return last &&
       seat &&
       (seat.bearing ?? 1) < 1 &&
-      sense.seconds - last.time < AutoMovieEnginePhysicalStanceBalance.UNLOAD
+      sense.time - last.time < AutoMovieEnginePhysicalStanceBalance.UNLOAD
       ? (seat.bearing ?? 0)
       : undefined;
   })();
@@ -143,11 +138,7 @@ export function preparePhysicalBalanceStanceImplementation(
     AutoMovieEnginePhysicalStanceBalance.tipping({
       tilt,
       momentum: angular,
-      inertia: AutoMovieEnginePhysicalStanceHip.inertia(
-        sense.profile,
-        sense.segments,
-        sense.center,
-      ),
+      inertia: inertia(sense.segments, sense.center),
       omega,
       range: physicalBalanceStance.TIP,
     });
@@ -159,11 +150,12 @@ export function preparePhysicalBalanceStanceImplementation(
   // authored rotation turns that.
   const heading: IAutoMovieVector3 = (() => {
     let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const swinging = AutoMovieEnginePhysics.physicalRecoverySwing(state);
     for (const limb of sense.limbs) {
       const anchor = state.seating?.[limb.bone]?.anchor;
       const goal: IAutoMovieRigidTransform | undefined =
         sense.targets[limb.bone];
-      if (!anchor || !goal || AutoMovieEnginePhysics.physicalRecoveryLimbSwing(state, limb.bone))
+      if (!anchor || !goal || swinging.some((step) => step.bone === limb.bone))
         continue;
       sum = AutoMovieEngineVector3.add(
         sum,
@@ -224,23 +216,15 @@ export function preparePhysicalBalanceStanceImplementation(
       swing: IAutoMoviePhysicalBalance.IAssessInput["swing"],
       pair?: readonly [string, string],
     ): IAutoMoviePhysicalBalance.IResult =>
-      AutoMovieEnginePhysicalBalance.assess({
+      assess({
         center: sense.center,
         velocity: sense.velocity,
-        gravity: sense.gravity,
         floor: plane,
         supports,
-        pattern: sense.policy.pattern,
-        maximumStep: sense.policy.maximumStep,
-        // The capture point counts as outside once past the shrunken support
-        // by the policy's margin (`AutoMovieEnginePhysicalBalance.assess`).
-        margin: sense.policy.margin,
-        swingSeconds: sense.policy.duration,
         spin,
         heading,
         ...(forced ? { force: true } : {}),
         ...(swing ? { swing } : {}),
-        inset: AutoMovieEnginePhysicalStanceBalance.MARGIN,
         ...(state.landings?.length
           ? { recent: state.landings[state.landings.length - 1]!.bone }
           : {}),

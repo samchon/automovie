@@ -1,10 +1,8 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
 
@@ -91,14 +89,12 @@ export function HumanMountOnTrajectories(
   // goal. A swing may replace the world ankle goal with joint keys.
   const arms: ReturnType<typeof seatedHands.prepareArms> =
     seatedHands.prepareArms(body, props.palms);
+  const prepareBearing = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read =>
+    (t, projection, evaluation) => arms(read(t, projection, evaluation), 1);
   const bearing: IAutoMovieMotionHumanActionPlan = {
     ...swung,
-    posture: (
-      t: number,
-      channels?: readonly AutoMovieMotionHumanChannel[],
-      projection?: IAutoMovieMotionHumanPosture.Projection,
-    ): IAutoMovieMotionHumanPosture =>
-      arms(swung.posture(t, channels, projection), 1),
+    posture: prepareBearing(swung.posture),
+    preparePosture: (channels) => prepareBearing(swung.preparePosture?.(channels) ?? swung.posture),
   };
   const disc: number = 0.25 * body.measure.thigh;
   // Each hand comes to its own thigh on its own side of the trunk, so the

@@ -18,6 +18,9 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
+import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 import { prepareHumanGripAperture } from "../../compose/internal/prepareHumanGripAperture";
 import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
 import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
@@ -94,8 +97,8 @@ export function handlingCases(
           ],
           props: [],
           composition: AutoMovieMotionHumanChain.subject("a")
-            .stand({ hold: 0.4 })
-            .walk({ to: { x: 0, y: 0, z: 0.6 } }).node,
+            .play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 0.4 } })
+            .play({ name: "walk", template: AutoMovieMotionHumanGait.walk, params: { to: { x: 0, y: 0, z: 0.6 } } }).node,
         });
       const rehearsed: ReturnType<typeof rehearsal.bones> =
         rehearsal.bones("a");
@@ -177,11 +180,11 @@ export function handlingCases(
           ],
           props: [bottle],
           composition: AutoMovieMotionHumanChain.subject("a")
-            .stand({ hold: 0.4 })
-            .pickUp({ prop: "bottle", handle: "handle", hand: "right" })
-            .walk({ to: { x: 0, y: 0, z: 0.6 } })
-            .putDown({ prop: "bottle", to: target, yaw: 0, hand: "right" })
-            .stand({ hold: 0.4 }).node,
+            .play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 0.4 } })
+            .play({ name: "pickUp", template: AutoMovieMotionHumanHandling.pickUp, params: { prop: "bottle", handle: "handle", hand: "right" } })
+            .play({ name: "walk", template: AutoMovieMotionHumanGait.walk, params: { to: { x: 0, y: 0, z: 0.6 } } })
+            .play(AutoMovieMotionHumanHandling.putDownPlaying({ prop: "bottle", to: target, yaw: 0, hand: "right" }))
+            .play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 0.4 } }).node,
         });
       const up = performance.segments("a").find((s) => s.name === "pickUp")!;
       const down = performance.segments("a").find((s) => s.name === "putDown")!;

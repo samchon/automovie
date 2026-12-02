@@ -814,6 +814,8 @@ function prepareHeldSite(
     chain,
   )(posture).frames.at(-1)!;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(effector.prop);
+  const siteAt: ((t: number) => IAutoMovieRigidTransform) | undefined =
+    effector.site === undefined ? undefined : reader.prepareSite?.(effector.site);
   const prop: IHumanFrameReader = prepareHumanFrame(context, {
     type: "held",
     prop: effector.prop,
@@ -822,10 +824,7 @@ function prepareHeldSite(
     const film: number = context.offset + t;
     const held: IAutoMovieRigidTransform = prop.at(t);
     if (effector.site === undefined) return relative(hand, held);
-    const site: IAutoMovieRigidTransform | undefined = reader.site?.(
-      effector.site,
-      film,
-    );
+    const site: IAutoMovieRigidTransform | undefined = siteAt?.(film);
     if (site === undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",

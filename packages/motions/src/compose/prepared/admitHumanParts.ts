@@ -10,7 +10,10 @@ import { admitHumanFlights } from "./admitHumanFlights";
 import { admitHumanForces } from "./admitHumanForces";
 import { admitHumanInputs } from "./admitHumanInputs";
 import { admitHumanLimits } from "./admitHumanLimits";
-import { admitHumanModifiers } from "./admitHumanModifiers";
+import {
+  admitHumanModifiers,
+  admitHumanWeaponModifiers,
+} from "./admitHumanModifiers";
 import { admitHumanTools } from "./admitHumanTools";
 import { admitHumanWeapons } from "./admitHumanWeapons";
 
@@ -29,7 +32,9 @@ export function admitHumanParts(
     props.base,
     ...props.parts,
   ];
-  admitHumanModifiers(parts);
+  const modifiers: readonly string[] = admitHumanModifiers(parts);
+  admitHumanClaims(parts);
+  admitHumanWeaponModifiers(parts, modifiers);
   admitHumanBases(props.parts);
   admitHumanTools(parts);
   admitHumanFlights(props.base, props.parts);
@@ -42,7 +47,6 @@ export function admitHumanParts(
     );
     admitHumanInputs(name, part, earlier);
     admitHumanWeapons(name, part, earlier);
-    admitHumanClaims(name, part, earlier);
     admitHumanForces(name, part, context.subject, props.phases.end);
   });
 }

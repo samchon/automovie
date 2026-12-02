@@ -16,7 +16,9 @@ import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHand,
@@ -435,7 +437,7 @@ export function planHumanHeldSupport(
   };
   const group: IAutoMovieMotionHumanArmPlanned.ITogether =
     humanArmPlannedTogether(context.handover, true, context.tempo);
-  const arm: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried({
+  const carry: IAutoMovieMotionHumanArmCarry.ICarry = {
     body,
     side: other,
     start: span.start,
@@ -471,14 +473,20 @@ export function planHumanHeldSupport(
         reference: chosen.reference,
       };
     },
-  });
-  group.solved = humanArmPlannedPlanned(
-    body,
-    span,
-    group.carries,
-    (t: number): IAutoMovieMotionHumanPosture =>
-      digits.write(lead.posture(t), t),
-    group,
+  };
+  const arm: IAutoMovieMotionHumanPrimitive = humanArmCarryCarried(
+    carry,
+    undefined,
+    undefined,
+    (member: IAutoMovieMotionHumanArmCarry.ICarry): IAutoMovieMotionHumanArmTrajectory.Played =>
+      humanArmPlannedPlanned(
+        body,
+        span,
+        [member],
+        (t, projection, evaluation): IAutoMovieMotionHumanPosture =>
+          digits.write(lead.posture(t, projection, evaluation), t),
+        group,
+      )[0]!,
   );
   return [
     digits,

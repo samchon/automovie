@@ -172,6 +172,8 @@ export namespace EquineAirs {
       rightHind: body.chain("rightHind", gathered, placed.rightHind),
     };
     const apex: number = (GRAVITY * cue.hold * cue.hold) / 8;
+    const gather: ReturnType<typeof EquineStanceSupport.prepareBlend> =
+      EquineStanceSupport.prepareBlend(start.trunk, gathered);
     return {
       cue,
       start,
@@ -179,7 +181,7 @@ export namespace EquineAirs {
       keys: [1],
       events: [],
       goal: (share: number): EquineBodyPose.IGoal => ({
-        trunk: EquineStanceSupport.blend(start.trunk, gathered, share),
+        trunk: gather(share),
         limbs: placed,
       }),
       hold: (seconds: number): EquineBodyPose.IGoal => {

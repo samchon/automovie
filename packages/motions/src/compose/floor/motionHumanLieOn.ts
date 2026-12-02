@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
@@ -36,9 +37,15 @@ import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
-import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
+import {
+  type IHumanMaterialContactSnapshot,
+  type IHumanPreparedMaterialContactSite,
+  prepareHumanMaterialContact,
+  readHumanMaterialContactSnapshot,
+} from "../../posture/internal/humanMaterialContactPrepare";
 import { prepareHumanMaterialContactStill } from "../../posture/internal/humanMaterialContactStill";
-import { humanMaterialContactPreparePosture } from "../../posture/internal/humanMaterialContactPreparePosture";
+import { prepareHumanMaterialContactPosture } from "../../posture/internal/humanMaterialContactPreparePosture";
+import { prepareMotionIntervalLinear } from "../internal/motionIntervalLinear";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 
 /*
@@ -96,8 +103,12 @@ export function motionHumanLieOn<Instant extends string>(
     props.edge,
     "seat",
   );
-  const prepared: IHumanMaterialContactSite | undefined =
-    humanMaterialContactPrepare(reader, surface.id)(context.offset);
+  const { offset: film } = context;
+  const { end } = props.phases;
+  const openingMaterial: IHumanMaterialContactSnapshot =
+    readHumanMaterialContactSnapshot(reader, film);
+  const prepared: IHumanPreparedMaterialContactSite | undefined =
+    prepareHumanMaterialContact(reader, surface.id)(film, openingMaterial);
   if (prepared === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -106,16 +117,16 @@ export function motionHumanLieOn<Instant extends string>(
       reason: "the site does not declare a lying face",
       fix: "use a dimensioned bed or bench surface",
     });
+  const face: IHumanMaterialContactFace = prepared.opening();
   const material: IHumanMaterialContactSite = prepareHumanMaterialContactStill(
     reader,
     prepared,
-  )(context.offset, context.offset + props.phases.end);
-  const face: IHumanMaterialContactFace = material.at(context.offset);
+  )(film, film + end, face);
   const bed: IAutoMovieRigidTransform = face.frame;
   const carry: ReturnType<typeof prepareCarryHumanPosture> =
     prepareCarryHumanPosture(bed);
   const seat: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(
-    reader.frame(context.offset),
+    openingMaterial.frame,
   )({ position: edge.frame.translation, rotation: edge.frame.rotation });
   prepareLieOnSurfaceFits(body, MARGIN)(surface);
 
@@ -235,43 +246,47 @@ export function motionHumanLieOn<Instant extends string>(
       reason: `this route reaches ${keys.length - 1} postures after its entry, and ${props.times.length} arrival instants were named`,
       fix: "name one arrival instant per posture of the route",
     });
-  const end: number = props.phases.end;
   // Each stage's instants resolved once, where they enter.
   const opening: number = props.phases.time(props.start);
   const arrivals: number[] = props.times.map((name: Instant): number =>
     props.phases.time(name),
   );
-  const clocks: IClock[] = props.times.map((name: Instant, i: number): IClock => {
+  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const clocks: IClock[] = arrivals.map((arrival: number, i: number): IClock => {
     const start: number = i === 0 ? opening : arrivals[i - 1]!;
-    if (arrivals[i]! <= start)
+    if (arrival <= start)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "at",
-        value: name,
+        value: props.times[i]!,
         reason: "an arrival does not follow the previous posture",
         fix: "name the transition's arrivals in increasing time order",
       });
-    const from: Instant = i === 0 ? props.start : props.times[i - 1]!;
-    return {
+    const progress: (t: number) => number = prepareMotionIntervalLinear(
       start,
-      ratio: props.phases.ratio(from, name),
-    };
+      arrival,
+    );
+    return { start, ratio: (t: number): number => share(progress(t)) };
   });
-  const exterior: (
-    posture: IAutoMovieMotionHumanPosture,
-    face: IHumanMaterialContactFace,
-  ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-    humanMaterialContactPreparePosture(body);
-  const torso: (
-    posture: IAutoMovieMotionHumanPosture,
-    face: IHumanMaterialContactFace,
-  ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-    humanMaterialContactPreparePosture(body, ["hips", "spine", "chest"]);
-  const headContact: (
-    posture: IAutoMovieMotionHumanPosture,
-    face: IHumanMaterialContactFace,
-  ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-    humanMaterialContactPreparePosture(body, ["head"]);
+  const contact = material.prepareContact();
+  const exterior = prepareHumanMaterialContactPosture(
+    body,
+    material,
+    body.colliders.bones,
+    contact,
+  );
+  const torso = prepareHumanMaterialContactPosture(
+    body,
+    material,
+    ["hips", "spine", "chest"],
+    contact,
+  );
+  const headContact = prepareHumanMaterialContactPosture(
+    body,
+    material,
+    ["head"],
+    contact,
+  );
   const vertical: number = AutoMovieEngineQuaternion.rotateVectorY(
     bed.rotation,
     HUMAN_MATERIAL_CONTACT_NORMAL,
@@ -316,9 +331,9 @@ export function motionHumanLieOn<Instant extends string>(
   // beyond its perimeter cannot raise the torso.
   function height(posture: IAutoMovieMotionHumanPosture): number {
     const held: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-      torso(posture, face);
+      torso(posture, bed);
     const low: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-      exterior(posture, face);
+      exterior(posture, bed);
     if (held === undefined || low === undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
@@ -416,9 +431,9 @@ export function motionHumanLieOn<Instant extends string>(
   ): IAutoMovieMotionHumanContactWindow[] {
     const value: IAutoMovieMotionHumanPosture = staged(start * end);
     const hull: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
-      torso(value, face);
+      torso(value, bed);
     const cap: IAutoMovieMotionHumanContactWindow.IMaterial | undefined = exact
-      ? headContact(value, face)
+      ? headContact(value, bed)
       : undefined;
     return [
       ...(near(hull)
@@ -489,7 +504,7 @@ export function motionHumanLieOn<Instant extends string>(
     contacts,
     posture: (t: number): IAutoMovieMotionHumanPosture => {
       const held: number = Math.min(end, Math.max(0, t));
-      return carry(staged(held))(material.at(context.offset + held).frame);
+      return carry(staged(held))(material.at(film + held).frame);
     },
     base: rise ? { kind: "seated" } : { kind: "lying" },
   };

@@ -4,7 +4,6 @@ import * as THREE from "three";
 import { AutoMovieRenderCollisionSource } from "../../AutoMovieRenderCollisionSource";
 import { AutoMovieRenderInspectionPath } from "../../AutoMovieRenderInspectionPath";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
-import { readAssemblyContacts } from "./readAssemblyContacts";
 import { readCollisionCord } from "./readCollisionCord";
 import { readCollisionInstances } from "./readCollisionInstances";
 import { readCollisionMesh } from "./readCollisionMesh";
@@ -22,7 +21,7 @@ import { readCollisionMesh } from "./readCollisionMesh";
  * is returned by the identities of its collected parts, read once per
  * declaring root: each part's body and give, and the never-colliding pairs. A
  * built model whose parts moved apart since build adds the pairs of its rigid
- * groups that touched as built (`readAssemblyContacts`, read once per model).
+ * groups that touched as built (`AutoMovieRenderCollisionSource.assemblyContacts`).
  * Parameter layer: The placed layer and its source-owned identities.
  * Parameter budget: Posed-vertex allowance charged when a surface is read, and an
  * optional part allowance charged per collected part; collection stops when
@@ -184,11 +183,12 @@ export function collectCollisionParts(
   }
 
   // A built model some of whose parts moved apart (a turned hinge): a pair of
-  // two groups that touched as built stays exempt, MoveIt's default-pose rule
-  // (`readAssemblyContacts`); every other pair of two groups is checked.
+  // two groups that touched as built stays exempt under MoveIt's default-pose rule.
+  // Every other pair of two groups is checked.
   for (const { root, groups } of hinged) {
-    const contacts: ReadonlySet<string> = readAssemblyContacts(root);
-    if (contacts.size === 0) continue;
+    const contacts: ReadonlySet<string> | undefined =
+      AutoMovieRenderCollisionSource.assemblyContacts(root);
+    if (contacts === undefined || contacts.size === 0) continue;
     const members: Map<string, ICollectCollisionPartsMember> = new Map();
     groups.forEach((set: ReadonlySet<THREE.Object3D>, group: number): void => {
       for (const part of set) members.set(part.uuid, { part, group });

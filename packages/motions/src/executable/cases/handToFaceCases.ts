@@ -70,8 +70,10 @@ export function handToFaceCases(
       try {
         performance = perform(
           body,
-          AutoMovieMotionHumanChain.subject("a").act("handToFace", {
-            kind: task,
+          AutoMovieMotionHumanChain.subject("a").play({
+            name: "handToFace",
+            params: { kind: task },
+            template: () => { throw new Error("Hand-to-face capture requires a prepared hand-to-face template."); },
           }),
         );
       } catch (error) {

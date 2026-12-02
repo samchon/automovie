@@ -57,6 +57,7 @@ export function throwObjectBalance(
         },
       ),
       target: prepareTarget(body, side),
+      fingerShape: { shape: "relaxed" },
       weight: prepareWeight(clock),
     }),
   ];

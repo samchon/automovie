@@ -50,6 +50,7 @@ export function prepareHumanBoardHandoverStill(
   );
   const colliders: ReturnType<typeof prepareHumanCollidersPlaced> =
     prepareHumanCollidersPlaced(other.body, segments);
+  const partnerBones = other.prepareBones(segments);
   const rests: Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles> =
     {
       left: prepareHumanArmAnglesAngles("left")(context.entry.pose),
@@ -116,7 +117,7 @@ export function prepareHumanBoardHandoverStill(
     )
       return false;
     const resting: ReturnType<ReturnType<typeof prepareHumanCollidersPlaced>> =
-      colliders(other.bones(context.offset + t, segments));
+      colliders(partnerBones(context.offset + t));
     return prepareHumanArmPlannedStands(
       context.body,
       {
@@ -147,7 +148,6 @@ export function prepareHumanBoardHandoverStill(
           }),
         ),
       },
-      boarding,
     )(boarding);
   };
 }

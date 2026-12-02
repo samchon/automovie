@@ -13,6 +13,7 @@ import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHu
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
+import { FamilyCaseKit } from "./FamilyCaseKit";
 import { StrikingEventVerdicts } from "./StrikingEventVerdicts";
 import { StrikingLimb } from "./StrikingLimb";
 import { StrikingVerdicts } from "./StrikingVerdicts";
@@ -202,9 +203,18 @@ function build(
   B: IPerson,
   partner: string,
 ): IMotionCaptureCase {
-  const s: strikingScenarios.IScenario = strikingScenarios(A.body, B.body)[
-    scenario
-  ]!();
+  let s: strikingScenarios.IScenario;
+  let performance: IAutoMovieMotionHumanPerformance.IView;
+  try {
+    if (scenario === "striking-kicks" || scenario === "striking-redirect")
+      throw new Error(
+        "The round kick requires a support-foot pivot on the ball through heel lift and return.",
+      );
+    s = strikingScenarios(A.body, B.body)[scenario]!();
+    performance = perform(s.a);
+  } catch (error) {
+    return FamilyCaseKit.refused(name, error);
+  }
   function perform(
     a: AutoMovieMotionHumanChain,
   ): IAutoMovieMotionHumanPerformance.IView {
@@ -226,14 +236,13 @@ function build(
                 body: B.body,
                 at: { x: 0, y: 0, z: s.gap },
                 yaw: 180,
-                proficiency: { type: "level", level: "trained" as const },
+                proficiency: { type: "level", level: "trained" } as const,
               },
             ]),
       ],
       composition: (s.b === undefined ? a : a.with(s.b)).node,
     });
   }
-  const performance: IAutoMovieMotionHumanPerformance.IView = perform(s.a);
   const people: Omit<IThrown, "segment">[] = [
     {
       id: "a",

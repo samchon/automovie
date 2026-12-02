@@ -30,6 +30,7 @@ export function prepareHumanArmTrajectoryLinks(
   k: number,
 ): (
   placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+  colliders?: HumanArmShapes.IPlacedColliders,
 ) => IHumanArmTrajectoryLinksLink[] {
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
   const shapes: ReturnType<typeof prepareHumanArmLinkShapes> =
@@ -39,13 +40,14 @@ export function prepareHumanArmTrajectoryLinks(
   const groups: readonly IGroup[] = grouped(frame, c.setups[a]!.body.tangle);
   return (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+    colliders?: HumanArmShapes.IPlacedColliders,
   ): IHumanArmTrajectoryLinksLink[] => {
     // A placement without its collider probes has no parts.
     if (placed.probes.length <= HUMAN_ARM_SURFACE_PROBE) return [];
     const solids: readonly (
       | AutoMovieEnginePhysicsGjkTypes.ISolid[]
       | undefined
-    )[] = shapes(placed);
+    )[] = shapes(placed, colliders);
     return groups.map((group: IGroup): IHumanArmTrajectoryLinksLink => {
       let x: number = 0;
       let y: number = 0;
@@ -139,6 +141,7 @@ export function prepareHumanArmLinkShapes(
   frame: IAutoMovieMotionHumanArmGeometry.IFrame,
 ): (
   placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+  existing?: HumanArmShapes.IPlacedColliders,
 ) => (AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined)[] {
   // The placement's own solids (`HumanArmShapes.preparePlacedColliders`), in
   // the same collider and shape order.
@@ -158,8 +161,9 @@ export function prepareHumanArmLinkShapes(
   }
   return (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+    existing?: HumanArmShapes.IPlacedColliders,
   ): (AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined)[] => {
-    const { solid }: HumanArmShapes.IPlacedColliders = colliders(placed);
+    const { solid }: HumanArmShapes.IPlacedColliders = existing ?? colliders(placed);
     return places.map(
       (
         list: readonly number[] | undefined,
@@ -188,47 +192,30 @@ export function prepareHumanArmLinkShapes(
  * Returns: The reader of the casts, one per solid the part has at the first
  * frame, at the arm's solids at those frames, in order.
  */
-export function prepareCastHumanArmLink(
-  c: HumanArmTrajectoryModel.IContext,
-  a: number,
-  k: number,
-  part: number,
-  frames: readonly number[],
-  shape: number,
-): (
+export function castHumanArmLink(
+  carries: readonly ReturnType<typeof HumanArmTrajectoryHalfStep.prepareCarry>[],
   steps: readonly IHumanArmTrajectoryLinksStep[],
-) => AutoMovieEnginePhysicsGjkTypes.ISolid[] {
-  const carries: readonly ReturnType<
-    typeof HumanArmTrajectoryHalfStep.prepareCarry
-  >[] = frames.map(
+  part: number,
+  from: number,
+  through: number,
+): AutoMovieEnginePhysicsGjkTypes.ISolid[] {
+  const first: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] =
+    steps[from]?.solids[part] ?? [];
+  return first.map(
     (
-      g: number,
-    ): ReturnType<typeof HumanArmTrajectoryHalfStep.prepareCarry> =>
-      HumanArmTrajectoryHalfStep.prepareCarry(c, a, k, g, shape),
+      _: AutoMovieEnginePhysicsGjkTypes.ISolid,
+      i: number,
+    ): AutoMovieEnginePhysicsGjkTypes.ISolid => {
+      const points: IAutoMovieVector3[] = [];
+      let radius: number = 0;
+      for (let j: number = from; j <= through; ++j) {
+        const at: AutoMovieEnginePhysicsGjkTypes.ISolid | undefined =
+          steps[j]!.solids[part]?.[i];
+        if (at === undefined) continue;
+        radius = Math.max(radius, at.radius);
+        for (const p of at.points) points.push(carries[j]!(p).point);
+      }
+      return { points, radius };
+    },
   );
-  return (
-    steps: readonly IHumanArmTrajectoryLinksStep[],
-  ): AutoMovieEnginePhysicsGjkTypes.ISolid[] => {
-    const first: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] =
-      steps[0]?.solids[part] ?? [];
-    return first.map(
-      (
-        _: AutoMovieEnginePhysicsGjkTypes.ISolid,
-        i: number,
-      ): AutoMovieEnginePhysicsGjkTypes.ISolid => {
-        const points: IAutoMovieVector3[] = [];
-        let radius: number = 0;
-        steps.forEach(
-          (step: IHumanArmTrajectoryLinksStep, s: number): void => {
-            const at: AutoMovieEnginePhysicsGjkTypes.ISolid | undefined =
-              step.solids[part]?.[i];
-            if (at === undefined) return;
-            radius = Math.max(radius, at.radius);
-            for (const p of at.points) points.push(carries[s]!(p).point);
-          },
-        );
-        return { points, radius };
-      },
-    );
-  };
 }

@@ -17,13 +17,16 @@ export function prepareReadPhysicalFrame(
   bound: IAutoMovieEnginePhysicalBinding,
 ): (t: number) => IAutoMoviePhysicalFrame {
   return (t: number): IAutoMoviePhysicalFrame => {
-    const bodies: IAutoMoviePhysicalFrame["bodies"] = {};
-    for (const [at, segments] of bound.segments.entries()) {
-      const placed: IAutoMoviePhysicalFrame["bodies"][string] = {};
-      for (const [segment, rigid] of segments.entries())
-        placed[bound.bones[at]![segment]!] = read(rigid);
-      bodies[bound.ids[at]!] = placed;
-    }
+    const bodies: IAutoMoviePhysicalFrame["bodies"] = Object.fromEntries(
+      bound.segments.map((segments, at) => [
+        bound.ids[at]!,
+        Object.fromEntries(
+          segments.map(
+            (rigid, segment) => [bound.bones[at]![segment]!, read(rigid)] as const,
+          ),
+        ),
+      ] as const),
+    );
     return { time: t, bodies };
   };
 }

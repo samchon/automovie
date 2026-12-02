@@ -13,6 +13,7 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -47,8 +48,10 @@ export function standCases(
   names.forEach((_, i: number): void => {
     const one: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject(
       `s${i}`,
-    ).stand({
-      hold: 2,
+    ).play({
+      name: "stand",
+      template: AutoMovieMotionHumanEveryday.stand,
+      params: { hold: 2 },
     });
     chain = chain === undefined ? one : chain.with(one);
   });

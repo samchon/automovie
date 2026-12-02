@@ -15,7 +15,7 @@ import type {
 
 import { AutoMovieRenderSceneMotion } from "./AutoMovieRenderSceneMotion";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
-import { applyPose } from "./internal/applyPose";
+import { prepareApplyPose } from "./internal/applyPose";
 
 /**
  * Drives a motion clip onto a built model: given an elapsed time it samples the
@@ -34,6 +34,10 @@ import { applyPose } from "./internal/applyPose";
 export class AutoMovieRenderPlayer {
   private lastSample: IAutoMovieMotionSample | null = null;
   private lastUpdateSeconds: number | null = null;
+  private sampleMotion: ReturnType<typeof AutoMovieEngineMotionSampling.prepareSampleMotion>;
+  private readonly look: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveLookAt>;
+  private readonly clamp: ReturnType<typeof AutoMovieEngineKinematics.prepareClampPose> | undefined;
+  private readonly place: ReturnType<typeof prepareApplyPose>;
 
   /**
    * Bind a clip to a built model and its rig.
@@ -51,60 +55,55 @@ export class AutoMovieRenderPlayer {
    */
   public constructor(
     private readonly target: IAutoMovieRenderModelObject,
-    private readonly skeleton: IAutoMovieSkeleton,
-    private motion: IAutoMovieMotion,
-    private readonly jointAxes?: Partial<
+    skeleton: IAutoMovieSkeleton,
+    motion: IAutoMovieMotion,
+    jointAxes?: Partial<
       Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>
     >,
     /*
      * When true, clamp each sampled pose into the skeleton's ROM before it is
      * applied, so joints can no longer exceed their anatomical limits.
      */
-    private readonly clampToRom: boolean = false,
+    clampToRom: boolean = false,
     /*
      * Per-bone rest frames: read each sampled joint angle as **clinical** and
      * map it into the rig's rest-relative space before articulating (e.g.
      * abduction 180 raises either arm overhead regardless of side). Omit to
      * treat angles as raw rig-space, the historical behaviour.
      */
-    private readonly restFrames?: Partial<
+    restFrames?: Partial<
       Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>
     >,
-  ) {}
+  ) {
+    this.sampleMotion = preparePlayerMotion(motion);
+    this.look = AutoMovieEngineKinematics.prepareResolveLookAt(target.lookAt);
+    this.clamp = clampToRom
+      ? AutoMovieEngineKinematics.prepareClampPose(skeleton)
+      : undefined;
+    this.place = prepareApplyPose(target, skeleton, jointAxes, restFrames);
+  }
 
   /** Swap the clip being played. */
   public setMotion(motion: IAutoMovieMotion): void {
-    this.motion = motion;
+    this.sampleMotion = preparePlayerMotion(motion);
   }
 
-  /** Sample the clip at elapsed `seconds` and apply pose and expression. */
-  public update(seconds: number): void {
+  /** Sample the clip at local seconds and apply pose and expression. */
+  public update(t: number): void {
     const deltaSeconds: number =
       this.lastUpdateSeconds === null
         ? 0
-        : Math.max(0, seconds - this.lastUpdateSeconds);
-    this.lastUpdateSeconds = seconds;
+        : Math.max(0, t - this.lastUpdateSeconds);
+    this.lastUpdateSeconds = t;
     // A bone gaze moves the gaze channels from the expression onto the eye
     // joints before the ROM clamp sees the pose.
-    const sample: IAutoMovieMotionSample =
-      AutoMovieEngineKinematics.resolveLookAt(
-        AutoMovieEngineMotionSampling.sampleMotion(this.motion, seconds),
-        this.target.lookAt,
-      );
+    const sample: IAutoMovieMotionSample = this.look(this.sampleMotion(t));
     this.lastSample = sample;
-    const pose: IAutoMoviePose = this.clampToRom
-      ? AutoMovieEngineKinematics.clampPose(sample.pose, this.skeleton)
-      : sample.pose;
-    applyPose(
-      this.target,
-      pose,
-      this.skeleton,
-      this.jointAxes,
-      this.restFrames,
-    );
+    const pose: IAutoMoviePose = this.clamp?.(sample.pose) ?? sample.pose;
+    this.place(pose);
     AutoMovieRenderSceneMotion.applyExpression(this.target, sample.expression);
     this.target.afterAutoMovieFrame?.({
-      seconds,
+      seconds: t,
       deltaSeconds,
       pose,
       expression: sample.expression,
@@ -114,5 +113,16 @@ export class AutoMovieRenderPlayer {
   /** The most recently sampled facial expression, or `null`. */
   public get lastExpression(): IAutoMovieExpression | null {
     return this.lastSample?.expression ?? null;
+  }
+}
+
+function preparePlayerMotion(
+  motion: IAutoMovieMotion,
+): ReturnType<typeof AutoMovieEngineMotionSampling.prepareSampleMotion> {
+  try {
+    return AutoMovieEngineMotionSampling.prepareSampleMotion(motion);
+  } catch (error) {
+    // Assigning a clip does not sample it. Refuse it on the first update.
+    return (): never => { throw error; };
   }
 }

@@ -4,16 +4,27 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAidWalk,
+  IAutoMovieMotionHumanApproach,
   IAutoMovieMotionHumanHandrimStroke,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanScene,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { approach } from "../../everyday/internal/approach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanAidWalk } from "../../lexicon/internal/HumanAidWalk";
 import { HumanHandrimStroke } from "../../lexicon/internal/HumanHandrimStroke";
+import { HumanTravelLeaf } from "../../lexicon/internal/HumanTravelLeaf";
 import {
   type humanTravelDoorWay,
   prepareHumanTravelDoorWay,
@@ -71,9 +82,10 @@ export namespace sceneMobility {
     const door: string = `${route.id}/door`;
     const helper: AutoMovieMotionHumanChain | undefined =
       route.leaf.type === "held"
-        ? AutoMovieMotionHumanChain.subject(route.leaf.helper).registered(
-            "openDoor",
-            {
+        ? AutoMovieMotionHumanChain.subject(route.leaf.helper).play({
+            name: "openDoor",
+            template: HumanTravelLeaf.openDoor,
+            params: {
               door: route.leaf.door,
               handle: route.leaf.handle,
               duration: route.leaf.duration,
@@ -81,14 +93,17 @@ export namespace sceneMobility {
                 ? {}
                 : { hand: route.leaf.hand }),
             },
-            door,
-          )
+            anchor: door,
+            reads: [route.leaf.door],
+          })
         : undefined;
-    let rider: Chain = chain.registered(
-      wheelchairDoorway.name,
-      route.doorway,
-      `${route.id}/doorway`,
-    );
+    let rider: Chain = chain.play({
+      name: wheelchairDoorway.name,
+      template: prepareDoorway,
+      params: route.doorway,
+      anchor: `${route.id}/doorway`,
+      reads: [route.doorway.on],
+    });
     if (helper !== undefined) rider = rider.sync({ of: door, event: "end" });
     const {
       through: _through,
@@ -97,11 +112,13 @@ export namespace sceneMobility {
       ...stroke
     }: IAutoMovieMotionHumanScene.IWheelchairDoorway = route.doorway;
     for (let i: number = 0; i < (route.strokes ?? 0); ++i)
-      rider = rider.registered(
-        HumanHandrimStroke.name,
-        stroke,
-        `${route.id}/stroke${i + 1}`,
-      );
+      rider = rider.play({
+        name: HumanHandrimStroke.name,
+        template: prepareRimStroke,
+        params: stroke,
+        anchor: `${route.id}/stroke${i + 1}`,
+        reads: [stroke.on],
+      });
     return helper === undefined ? { actor: rider } : { actor: rider, helper };
   }
 
@@ -120,26 +137,95 @@ export namespace sceneMobility {
   ): IAssisted<Chain> {
     const pause: string = `${route.id}/pause`;
     let actor: Chain = chain
-      .registered("aidWalk", route.before, `${route.id}/before`)
-      .act("stand", { hold: route.pause, sway: 0 }, pause);
+      .play({
+        name: HumanAidWalk.name,
+        template: prepareAidWalk,
+        params: route.before,
+        anchor: `${route.id}/before`,
+        reads: [route.before.prop],
+      })
+      .play({
+        name: "stand",
+        template: AutoMovieMotionHumanEveryday.stand,
+        params: { hold: route.pause, sway: 0 },
+        anchor: pause,
+      });
     if (route.after !== undefined)
-      actor = actor.registered("aidWalk", route.after, `${route.id}/after`);
+      actor = actor.play({
+        name: HumanAidWalk.name,
+        template: prepareAidWalk,
+        params: route.after,
+        anchor: `${route.id}/after`,
+        reads: [route.after.prop],
+      });
     if (route.helper === undefined) return { actor };
     const helper: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject(
       route.helper.subject,
     )
-      .approach(
-        {
+      .play({
+        name: approach.name,
+        template: prepareHelperApproach,
+        params: {
           target: { kind: "person", subject: chain.subject, region: "sternum" },
           at: "personal",
           from: route.helper.from,
         },
-        `${route.id}/help`,
-      )
+        anchor: `${route.id}/help`,
+        reads: [chain.subject],
+      })
       .sync({ of: pause })
-      .gesture({ kind: "palmsUp" });
+      .play({
+        name: "gesture",
+        template: AutoMovieMotionHumanEveryday.gesture,
+        params: { kind: "palmsUp" },
+      });
     return { actor, helper };
   }
+}
+
+function prepareDoorway(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanScene.IWheelchairDoorway>,
+): IAutoMovieMotionHumanPrepared {
+  return prepareMobilityPlan(context, sceneMobility.wheelchairDoorway);
+}
+
+function prepareRimStroke(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandrimStroke>,
+): IAutoMovieMotionHumanPrepared {
+  return prepareMobilityPlan(context, HumanHandrimStroke);
+}
+
+function prepareAidWalk(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAidWalk>,
+): IAutoMovieMotionHumanPrepared {
+  return prepareMobilityPlan(context, HumanAidWalk);
+}
+
+function prepareHelperApproach(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanApproach.IParams>,
+): IAutoMovieMotionHumanPrepared {
+  return prepareMobilityPlan(context, approach);
+}
+
+/* Keep each mobility plan's clock, events and contacts in its prepared body. */
+function prepareMobilityPlan<P extends object>(
+  context: IAutoMovieMotionHumanActionContext<P>,
+  action: IAutoMovieMotionHumanActionLaw<P>,
+): IAutoMovieMotionHumanPrepared {
+  const plan: IAutoMovieMotionHumanActionPlan = action.plan(context);
+  const motion = planHumanAction(plan, context);
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [{ name: "travel", length: motion.end, fixed: true, event: false }],
+  });
+  const yields = plan.yields ?? action.yields;
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases: { ...phases, events: () => [] },
+    base: prepareHumanPlan(motion),
+    parts: [],
+    interrupts: action.interrupts,
+    ...(yields === undefined ? {} : { yields }),
+    ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
+  });
 }
 
 /*
@@ -167,14 +253,12 @@ function admitDoorway(
         fix: "stroke with the free hand alone, or set the held prop down first",
       });
   const chair: IAutoMovieMotionHumanPropReader = context.prop(stroke.on);
-  const left: IAutoMovieRigidTransform | undefined = chair.site?.(
+  const left: IAutoMovieRigidTransform | undefined = chair.prepareSite?.(
     stroke.rims.left,
-    context.offset,
-  );
-  const right: IAutoMovieRigidTransform | undefined = chair.site?.(
+  )(context.offset);
+  const right: IAutoMovieRigidTransform | undefined = chair.prepareSite?.(
     stroke.rims.right,
-    context.offset,
-  );
+  )(context.offset);
   if (left === undefined || right === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",

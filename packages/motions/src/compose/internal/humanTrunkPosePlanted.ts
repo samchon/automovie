@@ -13,19 +13,23 @@ import { prepareHumanLegGoal } from "./humanLegGoal";
  * root, so lowering the root bends the knee instead of carrying the foot down
  * with it.
  * Parameter body: The body.
- * Parameter feet: Each foot's placement, world frame.
  * Parameter legs: The legs planted.
- * Returns: The reader of a posture, whose root carries the knees' rest places,
- * with those legs' goals.
+ * Returns: The reader of both foot placements and a posture, whose root
+ * carries the knees' rest places, with the planted legs' goals.
  */
 export function prepareHumanTrunkPosePlanted(
   body: IAutoMovieMotionHumanBody,
+  legs: readonly AutoMovieHumanSide[],
+): (
   feet: Readonly<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>
   >,
-  legs: readonly AutoMovieHumanSide[],
-): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
+  posture: IAutoMovieMotionHumanPosture,
+) => IAutoMovieMotionHumanPosture {
   const plants: readonly ((
+    feet: Readonly<
+      Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>
+    >,
     posture: IAutoMovieMotionHumanPosture,
   ) => Pick<IAutoMovieMotionHumanPosture["limbs"], "leftLeg" | "rightLeg">)[] =
     legs.map((side: AutoMovieHumanSide) => {
@@ -33,18 +37,15 @@ export function prepareHumanTrunkPosePlanted(
         body,
         side,
       );
-      const foot: IAutoMovieMotionHumanFoot.IPlacement = feet[side];
       return side === "left"
-        ? (posture: IAutoMovieMotionHumanPosture) => ({
-            leftLeg: goal(posture, foot, true),
+        ? (feet, posture) => ({
+            leftLeg: goal(posture, feet.left, true),
           })
-        : (posture: IAutoMovieMotionHumanPosture) => ({
-            rightLeg: goal(posture, foot, true),
+        : (feet, posture) => ({
+            rightLeg: goal(posture, feet.right, true),
           });
     });
-  return (
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture => ({
+  return (feet, posture): IAutoMovieMotionHumanPosture => ({
     ...posture,
     limbs: plants.reduce(
       (
@@ -52,7 +53,7 @@ export function prepareHumanTrunkPosePlanted(
         plant,
       ): IAutoMovieMotionHumanPosture["limbs"] => ({
         ...limbs,
-        ...plant(posture),
+        ...plant(feet, posture),
       }),
       posture.limbs,
     ),

@@ -4,10 +4,12 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   AutoMovieHumanoidBone,
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanGait,
@@ -28,6 +30,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
+import { planHumanAction } from "../prepared/planHumanAction";
 import { planHumanGait } from "./planHumanGait";
 
 /*
@@ -66,10 +69,11 @@ export function planHumanTravel<Instant extends string>(
   // the feet from where the walk left it.
   const arrival: number = start + seconds;
   const rest: number = duration - arrival;
-  const settled: IHumanPlan | undefined =
+  const settled: IAutoMovieMotionHumanActionPlan | undefined =
     rest > 0
       ? prepareStand({
           ...context,
+          offset: context.offset + arrival,
           entry: prepareArrived(context)(walked.posture(seconds)),
           params: {},
         })(rest)
@@ -98,12 +102,13 @@ export function planHumanTravel<Instant extends string>(
     base: walked.base ?? { kind: "standing" },
     ...(walked.defaults === undefined ? {} : { defaults: walked.defaults }),
     ...(variations.length === 0 ? {} : { variations }),
-    posture: (t: number): IAutoMovieMotionHumanPosture =>
-      t < start
-        ? context.entry.posture
-        : settled !== undefined && t >= arrival
-          ? settled.posture(Math.min(t - arrival, rest))
-          : walked.posture(Math.min(seconds, t - start)),
+    ...prepareTravelPosture(
+      context.entry.posture,
+      [{ start, end: arrival, plan: walked }],
+      settled === undefined
+        ? undefined
+        : { start: arrival, end: duration, plan: settled },
+    ),
   };
 }
 
@@ -191,16 +196,20 @@ function prepareRouted(
       ? {}
       : { facing }),
   };
-  return planHumanGait(
-    {
-      ...context,
-      ...(stance === undefined ? {} : { entry: stance }),
-      params,
-    },
-    {
-      gait: { ...gait, ...props.gait },
-      ...(props.on === undefined ? {} : { on: props.on }),
-    },
+  return planHumanAction(
+    planHumanGait(
+      {
+        ...context,
+        ...(stance === undefined ? {} : { entry: stance }),
+        offset: context.offset + t,
+        params,
+      },
+      {
+        gait: { ...gait, ...props.gait },
+        ...(props.on === undefined ? {} : { on: props.on }),
+      },
+    ),
+    context,
   );
   };
 }
@@ -343,10 +352,11 @@ function passing<Instant extends string>(
   const arrival: number = at + two;
   const rest: number = duration - arrival;
   const held: IAutoMovieMotionHumanPosture = first.posture(one);
-  const settled: IHumanPlan | undefined =
+  const settled: IAutoMovieMotionHumanActionPlan | undefined =
     rest > 0
       ? prepareStand({
           ...context,
+          offset: context.offset + arrival,
           entry: prepareArrived(context)(second.posture(two)),
           params: {},
         })(rest)
@@ -433,17 +443,62 @@ function passing<Instant extends string>(
     base: second.base ?? { kind: "standing" },
     ...(defaults.length === 0 ? {} : { defaults }),
     ...(variations.length === 0 ? {} : { variations }),
-    posture: (t: number): IAutoMovieMotionHumanPosture =>
-      t < start
-        ? context.entry.posture
-        : t < start + one
-          ? first.posture(t - start)
-          : t < at
-            ? held
-            : settled !== undefined && t >= arrival
-              ? settled.posture(Math.min(t - arrival, rest))
-              : second.posture(Math.min(two, t - at)),
+    ...prepareTravelPosture(
+      context.entry.posture,
+      [
+        { start, end: start + one, plan: first, held },
+        { start: at, end: arrival, plan: second },
+      ],
+      settled === undefined
+        ? undefined
+        : { start: arrival, end: duration, plan: settled },
+    ),
   };
+}
+
+interface ITravelStage {
+  start: number;
+  end: number;
+  plan: Pick<IAutoMovieMotionHumanActionPlan, "posture" | "preparePosture">;
+  held?: IAutoMovieMotionHumanPosture;
+}
+
+/*
+ * Keep every stage's local clock when selecting its full or projected reader.
+ */
+function prepareTravelPosture(
+  entry: IAutoMovieMotionHumanPosture,
+  walking: readonly ITravelStage[],
+  settling: ITravelStage | undefined,
+): Pick<IAutoMovieMotionHumanActionPlan, "posture" | "preparePosture"> {
+  const stages: readonly ITravelStage[] =
+    settling === undefined ? walking : [...walking, settling];
+  function prepareRead(
+    channels?: readonly AutoMovieMotionHumanChannel[],
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    const read = stages.map(({ start, end, plan, held }) => ({
+      start,
+      end,
+      held,
+      posture: channels === undefined
+        ? plan.posture
+        : (plan.preparePosture?.(channels) ?? plan.posture),
+    }));
+    return (t, projection, evaluation) => {
+      for (let i: number = read.length - 1; i >= 0; --i) {
+        const stage = read[i]!;
+        if (t < stage.start) continue;
+        if (stage.held !== undefined && t >= stage.end) return stage.held;
+        return stage.posture(
+          Math.min(t, stage.end) - stage.start,
+          projection,
+          evaluation,
+        );
+      }
+      return entry;
+    };
+  }
+  return { posture: prepareRead(), preparePosture: prepareRead };
 }
 
 /*

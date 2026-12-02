@@ -26,22 +26,14 @@ export function measureGeometryDistance(
       `Distance sample time ${request.time} is invalid. Choose a non-negative shot time.`,
     );
 
-  const options: IMeasureGeometryDistanceOptions = {
-    shot: request.shot,
-    time: request.time,
-  };
+  const t: number = request.time ?? 0;
 
-  const left: IAutoMovieVector3 = reader.selector(
+  const [left, right]: [IAutoMovieVector3, IAutoMovieVector3] = reader.prepareSelectorPair(
     request.from,
-    props.design.world,
-    options,
-  );
-
-  const right: IAutoMovieVector3 = reader.selector(
     request.to,
     props.design.world,
-    options,
-  );
+    request.shot,
+  )(t);
 
   return {
     kind: "distance",
@@ -49,9 +41,4 @@ export function measureGeometryDistance(
       AutoMovieEngineVector3.subtract(left, right),
     ),
   };
-}
-
-interface IMeasureGeometryDistanceOptions {
-  shot?: string;
-  time?: number;
 }

@@ -25,7 +25,7 @@ import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
  * rivals contest each vertex by capsule distance over each capsule's skin depth
  * at its first segment's middle, and the share is in addition stepped along the
  * moving chain's first segment. Both steps are the quintic
- * (`AutoMovieHumanSkinStep.ramp`), and each joint's two middles and half widths
+ * (`AutoMovieHumanSkinStep.prepareRamp`), and each joint's two middles and half widths
  * are MPFB2's own: the least-squares fit of this share to the weights of its
  * default rig (`weights.default.json`, CC0) on the HM08 base mesh, the joint's
  * bone and all below it against the rest, read with that mesh's own joint
@@ -199,6 +199,7 @@ export namespace AutoMovieHumanF1Bind {
   } {
     const positions: Float64Array = Float64Array.from(mesh.positions);
     const count: number = positions.length / 3;
+    const ramp: (x: number) => number = AutoMovieHumanSkinStep.prepareRamp();
     const owner = (v: number): string => mesh.owners[mesh.coordinates[3 * v]!]!;
     const at = (name: string): AutoMovieVector3Tuple => {
       const twin: boolean = name.endsWith("'");
@@ -218,6 +219,8 @@ export namespace AutoMovieHumanF1Bind {
       degrees: number;
     }[] = [];
     for (const joint of joints) {
+      const contestShare: (x: number) => number = prepareStep(joint.contest, ramp);
+      const runShare: (x: number) => number = prepareStep(joint.along, ramp);
       const chain: AutoMovieVector3Tuple[] = joint.chain.map(at);
       const rivals: AutoMovieVector3Tuple[][] = joint.rivals.map(
         (r: string[]): AutoMovieVector3Tuple[] => r.map(at),
@@ -298,8 +301,7 @@ export namespace AutoMovieHumanF1Bind {
               AutoMovieHumanSegmentFrame.sub(p, sidePivot),
               axis,
             ) / radius;
-          const share: number =
-            stepped(contest, joint.contest) * stepped(run, joint.along);
+          const share: number = contestShare(contest) * runShare(run);
           if (share <= 0) continue;
           const q: AutoMovieVector3Tuple = AutoMovieHumanSegmentFrame.add(
             p,
@@ -334,10 +336,12 @@ export namespace AutoMovieHumanF1Bind {
   /*
    * The share a step gives at a value of its own measure.
    */
-  function stepped(x: number, { at, half }: IStep): number {
-    return AutoMovieHumanSkinStep.ramp(
-      Math.max(-1, Math.min(1, (x - at) / half)),
-    );
+  function prepareStep(
+    { at, half }: IStep,
+    ramp: (x: number) => number,
+  ): (x: number) => number {
+    return (x: number): number =>
+      ramp(Math.max(-1, Math.min(1, (x - at) / half)));
   }
 
   /** The reflection in the median plane `z = 0`. */

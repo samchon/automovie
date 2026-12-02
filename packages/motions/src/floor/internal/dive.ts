@@ -7,8 +7,6 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
-  AutoMovieMotionHumanChannel,
-  IAutoMovieJointPose,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -24,9 +22,8 @@ import type {
 
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { HUMAN_BONES_HIPS } from "../../posture/internal/HUMAN_BONES_HIPS";
-import { poseBones } from "../../posture/internal/poseBones";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { diveAnkleMid } from "./diveAnkleMid";
 import { diveContacts } from "./diveContacts";
@@ -36,8 +33,8 @@ import { diveFootRoll } from "./diveFootRoll";
 import { diveLift } from "./diveLift";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { floorEntryBothFeet } from "../../compose/floor/floorEntry";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareFloorEntryBothFeet } from "../../compose/floor/floorEntry";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A fall onto the floor on purpose from a stance: a goalkeeper's dive to the
@@ -191,12 +188,10 @@ export namespace dive {
     const toLeft: number = (context.params.side ?? "left") === "left" ? 1 : -1;
     const feet: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDive.IParams>["entry"]["feet"] =
       context.entry.feet;
-    floorEntryBothFeet(
-      feet.left.planted,
-      feet.right.planted,
+    prepareFloorEntryBothFeet(
       `a ${kind} starts from both feet on the floor`,
       "stand before it",
-    );
+    )(feet.left.planted, feet.right.planted);
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const stature: number = body.measure.stature;
     const [crouch, travel, rest]: readonly [number, number, number] =
@@ -210,8 +205,7 @@ export namespace dive {
       origin: { x: 0, y: 0, z: 0 },
       yaw: entry.yaw,
     };
-    const away: IAutoMovieVector3 = humanFramePoint(
-      frame,
+    const away: IAutoMovieVector3 = prepareHumanFramePoint(frame)(
       kind === "dive" ? { x: toLeft, y: 0, z: 0 } : { x: 0, y: 0, z: 1 },
     );
 
@@ -267,10 +261,7 @@ export namespace dive {
       body,
       HUMAN_BONES_FEET,
     );
-    const ankleMid: (
-      posture: IAutoMovieMotionHumanPosture,
-      projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
-    ) => IAutoMovieVector3 = diveAnkleMid({ readAnkles, body });
+    const ankleMid = diveAnkleMid({ readAnkles, body });
 
     // Take-off: crouched on the feet, a third of the way into the shape. The
     // root goes down with the legs planted on the entry's feet, so the knees
@@ -282,11 +273,7 @@ export namespace dive {
       left: { ankle: feet.left.ankle, rotation: feet.left.rotation },
       right: { ankle: feet.right.ankle, rotation: feet.right.rotation },
     };
-    const crouchedOn: (
-      ratio: number,
-      on?: Feet,
-      projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
-    ) => IAutoMovieMotionHumanPosture = diveCrouchedOn({
+    const crouchedOn = diveCrouchedOn({
       shape,
       ankleMid,
       ankles,
@@ -305,7 +292,6 @@ export namespace dive {
     const roll: (side: AutoMovieHumanSide) => FootRoll = diveFootRoll({
       feet,
       body,
-      entry,
       up,
     });
     const rolls: Readonly<Record<AutoMovieHumanSide, FootRoll>> = {
@@ -319,9 +305,10 @@ export namespace dive {
       };
     }
     // How far each take-off ankle stays dorsiflexed past the unloaded limit.
+    const frozen = GymnasticsFlight.prepareFrozen(body);
     function excess(on?: Feet): Lift {
       const joints: IAutoMovieMotionHumanPosture["joints"] =
-        GymnasticsFlight.frozen(body, crouchedOn(1, on)).joints;
+        frozen(crouchedOn(1, on)).joints;
       return {
         left:
           (joints.leftFoot?.[0] ?? 0) -
@@ -333,10 +320,7 @@ export namespace dive {
     }
     const lift: Lift = diveLift({ kind, excess, rolled });
     const toeOff: number = Math.min(TOE_OFF, crouch);
-    const crouched: (
-      t: number,
-      projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
-    ) => IAutoMovieMotionHumanPosture = diveCrouched({
+    const crouched = diveCrouched({
       crouch,
       toeOff,
       lift,
@@ -350,7 +334,7 @@ export namespace dive {
     // included, and extends them into the kind's shape, so the legs push out
     // of the crouch rather than snapping straight as the feet leave.
     const launch: IAutoMovieMotionHumanPosture["joints"] =
-      GymnasticsFlight.frozen(body, takeoff).joints;
+      frozen(takeoff).joints;
     const launchShape: ShapeReader = prepareShape(launch);
 
     // Landed: the full shape, its lowest joint at the ankles' height, the
@@ -360,22 +344,15 @@ export namespace dive {
       1,
       TURN[kind],
     );
-    const landedBones: IAutoMovieResolvedBones = poseBones(
-      body,
-      resolveHumanPosture(body, landedShape).pose,
+    const landedBones: IAutoMovieResolvedBones = preparePoseBones(body)(
+      prepareResolveHumanPosture(body)(landedShape).pose,
     );
     let lowest: number = Infinity;
     for (const bone of landedBones)
       if (bone !== undefined) lowest = Math.min(lowest, bone.worldPosition.y);
-    const readHips: IHumanPoseBones = preparePoseBones(body, HUMAN_BONES_HIPS);
-    const hips: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 = (
-      posture: IAutoMovieMotionHumanPosture,
-    ): IAutoMovieVector3 =>
-      readHips(
-        resolveHumanPosture(body, posture, { requested: HUMAN_BONES_HIPS })
-          .pose,
-      )[AutoMovieEngineBoneIndex.hips]!.worldPosition;
-    const startHips: IAutoMovieVector3 = hips(takeoff);
+    const startHips: IAutoMovieVector3 = preparePoseBones(body, HUMAN_BONES_HIPS)(
+      prepareResolveHumanPosture(body, HUMAN_BONES_HIPS)(takeoff).pose,
+    )[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     const landedHips: IAutoMovieVector3 =
       landedBones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
     const landed: IAutoMovieVector3 = {
@@ -385,6 +362,8 @@ export namespace dive {
     };
 
     const duration: number = crouch + travel + rest;
+    const landingTime: number = crouch + travel;
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     function ratio(t: number): number {
       return t / duration;
     }
@@ -399,24 +378,21 @@ export namespace dive {
       end: duration,
       events: [
         { name: "takeOff", ratio: ratio(crouch) },
-        { name: "landed", ratio: ratio(crouch + travel) },
+        { name: "landed", ratio: ratio(landingTime) },
       ],
       contacts,
-      physicalWindow: { start: crouch, end: crouch + travel },
-      posture: (
-        t: number,
-        _channels?: readonly AutoMovieMotionHumanChannel[],
-        projection?: IAutoMovieMotionHumanPosture.Projection,
-      ): IAutoMovieMotionHumanPosture => {
+      physicalWindow: { start: crouch, end: landingTime },
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
         const clamped: number = Math.min(duration, Math.max(0, t));
-        if (clamped <= crouch) return crouched(clamped, projection);
-        if (clamped >= crouch + travel)
+        if (clamped < crouch) return crouched(clamped);
+        if (clamped === crouch) return takeoff;
+        if (clamped >= landingTime)
           return { ...landedShape, root: landed };
         const u: number = (clamped - crouch) / travel;
         const s: number =
           kind === "dive"
             ? u
-            : AutoMovieEngineMotionSampling.minimumJerkShare(u);
+            : share(u);
         const posture: IAutoMovieMotionHumanPosture = launchShape(
           s,
           TURN[kind] * s,

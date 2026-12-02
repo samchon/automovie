@@ -35,16 +35,17 @@ import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AthleticsRunUp } from "./AthleticsRunUp";
 import { fieldThrowKeys } from "./fieldThrowKeys";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
 /*
  * A field event's throw. In a circle the feet stand in the power position
@@ -253,23 +254,22 @@ export namespace fieldThrow {
     // still in the air at the block, comes down on the ground beneath it.
     const ball: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
       left: {
-        ...prepareHumanFootPoint(body, "left", "ball")(context.entry.feet.left),
+        ...prepareHumanFootPoint(body, "left", "ball")()(
+          context.entry.feet.left,
+        ),
         y: centre.y,
       },
       right: {
-        ...prepareHumanFootPoint(
-          body,
-          "right",
-          "ball",
-        )(context.entry.feet.right),
+        ...prepareHumanFootPoint(body, "right", "ball")()(
+          context.entry.feet.right,
+        ),
         y: centre.y,
       },
     };
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       ball.left,
       ball.right,
-      0.5,
-    );
+    )(0.5);
 
     // Each foot keeps the turn it was entered with off the body's heading
     // (its toe-out) while it pivots, so the throw starts on the feet as
@@ -283,19 +283,18 @@ export namespace fieldThrow {
         humanFootHeading(context.entry.feet.right.rotation) - facing,
       ),
     };
-    function footAt(
+    function prepareFoot(
       s: AutoMovieHumanSide,
-      heading: number,
-    ): IAutoMovieMotionHumanFoot.IPlacement {
-      return humanFootPivot(
-        body,
-        s,
-        { type: "socket", socket: "ball" },
-        ball[s],
-        heading + out[s],
-        0,
-      );
+    ): (heading: number) => IAutoMovieMotionHumanFoot.IPlacement {
+      const pivot = prepareHumanFootPivotPlacement(body, s, {
+        type: "socket",
+        socket: "ball",
+      });
+      const point: IAutoMovieVector3 = ball[s];
+      const toeOut: number = out[s];
+      return (heading) => pivot(point, heading + toeOut, 0);
     }
+    const footAt = { left: prepareFoot("left"), right: prepareFoot("right") };
 
     // A foot touching outside the circle, or past the arc, is a foul.
     const radius: number =
@@ -310,14 +309,14 @@ export namespace fieldThrow {
           )
         : centre;
     // Read on the feet as entered and as turned to the release.
-    for (const s of ["left", "right"] as const)
-      for (const foot of [context.entry.feet[s], footAt(s, yaw)])
+    for (const s of ["left", "right"] as const) {
+      const checks = {
+        heel: prepareHumanFootPoint(body, s, "heel")(),
+        toe: prepareHumanFootPoint(body, s, "toe")(),
+      };
+      for (const foot of [context.entry.feet[s], footAt[s](yaw)])
         for (const point of ["heel", "toe"] as const) {
-          const at: IAutoMovieVector3 = prepareHumanFootPoint(
-            body,
-            s,
-            point,
-          )(foot);
+          const at: IAutoMovieVector3 = checks[point](foot);
           const out: number =
             Math.hypot(at.x - middleOfArc.x, at.z - middleOfArc.z) - radius;
           const beyond: boolean =
@@ -338,6 +337,7 @@ export namespace fieldThrow {
               fix: "stand further inside the throwing area",
             });
         }
+    }
 
     // The clock and the posture.
     const release: number = spec.seconds + DELIVER;
@@ -348,34 +348,21 @@ export namespace fieldThrow {
       { name: "recover", time: duration },
     ]);
     const keys: fieldThrowKeys.IKeys = fieldThrowKeys(body, p.event, side);
+    const enter = prepareExerciseKeyBlend(keys.wind, keys.release);
+    const recover = prepareExerciseKeyBlend(keys.release, keys.stand);
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     function heading(t: number): number {
       return spec.seconds <= 0
         ? yaw
         : yaw -
-            spec.turn *
-              (1 -
-                AutoMovieEngineMotionSampling.minimumJerkShare(
-                  Math.min(1, Math.max(0, t / spec.seconds)),
-                ));
+            spec.turn * (1 - share(Math.min(1, Math.max(0, t / spec.seconds))));
     }
     function joints(t: number): IAutoMovieMotionHumanExerciseKey.IKey {
       return t <= spec.seconds
         ? keys.wind
         : t <= release
-          ? fieldThrowKeys.blend(
-              keys.wind,
-              keys.release,
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                (t - spec.seconds) / DELIVER,
-              ),
-            )
-          : fieldThrowKeys.blend(
-              keys.release,
-              keys.stand,
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                Math.min(1, (t - release) / RECOVER),
-              ),
-            );
+          ? enter(share((t - spec.seconds) / DELIVER))
+          : recover(share(Math.min(1, (t - release) / RECOVER)));
     }
     const hipsRest: IAutoMovieVector3 =
       body.rest[AutoMovieEngineBoneIndex.hips]!;
@@ -426,8 +413,9 @@ export namespace fieldThrow {
         ): IAutoMovieMotionHumanPosture => postureAt(posture, t),
       },
       ...(["left", "right"] as const).map(
-        (s: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive =>
-          placeHumanLeg({
+        (s: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive => {
+          const read = footAt[s];
+          return placeHumanLeg({
             body,
             side: s,
             start: 0,
@@ -435,9 +423,10 @@ export namespace fieldThrow {
             placement: (
               _: IAutoMovieMotionHumanPosture,
               t: number,
-            ): IAutoMovieMotionHumanFoot.IPlacement => footAt(s, heading(t)),
+            ): IAutoMovieMotionHumanFoot.IPlacement => read(heading(t)),
             planted: (): boolean => true,
-          }),
+          });
+        },
       ),
     ];
 
@@ -447,15 +436,14 @@ export namespace fieldThrow {
       context.entry.posture,
       release,
     );
-    const grip: IAutoMovieResolvedBones = poseBones(
+    const grip: IAutoMovieResolvedBones = preparePoseBones(
       body,
-      resolveHumanPosture(body, released).pose,
       HumanHand.frameBones(body, side, "grip"),
-    );
+    )(prepareResolveHumanPosture(body)(released).pose);
     const hand: IAutoMovieResolvedBone =
       grip[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
     const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      HumanHand.frame(body, grip, side, "grip").point,
+      HumanHand.prepareFrame(body, side, "grip")(grip).point,
       AutoMovieEngineQuaternion.rotateVector(
         hand.worldRotation,
         held.frame.position,

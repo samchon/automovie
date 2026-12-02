@@ -8,12 +8,18 @@ export function cutHumanContact(
   spans: readonly { start: number; end: number }[],
 ): IAutoMovieMotionHumanPreparedContact[] {
   const kept: IAutoMovieMotionHumanPreparedContact[] = [];
-  let from: number = window.start;
+  let remainingStart: number = window.start;
   for (const { start, end } of spans) {
-    if (end <= from || start >= window.end) continue;
-    if (start > from) kept.push({ ...window, start: from, end: start });
-    from = end;
+    if (end <= start || end <= remainingStart || start >= window.end) continue;
+    if (start - remainingStart > CONTACT_SHARE_TOLERANCE)
+      kept.push({ ...window, start: remainingStart, end: start });
+    remainingStart = end;
   }
-  if (window.end > from) kept.push({ ...window, start: from });
+  if (remainingStart === window.start) return [window];
+  if (window.end - remainingStart > CONTACT_SHARE_TOLERANCE)
+    kept.push({ ...window, start: remainingStart });
   return kept;
 }
+
+/* Roundoff-sized remainders are not retained as separate contacts. */
+const CONTACT_SHARE_TOLERANCE: number = 1e-9;

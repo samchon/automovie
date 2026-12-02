@@ -12,13 +12,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
 import { HumanSword } from "./HumanSword";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import type { IMotionPreparedValue } from "../../compose/internal/IMotionPreparedValue";
 
 /*
  * A taken blade: the attacker's blade, stopped by a parry that takes it
@@ -66,9 +64,9 @@ export namespace HumanSwordTaken {
           });
         const until: IAutoMovieMotionHumanPlacedAction =
           p.until === undefined ? parry : context.action(p.until);
-        const duration: number =
+        const end: number =
           until.offset + until.motion.end - context.offset;
-        if (duration <= 0)
+        if (end <= 0)
           throw new AutoMovieMotionHumanRefusal({
             kind: "participant",
             axis: "until",
@@ -83,46 +81,52 @@ export namespace HumanSwordTaken {
           parry.motion.events.find(
             (e: IAutoMovieMotionEvent): boolean => e.name === "relax",
           )?.ratio ?? 1;
-        const left: number = parry.offset + relax * parry.motion.end;
+        const releaseTime: number = parry.offset + relax * parry.motion.end;
         const reader: IAutoMovieMotionHumanPropReader = context.prop(theirs);
-        // The parrying blade's frame at the start and where the parry lets
-        // go, solved once the performance is placed (`prepare`); a read
-        // before reads them there.
-        const ends: IMotionPreparedValue<
-          readonly [IAutoMovieVector3, IAutoMovieVector3]
-        > = motionPrepared(
-          (): readonly [IAutoMovieVector3, IAutoMovieVector3] => [
-            reader.frame(context.offset).position,
-            reader.frame(left).position,
-          ],
-        );
-        const carried = (t: number): IAutoMovieVector3 => {
-          const [origin, release]: readonly [
-            IAutoMovieVector3,
-            IAutoMovieVector3,
-          ] = ends.read();
-          const film: number = context.offset + t;
+        const startTime: number = context.offset;
+        function follow(t: number): IAutoMovieVector3 {
+          const origin: IAutoMovieVector3 = reader.frame(startTime).position;
+          const release: IAutoMovieVector3 = reader.frame(releaseTime).position;
+          const filmT: number = startTime + t;
           return AutoMovieEngineVector3.subtract(
-            film < left ? reader.frame(film).position : release,
+            filmT < releaseTime ? reader.frame(filmT).position : release,
             origin,
           );
-        };
+        }
+        function prepareFollow(): (t: number) => IAutoMovieVector3 {
+          const origin: IAutoMovieVector3 = reader.frame(startTime).position;
+          const release: IAutoMovieVector3 = reader.frame(releaseTime).position;
+          const held: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+            release,
+            origin,
+          );
+          return (t: number): IAutoMovieVector3 => {
+            const filmT: number = startTime + t;
+            return filmT < releaseTime
+              ? AutoMovieEngineVector3.subtract(
+                  reader.frame(filmT).position,
+                  origin,
+                )
+              : { ...held };
+          };
+        }
 
         const entered: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
           HumanSword.held(context, s.tool.side);
-        const planned: IAutoMovieMotionHumanActionPlan = StrikingBlade.plan(
+        return StrikingBlade.plan(
           context,
           {
             tool: s.tool,
             clock: motionClockPhrase({
               prepare: 0,
               attack: 0,
-              hold: duration,
+              hold: end,
               retract: 0,
             }),
             path: (): IAutoMovieMotionHumanStrikingHeld.IHandFrame => entered,
             back: s.tool.length,
-            follow: carried,
+            // A timing trial still observes the other action as currently placed.
+            follow,
             support: s.support,
             advance: "none",
             line: s.world({ out: 0, up: 0, forward: 1 }),
@@ -130,18 +134,9 @@ export namespace HumanSwordTaken {
             stay: true,
             stop: 1,
           },
+          undefined,
+          prepareFollow,
         );
-
-        // The blade's ends are solved on the placed performance, after the
-        // plan's own solution. The plan is extended in place, so any getter
-        // it carries is not read early.
-        const prepared: IAutoMovieMotionHumanActionPlan["prepare"] =
-          planned.prepare;
-        planned.prepare = (): void => {
-          prepared?.call(planned);
-          ends.prepare();
-        };
-        return planned;
       },
     };
 }

@@ -9,22 +9,25 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCollapse,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFirefight,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedCuts,
+  IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { prepareLayPreparedJoint } from "../../perform/internal/layPreparedJoint";
+import { prepareReadsPreparedTrack } from "../../perform/internal/readsPreparedTrack";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { collapse } from "./collapse";
 import { stopDropRollTimeline } from "./stopDropRollTimeline";
 
@@ -52,7 +55,7 @@ export namespace stopDropRoll {
   /*
    * Cancel table: none; the drill rolls to its end.
    */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {};
+  export const interrupts: IAutoMovieMotionHumanPreparedCuts = {};
 
   /*
    * How long the body stands stopped before it drops, seconds: authored.
@@ -80,9 +83,9 @@ export namespace stopDropRoll {
    * Returns: The plan.
    * On `rolls` when not a positive whole number.
    */
-  export function plan(
+  export function prepare(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFirefight.IStopDropRoll>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPrepared {
     const body: IAutoMovieMotionHumanBody = context.body;
 
     // The drop: the protective forward collapse into the prone lie.
@@ -91,7 +94,7 @@ export namespace stopDropRoll {
       tone: "protective",
       hold: 0,
     };
-    const drop: IAutoMovieMotionHumanActionPlan = collapse.plan({
+    const drop: IAutoMovieMotionHumanPrepared = collapse({
       ...context,
       params,
     });
@@ -102,13 +105,28 @@ export namespace stopDropRoll {
     );
     const rolls: number = timeline.rolls;
     const duration: number = timeline.duration;
-    const lying: IAutoMovieMotionHumanPosture = drop.posture(down);
+    // This forward drop has the floor-transition posture and the protective
+    // joint tracks. Keep the floor's open goals for the cover to replace.
+    const floor: IAutoMovieMotionHumanPreparedPosture = drop.tracks.find(
+      (track): track is IAutoMovieMotionHumanPreparedPosture => track.type === "posture",
+    )!;
+    const brace = drop.tracks.flatMap((track) => track.type === "joint" ? [{
+      reads: prepareReadsPreparedTrack(track),
+      lay: prepareLayPreparedJoint(body, track),
+    }] : []);
+    function fallen(t: number): IAutoMovieMotionHumanPosture {
+      let posture: IAutoMovieMotionHumanPosture = floor.read(t);
+      for (const { reads, lay } of brace)
+        if (reads(t, undefined)) posture = lay(t, posture);
+      return posture;
+    }
+    const lying: IAutoMovieMotionHumanPosture = fallen(down);
 
     // The lying cross-section and the side the body rolls toward.
     const deep: number = body.measure.chestDepth / 2;
     const wide: number = body.measure.shoulderHalfWidth;
     const heading: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, lying.yaw);
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(lying.yaw);
     const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       heading,
       {
@@ -178,13 +196,13 @@ export namespace stopDropRoll {
     // The hands over the face, carried by the head: each arm moves in the
     // head's frame from where it hung at the entry to the face, so its goal
     // never mixes two frames.
-    const bones: IAutoMovieResolvedBones = poseBones(body, context.entry.pose, [
+    const bones: IAutoMovieResolvedBones = preparePoseBones(body, [
       "head",
       "leftHand",
       "rightHand",
       "leftLowerArm",
       "rightLowerArm",
-    ]);
+    ])(context.entry.pose);
     const head: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex.head]!;
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       head.worldRotation,
@@ -232,21 +250,20 @@ export namespace stopDropRoll {
         };
       },
     );
+    const share = AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
     function cover(
       posture: IAutoMovieMotionHumanPosture,
       weight: number,
     ): IAutoMovieMotionHumanPosture {
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-      const w: number = AutoMovieEngineMotionSampling.minimumJerkShare(weight);
+      const w: number = share(weight);
       for (const { arm, point, bend } of covers)
         limbs[arm] = { point: point(w), bend: bend(w), on: "head" };
       return { ...posture, limbs };
     }
-    const events: IAutoMovieMotionEvent[] = timeline.events;
-
-    return {
+    const plan: Parameters<typeof prepareHumanPlan>[0] = {
       end: duration,
-      events,
+      events: timeline.events,
       // The drop's contacts on the drop's clock; a foot still planted when
       // the body lies down bears on the floor through the rolls, dragged
       // with the rolling body, rather than staying planted.
@@ -272,11 +289,18 @@ export namespace stopDropRoll {
         if (t <= STOP) return context.entry.posture;
         if (t <= STOP + down)
           return cover(
-            drop.posture(t - STOP),
+            fallen(t - STOP),
             Math.min(1, Math.max(0, (t - STOP) / COVER)),
           );
         return cover(rolled(t), 1);
       },
+    };
+    return {
+      ...prepareHumanPlan(plan),
+      end: duration,
+      interrupts,
+      physicalWindow: null,
+      variations: drop.variations,
     };
   }
 }

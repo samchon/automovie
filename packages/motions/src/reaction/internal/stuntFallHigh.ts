@@ -19,7 +19,6 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { stuntFallPose } from "./stuntFallPose";
 import { prepareStandPosture } from "../../compose/locomotion/stand";
@@ -27,9 +26,9 @@ import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
-import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
+import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
 import { prepareHumanMaterialContactStill } from "../../posture/internal/humanMaterialContactStill";
-import { humanMaterialContactPreparePosture } from "../../posture/internal/humanMaterialContactPreparePosture";
+import { prepareHumanMaterialContactPosture } from "../../posture/internal/humanMaterialContactPreparePosture";
 import { prepareHumanMaterialContactArrival } from "../../posture/internal/humanMaterialContactArrival";
 
 /*
@@ -72,7 +71,7 @@ export function stuntFallHigh(
   const pad: IHumanMaterialContactSite | undefined =
     reader === undefined
       ? undefined
-      : humanMaterialContactPrepare(reader, top)(context.offset);
+      : prepareHumanMaterialContact(reader, top)(context.offset);
   if (p.pad !== undefined && pad === undefined)
     throw refusal("top", top, `${p.pad} has no dimensioned top ${top}`);
   if (
@@ -133,26 +132,22 @@ export function stuntFallHigh(
   const minimumJerk: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
   > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const flightJoints: ReturnType<typeof prepareHumanShapeBlend> =
-    prepareHumanShapeBlend(upright.joints, lying.joints);
+  const flightBlend:
+    | ReturnType<typeof stuntFallPose.prepareBlendAt>
+    | undefined = descend
+    ? undefined
+    : stuntFallPose.prepareBlendAt(upright, lying, uprightOffset, flatOffset);
   function flying(t: number): IAutoMovieMotionHumanPosture {
     const hips: IAutoMovieVector3 = hipsAt(t);
-    const a: IAutoMovieMotionHumanPosture = stuntFallPose.at(
-      upright,
-      hips,
-      uprightOffset,
-    );
-    if (descend) return a;
-    return stuntFallPose.prepareBlend(
-      a,
-      stuntFallPose.at(lying, hips, flatOffset),
-      flightJoints,
-    )(minimumJerk.share(t / nominal));
+    return flightBlend === undefined
+      ? stuntFallPose.at(upright, hips, uprightOffset)
+      : flightBlend(hips, minimumJerk.share(t / nominal));
   }
   const exterior:
-    | ReturnType<typeof humanMaterialContactPreparePosture>
-    | undefined =
-    pad === undefined ? undefined : humanMaterialContactPreparePosture(body);
+    | ReturnType<typeof prepareHumanMaterialContactPosture>
+    | undefined = pad === undefined
+    ? undefined
+    : prepareHumanMaterialContactPosture(body, pad);
   // A pad proven at rest through the settle is read once.
   const landing: IHumanMaterialContactSite | undefined =
     pad === undefined
@@ -167,7 +162,7 @@ export function stuntFallHigh(
   ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
     return landing === undefined
       ? undefined
-      : exterior!(shape, landing.at(context.offset + t));
+      : exterior!(shape, landing.at(context.offset + t).frame);
   }
   const arrival: ReturnType<
     ReturnType<typeof prepareHumanMaterialContactArrival>

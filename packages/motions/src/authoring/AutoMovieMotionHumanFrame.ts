@@ -8,6 +8,7 @@ import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSegment,
+  IAutoMovieMotionFrameTargetSurfacePatch,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPropReader,
@@ -18,22 +19,25 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TARGET_DEFAULTS } from "../compose/internal/HUMAN_TARGET_DEFAULTS";
+import { drawHumanVariationDisc } from "../compose/internal/humanVariationDrawUniforms";
 import { prepareResolveHumanTarget } from "../compose/internal/resolveHumanTarget";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanFrameScope } from "./internal/humanFrameScope";
-import type { IHumanFrameReader } from "./internal/IHumanFrameReader";
+import { prepareFirstHumanBinding } from "./internal/prepareFirstHumanBinding";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { frameHumanSurface } from "./internal/frameHumanSurface";
-import { prepareHumanFrame } from "./internal/prepareHumanFrame";
+import { prepareExternalHumanFrame } from "./internal/prepareHumanFrame";
 import { squareHumanFrameVector } from "./internal/squareHumanFrameVector";
 import { humanFrameForward } from "../posture/internal/humanFrameForward";
 import { humanFrameHeading } from "../posture/internal/humanFrameHeading";
-import { humanFramePrepare } from "../posture/internal/humanFramePrepare";
+import { prepareHumanFrame as prepareFloorFrame } from "../posture/internal/humanFramePrepare";
 import type { IHumanFramePrepared } from "../posture/internal/IHumanFramePrepared";
 import { humanFrameTurn } from "../posture/internal/humanFrameTurn";
 import type { IHumanMaterialContactFace } from "../posture/internal/IHumanMaterialContactFace";
-import type { IHumanMaterialContactSite } from "../posture/internal/IHumanMaterialContactSite";
-import { humanMaterialContactPrepare } from "../posture/internal/humanMaterialContactPrepare";
+import {
+  type IHumanPreparedMaterialContactSite,
+  prepareHumanMaterialContact,
+} from "../posture/internal/humanMaterialContactPrepare";
 
 /**
  * Reads the frames an action is directed at, by what carries them, at a second
@@ -80,6 +84,48 @@ import { humanMaterialContactPrepare } from "../posture/internal/humanMaterialCo
  */
 export namespace AutoMovieMotionHumanFrame {
   /**
+   * Place an origin in a frame's tangent plane, keeping the surface rotation.
+   * A draw fixes its two coordinates from one series when the target is
+   * authored. A nearest placement projects the other frame's live origin
+   * onto the plane and clamps it to the disc.
+   *
+   * @param context The occurrence's seeded series.
+   * @param props The centre, placement and radius refusal axis.
+   * @returns A target that follows the surface at its read second.
+   * @throws {AutoMovieMotionHumanRefusal} For a negative radius.
+   */
+  export function surfacePatch(
+    context: Pick<IAutoMovieMotionHumanActionContext, "series">,
+    props: IAutoMovieMotionHumanFrame.ISurfacePatch,
+  ): IAutoMovieMotionFrameTarget {
+    const { of, placement } = props;
+    function offset(
+      coordinates: IAutoMovieMotionFrameTargetSurfacePatch.IOffset,
+    ): IAutoMovieMotionFrameTarget {
+      return coordinates.up === 0 && coordinates.out === 0 && "type" in of
+        ? of
+        : { type: "surfacePatch", of, placement: coordinates };
+    }
+    if (placement.type === "offset")
+      return offset(placement);
+    const radius: number = AutoMovieMotionHumanRefusal.Bound.least(
+      props.axis ?? "placement.radius",
+      placement.radius,
+      0,
+      "m",
+    );
+    if (placement.type === "nearest")
+      return radius === 0
+        ? offset({ type: "offset", up: 0, out: 0 })
+        : { type: "surfacePatch", of, placement };
+    const [up, out]: readonly [number, number] = drawHumanVariationDisc(
+      context.series(placement.series),
+      radius,
+    );
+    return offset({ type: "offset", up, out });
+  }
+
+  /**
    * A horizontal frame on the floor: an origin and a heading, with readers that
    * turn points between the frame and the world.
    *
@@ -102,7 +148,7 @@ export namespace AutoMovieMotionHumanFrame {
    * @returns The frame's readers.
    */
   export function floor(origin: IAutoMovieVector3, yaw: number): IAutoMovieMotionHumanFrame.IFloor {
-    const prepared: IHumanFramePrepared = humanFramePrepare({ origin, yaw });
+    const prepared: IHumanFramePrepared = prepareFloorFrame({ origin, yaw });
     return {
       origin: { x: origin.x, y: origin.y, z: origin.z },
       yaw,
@@ -392,29 +438,25 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.IFaceProps, "prop" | "site">,
   ): (t: number) => IAutoMovieMotionHumanFrame.IFace | null {
-    return prepareHeld(
-      (): ((t: number) => IAutoMovieMotionHumanFrame.IFace | null) => {
-        const prop: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
-        const sited: (t: number) => IHumanMaterialContactSite | undefined =
-          humanMaterialContactPrepare(prop, props.site);
-        return (t: number): IAutoMovieMotionHumanFrame.IFace | null => {
-          const site: IHumanMaterialContactSite | undefined = sited(
-            context.offset + t,
-          );
-          if (site === undefined) return null;
-          const read: IHumanMaterialContactFace = site.at(context.offset + t);
-          return {
-            frame: {
-              position: { ...read.frame.position },
-              rotation: { ...read.frame.rotation },
-            },
-            outline: read.outline.map(
-              (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
-            ),
-          };
-        };
-      },
-    );
+    const sited = prepareFirstHumanBinding(() => {
+      const prop: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
+      return prepareHumanMaterialContact(prop, props.site);
+    });
+    return (t: number): IAutoMovieMotionHumanFrame.IFace | null => {
+      const film: number = context.offset + t;
+      const site: IHumanPreparedMaterialContactSite | undefined = sited()(film);
+      if (site === undefined) return null;
+      const read: IHumanMaterialContactFace = site.opening();
+      return {
+        frame: {
+          position: { ...read.frame.position },
+          rotation: { ...read.frame.rotation },
+        },
+        outline: read.outline.map(
+          (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
+        ),
+      };
+    };
   }
 
   /**
@@ -450,14 +492,7 @@ export namespace AutoMovieMotionHumanFrame {
     const target: IAutoMovieMotionFrameTarget = props.target;
     if (target.type === "world")
       return (): IAutoMovieRigidTransform => target.transform;
-    return prepareHeld((): ((t: number) => IAutoMovieRigidTransform) => {
-      const frame: IHumanFrameReader = prepareHumanFrame(
-        context,
-        target,
-        props.delay,
-      )();
-      return (t: number): IAutoMovieRigidTransform => frame.at(t);
-    });
+    return prepareExternalHumanFrame(context, target, props.delay).at;
   }
 
   /**
@@ -483,14 +518,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.IAt, "target" | "delay">,
   ): (t: number) => IAutoMovieMotionFrameSample {
-    return prepareHeld((): ((t: number) => IAutoMovieMotionFrameSample) => {
-      const frame: IHumanFrameReader = prepareHumanFrame(
-        context,
-        props.target,
-        props.delay,
-      )();
-      return (t: number): IAutoMovieMotionFrameSample => frame.sample(t);
-    });
+    return prepareExternalHumanFrame(context, props.target, props.delay).sample;
   }
 
   /**
@@ -826,21 +854,6 @@ export namespace AutoMovieMotionHumanFrame {
       "AutoMovieMotionHumanFrame.beyond",
       [context, props],
     );
-  }
-}
-
-/*
- * A reader prepared once; what its preparation refuses is refused by each read.
- */
-function prepareHeld<Value>(
-  prepare: () => (t: number) => Value,
-): (t: number) => Value {
-  try {
-    return prepare();
-  } catch (refusal: unknown) {
-    return (): never => {
-      throw refusal;
-    };
   }
 }
 

@@ -35,7 +35,9 @@ import type {
 
 import { walkLongestStep } from "../compose/locomotion/walkLongestStep";
 import { planHumanGait } from "../compose/locomotion/planHumanGait";
+import { runGait } from "../compose/locomotion/run";
 import type { IHumanPlan } from "../compose/prepared/IHumanPlan";
+import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { type IPlannedWalk, planHumanWalk } from "../compose/locomotion/planHumanWalk";
 import { prepareHumanWalk } from "../compose/locomotion/prepareHumanWalk";
@@ -299,7 +301,8 @@ export namespace AutoMovieMotionHumanStep {
    * Prepares a complete walk or run in the given gait.
    *
    * Use this to declare a gait with its own speed, footfalls and relaxed arm
-   * carriage. Use {@link toward} for a few steps within an otherwise fixed act,
+   * carriage, or use a named running pace for its forefoot stance and flight.
+   * Use {@link toward} for a few steps within an otherwise fixed act,
    * or `AutoMovieMotionHumanBase.travel` to place travel on an act's phased
    * clock. Its part lasts as long as the walk it plans.
    *
@@ -327,8 +330,9 @@ export namespace AutoMovieMotionHumanStep {
    *   });
    *
    * @param context The occurrence, its entry and the route parameters.
-   * @param props The gait and optional support.
-   * @returns The part, with its foot events and contact windows.
+   * @param props The custom gait or named running pace and optional support.
+   * @returns The part with its end, foot events and contact windows. Use the
+   *   end to lay out phases without planning the gait again.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on a scale outside its
    *   stated range or on an infeasible cadence. Use valid scales or a beat
    *   track the gait can follow. `reach` on `path` when a route is blocked.
@@ -341,8 +345,15 @@ export namespace AutoMovieMotionHumanStep {
       Omit<IAutoMovieMotionHumanWalkParams, "pace">
     >,
     props: IAutoMovieMotionHumanStep.IGait,
-  ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanPlan(planHumanGait(context, props));
+  ): IAutoMovieMotionHumanStep.IGaitPart {
+    const plan: IHumanPlan = planHumanAction(
+      planHumanGait(context, {
+        ...props,
+        gait: typeof props.gait === "string" ? runGait(props.gait) : props.gait,
+      }),
+      context,
+    );
+    return { ...prepareHumanPlan(plan), end: plan.end };
   }
 
   /**
@@ -367,8 +378,9 @@ export namespace AutoMovieMotionHumanStep {
    *
    * @param context The action's occurrence and entering stance.
    * @param props The target, stop, route and walk options.
-   * @returns The part, with its toe-offs, heel strikes, `lastFootfall`,
-   *   `arrive`, contact windows and a `depart` event if the walk waits.
+   * @returns The part and its end in seconds, with its toe-offs, heel strikes,
+   *   `lastFootfall`, `arrive`, contact windows and a `depart` event if the
+   *   walk waits.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `at` for a target
    *   closer than the gap, or on `from` or `track` for a non-person target. Ask
    *   for a shorter gap, or omit the side or tracking. A blocked stop or walk
@@ -378,10 +390,12 @@ export namespace AutoMovieMotionHumanStep {
   export function approach(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanApproach.IParams,
-  ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanPlan(
+  ): IAutoMovieMotionHumanStep.IGaitPart {
+    const plan: IHumanPlan = planHumanAction(
       planWalkApproach({ ...context, params: props }),
+      context,
     );
+    return { ...prepareHumanPlan(plan), end: plan.end };
   }
 
   /**
@@ -465,7 +479,6 @@ export namespace AutoMovieMotionHumanStep {
       route,
       start,
       props.phases.end,
-      props.phases.end,
     );
   }
 
@@ -481,9 +494,9 @@ export namespace AutoMovieMotionHumanStep {
    * The impulse (newton-seconds, world) acts at `time` on the entry stance, which
    * must stand on both feet. The engine's balance outcome reads it on the
    * body's own mass, centre and support: the extrapolated centre `x + v /
-   * omega` against the support and the capture point, the step length
-   * `step.length`, the margin `balance.margin` and a reach of the walk's
-   * longest step. Each capture step swings one foot from `time` on, one per
+   * omega` against the support and the capture point, the margin
+   * `balance.margin` and a reach of `step.length` capped by the walk's longest
+   * step. Each capture step swings one foot from `time` on, one per
    * `step.period`, the foot nearer the first landing first and then
    * alternating, on a minimum-jerk parabola clearing `step.clearance`; the root
    * follows the mean of the ankles and keeps its height.
@@ -551,9 +564,9 @@ export namespace AutoMovieMotionHumanStep {
       AutoMovieEngineKinematics.prepareResolveAutoMovieBalanceOutcome({
         mass: body.massModel.mass,
         length: placed.centre.y - floor,
-        reach: walkLongestStep() * hip,
+        reach: Math.min(step.value, walkLongestStep() * hip),
         margin: margin.value,
-        step: step.value,
+        step: period.value,
       })({
         centre: placed.centre,
         velocity: { x: 0, y: 0, z: 0 },
@@ -845,8 +858,8 @@ export namespace AutoMovieMotionHumanStep {
           goal.effector,
           context.entry.holds,
         );
-        const measured: IAutoMovieMotionHumanReach.IMeasured =
-          AutoMovieMotionHumanReach.prepareMeasure(context, {
+        const { measured, frame }: IAutoMovieMotionHumanReach.IMeasuredFrame =
+          AutoMovieMotionHumanReach.prepareMeasureFrame(context, {
             limb,
             side:
               limb === "leftArm" || limb === "leftLeg" ? "left" : "right",
@@ -854,10 +867,7 @@ export namespace AutoMovieMotionHumanStep {
             effector: goal.effector,
             ...(goal.margin === undefined ? {} : { margin: goal.margin }),
           })(0);
-        const point: IAutoMovieVector3 = prepareHumanFrame(
-          context,
-          goal.target,
-        )().at(0).position;
+        const point: IAutoMovieVector3 = frame.position;
         const dx: number = point.x - entry.root.x;
         const dz: number = point.z - entry.root.z;
         const length: number = Math.hypot(dx, dz);
@@ -873,20 +883,18 @@ export namespace AutoMovieMotionHumanStep {
     const longest: number = AutoMovieMotionHumanDefaults.number(context, {
       key: "step.length",
     }).value;
+    const needsStep: boolean = needs.some((need: INeed): boolean => need.step > 0);
     for (const candidate of props.candidates) {
-      if (candidate === "stay") {
-        if (needs.every((need: INeed): boolean => need.step === 0))
-          return { candidate, root: { position: entry.root, rotation } };
-        continue;
-      }
+      if (!needsStep)
+        return { candidate, root: { position: entry.root, rotation } };
+      if (candidate === "stay") continue;
       const sum: IAutoMovieVector3 = needs.reduce(
         (total: IAutoMovieVector3, need: INeed): IAutoMovieVector3 =>
           AutoMovieEngineVector3.addScaled(total, need.direction, need.step),
         { x: 0, y: 0, z: 0 },
       );
       const norm: number = Math.hypot(sum.x, sum.z);
-      if (norm === 0)
-        return { candidate, root: { position: entry.root, rotation } };
+      if (norm === 0) continue;
       const along: IAutoMovieVector3 = {
         x: sum.x / norm,
         y: 0,
@@ -1166,7 +1174,8 @@ export namespace AutoMovieMotionHumanStep {
    * Travel in a locomotion mode, with its starts, stops, turns, pivots and
    * reversals.
    *
-   * Read the duration from `measureLocomote`. Use it for turning in place,
+   * When the walk determines the action's length, use {@link prepareLocomote}
+   * before laying out the phases. Use it for turning in place,
    * strafing, backpedalling, a crouched or prone advance, hopping and skipping.
    * For a walk or run to a frame use `AutoMovieMotionHumanBase.travel`; for
    * footfalls on chosen marks use `AutoMovieMotionHumanBase.footwork`.
@@ -1208,6 +1217,22 @@ export namespace AutoMovieMotionHumanStep {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanStep.ILocomote<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
+    return prepareLocomote(context, props).place(props);
+  }
+
+  /**
+   * Prepare a foot schedule and its end before laying out the action's clock.
+   * Each placement reuses that route and foot schedule.
+   *
+   * @param context The occurrence's context.
+   * @param props The locomotion's route and parameters, as in {@link locomote}.
+   * @returns The schedule's end and its placement command.
+   * @throws {AutoMovieMotionHumanRefusal} As {@link locomote} refuses.
+   */
+  export function prepareLocomote(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanStep.IMeasureLocomote,
+  ): IAutoMovieMotionHumanStep.IPreparedLocomotion {
     if (!walksPlainly(props))
       return pendingAuthoringMember("AutoMovieMotionHumanStep.locomote", [
         context,
@@ -1216,24 +1241,40 @@ export namespace AutoMovieMotionHumanStep {
     const { plan }: IPlannedWalk = AutoMovieMotionHumanRefusal.unwrap(
       planHumanWalk(context, props),
     );
-    const start: number = props.phases.time(props.start);
-    const end: number = props.phases.time(props.end);
-    if (end - start < plan.end)
+    return {
+      end: plan.end,
+      place: <Instant extends string>(
+        window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>,
+      ): IAutoMovieMotionHumanPreparedPart =>
+        placeWalk(context, plan, props, window),
+    };
+  }
+
+  function placeWalk<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    plan: IPlannedWalk["plan"],
+    props: IAutoMovieMotionHumanStep.IMeasureLocomote,
+    window: IAutoMovieMotionHumanStep.ILocomoteWindow<Instant>,
+  ): IAutoMovieMotionHumanPreparedPart {
+    const start: number = window.phases.time(window.start);
+    const end: number = window.phases.time(window.end);
+    const arrival: number = start + plan.end;
+    if (end < arrival)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "end",
         value: end,
         feasible: {
           kind: "range",
-          minimum: start + plan.end,
+          minimum: arrival,
           maximum: null,
           unit: "s",
         },
         reason: `the walk takes ${plan.end} s from ${start} s, and its window ends at ${end} s`,
-        fix: "end the window later, by the seconds measureLocomote reads",
+        fix: "end the window later, by the walk's prepared duration",
       });
     const entered: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.entered(context, { phases: props.phases });
+      AutoMovieMotionHumanBase.entered(context, { phases: window.phases });
     return joinHumanParts([
       {
         ...entered,
@@ -1242,16 +1283,16 @@ export namespace AutoMovieMotionHumanStep {
             contact.part !== "leftFoot" && contact.part !== "rightFoot",
         ),
       },
-      prepareHumanWalk(context, plan, props, start, end, props.phases.end),
+      prepareHumanWalk(context, plan, props, start, window.phases.end),
     ]);
   }
 
   /**
    * Read a locomotion's seconds and footfalls for this body.
    *
-   * Use it to time the phases `locomote` takes, or to place other acts on its
-   * footfalls. The inputs are `locomote`'s own. Skill scales the pace; a seed
-   * varies the steps.
+   * Use it for standalone inspection of the route's footfalls. Use
+   * {@link prepareLocomote} when that route also supplies the prepared
+   * locomotion. The inputs are `locomote`'s own.
    *
    * Modeled on towr `d6c6787`, `parameters.h`: phase durations.
    *
@@ -1442,7 +1483,7 @@ function walksPlainly(
       props.facing.type === "yaw" ||
       props.facing.type === "world") &&
     props.turn === undefined &&
-    props.start !== "moving" &&
+    props.entry !== "moving" &&
     props.stop !== "moving" &&
     props.ground === undefined &&
     props.medium === undefined &&

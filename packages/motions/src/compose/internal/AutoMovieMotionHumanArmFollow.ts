@@ -3,13 +3,13 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrimitive,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -73,7 +73,7 @@ export function prepareHumanArmFollowFollower(
   carry: IAutoMovieMotionHumanArmPlanned.IPlanned,
   span: IAutoMovieMotionHumanArmPlanned.ISpan,
   trajectory: IAutoMovieMotionHumanArmTrajectory.Trajectory,
-  before: IAutoMovieMotionHumanActionPlan["posture"],
+  before: IAutoMovieMotionHumanPrimitive.Reader,
 ): (t: number) => IAutoMovieMotionHumanArmClearance.IArm {
   const setup: IAutoMovieMotionHumanArmGeometry.ISetup =
     prepareHumanArmSetup(body, carry.side);
@@ -148,7 +148,7 @@ function prepareFrame(
   carry: IAutoMovieMotionHumanArmPlanned.IPlanned,
   span: IAutoMovieMotionHumanArmPlanned.ISpan,
   trajectory: IAutoMovieMotionHumanArmTrajectory.Trajectory,
-  before: IAutoMovieMotionHumanActionPlan["posture"],
+  before: IAutoMovieMotionHumanPrimitive.Reader,
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
   encode: ReturnType<typeof prepareEncodeHumanArm>,
 ): (t: number, previous: IFrame) => IFrame {
@@ -236,8 +236,7 @@ function prepareFrame(
       context.frames[0]![0]!;
     const placed: ReturnType<ReturnType<typeof preparePlaceHumanArm>> =
       place(frame);
-    const invalid: ReturnType<ReturnType<typeof prepareHumanArmTrajectoryInvalid>> =
-      prepareHumanArmTrajectoryInvalid(context)(0);
+    const invalid = prepareHumanArmTrajectoryInvalid(context)(0).hold;
     const current: number[] = add(here, previous);
     // The goal's fastest travel over a frame so far, and the motion it asks
     // of the correction at this one.

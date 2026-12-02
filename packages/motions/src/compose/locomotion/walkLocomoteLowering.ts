@@ -6,7 +6,7 @@ import type {
 
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
+import { prepareHumanSampledTracks } from "../../posture/internal/prepareHumanSampledTrajectory";
 import { prepareWalkReachGround } from "./walkReachGround";
 import { prepareWalkReachPelvis } from "./walkReach";
 import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
@@ -81,96 +81,60 @@ export function walkLocomoteLoweringMarks(
  * Prepare a lowering's knot trajectory, every toe-off, heel strike and stance
  * rocker's hand-over a knot it passes: the stances' pitches turn fastest
  * between those hand-overs, and the lowering the legs ask follows them.
- * Parameter duration: The take's duration, seconds.
+ * Parameter end: The take's last second.
  * Parameter swings: Every swing of the plan.
  * Parameter rockers: Each foot's rocker hand-overs, seconds
  * (`walkStepFoot.rockers`); none when absent.
- * Parameter exact: The exact lowering at a second, metres.
- * Returns: The lowering's trajectory.
+ * Each foot's pitch is split where its own pivot changes: a pitch carried
+ * past the heel rocker's end would turn the foot about its ball and sink the
+ * heel. Each track keeps its own tolerance and uses the same exact ground at
+ * shared contact seconds.
  */
 export function prepareWalkLocomoteLowering(
-  duration: number,
-  swings: readonly IWalkLocomoteSwingsSwing[],
-  rockers: IRockers | undefined,
-  exact: (t: number) => number,
-): (t: number) => number[] {
-  return prepareHumanSampledTrajectory({
-    start: 0,
-    end: duration,
-    marks: [
-      ...walkLocomoteLoweringMarks(swings),
-      ...(rockers?.left ?? []),
-      ...(rockers?.right ?? []),
-    ],
-    sample: (t: number): number[] => [exact(t)],
-    tolerance: { kind: "absolute", absolute: WALK_LOCOMOTE_LOWERING_TOLERANCE },
-    step: HUMAN_ARM_TRAJECTORY_STEP,
-  });
-}
-
-/*
- * Prepare each foot's stance pitch as trajectories: the pitch its stance rule
- * reaches (`walkReachStance`, a heel-rise search under the settled hip) is
- * solved exactly at knots AutoKnots places, every contact event a knot, each
- * foot's trajectory split at its own toe-offs, heel strikes and rocker
- * hand-overs (`walkStepFoot.rockers`), so a stance's trajectory never reaches
- * across the swing or the hand-over where its pivot changes: a pitch carried
- * past the heel rocker's end would turn the foot about its ball by a heel
- * strike's toes-up pitch and sink its heel. A read then places each foot at
- * its trajectory's pitch with no search.
- * Parameter duration: The take's duration, seconds.
- * Parameter swings: Every swing of the plan.
- * Parameter rockers: Each foot's rocker hand-overs, seconds; none when absent.
- * Parameter foot: The foot's length, metres (`pitchTolerance`).
- * Parameter exact: Each foot's exact pitch at a second, degrees.
- * Returns: Each foot's pitch at a second, degrees.
- */
-export function prepareWalkLocomoteLoweringStances(
-  duration: number,
+  end: number,
   swings: readonly IWalkLocomoteSwingsSwing[],
   rockers: IRockers | undefined,
   foot: number,
-  exact: Readonly<Record<AutoMovieHumanSide, (t: number) => number>>,
-): (t: number) => Record<AutoMovieHumanSide, number> {
-  function trajectory(
-    side: AutoMovieHumanSide,
-    handovers: readonly number[],
-    pitch: (t: number) => number,
-  ): (t: number) => number[] {
-    return prepareHumanSampledTrajectory({
-      start: 0,
-      end: duration,
-      marks: walkLocomoteLoweringMarks(swings),
-      breaks: [
-        ...walkLocomoteLoweringMarks(
-          swings.filter(
-            (s: IWalkLocomoteSwingsSwing): boolean => s.side === side,
-          ),
-        ),
-        ...handovers,
-      ],
-      sample: (t: number): number[] => [pitch(t)],
-      tolerance: {
-        kind: "absolute",
-        absolute: walkLocomoteLoweringPitchTolerance(foot),
+  exact: (t: number) => ILowered,
+): {
+  root: (t: number) => number[];
+  pitches: (t: number) => Record<AutoMovieHumanSide, number>;
+} {
+  const base = { start: 0, end, step: HUMAN_ARM_TRAJECTORY_STEP };
+  const marks: readonly number[] = walkLocomoteLoweringMarks(swings);
+  const [root, left, right] = prepareHumanSampledTracks<ILowered>(
+    [
+      {
+        ...base,
+        marks: [...marks, ...(rockers?.left ?? []), ...(rockers?.right ?? [])],
+        tolerance: { kind: "absolute", absolute: WALK_LOCOMOTE_LOWERING_TOLERANCE },
+        value: ({ lowering }) => [lowering],
       },
-      step: HUMAN_ARM_TRAJECTORY_STEP,
-    });
-  }
-  const left: (t: number) => number[] = trajectory(
-    "left",
-    rockers?.left ?? [],
-    exact.left,
+      ...(["left", "right"] as const).map((side) => ({
+        ...base,
+        marks,
+        breaks: [
+          ...walkLocomoteLoweringMarks(swings.filter((s) => s.side === side)),
+          ...(rockers?.[side] ?? []),
+        ],
+        tolerance: {
+          kind: "absolute" as const,
+          absolute: walkLocomoteLoweringPitchTolerance(foot),
+        },
+        value: ({ pitch }: ILowered) => [pitch(side)],
+      })),
+    ],
+    exact,
   );
-  const right: (t: number) => number[] = trajectory(
-    "right",
-    rockers?.right ?? [],
-    exact.right,
-  );
-  return (t: number): Record<AutoMovieHumanSide, number> => ({
-    left: left(t)[0]!,
-    right: right(t)[0]!,
-  });
+  return {
+    root: root!,
+    pitches: (t) => ({ left: left!(t)[0]!, right: right!(t)[0]! }),
+  };
+}
+
+interface ILowered {
+  lowering: number;
+  pitch(side: AutoMovieHumanSide): number;
 }
 
 /*
@@ -185,6 +149,8 @@ export function prepareWalkLocomoteLoweringStances(
  */
 export function prepareWalkLocomoteLoweringPlaced(
   context: IWalkLocomoteGroundContext,
+  pelvis: ReturnType<typeof prepareWalkReachPelvis>,
+  ground: ReturnType<typeof prepareWalkReachGround>,
 ): (
   t: number,
   feet: Feet,
@@ -193,10 +159,6 @@ export function prepareWalkLocomoteLoweringPlaced(
   drop: number,
   pitches: Readonly<Record<AutoMovieHumanSide, number>>,
 ) => IWalkReachGround {
-  const pelvis: ReturnType<typeof prepareWalkReachPelvis> =
-    prepareWalkReachPelvis(context.body);
-  const ground: ReturnType<typeof prepareWalkReachGround> =
-    prepareWalkReachGround(context.body);
   const flies: boolean = context.gait.swing > 1;
   // A swinging foot bears no stance; its claim's value is not read under a
   // prepared lowering.

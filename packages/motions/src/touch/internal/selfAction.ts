@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
@@ -18,26 +19,25 @@ import type {
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionHumanTargetGridGrid,
   IAutoMovieMotionManner,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { humanHandForm } from "../../compose/internal/humanHandForm";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import { humanArmObservationReaching } from "../../compose/internal/humanArmObservationReaching";
-import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanArmObservationReaching } from "../../compose/internal/humanArmObservationReaching";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { humanJointsAdd } from "../../compose/internal/humanJointsAdd";
 import { humanJointsChannels } from "../../compose/internal/humanJointsChannels";
-import { humanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
-import { humanTargetFallback } from "../../compose/internal/humanTargetFallback";
-import { humanTargetHand } from "../../compose/internal/humanTargetHand";
-import { placeHumanTargetGrid } from "../../compose/internal/placeHumanTargetGrid";
+import { prepareHumanRangeDegrees } from "../../compose/internal/humanRangeDegrees";
+import { prepareHumanTargetFallback } from "../../compose/internal/humanTargetFallback";
+import { preparePlaceHumanTargetGrid } from "../../compose/internal/placeHumanTargetGrid";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanHandPlacedTarget, prepareHumanHandTarget } from "../../posture/internal/HumanHandTarget";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
@@ -130,36 +130,31 @@ export namespace selfAction {
     // The arms the kind raises: both palms for the stretch, both fists for
     // victory, as the winners' display does (the law's doc names the
     // source), one fist for the pump.
+    function prepareRaised(
+      side: AutoMovieHumanSide,
+      shape: IAutoMovieMotionHumanHand.Shape,
+      grid: IAutoMovieMotionHumanTargetGridGrid,
+      pump: boolean,
+    ): IRaised {
+      const angles = prepareHumanArmAnglesAngles(side);
+      return {
+        side,
+        shape,
+        pump,
+        placed: preparePlaced(body, side, grid, shape, pump),
+        angles,
+        rest: angles(context.entry.pose),
+      };
+    }
     const raised: readonly IRaised[] =
       kind === "stretch" || kind === "victory"
         ? (["right", "left"] as const).map(
-            (side: AutoMovieHumanSide): IRaised => ({
-              side,
-              shape: kind === "victory" ? "fist" : "flat",
-              pump: false,
-              placed: preparePlaced(
-                body,
-                side,
-                PLACES[kind],
-                kind === "victory" ? "fist" : "flat",
-                false,
-              ),
-            }),
+            (side: AutoMovieHumanSide): IRaised =>
+              prepareRaised(side, kind === "victory" ? "fist" : "flat", PLACES[kind], false),
           )
         : kind === "fistPump"
           ? [
-              {
-                side: p.hand ?? "right",
-                shape: "fist",
-                pump: true,
-                placed: preparePlaced(
-                  body,
-                  p.hand ?? "right",
-                  PLACES.fistPump,
-                  "fist",
-                  true,
-                ),
-              },
+              prepareRaised(p.hand ?? "right", "fist", PLACES.fistPump, true),
             ]
           : [];
 
@@ -167,26 +162,24 @@ export namespace selfAction {
     // least as long as each raised arm's path needs to keep within the
     // audit's travel bound (`humanArmObservationReaching`), from
     // its arm at the entry to the arm on its place.
+    const resolve = rolls ? undefined : prepareResolveHumanPosture(body);
     const rise: number =
       rolls
         ? HUMAN_TIMING_PAUSES.beat
         : Math.max(
             humanTimingTransport(arm * 1.5),
             ...raised.map((r: IRaised): number =>
-              humanArmObservationReaching(
-                body,
+              prepareHumanArmObservationReaching(body, r.side)(
                 entry,
-                r.side,
-                humanArmAnglesAngles(context.entry.pose, r.side),
-                humanArmAnglesAngles(
-                  resolveHumanPosture(body, {
+                r.rest,
+                r.angles(
+                  resolve!({
                     ...entry,
                     limbs:
                       r.side === "left"
                         ? { ...entry.limbs, leftArm: r.placed(entry, 0) }
                         : { ...entry.limbs, rightArm: r.placed(entry, 0) },
                   }).pose,
-                  r.side,
                 ),
               ),
             ),
@@ -239,7 +232,7 @@ export namespace selfAction {
         ...(together === undefined ? {} : { beside: together }),
         start: 0,
         end: clock.end,
-        rest: humanArmAnglesAngles(context.entry.pose, r.side),
+        rest: r.rest,
         weight,
         // The raise, the hold and the lowering, planned over the clock's
         // instants.
@@ -289,8 +282,8 @@ export namespace selfAction {
         case "fistPump":
           return raised.flatMap(raise);
         case "neckRoll": {
-          const flex: number = humanRangeDegrees("neck", "flexion", "light");
-          const side: number = humanRangeDegrees("neck", "abduction", "light");
+          const flex: number = prepareHumanRangeDegrees("neck", "flexion")("light");
+          const side: number = prepareHumanRangeDegrees("neck", "abduction")("light");
           return [
             circle((c: number, s: number) => ({
               neck: [
@@ -306,7 +299,7 @@ export namespace selfAction {
             bone: PlanLiftBone,
             motion: IAutoMovieMotionHumanRange.Motion,
           ): number =>
-            humanRangeDegrees(bone, motion, "light") * modifiers.extent;
+            prepareHumanRangeDegrees(bone, motion)("light") * modifiers.extent;
           const leftFlexion: number = lift("leftShoulder", "flexion");
           const leftAbduction: number = lift("leftShoulder", "abduction");
           const rightFlexion: number = lift("rightShoulder", "flexion");
@@ -368,56 +361,35 @@ export namespace selfAction {
     shape: IAutoMovieMotionHumanHand.Shape,
     pump: boolean,
   ): IRaised["placed"] {
-    const hand: IAutoMovieMotionHumanTarget.IDefault = placeHumanTargetGrid(
+    const gridAt = preparePlaceHumanTargetGrid(body, side);
+    const hand = prepareHumanTargetFallback(
       body,
-      side,
-      grid,
+      gridAt(grid),
     );
     const options: IAutoMovieMotionHumanTarget.IHand = {
       surface: shape === "fist" ? "fist" : "palm",
       shape,
       bend: "raised",
     };
-    const elbow: IAutoMovieMotionHumanTarget.IDefault | undefined = pump
-      ? placeHumanTargetGrid(body, side, ELBOW)
-      : undefined;
-    const normal: (
-      posture: IAutoMovieMotionHumanPosture,
-      point: IAutoMovieVector3,
-    ) => IAutoMovieVector3 =
-      elbow === undefined
-        ? (): IAutoMovieVector3 => ({ x: 0, y: -1, z: 0 })
-        : (
-            posture: IAutoMovieMotionHumanPosture,
-            point: IAutoMovieVector3,
-          ): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.subtract(
-              humanTargetFallback(body, posture, elbow).point,
-              point,
-            );
+    const goal = prepareHumanArmTargetGoal(body, side);
+    if (!pump) {
+      const target = prepareHumanHandTarget(body, side, { x: 0, y: -1, z: 0 }, options);
+      return (posture, drop) => {
+        const point = hand(posture).point;
+        return goal(target(posture, { ...point, y: point.y - drop }));
+      };
+    }
+    const elbow = prepareHumanTargetFallback(body, gridAt(ELBOW));
+    const target = prepareHumanHandPlacedTarget(body, side, options);
     return (
       posture: IAutoMovieMotionHumanPosture,
       drop: number,
     ): IAutoMovieHumanLimbGoal => {
-      const { point }: IAutoMovieMotionHumanTarget.IPlace = humanTargetFallback(
-        body,
-        posture,
-        hand,
-      );
-      return humanArmTargetGoal(
-        body,
-        side,
-        humanTargetHand(
-          body,
-          posture,
-          side,
-          {
-            point: { ...point, y: point.y - drop },
-            normal: normal(posture, point),
-          },
-          options,
-        ),
-      );
+      const { point }: IAutoMovieMotionHumanTarget.IPlace = hand(posture);
+      return goal(target(posture, {
+        point: { ...point, y: point.y - drop },
+        normal: AutoMovieEngineVector3.subtract(elbow(posture).point, point),
+      }));
     };
   }
 
@@ -426,6 +398,9 @@ export namespace selfAction {
    * and its goal on its place.
    */
   interface IRaised {
+    angles: ReturnType<typeof prepareHumanArmAnglesAngles>;
+    rest: IAutoMovieMotionHumanArmAngles.IAngles;
+
     /*
      * The arm.
      */

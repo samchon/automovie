@@ -29,7 +29,7 @@ import type { IHumanRideHandsHandle } from "./IHumanRideHandsHandle";
 export function measureRidePalmDepth(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  surfaces: ReturnType<typeof AutoMovieEngineHumanoidSurfaceRays.tools>,
+  surfaces: AutoMovieEngineHumanoidSurfaceRays.ITools,
 ): number {
   const palm: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"];
@@ -93,9 +93,8 @@ export namespace measureRidePalmDepth {
       },
     );
     if (rounded.length === 0) return {};
-    const surfaces: ReturnType<
-      typeof AutoMovieEngineHumanoidSurfaceRays.tools
-    > = AutoMovieEngineHumanoidSurfaceRays.tools(body.skeleton, body.profile);
+    const surfaces: AutoMovieEngineHumanoidSurfaceRays.ITools =
+      AutoMovieEngineHumanoidSurfaceRays.prepareTools(body.skeleton, body.profile);
     // The hands listed are distinct, so each depth is measured once.
     const depths: Partial<Record<AutoMovieHumanSide, number>> = {};
     for (const side of rounded) {

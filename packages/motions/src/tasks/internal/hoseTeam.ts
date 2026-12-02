@@ -4,6 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
+import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
+import { hoseLine } from "./hoseLine";
 
 /*
  * Advance a two-member hose team and work the line: the operator carries the
@@ -20,29 +23,37 @@ export function hoseTeam(
   params: IAutoMovieMotionHumanFirefighting.IHoseTeam,
 ): readonly [AutoMovieMotionHumanChain, AutoMovieMotionHumanChain] {
   const advance: number = params.advance ?? 0;
-  function walk(
-    member: ITeamMember,
-  ): AutoMovieMotionHumanChain {
+  function walk(member: ITeamMember): AutoMovieMotionHumanChain {
     return advance > 0
-      ? member.chain.walk({
-          to: { x: member.at.x, y: 0, z: member.at.z + advance },
+      ? member.chain.play({
+          name: "walk",
+          template: AutoMovieMotionHumanGait.walk,
+          params: { to: { x: member.at.x, y: 0, z: member.at.z + advance } },
         })
       : member.chain;
   }
   return [
     walk({
-      chain: nozzle.chain.pickUp({
-        prop: params.prop,
-        handle: "nozzle",
-        hand: "right",
-        lift: 0,
+      chain: nozzle.chain.play({
+        name: "pickUp",
+        template: AutoMovieMotionHumanHandling.pickUp,
+        params: {
+          prop: params.prop,
+          handle: "nozzle",
+          hand: "right",
+          lift: 0,
+        },
       }),
       at: nozzle.at,
-    }).registered("hoseLine", { ...params, role: "nozzle", grip: "nozzle" }),
-    walk(backup).registered("hoseLine", {
-      ...params,
-      role: "backup",
-      grip: "backup",
+    }).play({
+      name: "hoseLine",
+      template: hoseLine,
+      params: { ...params, role: "nozzle", grip: "nozzle" },
+    }),
+    walk(backup).play({
+      name: "hoseLine",
+      template: hoseLine,
+      params: { ...params, role: "backup", grip: "backup" },
     }),
   ];
 }

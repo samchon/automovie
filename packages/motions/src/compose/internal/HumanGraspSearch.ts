@@ -93,13 +93,14 @@ export function prepareHumanGraspSearch(
       return { ...placement, grasp, floor: grasp.miss + placement.preference };
     }
     return (
-      goal: (turn: number, tilt: number) => IAutoMovieMotionHumanHand.IWrist,
+      goal: IGoal,
       tilts: readonly number[],
       stroke: IStroke | undefined,
       turns: readonly number[],
       required?: IRequired,
       admits?: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean,
-    ): IAutoMovieMotionHumanGrasp.IReach => {
+      stages?: IStages,
+    ): GraspReach => {
       // With a required measure, a candidate that holds it comes before any
       // that does not, whatever their costs; among those that do not, the one
       // that misses it least is kept, for the caller's refusal.
@@ -108,6 +109,7 @@ export function prepareHumanGraspSearch(
         least: Infinity,
         held: required === undefined,
         nearest: Infinity,
+        use: stages?.use?.read,
       };
 
       // The better of the best so far and a candidate over the whole stroke.
@@ -129,7 +131,7 @@ export function prepareHumanGraspSearch(
 
         // The keys are built as they are reached, so a key a candidate never
         // reaches, beaten by an earlier one, is never built.
-        for (const key of stroke?.(wrist, grasp.shown) ?? []) {
+        function lost(key: IAutoMovieMotionHumanGrasp.IKey): boolean {
           const fitted: IFitted = fit(key, reference, false);
           keys.push({
             miss: fitted.miss,
@@ -138,8 +140,18 @@ export function prepareHumanGraspSearch(
           });
           miss = Math.max(miss, fitted.miss);
           departure = Math.max(departure, fitted.departure);
-          if (best.held && miss + preference >= best.least) return best;
+          return best.held && miss + preference >= best.least;
         }
+        for (const key of stages?.before?.(wrist, grasp.shown) ?? [])
+          if (lost(key)) return best;
+        if (stages?.use !== undefined) {
+          // A refused use is first requested after the earlier keys survive.
+          const use: GraspUseReader = best.use ?? stages.use.prepare();
+          if (best.use === undefined) best = { ...best, use };
+          if (lost(use(grasp.shown))) return best;
+        }
+        for (const key of stroke?.(wrist, grasp.shown) ?? [])
+          if (lost(key)) return best;
         const cost: number = miss + preference;
         const measured: number =
           required === undefined ? 0 : required.measure(keys);
@@ -158,6 +170,7 @@ export function prepareHumanGraspSearch(
           held: holds,
           nearest: measured,
           least: cost,
+          use: best.use,
           reach: {
             turn,
             tilt,
@@ -177,27 +190,9 @@ export function prepareHumanGraspSearch(
       // score order. Other queries admit up front, and a general goal callback
       // still builds the wrist immediately before fitting it.
       const orderedAdmission =
-        fixedPosture && stroke === undefined && required === undefined
+        fixedPosture && stroke === undefined && required === undefined && stages === undefined
           ? admits
           : undefined;
-      const pairs: IPair[] = turns.flatMap((turn: number): IPair[] =>
-        tilts.map((tilt: number): IPair => ({ turn, tilt })),
-      );
-      const taken: IPair[] =
-        admits === undefined || orderedAdmission !== undefined
-          ? pairs
-          : pairs.filter(({ turn, tilt }: IPair): boolean =>
-              admits(goal(turn, tilt)),
-            );
-      function placement({ turn, tilt }: IPair): IPlacement {
-        return {
-          turn,
-          tilt,
-          wrist: goal(turn, tilt),
-          preference: 0.01 * (Math.abs(turn) + Math.abs(tilt)),
-        };
-      }
-      const tried: IPair[] = taken.length === 0 ? pairs : taken;
       // The candidates left in score order, from the best so far on.
       function search(best: IBest, rest: ICandidate[]): IBest {
         rest.sort((a: ICandidate, b: ICandidate): number => a.floor - b.floor);
@@ -223,13 +218,15 @@ export function prepareHumanGraspSearch(
       }
 
       // The ordinary public query fits immediately after its goal callback.
-      if (!fixedPosture)
-        return search(
+      if (!fixedPosture) {
+        const found: IBest = search(
           start,
-          tried.map((pair: IPair): ICandidate => candidate(placement(pair))),
-        ).reach!;
-      const pending: IPlacement[] = tried.map(placement);
-      if (pending.length === 0) return start.reach!;
+          Array.from(placements(), candidate),
+        );
+        return reached(found);
+      }
+      const pending: IPlacement[] = [...placements()];
+      if (pending.length === 0) return reached(start);
       const first: IPlacement = pending.reduce(
         (a: IPlacement, b: IPlacement): IPlacement =>
           a.preference <= b.preference ? a : b,
@@ -269,11 +266,50 @@ export function prepareHumanGraspSearch(
               );
       const reach: IAutoMovieMotionHumanGrasp.IReach = found.reach!;
       return {
-        ...reach,
+        ...reached(found),
         pose: fit({ posture, wrist: reach.wrist, bend }, undefined, true).pose,
       };
+
+      function* placements(): IterableIterator<IPlacement> {
+        if (typeof goal !== "function") {
+          const admitted = admits === undefined || orderedAdmission !== undefined
+            ? goal
+            : goal.filter(({ wrist }) => admits(wrist));
+          yield* admitted.length === 0 ? goal : admitted;
+          return;
+        }
+        const pairs: IPair[] = turns.flatMap((turn: number): IPair[] =>
+          tilts.map((tilt: number): IPair => ({ turn, tilt })),
+        );
+        const taken =
+          admits === undefined || orderedAdmission !== undefined
+            ? pairs
+            : pairs.filter(({ turn, tilt }) => admits(goal(turn, tilt)));
+        for (const { turn, tilt } of taken.length === 0 ? pairs : taken)
+          yield graspPlacement(turn, tilt, goal(turn, tilt));
+      }
     };
   };
+}
+
+/** Prepare wrist frames in the search's turn-major order for fixed targets. */
+export function prepareHumanGraspPlacements(
+  turns: readonly number[],
+  tilts: readonly number[],
+  at: (turn: number) => (tilt: number) => IAutoMovieMotionHumanHand.IWrist,
+): readonly IPlacement[] {
+  return turns.flatMap((turn) => {
+    const goal = at(turn);
+    return tilts.map((tilt) => graspPlacement(turn, tilt, goal(tilt)));
+  });
+}
+
+function graspPlacement(
+  turn: number,
+  tilt: number,
+  wrist: IAutoMovieMotionHumanHand.IWrist,
+): IPlacement {
+  return { turn, tilt, wrist, preference: 0.01 * (Math.abs(turn) + Math.abs(tilt)) };
 }
 
 /*
@@ -418,6 +454,12 @@ interface IBest {
   least: number;
   held: boolean;
   nearest: number;
+  use: GraspUseReader | undefined;
+}
+
+/* Keep the use reader only after the search has reached its key. */
+function reached({ reach, use }: IBest): GraspReach {
+  return reach === undefined || use === undefined ? reach! : { ...reach, use };
 }
 
 /*
@@ -447,6 +489,19 @@ type IStroke = (
   shown: IAutoMovieMotionHumanHand.IWrist,
 ) => Iterable<IAutoMovieMotionHumanGrasp.IKey>;
 
+type GraspUseReader = (
+  shown: IAutoMovieMotionHumanHand.IWrist,
+) => IAutoMovieMotionHumanGrasp.IKey;
+
+interface IStages {
+  before?: IStroke;
+  use?: { read: GraspUseReader | undefined; prepare: () => GraspUseReader };
+}
+
+type GraspReach = IAutoMovieMotionHumanGrasp.IReach & {
+  use?: GraspUseReader;
+};
+
 /*
  * What a grip must hold before its cost counts: a measure and its upper bound,
  * in the caller's unit.
@@ -468,13 +523,18 @@ interface IRequired {
  * required measure and the admission.
  */
 type IQuery = (
-  goal: (turn: number, tilt: number) => IAutoMovieMotionHumanHand.IWrist,
+  goal: IGoal,
   tilts: readonly number[],
   stroke: IStroke | undefined,
   turns: readonly number[],
   required?: IRequired,
   admits?: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean,
-) => IAutoMovieMotionHumanGrasp.IReach;
+  stages?: IStages,
+) => GraspReach;
+
+type IGoal =
+  | ((turn: number, tilt: number) => IAutoMovieMotionHumanHand.IWrist)
+  | readonly IPlacement[];
 
 /*
  * The displayed result and scalar reports of one key fit.

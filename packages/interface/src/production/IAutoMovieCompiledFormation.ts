@@ -31,6 +31,9 @@ export interface IAutoMovieCompiledFormation {
   /** Exact compact layout algorithm and parameters. */
   layout: IAutoMovieFormationDesign["layout"];
 
+  /** Authored block layouts and their placement when the design uses blocks. */
+  blocks?: IAutoMovieFormationDesign["blocks"];
+
   /** World-space origin. */
   anchor: IAutoMovieVector3;
 

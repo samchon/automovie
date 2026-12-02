@@ -5,41 +5,60 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBalance,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBrace,
   IAutoMovieMotionHumanCrawl,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanSit,
+  IAutoMovieMotionHumanSwim,
+  IAutoMovieMotionManner,
   IAutoMoviePose,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { motionHumanCrawl } from "../compose/floor/motionHumanCrawl";
+import { crawlInchworm } from "../floor/internal/crawlInchworm";
 import { motionHumanGetUp } from "../compose/floor/motionHumanGetUp";
 import { motionHumanLieDown } from "../compose/floor/motionHumanLieDown";
 import { motionHumanLieOn } from "../compose/floor/motionHumanLieOn";
 import { planHumanHang } from "../compose/internal/planHumanHang";
 import { planHumanRide } from "../compose/internal/planHumanRide";
+import { motionManner } from "../compose/internal/motionManner";
+import { HumanSeating } from "../compose/locomotion/HumanSeating";
 import {
   planHumanTravel,
   preparePlanHumanRoute,
 } from "../compose/locomotion/planHumanTravel";
 import type { IHumanPlan } from "../compose/prepared/IHumanPlan";
+import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
+import { prepareSurfaceStroke } from "../compose/swim/prepareSurfaceStroke";
+import { prepareBrace } from "../everyday/internal/brace";
+import { HumanPhysics } from "../law/internal/HumanPhysics";
+import { SURFACE_SWIM_CYCLE_CYCLE } from "../compose/swim/surfaceSwimCycle";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import { planSwimSurfacePaddle } from "../sport/internal/planSwimSurfacePaddle";
+import { SwimStroke } from "../sport/internal/SwimStroke";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { planHumanRoll } from "../compose/floor/motionHumanRoll";
 import { crabWalkClockCycles } from "../compose/floor/crabWalkClock";
 import { planHumanCrabWalk } from "../compose/floor/motionHumanCrabWalk";
 import { prepareStandPart } from "../compose/locomotion/prepareStandPart";
+import { standEntry as readStandEntry } from "../compose/locomotion/prepareStand";
+import { planSupport } from "../compose/locomotion/support";
+import { supportBalance } from "../compose/locomotion/supportBalance";
 import { CRAB_WALK_CLOCK_SETTLE } from "../compose/floor/crabWalkClock";
 import { CRAB_WALK_CLOCK_STRIDE } from "../compose/floor/crabWalkClock";
 import { CRAB_WALK_CLOCK_CYCLE } from "../compose/floor/crabWalkClock";
@@ -91,6 +110,21 @@ import { HUMAN_ROLL_SAMPLES } from "../compose/floor/motionHumanRoll";
  *   const seated = AutoMovieMotionHumanBase.seat(context, { phases });
  */
 export namespace AutoMovieMotionHumanBase {
+  /**
+   * Fit a seat height at the upper side of a signed bearing crossing.
+   *
+   * Reuses the endpoint measurements. The caller admits the fitted bearing
+   * against its material or chooses its own outcome outside the bracket.
+   *
+   * @param props The two trial heights and the support's clearance reader.
+   * @returns The fitted height in metres, or undefined without a crossing.
+   */
+  export function fitSeatHeight(
+    props: IAutoMovieMotionHumanBase.ISeatHeight,
+  ): number | undefined {
+    return HumanSeating.fitHeight(props);
+  }
+
   /**
    * The crab walk's timing and shape (`crabWalk`): `SETTLE`, the seconds the
    * body takes to settle onto its four supports; `STRIDE`, a stride's length
@@ -235,14 +269,14 @@ export namespace AutoMovieMotionHumanBase {
   /**
    * Sit down from standing onto a seat.
    *
-   * The working feet set first, the seat bones touch at `at.contact`, the body
-   * settles by `at.seated`; with `legs: "crossed"` the left ankle crosses over
-   * after. A high or astride seat is mounted. Read the phase lengths from
-   * `measureSit`. For a body already seated use `seat`; to rise, `standUp`.
+   * The body settles at `times.seated`. A low seat can name its contact or
+   * use the descent's contact clock. A high or astride seat fits the mount
+   * over the authored time to seated and reports the foot release and seat
+   * bearing it achieves. Explicit mount contact and commitment are assertions.
+   * With `legs: "crossed"` the low seat crosses the left ankle after settling.
    *
-   * Result: the base plan; contact windows on the feet throughout, the seat
-   * bones from `at.contact`, and the back and armrests as declared; it declares
-   * the `seated` base.
+   * The part declares the `seated` base and the bearing windows of the feet,
+   * seat, back and armrests that the transition uses.
    *
    * Modeled on Unity `Animator.MatchTarget`, which lands a body part (the seat bones) on a target at a normalized time.
    *
@@ -257,23 +291,77 @@ export namespace AutoMovieMotionHumanBase {
    *   `seat`) for a seat outside the sittable height range: use a seat in the
    *   stated range; `reach` (axis `seat`) for a seat out of reach: approach it
    *   first.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function sitDown<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISitDown<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.sitDown",
-      [context, props],
-    );
+    const { commit, contact } = props.times;
+    const timing: IAutoMovieMotionHumanBase.ISeatClock = {
+      ...(commit === undefined ? {} : { commit: props.phases.time(commit) }),
+      ...(contact === undefined ? {} : { contact: props.phases.time(contact) }),
+      seated: props.phases.time(props.times.seated),
+      end: props.phases.end,
+    };
+    return prepareSeating(
+      context,
+      {
+        seat: props.seat,
+        ...(props.back === undefined ? {} : { back: props.back }),
+        ...(props.legs === undefined ? {} : { legs: props.legs }),
+      },
+      timing,
+    ).part;
   }
 
   /**
-   * Read how long sitting down takes for this body on a seat.
+   * Prepare the seat transition and its contact clock for the entered body.
+   *
+   * The transition reports its actual contact events. A prescribed clock
+   * determines when the body settles and when the hold ends. For a mount,
+   * those times reach the support and limb preparation before it fits.
+   * @param context The entered body and the support readers.
+   * @param props The destination support and the desired seated posture.
+   * @param timing An optional surrounding action's seat instants.
+   * @returns The seating part, posture reader and fitted times.
+   */
+  export function prepareSeating(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanSit.IParams,
+    timing?: IAutoMovieMotionHumanBase.ISeatClock,
+  ): IAutoMovieMotionHumanBase.IPreparedSeating {
+    const planned: IAutoMovieMotionHumanActionPlan = HumanSeating.prepare(
+      { ...context, params: props },
+      timing,
+    );
+    const motion: IHumanPlan = planHumanAction(planned, context);
+    function eventTime(name: string): number {
+      // Both seating routes declare these instants on the same body and clock.
+      return (
+        motion.events.find((event): boolean => event.name === name)!.ratio *
+        motion.end
+      );
+    }
+    return {
+      end: motion.end,
+      times: {
+        commit: eventTime("commit"),
+        contact: eventTime("seatContact"),
+        seated: eventTime("seated"),
+        end: motion.end,
+      },
+      part: prepareHumanPlan(motion),
+      read: motion.posture,
+      ...(planned.contact === undefined ? {} : { decisive: planned.contact }),
+    };
+  }
+
+  /**
+   * Read the nominal low-seat descent time for this body.
    *
    * The lengths scale with the body's size (Froude scaling, Alexander 1984).
-   * Use them to author `sitDown`'s phases. No refusal.
+   * Use them to author `sitDown`'s descent phases. A working-foot approach or
+   * high mount uses the contact clock returned by `prepareSeating` instead.
    *
    * Modeled on Unity `Animator.MatchTarget`'s normalized start and end times, given here in seconds.
    *
@@ -282,16 +370,12 @@ export namespace AutoMovieMotionHumanBase {
    * @param context The occurrence's context.
    * @param props The seat and the manner.
    * @returns The lengths.
-   * @todo Not implemented: the call throws until its body lands.
    */
   export function measureSit(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureSit,
   ): IAutoMovieMotionHumanBase.ISitMeasure {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.measureSit",
-      [context, props],
-    );
+    return HumanSeating.measure(context, props);
   }
 
   /**
@@ -443,33 +527,67 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
-   * Brace the body: a widened, lowered stance set by `at.set`, the palms on a
-   * support when `target` names one, balance kept over the feet.
+   * Brace in a widened, lowered stance at `time`, with the palms raised toward
+   * the incoming force.
    *
    * Use it before an impact, a push or catching another body.
    *
-   * Result: the base plan; contact windows on the feet and on the palms at the
-   * target.
+   * Result: the base plan and contact windows on the bearing feet.
    *
    * Modeled on Final IK `GrounderFBBIK`, which lowers the pelvis over planted feet.
    *
    * Skill and seed change nothing here.
    *
    * @param context The occurrence's context.
-   * @param props The phases, instant, kind and target.
+   * @param props The phases, set instant and kind of brace.
+   * @param anticipation The force source and optional balance correction.
    * @returns The base plan.
-   * @throws {AutoMovieMotionHumanRefusal} `base` (axis `base`) when not entered
-   *   standing: stand first; `reach` (axis `target`) for a target out of reach:
-   *   move it nearer.
-   * @todo Not implemented: the call throws until its body lands.
+   * @throws {AutoMovieMotionHumanRefusal} `base` on an entry other than standing
+   *   or `parameter` when the set instant does not follow the start or the brace
+   *   requests a palm support.
+   * @todo Fit two palm bearing sites when `props.target` names a support.
    */
   export function brace<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IBrace<Instant>,
+    anticipation: Pick<
+      IAutoMovieMotionHumanBrace.IParams,
+      "target" | "balance"
+    > = {},
   ): IAutoMovieMotionHumanPreparedPart {
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.brace",
-      [context, props],
+    expect(context, "standing");
+    if (props.target !== undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "target",
+        value: props.target,
+        reason:
+          "a supporting brace requires a separate bearing site for each palm",
+        fix: "author a bearing part for each palm or omit the palm support",
+      });
+    const set: number = AutoMovieMotionHumanRefusal.Bound.above(
+      "time",
+      props.phases.time(props.time),
+      0,
+      "s",
+    );
+    const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.fromClock(
+      anticipation,
+      {},
+      context.offset,
+      props.phases,
+      context.time,
+    );
+    return prepareHumanPlan(
+      prepareBrace(context, {
+        end: props.phases.end,
+        set,
+        kind: props.kind,
+        toward: anticipation.target,
+        ...(anticipation.balance === undefined
+          ? {}
+          : { balanceWindow: window }),
+      }),
     );
   }
 
@@ -710,15 +828,40 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IStand<string>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // A body entered from the air lands its feet beside each other and
-    // stands; the stance refuses a drop it would land faster than gravity.
-    if (context.entry.base.kind !== "airborne") expect(context, "standing");
+    requireStanding(context);
     return prepareStandPart(context, {
       end: props.phases.end,
       ...(props.side === undefined ? {} : { side: props.side }),
       ...(props.sway === undefined ? {} : { sway: props.sway }),
       ...(props.on === undefined ? {} : { on: props.on }),
     });
+  }
+
+  /**
+   * Read the standing reference at entry, before the stance settles.
+   *
+   * This measures standing geometry for a pose or target. It keeps the
+   * reference's ordinary floor admission, without requiring a standing base
+   * for an action that uses a carrier.
+   *
+   * @param context The occurrence supplying the entry and body.
+   * @returns The standing reference posture at the first instant.
+   */
+  export function standEntry(
+    context: IAutoMovieMotionHumanActionContext,
+  ): IAutoMovieMotionHumanPosture {
+    return readStandEntry(context);
+  }
+
+  /**
+   * Check the entry used by both standing tracks and a standing posture fit.
+   * An airborne body may land onto the stance.
+   *
+   * @param context The occurrence.
+   * @internal
+   */
+  export function requireStanding(context: IAutoMovieMotionHumanActionContext): void {
+    if (context.entry.base.kind !== "airborne") expect(context, "standing");
   }
 
   /**
@@ -1419,10 +1562,9 @@ export namespace AutoMovieMotionHumanBase {
    * requested. The crawl pattern determines the footprints and `count` fixes
    * the cycles. Use `balance` to request a correction between named instants.
    *
-   * The plan supplies duration, posture and contact windows. It names `down`
+   * The part supplies its end in seconds, posture and contact windows. It names `down`
    * and numbered liftoff and touchdown events for each limb. An inchworm also
-   * names its plank and folded stances and final rise. Return this complete
-   * plan from an action law's `plan`.
+   * names its plank and folded stances and final rise.
    *
    * The diagonal gait follows Patrick, Noah and Yang (2009).
    *
@@ -1438,10 +1580,11 @@ export namespace AutoMovieMotionHumanBase {
   export function crawl(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanCrawl.IParams,
-  ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanPlan(
-      motionHumanCrawl({ ...context, params: props }),
-    );
+  ): IAutoMovieMotionHumanPreparedPart & { end: number } {
+    const occurrence = { ...context, params: props };
+    if (props.kind === "inchworm") return crawlInchworm.prepare(occurrence);
+    const plan: IHumanPlan = motionHumanCrawl(occurrence);
+    return { ...prepareHumanPlan(plan), end: plan.end };
   }
 
   /**
@@ -1553,6 +1696,23 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /**
+   * Bear the body on sequential stances and solve the transfer between them.
+   *
+   * Each stance supplies its supports, its arrival event and the seconds of
+   * its move. A limb leaving one contact to take another lifts and sets down
+   * on the support sequence's own keys. `eventsOf` can add named instants
+   * from those keys before the balance window resolves its event boundaries.
+   *
+   * @param context The occurrence and its entry pose.
+   * @param props The stances, balance and optional ending base.
+   * @returns The prepared supports and the sequence's end in seconds.
+   */
+  export function support(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.ISupportStances,
+  ): IAutoMovieMotionHumanPreparedPart & { end: number };
+
+  /**
    * Bear the body on any of its parts, each over its own window, through keyed
    * postures.
    *
@@ -1593,7 +1753,27 @@ export namespace AutoMovieMotionHumanBase {
   export function support<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISupport<Instant>,
-  ): IAutoMovieMotionHumanPreparedPart {
+  ): IAutoMovieMotionHumanPreparedPart;
+  export function support<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanBase.ISupport<Instant> | IAutoMovieMotionHumanBase.ISupportStances,
+  ): IAutoMovieMotionHumanPreparedPart | (IAutoMovieMotionHumanPreparedPart & { end: number }) {
+    if ("stances" in props) {
+      const { ends, balance, eventsOf, ...params } = props;
+      const plan: IAutoMovieMotionHumanActionPlan = planSupport(
+        { ...context, params },
+        undefined,
+        false,
+        eventsOf,
+      );
+      const based: IAutoMovieMotionHumanActionPlan =
+        ends === undefined ? plan : { ...plan, base: ends };
+      const balanced: IAutoMovieMotionHumanActionPlan = balance === undefined
+        ? based
+        : supportBalance({ ...context, params: { balance } }, based);
+      const motion: IHumanPlan = planHumanAction(balanced, context);
+      return { ...prepareHumanPlan(motion), end: motion.end };
+    }
     // Calls the support fit, AutoMovieEngineMotionKeyChannels.prepare and AutoMovieEnginePhysicalSupportFit.
     return pendingAuthoringMember(
       "AutoMovieMotionHumanBase.support",
@@ -2001,17 +2181,66 @@ export namespace AutoMovieMotionHumanBase {
    * @throws {AutoMovieMotionHumanRefusal} `base` on `water` when no water lies
    *   under the body: give its height; `parameter` on `to` shorter than the swim,
    *   with the earliest second: end it later.
-   * @todo Not implemented: the call throws until its body lands.
+   * @todo Support authored paths and an implicit scene water surface.
    */
   export function swim<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISwim<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    // Calls AutoMovieEngineMotionHydrodynamics and the swim cycle.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.swim",
-      [context, props],
+    const { stroke: kind } = props;
+    const { cycles, water } = admitSurfaceSwim(props);
+    const start: number = props.phases.time(props.start);
+    const end: number = props.phases.time(props.end);
+    const motion: IHumanPlan = prepareSurfaceStroke(
+      { ...context, params: { kind, water } },
+      { cycles },
     );
+    const earliest: number = start + motion.end;
+    if (end < earliest - 1e-9)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "to",
+        value: props.end,
+        feasible: {
+          kind: "range",
+          minimum: earliest,
+          maximum: null,
+          unit: "s",
+        },
+        reason: `${cycles} cycles from ${start.toFixed(3)} s need until ${earliest.toFixed(3)} s`,
+        fix: "end the swim later",
+      });
+    const duration: number = props.phases.end;
+    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+    const { preparePosture }: IHumanPlan = motion;
+    const names: Set<string> = new Set(motion.events.map(({ name }) => name));
+    const events: IAutoMovieMotionEvent[] = [...motion.events];
+    for (let i: number = 0; i < cycles; i++) {
+      const name: string = `stroke${i + 1}`;
+      if (!names.has(name)) events.push({ name, ratio: i / cycles });
+    }
+    return prepareHumanPlan({
+      ...motion,
+      end: duration,
+      base: { kind: "immersed" },
+      events: events.map((event) => ({
+        ...event,
+        ratio: (start + event.ratio * motion.end) / duration,
+      })),
+      posture: inWindow(motion.posture),
+      ...(preparePosture === undefined
+        ? {}
+        : { preparePosture: (channels) => inWindow(preparePosture(channels)) }),
+    });
+
+    function inWindow(
+      read: IAutoMovieMotionHumanActionPlan.Read,
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      return (t, projection, evaluation) =>
+        t < start
+          ? entry
+          : read(Math.min(t - start, motion.end), projection, evaluation);
+    }
   }
 
   /**
@@ -2026,18 +2255,62 @@ export namespace AutoMovieMotionHumanBase {
    * @param props The stroke, path, cycles and water.
    * @returns The measure, or why it cannot be taken: `base` on `water` when no
    *   water lies under the body, or `parameter` on `cycles` below 1.
-   * @todo Not implemented: the call throws until its body lands.
+   * @todo Support authored paths and an implicit scene water surface.
    */
   export function measureSwim(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureSwim,
   ): IAutoMovieMotionHumanBase.ISwimMeasure {
-    // Calls AutoMovieEngineMotionHydrodynamics.
-    return pendingAuthoringMember(
-      "AutoMovieMotionHumanBase.measureSwim",
-      [context, props],
-    );
+    try {
+      const { cycles } = admitSurfaceSwim(props);
+      const { tempo }: IAutoMovieMotionManner.IModifiers = motionManner(
+        context,
+        undefined,
+      );
+      const kind: IAutoMovieMotionHumanSwim.Kind = props.stroke;
+      const period: number =
+        kind === "treadWater"
+          ? tempo
+          : kind === "frontCrawl"
+            ? SURFACE_SWIM_CYCLE_CYCLE * tempo
+            : kind === "dogPaddle"
+              ? planSwimSurfacePaddle.CYCLE.paddle * tempo
+              : kind === "falter"
+                ? planSwimSurfacePaddle.CYCLE.falter * tempo
+                : SwimStroke.period(kind, tempo);
+      return { success: true, cycles, duration: cycles * period };
+    } catch (error) {
+      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      const { kind, axis, value, feasible, reason, fix } = error;
+      return { success: false, kind, axis, value, feasible, reason, fix };
+    }
   }
+}
+
+function admitSurfaceSwim({
+  stroke,
+  cycles: requested,
+  water,
+  path,
+}: IAutoMovieMotionHumanBase.IMeasureSwim): { cycles: number; water: number } {
+  if (path !== undefined)
+    return pendingAuthoringMember("AutoMovieMotionHumanBase.swim path", [path]);
+  if (water === undefined || !Number.isFinite(water)) {
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "base",
+      axis: "water",
+      value: water,
+      reason: "the swim has no declared water surface",
+      fix: "give the water's height in world metres",
+    });
+  }
+  const cycles: number = AutoMovieMotionHumanRefusal.Bound.integer(
+    "cycles",
+    requested ?? (stroke === "falter" ? 1 : 3),
+  );
+  if (stroke === "falter")
+    AutoMovieMotionHumanRefusal.Bound.within("cycles", cycles, 1, 1);
+  return { cycles, water };
 }
 
 /*

@@ -1,11 +1,9 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCymbalStrike,
+  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { stickStrike } from "./stickStrike";
 
 /*
@@ -16,19 +14,9 @@ import { stickStrike } from "./stickStrike";
  * front of the performer and align `contact1` with a cue through the chain's
  * `sync`. Events: `ready`, `contact1`, `recover`.
  */
-export const cymbalStrike: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCymbalStrike> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "cymbalStrike",
-    interrupts: {},
-    plan: planCymbalStrike,
-  });
-
-/*
- * The stroke on the cymbal's `edge`.
- */
-function planCymbalStrike(
+export function cymbalStrike(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCymbalStrike>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   return stickStrike(context, {
     hand: context.params.hand,
     stick: context.params.stick,

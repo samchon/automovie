@@ -4,15 +4,13 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanCatchObject,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPlacedAction,
-  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionPropLaunch,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { stageCatch } from "./stageCatch";
+import { prepareStageCatch, stageCatch } from "./stageCatch";
 import { stageDeflectRebound } from "./stageDeflectRebound";
 import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
 
@@ -54,12 +52,9 @@ export const stageDeflect: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanC
 function planStageDeflect(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCatchObject.IStageParams>,
 ): IAutoMovieMotionHumanCatchObject.IPlan {
-  const caught: IAutoMovieMotionHumanCatchObject.IPlan =
-    stageCatch.plan(context);
-  const { ball, partner: from }: IAutoMovieMotionHumanCatchObject.IStageParams =
-    context.params;
+  const { plan: caught, launch: incoming, reader } = prepareStageCatch(context);
+  const { ball }: IAutoMovieMotionHumanCatchObject.IStageParams = context.params;
   const contact: number = humanContactSeconds(caught)!;
-  const reader: IAutoMovieMotionHumanPropReader = context.prop(ball);
   const restitution: number | undefined = reader.prop.body?.restitution;
   if (restitution === undefined)
     throw new AutoMovieMotionHumanRefusal({
@@ -76,11 +71,7 @@ function planStageDeflect(
     restitution,
     context.params.intercept ?? contact,
   );
-  const source: IAutoMovieMotionHumanPlacedAction = context.action(from);
-  const sphere: IAutoMovieMotionPropLaunch["sphere"] =
-    source.plan.launches?.find(
-      (launch: IAutoMovieMotionPropLaunch): boolean => launch.prop === ball,
-    )?.sphere;
+  const sphere: IAutoMovieMotionPropLaunch["sphere"] = incoming.sphere;
   const frame: IAutoMovieRigidTransform = reader.frame(context.offset + contact);
   const hands: readonly AutoMovieHumanSide[] =
     context.params.hands === "one"

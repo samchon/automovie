@@ -47,34 +47,36 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
   ): (
     foot: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
   ) => (input: IInput) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] {
+    const prepareFoot = prepareComputeAt(prepared);
+    return (foot) => {
+      const at = prepareFoot(foot);
+      return ({ capture, omega, remaining }) => at({ capture, omega })(remaining);
+    };
+  }
+
+  /** Prepare one support and read regions for several times from one capture point. */
+  export function prepareComputeAt(
+    prepared: IPrepareInput,
+  ): (
+    foot: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
+  ) => (input: ICapture) => (remaining: number) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] {
     const reachable: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =
       AutoMovieEnginePhysicalOneStepCaptureRegion.reachable(
         prepared.support,
         prepared.footWidth,
         prepared.range,
       );
-    const prepareFoot: ReturnType<typeof prepareRaw> = prepareRaw(
-      prepared.range,
-    );
+    const intersect = AutoMovieEnginePhysicalPlanarPolygon.prepareIntersect(reachable);
+    const prepareFoot = prepareRawAt(prepared.range);
     return (foot: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[]) => {
-      const raw: (
-        input: IInput,
-      ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined =
-        prepareFoot(foot);
-      return (
-        input: IInput,
-      ): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] => {
-        const region:
-          | AutoMovieEnginePhysicalPlanarPolygon.IPoint[]
-          | undefined = raw(input);
-        if (region === undefined) return reachable;
-        if (region.length === 0) return [];
-
-        // 3. The raw region intersected with the reachable region (l.220-231).
-        return AutoMovieEnginePhysicalPlanarPolygon.intersect(
-          region,
-          reachable,
-        );
+      const at = prepareFoot(foot);
+      return (input) => {
+        const raw = at(input);
+        return (remaining) => {
+          const region = raw(remaining);
+          // 3. Cut the raw region by the support's reachable region (l.220-231).
+          return region === undefined ? reachable : intersect(region);
+        };
       };
     };
   }
@@ -102,6 +104,9 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
     /** The pendulum's natural rate, per second. */
     omega: number;
   }
+
+  /** The capture point and pendulum rate shared by every trial duration. */
+  export type ICapture = Pick<IInput, "capture" | "omega">;
 
   /** The reachable region's vertex count, its fan's plus one (l.27). */
   export const MAX_CAPTURE_REGION_POLYGON_POINTS: number = 20;
@@ -133,6 +138,21 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
   ) => (
     input: IInput,
   ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined {
+    const prepareFoot = prepareRawAt(range);
+    return (foot) => {
+      const at = prepareFoot(foot);
+      return ({ capture, omega, remaining }) => at({ capture, omega })(remaining);
+    };
+  }
+
+  /** Prepare the visible support before checking a capture point's trial times. */
+  export function prepareRawAt(
+    range: number,
+  ): (
+    foot: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
+  ) => (input: ICapture) => (
+    remaining: number,
+  ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined {
     const radius: number =
       AutoMovieEnginePhysicalOneStepCaptureRegion.APPROXIMATION_MULTIPLIER *
       range;
@@ -155,70 +175,60 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
       ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined =
         AutoMovieEnginePhysicalPlanarPolygon.prepareVisible(foot);
       const ray: ReturnType<typeof prepareRay> = prepareRay(centroid, radius);
-      return (
-        input: IInput,
-      ): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined => {
-    /*
-     * Steps 1 and 2: the raw region before the reachable cut, the hull of the
-     * predicted capture points and the far circle's points; undefined when the
-     * capture point lies inside the support (l.165-175), empty when a ray misses
-     * the circle.
-     */
-    // 1. The capture point inside the support foot: the whole reachable region
-    // (l.165-175).
-    const remaining: number = Math.max(0, input.remaining);
-    const extremes: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined =
-      visible(input.capture);
-    if (!extremes) return undefined;
+      return ({ capture, omega }) => {
+        // 1. Capture within the support permits stepping to any reachable point.
+        const extremes = visible(capture);
+        if (extremes === undefined) return () => undefined;
+        return (remaining) => {
+          // 2. Each extreme's predicted capture point and its ray's point on the
+          // far circle (l.177-209; CaptureRegionMathTools l.17-71).
+          const raw: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = [];
+          let first: AutoMovieEnginePhysicalPlanarPolygon.IPoint = { x: 0, y: 0 };
+          let last: AutoMovieEnginePhysicalPlanarPolygon.IPoint = { x: 0, y: 0 };
+          const growth: number = Math.exp(omega * Math.max(0, remaining));
+          for (let i: number = 0; i < extremes.length; i++) {
+            const cop: AutoMovieEnginePhysicalPlanarPolygon.IPoint = extremes[i]!;
+            const predicted: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
+              x: (capture.x - cop.x) * growth + cop.x,
+              y: (capture.y - cop.y) * growth + cop.y,
+            };
+            raw.push(predicted);
+            const extreme: AutoMovieEnginePhysicalPlanarPolygon.IPoint | undefined = ray(
+              predicted,
+              { x: predicted.x - cop.x, y: predicted.y - cop.y },
+            );
+            if (!extreme) return [];
+            raw.push(extreme);
+            const direction: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
+              x: extreme.x - centroid.x,
+              y: extreme.y - centroid.y,
+            };
+            if (i === 0) first = direction;
+            else last = direction;
+          }
 
-    // 2. Each extreme's predicted capture point and its ray's point on the
-    // far circle (l.177-209; CaptureRegionMathTools l.17-71).
-    const raw: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = [];
-    let first: AutoMovieEnginePhysicalPlanarPolygon.IPoint = { x: 0, y: 0 };
-    let last: AutoMovieEnginePhysicalPlanarPolygon.IPoint = { x: 0, y: 0 };
-    const growth: number = Math.exp(input.omega * remaining);
-    for (let i: number = 0; i < extremes.length; i++) {
-      const cop: AutoMovieEnginePhysicalPlanarPolygon.IPoint = extremes[i]!;
-      const predicted: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
-        x: (input.capture.x - cop.x) * growth + cop.x,
-        y: (input.capture.y - cop.y) * growth + cop.y,
-      };
-      raw.push(predicted);
-      const extreme: AutoMovieEnginePhysicalPlanarPolygon.IPoint | undefined = ray(
-        predicted,
-        { x: predicted.x - cop.x, y: predicted.y - cop.y },
-      );
-      if (!extreme) return [];
-      raw.push(extreme);
-      const direction: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
-        x: extreme.x - centroid.x,
-        y: extreme.y - centroid.y,
-      };
-      if (i === 0) first = direction;
-      else last = direction;
-    }
+          // The circle's points between the first and last directions, turning from
+          // the first clockwise by the angle between them (l.211-218;
+          // CaptureRegionMathTools l.77-102).
+          const between: number = Math.abs(
+            Math.atan2(
+              first.x * last.y - first.y * last.x,
+              first.x * last.x + first.y * last.y,
+            ),
+          );
+          const span: number = Math.hypot(first.x, first.y);
+          for (const alpha of alphas) {
+            const angle: number = between * alpha;
+            const cos: number = Math.cos(angle);
+            const sin: number = Math.sin(angle);
+            raw.push({
+              x: centroid.x + ((first.x * cos + first.y * sin) / span) * radius,
+              y: centroid.y + ((-first.x * sin + first.y * cos) / span) * radius,
+            });
+          }
 
-    // The circle's points between the first and last directions, turning from
-    // the first clockwise by the angle between them (l.211-218;
-    // CaptureRegionMathTools l.77-102).
-    const between: number = Math.abs(
-      Math.atan2(
-        first.x * last.y - first.y * last.x,
-        first.x * last.x + first.y * last.y,
-      ),
-    );
-    const span: number = Math.hypot(first.x, first.y);
-    for (const alpha of alphas) {
-      const angle: number = between * alpha;
-      const cos: number = Math.cos(angle);
-      const sin: number = Math.sin(angle);
-      raw.push({
-        x: centroid.x + ((first.x * cos + first.y * sin) / span) * radius,
-        y: centroid.y + ((-first.x * sin + first.y * cos) / span) * radius,
-      });
-    }
-
-    return AutoMovieEnginePhysicalPlanarPolygon.hull(raw);
+          return AutoMovieEnginePhysicalPlanarPolygon.hull(raw);
+        };
       };
     };
   }

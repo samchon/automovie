@@ -5,15 +5,23 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanScene,
   IAutoMovieMotionHumanSit,
+  IAutoMovieMotionHumanSurface,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
-import { sit } from "../../everyday/internal/sit";
+import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { rise } from "../../everyday/internal/rise";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSurface } from "../../lexicon/internal/HumanSurface";
 
@@ -31,134 +39,117 @@ export namespace sceneWinter {
    * A board ride admitted with each foot on its binding and one chosen edge on
    * the snow at `edgeAt`. It publishes `edge` at that second.
    */
-  export const snowboardRide: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanScene.ISnowboardRide> =
-    {
-      name: "snowboardRide",
-      interrupts: HumanSurface.boardRide.interrupts,
-      ...(HumanSurface.boardRide.yields === undefined
-        ? {}
-        : { yields: HumanSurface.boardRide.yields }),
-      plan: (
-        context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanScene.ISnowboardRide>,
-      ): IAutoMovieMotionHumanActionPlan => {
-        const {
-          edge,
-          edgeAt,
-          snow,
-          ...ride
-        }: IAutoMovieMotionHumanScene.ISnowboardRide = context.params;
-        if (edgeAt <= 0 || edgeAt >= ride.duration)
-          throw new AutoMovieMotionHumanRefusal({
-            kind: "parameter",
-            axis: "edgeAt",
-            value: edgeAt,
-            feasible: {
-              kind: "range",
-              minimum: 0,
-              maximum: ride.duration,
-              unit: "s",
-            },
-            reason: "the edge change falls inside the ride",
-            fix: "set the edge between the ride's start and end",
-          });
-        const board: IAutoMovieMotionHumanPropReader = context.prop(ride.on);
-        admitBindings(context, board);
-        admitEdge(board, edge, context.offset + edgeAt, snow);
-        const plan: IAutoMovieMotionHumanActionPlan =
-          HumanSurface.boardRide.plan({ ...context, params: ride });
-        return {
-          ...plan,
-          events: [
-            ...plan.events,
-            { name: "edge", ratio: edgeAt / plan.end },
-          ],
-        };
-      },
-    };
+  function snowboardRide(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanScene.ISnowboardRide>,
+  ): IAutoMovieMotionHumanPrepared {
+    const {
+      edge,
+      edgeAt,
+      snow,
+      ...ride
+    }: IAutoMovieMotionHumanScene.ISnowboardRide = context.params;
+    if (edgeAt <= 0 || edgeAt >= ride.duration)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "edgeAt",
+        value: edgeAt,
+        feasible: {
+          kind: "range",
+          minimum: 0,
+          maximum: ride.duration,
+          unit: "s",
+        },
+        reason: "the edge change falls inside the ride",
+        fix: "set the edge between the ride's start and end",
+      });
+    const board: IAutoMovieMotionHumanPropReader = context.prop(ride.on);
+    admitBindings(context, board);
+    admitEdge(board, edge, context.offset + edgeAt, snow);
+    const plan: IAutoMovieMotionHumanActionPlan =
+      HumanSurface.boardRide.plan({ ...context, params: ride });
+    return prepareWinterPlan(context, HumanSurface.boardRide, plan, {
+      name: "edge",
+      time: edgeAt,
+    });
+  }
 
   /*
    * A seated ride on a runner sled: the sit follows the sled's authored trajectory
    * as its carrier. The deck must hold the seated hips, and each gripping hand
    * must be free and rests on the sled's `leftRail` or `rightRail`.
    */
-  export const sledRide: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanScene.ISledRide> =
-    {
-      name: "sledRide",
-      interrupts: sit.interrupts,
-      plan: (
-        context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanScene.ISledRide>,
-      ): IAutoMovieMotionHumanActionPlan => {
-        const { deck, grip, ...seated }: IAutoMovieMotionHumanScene.ISledRide =
-          context.params;
-        const carrier: string | undefined = seated.seat.carrier;
-        if (carrier === undefined)
-          throw new AutoMovieMotionHumanRefusal({
-            kind: "affordance",
-            axis: "seat",
-            value: null,
-            reason:
-              "a sled ride sits on the moving sled, so its seat names the sled as its carrier",
-            fix: "build the seat with the sled's subject as its carrier",
-          });
-        const sled: IAutoMovieMotionHumanPropReader = context.prop(carrier);
-        const surface: IAutoMovieAffordance | undefined =
-          sled.prop.affordances?.find(
-            (site: IAutoMovieAffordance): boolean => site.id === deck,
-          );
-        const hips: number =
-          2 *
-          (context.body.measure.hipHalfWidth +
-            context.body.measure.thighRadius);
-        const across: number = surface === undefined ? 0 : span(surface);
-        if (surface === undefined || across < hips)
-          throw new AutoMovieMotionHumanRefusal({
-            kind: "affordance",
-            axis: "deck",
-            value: deck,
-            feasible: {
-              kind: "range",
-              minimum: hips,
-              maximum: null,
-              unit: "m",
-            },
-            reason:
-              surface === undefined
-                ? `${carrier} has no surface ${deck} to sit on`
-                : `the ${across.toFixed(3)} m deck is narrower than the ${hips.toFixed(3)} m seated hips`,
-            fix: "seat the rider on a sled deck at least as wide as the seated hips",
-          });
-        const armrests: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> =
-          {};
-        for (const side of grip ?? []) {
-          if (context.entry.holds[side] !== undefined)
-            throw new AutoMovieMotionHumanRefusal({
-              kind: "affordance",
-              axis: "grip",
-              value: side,
-              reason: `the ${side} hand holds ${context.entry.holds[side]}, so it cannot hold the sled`,
-              fix: "grip with the free hand, or set the held prop down first",
-            });
-          const rail: IAutoMovieRigidTransform | undefined = sled.site?.(
-            `${side}Rail`,
-            context.offset,
-          );
-          if (rail === undefined)
-            throw new AutoMovieMotionHumanRefusal({
-              kind: "affordance",
-              axis: "grip",
-              value: `${side}Rail`,
-              reason: `${carrier} has no ${side}Rail for the ${side} hand`,
-              fix: "give the sled side rail affordances, or ride without gripping",
-            });
-          armrests[side] = rail.position;
-        }
-        const params: IAutoMovieMotionHumanSit.IParams =
-          Object.keys(armrests).length === 0
-            ? seated
-            : { ...seated, seat: { ...seated.seat, armrests } };
-        return sit.plan({ ...context, params });
-      },
-    };
+  function sledRide(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanScene.ISledRide>,
+  ): IAutoMovieMotionHumanPrepared {
+    const { deck, grip, ...seated }: IAutoMovieMotionHumanScene.ISledRide =
+      context.params;
+    const carrier: string | undefined = seated.seat.carrier;
+    if (carrier === undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "seat",
+        value: null,
+        reason:
+          "a sled ride sits on the moving sled, so its seat names the sled as its carrier",
+        fix: "build the seat with the sled's subject as its carrier",
+      });
+    const sled: IAutoMovieMotionHumanPropReader = context.prop(carrier);
+    const surface: IAutoMovieAffordance | undefined =
+      sled.prop.affordances?.find(
+        (site: IAutoMovieAffordance): boolean => site.id === deck,
+      );
+    const hips: number =
+      2 *
+      (context.body.measure.hipHalfWidth +
+        context.body.measure.thighRadius);
+    const across: number = surface === undefined ? 0 : span(surface);
+    if (surface === undefined || across < hips)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "deck",
+        value: deck,
+        feasible: {
+          kind: "range",
+          minimum: hips,
+          maximum: null,
+          unit: "m",
+        },
+        reason:
+          surface === undefined
+            ? `${carrier} has no surface ${deck} to sit on`
+            : `the ${across.toFixed(3)} m deck is narrower than the ${hips.toFixed(3)} m seated hips`,
+        fix: "seat the rider on a sled deck at least as wide as the seated hips",
+      });
+    const armrests: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> =
+      {};
+    for (const side of grip ?? []) {
+      if (context.entry.holds[side] !== undefined)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "affordance",
+          axis: "grip",
+          value: side,
+          reason: `the ${side} hand holds ${context.entry.holds[side]}, so it cannot hold the sled`,
+          fix: "grip with the free hand, or set the held prop down first",
+        });
+      const rail: IAutoMovieRigidTransform | undefined = sled.prepareSite?.(
+        `${side}Rail`,
+      )(context.offset);
+      if (rail === undefined)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "affordance",
+          axis: "grip",
+          value: `${side}Rail`,
+          reason: `${carrier} has no ${side}Rail for the ${side} hand`,
+          fix: "give the sled side rail affordances, or ride without gripping",
+        });
+      armrests[side] = rail.position;
+    }
+    const params: IAutoMovieMotionHumanSit.IParams =
+      Object.keys(armrests).length === 0
+        ? seated
+        : { ...seated, seat: { ...seated.seat, armrests } };
+    return AutoMovieMotionHumanEveryday.sit({ ...context, params });
+  }
 
   /*
    * A snowboard run: step onto the staged board, ride it with the chosen
@@ -173,19 +164,26 @@ export namespace sceneWinter {
     run: IAutoMovieMotionHumanScene.ISnowboardRun,
   ): Chain {
     const ridden: Chain = chain
-      .registered(
-        HumanSurface.supportStep.name,
-        { to: run.mount, onto: run.ride.on },
-        `${run.id}/bind`,
-      )
-      .registered(snowboardRide.name, run.ride, `${run.id}/ride`);
+      .play({
+        name: HumanSurface.supportStep.name,
+        template: supportStep,
+        params: { to: run.mount, onto: run.ride.on },
+        anchor: `${run.id}/bind`,
+      })
+      .play({
+        name: "snowboardRide",
+        template: snowboardRide,
+        params: run.ride,
+        anchor: `${run.id}/ride`,
+      });
     return run.dismount === undefined
       ? ridden
-      : ridden.registered(
-          HumanSurface.supportStep.name,
-          { to: run.dismount, from: run.ride.on },
-          `${run.id}/off`,
-        );
+      : ridden.play({
+          name: HumanSurface.supportStep.name,
+          template: supportStep,
+          params: { to: run.dismount, from: run.ride.on },
+          anchor: `${run.id}/off`,
+        });
   }
 
   /*
@@ -200,13 +198,57 @@ export namespace sceneWinter {
     run: IAutoMovieMotionHumanScene.ISledRun,
   ): Chain {
     return chain
-      .registered(sledRide.name, run.ride, `${run.id}/ride`)
-      .act(
-        "rise",
-        run.exit === undefined ? {} : { to: run.exit },
-        `${run.id}/off`,
-      );
+      .play({
+        name: "sledRide",
+        template: sledRide,
+        params: run.ride,
+        anchor: `${run.id}/ride`,
+      })
+      .play({
+        name: "rise",
+        template: rise.template,
+        params: run.exit === undefined ? {} : { to: run.exit },
+        anchor: `${run.id}/off`,
+      });
   }
+}
+
+function supportStep(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISupportStepParams>,
+): IAutoMovieMotionHumanPrepared {
+  const step = HumanSurface.supportStep;
+  return prepareWinterPlan(context, step, step.plan(context));
+}
+
+function prepareWinterPlan(
+  context: IAutoMovieMotionHumanActionContext,
+  law: Pick<IAutoMovieMotionHumanActionLaw, "interrupts" | "yields">,
+  plan: IAutoMovieMotionHumanActionPlan,
+  event?: { name: string; time: number },
+): IAutoMovieMotionHumanPrepared {
+  const motion: IHumanPlan = planHumanAction(plan, context);
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [{ name: "travel", length: motion.end, fixed: true, event: false }],
+  });
+  const yields = plan.yields ?? law.yields;
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases: { ...phases, events: () => [] },
+    base: prepareHumanPlan(
+      event === undefined
+        ? motion
+        : {
+            ...motion,
+            events: [
+              ...motion.events,
+              { name: event.name, ratio: event.time / motion.end },
+            ],
+          },
+    ),
+    parts: [],
+    interrupts: law.interrupts,
+    ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
+    ...(yields === undefined ? {} : { yields }),
+  });
 }
 
 /*
@@ -239,10 +281,9 @@ function admitBindings(
     context.entry.feet.right.ankle,
   ];
   for (const binding of ["frontBinding", "rearBinding"] as const) {
-    const site: IAutoMovieRigidTransform | undefined = board.site?.(
+    const site: IAutoMovieRigidTransform | undefined = board.prepareSite?.(
       binding,
-      context.offset,
-    );
+    )(context.offset);
     const near: boolean =
       site !== undefined &&
       ankles.some(
@@ -272,8 +313,8 @@ function admitEdge(
 ): void {
   const other: IAutoMovieMotionHumanScene.ISnowboardRide["edge"] =
     edge === "leftEdge" ? "rightEdge" : "leftEdge";
-  const biting: IAutoMovieRigidTransform | undefined = board.site?.(edge, t);
-  const free: IAutoMovieRigidTransform | undefined = board.site?.(other, t);
+  const biting: IAutoMovieRigidTransform | undefined = board.prepareSite?.(edge)(t);
+  const free: IAutoMovieRigidTransform | undefined = board.prepareSite?.(other)(t);
   if (
     biting === undefined ||
     free === undefined ||

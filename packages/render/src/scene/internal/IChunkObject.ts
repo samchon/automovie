@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompiledFormationLod,
   IAutoMovieFormationSlot,
 } from "@automovie/interface";
+import type { AutoMovieEnginePopulationFormation } from "@automovie/engine";
 import type * as THREE from "three";
 
 /*
@@ -41,7 +42,7 @@ export interface IChunkObject {
    * Retains exact compiled placements for the anonymous members represented by
    * this chunk.
    */
-  slots: IAutoMovieFormationSlot[];
+  slots: IFormationChunkSlot[];
 
   /*
    * Maps each declared display tier to its resident instance buffer.
@@ -58,4 +59,12 @@ export interface IChunkObject {
    * Members of this chunk a cue has taken out at the current time.
    */
   removed: number;
+}
+
+/** An anonymous member and its fixed reform endpoints. */
+export interface IFormationChunkSlot extends IAutoMovieFormationSlot {
+  /** Base instance orientation shared by slots with this heading. */
+  baseMatrix: THREE.Matrix4;
+
+  positionAt: ReturnType<AutoMovieEnginePopulationFormation.IFormationSlots["prepareMember"]>;
 }

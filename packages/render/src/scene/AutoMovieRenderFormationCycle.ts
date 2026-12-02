@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineModel,
   AutoMovieEngineMotionClip,
+  AutoMovieEnginePopulationFormation,
 } from "@automovie/engine";
 import type {
   IAutoMovieFormationCadenceSegment,
@@ -22,8 +23,11 @@ import type { IAutoMovieRenderFormationCadence } from "./IAutoMovieRenderFormati
 import type { IAutoMovieRenderFormationCycle } from "./IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationCycleTake } from "./IAutoMovieRenderFormationCycleTake";
 import type { IAutoMovieRenderMaterialShaderSource } from "./IAutoMovieRenderMaterialShaderSource";
-import { applyPose } from "./internal/applyPose";
-import { formationCycleCadence } from "./internal/formationCycleCadence";
+import { prepareApplyPose } from "./internal/applyPose";
+import {
+  formationCycleCadence,
+  prepareAddFormationCycleCadence,
+} from "./internal/formationCycleCadence";
 import { formationCycleStride } from "./internal/formationCycleStride";
 
 // A member's own radius comes out of the instance matrix it already carries,
@@ -250,12 +254,11 @@ export namespace AutoMovieRenderFormationCycle {
         (gait: IAutoMovieGait): IAutoMovieFormationPoseTake => ({
           gait: gait.name,
           periodSeconds: gait.period,
-          poses: AutoMovieEngineMotionClip.gaitMotion(
-            `${input.model.id}:${gait.name}`,
+          poses: AutoMovieEngineMotionClip.prepareGaitMotion(
             skeleton.id,
             gait,
             samples,
-          )
+          )(`${input.model.id}:${gait.name}`)
             .keyframes.slice(0, samples)
             .map((k: IAutoMovieKeyframe): IAutoMoviePose => k.pose),
         }),
@@ -307,6 +310,7 @@ export namespace AutoMovieRenderFormationCycle {
         );
       },
     );
+    const placePose = prepareApplyPose(input.built, skeleton);
     const takes: IAutoMovieRenderFormationCycleTake[] = AutoMovieRenderSceneResource.constructOwnedResources(
       (
         own: <Resource extends { dispose(): void }>(
@@ -337,7 +341,7 @@ export namespace AutoMovieRenderFormationCycle {
             );
             const posed: THREE.Matrix4 = new THREE.Matrix4();
             for (let sample: number = 0; sample < samples; ++sample) {
-              applyPose(input.built, take.poses[sample]!, skeleton);
+              placePose(take.poses[sample]!);
               input.built.object.updateMatrixWorld(true);
               input.parts.forEach(
                 (
@@ -445,10 +449,27 @@ export namespace AutoMovieRenderFormationCycle {
     cycle: IAutoMovieRenderFormationCycle,
     segments: readonly IAutoMovieFormationCadenceSegment[],
   ): IAutoMovieRenderFormationCadence {
-    const cadence: IAutoMovieRenderFormationCadence = formationCycleCadence(
-      cycle,
-      segments,
+    return writeFormationCycleCadence(cycle, formationCycleCadence(cycle, segments));
+  }
+
+  /** Prepare this tier's completed cadence history and its live uniform write. */
+  export function prepareApplyFormationCycleCadence(
+    cycle: IAutoMovieRenderFormationCycle,
+    segments: AutoMovieEnginePopulationFormation.IFormationCadenceReader,
+  ): (t: number) => void {
+    const read = segments.prepareFold(
+      { take: cycle.fallback, advance: 0, turn: 0 },
+      prepareAddFormationCycleCadence(cycle),
     );
+    return (t) => {
+      writeFormationCycleCadence(cycle, read(t));
+    };
+  }
+
+  function writeFormationCycleCadence(
+    cycle: IAutoMovieRenderFormationCycle,
+    cadence: IAutoMovieRenderFormationCadence,
+  ): IAutoMovieRenderFormationCadence {
     cycle.active = cadence.take;
     cycle.uniforms.automovieCycleTexture.value = cadence.take.texture;
     cycle.uniforms.automovieCycleAdvance.value = cadence.advance;

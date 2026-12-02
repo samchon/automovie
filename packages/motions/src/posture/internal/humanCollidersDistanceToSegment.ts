@@ -4,8 +4,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanPlacedColliderDistance } from "./HumanColliderDistance";
-import { prepareHumanColliderPlacement } from "./HumanColliderPlacement";
+import { prepareHumanColliderDistanceBody } from "./prepareHumanColliderDistance";
 
 /*
  * The signed distance from a segment to a posed body: the least over the
@@ -33,15 +32,13 @@ export function prepareHumanCollidersDistanceToSegment(
 ) => IAutoMovieMotionHumanColliders.IDistance {
   const widest: number =
     taper === undefined ? 0 : Math.max(taper[0], taper[1]);
-  const place: ReturnType<typeof prepareHumanColliderPlacement> =
-    prepareHumanColliderPlacement(body);
+  const read: ReturnType<typeof prepareHumanColliderDistanceBody> =
+    prepareHumanColliderDistanceBody(body);
   return (bones: IAutoMovieResolvedBones) => {
-    const distance: ReturnType<typeof prepareHumanPlacedColliderDistance> =
-      prepareHumanPlacedColliderDistance(place(bones));
+    const distance: ReturnType<typeof read> = read(bones);
     return (
       a: IAutoMovieVector3,
       b: IAutoMovieVector3,
-    ): IAutoMovieMotionHumanColliders.IDistance =>
-      distance(a, b, taper, widest);
+    ): IAutoMovieMotionHumanColliders.IDistance => distance(a, b, taper, widest);
   };
 }

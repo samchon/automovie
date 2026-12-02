@@ -2,11 +2,10 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBindPartner,
   IAutoMovieMotionHumanBindPartnerLink,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -31,16 +30,9 @@ import { planDressPartner } from "./planDressPartner";
  * `link.region` for a link to the bone the restraint is worn on; the
  * dressing's refusals.
  */
-export const bindPartner: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBindPartner> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "bindPartner",
-    interrupts: {},
-    plan: planBindPartner,
-  });
-
-function planBindPartner(
+export function bindPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBindPartner>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const link: IAutoMovieMotionHumanBindPartnerLink = admitHumanBinding.partner(
     context.params.link,
   );
@@ -71,5 +63,9 @@ function planBindPartner(
           link: regions[link.region].bone,
         }
       : AutoMovieMotionHumanFrame.of(context, { target: link.target });
-  return planDressPartner(context, { to, length: link.slack });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    ...planDressPartner(context, { to, length: link.slack }),
+    family: "bindPartner",
+    interrupts: {},
+  });
 }

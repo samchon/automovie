@@ -159,14 +159,16 @@ export namespace AutoMovieMotionHumanAuditTangleModel {
         // The farthest a probe lies outside the segment's own shapes, read in
         // the segment's frame by the shapes' exact distance.
         let offset: number = 0;
-        for (const probe of probes) {
-          let near: number = Infinity;
-          for (const shape of p.shapes)
-            near = Math.min(
-              near,
-              AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(ORIGIN)(probe, probe),
-            );
-          if (near < Infinity) offset = Math.max(offset, near);
+        if (probes.length !== 0) {
+          const distances = p.shapes.map((shape) =>
+            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(ORIGIN),
+          );
+          for (const probe of probes) {
+            let near: number = Infinity;
+            for (const distance of distances)
+              near = Math.min(near, distance(probe, probe));
+            if (near < Infinity) offset = Math.max(offset, near);
+          }
         }
         return {
           bone: p.bone,

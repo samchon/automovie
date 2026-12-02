@@ -11,6 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { crawl } from "../../floor/internal/crawl";
+import { lieDown } from "../../floor/internal/lieDown";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -50,7 +52,11 @@ export function floorCases(
         FamilyCaseKit.perform(
           "floor",
           [{ subject: "a", body: who.body }],
-          AutoMovieMotionHumanChain.subject("a").act("lieDown", params).node,
+          AutoMovieMotionHumanChain.subject("a").play({
+            name: "lieDown",
+            template: lieDown,
+            params,
+          }).node,
         );
       const settled: number = FamilyCaseKit.event(performance, "settled");
       const lowestAll: ReturnType<typeof FamilyCaseKit.prepareLowest> =
@@ -94,7 +100,11 @@ export function floorCases(
         FamilyCaseKit.perform(
           "floor",
           [{ subject: "a", body: who.body }],
-          AutoMovieMotionHumanChain.subject("a").act("crawl", params).node,
+          AutoMovieMotionHumanChain.subject("a").play({
+            name: "crawl",
+            template: crawl.prepare,
+            params,
+          }).node,
         );
       const segment = performance.segments("a")[0]!;
       function timeOf(ratio: number): number {

@@ -23,7 +23,7 @@ import { EquineFordBarReads } from "./equine/EquineFordBarReads";
 import { EquineFordConstants } from "./equine/EquineFordConstants";
 import { prepareEquineSwimPose } from "./equine/EquineSwimPose";
 import { QuadrupedCarriage } from "./quadruped/QuadrupedCarriage";
-import { QuadrupedFootingClearance } from "./quadruped/QuadrupedFootingClearance";
+import { prepareQuadrupedFootingClearance } from "./quadruped/QuadrupedFootingClearance";
 import { prepareQuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
 import { QuadrupedWorldPose } from "./quadruped/QuadrupedWorldPose";
 
@@ -143,7 +143,10 @@ function equineFord<Id extends string, D extends string>(
       animal.archetype,
       params.footing,
       false,
+      animal,
     )!;
+  const clearance: ReturnType<typeof prepareQuadrupedFootingClearance> =
+    prepareQuadrupedFootingClearance(params.footing, animal);
 
   // The grounded wading, ending at the swim's speed.
   const entry: AutoMovieArchetypeRide.IRide<Id, Dimension> = grounded(
@@ -215,7 +218,7 @@ function equineFord<Id extends string, D extends string>(
     carriage(float),
   );
   // Each limb's terminal bar's floor reader, at the limb's place in LIMBS.
-  const soles: readonly ((transform: IAutoMovieTransform | null) => number)[] =
+  const soleFloor: readonly ((transform: IAutoMovieTransform | null) => number)[] =
     AutoMovieArchetypeQuadrupedBody.LIMBS.map(
       (
         limb: AutoMovieArchetypeQuadrupedBody.Limb,
@@ -249,7 +252,7 @@ function equineFord<Id extends string, D extends string>(
                 limb: AutoMovieArchetypeQuadrupedBody.Limb,
                 place: number,
               ): number =>
-                soles[place]!(
+                soleFloor[place]!(
                   EquineFordBarReads.part(
                     model,
                     AutoMovieArchetypeQuadrupedBody.BONES[limb][3],
@@ -453,11 +456,7 @@ function equineFord<Id extends string, D extends string>(
       pose,
       placement,
     );
-    const lift: number = QuadrupedFootingClearance(
-      params.footing,
-      first,
-      placement,
-    );
+    const lift: number = clearance(first, placement);
     const archetype: AutoMovieArchetype<Id, Dimension> =
       lift === 0
         ? first

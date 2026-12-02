@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -46,7 +47,11 @@ export function crouchCases(
         FamilyCaseKit.perform(
           "crouch",
           [{ subject: "a", body: who.body }],
-          AutoMovieMotionHumanChain.subject("a").act("crouch", params).node,
+          AutoMovieMotionHumanChain.subject("a").play({
+            name: "crouch",
+            template: AutoMovieMotionHumanEveryday.crouch,
+            params,
+          }).node,
         );
       const lowest: number = FamilyCaseKit.event(performance, "lowest");
       const knee: number = Math.max(
@@ -93,7 +98,11 @@ export function crouchCases(
         FamilyCaseKit.perform(
           "kneel",
           [{ subject: "a", body: who.body }],
-          AutoMovieMotionHumanChain.subject("a").act("kneel", params).node,
+          AutoMovieMotionHumanChain.subject("a").play({
+            name: "kneel",
+            template: AutoMovieMotionHumanEveryday.kneel,
+            params,
+          }).node,
         );
       const contact: number = FamilyCaseKit.event(performance, "kneeContact");
       const settled: number = FamilyCaseKit.event(performance, "settled");

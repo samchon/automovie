@@ -18,7 +18,6 @@ import {
 } from "automovie";
 import path from "node:path";
 
-import { markMotionCaptureCase } from "../capture/internal/markMotionCaptureCase";
 import { listMotionCaptureCases } from "./cases/prepareMotionCaptureCases";
 import type { IMotionCaptureCase } from "./internal/IMotionCaptureCase";
 import type { IMotionCaptureProps } from "./internal/IMotionCaptureProps";
@@ -129,37 +128,39 @@ export async function motionCapture(): Promise<void> {
   // Process boundary: the capture host is closed whether the captures complete or fail.
   try {
     for (const capture of cases) {
-      const props: IMotionCaptureProps = planMotionCaptureProps(
-        capture,
-        RASTER,
-      );
-      const marked: boolean = markMotionCaptureCase(props).length !== 0;
-
-      const request: IAutoMovieCapturePlanRequest =
-        AutoMovieRenderCapture.parsePlanRequest(
-          new Map<string, string>([
-            ...options,
-            ["subject", capture.name],
-            [
-              "at",
-              props.instants
-                .map(
-                  (instant: IMotionCaptureRequestInstant): number =>
-                    instant.time,
-                )
-                .join(","),
-            ],
-            ["views", views],
-            ...(options.has("marks") || !marked
-              ? []
-              : [["marks", "case"] as [string, string]]),
-          ]),
-        );
-
-      // A case the host refuses, such as a page that cannot describe it, fails alone and the next case still draws.
-      let record: Extract<IAutoMovieCaptureRecord, IMotionCaptureRecord>;
+      failed += report(capture);
       try {
-        record = await host.capture({
+        const props: IMotionCaptureProps = planMotionCaptureProps(
+          capture,
+          RASTER,
+        );
+        const marked: boolean = (props.marks?.length ?? 0) !== 0;
+
+        const request: IAutoMovieCapturePlanRequest =
+          AutoMovieRenderCapture.parsePlanRequest(
+            new Map<string, string>([
+              ...options,
+              ["subject", capture.name],
+              [
+                "at",
+                props.instants
+                  .map(
+                    (instant: IMotionCaptureRequestInstant): number =>
+                      instant.time,
+                  )
+                  .join(","),
+              ],
+              ["views", views],
+              ...(options.has("marks") || !marked
+                ? []
+                : [["marks", "case"] as [string, string]]),
+            ]),
+          );
+
+        const record: Extract<
+          IAutoMovieCaptureRecord,
+          IMotionCaptureRecord
+        > = await host.capture({
           request,
           props,
           out: path.join(ROOT, "media", "capture", capture.name),
@@ -174,36 +175,36 @@ export async function motionCapture(): Promise<void> {
             metrics: capture.metrics ?? {},
           },
         });
-      } catch (error) {
-        console.log(
-          `${capture.name}: not captured: ${error instanceof Error ? error.message : String(error)}`,
+        const undrawn: IAutoMovieCaptureCellRecord[] = record.rows.filter(
+          (row: IAutoMovieCaptureCellRecord): boolean => !row.success,
         );
-        failed += report(capture) + 1;
-        continue;
-      }
-      const undrawn: IAutoMovieCaptureCellRecord[] = record.rows.filter(
-        (row: IAutoMovieCaptureCellRecord): boolean => !row.success,
-      );
-      console.log(
-        `${capture.name}: ${record.rows.length - undrawn.length} of ${record.rows.length} cells drawn in ${path.join(ROOT, "media", "capture", capture.name)}`,
-      );
-      for (const row of undrawn)
-        if (!row.success) console.log(`  not drawn ${row.name}: ${row.cause}`);
-      failed += report(capture) + undrawn.length;
+        console.log(
+          `${capture.name}: ${record.rows.length - undrawn.length} of ${record.rows.length} cells drawn in ${path.join(ROOT, "media", "capture", capture.name)}`,
+        );
+        for (const row of undrawn)
+          if (!row.success)
+            console.log(`  not drawn ${row.name}: ${row.cause}`);
+        failed += undrawn.length;
 
-      // The case's whole clock as a video, drawn by the same page.
-      if (ffmpeg !== null) {
-        const written: Awaited<
-          ReturnType<typeof AutoMovieCliRender.renderVideo>
-        > = await AutoMovieCliRender.renderVideo({
-          host: videoHost,
-          root: ROOT,
-          subject: capture.name,
-          props,
-          out: path.join(ROOT, "media", "video", capture.name),
-          ffmpeg,
-        });
-        console.log(`  video ${written.video}: ${written.frames} frames`);
+        // The case's whole clock as a video, drawn by the same page.
+        if (ffmpeg !== null) {
+          const written: Awaited<
+            ReturnType<typeof AutoMovieCliRender.renderVideo>
+          > = await AutoMovieCliRender.renderVideo({
+            host: videoHost,
+            root: ROOT,
+            subject: capture.name,
+            props,
+            out: path.join(ROOT, "media", "video", capture.name),
+            ffmpeg,
+          });
+          console.log(`  video ${written.video}: ${written.frames} frames`);
+        }
+      } catch (error: unknown) {
+        console.log(
+          `${capture.name}: capture failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
+        ++failed;
       }
     }
   } finally {

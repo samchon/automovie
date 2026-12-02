@@ -45,11 +45,20 @@ export namespace AutoMovieHumanFootToeBreadth {
 
     // The toe's own half breadth: the shaft tapered by the span law, widened
     // by the root's flare and the pulp.
+    const flare: (s: number) => number =
+      AutoMovieHumanFootToeRootFlare.prepareFactor(length);
+    const taper = AutoMovieHumanFootToeTaper.prepareTaper(
+      input.index,
+      length,
+      shaft,
+    );
+    const pulp: (ratio: number) => number =
+      AutoMovieHumanFootToePulp.prepareFactor(input.index);
     function shape(s: number): number {
       return shaft *
-      AutoMovieHumanFootToeTaper.at(input.index, length, shaft, s)[0] *
-      AutoMovieHumanFootToeRootFlare.factor(s, length) *
-      AutoMovieHumanFootToePulp.factor(input.index, s / length);
+      taper(s)[0] *
+      flare(s) *
+      pulp(s / length);
     }
 
     return {
@@ -58,6 +67,7 @@ export namespace AutoMovieHumanFootToeBreadth {
       length,
       tangent,
       pointAt,
+      taper,
       shape,
       half: (s: number): number =>
         AutoMovieHumanFootToeSpacing.limit(shape(s), pointAt(s), neighbours),

@@ -7,8 +7,9 @@ import type { IHumanRetiming } from "./IHumanRetiming";
 export function prepareRetimeHumanShare({
   offset,
   scale,
-  from,
-  to,
+  sourceEnd,
+  targetEnd,
 }: IHumanRetiming): (ratio: number) => number {
-  return (ratio: number): number => (offset + scale * ratio * from) / to;
+  return (ratio: number): number =>
+    (offset + scale * ratio * sourceEnd) / targetEnd;
 }

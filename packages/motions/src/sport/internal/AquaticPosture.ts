@@ -17,13 +17,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
-import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
+import { prepareHumanFrameWorld } from "../../posture/internal/humanFrameWorld";
 
 /*
  * Pool and boat sequences use the same clinical keys and prepared joint blends
@@ -93,42 +93,46 @@ export namespace AquaticPosture {
         (
           bone: AutoMovieHumanoidBone,
         ): ((u: number) => readonly [number, number, number]) =>
-          blendHumanJointBetween(
-            body,
-            bone,
+          prepareBlendHumanJointBetween(body, bone)(
             from.joints[bone] ?? REST,
             to.joints[bone] ?? REST,
           ),
       );
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const rootAt: (u: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(from.root, to.root);
+    const rotation =
+      from.rotation === undefined && to.rotation === undefined
+        ? undefined
+        : {
+            about: AutoMovieEngineVector3.prepareLerp(
+              from.rotation?.about ?? from.root,
+              to.rotation?.about ?? to.root,
+            ),
+            turn: AutoMovieEngineQuaternion.prepareSlerp(
+              from.rotation?.turn ?? AutoMovieEngineQuaternion.identity(),
+              to.rotation?.turn ?? AutoMovieEngineQuaternion.identity(),
+            ),
+          };
     return (ratio: number): IAutoMovieMotionHumanPosture => {
-      const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, Math.max(0, ratio)),
-      );
+      const u: number = share(Math.min(1, Math.max(0, ratio)));
       const joints: IAutoMovieMotionHumanPosture["joints"] = {};
       bones.forEach((bone: AutoMovieHumanoidBone, i: number): void => {
         joints[bone] = [...reads[i]!(u)];
       });
       return {
         ...to,
-        root: AutoMovieEngineVector3.lerp(from.root, to.root, u),
+        root: rootAt(u),
         yaw: from.yaw + (to.yaw - from.yaw) * u,
         pitch: from.pitch + (to.pitch - from.pitch) * u,
         roll: from.roll + (to.roll - from.roll) * u,
         joints,
         rotation:
-          from.rotation === undefined && to.rotation === undefined
+          rotation === undefined
             ? undefined
             : {
-                about: AutoMovieEngineVector3.lerp(
-                  from.rotation?.about ?? from.root,
-                  to.rotation?.about ?? to.root,
-                  u,
-                ),
-                turn: AutoMovieEngineQuaternion.slerp(
-                  from.rotation?.turn ?? AutoMovieEngineQuaternion.identity(),
-                  to.rotation?.turn ?? AutoMovieEngineQuaternion.identity(),
-                  u,
-                ),
+                about: rotation.about(u),
+                turn: rotation.turn(u),
               },
       };
     };
@@ -145,6 +149,8 @@ export namespace AquaticPosture {
   ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieResolvedBones {
     const requested: readonly AutoMovieHumanoidBone[] = bones;
     const read: IHumanPoseBones = preparePoseBones(body, requested);
+    const resolve = prepareResolveHumanPosture(body, requested);
+    const assemble = prepareAssembleHumanPosture(body);
     // A bone's place depends only on its ancestors' turns. A limb fit sets
     // only its own chain's joints, so a limb whose chain holds no ancestor of
     // a requested bone moves none of them: a hip, a hip joint or a shoulder
@@ -228,8 +234,8 @@ export namespace AquaticPosture {
           asked.limbs.leftLeg === undefined &&
           asked.limbs.rightLeg === undefined &&
           asked.digits === undefined
-          ? assembleHumanPosture(body, asked).pose
-          : resolveHumanPosture(body, asked, { requested }).pose,
+          ? assemble(asked).pose
+          : resolve(asked).pose,
       );
     };
   }
@@ -248,12 +254,19 @@ export namespace AquaticPosture {
       limbs.leftLeg = posture.limbs.leftLeg;
     if (posture.limbs.rightLeg !== undefined)
       limbs.rightLeg = posture.limbs.rightLeg;
-    const pose: IAutoMoviePose = resolveHumanPosture(body, {
+    const pose: IAutoMoviePose = prepareResolveHumanPosture(body)({
       ...posture,
       limbs,
     }).pose;
+    const angles: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof prepareHumanArmAnglesAngles>
+    > = {
+      left: prepareHumanArmAnglesAngles("left"),
+      right: prepareHumanArmAnglesAngles("right"),
+    };
     return (side: AutoMovieHumanSide): IAutoMovieMotionHumanArmAngles.IAngles =>
-      humanArmAnglesAngles(pose, side);
+      angles[side](pose);
   }
   /*
    * Place the root at a world point and carry any world-space rotation pivot
@@ -287,11 +300,10 @@ export namespace AquaticPosture {
     entry: IAutoMovieMotionHumanPosture,
   ): (distance: number, height: number) => IAutoMovieVector3 {
     const { root, yaw } = entry;
+    const r: number = (yaw * Math.PI) / 180;
+    const world = prepareHumanFrameWorld(Math.cos(r), Math.sin(r));
     return (distance: number, height: number): IAutoMovieVector3 =>
-      humanFramePoint(
-        { origin: { ...root, y: height }, yaw },
-        { x: 0, y: 0, z: distance },
-      );
+      world({ ...root, y: height }, { x: 0, y: 0, z: distance });
   }
 }
 

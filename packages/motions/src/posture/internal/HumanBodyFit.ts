@@ -29,7 +29,7 @@ import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "./HUMAN_BODY_FIT_REQUIRED_TOL
 import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
 import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
-import { prepareHumanQuadraticInterior } from "./HumanQuadraticInterior";
+import { prepareHumanQuadraticInteriorBox } from "./HumanQuadraticInterior";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 import { HUMAN_FOOT_BEARING } from "./HUMAN_FOOT_BEARING";
 import { prepareHumanFitTargetsResidual } from "./humanFitTargetsResidual";
@@ -287,21 +287,21 @@ export function prepareHumanBodyFitFit(
         (weight: number, i: number): number =>
           weight * units[i]! * (x[i]! - key[i]!),
       );
+      const qp: IAutoMovieMotionHumanQuadraticProgram.IProblem = {
+        n,
+        band: n - 1,
+        p: curvature,
+        q,
+        rows,
+      };
+      const interior = prepareHumanQuadraticInteriorBox(qp, bounds(x, Infinity));
+      const value = prepareHumanQuadraticValue(qp, 0);
       return {
         solve: (
           box: number,
         ): IAutoMovieMotionHumanSequentialConvex.IStep<Float64Array> => {
           // setTrustBoxConstraints: the box intersected with the ranges.
-          const qp: IAutoMovieMotionHumanQuadraticProgram.IProblem = {
-            n,
-            band: n - 1,
-            p: curvature,
-            q,
-            rows: [...rows, ...bounds(x, box)],
-          };
-          const ended: ReturnType<
-            ReturnType<typeof prepareHumanQuadraticInterior>
-          > = prepareHumanQuadraticInterior(qp)(session);
+          const ended: ReturnType<typeof interior> = interior(bounds(x, box), session);
           session = ended.session ?? session;
           const solved: Float64Array | undefined = ended.state?.x;
           if (solved === undefined)
@@ -313,7 +313,7 @@ export function prepareHumanBodyFitFit(
           return {
             trial: moved(x, solved),
             merit:
-              e.objective + prepareHumanQuadraticValue(qp, 0)(solved),
+              e.objective + value(solved),
             failed: false,
           };
         },

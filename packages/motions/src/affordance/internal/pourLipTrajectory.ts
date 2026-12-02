@@ -7,24 +7,27 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPour,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /* The source's allowed deviation from its asked up direction, degrees. */
@@ -33,6 +36,7 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 interface ILipTrajectory {
   phases: IAutoMovieMotionHumanPhases<string>;
+  base: IAutoMovieMotionHumanActionPlan;
   side: AutoMovieHumanSide;
   lip: IAutoMovieRigidTransform;
   outward: IAutoMovieVector3;
@@ -50,8 +54,8 @@ interface ILipTrajectory {
  */
 export function pourLipTrajectory(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPour.IParams>,
-  { phases, side, lip, outward, receiving }: ILipTrajectory,
-): IAutoMovieMotionHumanAuthoring.IPart {
+  { phases, base, side, lip, outward, receiving }: ILipTrajectory,
+): IAutoMovieMotionHumanPreparedPart {
   const { source, target, gap, tilt } = context.params;
   const ready: number = phases.time("tipStart");
   const flowStart: number = phases.time("flowStart");
@@ -204,7 +208,9 @@ export function pourLipTrajectory(
         fix: "move the recipient nearer or enter with a grip that reaches it",
       });
   }
-  return AutoMovieMotionHumanAuthoring.part({
+  const arm: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base,
+    clock: phases.clock,
     primitives: [
       humanArmCarryCarried({
         body: context.body,
@@ -218,4 +224,19 @@ export function pourLipTrajectory(
       }),
     ],
   });
+  const plan: ReturnType<typeof planHumanAction> = planHumanAction(arm, context);
+  return prepareHumanPlan(
+    {
+      ...plan,
+      events: [],
+      contacts: plan.contacts.slice(base.contacts.length),
+      hands: [side],
+    },
+    {
+      name: `pour.${side}Arm`,
+      channels: [`${side}Arm`, `${side}Hand`],
+      start: span.start,
+      end: span.end,
+    },
+  );
 }

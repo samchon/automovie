@@ -17,12 +17,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import { humanTouchEffectorGoal } from "../../compose/internal/humanTouchEffectorGoal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanTouchEffectorGoal } from "../../compose/internal/humanTouchEffectorGoal";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
@@ -58,7 +58,7 @@ export function touchPresented(
   };
   const hips: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
   const shoulder: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[`${other}UpperArm`]]!;
-  const at: IAutoMovieVector3 = humanFramePoint(frame, {
+  const at: IAutoMovieVector3 = prepareHumanFramePoint(frame)({
     x: 0,
     y: (hips.y + shoulder.y) / 2,
     z: hips.z + body.measure.forearm,
@@ -69,21 +69,22 @@ export function touchPresented(
     humanFrameTurn(entry.yaw),
     { x: side === "left" ? 1 : -1, y: 0, z: 0 },
   );
-  const goal: IAutoMovieHumanLimbGoal = humanTouchEffectorGoal(
+  const bend = AutoMovieMotionHumanBend.prepareHang(body, other);
+  const goal: IAutoMovieHumanLimbGoal = prepareHumanTouchEffectorGoal(
     body,
     other,
     { surface: "palm", shape: "flat" },
+  )(
     at,
     { x: 0, y: 1, z: 0 },
     across,
-    AutoMovieMotionHumanBend.arm(body, entry, other, "hang"),
+    bend(entry),
   );
   return {
     side: other,
     goal,
-    bones: poseBones(
-      body,
-      resolveHumanPosture(body, {
+    bones: preparePoseBones(body)(
+      prepareResolveHumanPosture(body)({
         ...entry,
         limbs: { ...entry.limbs, [`${other}Arm`]: goal },
       }).pose,
@@ -116,7 +117,7 @@ export namespace touchPresented {
       side: shown.side,
       start: 0,
       end: clock.end,
-      rest: humanArmAnglesAngles(entry, shown.side),
+      rest: prepareHumanArmAnglesAngles(shown.side)(entry),
       goal: (): IAutoMovieHumanLimbGoal => shown.goal,
       weight: clock.envelope(["start", "ready"], ["relax", "end"]),
       span: {

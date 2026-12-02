@@ -347,8 +347,9 @@ function grasp(
   const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineQuaternion.rotateVector(turned, { x: 1, y: 0, z: 0 }),
   );
+  const beginning: IAutoMovieVector3 = place(start);
   const grasped: IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspRoll(
-    place(start),
+    beginning,
     line,
     shoulder,
   )(
@@ -356,7 +357,7 @@ function grasp(
       context.body,
       other,
     )({
-      point: place(start),
+      point: beginning,
       approach: AutoMovieEngineVector3.normalize(
         AutoMovieEngineQuaternion.rotateVector(turned, { x: 0, y: -1, z: 0 }),
       ),
@@ -369,7 +370,7 @@ function grasp(
     wrist: (travel: number): IAutoMovieVector3 =>
       AutoMovieEngineVector3.add(
         grasped.point,
-        AutoMovieEngineVector3.subtract(place(travel), place(start)),
+        AutoMovieEngineVector3.subtract(place(travel), beginning),
       ),
     turn: grasped.rotation,
   };

@@ -1,10 +1,9 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanGetUp,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -41,17 +40,6 @@ import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPo
  * Not yet: a partial rotation (one hand pushing from the side) and the half
  * kneel out of the symmetric squat, VanSant's other adult variants.
  */
-export const getUp: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGetUp.IParams> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "getUp",
-    // Once standing, into anything a stand can become.
-    interrupts: {
-      any: [
-        { window: { start: "standing", end: 1 }, kind: "inertialize", entry: 0 },
-      ],
-    },
-    plan: act,
-  });
 
 /*
  * The supine-to-stand time of a trained young adult, seconds (Ulbrich et al.
@@ -86,9 +74,9 @@ const ROUTES: Readonly<
  * Returns: The act.
  * As the transition refuses the entry.
  */
-function act(
+export function getUp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGetUp.IParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const kind: IAutoMovieMotionHumanBase.Kind = context.entry.base.kind;
   // On the back the body may rise either way; anything else rises by the
   // rotation, from the front past the roll, from the knees or a crouch past
@@ -125,7 +113,12 @@ function act(
         { name: route.at(-1)!.event, length: 0 },
       ],
     });
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    interrupts: {
+      any: [
+        { window: { start: "standing", end: 1 }, kind: "inertialize", entry: 0 },
+      ],
+    },
     phases,
     base: AutoMovieMotionHumanBase.getUp(context, {
       phases,
@@ -140,7 +133,7 @@ function act(
     }),
     decisive: "standing",
     parts: [],
-  };
+  });
 }
 
 /*

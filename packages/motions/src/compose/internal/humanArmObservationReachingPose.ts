@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
 } from "@automovie/interface";
-import { humanTimingAimed } from "./humanTimingAimed";
+import { prepareHumanTimingAimed } from "./humanTimingAimed";
 import type { IHumanArmObservationArcsRate } from "./IHumanArmObservationArcsRate";
 import { prepareHumanArmObservationArcs } from "./humanArmObservationArcs";
 
@@ -32,16 +32,18 @@ export function prepareHumanArmObservationReachingPose(
 ) => number {
   const arcs: ReturnType<typeof prepareHumanArmObservationArcs> =
     prepareHumanArmObservationArcs(body, side, maximumSpeed !== undefined);
+  const aim: ReturnType<typeof prepareHumanTimingAimed> =
+    prepareHumanTimingAimed(0);
   return (
     base: IAutoMoviePose,
     from: IAutoMovieMotionHumanArmClearance.IArm,
     to: IAutoMovieMotionHumanArmClearance.IArm,
   ): number => {
     // The wrist's travel timed as a reach-to-grasp to a point (McIntosh,
-    // Mon-Williams and Tresilian 2018, `humanTimingAimed`);
+    // Mon-Williams and Tresilian 2018, `prepareHumanTimingAimed`);
     // the longest arc is the planner's to pace by (`longest`).
     const { wrist, peak }: IHumanArmObservationArcsRate = arcs(base, from, to);
-    const aimed: number = humanTimingAimed(wrist, 0);
+    const aimed: number = aim(wrist);
     return maximumSpeed === undefined
       ? aimed
       : Math.max(aimed, peak / maximumSpeed);

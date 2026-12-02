@@ -1,10 +1,6 @@
-import {
-  AutoMovieHumanoidBone,
-  IAutoMovieBone,
-  IAutoMovieJointConstraint,
-  IAutoMovieJointPose,
-} from "@automovie/interface";
 import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
   IAutoMovieValidatePose,
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
@@ -30,65 +26,94 @@ export function validatePose(
     collector?: IAutoMovieViolationAppendRotationSink;
   },
 ): IAutoMovieViolationAppendRotationSink {
-  const path: string = props.path ?? "$input";
-  const collector: IAutoMovieViolationAppendRotationSink =
-    props.collector ?? new AutoMovieEngineViolationCollector();
-  const byBone: Map<AutoMovieHumanoidBone, IAutoMovieBone> = new Map(
-    props.skeleton.bones.map(
-      (b: IAutoMovieBone): [AutoMovieHumanoidBone, IAutoMovieBone] => [
-        b.bone,
-        b,
-      ],
-    ),
-  );
-  const seen: Set<string> = new Set<string>();
+  return prepareValidatePose(props.skeleton)(props);
+}
 
-  if (props.pose.skeleton !== props.skeleton.id)
-    collector.push(
-      "type",
-      `${path}.skeleton`,
-      `pose skeleton "${props.pose.skeleton}" does not match target skeleton "${props.skeleton.id}"`,
-      props.pose.skeleton,
-    );
-  if (props.pose.root !== null)
-    AutoMovieEngineValidation.validateTransformScalars({
-      transform: props.pose.root,
-      path: `${path}.root`,
-      label: "root transform",
-      collector,
-    });
-
-  props.pose.joints.forEach((joint: IAutoMovieJointPose, i: number): void => {
-    const jointPath: string = `${path}.joints[${i}]`;
-    const bone: IAutoMovieBone | undefined = byBone.get(joint.bone);
-    if (bone === undefined) {
-      collector.push(
-        "type",
-        `${jointPath}.bone`,
-        `bone "${joint.bone}" is not present in the target skeleton`,
-        joint.bone,
-      );
-      return;
+export function prepareValidatePose(
+  skeleton: IAutoMovieValidatePose.IInput["skeleton"],
+): IValidatePreparedPose {
+  type Validate = ReturnType<typeof AutoMovieEngineKinematics.prepareValidateJointRom>;
+  const byBone = new Map<AutoMovieHumanoidBone, Validate | null>();
+  for (const bone of skeleton.bones) {
+    try {
+      const constraint = AutoMovieEngineKinematics.getConstraint(bone.bone, bone.constraint);
+      byBone.set(bone.bone, constraint === null
+        ? null
+        : AutoMovieEngineKinematics.prepareValidateJointRom(bone.bone, constraint));
+    } catch (error) {
+      byBone.set(bone.bone, () => { throw error; });
     }
-    if (seen.has(joint.bone))
+  }
+  function read<Sink extends IAutoMovieViolationAppendRotationSink>(
+    props: IPreparedPoseInput & { collector: Sink },
+  ): Sink;
+  function read(
+    props: IPreparedPoseInput & { collector?: AutoMovieEngineViolationCollector },
+  ): AutoMovieEngineViolationCollector;
+  function read(
+    props: IPreparedPoseInput & { collector?: IAutoMovieViolationAppendRotationSink },
+  ): IAutoMovieViolationAppendRotationSink;
+  function read(
+    props: IPreparedPoseInput & { collector?: IAutoMovieViolationAppendRotationSink },
+  ): IAutoMovieViolationAppendRotationSink {
+    const path: string = props.path ?? "$input";
+    const collector: IAutoMovieViolationAppendRotationSink =
+      props.collector ?? new AutoMovieEngineViolationCollector();
+    const seen = new Set<AutoMovieHumanoidBone>();
+
+    if (props.pose.skeleton !== skeleton.id)
       collector.push(
         "type",
-        `${jointPath}.bone`,
-        `bone "${joint.bone}" is articulated more than once in this pose`,
-        joint.bone,
+        `${path}.skeleton`,
+        `pose skeleton "${props.pose.skeleton}" does not match target skeleton "${skeleton.id}"`,
+        props.pose.skeleton,
       );
-    seen.add(joint.bone);
-
-    const constraint: IAutoMovieJointConstraint | null =
-      AutoMovieEngineKinematics.getConstraint(joint.bone, bone.constraint);
-    if (constraint !== null)
-      AutoMovieEngineKinematics.validateJointRom({
-        joint,
-        constraint,
-        path: jointPath,
+    if (props.pose.root !== null)
+      AutoMovieEngineValidation.validateTransformScalars({
+        transform: props.pose.root,
+        path: `${path}.root`,
+        label: "root transform",
         collector,
       });
-  });
 
-  return collector;
+    props.pose.joints.forEach((joint: IAutoMovieJointPose, i: number): void => {
+      const jointPath: string = `${path}.joints[${i}]`;
+      const validate = byBone.get(joint.bone);
+      if (validate === undefined) {
+        collector.push(
+          "type",
+          `${jointPath}.bone`,
+          `bone "${joint.bone}" is not present in the target skeleton`,
+          joint.bone,
+        );
+        return;
+      }
+      if (seen.has(joint.bone))
+        collector.push(
+          "type",
+          `${jointPath}.bone`,
+          `bone "${joint.bone}" is articulated more than once in this pose`,
+          joint.bone,
+        );
+      seen.add(joint.bone);
+      validate?.(joint, jointPath, collector);
+    });
+
+    return collector;
+  }
+  return read;
+}
+
+type IPreparedPoseInput = Omit<IAutoMovieValidatePose.IInput, "skeleton">;
+
+interface IValidatePreparedPose {
+  <Sink extends IAutoMovieViolationAppendRotationSink>(
+    props: IPreparedPoseInput & { collector: Sink },
+  ): Sink;
+  (
+    props: IPreparedPoseInput & { collector?: AutoMovieEngineViolationCollector },
+  ): AutoMovieEngineViolationCollector;
+  (
+    props: IPreparedPoseInput & { collector?: IAutoMovieViolationAppendRotationSink },
+  ): IAutoMovieViolationAppendRotationSink;
 }

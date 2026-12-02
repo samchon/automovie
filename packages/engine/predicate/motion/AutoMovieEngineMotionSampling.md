@@ -25,3 +25,17 @@ The source relative to the target supplies the shorter rotation vector at the cu
 ## @evidence contracts/development/implementation.md#efficient-algorithms
 
 Preparation takes the three rotation-vector differences once and retains only the offset, its rate and decay settings. Each sample evaluates three scalar components and one quaternion composition from the supplied time and target, with no state update or other sample read.
+
+# src/motion/AutoMovieEngineMotionSampling.ts#AutoMovieEngineMotionSampling.prepareSampleJointAngle
+
+## @evidence contracts/development/common.md#meaningful-documentation
+
+The reader takes clip-local seconds and returns degrees for one selected bone and axis of an admitted motion. An unauthored axis returns zero to match the shot predicate's rest-angle convention.
+
+## @evidence contracts/development/implementation.md#principled-implementation
+
+The pose sampler's clock, segment search, easing and scalar axis interpolation determine the result. Held endpoints use the first matching joint record because a held pose borrows its key's joint order. Interior interpolation uses the last record of the bone at either key, as full pose interpolation does. A null axis contributes zero when its neighbour is authored.
+
+## @evidence contracts/development/implementation.md#efficient-algorithms
+
+Preparation scans each key's joints once for the requested bone and retains one pair of scalar endpoint and interior values per key. Each read performs the clip's ordinary segment search and only the easing and interpolation of the selected angle. The reader retains no sample history.

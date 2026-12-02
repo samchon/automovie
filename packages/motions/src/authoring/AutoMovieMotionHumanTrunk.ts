@@ -38,12 +38,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanRangeLimit } from "../compose/internal/humanRangeLimit";
 import { prepareHumanHeadShare } from "../compose/internal/humanHeadShare";
 import { placeHumanRoot } from "../compose/internal/placeHumanRoot";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { prepareAuthoredHumanTrunkPose } from "../posture/internal/authoredHumanTrunkPose";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { prepareMinimizeHumanBrent } from "../posture/internal/minimizeHumanBrent";
 import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
@@ -67,9 +67,7 @@ import { prepareHumanTrunkPoseBalanced } from "../compose/internal/humanTrunkPos
 import { prepareHumanTrunkPoseBend } from "../compose/internal/humanTrunkPoseBend";
 import { prepareHumanTrunkPoseBendRoom } from "../compose/internal/humanTrunkPoseBendRoom";
 import { prepareHumanTrunkPoseHingeNearest } from "../compose/internal/humanTrunkPoseHingeNearest";
-import { prepareHumanTrunkPoseHingeNeeded } from "../compose/internal/humanTrunkPoseHingeNeeded";
-import { prepareHumanTrunkPoseHingeRoom } from "../compose/internal/humanTrunkPoseHingeRoom";
-import { prepareHumanTrunkPoseHingeWithin } from "../compose/internal/humanTrunkPoseHingeWithin";
+import { prepareHumanTrunkPoseHingeRanges } from "../compose/internal/humanTrunkPoseHingeWithin";
 import { prepareHumanTrunkPoseKneeAngles } from "../compose/internal/humanTrunkPoseKneeAngles";
 import { humanTrunkPoseKneeInclineReach } from "../compose/internal/humanTrunkPoseKneeInclineReach";
 import { prepareHumanTrunkPoseKneeLegs } from "../compose/internal/humanTrunkPoseKneeLegs";
@@ -93,7 +91,6 @@ import { prepareHumanReachTrajectoryArm } from "../compose/internal/humanReachTr
 import { prepareHumanTrunkPoseCrouched } from "../compose/internal/humanTrunkPoseCrouched";
 import type { IHumanTrunkPoseCrouchFit } from "../compose/internal/IHumanTrunkPoseCrouchFit";
 import { prepareHumanFrameLocal } from "../posture/internal/humanFrameLocal";
-import type { IMinimizeHumanBrentMinimum } from "../posture/internal/IMinimizeHumanBrentMinimum";
 
 /**
  * Moves the body above the legs: a lean, a turn about the vertical, a crouch
@@ -149,6 +146,69 @@ import type { IMinimizeHumanBrentMinimum } from "../posture/internal/IMinimizeHu
  *   });
  */
 export namespace AutoMovieMotionHumanTrunk {
+  /** Bows the selected joints by a share of their remaining flexion. */
+  export function prepareRemainingFlexion(
+    bones: readonly AutoMovieHumanoidBone[],
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => (share: number) => IAutoMovieMotionHumanPosture {
+    const limits = bones.flatMap((bone) => {
+      const limit = prepareHumanRangeLimit(bone)("flexion");
+      return limit === null ? [] : [{ bone, limit }];
+    });
+    return (posture) => {
+      const bends = limits.map(({ bone, limit }) => {
+        const angles = posture.joints[bone] ?? [0, 0, 0];
+        return { bone, angles, room: Math.max(0, limit - angles[0]) };
+      });
+      return (share) => {
+        const joints = { ...posture.joints };
+        for (const { bone, angles, room } of bends)
+          joints[bone] = [angles[0] + share * room, angles[1], angles[2]];
+        return { ...posture, joints };
+      };
+    };
+  }
+
+  /**
+   * Finds the least admitted lean whose shoulder reaches the target's
+   * lateral line and lies within reach, or uses the lean limit.
+   *
+   * Within the nonnegative angle range from zero to `limit`, the combined
+   * lateral-line and reach conditions must stay true once met. The
+   * shoulder reader gives the world point for a trial angle in degrees.
+   *
+   * @param props The shoulder reader, world target, outward side, reach in
+   *   metres and maximum lean in degrees.
+   * @returns Zero when upright reaches, otherwise the first admitted angle
+   *   to the film's angular refinement, or the limit.
+   */
+  export function lateralReach(props: {
+    shoulder: (degrees: number) => IAutoMovieVector3;
+    target: IAutoMovieVector3;
+    side: -1 | 1;
+    reach: number;
+    limit: number;
+  }): number {
+    const fits = (degrees: number): boolean => {
+      const shoulder = props.shoulder(degrees);
+      return (
+        props.side * (shoulder.x - props.target.x) >= 0 &&
+        AutoMovieEngineVector3.distance(shoulder, props.target) <= props.reach
+      );
+    };
+    if (props.limit === 0 || fits(0)) return 0;
+    let low: number = 0;
+    let high: number = props.limit;
+    if (!fits(high)) return high;
+    while (high - low > AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE) {
+      const middle: number = (low + high) / 2;
+      if (fits(middle)) high = middle;
+      else low = middle;
+    }
+    return high;
+  }
+
   /**
    * Leans the trunk along a direction by an angle, or by the least lean that
    * keeps goals within reach.
@@ -350,17 +410,14 @@ export namespace AutoMovieMotionHumanTrunk {
    * comes nearer. Before `time` the goal's hinge is the one at `time`, and after
    * `readEnd` (`holdEnd` when absent) the one at `readEnd`: a hold whose base and goal
    * are fixed keeps its pose, so a goal read at `time` alone holds one lean. The
-   * hinge at a second is the largest over the goals of each goal's hinge times
-   * its weight there: 0 at `start`, rising minimum-jerk to 1 at `time`, 1 until
-   * `holdEnd`, falling back to 0 at `end`. The weight's rate is 0 at `time` and
-   * `holdEnd`, but a goal that moves through them carries its own rate into the
-   * lean. The hip joints stay where they are, so the legs keep their goals.
+   * hinge at a key is the least angle in the intersection of all fully held
+   * goals' ranges. Goals ramping in or out can increase that angle within the
+   * shared range. Each goal's minimum-jerk weight goes from 0 at `start` to 1 at
+   * `time`, holds until `holdEnd`, then falls to 0 at `end`. The hip joints
+   * stay where they are, so the legs keep their goals.
    *
-   * When the act is prepared, each goal's hinges at `time` and at `readEnd` are
-   * solved once, and its largest need from `time` to `readEnd` is found on a grid of
-   * 16 intervals refined by Brent's method (Brent 1973), the goal refused there
-   * if the hips' flexion cannot give it. A sample reads the goal only strictly
-   * between `time` and `readEnd`.
+   * The shared range is prepared at each boundary and tracking key. The
+   * goal that empties the range identifies its own refusal axis.
    *
    * The part is one `aim`-stage modifier on the root and the trunk, named
    * `trunk.within`, and lists no `leans` of its own; it reports the default
@@ -482,14 +539,15 @@ export namespace AutoMovieMotionHumanTrunk {
     const hinges: readonly IHinge[] = wrists.map(
       (goal: IWrist): IHinge => prepareHinge(context, goal),
     );
-    hinges.forEach((hinge: IHinge, i: number): void =>
-      admitWithin(context, hinge, before, `leans[${i}].goal.target`),
-    );
-    const needs: readonly ((
-      t: number,
-      posture: IAutoMovieMotionHumanPosture,
-    ) => number)[] = hinges.map((hinge: IHinge) =>
-      prepareNeed(hinge, before),
+    const shared: ReturnType<typeof prepareHumanTrunkPoseHingeRanges> =
+      prepareHumanTrunkPoseHingeRanges(
+        context.body,
+        hinges.map((hinge: IHinge): AutoMovieHumanSide | null => hinge.arm),
+        context.subject,
+        (i: number): string => `leans[${i}].goal.target`,
+      );
+    const weights: readonly ((t: number) => number)[] = props.leans.map(
+      prepareHeld,
     );
     // Every goal is read at its own keys, and between them where it moves; the
     // lean holds the hinge read at `time` while it rises and the one at
@@ -505,10 +563,17 @@ export namespace AutoMovieMotionHumanTrunk {
             peak: 1,
           },
           readOf(lean) > lean.time,
-        ).concat({ type: "stop", time: lean.holdEnd ?? lean.end }),
+        ).filter((key: IInfluenceKeyTime): boolean =>
+          key.type === "pass" && key.time > lean.time && key.time < readOf(lean),
+        ).concat(
+          [lean.start, lean.time, readOf(lean), lean.holdEnd ?? lean.end, lean.end].map(
+            (time: number): IInfluenceKeyTime => ({ type: "stop", time }),
+          ),
+        ),
       )
       .sort(
-        (a: IInfluenceKeyTime, b: IInfluenceKeyTime): number => a.time - b.time,
+        (a: IInfluenceKeyTime, b: IInfluenceKeyTime): number =>
+          a.time - b.time || Number(b.type === "stop") - Number(a.type === "stop"),
       )
       .filter(
         (
@@ -519,30 +584,43 @@ export namespace AutoMovieMotionHumanTrunk {
       );
     const leaning: ReturnType<typeof prepareHumanTrunkPoseLean> =
       prepareHumanTrunkPoseLean(context.body);
+    const fitted: readonly IHingeKey[] = keys.map(
+      (key: IInfluenceKeyTime): IHingeKey => {
+        const beneath: IAutoMovieMotionHumanPosture = before(key.time);
+        const held: readonly (IHumanTrunkPoseWrist | undefined)[] = hinges.map(
+          ({ lean, wrist }: IHinge): IHumanTrunkPoseWrist | undefined =>
+            key.time >= lean.time && key.time <= (lean.holdEnd ?? lean.end)
+              ? wrist(beneath, Math.min(key.time, readOf(lean)))
+              : undefined,
+        );
+        const [low, high] = shared(beneath)(held)[0]!;
+        return { key, beneath, held, low, high };
+      },
+    );
+    const anchors: ReadonlyMap<number, number> = new Map(
+      fitted.map(({ key, low }: IHingeKey): [number, number] => [key.time, low]),
+    );
     return prepareHumanPart({
       tracks: prepareHumanChange(
         context,
-        keys.map((key: IInfluenceKeyTime): IHumanChangeKey => {
-          const beneath: IAutoMovieMotionHumanPosture = before(key.time);
-          const hinge: number = needs.reduce(
-            (
-              most: number,
-              need: (
-                t: number,
-                posture: IAutoMovieMotionHumanPosture,
-              ) => number,
-            ): number => Math.max(most, need(key.time, beneath)),
-            0,
-          );
-          return {
-            ...key,
-            beneath,
-            changed:
-              hinge === 0
-                ? beneath
-                : leaning(beneath, hinge),
-          };
-        }),
+        fitted.map(
+          ({ key, beneath, held, low, high }: IHingeKey): IHumanChangeKey => {
+            let pitch: number = low;
+            for (const [i, lean] of props.leans.entries()) {
+              if (held[i] !== undefined) continue;
+              const weight: number = weights[i]!(key.time);
+              if (weight === 0) continue;
+              const anchor: number =
+                key.time < lean.time ? lean.time : (lean.holdEnd ?? lean.end);
+              pitch = Math.max(pitch, weight * anchors.get(anchor)!);
+            }
+            return {
+              ...key,
+              beneath,
+              changed: pitch === 0 ? beneath : leaning(beneath, Math.min(high, pitch)),
+            };
+          },
+        ),
         influence.start,
         influence.end,
       ),
@@ -1060,34 +1138,50 @@ export namespace AutoMovieMotionHumanTrunk {
     }
     const stance: (t: number) => IAutoMovieMotionHumanPosture =
       prepareReadHumanStance(context);
-    for (const time of end > start ? [start, end] : [start]) {
-      const miss: number = solve(stance(time), time, 1).result.residual;
-      if (miss > tolerance.value)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "reach",
-          axis: "goal.target",
-          value: miss,
-          reason: `at ${time.toFixed(3)} s the spine and the neck bring the head point no nearer than ${(miss * 1000).toFixed(1)} mm of the goal`,
-          fix: "bring the target nearer the head, or step or lean closer first",
-        });
-    }
     const write: ReturnType<typeof prepareHumanChainWrite> =
       prepareHumanChainWrite(body, chain);
     const weighted: (t: number) => number =
       AutoMovieEngineMotionStack.prepareWeight(influence);
+    const keys: readonly IInfluenceKeyTime[] = [
+      { type: "stop" as const, time: influence.start },
+      { type: "stop" as const, time: start },
+      ...influenceKeyTimes(influence, live).filter(
+        (key: IInfluenceKeyTime): boolean =>
+          key.type === "pass" && key.time > start && key.time < end,
+      ),
+      { type: "stop" as const, time: end },
+      { type: "stop" as const, time: influence.end },
+    ].filter((key, i, all) => i === 0 || key.time > all[i - 1]!.time);
     return prepareHumanPart({
       tracks: prepareHumanChange(
         context,
-        influenceKeyTimes(influence, live).map(
+        keys.map(
           (key: IInfluenceKeyTime): IHumanChangeKey => {
             const beneath: IAutoMovieMotionHumanPosture = stance(key.time);
             const weight: number = weighted(key.time);
-            const solved: ISolvedHead = solve(beneath, key.time, weight);
+            const contact: boolean = key.time === start || key.time === end;
+            if (weight === 0 && !contact)
+              return { ...key, beneath, changed: beneath };
+            const solved: ISolvedHead = solve(
+              beneath,
+              key.time,
+              contact ? 1 : weight,
+            );
             context.work?.({
               kind: "solve",
               operation: "AutoMovieEngineMotionChain.reach",
               command: "AutoMovieMotionHumanTrunk.head",
             });
+            const miss: number = solved.result.residual;
+            if (contact && miss > tolerance.value)
+              throw new AutoMovieMotionHumanRefusal({
+                kind: "reach",
+                axis: "goal.target",
+                value: miss,
+                reason: `at ${key.time.toFixed(3)} s the spine and the neck bring the head point no nearer than ${(miss * 1000).toFixed(1)} mm of the goal`,
+                fix: "bring the target nearer the head, or step or lean closer first",
+              });
+            if (weight === 0) return { ...key, beneath, changed: beneath };
             return {
               ...key,
               beneath,
@@ -1310,19 +1404,6 @@ interface ISolvedHead {
   placed: IHumanChainPlaced;
   result: IAutoMovieMotionChain.IReachResult;
 }
-
-/*
- * How many intervals of a goal's hold `within` reads to bracket the second of
- * its largest need before Brent's method refines it: fine enough that a
- * reach's hold, under a second, is read every few frames at 24 fps.
- */
-const GRID: number = 16;
-
-/*
- * The time tolerance of that refinement, seconds: a millisecond, a quarter of
- * a 240 fps frame.
- */
-const BRENT_SECONDS: number = 1e-3;
 
 /*
  * A stated lean's resolved inputs.
@@ -2023,11 +2104,15 @@ interface IHinge {
     t: number,
   ) => IHumanTrunkPoseWrist;
 
-  /* The least hinge that keeps it within its reach, on the posture so far. */
-  needed: (posture: IAutoMovieMotionHumanPosture, t: number) => number;
+}
 
-  /* The same, at most the hip flexion the legs leave. */
-  kept: (posture: IAutoMovieMotionHumanPosture, t: number) => number;
+/* The fitted hinge interval and the goals fully held at the key. */
+interface IHingeKey {
+  key: IInfluenceKeyTime;
+  beneath: IAutoMovieMotionHumanPosture;
+  held: readonly (IHumanTrunkPoseWrist | undefined)[];
+  low: number;
+  high: number;
 }
 
 /*
@@ -2037,106 +2122,11 @@ function prepareHinge(
   context: IAutoMovieMotionHumanActionContext,
   goal: IWrist,
 ): IHinge {
-  const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-  const wrist: IHinge["wrist"] = prepareWrist(context, goal);
-  const hinge: ReturnType<typeof prepareHumanTrunkPoseHingeNeeded> =
-    prepareHumanTrunkPoseHingeNeeded(body, sideOf(goal));
-  const room: ReturnType<typeof prepareHumanTrunkPoseHingeRoom> =
-    prepareHumanTrunkPoseHingeRoom(body);
-  function needed(posture: IAutoMovieMotionHumanPosture, t: number): number {
-    return hinge(posture, wrist(posture, t));
-  }
   return {
     lean: goal.lean,
     arm: goal.lean.goal.effector.type === "head" ? null : sideOf(goal),
-    wrist,
-    needed,
-    kept: (posture: IAutoMovieMotionHumanPosture, t: number): number =>
-      Math.min(needed(posture, t), room(posture)),
+    wrist: prepareWrist(context, goal),
   };
-}
-
-/*
- * A goal's hinge times its weight at a second, on the posture so far there: the
- * hinge of its `time` before it and of its last read second after that, each
- * solved once.
- */
-function prepareNeed(
-  hinge: IHinge,
-  before: (t: number) => IAutoMovieMotionHumanPosture,
-): (t: number, posture: IAutoMovieMotionHumanPosture) => number {
-  const weight: (t: number) => number = prepareHeld(hinge.lean);
-  const last: number = readOf(hinge.lean);
-  const first: number = Math.min(last, hinge.lean.time);
-  const opened: number = hinge.kept(before(first), first);
-  const closed: number =
-    last === first ? opened : hinge.kept(before(last), last);
-  return (t: number, posture: IAutoMovieMotionHumanPosture): number => {
-    const held: number = weight(t);
-    return held === 0
-      ? 0
-      : held *
-          (t <= first ? opened : t >= last ? closed : hinge.kept(posture, t));
-  };
-}
-
-/*
- * Refuse a hand goal no hinge within the hips' flexion keeps within reach at
- * some second it is read, `time` to `readEnd`; past `readEnd` the lean keeps the hinge
- * read there. The hinge the goal needs is read on a grid of `GRID` intervals
- * over those seconds; the grid's largest is refined by Brent's method between
- * its neighbours, so a peak between grid seconds is found, and the second of
- * the largest need is judged by the hinge's own refusal.
- */
-function admitWithin(
-  context: IAutoMovieMotionHumanActionContext,
-  hinge: IHinge,
-  before: (t: number) => IAutoMovieMotionHumanPosture,
-  field: string,
-): void {
-  const within: ReturnType<typeof prepareHumanTrunkPoseHingeWithin> =
-    prepareHumanTrunkPoseHingeWithin(
-      context.body,
-      [hinge.arm],
-      context.subject,
-      field,
-    );
-  const start: number = hinge.lean.time;
-  const end: number = readOf(hinge.lean);
-  function need(t: number): number {
-    return hinge.needed(before(t), t);
-  }
-  function judge(t: number): void {
-    const posture: IAutoMovieMotionHumanPosture = before(t);
-    within(posture)([hinge.wrist(posture, t)]);
-  }
-  if (end <= start) {
-    judge(start);
-    return;
-  }
-  const step: number = (end - start) / GRID;
-  let worst: number = 0;
-  let most: number = -Infinity;
-  for (let i: number = 0; i <= GRID; ++i) {
-    const value: number = need(start + i * step);
-    if (value > most) {
-      most = value;
-      worst = i;
-    }
-  }
-  // A grid second no turn reaches is refused there; otherwise the peak is
-  // refined between the grid's neighbours of its largest.
-  if (most === Infinity) {
-    judge(start + worst * step);
-    return;
-  }
-  const found: IMinimizeHumanBrentMinimum =
-    prepareMinimizeHumanBrent(BRENT_SECONDS)(
-      (t: number): number => -need(t),
-      start + Math.max(0, worst - 1) * step,
-      start + Math.min(GRID, worst + 1) * step,
-    );
-  judge(-found.value > most ? found.at : start + worst * step);
 }
 
 /*
@@ -2151,8 +2141,8 @@ function armReach(
   const upper: number = context.body.measure.upperArm;
   const fore: number = context.body.measure.forearm;
   if (margin.type === "share") return margin.share * (upper + fore);
-  // The elbow's flexion φ leaves the shoulder and wrist sqrt(u² + f² +
-  // 2uf cos φ) apart: the whole arm at φ = 0.
+  // The elbow's flexion ? leaves the shoulder and wrist sqrt(u짼 + f짼 +
+  // 2uf cos ?) apart: the whole arm at ? = 0.
   const flexion: number = (margin.least * Math.PI) / 180;
   return Math.sqrt(
     upper * upper + fore * fore + 2 * upper * fore * Math.cos(flexion),

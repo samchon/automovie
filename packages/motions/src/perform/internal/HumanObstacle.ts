@@ -127,22 +127,11 @@ export namespace HumanObstacle {
       AutoMovieMotionHumanObject.prepareFrame();
     const vertices: ReturnType<typeof AutoMovieEnginePlanarHull.prepareVertices<"x", "z">> =
       AutoMovieEnginePlanarHull.prepareVertices("x", "z");
-    const bounded: readonly {
-      shape: IAutoMoviePhysicalShape;
-      bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>;
-    }[] = shapes.map(
-      (
-        shape: IAutoMoviePhysicalShape,
-      ): {
-        shape: IAutoMoviePhysicalShape;
-        bounds: ReturnType<
-          typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds
-        >;
-      } => ({
-        shape,
-        bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
-      }),
-    );
+    const colliders = shapes.map((shape: IAutoMoviePhysicalShape) => ({
+      kind: shape.kind,
+      bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
+      solid: AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape),
+    }));
     return (
       placement: IAutoMovieMotionHumanObject.IPlacement,
     ): IAutoMovieMotionHumanObstacle => {
@@ -150,15 +139,13 @@ export namespace HumanObstacle {
       const corners: IAutoMovieVector3[] = [];
       let bottom: number = Infinity;
       let top: number = -Infinity;
-      for (const { shape, bounds: boundsOf } of bounded) {
+      for (const { kind, bounds: boundsOf, solid: solidOf } of colliders) {
         const bounds: IObjectBounds = boundsOf(placed);
         bottom = Math.min(bottom, bounds.min.y);
         top = Math.max(top, bounds.max.y);
-        const solid: ReturnType<
-          typeof AutoMovieEnginePhysics.physicalShapeGjkSolid
-        > = AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(placed);
+        const solid: ReturnType<typeof solidOf> = solidOf(placed);
         for (const point of solid.points) {
-          if (shape.kind === "sphere" || shape.kind === "capsule")
+          if (kind === "sphere" || kind === "capsule")
             disc(corners, point, solid.radius);
           else corners.push(point);
         }

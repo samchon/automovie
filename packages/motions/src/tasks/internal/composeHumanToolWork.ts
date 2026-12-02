@@ -6,6 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
+import { useTool } from "./useTool";
 
 /*
  * One-handed tool work from a working base composed from shipped actions :
@@ -111,31 +114,51 @@ export namespace composeHumanToolWork {
   ): Chain {
     const based: Chain =
       base === "kneel"
-        ? chain.act("kneel", {
-            kind: "one",
-            hold: 0,
-            rise: false,
-            ...(work.knee === undefined ? {} : { at: work.knee }),
+        ? chain.play({
+            name: "kneel",
+            template: AutoMovieMotionHumanEveryday.kneel,
+            params: {
+              kind: "one",
+              hold: 0,
+              rise: false,
+              ...(work.knee === undefined ? {} : { at: work.knee }),
+            },
           })
         : base === "crouch"
-          ? chain.act("crouch", { depth: "full", hold: 0 })
+          ? chain.play({
+              name: "crouch",
+              template: AutoMovieMotionHumanEveryday.crouch,
+              params: { depth: "full", hold: 0 },
+            })
           : base === "seated"
-            ? chain.act("sit", { seat: required(seat) })
+            ? chain.play({
+                name: "sit",
+                template: AutoMovieMotionHumanEveryday.sit,
+                params: { seat: required(seat) },
+              })
             : chain;
     // The base comes first and the tool is taken up from it: a kneeling or
     // seated body settles its free hands before the working hand closes.
     return based
-      .act("pickUp", {
-        prop: work.prop,
-        handle: work.handle,
-        hand: work.hand ?? "right",
+      .play({
+        name: "pickUp",
+        template: AutoMovieMotionHumanHandling.pickUp,
+        params: {
+          prop: work.prop,
+          handle: work.handle,
+          hand: work.hand ?? "right",
+        },
       })
-      .act("useTool", {
-        tool: work.tool,
-        prop: work.prop,
-        on: work.on,
-        ...(work.hand === undefined ? {} : { hand: work.hand }),
-        ...(work.cycles === undefined ? {} : { count: work.cycles }),
+      .play({
+        name: "useTool",
+        template: useTool,
+        params: {
+          tool: work.tool,
+          prop: work.prop,
+          on: work.on,
+          ...(work.hand === undefined ? {} : { hand: work.hand }),
+          ...(work.cycles === undefined ? {} : { count: work.cycles }),
+        },
       });
   }
 

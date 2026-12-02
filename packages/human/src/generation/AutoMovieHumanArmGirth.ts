@@ -21,21 +21,49 @@ export namespace AutoMovieHumanArmGirth {
    *
    * @param pieces The spans, proximal to distal.
    */
-  export function knots(
+  export function prepareKnots(
     pieces: readonly IAutoMovieHumanArmPiece[],
-  ): IAutoMovieHumanArmGirth.KnotsResult {
-    const out: [number, number][] = [];
-
-    for (const piece of pieces)
-      for (const knot of piece.knots) {
-        const last: [number, number] | undefined = out[out.length - 1];
-
+  ): IPreparedKnots {
+    let first: number | undefined;
+    let previous: number | undefined;
+    const owned = pieces.map((piece: IAutoMovieHumanArmPiece) => {
+      const indices: number[] = [];
+      piece.knots.forEach(([s], index: number): void => {
         // The distal span's first knot is the proximal span's last.
-        if (last === undefined || knot[0] - last[0] > MERGE)
-          out.push([knot[0], knot[1]]);
-      }
+        if (previous === undefined || s - previous > MERGE) {
+          first ??= s;
+          previous = s;
+          indices.push(index);
+        }
+      });
+      return { indices, knots: piece.knots, girthsAtWrist: piece.girthsAtWrist };
+    });
+    return {
+      start: first!,
+      end: previous!,
+      atWrist: (wrist: number): IAutoMovieHumanArmGirth.KnotsResult =>
+        owned.flatMap(({ indices, knots, girthsAtWrist }): [number, number][] => {
+          const girths: readonly number[] | undefined = girthsAtWrist?.(wrist);
+          return indices.map(
+            (index: number): [number, number] => [
+              knots[index]![0],
+              girths === undefined ? knots[index]![1] : girths[index]!,
+            ],
+          );
+        }),
+    };
+  }
 
-    return out;
+  /** The same ordered knot stations for every wrist tape. */
+  export interface IPreparedKnots {
+    /** First station. */
+    start: number;
+
+    /** Last station. */
+    end: number;
+
+    /** Girth knots for one wrist tape. */
+    atWrist: (wrist: number) => IAutoMovieHumanArmGirth.KnotsResult;
   }
 }
 

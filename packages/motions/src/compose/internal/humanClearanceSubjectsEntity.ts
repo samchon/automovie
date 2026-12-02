@@ -8,59 +8,82 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  HUMAN_PERFORMANCE_PROP_MATERIAL,
+  type IHumanPerformancePropMaterialReader,
+} from "../../perform/internal/HumanPerformancePropSnapshot";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/humanColliderPlacementPlace";
 import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import type { IHumanClearanceSubjectReader } from "./humanClearanceSubjectsLay";
 import { humanClearanceSubjectsPerformerOf } from "./humanClearanceSubjectsPerformerOf";
 import { humanClearanceSubjectsPropOf } from "./humanClearanceSubjectsPropOf";
 
 /*
- * Another entity's colliders at a film second: a performer's posed body, or a
- * prop's shapes at its frame, one external segment per shape. A read is refused
- * for an entity with none.
+ * Bind another entity's collider profile on first demand. Only its pose or
+ * externally posed material is read at a film second.
  */
 export function prepareHumanClearanceSubjectsEntity(
   context: IAutoMovieMotionHumanActionContext,
   id: string,
-): (t: number) => IHumanClearanceSubjectsLaid {
-  return (t: number): IHumanClearanceSubjectsLaid => {
-    // The performer and the prop are asked for at the read, where a demand or
-    // a refusal stands.
-    const performer: IAutoMovieMotionHumanPerformerReader | undefined =
-      humanClearanceSubjectsPerformerOf(context, id);
-    if (performer !== undefined)
-      return {
-        clear: prepareHumanColliderPlacement(performer.body)(
-          performer.bones(t, performer.body.colliders.bones),
-        ),
-        external: [],
-      };
-    const prop: IAutoMovieMotionHumanPropReader | undefined =
-      humanClearanceSubjectsPropOf(context, id);
-    const snapshot: IAutoMovieMotionHumanPropReader.ISnapshot | undefined =
-      prop?.snapshot?.(t);
-    const shapes: readonly IAutoMoviePhysicalShape[] | undefined =
-      snapshot?.posed.shapes ?? prop?.prop.shapes;
-    if (prop === undefined || shapes === undefined || shapes.length === 0)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "participant",
-        axis: "subjects",
-        value: id,
-        reason: `${id} has no colliders the performance places, so no clearance to it can be measured`,
-        fix: "name a performer, or a prop that declares collider shapes",
-      });
-    const pose: IAutoMovieRigidTransform = snapshot?.frame ?? prop.frame(t);
+): IHumanClearanceSubjectReader {
+  const performer: IAutoMovieMotionHumanPerformerReader | undefined =
+    humanClearanceSubjectsPerformerOf(context, id);
+  if (performer !== undefined) {
+    const { bones, segments } = performer.body.colliders;
+    const place = prepareHumanColliderPlacementPlace(
+      segments,
+      (_, index): number => index,
+    );
+    const readBones = performer.prepareBones(bones);
     return {
-      clear: [],
-      external: shapes.map(
-        (
-          shape: IAutoMoviePhysicalShape,
-        ): IAutoMovieMotionHumanColliders.IExternal => ({
-          subject: id,
-          part: shape.id,
-          pose,
-          shapes: [shape],
-        }),
-      ),
+      profile: segments,
+      read: (t: number): IHumanClearanceSubjectsLaid => ({
+        clear: place(readBones(t)),
+        external: [],
+      }),
     };
+  }
+  const prop: IHumanPerformancePropMaterialReader | undefined =
+    humanClearanceSubjectsPropOf(context, id);
+  if (prop === undefined) throw missing(id);
+  const rest: readonly IAutoMoviePhysicalShape[] | undefined = prop.prop.shapes;
+  const fixed: boolean =
+    prop.snapshot === undefined ||
+    prop[HUMAN_PERFORMANCE_PROP_MATERIAL]?.fixed === true;
+  function prepareShapes(
+    shapes: readonly IAutoMoviePhysicalShape[] | undefined,
+  ): readonly Omit<IAutoMovieMotionHumanColliders.IExternal, "pose">[] {
+    if (shapes === undefined || shapes.length === 0) throw missing(id);
+    return shapes.map((shape: IAutoMoviePhysicalShape) => ({
+      subject: id,
+      part: shape.id,
+      shapes: [shape],
+    }));
+  }
+  const profile = fixed ? prepareShapes(rest) : undefined;
+  return {
+    ...(profile === undefined ? {} : { profile }),
+    read: (t: number): IHumanClearanceSubjectsLaid => {
+      const snapshot: IAutoMovieMotionHumanPropReader.ISnapshot | undefined =
+        fixed ? undefined : prop.snapshot?.(t);
+      const rows = profile ?? prepareShapes(snapshot?.posed.shapes ?? rest);
+      const pose: IAutoMovieRigidTransform = snapshot?.frame ?? prop.frame(t);
+      return {
+        clear: [],
+        external: rows.map(
+          (row): IAutoMovieMotionHumanColliders.IExternal => ({ ...row, pose }),
+        ),
+      };
+    },
   };
+}
+
+function missing(id: string): AutoMovieMotionHumanRefusal {
+  return new AutoMovieMotionHumanRefusal({
+    kind: "participant",
+    axis: "subjects",
+    value: id,
+    reason: `${id} has no colliders the performance places, so no clearance to it can be measured`,
+    fix: "name a performer, or a prop that declares collider shapes",
+  });
 }

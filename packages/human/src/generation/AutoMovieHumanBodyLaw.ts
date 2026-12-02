@@ -129,22 +129,23 @@ export namespace AutoMovieHumanBodyLaw {
         context.neckSource,
         context.head,
       );
-    const rawSources: Map<string, IAutoMovieHumanSourceRealization> =
-      context.rawSources ?? new Map();
-    context.rawSources = rawSources;
+    const body = AutoMovieHumanBodyPreparation.bodyInput(context);
+    const trunk = AutoMovieHumanBodyPreparation.trunkSource(context, body);
     const lane: IAutoMovieHumanBodyLane.IDefinition =
       AutoMovieHumanBodyLane.define({
-        ...AutoMovieHumanBodyPreparation.bodyInput(context),
-        preparedTrunk: AutoMovieHumanBodyPreparation.trunkSource(context),
-        preparedSources: rawSources,
+        ...body,
+        preparedTrunk: trunk,
+        preparedSources: context.rawSources,
         head: headLane,
       });
+    const rawSources: Map<string, IAutoMovieHumanSourceRealization> =
+      new Map(context.rawSources);
     for (const source of lane.sources)
       if (source.result.loft !== null)
         rawSources.set(source.name, source.result);
     return {
       lane,
-      prepared: context,
+      prepared: { ...context, body, trunk, rawSources },
       standing: context.standing,
       head: headLane,
       skeleton: context.anatomy.bones,

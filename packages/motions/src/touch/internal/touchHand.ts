@@ -20,16 +20,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import type { humanTouchContactsSided } from "../../compose/internal/humanTouchContactsSided";
-import { humanTouchLaidBend } from "../../compose/internal/humanTouchLaidBend";
-import { humanTouchLaidLaid } from "../../compose/internal/humanTouchLaidLaid";
-import { humanTouchLaidSettled } from "../../compose/internal/humanTouchLaidSettled";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import type { prepareHumanTouchContactsSided } from "../../compose/internal/humanTouchContactsSided";
+import { prepareHumanTouchLaidBend } from "../../compose/internal/humanTouchLaidBend";
+import { prepareHumanTouchLaidLaid } from "../../compose/internal/humanTouchLaidLaid";
+import { prepareHumanTouchLaidSettled } from "../../compose/internal/humanTouchLaidSettled";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
 import type { touchCrossedSupport } from "./touchCrossedSupport";
 import { touchHold } from "./touchHold";
 import { touchRegion } from "./touchRegion";
-import { humanTouchArmReference } from "../../compose/internal/humanTouchArmReference";
+import { prepareHumanTouchArmReference } from "../../compose/internal/humanTouchArmReference";
 
 /*
  * One touching hand's primitives (`touch`): the hand laid on its region the way
@@ -118,38 +118,37 @@ export function touchHand(
   // elbow's place is settled with the hand and serves as the hint too.
   const from: IAutoMovieVector3 | undefined =
     lay === "reach"
-      ? humanTouchLaidSettled(
+      ? prepareHumanTouchLaidSettled(
           body,
-          reached,
           side,
           effector,
-          arrival,
           tangent,
           p.elbow,
-        )
+        )(reached, arrival)
       : undefined;
   const own: IAutoMovieMotionHumanGrasp.IKey | null =
     side === first ? kept : null;
   const bend: IAutoMovieVector3 =
     from ??
     own?.bend ??
-    humanTouchLaidBend(
+    prepareHumanTouchLaidBend(
       body,
-      reached,
       side,
       effector,
-      arrival,
       tangent,
       lay,
-      axis,
       p.elbow,
-    );
+    )(reached, arrival, axis);
   const rests: ReturnType<typeof resting> = resting(side);
+  function preparePartner(target: Extract<IAutoMovieMotionTarget, { kind: "person" }>) {
+    const others = touchHold.prepareOthers(context, target, clock);
+    return { others, perceived: touchHold.preparePerceived(clock, placed, others) };
+  }
   return touchPrimitive({
     body,
     clock,
     side,
-    rest: humanArmAnglesAngles(context.entry.pose, side),
+    rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
     effector,
     region: touchHold.prepareRegion(clock, placed, felt(target, leaning)),
     kind,
@@ -159,20 +158,15 @@ export function touchHand(
     bend,
     reference:
       own === null
-        ? humanTouchLaidLaid(
+        ? prepareHumanTouchLaidLaid(
             body,
-            reached,
             side,
             effector,
-            arrival,
             tangent,
-            bend,
             lay,
-            axis,
             p.elbow,
-            from,
-          )
-        : humanTouchArmReference(body, reached, side, {
+          )(reached, arrival, bend, axis, from)
+        : prepareHumanTouchArmReference(body, side)(reached, {
             point: own.wrist.point,
             rotation: own.wrist.rotation,
             bend,
@@ -198,15 +192,7 @@ export function touchHand(
     ...(standoff > 0 ? { standoff } : {}),
     ...(support === undefined || standoff > 0 ? {} : { contact: support }),
     ...(target.kind === "person"
-      ? {
-          others: touchHold.prepareOthers(context, target, clock),
-          perceived: touchHold.preparePerceived(
-            context,
-            target,
-            clock,
-            placed,
-          ),
-        }
+      ? preparePartner(target)
       : p.tracking === "observed"
         ? { perceived: { region: () => arrival } }
         : {}),
@@ -312,7 +298,7 @@ export namespace touchHand {
     /*
      * Each hand's rests.
      */
-    resting: ReturnType<typeof humanTouchContactsSided>;
+    resting: ReturnType<typeof prepareHumanTouchContactsSided>;
 
     /*
      * The hand's stand-off from its region, metres.

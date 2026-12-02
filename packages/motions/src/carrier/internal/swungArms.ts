@@ -2,10 +2,10 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
 import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import { HumanSupportCarry } from "./HumanSupportCarry";
 
 /*
  * A plan whose arms, written as joints with no hand goal, swing out by the
@@ -31,9 +31,7 @@ export function prepareSwungArms(
   );
   return {
     ...plan,
-    posture: (
-      ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-    ): IAutoMovieMotionHumanPosture => swing(plan.posture(...args)),
+    ...HumanSupportCarry.transformPosture(plan, (posture) => swing(posture)),
   };
 }
 

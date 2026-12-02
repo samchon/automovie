@@ -1,10 +1,10 @@
 import type {
   AutoMovieHumanLimb,
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
+import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
 import { cutHumanContact } from "./cutHumanContact";
 import { findHumanContactLimb } from "./findHumanContactLimb";
 
@@ -16,22 +16,20 @@ import { findHumanContactLimb } from "./findHumanContactLimb";
 export function releaseHumanContacts(
   windows: readonly IAutoMovieMotionHumanPreparedContact[],
   tracks: readonly IAutoMovieMotionHumanPreparedTrack[],
-  duration: number,
+  motionEnd: number,
 ): IAutoMovieMotionHumanPreparedContact[] {
   const closings: readonly IClosing[] = tracks
     .flatMap((track: IAutoMovieMotionHumanPreparedTrack): IClosing[] => {
       const span: IClosing["span"] = {
-        start: track.start / duration,
-        end: track.end / duration,
+        start: track.start / motionEnd,
+        end: track.end / motionEnd,
       };
       return track.type === "limb"
         ? [{ channel: track.limb, span }]
         : track.type === "posture" && track.over
-          ? track.driven.map(
-              (channel: AutoMovieMotionHumanChannel): IClosing => ({
-                channel,
-                span,
-              }),
+          ? HUMAN_POSTURE_LIMBS.flatMap(
+              (channel: AutoMovieHumanLimb): IClosing[] =>
+                track.driven.includes(channel) ? [{ channel, span }] : [],
             )
           : [];
     })
@@ -64,8 +62,8 @@ export function releaseHumanContacts(
  */
 interface IClosing {
   /* The limb's channel. */
-  channel: AutoMovieMotionHumanChannel;
+  channel: AutoMovieHumanLimb;
 
-  /* The span, ratios of the duration. */
+  /* The span, ratios of the motion's end. */
   span: { start: number; end: number };
 }

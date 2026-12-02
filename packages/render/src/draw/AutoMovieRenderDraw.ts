@@ -331,10 +331,6 @@ export namespace AutoMovieRenderDraw {
                 relation.boundary === "cut")
             );
           };
-    const routes =
-      producer === undefined
-        ? undefined
-        : new WeakMap<IAutoMovieInspectionTrail.IAuthoredRoute, boolean>();
     let time: IAutoMovieInspectionDiagnostics.ITime;
     let entryIndex: number | null = null;
     async function seek(at: number): Promise<number | null> {
@@ -376,7 +372,7 @@ export namespace AutoMovieRenderDraw {
       times,
       seek,
       ...(interrupted === undefined ? {} : { interrupted }),
-      ...(producer === undefined || routes === undefined
+      ...(producer === undefined
         ? {}
         : {
             inspect: (path, object, origin) => {
@@ -386,7 +382,6 @@ export namespace AutoMovieRenderDraw {
                 query,
                 origin,
                 producer.read(query),
-                routes,
               );
             },
           }),

@@ -25,16 +25,14 @@ export function ringsTouch(
   hole: IAutoMovieFootprintRing,
   outer: IAutoMovieFootprintRing,
 ): boolean {
-  return (
-    hole.points.some(
-      (point: IAutoMovieVector3): boolean =>
-        AutoMovieEngineSpace.footprintRingPlacement(outer, point.x, point.z) ===
-        "boundary",
-    ) ||
-    outer.points.some(
-      (point: IAutoMovieVector3): boolean =>
-        AutoMovieEngineSpace.footprintRingPlacement(hole, point.x, point.z) ===
-        "boundary",
-    )
+  const outerPlacement = AutoMovieEngineSpace.prepareFootprintRingPlacement(outer);
+  if (hole.points.some(
+    (point: IAutoMovieVector3): boolean =>
+      outerPlacement(point.x, point.z) === "boundary",
+  )) return true;
+  const holePlacement = AutoMovieEngineSpace.prepareFootprintRingPlacement(hole);
+  return outer.points.some(
+    (point: IAutoMovieVector3): boolean =>
+      holePlacement(point.x, point.z) === "boundary",
   );
 }

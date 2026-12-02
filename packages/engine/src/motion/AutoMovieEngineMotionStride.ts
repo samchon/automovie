@@ -241,7 +241,15 @@ function prepareFoot(
   return {
     success: true,
     value: {
-      stances,
+      stances: stances.map(
+        (
+          stance: IAutoMovieMotionStride.IStance,
+        ): IAutoMovieMotionStride.IStance => ({
+          ...stance,
+          position: { ...stance.position },
+          ...(stance.normal == null ? {} : { normal: { ...stance.normal } }),
+        }),
+      ),
       sample: (t: number): IAutoMovieMotionStride.IFoot =>
         sample(Math.min(Math.max(t, start), end)),
     },
@@ -394,15 +402,19 @@ function prepareSample(
   const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const { lift }: IFrame = props;
-  // The turn from each stance to the next, the shorter way.
-  const turns: number[] = stances.map(
-    (stance: IAutoMovieMotionStride.IStance, index: number): number =>
-      index === stances.length - 1
-        ? 0
-        : ((((stances[index + 1]!.heading - stance.heading) % 360) + 540) %
-            360) -
-          180,
-  );
+  const feet = stances.map((stance, index) => {
+    const next = stances[index + 1];
+    return {
+      stance,
+      swing: next === undefined ? null : {
+        span: next.start - stance.end,
+        x: next.position.x - stance.position.x,
+        y: next.position.y - stance.position.y,
+        z: next.position.z - stance.position.z,
+        turn: ((((next.heading - stance.heading) % 360) + 540) % 360) - 180,
+      },
+    };
+  });
   const firstAfter: (t: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAfter(
       stances.length,
@@ -412,8 +424,8 @@ function prepareSample(
     // The last stance whose touchdown is not after the second; the first stance
     // starts at or before `from`, so one always exists.
     const k: number = Math.max(0, firstAfter(t) - 1);
-    const from: IAutoMovieMotionStride.IStance = stances[k]!;
-    if (t < from.end || k === stances.length - 1)
+    const { stance: from, swing } = feet[k]!;
+    if (t < from.end || swing === null)
       return {
         position: { ...from.position },
         heading: from.heading,
@@ -421,19 +433,18 @@ function prepareSample(
         stance: k,
         swing: 0,
       };
-    const to: IAutoMovieMotionStride.IStance = stances[k + 1]!;
-    const u: number = (t - from.end) / (to.start - from.end);
+    const u: number = (t - from.end) / swing.span;
     const s: number = jerk.share(u);
     return {
       position: {
-        x: from.position.x + (to.position.x - from.position.x) * s,
+        x: from.position.x + swing.x * s,
         y:
           from.position.y +
-          (to.position.y - from.position.y) * s +
+          swing.y * s +
           lift * Math.sin(Math.PI * u),
-        z: from.position.z + (to.position.z - from.position.z) * s,
+        z: from.position.z + swing.z * s,
       },
-      heading: from.heading + turns[k]! * s,
+      heading: from.heading + swing.turn * s,
       planted: false,
       stance: k,
       swing: u,

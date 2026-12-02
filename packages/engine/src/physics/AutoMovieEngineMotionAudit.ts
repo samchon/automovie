@@ -5,17 +5,20 @@ import type {
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalSegmentState,
   IAutoMoviePreparePhysicalGeometry,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import {
-  AutoMovieEnginePhysicalGeometry,
-} from "./AutoMovieEnginePhysicalGeometry";
+import { AutoMovieEnginePhysicalGeometry } from "./AutoMovieEnginePhysicalGeometry";
 import {
   tagPhysicalMotionAnchor,
   type TaggedPhysicalMotionAnchor,
 } from "./internal/measurePhysicalMotionConstraint";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
+import {
+  preparePhysicalGeometryContact,
+  preparePhysicalGeometryShape,
+} from "./internal/preparePhysicalGeometryQueries";
 
 /**
  * Reusable finite-sample motion audit over the exact consumer state. Callers
@@ -96,6 +99,16 @@ export namespace AutoMovieEngineMotionAudit {
     const pieces: readonly IRunPiece[] = audited.flatMap((body) =>
       body.segments.flatMap((segment) => segment.pieces),
     );
+    const firstOwner: string | undefined = pieces[0]?.owner.id;
+    const shapes = pieces.some(({ owner }) => owner.id !== firstOwner)
+      ? pieces.map(({ owner, bone, shape }) =>
+          preparePhysicalGeometryShape(geometry, {
+            body: owner.id,
+            bone,
+            shape,
+          }),
+        )
+      : [];
     const pairs: readonly IRunPair[] = pieces.flatMap((a, i) =>
       pieces.flatMap((b, j): IRunPair[] =>
         j <= i || a.owner.id === b.owner.id
@@ -106,6 +119,11 @@ export namespace AutoMovieEngineMotionAudit {
                 j,
                 a,
                 b,
+                contact: preparePhysicalGeometryContact(
+                  geometry,
+                  shapes[i]!,
+                  shapes[j]!,
+                ),
                 limit: Math.min(
                   a.owner.overlapTolerance,
                   b.owner.overlapTolerance,
@@ -147,7 +165,7 @@ export namespace AutoMovieEngineMotionAudit {
               });
         }
       }
-      const colliders: IAutoMoviePreparePhysicalGeometry.ICollider[] = [];
+      const poses: IAutoMovieRigidTransform[] = [];
       for (const [bodyIndex, { body, constraints }] of audited.entries())
         for (const { constraint, minimum, maximum, measure } of constraints) {
           if (
@@ -220,15 +238,9 @@ export namespace AutoMovieEngineMotionAudit {
                   limit: support.tolerance,
                 });
             }
-          for (const { shape, compression } of pieces) {
-            const collider: IAutoMoviePreparePhysicalGeometry.ICollider = {
-              body: body.id,
-              bone: segment.bone,
-              shape,
-              pose: state,
-            };
+          for (const { shape, compression, lowest } of pieces) {
             const penetration: number =
-              input.floor - geometry.minimumY(collider) - compression;
+              input.floor - lowest(state) - compression;
             if (penetration > body.floorTolerance)
               findings.push({
                 time: t,
@@ -238,14 +250,14 @@ export namespace AutoMovieEngineMotionAudit {
                 actual: penetration,
                 limit: body.floorTolerance,
               });
-            colliders.push(collider);
+            poses.push(state);
           }
         }
-      for (const { i, j, a, b, limit } of pairs) {
+      for (const { i, j, a, b, limit, contact } of pairs) {
         if (input.allowed(a.owner.id, a.bone, b.owner.id, b.bone, t)) continue;
         const receipt: ReturnType<
           IAutoMoviePreparePhysicalGeometry.IQueries["contact"]
-        > = geometry.contact(colliders[i]!, colliders[j]!, t);
+        > = contact(poses[i]!, poses[j]!, t);
         if (
           receipt &&
           -receipt.separation - a.compression - b.compression > limit
@@ -407,6 +419,7 @@ export namespace AutoMovieEngineMotionAudit {
             owner: body,
             bone: segment.bone,
             shape,
+            lowest: AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest(shape),
             compression:
               body.accountForCompression && material.compliance > 0
                 ? (material.maximumCompression ?? 0)
@@ -458,6 +471,7 @@ export namespace AutoMovieEngineMotionAudit {
     owner: IAutoMovieMotionAudit.IBody;
     bone: string;
     shape: IAutoMovieMotionGeometry["segments"][number]["shapes"][number];
+    lowest: (pose: IAutoMovieRigidTransform) => number;
     compression: number;
   }
 
@@ -466,6 +480,7 @@ export namespace AutoMovieEngineMotionAudit {
     j: number;
     a: IRunPiece;
     b: IRunPiece;
+    contact: ReturnType<typeof preparePhysicalGeometryContact>;
     limit: number;
   }
 }

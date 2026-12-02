@@ -244,6 +244,11 @@ export namespace HumanContactWindow {
   ): ITimed {
     const labels: boolean[] = new Array<boolean>(times.length).fill(false);
     if (declared.length === 0) return { windows: [], labels };
+    const windowsInTime = declared.map((window) => ({
+      window,
+      start: window.start * end,
+      end: window.end * end,
+    }));
     const windows: IAutoMovieMotionHumanContactWindow[] = [];
     for (const run of runsOf(states)) {
       // A run's two ends are samples it holds. The window's end is out of it
@@ -253,11 +258,11 @@ export namespace HumanContactWindow {
         end: times[run.last]!,
       };
       const intent: IAutoMovieMotionHumanContactWindow | undefined =
-        declared.find(
-          (w: IAutoMovieMotionHumanContactWindow): boolean =>
-            w.start * end <= held.end &&
-            (held.start < w.end * end || w.end * end === end),
-        );
+        windowsInTime.find(
+          (window): boolean =>
+            window.start <= held.end &&
+            (held.start < window.end || window.end === end),
+        )?.window;
       if (intent === undefined) continue;
       labels.fill(true, run.first, run.last + 1);
       windows.push({ ...intent, start: held.start / end, end: held.end / end });
@@ -320,6 +325,12 @@ export namespace HumanContactWindow {
     end: number,
   ): LockedGoal {
     const last: number = offsets.length - 1;
+    const interpolate: ((u: number) => IAutoMovieVector3)[] = offsets
+      .slice(0, last)
+      .map(
+        (offset: IAutoMovieVector3, index: number) =>
+          AutoMovieEngineVector3.prepareLerp(offset, offsets[index + 1]!),
+      );
     return (
       goal: IAutoMovieHumanLimbGoal,
       t: number,
@@ -329,11 +340,7 @@ export namespace HumanContactWindow {
         Math.max(0, Math.min(t, end) * RATE),
       );
       const k: number = Math.min(last - 1, Math.floor(sample));
-      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-        offsets[k]!,
-        offsets[k + 1]!,
-        sample - k,
-      );
+      const offset: IAutoMovieVector3 = interpolate[k]!(sample - k);
       return {
         ...goal,
         point: AutoMovieEngineVector3.add(goal.point, offset),

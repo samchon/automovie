@@ -247,14 +247,20 @@ export namespace stiltWalk {
     };
     // The feet bear at the platforms' height; each stilt is strapped on its
     // foot, riding it from the start as a worn prop.
+    const support = {
+      kind: "ground",
+      height: (top.left + top.right) / 2,
+    } as const;
+    const feet = DanceFootwork.prepareFeet(body, trajectory, support);
     const plan: IAutoMovieMotionHumanActionPlan = DanceFootwork.compose(
       body,
       entry,
       {
         ...trajectory,
-        hips: DanceFootwork.over(body, context.entry, trajectory, 0),
+        hips: DanceFootwork.over(body, context.entry, trajectory.yaw, feet, 0),
       },
-      { kind: "ground", height: (top.left + top.right) / 2 },
+      support,
+      feet,
     );
     const wears: IAutoMovieMotionPropWear[] = (["left", "right"] as const).map(
       (side: AutoMovieHumanSide): IAutoMovieMotionPropWear => ({

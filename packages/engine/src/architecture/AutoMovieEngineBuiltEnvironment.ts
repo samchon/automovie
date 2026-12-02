@@ -63,9 +63,7 @@ import {
   type IAutoMovieViolationCollector,
   type IAutoMovieConstraintViolation,
   type IAutoMovieExplicitInstanceTransform,
-  type IAutoMovieModelPart,
   type IAutoMovieMeshWinding,
-  type IAutoMovieHalfSpacePlane,
 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
@@ -818,6 +816,19 @@ export namespace AutoMovieEngineBuiltEnvironment {
     );
   }
 
+  /** Prepare containment in a fixed logical space and its descendants. */
+  export function prepareEnvironmentContainsPoint(
+    environment: IAutoMovieBuiltEnvironment,
+    spaceId: string,
+  ): (point: IAutoMovieVector3) => boolean {
+    AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
+    const included: string[] = spaceSubtree(environment.spaces, spaceId);
+    const contains = environment.spaces
+      .filter((space) => included.includes(space.id))
+      .map(prepareSpaceContainsPoint);
+    return (point) => contains.some((read) => read(point));
+  }
+
   /**
    * Every logical space under one space, including that space itself.
    *
@@ -1398,38 +1409,65 @@ export namespace AutoMovieEngineBuiltEnvironment {
     environment: IAutoMovieBuiltEnvironment,
     spaceId: string,
   ): IAutoMovieSubjectBox | null {
-    AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, spaceId);
-    const included: string[] = spaceSubtree(environment.spaces, spaceId);
-    const matrices: number[][] = environmentWorldMatrices(environment);
-    const boxes: IAutoMovieSubjectBox[] = [];
-    environment.elements.forEach(
-      (element: IAutoMovieBuiltElement, place: number): void => {
-        if (
-          element.model === null ||
-          element.space === null ||
-          !included.includes(element.space)
-        )
-          return;
-        const modelId: string = element.model;
-        boxes.push(
-          ...placedPartBoxes(
-            environment.models.find(
-              (model: IAutoMovieModel): boolean => model.id === modelId,
-            ),
-            matrices[place]!,
-          ),
-        );
-      },
+    return environmentSpacesContentBounds(environment, [spaceId]).get(spaceId) ?? null;
+  }
+
+  /** Measure contents for several spaces in one staging of the design. */
+  export function environmentSpacesContentBounds(
+    environment: IAutoMovieBuiltEnvironment,
+    spaceIds: readonly string[],
+  ): ReadonlyMap<string, IAutoMovieSubjectBox | null> {
+    const spaces = new Map<string, IAutoMovieBuiltSpace>();
+    for (const space of environment.spaces)
+      if (!spaces.has(space.id)) spaces.set(space.id, space);
+    const boxes = new Map<string, IAutoMovieSubjectBox[]>();
+    for (const id of spaceIds) {
+      if (!spaces.has(id)) AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(environment, id);
+      boxes.set(id, []);
+    }
+    const targets = new Map<string, IAutoMovieSubjectBox[][]>();
+    for (const id of spaces.keys()) {
+      const visited = new Set<string>();
+      const buckets: IAutoMovieSubjectBox[][] = [];
+      for (let current: string | null = id; current !== null && !visited.has(current); ) {
+        visited.add(current);
+        const bucket = boxes.get(current);
+        if (bucket !== undefined) buckets.push(bucket);
+        current = spaces.get(current)?.parent ?? null;
+      }
+      if (buckets.length !== 0) targets.set(id, buckets);
+    }
+    const used = environment.elements.flatMap(
+      (element: IAutoMovieBuiltElement, place: number): number[] =>
+        element.model !== null && element.space !== null && targets.has(element.space)
+          ? [place]
+          : [],
     );
-    for (const population of environment.populations ?? [])
-      if (included.includes(population.space))
-        boxes.push(
-          instanceSetPlacementBounds(
-            population.set,
-            population.prototypeBounds,
-          ),
-        );
-    return AutoMovieEngineFraming.unionSubjectBoxes(boxes);
+    if (used.length > 0) {
+      const matrices: number[][] = environmentWorldMatrices(environment);
+      const modelIds = new Set(used.map((place) => environment.elements[place]!.model!));
+      const models = new Map<string, ReturnType<typeof preparePlacedPartBoxes>>();
+      for (const model of environment.models)
+        if (modelIds.has(model.id) && !models.has(model.id))
+          models.set(model.id, preparePlacedPartBoxes(model));
+      const origin = preparePlacedPartBoxes(undefined);
+      for (const place of used) {
+        const element = environment.elements[place]!;
+        const own = (models.get(element.model!) ?? origin)(matrices[place]!);
+        for (const bucket of targets.get(element.space!)!)
+          for (const box of own) bucket.push(box);
+      }
+    }
+    for (const population of environment.populations ?? []) {
+      const buckets = targets.get(population.space);
+      if (buckets === undefined) continue;
+      const box = instanceSetPlacementBounds(population.set, population.prototypeBounds);
+      for (const bucket of buckets) bucket.push(box);
+    }
+    const result = new Map<string, IAutoMovieSubjectBox | null>();
+    for (const [space, contents] of boxes)
+      result.set(space, AutoMovieEngineFraming.unionSubjectBoxes(contents));
+    return result;
   }
 
   /**
@@ -2263,14 +2301,7 @@ export namespace AutoMovieEngineBuiltEnvironment {
     model: IAutoMovieModel | undefined,
     world: number[],
   ): IAutoMovieSubjectBox[] {
-    const boxes: IAutoMovieSubjectBox[] = [];
-    for (const part of model?.parts ?? []) {
-      const box: IAutoMovieSubjectBox | null = placedPartBox(part, world);
-      if (box !== null) boxes.push(box);
-    }
-    if (boxes.length !== 0) return boxes;
-    const origin: IAutoMovieVector3 = AutoMovieEngineMatrix4.position(world);
-    return [{ min: { ...origin }, max: { ...origin } }];
+    return preparePlacedPartBoxes(model)(world);
   }
 
   /**
@@ -2325,15 +2356,27 @@ export namespace AutoMovieEngineBuiltEnvironment {
     space: IAutoMovieBuiltSpace,
     point: IAutoMovieVector3,
   ): boolean {
+    return prepareSpaceContainsPoint(space)(point);
+  }
+
+  /** Prepare the containment predicate for one logical space's stated volume. */
+  export function prepareSpaceContainsPoint(
+    space: IAutoMovieBuiltSpace,
+  ): (point: IAutoMovieVector3) => boolean {
     if (space.shell !== undefined)
-      return spaceShellContainsPoint(space.shell, point);
-    return space.cells.some((cell: IAutoMovieConvexSpaceCell): boolean =>
-      cell.planes.every(
-        (plane: IAutoMovieHalfSpacePlane): boolean =>
-          plane.normal.x * point.x +
-            plane.normal.y * point.y +
-            plane.normal.z * point.z <=
-          plane.offset + builtSpaceContainmentSlack,
+      return prepareSpaceShellContainsPoint(space.shell);
+    const cells = space.cells.map((cell) =>
+      cell.planes.map((plane) => ({
+        normal: plane.normal,
+        limit: plane.offset + builtSpaceContainmentSlack,
+      })),
+    );
+    return (point) => cells.some((cell) =>
+      cell.every(
+        ({ normal, limit }): boolean =>
+          normal.x * point.x +
+            normal.y * point.y +
+            normal.z * point.z <= limit,
       ),
     );
   }
@@ -3437,24 +3480,36 @@ interface ISweptCornerBoundsReachResult {
 /*
  * The world box one drawn part fills, or null when it has no vertex.
  */
+function preparePlacedPartBoxes(
+  model: IAutoMovieModel | undefined,
+): (world: number[]) => IAutoMovieSubjectBox[] {
+  const parts: IPreparedPartBox[] = [];
+  for (const part of model?.parts ?? []) {
+    const positions: readonly number[] = AutoMovieEngineGeometry.realizeGeometry(part.geometry).mesh.positions;
+    if (positions.length < 3) continue;
+    const local: number[] | null = part.transform === null
+      ? null
+      : AutoMovieEngineMatrix4.compose(part.transform.translation, part.transform.rotation, part.transform.scale);
+    parts.push({ positions, local });
+  }
+  return (world: number[]): IAutoMovieSubjectBox[] => {
+    if (parts.length > 0) return parts.map(({ positions, local }) =>
+      placedPartBox(positions, local === null ? world : AutoMovieEngineMatrix4.multiply(world, local)),
+    );
+    const origin: IAutoMovieVector3 = AutoMovieEngineMatrix4.position(world);
+    return [{ min: { ...origin }, max: { ...origin } }];
+  };
+}
+
+interface IPreparedPartBox {
+  positions: readonly number[];
+  local: number[] | null;
+}
+
 function placedPartBox(
-  part: IAutoMovieModelPart,
-  world: number[],
-): IAutoMovieSubjectBox | null {
-  const positions: readonly number[] = AutoMovieEngineGeometry.realizeGeometry(part.geometry).mesh
-    .positions;
-  if (positions.length < 3) return null;
-  const m: number[] =
-    part.transform === null
-      ? world
-      : AutoMovieEngineMatrix4.multiply(
-          world,
-          AutoMovieEngineMatrix4.compose(
-            part.transform.translation,
-            part.transform.rotation,
-            part.transform.scale,
-          ),
-        );
+  positions: readonly number[],
+  m: number[],
+): IAutoMovieSubjectBox {
   const box: IAutoMovieSubjectBox = {
     min: { x: Infinity, y: Infinity, z: Infinity },
     max: { x: -Infinity, y: -Infinity, z: -Infinity },
@@ -3486,10 +3541,9 @@ function placedPartBox(
  * closed consistently wound shell, inward void walls cancel the outer winding
  * in the void, so the void reads empty.
  */
-function spaceShellContainsPoint(
+function prepareSpaceShellContainsPoint(
   shell: IAutoMovieSpaceShell,
-  point: IAutoMovieVector3,
-): boolean {
+): (point: IAutoMovieVector3) => boolean {
   const positions: number[] = [];
   for (let face: number = 0; face + 2 < shell.triangles.length; face += 3) {
     const corners: IAutoMovieVector3[] = [];
@@ -3502,15 +3556,22 @@ function spaceShellContainsPoint(
     if (corners.length < 3) continue;
     for (const corner of corners) positions.push(corner.x, corner.y, corner.z);
   }
-  if (positions.length === 0) return false;
-  const answer: IAutoMovieMeshWinding = AutoMovieEngineGeometry.createMeshWindingQuery({
-    positions,
-    normals: null,
-    uvs: null,
-    indices: null,
-    skin: null,
-  })([point.x, point.y, point.z]);
-  return answer.surface || answer.inside;
+  if (positions.length === 0) return () => false;
+  try {
+    const winding = AutoMovieEngineGeometry.createMeshWindingQuery({
+      positions,
+      normals: null,
+      uvs: null,
+      indices: null,
+      skin: null,
+    });
+    return (point) => {
+      const answer: IAutoMovieMeshWinding = winding([point.x, point.y, point.z]);
+      return answer.surface || answer.inside;
+    };
+  } catch (error) {
+    return (): never => { throw error; };
+  }
 }
 
 /*

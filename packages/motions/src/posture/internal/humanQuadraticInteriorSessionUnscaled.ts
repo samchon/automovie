@@ -7,31 +7,36 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
  * multiplier `E (lambda_upper - lambda_lower) / c`, the sign the OSQP solve's
  * multipliers have.
  * Parameter s: The scaled program.
- * Parameter x: The scaled variables.
- * Parameter value: The rows' scaled values.
- * Parameter lambda: The scaled multipliers.
- * Returns: The state.
+ * Returns: The reader of the state from the scaled variables, row values and
+ * multipliers.
  */
-export function humanQuadraticInteriorSessionUnscaled(
-  s: IHumanQuadraticBandScaled,
+export function prepareHumanQuadraticInteriorSessionUnscaled(
+  { n, m, d, e, c, lo, hi, weight }: IHumanQuadraticBandScaled,
+): (
   x: Float64Array,
   value: Float64Array,
   lambda: Float64Array,
-): IAutoMovieMotionHumanQuadraticProgram.IState {
-  const out: IAutoMovieMotionHumanQuadraticProgram.IState = {
-    x: new Float64Array(s.n),
-    z: new Float64Array(s.m),
-    y: new Float64Array(s.m),
-    status: "solved",
+) => IAutoMovieMotionHumanQuadraticProgram.IState {
+  return (
+    x: Float64Array,
+    value: Float64Array,
+    lambda: Float64Array,
+  ): IAutoMovieMotionHumanQuadraticProgram.IState => {
+    const out: IAutoMovieMotionHumanQuadraticProgram.IState = {
+      x: new Float64Array(n),
+      z: new Float64Array(m),
+      y: new Float64Array(m),
+      status: "solved",
+    };
+    for (let i: number = 0; i < n; ++i) out.x[i] = d[i]! * x[i]!;
+    for (let r: number = 0; r < m; ++r) {
+      const held: number =
+        weight[r]! < 0
+          ? Math.min(hi[r]!, Math.max(lo[r]!, value[r]!))
+          : value[r]!;
+      out.z[r] = held / e[r]!;
+      out.y[r] = (e[r]! * (lambda[2 * r]! - lambda[2 * r + 1]!)) / c;
+    }
+    return out;
   };
-  for (let i: number = 0; i < s.n; ++i) out.x[i] = s.d[i]! * x[i]!;
-  for (let r: number = 0; r < s.m; ++r) {
-    const held: number =
-      s.weight[r]! < 0
-        ? Math.min(s.hi[r]!, Math.max(s.lo[r]!, value[r]!))
-        : value[r]!;
-    out.z[r] = held / s.e[r]!;
-    out.y[r] = (s.e[r]! * (lambda[2 * r]! - lambda[2 * r + 1]!)) / s.c;
-  }
-  return out;
 }

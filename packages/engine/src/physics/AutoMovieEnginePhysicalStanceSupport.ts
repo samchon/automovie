@@ -8,7 +8,7 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
-import { physicalSupportFootprint } from "./internal/physicalSupportFootprint";
+import { preparePhysicalSupportFootprint } from "./internal/physicalSupportFootprint";
 import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 
 /**
@@ -38,16 +38,16 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
     const hullOf: (
       points: readonly IAutoMovieVector3[],
     ) => IAutoMovieVector3[] = AutoMovieEngineMath.prepareConvexHull2D();
+    const footprints = limbs.map((limb) => preparePhysicalSupportFootprint(profile, limb, floor));
+    const lookup = preparePhysicalSupportFootprint.prepareLookup(profile);
     return (
       poses: AutoMovieEnginePhysicalBalanceTypes.PoseSource,
     ): IAutoMovieVector3[] => {
       const pose: AutoMovieEnginePhysicalBalanceTypes.PoseLookup =
-        physicalSupportFootprint.lookup(profile, poses);
+        lookup(poses);
       return shrink(
         hullOf(
-          limbs.flatMap((limb: IAutoMovieFootfallPattern.ILimb) =>
-            physicalSupportFootprint(profile, pose, limb, floor),
-          ),
+          footprints.flatMap((read) => read(pose)),
         ),
       );
     };

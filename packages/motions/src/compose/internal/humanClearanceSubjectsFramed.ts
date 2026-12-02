@@ -6,16 +6,19 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
-import { prepareHumanClearanceSubjectsLay } from "./humanClearanceSubjectsLay";
+import {
+  type IHumanClearanceSubjectReader,
+  prepareHumanClearanceSubjectsLay,
+} from "./humanClearanceSubjectsLay";
 
 /*
  * The colliders of a clearance subject other than the performer's own body,
  * placed in the world at a film second: another performer's body as the
  * performance places it, a prop's shapes at its frame there, and the scene's
  * obstacles as prisms of their footprints between their bottom and top,
- * placed where a moving one is. `AutoMovieMotionHumanClearance.query` measures
- * against them; `AutoMovieMotionHumanReach.arm`'s `keep` lays them on an arm's
- * goals.
+ * placed where a moving one is. `AutoMovieMotionHumanClearance.prepareQuery`
+ * measures against them; `AutoMovieMotionHumanReach.arm`'s `keep` lays them on
+ * an arm's goals.
  */
 
 /*
@@ -32,13 +35,26 @@ export function prepareHumanClearanceSubjectsFramed(
     IAutoMovieMotionHumanClearance.ISubject,
     IAutoMovieMotionHumanClearanceOwn
   >,
-): (t: number) => readonly IAutoMovieMotionHumanColliders.IFramed[] {
-  const lay: (t: number) => IHumanClearanceSubjectsLaid =
+): IHumanClearanceFramedReader {
+  const lay: () => IHumanClearanceSubjectReader =
     prepareHumanClearanceSubjectsLay(context, subject);
-  return (t: number): readonly IAutoMovieMotionHumanColliders.IFramed[] => {
-    const laid: IHumanClearanceSubjectsLaid = lay(t);
-    return laid.external.length === 0
-      ? laid.clear
-      : [...laid.clear, ...laid.external];
+  return {
+    profile: () => lay().profile,
+    read: (t: number): readonly IHumanClearanceFramed[] => {
+      const laid: IHumanClearanceSubjectsLaid = lay().read(t);
+      return laid.external.length === 0
+        ? laid.clear
+        : [...laid.clear, ...laid.external];
+    },
   };
 }
+
+export interface IHumanClearanceFramedReader {
+  profile: () => IHumanClearanceSubjectReader["profile"];
+  read: (t: number) => readonly IHumanClearanceFramed[];
+}
+
+export type IHumanClearanceFramed = IAutoMovieMotionHumanColliders.IFramed & {
+  /** The position in a fixed profile when placement can omit segments. */
+  prepared?: number;
+};

@@ -51,14 +51,18 @@ export function climbCases(
       FamilyCaseKit.perform(
         "climb",
         [{ subject: "a", body: who.body }],
-        AutoMovieMotionHumanChain.subject("a").act("climbLadder", params).node,
+        AutoMovieMotionHumanChain.subject("a").play({
+          name: "climbLadder",
+          template: climbLadder.template,
+          params,
+        }).node,
         [climbCaseLadder()],
       );
     const segment = performance.segments("a")[0]!;
     const bonesOf: ReturnType<typeof performance.bones> =
       performance.bones("a");
     const ladder: IAutoMovieMotionHumanLadder.ILadder = (
-      segment.motion as unknown as IAutoMovieMotionHumanClimbLadder.IPlan
+      segment.motion as IAutoMovieMotionHumanClimbLadder.IPrepared
     ).ladder;
     const local: ReturnType<typeof prepareHumanFrameLocal> =
       prepareHumanFrameLocal(ladder.frame);
@@ -139,11 +143,7 @@ export function climbCases(
       value: Infinity,
       time: handsOn,
     };
-    for (
-      let t: number = handsOn;
-      t <= performance.end + 1e-9;
-      t += 1 / 24
-    ) {
+    for (let t: number = handsOn; t <= performance.end + 1e-9; t += 1 / 24) {
       const bones = bonesOf(t);
       let count: number = 0;
       for (const side of ["left", "right"] as const) {

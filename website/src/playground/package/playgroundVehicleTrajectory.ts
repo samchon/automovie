@@ -1,3 +1,4 @@
+import type { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
 import {
   type AutoMovieArchetypeTrajectory,
   AutoMovieArchetypeFrame,
@@ -49,10 +50,11 @@ export function playgroundVehicleTrajectory(
   // A trajectory waiting on an action instant not yet placed has not begun: the
   // vehicle holds at its start (`IPlaygroundComposition.Seconds`), every
   // second read as the trajectory's first.
-  const begins: number | undefined = placed(object.trajectory.at ?? 0);
+  const { at: authoredStart, ...route } = object.trajectory;
+  const begins: number | undefined = placed(authoredStart ?? 0);
   const trajectory: AutoMovieArchetypeTrajectory.ITrajectory = {
-    ...object.trajectory,
-    at: begins ?? 0,
+    ...route,
+    time: begins ?? 0,
     start: { x: object.x, z: object.z, heading: object.yaw },
   };
   const ride: ArchetypeRegistry.IRide = ArchetypeRegistry.trajectory(
@@ -155,15 +157,13 @@ export function playgroundVehicleTrajectory(
       const pose: IAutoMovieTransform = at(seconds).placement;
       return { position: pose.translation, rotation: pose.rotation };
     },
-    contact: (
-      id: string,
-      seconds: number,
-      given: Readonly<Record<string, number>>,
-    ): IAutoMovieTransform =>
-      AutoMovieArchetypeFrame.compose(
-        at(seconds).placement,
-        posed(seconds, given).affordance(id).frame,
-      ),
+    contact: (id: string) =>
+      (seconds: number, given: Readonly<Record<string, number>>): IAutoMovieTransform =>
+        AutoMovieArchetypeFrame.compose(
+          at(seconds).placement,
+          posed(seconds, given).affordance(id).frame,
+        ),
+    model: posed,
     gaits: (begins === undefined ? [] : ride.instants)
       .filter((instant: ArchetypeRegistry.IInstant): boolean =>
         instant.label.startsWith("gait:"),
@@ -212,11 +212,13 @@ export namespace playgroundVehicleTrajectory {
      * (`IAutoMovieMotionHumanProp.point`): a travel the state names is set, any
      * other keeps the ride's own or its joint key's.
      */
-    contact: (
-      id: string,
+    contact: AutoMovieEngineRigidCarrierSample.Point;
+
+    /** The model posed with the same articulation state, in its own frame. */
+    model: (
       seconds: number,
       state: Readonly<Record<string, number>>,
-    ) => IAutoMovieTransform;
+    ) => SceneArchetype.Model;
 
     /**
      * The ride's own gait changes, each named by its `gait:<from>-<to>` label

@@ -1,11 +1,9 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import type { IWalkStationPlan } from "./walkStation";
 import type { WalkStationHorizontalRoot } from "./walkStation";
@@ -247,12 +245,30 @@ export function retimeWalk(
           horizontalRoot: (t: number): WalkStationHorizontalPoint =>
             source(sourceTime(t)),
         }),
-    posture: (
-      t: number,
-      channels?: readonly AutoMovieMotionHumanChannel[],
-      projection?: IAutoMovieMotionHumanPosture.Projection,
-    ): IAutoMovieMotionHumanPosture =>
-      plan.posture(sourceTime(t), channels, projection),
+    ...prepareWalkClockPosture(plan, sourceTime),
+  };
+}
+
+/*
+ * Apply the same clock to the full and selectively prepared posture readers.
+ */
+export function prepareWalkClockPosture(
+  plan: IAutoMovieMotionHumanActionPlan,
+  sourceTime: (t: number) => number,
+): Pick<IAutoMovieMotionHumanActionPlan, "posture" | "preparePosture"> {
+  function onClock(
+    source: IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    return (t, projection, evaluation) =>
+      source(sourceTime(t), projection, evaluation);
+  }
+  return {
+    posture: onClock(plan.posture),
+    ...(plan.preparePosture === undefined
+      ? {}
+      : {
+          preparePosture: (channels) => onClock(plan.preparePosture!(channels)),
+        }),
   };
 }
 

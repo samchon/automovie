@@ -25,9 +25,8 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
  * ancestry.
  * Parameter body: The canonical body, unchanged for the owning plan.
  * Parameter pivot: The bone whose place each read reports, when any.
- * Returns: A reader of a posture, with the optional exact FK source and
- * same-body ROM projector borrowed from the synchronous caller and never
- * retained.
+ * Returns: A reader of a posture. Its resolved pose uses the body's own
+ * range projector, as does the posture resolver.
  */
 export function prepareHumanFloorRest(
   body: IAutoMovieMotionHumanBody,
@@ -45,7 +44,7 @@ export function prepareHumanFloorRest(
   );
   const index: number | undefined =
     pivot === undefined ? undefined : AutoMovieEngineBoneIndex[pivot];
-  const minimum: ( bones: IAutoMovieResolvedBones, ) => number[] =
+  const minimum: (bones: IAutoMovieResolvedBones) => number[] =
     prepareHumanColliderMinima(body);
   const resolve = prepareResolveHumanPosture(body);
   return (

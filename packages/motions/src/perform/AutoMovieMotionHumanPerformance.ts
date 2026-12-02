@@ -218,12 +218,13 @@ export class AutoMovieMotionHumanPerformance
       subject,
       depth - 1,
     );
-    if (HumanPerformanceSimulation.performer(reading, subject) === undefined)
-      return beneath;
+    const performer: HumanPerformanceSimulation.IPerformer | undefined =
+      HumanPerformanceSimulation.performer(reading, subject);
+    if (performer === undefined) return beneath;
     const covers: (t: number) => boolean =
-      HumanPerformanceSimulation.prepareCovers(reading, subject);
+      HumanPerformanceSimulation.prepareCovers(reading, performer);
     const pose: ReturnType<typeof HumanPerformanceSimulation.preparePose> =
-      HumanPerformanceSimulation.preparePose(reading, subject);
+      HumanPerformanceSimulation.preparePose(reading, performer);
     return (t: number): IAutoMoviePose =>
       covers(t) ? pose(t, beneath(t)) : beneath(t);
   }
@@ -264,7 +265,7 @@ export class AutoMovieMotionHumanPerformance
         const performer: ReturnType<typeof HumanPerformanceSimulation.performer> =
           HumanPerformanceSimulation.performer(reading, subject);
         return {
-          covers: HumanPerformanceSimulation.prepareCovers(reading, subject),
+          covers: HumanPerformanceSimulation.prepareCovers(reading, performer),
           bones:
             performer === undefined ? undefined : preparePoseBones(performer.body),
         };
@@ -336,13 +337,7 @@ export class AutoMovieMotionHumanPerformance
     subject: string,
     id: string,
   ): (t: number) => IAutoMovieMotionHumanTether.ISpan {
-    return HumanPerformanceTether.prepareSpan(
-      this.resolved,
-      subject,
-      id,
-      (prop: string, time: number): IAutoMovieRigidTransform =>
-        HumanPerformanceRead.prepareProp(this.resolved, prop)(time),
-    );
+    return HumanPerformanceTether.prepareSpan(this.resolved, subject, id);
   }
 
   /**

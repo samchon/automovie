@@ -21,7 +21,7 @@ export function preparePhysicalBalanceSwingImplementation(
 ) => AutoMovieEnginePhysicalBalance.ISwingResult {
   const limbs: ISwingLimb[] = fixed.limbs.map(
     (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): ISwingLimb => ({
-      limb,
+      read: AutoMovieEnginePhysicalStanceSwing.prepareSwingLeg(fixed.profile, limb),
       rigid: fixed.segments[physicalSegmentIndex(fixed.profile, limb.bone)]!,
     }),
   );
@@ -30,7 +30,7 @@ export function preparePhysicalBalanceSwingImplementation(
   ): AutoMovieEnginePhysicalBalance.ISwingResult => {
   const { sense } = input;
   const state: IAutoMoviePhysicalRecoveryState = input.state;
-  const goals: Record<string, IAutoMovieVector3> = {};
+  const goals: Record<string, IAutoMovieVector3> = Object.create(null);
   const drives: AutoMovieEnginePhysicalBalance.IDrive[] = [];
   const lifted: AutoMovieEnginePhysicalBalance.ILimbStep[] = input.steps.filter(
     ({ step }: AutoMovieEnginePhysicalBalance.ILimbStep): boolean =>
@@ -39,16 +39,12 @@ export function preparePhysicalBalanceSwingImplementation(
   if (lifted.length === 0) return { state, goals, drives };
   const paths: IPhysicalBalanceSwingImplementationPath[] = [];
   for (const { limb: place, step: swing } of lifted) {
-    const { limb, rigid }: ISwingLimb = limbs[place]!;
+    const { read, rigid }: ISwingLimb = limbs[place]!;
 
     // The swinging limb's effective mass at its endpoint: the reaction its
     // path's acceleration asks of the stance (`AutoMovieEnginePhysicalStanceBalance`
     // `.swingMass`).
-    const carried: number = AutoMovieEnginePhysicalStanceSwing.swingMass(
-      sense.profile,
-      sense.segments,
-      limb,
-    );
+    const carried: number = read(sense.segments).mass;
     const duration: number = swing.end - swing.start;
     const rise: number =
       swing.to.clearance > 0
@@ -61,12 +57,13 @@ export function preparePhysicalBalanceSwingImplementation(
             sense.policy.height,
           );
     const motion: IAutoMovieSamplePhysicalRecoveryGoal.IResult =
-      AutoMovieEnginePhysics.samplePhysicalRecoveryGoal({
+      AutoMovieEnginePhysics.prepareSamplePhysicalRecoveryGoal({
         swing,
+        height: rise,
+      })({
         point: sense.authored(place),
         velocity: sense.velocities?.[swing.bone] ?? { x: 0, y: 0, z: 0 },
-        height: rise,
-        seconds: sense.time,
+        time: sense.time,
       });
     const lowered: number = sense.hang(place);
     const point: IAutoMovieVector3 = {
@@ -111,7 +108,7 @@ export function preparePhysicalBalanceSwingImplementation(
  * One support limb with its endpoint's native segment.
  */
 interface ISwingLimb {
-  limb: AutoMovieEnginePhysicalBalanceTypes.ILimb;
+  read: ReturnType<typeof AutoMovieEnginePhysicalStanceSwing.prepareSwingLeg>;
   rigid: AutoMovieEngineXpbdBody;
 }
 

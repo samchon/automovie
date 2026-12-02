@@ -1,6 +1,8 @@
 import type { IAutoMovieMotionHumanDining } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAffordance } from "../../affordance/AutoMovieMotionHumanAffordance";
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -24,23 +26,31 @@ export function inspectRefrigerator<
 ): Chain {
   const swing: number = AutoMovieMotionHumanRefusal.Bound.above("swing", scene.swing, 0, "deg");
   return chain
-    .act("operate", {
-      ...(scene.hand === undefined ? {} : { hand: scene.hand }),
-      kind: {
-        kind: "hinge",
-        at: {
-          kind: "prop",
-          subject: scene.refrigerator,
-          point: "fridgeHandle",
+    .play({
+      name: "operate",
+      template: AutoMovieMotionHumanAffordance.operate,
+      params: {
+        ...(scene.hand === undefined ? {} : { hand: scene.hand }),
+        kind: {
+          kind: "hinge",
+          at: {
+            kind: "prop",
+            subject: scene.refrigerator,
+            point: "fridgeHandle",
+          },
+          swing,
         },
-        swing,
       },
     })
-    .act("look", {
-      target: {
-        kind: "prop",
-        subject: scene.refrigerator,
-        point: `shelf${scene.shelf}`,
+    .play({
+      name: "look",
+      template: AutoMovieMotionHumanEveryday.look,
+      params: {
+        target: {
+          kind: "prop",
+          subject: scene.refrigerator,
+          point: `shelf${scene.shelf}`,
+        },
       },
     });
 }

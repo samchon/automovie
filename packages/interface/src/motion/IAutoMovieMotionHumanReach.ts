@@ -4,6 +4,7 @@ import type { AutoMovieHumanoidRegion } from "../skeleton/AutoMovieHumanoidRegio
 import type { IAutoMovieMotionHumanArmAngles } from "./IAutoMovieMotionHumanArmAngles";
 import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
+import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
@@ -353,6 +354,15 @@ export namespace IAutoMovieMotionHumanReach {
     travel: number;
   }
 
+  /** One target sample and the reach measured to that sample. */
+  export interface IMeasuredFrame {
+    /** The measured reach. */
+    measured: IMeasured;
+
+    /** The target's world transform at the measured instant. */
+    frame: IAutoMovieRigidTransform;
+  }
+
   /**
    * Both arms moved through their stages together, where one arm's goal may lie
    * on the other arm (crossed arms, a hand on the other elbow).
@@ -372,6 +382,9 @@ export namespace IAutoMovieMotionHumanReach {
   export interface ISide {
     /** The goal; its effector's surface is kept, its side is the one chosen. */
     goal: IAutoMovieMotionHumanEffectorGoal;
+
+    /** A separate target for the left hand when side changes the placement. */
+    leftTarget?: IAutoMovieMotionFrameTarget;
     /**
      * The second the target is read at, since the action's start; 0 when
      * absent.

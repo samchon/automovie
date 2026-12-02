@@ -12,10 +12,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";
-import { humanTouchEffectorLocal } from "../../compose/internal/humanTouchEffectorLocal";
+import { prepareHumanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";
+import { prepareHumanTouchEffectorLocal } from "../../compose/internal/humanTouchEffectorLocal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * Fit the requested hand and grounded stance. A bare fingertip may roll from
@@ -36,11 +36,12 @@ export function touchFingerStance<T>(
   } catch (original) {
     if (!mayRoll || !reachFailure(original)) throw original;
     const distal: IAutoMovieMotionHumanTouchEffector.ILocalResult =
-      humanTouchEffectorLocal(body, side, requested);
+      prepareHumanTouchEffectorLocal(body, side)(requested);
     // The hand's three axes are the same at every bisection step.
-    const fingers: IAutoMovieVector3 = humanTouchEffectorAxis(side, "fingers");
-    const palm: IAutoMovieVector3 = humanTouchEffectorAxis(side, "palm");
-    const thumb: IAutoMovieVector3 = humanTouchEffectorAxis(side, "thumb");
+    const axis = prepareHumanTouchEffectorAxis(side);
+    const fingers: IAutoMovieVector3 = axis("fingers");
+    const palm: IAutoMovieVector3 = axis("palm");
+    const thumb: IAutoMovieVector3 = axis("thumb");
     const pad: IAutoMovieMotionHumanTouchEffector.IEffector = {
       ...requested,
       facing: { type: "axis", axis: "palm" },
@@ -53,7 +54,7 @@ export function touchFingerStance<T>(
       if (reachFailure(error)) throw original;
       throw error;
     }
-    const rotation: IAutoMovieQuaternion = alignHumanHandSurface(distal, {
+    const rotation: IAutoMovieQuaternion = prepareAlignHumanHandSurface(distal)({
       normal: palm,
       forward: fingers,
     });
@@ -73,13 +74,13 @@ export function touchFingerStance<T>(
     }
     let lo: number = 0;
     let hi: number = 1;
+    const turn = AutoMovieEngineQuaternion.prepareSlerp(
+      { x: 0, y: 0, z: 0, w: 1 },
+      rotation,
+    );
     while ((hi - lo) * angle > AutoMovieEngineRomTolerance) {
-      const share: number = (lo + hi) / 2;
-      const q: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-        { x: 0, y: 0, z: 0, w: 1 },
-        rotation,
-        share,
-      );
+      const ratio: number = (lo + hi) / 2;
+      const q: IAutoMovieQuaternion = turn(ratio);
       const trial: IAutoMovieMotionHumanTouchEffector.IEffector = {
         ...requested,
         facing: direction(
@@ -91,10 +92,10 @@ export function touchFingerStance<T>(
       };
       try {
         best = [trial, fit(trial)];
-        hi = share;
+        hi = ratio;
       } catch (error) {
         if (!reachFailure(error)) throw error;
-        lo = share;
+        lo = ratio;
       }
     }
     return best;

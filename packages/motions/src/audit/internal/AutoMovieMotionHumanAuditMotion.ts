@@ -45,19 +45,20 @@ export namespace AutoMovieMotionHumanAuditMotion {
     let final: number = -Infinity;
     for (const span of spans) final = Math.max(final, span.end);
     for (const span of spans) {
+      const { end: actionEnd, contacts } = span.plan;
       // The last action, ended at its own end rather than cut.
       const held: boolean =
         span.end >= final - 1e-9 &&
-        span.end >= span.offset + span.plan.end - 1e-9;
-      for (const contact of span.plan.contacts) {
+        span.end >= span.offset + actionEnd - 1e-9;
+      for (const contact of contacts) {
         const start: number = Math.max(
           span.entryTime,
-          span.offset + contact.start * span.plan.end,
+          span.offset + contact.start * actionEnd,
         );
         const end: number =
           held && contact.end >= 1 - 1e-9
             ? Math.max(span.end, motion.end)
-            : Math.min(span.end, span.offset + contact.end * span.plan.end);
+            : Math.min(span.end, span.offset + contact.end * actionEnd);
         if (end >= start)
           out.push({ action: span.name, contact, start, end });
       }
@@ -222,11 +223,14 @@ export namespace AutoMovieMotionHumanAuditMotion {
     if (rate <= 0) throw new Error("An audit grid needs a positive rate");
     if (end < start) throw new Error("An audit grid needs from <= to");
     const count: number = Math.floor((end - start) * rate + 1e-9);
-    const endsBetweenTicks: boolean = end - (start + count / rate) > 1e-9;
+    const endsBetweenTicks: boolean =
+      start < end &&
+      (count === 0 || end - (start + count / rate) > 1e-9);
+    const last: number = count + Number(endsBetweenTicks);
     return {
-      length: count + (endsBetweenTicks ? 2 : 1),
+      length: last + 1,
       at: (index: number): number =>
-        index <= count ? start + index / rate : end,
+        index === last ? end : start + index / rate,
     };
   }
 }

@@ -77,7 +77,8 @@ export namespace AutoMovieMotionHumanAuditBalance {
     };
     // Select the plans that can ask for a balance judgement before reading
     // any support geometry or mass data.
-    const spans: readonly HumanPhysics.ISpan[] = motion.segments(subject);
+    const spans: readonly IAutoMovieMotionHumanAuditMotion.ISpan[] =
+      motion.segments(subject);
     const candidates: ISampledInterval[] = [];
     const times: AutoMovieMotionHumanAuditMotion.IGrid =
       AutoMovieMotionHumanAuditMotion.prepareLattice(0, motion.end, rate);
@@ -527,7 +528,7 @@ export namespace AutoMovieMotionHumanAuditBalance {
    * One action's candidate interval as indices into the original film grid.
    */
   interface ISampledInterval {
-    span: HumanPhysics.ISpan;
+    span: IAutoMovieMotionHumanAuditMotion.ISpan;
     judged: ReturnType<typeof HumanPhysics.prepareJudged>;
     from: number;
     to: number;

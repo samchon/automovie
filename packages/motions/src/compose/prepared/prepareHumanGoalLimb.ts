@@ -38,8 +38,8 @@ export function prepareHumanGoalLimb(
   return {
     type: "limb",
     limb,
-    start: start,
-    end: end,
+    start,
+    end,
     ...(on === undefined ? {} : { on }),
     position: prepareHumanCurve({
       type: "vector",

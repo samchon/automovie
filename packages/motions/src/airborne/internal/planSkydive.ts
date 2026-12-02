@@ -13,12 +13,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
 import { skydivePath } from "./skydivePath";
 import { skydivePoses } from "./skydivePoses";
-import { standPosture } from "../../compose/locomotion/stand";
+import { prepareStandPosture } from "../../compose/locomotion/stand";
 import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
 
 /*
@@ -101,49 +100,41 @@ export function planSkydive(
   }
   // The airborne poses are known before playback. Only their heading and
   // hip placement change, so bind their offsets before the first read.
-  const preparePlace = (
+  function preparePlace(
     pose: IAutoMovieMotionHumanPosture,
     offset: IAutoMovieVector3 = offsetOf(pose),
-  ): ((
-    hips: IAutoMovieVector3,
-    heading: number,
-  ) => IAutoMovieMotionHumanPosture) => {
+  ): IAirbornePose {
     const turned: ReturnType<typeof prepareTurned> = prepareTurned(offset);
-    return (
-      hips: IAutoMovieVector3,
-      heading: number,
-    ): IAutoMovieMotionHumanPosture =>
-      stuntFallPose.at({ ...pose, yaw: heading }, hips, turned(heading));
-  };
-  const entryTurned: ReturnType<typeof prepareTurned> =
-    prepareTurned(entryOffset);
-  const arch: ReturnType<typeof preparePlace> = preparePlace(
-    posed(skydivePoses.ARCH),
+    return {
+      pose,
+      root: (at): IAutoMovieVector3 =>
+        AutoMovieEngineVector3.subtract(at.hips, turned(at.heading)),
+    };
+  }
+  function prepareAirborneBlend(
+    from: IAirbornePose,
+    to: IAirbornePose,
+  ): ReturnType<typeof stuntFallPose.prepareBlendLive<skydivePath.IAt>> {
+    return stuntFallPose.prepareBlendLive<skydivePath.IAt>(from.pose, to.pose, {
+      fromRoot: from.root,
+      toRoot: to.root,
+      heading: (at): number => at.heading,
+    });
+  }
+  const arch: IAirbornePose = preparePlace(posed(skydivePoses.ARCH));
+  const spread: IAirbornePose = preparePlace(posed(skydivePoses.SPREAD));
+  const hanging: IAirbornePose = preparePlace(posed(skydivePoses.HANG));
+  const flare: IAirbornePose = preparePlace(flarePose, flareOffset);
+  const exitBlend: ReturnType<typeof prepareAirborneBlend> = prepareAirborneBlend(
+    preparePlace(entry, entryOffset),
+    arch,
   );
-  const spread: ReturnType<typeof preparePlace> = preparePlace(
-    posed(skydivePoses.SPREAD),
-  );
-  const hanging: ReturnType<typeof preparePlace> = preparePlace(
-    posed(skydivePoses.HANG),
-  );
-  const flare: ReturnType<typeof preparePlace> = preparePlace(
-    flarePose,
-    flareOffset,
-  );
-  const exitBlend: ReturnType<typeof prepareHumanShapeBlend> =
-    prepareHumanShapeBlend(entry.joints, skydivePoses.ARCH.joints);
-  const openingBlend: ReturnType<typeof prepareHumanShapeBlend> =
-    prepareHumanShapeBlend(
-      skydivePoses.ARCH.joints,
-      skydivePoses.SPREAD.joints,
-    );
-  const spreadBlend: ReturnType<typeof prepareHumanShapeBlend> =
-    prepareHumanShapeBlend(
-      skydivePoses.SPREAD.joints,
-      skydivePoses.HANG.joints,
-    );
-  const flareBlend: ReturnType<typeof prepareHumanShapeBlend> =
-    prepareHumanShapeBlend(skydivePoses.HANG.joints, skydivePoses.FLARE.joints);
+  const openingBlend: ReturnType<typeof prepareAirborneBlend> =
+    prepareAirborneBlend(arch, spread);
+  const spreadBlend: ReturnType<typeof prepareAirborneBlend> =
+    prepareAirborneBlend(spread, hanging);
+  const flareBlend: ReturnType<typeof prepareAirborneBlend> =
+    prepareAirborneBlend(hanging, flare);
   // Each arm: its toggles' pulls, and the joints its pull brings from the hang
   // to the flare.
   const arms: IArm[] = (["left", "right"] as const).map(
@@ -183,7 +174,10 @@ export function planSkydive(
   ];
   const touched: skydivePath.IAt = path.at(touchdown);
   const rest: IAutoMovieMotionHumanPosture = {
-    ...standPosture(body, { ...touched.hips, y: ground }, touched.heading),
+    ...prepareStandPosture(body)(
+      { ...touched.hips, y: ground },
+      touched.heading,
+    ),
     limbs: {},
   };
   const flared: IAutoMovieMotionHumanPosture = skydivePoses.at(
@@ -263,36 +257,21 @@ export function planSkydive(
     switch (at.phase) {
       case "freefall": {
         const w: number = share(Math.min(1, t / EXIT_TURN));
-        const from: IAutoMovieMotionHumanPosture = stuntFallPose.at(
-          { ...entry, yaw: at.heading },
-          at.hips,
-          entryTurned(at.heading),
-        );
-        return stuntFallPose.prepareBlend(
-          from,
-          arch(at.hips, at.heading),
-          exitBlend,
-        )(w);
+        return exitBlend(w, at);
       }
       case "opening": {
         // The arms spread out first, then rise to the risers, wide of the head.
         const w: number = share(
           at.ratio < 0.5 ? at.ratio * 2 : at.ratio * 2 - 1,
         );
-        return at.ratio < 0.5
-          ? stuntFallPose.prepareBlend(
-              arch(at.hips, at.heading),
-              spread(at.hips, at.heading),
-              openingBlend,
-            )(w)
-          : stuntFallPose.prepareBlend(
-              spread(at.hips, at.heading),
-              hanging(at.hips, at.heading),
-              spreadBlend,
-            )(w);
+        return at.ratio < 0.5 ? openingBlend(w, at) : spreadBlend(w, at);
       }
       case "canopy": {
-        const hang: IAutoMovieMotionHumanPosture = hanging(at.hips, at.heading);
+        const hang: IAutoMovieMotionHumanPosture = {
+          ...hanging.pose,
+          yaw: at.heading,
+          root: hanging.root(at),
+        };
         const joints: IAutoMovieMotionHumanPosture["joints"] = {
           ...hang.joints,
         };
@@ -310,11 +289,7 @@ export function planSkydive(
       }
       case "flare": {
         const w: number = share(at.ratio);
-        return stuntFallPose.prepareBlend(
-          hanging(at.hips, at.heading),
-          flare(at.hips, at.heading),
-          flareBlend,
-        )(w);
+        return flareBlend(w, at);
       }
     }
   }
@@ -407,6 +382,14 @@ export function planSkydive(
     posture,
     yields: [],
   };
+}
+
+/*
+ * An airborne shape and its root under the current heading and hip placement.
+ */
+interface IAirbornePose {
+  pose: IAutoMovieMotionHumanPosture;
+  root: (at: skydivePath.IAt) => IAutoMovieVector3;
 }
 
 /*

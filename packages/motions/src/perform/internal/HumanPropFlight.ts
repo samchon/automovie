@@ -184,12 +184,14 @@ export namespace HumanPropFlight {
     t: number,
     since?: number,
   ) => IAutoMovieMotionHumanPropFlight.IFlight | undefined {
-    const flights: Flights = prepareFlights(self, subject);
-    return (
-      t: number,
-      since: number = -Infinity,
-    ): IAutoMovieMotionHumanPropFlight.IFlight | undefined =>
-      prepareSelectHumanFlight(flights(t))(t, since);
+    const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
+      findHumanProp(self, subject);
+    if (state === undefined) return (): undefined => undefined;
+    return (t, since) => {
+      const active =
+        state.activeFlight ?? prepareSelectHumanFlight(state.flights(t));
+      return active(t, since);
+    };
   }
 
   /*
@@ -210,13 +212,20 @@ export namespace HumanPropFlight {
     t: number,
     before: number,
   ) => IAutoMovieMotionHumanPropReader.IFlightApproach | undefined {
-    const flights: Flights = prepareFlights(self, subject);
+    function prepareReserved(): (
+      t: number,
+    ) => IAutoMovieMotionHumanPropFlight.IFlight | undefined {
+      const flights: Flights = prepareFlights(self, subject);
+      return (t) => prepareSelectHumanFlight(flights(t, reserved))(t);
+    }
+    const active =
+      reserved.length === 0 ? prepareActive(self, subject) : prepareReserved();
     return (
       t: number,
       before: number,
     ): IAutoMovieMotionHumanPropReader.IFlightApproach | undefined => {
       const flight: IAutoMovieMotionHumanPropFlight.IFlight | undefined =
-        prepareSelectHumanFlight(flights(t, reserved))(t);
+        active(t);
       if (flight === undefined || before < flight.launch || before > t)
         return undefined;
       const frame: IAutoMovieRigidTransform = flight.frame(t);

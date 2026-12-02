@@ -18,8 +18,8 @@ import type {
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanWater } from "../../perform/internal/HumanWater";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { SwimStroke } from "./SwimStroke";
 import { swimImmersedCoast } from "./swimImmersedCoast";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
@@ -110,11 +110,11 @@ function planSwimImmersed(
     tempo: 1,
   });
   const shape: IAutoMovieMotionHumanPosture = keys.posture(0);
-  const bones: IAutoMovieResolvedBones = poseBones(
-    body,
-    resolveHumanPosture(body, shape).pose,
-  );
-  const lift: number | null = HumanWater.float(body, bones, water);
+  const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const bones: IAutoMovieResolvedBones = bonesOf(resolve(shape).pose);
+  const lift: number | null = HumanWater.prepareFloat(body, water)(bones);
   if (lift === null)
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
@@ -141,25 +141,22 @@ function planSwimImmersed(
         (ratio: number): IAutoMovieResolvedBones =>
           ratio === 0
             ? bones
-            : poseBones(
-                body,
-                resolveHumanPosture(body, keys.posture(ratio * keys.end))
-                  .pose,
-              ),
+            : bonesOf(resolve(keys.posture(ratio * keys.end)).pose),
         direction,
         waterAtShape,
       );
+    const progress: (t: number) => number =
+      AutoMovieMotionHumanPhases.prepareProgress({
+        from: 0,
+        to: duration,
+        shape: "linear",
+      });
     return {
       end: duration,
       events: keys.events,
       contacts: keys.contacts,
       posture: (t: number): IAutoMovieMotionHumanPosture => {
-        const ratio: number = AutoMovieMotionHumanPhases.progress({
-          value: t,
-          from: 0,
-          to: duration,
-          shape: "linear",
-        });
+        const ratio: number = progress(t);
         const key: IAutoMovieMotionHumanPosture = keys.posture(
           ratio * keys.end,
         );
@@ -177,7 +174,7 @@ function planSwimImmersed(
     speed === 0
       ? 0
       : -AutoMovieEngineVector3.dot(
-          HumanWater.sum(body, bones, direction, waterAtShape).drag,
+          HumanWater.prepareSum(body, waterAtShape)(bones, direction).drag,
           direction,
         ) / body.profile.mass;
   const afloat: IAutoMovieVector3 = {

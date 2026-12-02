@@ -2,18 +2,18 @@
  * Windows clipped to a window of the same unit, those that nothing is left of
  * dropped.
  */
-export function clipHumanSpans<Span extends { from: number; to: number }>(
+export function clipHumanSpans<Span extends { start: number; end: number }>(
   spans: readonly Span[],
   start: number,
   end: number,
 ): Span[] {
   return spans
-    .filter((span: Span): boolean => span.from < end && span.to > start)
+    .filter((span: Span): boolean => span.start < end && span.end > start)
     .map(
       (span: Span): Span => ({
         ...span,
-        from: Math.max(span.from, start),
-        to: Math.min(span.to, end),
+        start: Math.max(span.start, start),
+        end: Math.min(span.end, end),
       }),
     );
 }

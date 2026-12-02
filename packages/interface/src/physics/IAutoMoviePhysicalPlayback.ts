@@ -98,10 +98,9 @@ export namespace IAutoMoviePhysicalPlayback {
    */
   export interface IHeader {
     /**
-     * Literal archive record layout version 2, admitted before record scanning.
-     * Version 1 stored every record, frame-major, and no impulses.
+     * Archive format 3 uses contact samples with absolute start and end times.
      */
-    format: 2;
+    format: 3;
 
     /**
      * Simulation/controller compatibility epoch that must match the current

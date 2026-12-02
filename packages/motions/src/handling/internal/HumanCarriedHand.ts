@@ -7,7 +7,6 @@ import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -80,27 +79,14 @@ export namespace HumanCarriedHand {
     const fingers: AutoMovieHumanoidBone[] = (
       ["Thumb", "Index", "Middle", "Ring", "Little"] as const
     ).flatMap((digit): AutoMovieHumanoidBone[] => bonesOf(digit));
-    return {
-      ...plan,
-      contacts: [
-        ...base.contacts,
-        ...plan.contacts.filter(
-          (c: IAutoMovieMotionHumanContactWindow): boolean =>
-            c.part !== "leftFoot" && c.part !== "rightFoot",
-        ),
-      ],
-      channels: [limb, `${side}Hand`],
-      posture: (
-        t: number,
-        channels?: readonly AutoMovieMotionHumanChannel[],
-        projection?: IAutoMovieMotionHumanPosture.Projection,
-      ): IAutoMovieMotionHumanPosture => {
-        const standing: IAutoMovieMotionHumanPosture = plan.posture(t);
-        const carried: IAutoMovieMotionHumanPosture = base.posture(
-          t,
-          channels,
-          projection,
-        );
+    function prepareRead(
+      standingAt: IAutoMovieMotionHumanActionPlan.Read,
+      carriedAt: IAutoMovieMotionHumanActionPlan.Read,
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      return (t, projection, evaluation) => {
+        const standing: IAutoMovieMotionHumanPosture = standingAt(t);
+        const carried: IAutoMovieMotionHumanPosture =
+          carriedAt(t, projection, evaluation);
         const goal: IAutoMovieHumanLimbGoal | undefined =
           side === "left" ? standing.limbs.leftArm : standing.limbs.rightArm;
         const digits: IAutoMovieMotionHumanPosture["joints"] = {};
@@ -140,7 +126,30 @@ export namespace HumanCarriedHand {
                 ? { ...carried.limbs, leftArm: carriedGoal }
                 : { ...carried.limbs, rightArm: carriedGoal },
         };
-      },
+      };
+    }
+    function wrap(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
+      const { prepare: _prepare, ...prepared } = source;
+      return {
+        ...prepared,
+        contacts: [
+          ...base.contacts,
+          ...source.contacts.filter(
+            (c: IAutoMovieMotionHumanContactWindow): boolean =>
+              c.part !== "leftFoot" && c.part !== "rightFoot",
+          ),
+        ],
+        channels: [limb, `${side}Hand`],
+        posture: prepareRead(source.posture, base.posture),
+        preparePosture: (channels) =>
+          prepareRead(source.posture, base.preparePosture?.(channels) ?? base.posture),
+      };
+    }
+    return {
+      ...wrap(plan),
+      ...(plan.prepare === undefined
+        ? {}
+        : { prepare: () => wrap(plan.prepare!()) }),
     };
   }
 

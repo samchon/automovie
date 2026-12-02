@@ -10,7 +10,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { humanBalanceSupport } from "../../compose/internal/humanBalanceSupport";
+import { prepareHumanBalanceSupport } from "../../compose/internal/humanBalanceSupport";
 import { BEND_LOWER_STOOP_BACK } from "../../compose/internal/BEND_LOWER_STOOP_BACK";
 import { prepareBendLowerLower } from "../../compose/internal/bendLowerLower";
 import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";

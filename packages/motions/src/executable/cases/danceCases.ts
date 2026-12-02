@@ -68,10 +68,10 @@ export function danceCases(
               proficiency: { type: "level", level: "trained" as const },
             },
           ],
-          composition: AutoMovieMotionHumanChain.subject("a").act("dance", {
-            kind,
-            bpm: 120,
-            count: 8,
+          composition: AutoMovieMotionHumanChain.subject("a").play({
+            name: "dance",
+            params: { kind, bpm: 120, count: 8 },
+            template: () => { throw new Error("Dance capture requires a prepared dance template."); },
           }).node,
         });
       } catch (error) {

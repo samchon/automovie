@@ -65,7 +65,7 @@ export function prepareRopeSkip(
   const anchored: IAutoMovieMotionHumanSegment | undefined =
     matches.length === 1 ? matches[0] : undefined;
   function ratioOf(name: string): number | undefined {
-    return anchored?.plan.events.find(
+    return anchored?.motion.events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === name,
     )?.ratio;
   }
@@ -126,8 +126,9 @@ export function prepareRopeSkip(
     1 / soles.length,
   );
   const orbit: number = body.measure.stature / 2;
-  const under: number = segment.offset + pass * segment.plan.duration;
-  const finish: number = segment.offset + segment.plan.duration;
+  const duration: number = segment.motion.end;
+  const under: number = segment.offset + pass * duration;
+  const finish: number = segment.offset + duration;
   const handoff: number = segments.reduce(
     (next: number, part: IAutoMovieMotionHumanSegment): number =>
       part.entry > segment.entry && part.entryTime >= segment.entryTime
@@ -162,7 +163,7 @@ export function prepareRopeSkip(
     right: HumanHand.prepareFrame(body, "right", "grip"),
   };
   const sagitta: number = orbit - Math.sqrt(orbit ** 2 - depth ** 2);
-  const flight: number = (land - lift) * segment.plan.duration;
+  const flight: number = (land - lift) * duration;
   const g: number = AutoMovieEngineGravity.STANDARD;
   const windowSquared: number =
     (flight / 2) ** 2 - (2 * (4 * radius + sagitta + outlineDrop)) / g;

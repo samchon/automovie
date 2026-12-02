@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanJacobian } from "@automovie/interface";
-import { humanJacobianVelocityY } from "./humanJacobianVelocityY";
+import { prepareHumanJacobianVelocityY } from "./humanJacobianVelocityY";
 import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 import { prepareHumanBodyFitRowsScaled } from "./humanBodyFitRowsScaled";
 
@@ -26,7 +26,7 @@ export function prepareHumanBodyFitRowsLow(
     return scaled(
       motions,
       (m: IAutoMovieMotionHumanJacobian.IMotion): number =>
-        humanJacobianVelocityY(m, owner, spot),
+        prepareHumanJacobianVelocityY(m.moves, owner)(m, spot),
     );
   };
 }

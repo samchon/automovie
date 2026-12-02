@@ -52,16 +52,26 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
   ): IAutoMovieMotionHumanActionLaw.ICatch => caught(params),
   plan: (
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCatchObject.IStageParams>,
-  ): IAutoMovieMotionHumanCatchObject.IPlan => {
+  ): IAutoMovieMotionHumanCatchObject.IPlan => prepareStageCatch(context).plan,
+};
+
+/* The staged plan and the source prop and launch it admitted. */
+export function prepareStageCatch(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCatchObject.IStageParams>,
+): {
+  plan: IAutoMovieMotionHumanCatchObject.IPlan;
+  launch: IAutoMovieMotionPropLaunch;
+  reader: IAutoMovieMotionHumanPropReader;
+} {
     const {
       ball,
       partner: from,
     }: IAutoMovieMotionHumanCatchObject.IStageParams = context.params;
     const source: IAutoMovieMotionHumanPlacedAction = context.action(from);
     const launches: readonly IAutoMovieMotionPropLaunch[] =
-      source.plan.launches?.filter(
+      source.motion.launches.filter(
         (launch: IAutoMovieMotionPropLaunch): boolean => launch.prop === ball,
-      ) ?? [];
+      );
     const launch: IAutoMovieMotionPropLaunch | undefined = launches[0];
     if (launches.length !== 1 || launch === undefined)
       throw new AutoMovieMotionHumanRefusal({
@@ -232,22 +242,25 @@ export const stageCatch: IAutoMovieMotionHumanCatchObject.IStageLaw = {
     // carrier the overlay keeps posing a hand that holds the ball instead
     // of handing it to the carrier's carry fit.
     return {
-      ...plan,
-      hands: [...(plan.hands ?? []), ...hands],
-      holds: [
-        ...(plan.holds ?? []),
-        ...hands.map(
-          (side: AutoMovieHumanSide): IAutoMovieMotionPropHold => ({
-            side,
-            prop: ball,
-            start: contact / plan.end,
-            capture,
-          }),
-        ),
-      ],
+      launch,
+      reader,
+      plan: {
+        ...plan,
+        hands: [...(plan.hands ?? []), ...hands],
+        holds: [
+          ...(plan.holds ?? []),
+          ...hands.map(
+            (side: AutoMovieHumanSide): IAutoMovieMotionPropHold => ({
+              side,
+              prop: ball,
+              start: contact / plan.end,
+              capture,
+            }),
+          ),
+        ],
+      },
     };
-  },
-};
+}
 
 /*
  * The ball's centre in a frame of its prop.

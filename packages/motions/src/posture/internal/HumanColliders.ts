@@ -6,8 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanColliderPlacement } from "./HumanColliderPlacement";
-import { prepareHumanColliderDistance } from "./prepareHumanColliderDistance";
+import { prepareHumanColliderDistanceBody } from "./prepareHumanColliderDistance";
 
 /*
  * Query varying world segments and rays against one unchanged posed body
@@ -17,33 +16,30 @@ import { prepareHumanColliderDistance } from "./prepareHumanColliderDistance";
 export function prepareHumanCollidersReading(
   body: IAutoMovieMotionHumanBody,
 ): (bones: IAutoMovieResolvedBones) => IReadingResult {
-  const place: ReturnType<typeof prepareHumanColliderPlacement> =
-    prepareHumanColliderPlacement(body);
-  const distance: ReturnType<typeof prepareHumanColliderDistance> =
-    prepareHumanColliderDistance(body.colliders.segments);
+  const distance: ReturnType<typeof prepareHumanColliderDistanceBody> =
+    prepareHumanColliderDistanceBody(body);
   return (bones: IAutoMovieResolvedBones): IReadingResult => {
-  const placements: ReturnType<typeof place> = place(bones);
-  const segment: IReadingResult["segment"] = distance(placements);
-  return {
-    segment,
-    cast: (
-      from: IAutoMovieVector3,
-      direction: IAutoMovieVector3,
-      reach: number,
-    ): IAutoMovieMotionHumanColliders.IHit | undefined => {
-      const hit = AutoMovieEnginePhysicalShapeRay.cast(
-        (
-          point: IAutoMovieVector3,
-        ): IAutoMovieMotionHumanColliders.IDistance => segment(point, point),
-        from,
-        direction,
-        reach,
-      );
-      return hit === undefined
-        ? undefined
-        : { point: hit.point, normal: hit.normal, bone: hit.sample.bone };
-    },
-  };
+    const segment: IReadingResult["segment"] = distance(bones);
+    return {
+      segment,
+      cast: (
+        from: IAutoMovieVector3,
+        direction: IAutoMovieVector3,
+        reach: number,
+      ): IAutoMovieMotionHumanColliders.IHit | undefined => {
+        const hit = AutoMovieEnginePhysicalShapeRay.cast(
+          (
+            point: IAutoMovieVector3,
+          ): IAutoMovieMotionHumanColliders.IDistance => segment(point, point),
+          from,
+          direction,
+          reach,
+        );
+        return hit === undefined
+          ? undefined
+          : { point: hit.point, normal: hit.normal, bone: hit.sample.bone };
+      },
+    };
   };
 }
 

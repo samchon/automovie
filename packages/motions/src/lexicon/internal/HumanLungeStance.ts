@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -63,8 +64,7 @@ export function prepareHumanLungeStance(
     key: "step.period",
   }).value;
   const dt: number = swing / 2;
-  function raw(t: number): number {
-    const frame: IAutoMovieRigidTransform = support.frame(context.offset + t);
+  function raw(frame: IAutoMovieRigidTransform): number {
     return (
       (Math.atan2(frame.position.x - centre.x, frame.position.z - centre.z) *
         180) /
@@ -74,15 +74,22 @@ export function prepareHumanLungeStance(
   function unwrap(angle: number, near: number): number {
     return angle + 360 * Math.round((near - angle) / 360);
   }
+  const times: readonly number[] =
+    AutoMovieEngineMotionSampling.prepareWindowSampleTimes(0, duration, 1 / dt);
   const grid: number[] = [];
-  for (let k: number = 0; k * dt <= duration + dt; ++k)
-    grid.push(unwrap(raw(k * dt), k === 0 ? entry.yaw : grid[k - 1]!));
-  function bearing(t: number): number {
-    const k: number = Math.max(
-      0,
-      Math.min(grid.length - 2, Math.floor(t / dt)),
+  for (const time of times)
+    grid.push(
+      unwrap(raw(support.frame(context.offset + time)), grid.at(-1) ?? entry.yaw),
     );
-    const u: number = t / dt - k;
+  const spans: readonly number[] = times.slice(1).map(
+    (time, i) => time - times[i]!,
+  );
+  const after: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(times.length, (i) => times[i]!);
+  function bearing(t: number): number {
+    if (t >= duration) return grid.at(-1)!;
+    const k: number = Math.max(0, after(t) - 1);
+    const u: number = (t - times[k]!) / spans[k]!;
     return grid[k]! + (grid[k + 1]! - grid[k]!) * u;
   }
   const schedule: HumanLungePivot.ISchedule = HumanLungePivot.plan(
@@ -145,11 +152,14 @@ export function prepareHumanLungeStance(
     };
   }
   // The stance: the pelvis on the live bearing, the feet on the schedule.
-  function stance(t: number): IAutoMovieMotionHumanPosture {
+  function stance(
+    t: number,
+    horse: IAutoMovieRigidTransform,
+  ): IAutoMovieMotionHumanPosture {
     const facing: number =
       entry.yaw +
       share(Math.min(1, t / transition)) *
-        (unwrap(raw(t), bearing(t)) - entry.yaw);
+        (unwrap(raw(horse), bearing(t)) - entry.yaw);
     const left = place("left", t);
     const right = place("right", t);
     const placed: Record<
@@ -201,7 +211,10 @@ export namespace HumanLungeStance {
     /*
      * The stance at an action second.
      */
-    at: (t: number) => IAutoMovieMotionHumanPosture;
+    at: (
+      t: number,
+      horse: IAutoMovieRigidTransform,
+    ) => IAutoMovieMotionHumanPosture;
   }
 }
 

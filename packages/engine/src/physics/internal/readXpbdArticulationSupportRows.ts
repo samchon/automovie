@@ -4,7 +4,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
-import { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
+import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 
 export namespace readXpbdArticulationSupportRows {
@@ -13,15 +13,15 @@ export namespace readXpbdArticulationSupportRows {
     torsion: boolean = false,
   ): (
     tree: AutoMovieEngineXpbdArticulation.ITree,
-    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
+    patches: AutoMovieEngineXpbdWorld.IPatches,
   ) => AutoMovieEngineXpbdArticulation.ISet {
     const perSecond: number = 1 / h;
-    return (tree, contacts) => {
+    return (tree, patches) => {
       function stateOf(body: AutoMovieEngineXpbdBody): number | undefined {
         return body.dynamic ? tree.places[body.handle] : undefined;
       }
       const set: AutoMovieEngineXpbdArticulation.ISet = { rows: [], patches: [] };
-      for (const patch of AutoMovieEngineXpbdWorld.manifolds(contacts)) {
+      for (const patch of patches) {
         const head: AutoMovieEngineXpbdWorld.IContact = patch[0]!;
         const first: number | undefined = stateOf(head.a.body);
         const second: number | undefined = stateOf(head.b.body);
@@ -71,34 +71,38 @@ export namespace readXpbdArticulationSupportRows {
           );
         }
         const basis: IAutoMovieVector3[] = tangents(push);
-        const points: IAutoMovieVector3[] = pressed.map(
-          (contact: AutoMovieEngineXpbdWorld.IContact): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.subtract(
-              AutoMovieEngineVector3.add(
-                body.center,
-                AutoMovieEngineQuaternion.rotateVector(
-                  body.orientation,
-                  onFirst ? contact.localA : contact.localB,
-                ),
+        const points = pressed.map((contact) => {
+          const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+            AutoMovieEngineVector3.add(
+              body.center,
+              AutoMovieEngineQuaternion.rotateVector(
+                body.orientation,
+                onFirst ? contact.localA : contact.localB,
               ),
-              tree.origin,
             ),
-        );
+            tree.origin,
+          );
+          const positional: number = contact.normalLambda / h;
+          return {
+            contact,
+            point,
+            positional,
+            impulse: positional + contact.velocityImpulse,
+          };
+        });
         const centroid: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
           points.reduce(
-            (
-              sum: IAutoMovieVector3,
-              point: IAutoMovieVector3,
-            ): IAutoMovieVector3 => AutoMovieEngineVector3.add(sum, point),
+            (sum: IAutoMovieVector3, { point }): IAutoMovieVector3 =>
+              AutoMovieEngineVector3.add(sum, point),
             { x: 0, y: 0, z: 0 },
           ),
           1 / points.length,
         );
         const entry: AutoMovieEngineXpbdArticulation.IPatch = {
           friction: head.friction,
-          normal: pressed.reduce(
-            (sum: number, contact: AutoMovieEngineXpbdWorld.IContact): number =>
-              sum + contact.normalLambda / h + contact.velocityImpulse,
+          normal: points.reduce(
+            (sum: number, { contact, positional }): number =>
+              sum + positional + contact.velocityImpulse,
             0,
           ),
           prior: {
@@ -108,20 +112,17 @@ export namespace readXpbdArticulationSupportRows {
           normals: [],
           tangents: [],
         };
-        pressed.forEach(
-          (contact: AutoMovieEngineXpbdWorld.IContact, i: number): void => {
-            const point: IAutoMovieVector3 = points[i]!;
-            entry.normals.push(set.rows.length);
-            set.rows.push({
-              state,
-              point,
-              direction: push,
-              lower: -(contact.normalLambda / h + contact.velocityImpulse),
-              velocity: relative(point, push),
-              contact,
-            });
-          },
-        );
+        for (const { contact, point, impulse } of points) {
+          entry.normals.push(set.rows.length);
+          set.rows.push({
+            state,
+            point,
+            direction: push,
+            lower: -impulse,
+            velocity: relative(point, push),
+            contact,
+          });
+        }
         for (const tangent of basis) {
           entry.tangents.push(set.rows.length);
           set.rows.push({
@@ -148,14 +149,11 @@ export namespace readXpbdArticulationSupportRows {
           head.friction *
             AutoMovieEngineXpbdSupportRows.capacity(
               points.map(
-                (point: IAutoMovieVector3): IAutoMovieVector3 =>
+                ({ point }): IAutoMovieVector3 =>
                   AutoMovieEngineVector3.subtract(point, centroid),
               ),
               basis,
-              pressed.map(
-                (contact: AutoMovieEngineXpbdWorld.IContact): number =>
-                  contact.normalLambda / h + contact.velocityImpulse,
-              ),
+              points.map(({ impulse }): number => impulse),
             ) >
             0
         ) {

@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneNames } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -11,11 +12,16 @@ import type {
 
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
-import { prepareHumanPerformancePropSnapshot } from "./HumanPerformancePropSnapshot";
+import {
+  HUMAN_PERFORMANCE_PROP_MATERIAL,
+  type IHumanPerformancePropMaterialReader,
+  type IHumanPerformancePropSnapshot,
+  prepareHumanPerformancePropSnapshot,
+} from "./HumanPerformancePropSnapshot";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { refuseHumanMissing } from "./refuseHumanMissing";
 import { prepareHumanPerformanceRest } from "./HumanPerformanceRest";
-import { prepareHumanPerformanceSite } from "./HumanPerformanceSite";
+import { prepareHumanPropSites } from "./HumanPerformanceSite";
 import type { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { preparePlaceDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
@@ -43,14 +49,18 @@ export function HumanPerformancePlaceProp(
   own: string,
   laid:
     | ((
-        t: number,
         requested?: readonly AutoMovieHumanoidBone[],
-      ) => IAutoMovieResolvedBones)
+      ) => (t: number) => IAutoMovieResolvedBones)
     | undefined,
   named: (id: string, otherwise: string) => string,
   catching?: IAutoMovieMotionHumanPlaying.ICatching,
-): (subject: string) => IAutoMovieMotionHumanPropReader {
-  return (subject: string): IAutoMovieMotionHumanPropReader => {
+): (subject: string) => IHumanPerformancePropMaterialReader {
+  const demands: ((t: number) => IAutoMovieResolvedBones)[] = [];
+  function bones(index: number, t: number): IAutoMovieResolvedBones {
+    const read = (demands[index] ??= laid!([AutoMovieEngineBoneNames[index]!]));
+    return read(t);
+  }
+  return (subject: string): IHumanPerformancePropMaterialReader => {
     const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
       findHumanProp(self, subject);
     if (state === undefined)
@@ -74,10 +84,7 @@ export function HumanPerformancePlaceProp(
           ? undefined
           : {
               subject: own,
-              prepareBones: (
-                requested?: readonly AutoMovieHumanoidBone[],
-              ): (() => IAutoMovieResolvedBones) =>
-                (): IAutoMovieResolvedBones => laid(t, requested),
+              bones: (bone) => bones(bone, t),
             },
       );
     const travels: (t: number) => Readonly<Record<string, number>> =
@@ -89,6 +96,10 @@ export function HumanPerformancePlaceProp(
     // leaves them out of the colliders from launch through interception.
     const caught: readonly AutoMovieHumanSide[] =
       catching?.prop === subject ? catching.hands : [];
+    const ordinaryApproach =
+      caught.length === 0
+        ? HumanPropFlight.prepareApproach(self, subject)
+        : undefined;
     function flightApproach(
       t: number,
       before: number,
@@ -105,9 +116,9 @@ export function HumanPerformancePlaceProp(
               actor,
               actor.performer.subject,
               (): string => named(subject, "prop"),
-              self.meeting?.(actor.performer.subject) !== undefined,
-            )(t);
+            )(t, self.meeting?.(actor.performer.subject) !== undefined);
 
+      if (ordinaryApproach !== undefined) return ordinaryApproach(t, before);
       return HumanPropFlight.prepareApproach(
         self,
         subject,
@@ -121,17 +132,22 @@ export function HumanPerformancePlaceProp(
         ),
       )(t, before);
     }
+    const snapshot: (t: number) => IHumanPerformancePropSnapshot =
+      prepareHumanPerformancePropSnapshot(prop, frame, (t) => state.travel(t));
+    const prepareSite = prepareHumanPropSites(state, frame);
     return {
       prop,
       frame,
-      snapshot: prepareHumanPerformancePropSnapshot(
-        prop,
-        frame,
-        HumanPerformanceObject.prepareDriven(self, prop),
-        travels,
-      ),
-      site: (id: string, t: number): IAutoMovieRigidTransform =>
-        prepareHumanPerformanceSite(self, subject, id, frame)(t),
+      snapshot: (t: number): IAutoMovieMotionHumanPropReader.ISnapshot => {
+        const { frame, posed } = snapshot(t);
+        return { frame, posed };
+      },
+      [HUMAN_PERFORMANCE_PROP_MATERIAL]: {
+        fixed: prop.poseAt === undefined && prop.articulate === undefined,
+        snapshot,
+        prepareSite,
+      },
+      prepareSite,
       restsThrough: prepareHumanPerformanceRest(self, subject),
       launchAt: (t: number): IAutoMovieMotionPropLaunch | undefined =>
         active(t)?.published,

@@ -92,6 +92,14 @@ export function prepareHumanArmTrajectoryContext(
           ): AutoMovieHumanSide => arm.side,
         ),
       )(problem, previous);
+    const preceding: HumanArmTrajectoryModel.IContext | undefined =
+      previous?.setups.length === setups.length &&
+      setups.every((setup, a): boolean =>
+        previous.setups[a]!.body === setup.body &&
+        previous.setups[a]!.bones.upper === setup.bones.upper,
+      )
+        ? previous
+        : undefined;
     const n: number = problem.times.length;
     const rest: number[][] = problem.arms.map(
       (
@@ -218,10 +226,10 @@ export function prepareHumanArmTrajectoryContext(
       times: problem.times,
       // The law's pace the laid trajectory sets (`HumanArmTrajectoryLaid`), kept
       // by a refinement of the same arms; none read yet bounds nothing.
-      speed: previous?.speed ?? ((): number => Infinity),
+      speed: preceding?.speed ?? ((): number => Infinity),
       // A stretch's trajectory beyond its ends, kept by the contexts of the same
       // stretch.
-      ...(previous?.beyond === undefined ? {} : { beyond: previous.beyond }),
+      ...(preceding?.beyond === undefined ? {} : { beyond: preceding.beyond }),
       setups,
       frames,
       sites,

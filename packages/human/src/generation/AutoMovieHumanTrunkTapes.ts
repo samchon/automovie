@@ -60,7 +60,7 @@ export namespace AutoMovieHumanTrunkTapes {
 
   /** Hull perimeter of planar points. */
   export function hull(points: IAutoMovieHumanTrunkTapes.HullPoints): number {
-    return AutoMovieEnginePlanarHull.perimeter(points, 0, 1);
+    return AutoMovieEnginePlanarHull.preparePerimeter(0, 1)(points);
   }
 
   /**

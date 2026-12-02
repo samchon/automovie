@@ -50,7 +50,8 @@ export function prepareCorrectXpbdContactRow(
       const tilde: number = row.weight / stiffness / square;
       const total: number = row.weight + tilde;
       if (total <= 0) return 0;
-      const delta: number = (c - tilde * lambda) / total;
+      // The unilateral row may release an earlier correction down to zero.
+      const delta: number = Math.max(-lambda, (c - tilde * lambda) / total);
       if (row.limit(delta)) continue;
       row.apply(delta);
       return delta;

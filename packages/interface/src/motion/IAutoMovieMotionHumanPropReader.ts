@@ -30,18 +30,17 @@ export interface IAutoMovieMotionHumanPropReader {
   snapshot?(t: number): IAutoMovieMotionHumanPropReader.ISnapshot;
 
   /**
-   * A named contact's displayed world frame, including its placed articulation.
+   * Prepare a named contact's displayed world frame, including articulation.
    * Uses the same prop placement as {@link frame}.
    *
    * @param id The prop's point or affordance name.
-   * @param t Film seconds.
-   * @returns The named frame.
+   * @returns The named frame's reader at a film second.
    */
-  site?(id: string, t: number): IAutoMovieRigidTransform;
+  prepareSite?(id: string): (t: number) => IAutoMovieRigidTransform;
 
   /**
    * Whether the prop provably stays as placed until a film second: its
-   * {@link frame} and every {@link site} give the same values at every second up
+   * {@link frame} and every {@link prepareSite} reader give the same values at every second up
    * to and including it.
    *
    * `true` is a certificate a law may use to read the prop once instead of

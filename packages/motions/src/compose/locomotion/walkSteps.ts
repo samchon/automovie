@@ -111,10 +111,14 @@ export interface IWalkStepsOpening {
  * inside the 7 to 12 cm of normal adult gait (Perry and Burnfield).
  */
 export const WALK_STEPS_WIDTH: number = 0.1;
-export interface IWalkStepsPlanResult {
+export interface IWalkStepsPlanResult extends Omit<
+  IAutoMovieMotionHumanWalkSteps.IPlan,
+  "foot"
+> {
   opening: IWalkStepsOpening;
   rockers: Record<AutoMovieHumanSide, number[]>;
   walked: readonly number[];
+  foot: IWalkStepsPelvisPelvis["foot"];
 }
 
 /*
@@ -128,7 +132,7 @@ export interface IWalkStepsPlanResult {
 export function planWalkSteps(
   input: IAutoMovieMotionHumanWalkSteps.IInput,
   opening?: IWalkStepsOpening,
-): IAutoMovieMotionHumanWalkSteps.IPlan & IWalkStepsPlanResult {
+): IWalkStepsPlanResult {
   const facing: IAutoMovieMotionHumanWalkFacing.IFacing | undefined =
     input.facing;
   const body: IAutoMovieMotionHumanBody = input.body;

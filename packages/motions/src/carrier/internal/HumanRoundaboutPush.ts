@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlayground,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -28,7 +29,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
  */
 export function HumanRoundaboutPush(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlayground.IRoundaboutPushParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanAuthoring.IPrepare {
   const {
     to,
     via,
@@ -53,14 +54,16 @@ export function HumanRoundaboutPush(
         { name: "push", length: seconds - reach, fixed: true },
       ],
     });
-  return {
-    phases,
-    base: AutoMovieMotionHumanBase.travel(context, {
+  const base: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanBase.travel(context, {
       ...route,
       phases,
       start: "start",
       end: "end",
-    }),
+    });
+  return {
+    phases,
+    base,
     parts: [
       AutoMovieMotionHumanGrip.on(context, {
         phases,
@@ -69,6 +72,7 @@ export function HumanRoundaboutPush(
         start: "start",
         time: "push",
         take: false,
+        beneath: base,
       }),
     ],
   };

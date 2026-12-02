@@ -16,8 +16,7 @@ import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHuman
  */
 export namespace IAutoMovieMotionHumanAuditTiming {
   /**
-   * A placed action as this audit reads it.
-   * `AutoMovieMotionHumanPerformance.segments` yields such spans.
+   * A placed action's declarations as the timing audit reads them.
    */
   export interface ISpan {
     /** The action's name, for findings. */

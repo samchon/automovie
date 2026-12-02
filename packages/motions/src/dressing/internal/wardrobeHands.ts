@@ -8,7 +8,6 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -90,7 +89,9 @@ export namespace wardrobeHands {
       body,
       requested,
     );
-    return (posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform => {
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieRigidTransform => {
       const resolution: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
         resolve(posture);
       return AutoMovieEngineRigidTransform.bone(bones(resolution.pose)[index]!);
@@ -122,7 +123,9 @@ export namespace wardrobeHands {
     );
     const frame: ReturnType<typeof HumanHand.prepareFrame> =
       HumanHand.prepareFrame(body, side, "grip");
-    return (posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform => {
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieRigidTransform => {
       const resolution: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
         resolve(posture);
       const posed: IAutoMovieResolvedBones = bones(resolution.pose);
@@ -204,9 +207,10 @@ export namespace wardrobeHands {
       AutoMovieEngineVector3.prepareLerp(from.position, to.position);
     const rotation: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
       AutoMovieEngineQuaternion.prepareSlerp(from.rotation, to.rotation);
-    const { share }: ReturnType<
-      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const {
+      share,
+    }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (ratio: number): IAutoMovieRigidTransform => {
       const u: number = share(ratio);
       return { position: position(u), rotation: rotation(u) };
@@ -220,8 +224,7 @@ export namespace wardrobeHands {
    * the posture as it is, with no elbow search for a goal no reader takes.
    * Parameter body: The body.
    * Parameter side: The arm.
-   * Returns: The posture with the grip target on the arm, for a posture, a
-   * target and the channels demanded.
+   * Returns: The posture with the grip target on the arm.
    */
   export function prepareArmGrip(
     body: IAutoMovieMotionHumanBody,
@@ -229,10 +232,7 @@ export namespace wardrobeHands {
   ): (
     posture: IAutoMovieMotionHumanPosture,
     target: IAutoMovieRigidTransform,
-    channels?: readonly AutoMovieMotionHumanChannel[],
   ) => IAutoMovieMotionHumanPosture {
-    const limb: "leftArm" | "rightArm" =
-      side === "left" ? "leftArm" : "rightArm";
     const site: IAutoMovieVector3 = HumanHand.prepareOffset(
       body,
       side,
@@ -251,9 +251,7 @@ export namespace wardrobeHands {
     return (
       posture: IAutoMovieMotionHumanPosture,
       target: IAutoMovieRigidTransform,
-      channels?: readonly AutoMovieMotionHumanChannel[],
     ): IAutoMovieMotionHumanPosture => {
-      if (channels !== undefined && !channels.includes(limb)) return posture;
       const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         target.position,
         AutoMovieEngineQuaternion.rotateVector(target.rotation, site),
@@ -349,9 +347,10 @@ export namespace wardrobeHands {
     displayed?: IAutoMovieRigidTransform,
   ) => IAutoMovieRigidTransform {
     const shown: ReturnType<typeof prepareGrip> = prepareGrip(body, side);
-    const { share }: ReturnType<
-      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const {
+      share,
+    }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (
       posture: IAutoMovieMotionHumanPosture,
       desired: IAutoMovieRigidTransform,
@@ -484,10 +483,7 @@ export namespace wardrobeHands {
     reason: string,
   ): IAutoMovieRigidTransform["rotation"] {
     const { body, entry }: typeof context = context;
-    const place: ReturnType<typeof prepareArmGrip> = prepareArmGrip(
-      body,
-      side,
-    );
+    const place: ReturnType<typeof prepareArmGrip> = prepareArmGrip(body, side);
     const read: ReturnType<typeof prepareGrip> = prepareGrip(body, side);
     const positions: readonly IAutoMovieVector3[] = a === b ? [a] : [a, b];
     let best: number = Infinity;

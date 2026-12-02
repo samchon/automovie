@@ -1,6 +1,10 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
+import { readAssemblyContacts } from "./inspection/internal/readAssemblyContacts";
+import { readCollisionTopology } from "./inspection/internal/readCollisionTopology";
+
 /**
  * Collision identities that a scene generator attaches to the native objects it
  * actually draws, so the placed-scene collision check reads the same members
@@ -44,6 +48,7 @@ export namespace AutoMovieRenderCollisionSource {
     mesh: THREE.InstancedMesh,
     source: IInstances,
   ): void {
+    readCollisionTopology.bindGeometry(mesh.geometry);
     mesh.userData[KEY] = { kind: "instances", source };
   }
 
@@ -73,12 +78,37 @@ export namespace AutoMovieRenderCollisionSource {
     root.updateWorldMatrix(true, true);
     const inverse: THREE.Matrix4 = root.matrixWorld.clone().invert();
     const record: IAssemblyPart[] = [];
-    for (const part of parts)
-      record.push({
-        uuid: part.uuid,
-        built: inverse.clone().multiply(part.matrixWorld).toArray(),
-      });
+    const built: IAssemblyBuilt["parts"][number][] = [];
+    for (const part of parts) {
+      if (AutoMovieRenderThreeKind.isMesh(part))
+        readCollisionTopology.bindGeometry(part.geometry);
+      const placement: THREE.Matrix4 = inverse.clone().multiply(part.matrixWorld);
+      record.push({ uuid: part.uuid, built: placement.toArray() });
+      built.push({ part, built: placement });
+    }
+    Object.defineProperty(record, ASSEMBLY_CONTACTS, {
+      value: built.length > 1
+        ? readAssemblyContacts({ record, parts: built })
+        : new Set<string>(),
+    });
     root.userData[ASSEMBLY] = record;
+  }
+
+  /**
+   * Read the built contact pairs after `assemblyGroups` admits this root.
+   *
+   * @param root A model whose built members are still under it.
+   * @returns Touching pairs by ordered part UUID, joined with `|`.
+   */
+  export function assemblyContacts(
+    root: THREE.Object3D,
+  ): ReadonlySet<string> | undefined {
+    const record: IAssemblyRecord | undefined = root.userData[ASSEMBLY];
+    if (record === undefined) return undefined;
+    const contacts: ReadonlySet<string> | undefined = record[ASSEMBLY_CONTACTS];
+    if (contacts !== undefined) return contacts;
+    const built: IAssemblyBuilt | undefined = assemblyBuilt(root);
+    return built === undefined ? undefined : readAssemblyContacts(built);
   }
 
   /**
@@ -181,7 +211,7 @@ export namespace AutoMovieRenderCollisionSource {
 
   /** A built assembly's parts at their built placements. */
   export interface IAssemblyBuilt {
-    /** The record read, an identity a cache may key on. */
+    /** The assembly's binding record. */
     readonly record: object;
 
     /** Each part and its placement relative to the root as built. */
@@ -259,6 +289,9 @@ export namespace AutoMovieRenderCollisionSource {
       ),
       give: body.give,
     };
+    for (const part of body.parts)
+      if (AutoMovieRenderThreeKind.isMesh(part))
+        readCollisionTopology.bindGeometry(part.geometry);
     root.userData[JOINTED] = record;
   }
 
@@ -330,6 +363,13 @@ const KEY: string = "automovieCollisionSource";
  * assembly.
  */
 const ASSEMBLY: string = "automovieCollisionAssembly";
+
+/* Built contact pairs. JSON keeps the built placements. */
+const ASSEMBLY_CONTACTS: unique symbol = Symbol("automovieAssemblyContacts");
+
+interface IAssemblyRecord extends ReadonlyArray<IAssemblyPart> {
+  readonly [ASSEMBLY_CONTACTS]?: ReadonlySet<string>;
+}
 
 /*
  * The userData key of a jointed body's record on its root

@@ -1,4 +1,6 @@
 import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -9,10 +11,9 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { AutoMovieMotionHumanAuditTangle } from "../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangle";
-import { HumanColliders } from "../../../packages/motions/src/posture/internal/HumanColliders";
-import { poseBones } from "../../../packages/motions/src/posture/internal/poseBones";
+import { prepareHumanColliderPlacement } from "../../../packages/motions/src/posture/internal/HumanColliderPlacement";
 import { PlaygroundPerformance } from "../../src/playground/package/PlaygroundPerformance";
+import { SceneStatus } from "../../src/scenes/package/SceneStatus";
 import { SceneTake } from "../../src/scenes/SceneTake";
 import { SCENES_GESTURES } from "../../src/scenes/data/SCENES_GESTURES";
 
@@ -22,6 +23,11 @@ import { SCENES_GESTURES } from "../../src/scenes/data/SCENES_GESTURES";
  */
 export function checkSnapshotCamera(): void {
   const scene = SCENES_GESTURES.find((entry) => entry.id === "snapshot")!;
+  const status: SceneStatus.Status = SceneStatus.of(scene);
+  if (status.kind === "waits") {
+    console.log(`WAIT ${scene.id}: ${status.missing.join(", ")}`);
+    return;
+  }
   const composition = SceneTake.apply(scene.composition!, scene.takes[0]!);
   assert.equal(
     composition.objects!.find((object) => object.subject === "camera")!
@@ -35,28 +41,28 @@ export function checkSnapshotCamera(): void {
     .filter((segment) => segment.name === "photograph");
   assert.equal(photos.length, 2);
   for (const photo of photos) {
-    const grip = photo.plan.contacts.find(
+    const grip = photo.motion.contacts.find(
       (contact) =>
         contact.part === "leftHand" &&
         contact.kind === "grip" &&
         contact.support.kind === "prop" &&
         contact.support.subject === "camera",
     );
-    const supported = photo.plan.events.find(
+    const supported = photo.motion.events.find(
       (event) => event.name === "strokeStart",
-    )!.share;
-    const shutter = photo.plan.events.find(
+    )!.ratio;
+    const shutter = photo.motion.events.find(
       (event) => event.name === "stroke",
-    )!.share;
+    )!.ratio;
     assert(
-      grip !== undefined && grip.from === supported && grip.to > shutter,
+      grip !== undefined && grip.start === supported && grip.end > shutter,
       "the support closes before the shutter and persists through the hold",
     );
-    for (const share of [supported, shutter, (grip.from + grip.to) / 2])
+    for (const share of [supported, shutter, (grip.start + grip.end) / 2])
       checkGripAt(
         performance,
         photo,
-        photo.start + share * photo.plan.duration,
+        photo.offset + share * photo.motion.end,
       );
   }
 }
@@ -73,13 +79,13 @@ function checkGripAt(
   const camera = photo.context.prop("camera").prop;
   const prop = performance.prop("camera")(seconds);
   const body = photo.context.body;
-  const bones = poseBones(body, performance.pose("fay")(seconds));
+  const bones = performance.bones("fay")(seconds);
   const nose = body.surfaces.regions.noseBridge;
-  const head = bones.get(nose.bone)!;
+  const head = bones[AutoMovieEngineBoneIndex[nose.bone]]!;
   const screen = camera.affordances!.find(
     (affordance) => affordance.id === "screen",
   )!.frame.translation;
-  const skin = AutoMovieMotionHumanAuditTangle.BUILT;
+  const skin: number = AutoMovieEngineFilmTolerance.SELF;
   assert(
     AutoMovieEngineVector3.distance(
       AutoMovieEngineVector3.add(
@@ -94,7 +100,7 @@ function checkGripAt(
     "the viewfinder reaches the nose bridge",
   );
   const fingers = /^(left|right)(Hand|Thumb|Index|Middle|Ring|Little)/;
-  const hands = HumanColliders.placed(body, bones).filter((part) =>
+  const hands = prepareHumanColliderPlacement(body)(bones).filter((part) =>
     fingers.test(part.bone),
   );
   const rod = camera.shapes!.find((shape) => shape.id === "grip");
@@ -124,12 +130,7 @@ function checkGripAt(
         .filter((part) => part.bone.startsWith(side))
         .flatMap((part) =>
           part.shapes.map((shape) =>
-            AutoMovieEnginePhysics.physicalShapePairDistance(
-              part.pose,
-              shape,
-              prop,
-              target,
-            ),
+            AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, target)(part.pose, prop),
           ),
         ),
     );

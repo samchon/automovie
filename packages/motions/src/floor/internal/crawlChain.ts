@@ -19,15 +19,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanRangeLimit } from "../../compose/internal/humanRangeLimit";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanRangeLimit } from "../../compose/internal/humanRangeLimit";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { CrawlChainData } from "./CrawlChainData";
 import { crawlFrame } from "./crawlFrame";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
@@ -46,21 +46,31 @@ export function prepareCrawlChain(
 ): crawlChain.IChain {
   const yaw: number = frame.yaw;
   const DEG: number = 180 / Math.PI;
-  const upright: IAutoMovieResolvedBones = poseBones(
-    body,
-    resolveHumanPosture(body, {
-      ...crawlFrame.preparePosed(body, yaw, 0, 0)(0, 0),
+  const bones = preparePoseBones(body, CrawlChainData.MEASURED);
+  const resolve = prepareResolveHumanPosture(body);
+  const upright: IAutoMovieResolvedBones = bones(
+    resolve({
+      ...crawlFrame.preparePosed(body, yaw)(0, 0, 0, 0),
       root: standing.root,
     }).pose,
-    CrawlChainData.MEASURED,
   );
-  const floor: ReturnType<typeof humanFramePrepare> = humanFramePrepare(frame);
+  const floor: ReturnType<typeof prepareHumanFrame> = prepareHumanFrame(frame);
   function at(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
     return floor.local(upright[AutoMovieEngineBoneIndex[bone]]!.worldPosition);
   }
+  const leftShoulder: IAutoMovieVector3 = at("leftUpperArm");
+  const rightShoulder: IAutoMovieVector3 = at("rightUpperArm");
+  const shoulderMid: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    leftShoulder,
+    rightShoulder,
+  )(0.5);
+  const hipMid: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    at("leftUpperLeg"),
+    at("rightUpperLeg"),
+  )(0.5);
   const chest: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    AutoMovieEngineVector3.lerp(at("leftUpperArm"), at("rightUpperArm"), 0.5),
-    AutoMovieEngineVector3.lerp(at("leftUpperLeg"), at("rightUpperLeg"), 0.5),
+    shoulderMid,
+    hipMid,
   );
   const thigh: number = body.measure.thigh;
   const shank: number = body.measure.shank;
@@ -73,12 +83,9 @@ export function prepareCrawlChain(
   const wv: number = (wrists.left.y + wrists.right.y) / 2;
   function ball(side: AutoMovieHumanSide): IAutoMovieVector3 {
     const from: IAutoMovieHumanLimbGoal = standing.limbs[`${side}Leg`]!;
+    const point = prepareHumanFootPoint(body, side, "mtp")();
     return floor.local(
-      prepareHumanFootPoint(
-        body,
-        side,
-        "mtp",
-      )({
+      point({
         ankle: from.point,
         rotation: from.rotation ?? humanFrameTurn(yaw),
       }),
@@ -89,7 +96,7 @@ export function prepareCrawlChain(
     right: ball("right"),
   };
   const ballY: number = (balls.left.y + balls.right.y) / 2;
-  const extension: number = humanRangeLimit("leftToes", "flexion") ?? 90;
+  const extension: number = prepareHumanRangeLimit("leftToes")("flexion") ?? 90;
   // How much further forward than the leg's line the shank leans, the
   // knee bent toward the front to shorten the leg to `l`.
   const kappa: number =
@@ -102,14 +109,11 @@ export function prepareCrawlChain(
 
   // The leg at an elevation over the foot pivoted on its ball, the heel
   // lifted as far as the shank leans forward.
-  const pivot: ReturnType<typeof prepareHumanFootPivot> = prepareHumanFootPivot(
-    body,
-    "left",
-    "mtp",
+  const pivot = prepareHumanFootPivot(body, "left", "mtp")(
     { x: 0, y: 0, z: 0 },
     yaw,
   );
-  const unturned: ReturnType<typeof humanFramePrepare> = humanFramePrepare({
+  const unturned: ReturnType<typeof prepareHumanFrame> = prepareHumanFrame({
     origin: { x: 0, y: 0, z: 0 },
     yaw,
   });
@@ -264,13 +268,13 @@ export function prepareCrawlChain(
   // its rest angle, so the flexion is 180 less the hip angle, the lean and
   // the rest angle, plus the turn; the angle opens as the hands go out.
   const lean: number = Math.atan2(chest.z, chest.y) * DEG;
+  const leftKnee: IAutoMovieVector3 = at("leftLowerLeg");
+  const rightKnee: IAutoMovieVector3 = at("rightLowerLeg");
   const rest: crawlChain.IPlanar = {
-    u: (at("leftLowerLeg").z + at("rightLowerLeg").z) / 2,
-    v: (at("leftLowerLeg").y + at("rightLowerLeg").y) / 2,
+    u: (leftKnee.z + rightKnee.z) / 2,
+    v: (leftKnee.y + rightKnee.y) / 2,
   };
-  const hipRest: crawlChain.IPlanar = planar(
-    AutoMovieEngineVector3.lerp(at("leftUpperLeg"), at("rightUpperLeg"), 0.5),
-  );
+  const hipRest: crawlChain.IPlanar = planar(hipMid);
   const resting: number =
     Math.atan2(rest.u - hipRest.u, hipRest.v - rest.v) * DEG;
   const turn: number =
@@ -280,7 +284,7 @@ export function prepareCrawlChain(
         Math.min(1, (l * l + thigh * thigh - shank * shank) / (2 * l * thigh)),
       ),
     ) * DEG;
-  const range: number = humanRangeLimit("leftUpperLeg", "flexion") ?? 120;
+  const range: number = prepareHumanRangeLimit("leftUpperLeg")("flexion") ?? 120;
   const meets: (side: AutoMovieHumanSide) => (range: number) => number =
     prepareThighMeetsTrunk(body, upright, forward);
   const fold: number =
@@ -305,8 +309,8 @@ export function prepareCrawlChain(
     plank,
     wrists,
     palms: {
-      left: at("leftUpperArm").x - wrists.left.x,
-      right: at("rightUpperArm").x - wrists.right.x,
+      left: leftShoulder.x - wrists.left.x,
+      right: rightShoulder.x - wrists.right.x,
     },
     balls,
   };
@@ -500,7 +504,7 @@ function prepareThighMeetsTrunk(
   forward: IAutoMovieVector3,
 ): (side: AutoMovieHumanSide) => (range: number) => number {
   const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-    HumanColliderPlacement(body, upright);
+    prepareHumanColliderPlacement(body)(upright);
   const trunk: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
     placed.filter((segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
       TRUNK.includes(segment.bone),
@@ -525,17 +529,29 @@ function prepareThighMeetsTrunk(
     // The turn of the thigh about its fixed axis, by the flexion.
     const turned: (flexion: number) => IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+    const segments = thigh.map((segment) => ({
+      pose: segment.pose,
+      offset: AutoMovieEngineVector3.subtract(segment.pose.position, hip),
+      pairs: segment.shapes.flatMap((shape) =>
+        trunk.flatMap((other) =>
+          other.shapes.map((against) => ({
+            pose: other.pose,
+            contact: AutoMovieEnginePhysics.prepareShapePairContact(shape, against),
+          })),
+        ),
+      ),
+    }));
     // Whether the thigh flexed by `flexion` stays within the give.
     function within(flexion: number): boolean {
       const turn: IAutoMovieQuaternion = turned(flexion);
-      for (const segment of thigh) {
+      for (const segment of segments) {
         const pose: IAutoMovieRigidTransform = {
           ...segment.pose,
           position: AutoMovieEngineVector3.add(
             hip,
             AutoMovieEngineQuaternion.rotateVector(
               turn,
-              AutoMovieEngineVector3.subtract(segment.pose.position, hip),
+              segment.offset,
             ),
           ),
           rotation: AutoMovieEngineQuaternion.multiply(
@@ -543,18 +559,12 @@ function prepareThighMeetsTrunk(
             segment.pose.rotation,
           ),
         };
-        for (const shape of segment.shapes)
-          for (const other of trunk)
-            for (const against of other.shapes)
-              if (
-                AutoMovieEnginePhysics.shapePairContact(
-                  pose,
-                  shape,
-                  other.pose,
-                  against,
-                ).distance < -AutoMovieEngineFilmTolerance.SELF
-              )
-                return false;
+        for (const pair of segment.pairs)
+          if (
+            pair.contact(pose, pair.pose).distance <
+            -AutoMovieEngineFilmTolerance.SELF
+          )
+            return false;
       }
       return true;
     }

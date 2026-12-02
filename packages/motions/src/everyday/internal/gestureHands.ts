@@ -2,7 +2,6 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
@@ -319,12 +318,7 @@ export namespace gestureHands {
           };
         },
       ),
-      (
-        t: number,
-        _channels?: readonly AutoMovieMotionHumanChannel[],
-        projection?: IAutoMovieMotionHumanPosture.Projection,
-      ): IAutoMovieMotionHumanPosture =>
-        prior(t, undefined, projection).posture,
+      (...args): IAutoMovieMotionHumanPosture => prior(...args).posture,
       plan,
     );
   }

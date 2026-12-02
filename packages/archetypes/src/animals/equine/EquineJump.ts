@@ -340,7 +340,7 @@ export namespace EquineJump {
       first.strides.secondsAt(n) < plan.when(request.end);
       n++
     ) {
-      const stride: QuadrupedStridePlan.IStride = first.strides.strideOf(n);
+      const stride: QuadrupedStridePlan.IPreparedStride = first.strides.strideOf(n);
       if (
         !AutoMovieArchetypeQuadrupedGait.LEADED.includes(stride.gait) ||
         [n - 1, n + 1, n + 2].some((k: number): boolean => {
@@ -442,7 +442,7 @@ export namespace EquineJump {
   function takeoff(
     trial: ITrial,
     n: number,
-    stride: QuadrupedStridePlan.IStride,
+    stride: QuadrupedStridePlan.IPreparedStride,
   ): ICandidate | undefined {
     const strides: QuadrupedStridePlan.IPlan = trial.strides;
     const lead: AutoMovieArchetypeQuadrupedBody.Limb =
@@ -465,7 +465,7 @@ export namespace EquineJump {
         ): number => strides.landing(a, next(a)) - strides.landing(b, next(b)),
       );
     const first: number = strides.landing(leading!, next(leading!));
-    const timing: AutoMovieArchetypeQuadrupedGait.ITiming = trial.clock.prepareTiming(stride.gait)(
+    const timing: AutoMovieArchetypeQuadrupedGait.ITiming = stride.timing(
       strides.secondsAt(first),
     );
     const takeoff: number = first + GAP + (timing.hindDuty ?? timing.duty);

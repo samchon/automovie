@@ -15,7 +15,7 @@ import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinemati
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { validatePose } from "../validation/internal/validatePose";
+import { prepareValidatePose } from "../validation/internal/validatePose";
 import { createGeometryActorReader } from "./createGeometryActorReader";
 
 /*
@@ -38,21 +38,14 @@ export function measureGeometryReach(
     request.shot,
   );
 
-  const target: IAutoMovieVector3 = reader.selector(
+  const target: IAutoMovieVector3 = reader.prepareSelector(
     request.target,
     props.design.world,
-    {
-      shot: actor.compiled.shot.id,
-      time: sampledTime,
-    },
-  );
+    actor.compiled.shot.id,
+  )(sampledTime);
 
-  const spatial: ReturnType<typeof reader.spatial> = reader.spatial(
-    actor.compiled,
-    request.actor,
-    sampledTime,
-    actor.model.skeleton,
-  );
+  const spatial: IAutoMovieGeometryActorReader.ISpatialSample =
+    reader.prepareSpatial(actor)(sampledTime);
 
   const nodeLocal: IAutoMovieVector3 | null = toModelPoint(
     target,
@@ -79,17 +72,29 @@ export function measureGeometryReach(
       `Actor "${request.actor}" has no skeleton. Bind a rigged model before reach measurement.`,
     );
 
-  const left: IArmReachMeasurement | null = measureArmReach(
-    actor.model.skeleton,
+  const skeleton: IAutoMovieSkeleton = actor.model.skeleton;
+  const rest: IAutoMovieResolvedBone[] = AutoMovieEngineKinematics.prepareResolvePose(
+    skeleton,
+    AutoMovieEngineHumanoidJointAxes,
+  )({ skeleton: skeleton.id, root: null, joints: [] });
+  let validate: ReturnType<typeof prepareValidatePose> | undefined;
+  const withinRom = (pose: IAutoMoviePose): boolean => {
+    validate ??= prepareValidatePose(skeleton);
+    return validate({ pose }).items.length === 0;
+  };
+  const left: IArmReachMeasurement | null = prepareArmReach(
+    skeleton,
+    rest,
     "left",
-    localTarget,
-  );
+    withinRom,
+  )(localTarget);
 
-  const right: IArmReachMeasurement | null = measureArmReach(
-    actor.model.skeleton,
+  const right: IArmReachMeasurement | null = prepareArmReach(
+    skeleton,
+    rest,
     "right",
-    localTarget,
-  );
+    withinRom,
+  )(localTarget);
 
   if (left === null && right === null)
     throw new Error(
@@ -127,22 +132,18 @@ interface IArmReachMeasurement {
   poseWithinRom: boolean;
 }
 
-function measureArmReach(
+function prepareArmReach(
   skeleton: IAutoMovieSkeleton,
+  rest: readonly IAutoMovieResolvedBone[],
   side: "left" | "right",
-  target: IAutoMovieVector3,
-): IArmReachMeasurement | null {
+  withinRom: (pose: IAutoMoviePose) => boolean,
+): (target: IAutoMovieVector3) => IArmReachMeasurement | null {
   const upperName: "leftUpperArm" | "rightUpperArm" =
     side === "left" ? "leftUpperArm" : "rightUpperArm";
   const lowerName: "leftLowerArm" | "rightLowerArm" =
     side === "left" ? "leftLowerArm" : "rightLowerArm";
   const handName: "leftHand" | "rightHand" =
     side === "left" ? "leftHand" : "rightHand";
-  const rest: IAutoMovieResolvedBone[] = AutoMovieEngineKinematics.resolvePose(
-    { skeleton: skeleton.id, root: null, joints: [] },
-    skeleton,
-    AutoMovieEngineHumanoidJointAxes,
-  );
   const upper: (typeof rest)[number] | undefined = rest.find(
     (bone: (typeof rest)[number]): boolean => bone.bone === upperName,
   );
@@ -153,28 +154,27 @@ function measureArmReach(
     (bone: (typeof rest)[number]): boolean => bone.bone === handName,
   );
   if (upper === undefined || lower === undefined || hand === undefined)
-    return null;
+    return (): null => null;
   const upperLength: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(lower.worldPosition, upper.worldPosition),
   );
   const lowerLength: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(hand.worldPosition, lower.worldPosition),
   );
-  if (upperLength < 1e-6 || lowerLength < 1e-6) return null;
-  const targetDistance: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(target, upper.worldPosition),
-  );
-  const gap: number = Math.max(0, targetDistance - upperLength - lowerLength);
-  const pose: IAutoMoviePose | null = AutoMovieEngineKinematics.reachPose(
-    skeleton,
-    side,
-    target,
-  );
-  return {
-    gap,
-    reachable: gap <= 1e-6,
-    poseWithinRom:
-      pose !== null && validatePose({ pose, skeleton }).items.length === 0,
+  if (upperLength < 1e-6 || lowerLength < 1e-6) return (): null => null;
+  const reachPose: ReturnType<typeof AutoMovieEngineKinematics.prepareReachPose> =
+    AutoMovieEngineKinematics.prepareReachPose(skeleton, side);
+  return (target: IAutoMovieVector3): IArmReachMeasurement => {
+    const targetDistance: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(target, upper.worldPosition),
+    );
+    const gap: number = Math.max(0, targetDistance - upperLength - lowerLength);
+    const pose: IAutoMoviePose | null = reachPose(target);
+    return {
+      gap,
+      reachable: gap <= 1e-6,
+      poseWithinRom: pose !== null && withinRom(pose),
+    };
   };
 }
 

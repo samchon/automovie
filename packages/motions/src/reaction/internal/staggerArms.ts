@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { motionHumanArmJointCarry } from "../../compose/internal/motionHumanArmJointCarry";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmJointCarry } from "../../compose/internal/motionHumanArmJointCarry";
 import { staggerBounds } from "./staggerBounds";
 import { staggerRecover } from "./staggerRecover";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
@@ -35,59 +35,75 @@ export function prepareStaggerArms(
   entry: IAutoMovieMotionHumanEntryState,
   recovery: staggerRecover.IRecovery,
   duration: number,
+): (
   carried: ((t: number) => readonly number[]) | undefined,
-): IAutoMovieMotionHumanPrimitive {
+) => IAutoMovieMotionHumanPrimitive {
   const swing: number = recovery.steps[0]!.land;
   const held: Record<
     AutoMovieHumanSide,
     IAutoMovieMotionHumanArmAngles.IAngles
   > = {
-    left: humanArmAnglesAngles(entry.pose, "left"),
-    right: humanArmAnglesAngles(entry.pose, "right"),
+    left: prepareHumanArmAnglesAngles("left")(entry.pose),
+    right: prepareHumanArmAnglesAngles("right")(entry.pose),
   };
   const onset: number = humanTimingSeconds(staggerBounds.ONSET);
   const end: number = recovery.steps.at(-1)!.land;
+  const rising: number = swing - onset;
+  const lowering: number = duration - end;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const carry: ReturnType<typeof prepareHumanArmJointCarry> =
+    prepareHumanArmJointCarry(body);
   function raised(t: number): number {
-    const rise: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, Math.max(0, (t - onset) / (swing - onset))),
+    const rise: number = share(
+      Math.min(1, Math.max(0, (t - onset) / rising)),
     );
-    const fall: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, Math.max(0, (t - end) / (duration - end))),
+    const fall: number = share(
+      Math.min(1, Math.max(0, (t - end) / lowering)),
     );
     return staggerBounds.ABDUCTION * Math.max(0, rise - fall);
   }
-  return {
-    channels: ["leftArm", "rightArm"],
-    start: 0,
-    end: duration,
-    write: (
-      posture: IAutoMovieMotionHumanPosture,
-      t: number,
-    ): IAutoMovieMotionHumanPosture => {
-      const more: number = raised(t);
-      const letOut: readonly number[] =
-        carried === undefined ? [0, 0] : carried(t);
-      function out(side: AutoMovieHumanSide): number {
-        return letOut[side === "left" ? 0 : 1]!;
-      }
-      function abducted(
-        side: AutoMovieHumanSide,
-      ): IAutoMovieMotionHumanArmAngles.IAngles {
-        return {
-          ...held[side],
-          upper: [
-            held[side].upper[0],
-            held[side].upper[1] + more + out(side),
-            held[side].upper[2],
-          ],
-        };
-      }
-      return motionHumanArmJointCarry(
-        body,
-        posture,
-        { left: abducted("left"), right: abducted("right") },
-        0,
-      );
-    },
+  return (
+    carried: ((t: number) => readonly number[]) | undefined,
+  ): IAutoMovieMotionHumanPrimitive => {
+    function prepareCarriage(): (t: number) => readonly number[] {
+      if (carried !== undefined) return carried;
+      const none: readonly number[] = [0, 0];
+      return (): readonly number[] => none;
+    }
+    const carriage: (t: number) => readonly number[] = prepareCarriage();
+    return {
+      channels: ["leftArm", "rightArm"],
+      start: 0,
+      end: duration,
+      write: (
+        posture: IAutoMovieMotionHumanPosture,
+        t: number,
+      ): IAutoMovieMotionHumanPosture => {
+        const more: number = raised(t);
+        const letOut: readonly number[] = carriage(t);
+        function abducted(
+          arm: IAutoMovieMotionHumanArmAngles.IAngles,
+          added: number,
+        ): IAutoMovieMotionHumanArmAngles.IAngles {
+          return {
+            ...arm,
+            upper: [
+              arm.upper[0],
+              arm.upper[1] + more + added,
+              arm.upper[2],
+            ],
+          };
+        }
+        return carry(
+          posture,
+          {
+            left: abducted(held.left, letOut[0]!),
+            right: abducted(held.right, letOut[1]!),
+          },
+          0,
+        );
+      },
+    };
   };
 }

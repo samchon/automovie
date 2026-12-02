@@ -4,25 +4,15 @@ import type {
 } from "@automovie/interface";
 
 /*
- * Lift known actors' placement points by their context eye height for lookAt
- * targets, one per staged node in their order. Other staged nodes and cameras
- * keep their borrowed placement points. Arm and locomotion targets use the
- * unlifted ones.
+ * Lift the selected actor's placement point by its eye height for lookAt.
+ * Staged nodes without a context keep their borrowed placement point.
  */
-export function actorAimPoints(
-  staged: IAutoMovieResumeActorSynthesisRuntime.IResult,
-): IAutoMovieResumeActorSynthesisRuntime.IResult {
-  return staged.map(
-    (
-      one: IAutoMovieResumeActorSynthesisRuntime.IStaged,
-    ): IAutoMovieResumeActorSynthesisRuntime.IStaged => {
-      const point: IAutoMovieVector3 | null = one.position;
-      const eyeHeight: number | undefined = one.context?.eyeHeight;
-      if (point === null || eyeHeight === undefined) return one;
-      return {
-        ...one,
-        position: { x: point.x, y: point.y + eyeHeight, z: point.z },
-      };
-    },
-  );
+export function actorAimPoint(
+  entry: IAutoMovieResumeActorSynthesisRuntime.IStaged,
+): IAutoMovieVector3 | null {
+  const point: IAutoMovieVector3 | null = entry.position;
+  const eyeHeight: number | undefined = entry.context?.eyeHeight;
+  return point === null || eyeHeight === undefined
+    ? point
+    : { x: point.x, y: point.y + eyeHeight, z: point.z };
 }

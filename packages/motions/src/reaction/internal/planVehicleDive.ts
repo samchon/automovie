@@ -11,11 +11,14 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDive,
+  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanVehicleHit,
+  IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
@@ -27,7 +30,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { vehicleFront } from "./vehicleFront";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacementPlace } from "../../posture/internal/humanColliderPlacementPlace";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
@@ -48,7 +51,7 @@ export function planVehicleDive(
   const p: IAutoMovieMotionHumanVehicleHit.IDive = context.params;
   const body: IAutoMovieMotionHumanBody = context.body;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.vehicle);
-  const front: vehicleFront.IFront = vehicleFront.read(context, p.vehicle);
+  const front: vehicleFront.IFront = vehicleFront.read(reader, p.vehicle);
   const hips: IAutoMovieVector3 = preparePoseBones(body)(context.entry.pose)[
     AutoMovieEngineBoneIndex.hips
   ]!.worldPosition;
@@ -129,51 +132,75 @@ export function planVehicleDive(
 
   // The dive, shifted to start `delay` after the action's start.
   const total: number = delay + leap.end;
+  const arrivalRatio: number = (arrival - context.offset) / total;
   const shift: (ratio: number) => number = prepareShift(
     delay,
     leap.end,
     total,
   );
-  const contacts: IAutoMovieMotionHumanContactWindow[] = leap.contacts.map(
-    (
-      window: IAutoMovieMotionHumanContactWindow,
-    ): IAutoMovieMotionHumanContactWindow => ({
-      ...window,
-      start: window.start === 0 ? 0 : shift(window.start),
-      end: shift(window.end),
-    }),
-  );
-  return {
-    ...leap,
-    end: total,
-    events: [
-      ...leap.events.map(
-        (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
-          ...event,
-          ratio: shift(event.ratio),
-        }),
-      ),
-      { name: "arrival", ratio: (arrival - context.offset) / total },
-    ],
-    contacts,
-    ...(leap.physicalWindow === undefined || leap.physicalWindow === null
-      ? {}
-      : {
-          physicalWindow: {
-            start: delay + leap.physicalWindow.start,
-            end: delay + leap.physicalWindow.end,
-          },
-        }),
-    base: { kind: "lying" },
-    posture: (
+  function prepareDelayed(
+    source: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanActionPlan {
+    const { prepare, preparePosture, ...plan } = source;
+    const contacts: IAutoMovieMotionHumanContactWindow[] = source.contacts.map(
+      (
+        window: IAutoMovieMotionHumanContactWindow,
+      ): IAutoMovieMotionHumanContactWindow => ({
+        ...window,
+        start: window.start === 0 ? 0 : shift(window.start),
+        end: shift(window.end),
+      }),
+    );
+    return {
+      ...plan,
+      end: total,
+      events: [
+        ...source.events.map(
+          (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
+            ...event,
+            ratio: shift(event.ratio),
+          }),
+        ),
+        { name: "arrival", ratio: arrivalRatio },
+      ],
+      contacts,
+      ...(source.physicalWindow === undefined || source.physicalWindow === null
+        ? {}
+        : {
+            physicalWindow: {
+              start: delay + source.physicalWindow.start,
+              end: delay + source.physicalWindow.end,
+            },
+          }),
+      base: { kind: "lying" },
+      posture: prepareRead(source.posture),
+      ...(preparePosture === undefined
+        ? {}
+        : {
+            preparePosture: (
+              channels: readonly AutoMovieMotionHumanChannel[],
+            ): IAutoMovieMotionHumanActionPlan.Read =>
+              prepareRead(preparePosture.call(source, channels)),
+          }),
+      ...(prepare === undefined
+        ? {}
+        : {
+            prepare: (): IAutoMovieMotionHumanActionPlan =>
+              prepareDelayed(prepare.call(source)),
+          }),
+    };
+  }
+  function prepareRead(
+    read: IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    return (
       t: number,
-      channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
+      evaluation?: IAutoMovieMotionHumanEvaluation,
     ): IAutoMovieMotionHumanPosture =>
-      t < delay
-        ? leap.posture(0, channels, projection)
-        : leap.posture(t - delay, channels, projection),
-  };
+      read(t < delay ? 0 : t - delay, projection, evaluation);
+  }
+  return prepareDelayed(leap);
 }
 
 /*
@@ -198,15 +225,28 @@ function prepareClear(
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const poseOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
-  const place: ReturnType<typeof prepareHumanColliderPlacement> =
-    prepareHumanColliderPlacement(body);
+  const place: ReturnType<
+    typeof prepareHumanColliderPlacementPlace<
+      ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>[]
+    >
+  > = prepareHumanColliderPlacementPlace(
+    body.colliders.segments,
+    (
+      segment: IAutoMovieMotionHumanColliders.ISegment,
+    ): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>[] =>
+      segment.shapes.map(
+        (
+          shape: IAutoMoviePhysicalShape,
+        ): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds> =>
+          AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
+      ),
+  );
   return (t: number): boolean => {
     const posed: IAutoMovieMotionHumanPosture = leap.posture(t);
     const bones: IAutoMovieResolvedBones = poseOf(resolve(posed).pose);
-    for (const { pose, shapes } of place(bones))
-      for (const shape of shapes) {
-        const box: IAutoMoviePhysicalShapeBounds.IResult =
-          AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose);
+    for (const { pose, prepared } of place(bones))
+      for (const bounds of prepared) {
+        const box: IAutoMoviePhysicalShapeBounds.IResult = bounds(pose);
         for (const x of [box.min.x, box.max.x])
           for (const z of [box.min.z, box.max.z]) {
             const corner: IAutoMovieVector3 = local({

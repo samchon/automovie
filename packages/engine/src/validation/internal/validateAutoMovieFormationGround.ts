@@ -1,6 +1,5 @@
 import type {
   IAutoMovieFormationSlotPlacement,
-  IAutoMovieSampledFormationMotion,
   IAutoMovieShotContract,
   IAutoMovieValidateFormationGround,
 } from "@automovie/interface";
@@ -15,7 +14,7 @@ import {
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import { engineDiagnostic } from "./engineDiagnostic";
-import { formationGroundEscape } from "./formationGroundEscape";
+import { prepareFormationGroundEscape } from "./formationGroundEscape";
 import { formationGroundMembers } from "./formationGroundMembers";
 import { formationGroundSampleTimes } from "./formationGroundSampleTimes";
 import { formationSlotGroundSampleTimes } from "./formationSlotGroundSampleTimes";
@@ -33,6 +32,7 @@ export function validateAutoMovieFormationGround(
 ): IAutoMovieDiagnostic[] {
   const space: IAutoMovieSpace | null | undefined = value.scene.space;
   if (space === undefined || space === null) return [];
+  const escapeAt = prepareFormationGroundEscape(space);
   const cues: readonly IAutoMovieFormationMotion[] =
     value.formationMotions ?? [];
   const slotCues: readonly IAutoMovieFormationSlotMotion[] =
@@ -47,12 +47,15 @@ export function validateAutoMovieFormationGround(
       (cue: IAutoMovieFormationSlotMotion): boolean =>
         cue.formation === formation.id,
     );
+    const sampleMotion =
+      AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(own, formation.id);
+    const slots = sampleMotion.prepareSlots(formation);
     // The outermost members, carried as points through the same transform the
     // runtime places them with, plus every member a cue singles out. The
     // outermost set is keyed by slot so a member that is both is measured once,
     // and measured with its own cue rather than without it.
     const members: Map<number, IFormationMemberPoint> = new Map(
-      formationGroundMembers(formation).map(
+      formationGroundMembers(formation.count, slots.rest).map(
         (member: IFormationMemberPoint): [number, IFormationMemberPoint] => [
           member.slot,
           member,
@@ -64,7 +67,7 @@ export function validateAutoMovieFormationGround(
         if (members.has(slot) || slot < 0 || slot >= formation.count) continue;
         members.set(slot, {
           slot,
-          point: AutoMovieEnginePopulationFormation.formationSlotPosition(formation, slot),
+          point: slots.rest(slot),
         });
       }
     // How far out the furthest measured member sits, which is what turns an
@@ -94,8 +97,7 @@ export function validateAutoMovieFormationGround(
                   0,
                   ...[...members.values()].map(
                     (member: IFormationMemberPoint): number => {
-                      const target: IAutoMovieVector3 = AutoMovieEnginePopulationFormation.formationSlotPosition(
-                        formation,
+                      const target: IAutoMovieVector3 = slots.rest(
                         member.slot,
                         { layout: cue.layout!, progress: 1 },
                       );
@@ -123,6 +125,19 @@ export function validateAutoMovieFormationGround(
     // a branch nothing can reach is a branch nothing can test.
     const first: number = times[0];
     const resting: boolean = first === undefined || first > 0;
+    const place = AutoMovieEnginePopulationFormation.preparePlaceFormationSlot(
+      formation.anchor,
+      formation.facingDeg,
+    );
+    const prepared = [...members.values()].map((member) => ({
+      ...member,
+      positionAt: slots.prepareMember(member.slot, member.point),
+      motion: AutoMovieEnginePopulationFormation.prepareSampleFormationSlotMotion(
+        ownSlots,
+        formation.id,
+        member.slot,
+      ),
+    }));
     // Walked rather than collected, and stopped at the first escape. A cue is
     // sampled up to the cap, so gathering every member at every sampled time
     // before taking the first would measure a unit hundreds of times over to
@@ -136,10 +151,7 @@ export function validateAutoMovieFormationGround(
       // the question here is what tells the sampler below that it has a time.
       if (time === null) {
         for (const member of members.values()) {
-          const off: IFormationCarry | null = formationGroundEscape(
-            space,
-            member.point,
-          );
+          const off: IFormationCarry | null = escapeAt(member.point);
           if (off === null) continue;
           escape = { time, place: member.point, ...off };
           break;
@@ -147,41 +159,25 @@ export function validateAutoMovieFormationGround(
         if (escape !== null) break;
         continue;
       }
-      const motion: IAutoMovieSampledFormationMotion =
-        AutoMovieEnginePopulationFormation.sampleFormationMotion(
-          own,
-          formation.id,
-          time,
-        );
-      for (const member of members.values()) {
+      const { motion, arrangement } = sampleMotion.sample(time);
+      const placeMember = place(motion);
+      for (const member of prepared) {
         // Re-read where the design puts this member when a cue is re-forming
         // the unit: the arrangement itself is moving, so the point the cached
         // sweep found is where the member stood before the re-form began. Read
         // once per member per sampled time, and only when a re-form is under
         // way -- a unit that keeps its arrangement pays nothing.
-        const designed: IAutoMovieVector3 =
-          motion.reform === null
-            ? member.point
-            : AutoMovieEnginePopulationFormation.formationSlotPosition(formation, member.slot, motion.reform);
-        const placed: IAutoMovieFormationSlotPlacement = AutoMovieEnginePopulationFormation.placeFormationSlot({
-          position: designed,
+        const placed: IAutoMovieFormationSlotPlacement = placeMember({
+          position: member.positionAt(arrangement),
           facingDeg: formation.facingDeg,
-          anchor: formation.anchor,
-          baseFacingDeg: formation.facingDeg,
-          unit: motion,
-          member: AutoMovieEnginePopulationFormation.sampleFormationSlotMotion(
-            ownSlots,
-            formation.id,
-            member.slot,
-            time,
-          ),
+          member: member.motion(time),
         });
         // A member the shot has taken out is standing nowhere, so no surface
         // has to carry it. Refusing a shot for a member nobody can see is the
         // false refusal this gate exists never to make.
         if (placed.present === false) continue;
         const off: IFormationCarry | null =
-          formationGroundEscape(space, placed.position);
+          escapeAt(placed.position);
         if (off === null) continue;
         escape = { time, place: placed.position, ...off };
         break;

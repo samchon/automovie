@@ -1,24 +1,74 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieClosestSegmentPoints,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IClosestSegmentParameters } from "./IClosestSegmentParameters";
 import { AutoMovieEngineMath } from "../AutoMovieEngineMath";
+
+/* A segment's raw span, with its start borrowed from the caller. */
+export interface IPreparedClosestSegment {
+  start: IAutoMovieVector3;
+  span: IAutoMovieVector3;
+}
+
+/* Subtract the endpoints now; admission still belongs to the pair read. */
+export function prepareClosestSegment(
+  start: IAutoMovieVector3,
+  end: IAutoMovieVector3,
+): IPreparedClosestSegment {
+  return {
+    start,
+    span: { x: end.x - start.x, y: end.y - start.y, z: end.z - start.z },
+  };
+}
+
+/* Read the closest witnesses and distance using the shared parameter solve. */
+export function closestPreparedSegmentPoints(
+  first: IPreparedClosestSegment,
+  second: IPreparedClosestSegment,
+): IAutoMovieClosestSegmentPoints {
+  const along: IClosestSegmentParameters | null =
+    solveClosestSegmentParameters(first, second);
+  const { start: a, span: u }: IPreparedClosestSegment = first;
+  const { start: c, span: v }: IPreparedClosestSegment = second;
+  if (along === null)
+    return { pointA: { ...a }, pointB: { ...c }, distance: 0 };
+  const { s, t }: IClosestSegmentParameters = along;
+  const pointA: IAutoMovieVector3 = {
+    x: a.x + u.x * s,
+    y: a.y + u.y * s,
+    z: a.z + u.z * s,
+  };
+  const pointB: IAutoMovieVector3 = {
+    x: c.x + v.x * t,
+    y: c.y + v.y * t,
+    z: c.z + v.z * t,
+  };
+  const distance: number = Math.hypot(
+    pointA.x - pointB.x,
+    pointA.y - pointB.y,
+    pointA.z - pointB.z,
+  );
+  if (AutoMovieEngineMath.overflowsBinary64(distance))
+    throw new Error(
+      "Segment proximity cannot represent its witness distance.",
+    );
+  return { pointA, pointB, distance };
+}
 
 /*
  * The closest pair's parameters along the two segments, or null when every
  * difference is zero, so the segments are one point.
  */
 export function solveClosestSegmentParameters(
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-  c: IAutoMovieVector3,
-  d: IAutoMovieVector3,
+  first: IPreparedClosestSegment,
+  second: IPreparedClosestSegment,
 ): IClosestSegmentParameters | null {
-  const rawUx: number = b.x - a.x;
-  const rawUy: number = b.y - a.y;
-  const rawUz: number = b.z - a.z;
-  const rawVx: number = d.x - c.x;
-  const rawVy: number = d.y - c.y;
-  const rawVz: number = d.z - c.z;
+  const { start: a, span: u }: IPreparedClosestSegment = first;
+  const { start: c, span: v }: IPreparedClosestSegment = second;
+  const { x: rawUx, y: rawUy, z: rawUz }: IAutoMovieVector3 = u;
+  const { x: rawVx, y: rawVy, z: rawVz }: IAutoMovieVector3 = v;
   const rawRx: number = a.x - c.x;
   const rawRy: number = a.y - c.y;
   const rawRz: number = a.z - c.z;

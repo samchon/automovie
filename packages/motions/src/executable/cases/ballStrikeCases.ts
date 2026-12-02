@@ -5,6 +5,7 @@ import {
 import type {
   IAutoMovieMotionHumanKickBall,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanTemplate,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -15,6 +16,11 @@ import { ballStrikeCaseBall } from "./internal/ballStrikeCaseBall";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
+
+// This case waits for its action's prepared entry.
+const TEMPLATE:
+  | IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanKickBall.IParams>
+  | undefined = undefined;
 
 /*
  * Capture cases of the ball-strike family: `ball-kick`, a standing instep kick
@@ -33,8 +39,14 @@ export function ballStrikeCases(
 ): IMotionCaptureCase[] {
   const out: IMotionCaptureCase[] = [];
   for (const id of bodies) {
+    const name: string = `ball-kick${bodies.length === 1 ? "" : `-${id}`}`;
+    if (TEMPLATE === undefined) {
+      out.push(
+        FamilyCaseKit.refused(name, "kickBall has no prepared template"),
+      );
+      continue;
+    }
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
-    const suffix: string = bodies.length === 1 ? "" : `-${id}`;
     const radius: number = 0.11;
     const foot: IAutoMovieVector3 =
       who.body.rest[AutoMovieEngineBoneIndex.rightFoot]!;
@@ -50,7 +62,11 @@ export function ballStrikeCases(
       FamilyCaseKit.perform(
         "ball",
         [{ subject: "a", body: who.body }],
-        AutoMovieMotionHumanChain.subject("a").act("kickBall", params).node,
+        AutoMovieMotionHumanChain.subject("a").play({
+          name: "kickBall",
+          template: TEMPLATE,
+          params,
+        }).node,
         [ballStrikeCaseBall(centre, radius)],
       );
     const contact: number = FamilyCaseKit.event(performance, "stroke");
@@ -65,7 +81,7 @@ export function ballStrikeCases(
     for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24)
       for (const s of sockets(bonesOf(t))) under = Math.min(under, s.point.y);
     out.push({
-      name: `ball-kick${suffix}`,
+      name,
       times: FamilyCaseKit.times(performance, 0.1, [[contact, "contact"]]),
       performers: [FamilyCaseKit.figure(performance, who.man)],
       targets: [{ at: centre, radius, color: 0xe0e0e0 }],

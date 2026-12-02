@@ -1,10 +1,9 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+import { prepareWalkClockPosture } from "./walkTempo";
 import type { IWalkStationPlan } from "./walkStation";
 import type { WalkStationHorizontalRoot } from "./walkStation";
 import type { WalkStationHorizontalPoint } from "./walkStation";
@@ -65,12 +64,7 @@ export function prepareWalkPaced(
           horizontalRoot: (film: number): WalkStationHorizontalPoint =>
             source(toPlan(film)),
         }),
-    posture: (
-      film: number,
-      channels?: readonly AutoMovieMotionHumanChannel[],
-      projection?: IAutoMovieMotionHumanPosture.Projection,
-    ): IAutoMovieMotionHumanPosture =>
-      plan.posture(toPlan(film), channels, projection),
+    ...prepareWalkClockPosture(plan, toPlan),
   };
 }
 

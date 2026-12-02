@@ -33,9 +33,6 @@ export function prepareHumanArmSurfaceLift(
   const normal: IAutoMovieVector3 = at.normal;
   const shape: NonNullable<HumanArmTrajectoryPairs.ILocated["shape"]> = at.shape;
   const height: number = at.height ?? at.gap(at.point);
-  const gap: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
-  > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(shape.pose);
   const touch: ReturnType<
     typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
   > = AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape.shape);
@@ -79,7 +76,7 @@ export function prepareHumanArmSurfaceLift(
     while (high - low > resolution) {
       const mid: number = (low + high) / 2;
       const trial: IAutoMovieVector3 = point(mid);
-      if (gap(trial, trial) < height) low = mid;
+      if (at.gap(trial) < height) low = mid;
       else high = mid;
     }
     return { metres: -high, normal };

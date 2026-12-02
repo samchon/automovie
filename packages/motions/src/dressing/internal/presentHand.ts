@@ -1,11 +1,10 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPresentHand,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
@@ -27,13 +26,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * over the hand's travel. Events: `ready` once presented, `relax` as it starts
  * back.
  */
-export const presentHand: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPresentHand> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "presentHand",
-    interrupts: {},
-    plan: planPresentHand,
-  });
-
 /*
  * How far out from the midline the presented hand comes, as a share of the
  * shoulder's half width (provisional, missing: where a person offering a hand
@@ -57,9 +49,9 @@ const PALM_DOWN: IAutoMovieQuaternion = {
 /*
  * The hand's reach to the presented place, its hold and its return.
  */
-function planPresentHand(
+export function presentHand(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPresentHand>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const params: IAutoMovieMotionHumanPresentHand = context.params;
   AutoMovieMotionHumanRefusal.Bound.above("hold", params.hold, 0, "s");
   const side: AutoMovieHumanSide = params.side ?? "left";
@@ -104,7 +96,9 @@ function planPresentHand(
         { name: "relax", length: { type: "transport", reach } },
       ],
     });
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    family: "presentHand",
+    interrupts: {},
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -120,5 +114,5 @@ function planPresentHand(
       }),
     ],
     decisive: "ready",
-  };
+  });
 }

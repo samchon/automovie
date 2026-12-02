@@ -71,45 +71,48 @@ export namespace AutoMovieHumanHandStar {
     return [a, b, c];
   }
 
-  /** Palm skin at a station and angle, with the valleys between the knuckles. */
-  export function palmSkin(
-    field: IAutoMovieHumanHandStarField,
-    a: number,
-    theta: number,
-  ): AutoMovieVector3Tuple {
-    let p: [number, number] = starPoint(field, a, theta);
-    for (const web of AutoMovieHumanArmPrior.PRIOR.hand.webs)
-      p = webbed(p, a, web);
-    return [a, p[0], p[1]];
+  /** Palm readers from the thumb's branch to the finger roots. */
+  export interface IPalm {
+    /** The span from the thumb's branch to the central finger root, mm. */
+    span: number;
+
+    /** The skin at a station and phase. */
+    skin: (a: number, theta: number) => AutoMovieVector3Tuple;
+
+    /** The skin at a share of the palm's span and phase. */
+    point: (u: number, theta: number) => AutoMovieVector3Tuple;
   }
 
-  /** The finger roots' curve: its station at each place across the hand. */
-  export function knuckle(b: number): number {
+  /** Prepare the palm's knuckle line and its web valleys. */
+  export function preparePalm(field: IAutoMovieHumanHandStarField): IPalm {
     const prior: IAutoMovieHumanArmPrior.IHandPrior =
       AutoMovieHumanArmPrior.PRIOR.hand;
-    return AutoMovieHumanMonotoneCubic.interpolate(
-      [
-        [prior.ends[0]![0]!, prior.ends[0]![1]!],
-        [prior.ends[1]![0]!, prior.ends[1]![1]!],
-        ...prior.webs.map(
-          (w: IAutoMovieHumanArmPrior.IWeb): [number, number] => [w.b, w.a],
-        ),
-      ],
-      b,
-    );
-  }
+    const knots: [number, number][] = [
+      [prior.ends[0]![0]!, prior.ends[0]![1]!],
+      [prior.ends[1]![0]!, prior.ends[1]![1]!],
+      ...prior.webs.map(
+        (w: IAutoMovieHumanArmPrior.IWeb): [number, number] => [w.b, w.a],
+      ),
+    ];
+    const branch: number = prior.branch;
+    const knuckle: (b: number) => number =
+      AutoMovieHumanMonotoneCubic.prepareInterpolate(knots);
+    const span: number = knuckle(0) - branch;
+    const smoother: (ratio: number) => number =
+      AutoMovieEngineEnvelope.prepareSmoother();
+    function skin(a: number, theta: number): AutoMovieVector3Tuple {
+      let p: [number, number] = starPoint(field, a, theta);
+      for (const web of prior.webs) p = webbed(p, a, web, smoother);
+      return [a, p[0], p[1]];
+    }
 
-  /** Palm skin on the family from the thumb's branch (0) to the finger roots (1). */
-  export function palmPoint(
-    field: IAutoMovieHumanHandStarField,
-    u: number,
-    theta: number,
-  ): AutoMovieVector3Tuple {
-    const from: number = AutoMovieHumanArmPrior.PRIOR.hand.branch;
-    let a: number = from + u * (knuckle(0) - from);
-    for (let i: number = 0; i < 3; i++)
-      a = from + u * (knuckle(starPoint(field, a, theta)[0]) - from);
-    return palmSkin(field, a, theta);
+    function point(u: number, theta: number): AutoMovieVector3Tuple {
+      let a: number = branch + u * span;
+      for (let i: number = 0; i < 3; i++)
+        a = branch + u * (knuckle(starPoint(field, a, theta)[0]) - branch);
+      return skin(a, theta);
+    }
+    return { span, skin, point };
   }
 
   /*
@@ -119,11 +122,12 @@ export namespace AutoMovieHumanHandStar {
     p: [number, number],
     a: number,
     web: IAutoMovieHumanArmPrior.IWeb,
+    smoother: (ratio: number) => number,
   ): [number, number] {
     const g: number =
       web.depth *
       Math.exp(-0.5 * ((p[0] - web.b) / web.width) ** 2) *
-      AutoMovieEngineEnvelope.smoother((a - web.a + web.reach) / web.reach);
+      smoother((a - web.a + web.reach) / web.reach);
     return [p[0], web.c + (p[1] - web.c) * (1 - g)];
   }
 }

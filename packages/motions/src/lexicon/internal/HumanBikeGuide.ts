@@ -385,15 +385,15 @@ function planHumanBikeGuide(
   // the hips' sink of the read: the hand nearer the bicycle on the walking
   // side's grip.
   const handleGrip: AquaticProp.IGrip = AquaticProp.prepareGrip(body, other);
-  function taken(sink: number): IAutoMovieHumanLimbGoal {
+  function taken(
+    sink: number,
+    handle: ReturnType<typeof handleAt>[number]["world"],
+  ): IAutoMovieHumanLimbGoal {
     const at: IAutoMovieMotionHumanPosture = bodyAt(
       HumanBikeGuideData.REACH,
       sink,
     );
-    const goal: IAutoMovieHumanLimbGoal = handleGrip.hold(
-      at,
-      handleAt(start + HumanBikeGuideData.REACH)[0]!.world,
-    );
+    const goal: IAutoMovieHumanLimbGoal = handleGrip.hold(at, handle);
     const pelvis: IAutoMovieResolvedBone =
       pelvisAt(at)[AutoMovieEngineBoneIndex.hips]!;
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
@@ -448,15 +448,11 @@ function planHumanBikeGuide(
     prepareHumanTrunkReachLower(armReach);
   const checkReach: ReturnType<typeof prepareCheckHumanReach> =
     prepareCheckHumanReach(body, `${other}Arm`);
-  function sunk(): number {
-    const at: IAutoMovieMotionHumanPosture = upright(
-      HumanBikeGuideData.REACH,
-      0,
-    );
-    const target: IAutoMovieVector3 = handleGrip.hold(
-      at,
-      handleAt(start + HumanBikeGuideData.REACH)[0]!.world,
-    ).point;
+  function sunk(
+    at: IAutoMovieMotionHumanPosture,
+    handle: ReturnType<typeof handleAt>[number]["world"],
+  ): number {
+    const target: IAutoMovieVector3 = handleGrip.hold(at, handle).point;
     return (
       lowerBy({
         shoulder: checkReach(at, target).root,
@@ -532,18 +528,18 @@ function planHumanBikeGuide(
   }
   const omitNear: ReturnType<typeof prepareOmitHumanLimbs> =
     prepareOmitHumanLimbs([side === "left" ? "leftArm" : "rightArm"]);
-  // What the plan solves once the performance shows the bicycle (the plan's
-  // prepare stage): the hips' sink and the near hand's hold. While the
-  // schedule is resolved, a read solves them on the bicycle as placed so far.
+  // The preview reads the then-current bicycle when its posture is requested.
+  // Final preparation binds the committed handle, hip sink and hand goal.
   interface ISolved {
     sink: number;
     arm: IAutoMovieHumanLimbGoal;
   }
   function solve(): ISolved {
-    const sink: number = sunk();
-    return { sink, arm: taken(sink) };
+    const at: IAutoMovieMotionHumanPosture = upright(HumanBikeGuideData.REACH, 0);
+    const handle = handleAt(start + HumanBikeGuideData.REACH)[0]!.world;
+    const sink: number = sunk(at, handle);
+    return { sink, arm: taken(sink, handle) };
   }
-  let solved: ISolved | undefined;
   function read(
     t: number,
     { sink, arm }: ISolved,
@@ -555,15 +551,23 @@ function planHumanBikeGuide(
     posture.joints = { ...posture.joints, ...kept };
     return posture;
   }
-  const plan: IAutoMovieMotionHumanActionPlan = {
+  const metadata: Omit<IAutoMovieMotionHumanActionPlan, "posture" | "prepare"> = {
     end: duration,
     events,
     contacts,
     defaults: [margin.use],
-    posture: (t: number): IAutoMovieMotionHumanPosture =>
-      read(t, solved ?? solve()),
-    prepare: (): void => {
-      solved = solve();
+  };
+  const rest: IAutoMovieMotionHumanArmAngles.IAngles =
+    prepareHumanArmAnglesAngles(other)(entry.pose);
+  const plan: IAutoMovieMotionHumanActionPlan = {
+    ...metadata,
+    posture: (t: number): IAutoMovieMotionHumanPosture => read(t, solve()),
+    prepare: (): IAutoMovieMotionHumanActionPlan => {
+      const solved: ISolved = solve();
+      return {
+        ...metadata,
+        posture: (t: number): IAutoMovieMotionHumanPosture => read(t, solved),
+      };
     },
   };
   function pelvisAt(
@@ -578,7 +582,7 @@ function planHumanBikeGuide(
     context,
     plan,
     side: other,
-    rest: prepareHumanArmAnglesAngles(other)(entry.pose),
+    rest,
     span: {
       start: 0,
       ready: HumanBikeGuideData.REACH,

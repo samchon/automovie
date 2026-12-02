@@ -6,6 +6,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
@@ -14,19 +15,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanHandFingers } from "../../compose/internal/humanHandFingers";
-import { humanLegArc } from "../../compose/internal/humanLegArc";
-import { humanLegGoal } from "../../compose/internal/humanLegGoal";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanHandFingers } from "../../compose/internal/humanHandFingers";
+import { prepareHumanLegArc } from "../../compose/internal/humanLegArc";
+import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { motionHumanElbowPlace } from "../../compose/internal/motionHumanElbowPlace";
+import { prepareHumanElbowPlace } from "../../compose/internal/motionHumanElbowPlace";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { AquaticEdge } from "./AquaticEdge";
 import { AquaticPosture } from "./AquaticPosture";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
-import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 
@@ -69,8 +70,9 @@ export namespace AquaticEdgeExit {
 
     // The swimmer faces into the deck from the water. Their left hand is on
     // the negative side of the edge's transverse axis.
+    const deckPoint = AquaticEdge.prepareAt(edge);
     function on(back: number, side: number): IAutoMovieVector3 {
-      return AquaticEdge.at(edge, -back, side, 0);
+      return deckPoint(-back, side, 0);
     }
     const palms: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
       left: on(PALM_BACK, -PALM_SIDE),
@@ -84,24 +86,23 @@ export namespace AquaticEdgeExit {
     ]!.worldPosition;
     const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
       AquaticPosture.prepareKey(entry.posture);
+    const exercise = ExerciseKey.prepareFrom(body);
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const press: IAutoMovieMotionHumanPosture = keyed(
-      ExerciseKey.from(
-        body,
+      exercise(
         { pitch: 15, neck: -10 },
         { hip: 40, knee: 30, shoulder: 20, raise: 15, elbow: 5 },
       ),
     );
     const kneel: IAutoMovieMotionHumanPosture = keyed(
-      ExerciseKey.from(
-        body,
+      exercise(
         { pitch: 78 },
         { hip: 121, knee: 125, shoulder: 30, raise: 15, elbow: 15 },
       ),
     );
-    const upright: IAutoMovieMotionHumanPosture = keyed(
-      ExerciseKey.from(body, {}, {}),
-      { ...stand },
-    );
+    const upright: IAutoMovieMotionHumanPosture = keyed(exercise({}, {}), {
+      ...stand,
+    });
     const up: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
       body,
       entry.posture,
@@ -134,11 +135,10 @@ export namespace AquaticEdgeExit {
     });
     function kneesOf(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
       const posed = markers(posture);
-      return AutoMovieEngineVector3.lerp(
+      return AutoMovieEngineVector3.prepareLerp(
         posed[AutoMovieEngineBoneIndex.leftLowerLeg]!.worldPosition,
         posed[AutoMovieEngineBoneIndex.rightLowerLeg]!.worldPosition,
-        0.5,
-      );
+      )(0.5);
     }
     function shift(
       posture: IAutoMovieMotionHumanPosture,
@@ -262,7 +262,7 @@ export namespace AquaticEdgeExit {
               goal.point,
               AutoMovieEngineQuaternion.rotateVector(
                 goal.rotation!,
-                HumanHand.offset(body, side, site, "flat").point,
+                HumanHand.prepareOffset(body, side, site, "flat")().point,
               ),
             ),
         );
@@ -278,30 +278,35 @@ export namespace AquaticEdgeExit {
 
     // The feet arrive at their standing sockets before the plant opens and
     // retain those places as the hips finish rising.
+    const legGoal = {
+      left: prepareHumanLegGoal(body, "left"),
+      right: prepareHumanLegGoal(body, "right"),
+    };
+    const elbowsAt = {
+      left: prepareHumanElbowPlace(body, "left"),
+      right: prepareHumanElbowPlace(body, "right"),
+    };
+    const clearance: number = body.measure.footLength * 0.2;
     function landFeet(
       posture: IAutoMovieMotionHumanPosture,
       ratio: number,
     ): IAutoMovieMotionHumanPosture {
       const shown = feet(posture);
       const settled: boolean = ratio >= 1;
-      const transfer: number =
-        AutoMovieEngineMotionSampling.minimumJerkShare(ratio);
+      const transfer: number = share(ratio);
       const limbs = { ...posture.limbs };
       for (const side of HumanHand.SIDES) {
         const name = side === "left" ? "leftFoot" : "rightFoot";
         const from = shown[AutoMovieEngineBoneIndex[name]]!;
-        limbs[side === "left" ? "leftLeg" : "rightLeg"] = humanLegGoal(
-          body,
+        limbs[side === "left" ? "leftLeg" : "rightLeg"] = legGoal[side](
           posture,
-          side,
           settled
             ? finishes[side]
-            : humanLegArc(
+            : prepareHumanLegArc(
                 { ankle: from.worldPosition, rotation: from.worldRotation },
                 finishes[side],
-                body.measure.footLength * 0.2,
-                transfer,
-              ),
+                clearance,
+              )(transfer),
           settled,
         );
       }
@@ -321,10 +326,8 @@ export namespace AquaticEdgeExit {
         const frame = u > PRESS ? { ...target, limits: undefined } : target;
         return posture === undefined || u < PLACE || u > KNEE
           ? frame
-          : motionHumanElbowPlace(
-              body,
+          : elbowsAt[side](
               posture,
-              side,
               frame,
               (): IAutoMovieVector3 => elbows[side],
             );
@@ -334,6 +337,10 @@ export namespace AquaticEdgeExit {
         rightArm: aim("right", right(reach)),
       };
     }
+    const slideHips = AutoMovieEngineVector3.prepareLerp(hips0, staged);
+    const pressHips = AutoMovieEngineVector3.prepareLerp(staged, pressed);
+    const raiseKnee = AutoMovieEngineVector3.prepareLerp(firstKnee, raisedKnee);
+    const restKnee = AutoMovieEngineVector3.prepareLerp(raisedKnee, restedKnee);
     const plan: IAutoMovieMotionHumanActionPlan = {
       end: DURATION,
       contacts,
@@ -392,37 +399,18 @@ export namespace AquaticEdgeExit {
         }
         let posture: IAutoMovieMotionHumanPosture;
         if (u <= PRESS) {
-          const advance = AutoMovieEngineMotionSampling.minimumJerkShare(
-            Math.min(1, u / PLACE),
-          );
+          const advance = share(Math.min(1, u / PLACE));
           const load = Math.max(0, (u - PLACE) / (PRESS - PLACE));
           const shaped = up(load);
-          const hips =
-            u < PLACE
-              ? AutoMovieEngineVector3.lerp(hips0, staged, advance)
-              : AutoMovieEngineVector3.lerp(
-                  staged,
-                  pressed,
-                  AutoMovieEngineMotionSampling.minimumJerkShare(load),
-                );
+          const hips = u < PLACE ? slideHips(advance) : pressHips(share(load));
           posture = shift(shaped, hipsOf(shaped), hips);
         } else {
           const overDeck = (u - PRESS) / (KNEE - PRESS);
           const shaped = over(Math.min(1, 2 * overDeck));
           const knee =
             overDeck < 0.5
-              ? AutoMovieEngineVector3.lerp(
-                  firstKnee,
-                  raisedKnee,
-                  AutoMovieEngineMotionSampling.minimumJerkShare(2 * overDeck),
-                )
-              : AutoMovieEngineVector3.lerp(
-                  raisedKnee,
-                  restedKnee,
-                  AutoMovieEngineMotionSampling.minimumJerkShare(
-                    2 * overDeck - 1,
-                  ),
-                );
+              ? raiseKnee(share(2 * overDeck))
+              : restKnee(share(2 * overDeck - 1));
           posture = shift(shaped, kneesOf(shaped), knee);
         }
         return { ...posture, limbs: { ...posture.limbs, ...arms(u, posture) } };
@@ -436,11 +424,11 @@ export namespace AquaticEdgeExit {
       context,
       plan,
       side: "left",
-      rest: humanArmAnglesAngles(entry.pose, "left"),
+      rest: prepareHumanArmAnglesAngles("left")(entry.pose),
       with: [
         {
           side: "right",
-          rest: humanArmAnglesAngles(entry.pose, "right"),
+          rest: prepareHumanArmAnglesAngles("right")(entry.pose),
         },
       ],
       span: {
@@ -450,24 +438,46 @@ export namespace AquaticEdgeExit {
         end: LET_GO * DURATION,
       },
     });
-    return {
-      ...trajectory,
-      posture: (...args): IAutoMovieMotionHumanPosture => {
-        const posture = trajectory.posture(...args);
-        const [t, channels] = args;
-        const u = t / DURATION;
-        if (u <= 0 || u >= LET_GO) return posture;
-        const weight = AutoMovieEngineMotionSampling.minimumJerkShare(
-          Math.max(0, Math.min(1, u / PLACE, (LET_GO - u) / (LET_GO - KNEE))),
-        );
-        const joints = { ...posture.joints };
-        if (channels === undefined || channels.includes("leftHand"))
-          Object.assign(joints, humanHandFingers("left", "flat", 0, weight));
-        if (channels === undefined || channels.includes("rightHand"))
-          Object.assign(joints, humanHandFingers("right", "flat", 0, weight));
-        return { ...posture, joints };
-      },
-    };
+    const leftFingers = prepareHumanHandFingers("left", "flat", 0);
+    const rightFingers = prepareHumanHandFingers("right", "flat", 0);
+    function prepareFingers(
+      source: IAutoMovieMotionHumanActionPlan,
+    ): IAutoMovieMotionHumanActionPlan {
+      function preparePosture(
+        channels?: readonly AutoMovieMotionHumanChannel[],
+      ): IAutoMovieMotionHumanActionPlan.Read {
+        const read: IAutoMovieMotionHumanActionPlan.Read =
+          channels === undefined
+            ? source.posture
+            : (source.preparePosture?.(channels) ?? source.posture);
+        const left: boolean =
+          channels === undefined || channels.includes("leftHand");
+        const right: boolean =
+          channels === undefined || channels.includes("rightHand");
+        return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+          const posture = read(t, projection, evaluation);
+          const u = t / DURATION;
+          if (u <= 0 || u >= LET_GO) return posture;
+          const weight = share(
+            Math.max(0, Math.min(1, u / PLACE, (LET_GO - u) / (LET_GO - KNEE))),
+          );
+          const joints = { ...posture.joints };
+          if (left) Object.assign(joints, leftFingers(weight));
+          if (right) Object.assign(joints, rightFingers(weight));
+          return { ...posture, joints };
+        };
+      }
+      const { prepare, ...rest } = source;
+      return {
+        ...rest,
+        posture: preparePosture(),
+        preparePosture,
+        ...(prepare === undefined
+          ? {}
+          : { prepare: () => prepareFingers(prepare.call(source)) }),
+      };
+    }
+    return prepareFingers(trajectory);
   }
 
   /*
@@ -480,12 +490,8 @@ export namespace AquaticEdgeExit {
     point: IAutoMovieVector3,
     out: IAutoMovieVector3,
   ): (reach: number) => IAutoMovieHumanLimbGoal {
-    const frame: ReturnType<typeof HumanHand.offset> = HumanHand.offset(
-      body,
-      side,
-      "palm",
-    );
-    const rotation: IAutoMovieQuaternion = alignHumanHandSurface(frame, {
+    const frame = HumanHand.prepareOffset(body, side, "palm")();
+    const rotation: IAutoMovieQuaternion = prepareAlignHumanHandSurface(frame)({
       normal: { x: 0, y: -1, z: 0 },
       forward: AutoMovieEngineVector3.scale(out, -1),
     });
@@ -512,7 +518,7 @@ export namespace AquaticEdgeExit {
     );
     function pad(region: "thumbPad" | "indexPad" | "littlePad") {
       return {
-        contact: HumanHand.offset(body, side, region, "flat").point,
+        contact: HumanHand.prepareOffset(body, side, region, "flat")().point,
         bound: 0.01,
       };
     }

@@ -7,6 +7,8 @@ import type {
   AutoMovieMotionHumanRacketPosition,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanRacket,
+  IAutoMovieMotionHumanTemplate,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -21,6 +23,11 @@ import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 import { prepareHumanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
+
+// This case waits for its action's prepared entry.
+const TEMPLATE:
+  | IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanRacket.IParams>
+  | undefined = undefined;
 
 /*
  * Capture cases of the racket and golf positions from quiet standing.
@@ -46,19 +53,30 @@ export function racketCases(
   bodies: readonly string[] = ["m-average"],
 ): IMotionCaptureCase[] {
   const out: IMotionCaptureCase[] = [];
+  const kinds = [
+    "readyPosition",
+    "splitStep",
+    "golfAddress",
+  ] as const satisfies readonly AutoMovieMotionHumanRacketPosition[];
   for (const id of bodies) {
+    const suffix: string = bodies.length === 1 ? "" : `-${id}`;
+    if (TEMPLATE === undefined) {
+      for (const kind of kinds)
+        out.push(
+          FamilyCaseKit.refused(
+            `racket-${kind}${suffix}`,
+            "racket has no prepared template",
+          ),
+        );
+      continue;
+    }
     const man: humanPolygonMan.IPolygonMan = MotionBodies.population(id);
     const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
       man.body.skeleton,
       man.body.profile,
     );
     const m = body.measure;
-    const suffix: string = bodies.length === 1 ? "" : `-${id}`;
-    for (const kind of [
-      "readyPosition",
-      "splitStep",
-      "golfAddress",
-    ] as const satisfies readonly AutoMovieMotionHumanRacketPosition[]) {
+    for (const kind of kinds) {
       const name: string = `racket-${kind}${suffix}`;
       let performance: IAutoMovieMotionHumanPerformance.IView;
 
@@ -75,8 +93,10 @@ export function racketCases(
               proficiency: { type: "level", level: "trained" as const },
             },
           ],
-          composition: AutoMovieMotionHumanChain.subject("a").act("racket", {
-            kind,
+          composition: AutoMovieMotionHumanChain.subject("a").play({
+            name: "racket",
+            template: TEMPLATE,
+            params: { kind },
           }).node,
         });
       } catch (error) {

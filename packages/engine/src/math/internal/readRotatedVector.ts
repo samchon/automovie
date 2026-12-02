@@ -54,7 +54,7 @@ const RESCALE: number = 16;
  * intermediate. Keep the subnormal remainder displaced by downscaling so an
  * axis unaffected by a large component retains its own small value.
  */
-function recoverRotation(
+export function recoverRotation(
   q: IAutoMovieQuaternion,
   v: IAutoMovieVector3,
 ): IAutoMovieVector3 | null {

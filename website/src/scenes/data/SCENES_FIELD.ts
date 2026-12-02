@@ -133,7 +133,7 @@ export const SCENES_FIELD: readonly IScene[] = [
             kind: "chestPass",
             prop: "ball",
             at: { x: 0, y: 1.3, z: 3.45 },
-            flightSeconds: 0.42,
+            flightDuration: 0.42,
           },
           { anchor: "chest" },
         ),
@@ -179,7 +179,7 @@ export const SCENES_FIELD: readonly IScene[] = [
             kind: "setShot",
             prop: "ball",
             at: { x: 0, y: 3.05, z: -0.474 },
-            flightSeconds: 1.12,
+            flightDuration: 1.12,
           },
           {
             anchor: "basket-shot",

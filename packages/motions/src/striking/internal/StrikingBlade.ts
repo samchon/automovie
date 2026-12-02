@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbReference,
   IAutoMovieMotionHumanActionContext,
@@ -146,12 +145,19 @@ export namespace StrikingBlade {
    * Parameter along: Whether the recovery draws the tool back along its path to the
    * path's start, its guard, and keeps it there, for a stroke whose path
    * keeps one basin of the arm; back to the entry hold when absent.
+   * Parameter prepareFollow: Prepare a placed target's follow reader after
+   * solving the arm's decisive reference.
+   * Parameter measure: Bind the provisional anchor for a peak-speed scan.
    * Returns: The plan, whose decisive instant is `stroke`.
    */
   export function plan(
     context: IAutoMovieMotionHumanActionContext,
     stroke: IAutoMovieMotionHumanStrikingBlade.IStroke,
     along?: boolean,
+    prepareFollow?: () => NonNullable<
+      IAutoMovieMotionHumanStrikingBlade.IStroke["follow"]
+    >,
+    measure: boolean = false,
   ): IAutoMovieMotionHumanActionPlan {
     const { tool, clock }: IAutoMovieMotionHumanStrikingBlade.IStroke = stroke;
     const body: IAutoMovieMotionHumanBody = context.body;
@@ -205,10 +211,10 @@ export namespace StrikingBlade {
         : undefined;
     const support: IAutoMovieMotionHumanStrikingBlade.ISupport | null =
       stroke.support;
-    const supportAt: ReturnType<typeof StrikingSupport.prepareGoal> | undefined =
-      support === null
-        ? undefined
-        : StrikingSupport.prepareGoal(body, tool);
+    const supportAt:
+      | ReturnType<typeof StrikingSupport.prepareGoal>
+      | undefined =
+      support === null ? undefined : StrikingSupport.prepareGoal(body, tool);
     const turn: number = stroke.turn ?? 0;
     const turnedBy: ReturnType<typeof prepareTurned> = prepareTurned(turn);
     const strokeAt: number = clock.time("stroke");
@@ -288,11 +294,12 @@ export namespace StrikingBlade {
       weight: number,
       read?: () => IAutoMovieResolvedBones,
       values?: readonly number[],
+      path: typeof onPath = onPath,
     ): IAutoMovieMotionHumanStrikingHeld.IHandFrame {
       const pathOf: typeof onPath =
         values !== undefined && family !== undefined
           ? member(values)
-          : (chosen ?? onPath);
+          : (chosen ?? path);
       if (along === true && weight < 1 && t > relaxAt)
         return pathOf(posture, t, read, recovered * weight);
       const at: IAutoMovieMotionHumanStrikingHeld.IHandFrame = pathOf(
@@ -332,7 +339,6 @@ export namespace StrikingBlade {
     // pose and carried on the chest from the shoulder, since a hint solved
     // anew at each instant jumped by 0.24 m inside one 1/48 s step and
     // swapped the arm's configuration by itself.
-    let prepared: IBladeAnchor | undefined;
     const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
       AutoMovieMotionHumanBend.prepareHang(body, tool.side);
     const resolveAt: ReturnType<typeof prepareResolveHumanPosture> =
@@ -357,7 +363,7 @@ export namespace StrikingBlade {
         ),
       );
     }
-    function anchor(): IBladeAnchor {
+    function anchorKept(): IBladeAnchor | undefined {
       // A stroke that starts from the pose the previous action holds keeps
       // that arm: its elbow's hint, carried on the chest as it stood, and
       // its reference, so the same pose is the same arm at the boundary.
@@ -367,25 +373,26 @@ export namespace StrikingBlade {
             ? context.entry.posture.limbs.leftArm
             : context.entry.posture.limbs.rightArm
           : undefined;
-      if (entered?.reference !== undefined) {
-        const at: IAutoMovieResolvedBones = trunkAt(context.entry.posture);
-        return {
-          reference: entered.reference,
-          hint: AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.inverse(
-              at[AutoMovieEngineBoneIndex.chest]!.worldRotation,
-            ),
-            AutoMovieEngineVector3.subtract(
-              entered.bend,
-              at[upperArm]!.worldPosition,
-            ),
+      if (entered?.reference === undefined) return undefined;
+      const at: IAutoMovieResolvedBones = trunkAt(context.entry.posture);
+      return {
+        reference: entered.reference,
+        hint: AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.inverse(
+            at[AutoMovieEngineBoneIndex.chest]!.worldRotation,
           ),
-        };
-      }
+          AutoMovieEngineVector3.subtract(
+            entered.bend,
+            at[upperArm]!.worldPosition,
+          ),
+        ),
+      };
+    }
+    function anchor(source: IAutoMovieMotionHumanActionPlan): IBladeAnchor {
       const decisive: IAutoMovieMotionHumanStrikingHeld.IHandFrame =
         stroke.path(stroke.stop, strokeAt);
       const turnedAt: IAutoMovieMotionHumanPosture = turnedBy(
-        base.posture(strokeAt),
+        source.posture(strokeAt),
       );
       const stood: IAutoMovieMotionHumanPosture =
         supportAt === undefined
@@ -394,7 +401,7 @@ export namespace StrikingBlade {
               ...turnedAt,
               limbs: {
                 ...turnedAt.limbs,
-                ...onOther(supportAt(turnedAt, decisive)),
+                ...onOther(supportAt(turnedAt, decisive, support!)),
               },
             };
       const goal: IAutoMovieHumanLimbGoal = goalOf(decisive, noBend);
@@ -405,8 +412,7 @@ export namespace StrikingBlade {
           ...onMine({ ...goal, bend: hang(stood) }),
         },
       }).pose;
-      const elbow: IAutoMovieVector3 =
-        elbowAt(posed)[lowerArm]!.worldPosition;
+      const elbow: IAutoMovieVector3 = elbowAt(posed)[lowerArm]!.worldPosition;
       const bones: IAutoMovieResolvedBones = trunkAt(stood);
       return {
         reference: referenceAt(posed),
@@ -414,11 +420,14 @@ export namespace StrikingBlade {
           AutoMovieEngineQuaternion.inverse(
             bones[AutoMovieEngineBoneIndex.chest]!.worldRotation,
           ),
-          AutoMovieEngineVector3.subtract(elbow, bones[upperArm]!.worldPosition),
+          AutoMovieEngineVector3.subtract(
+            elbow,
+            bones[upperArm]!.worldPosition,
+          ),
         ),
       };
     }
-    return {
+    const metadata: Omit<IAutoMovieMotionHumanActionPlan, "posture"> = {
       end,
       events: clock.events(),
       contacts: [
@@ -435,19 +444,20 @@ export namespace StrikingBlade {
       ],
       ...(tool.wields === undefined ? {} : { wields: tool.wields }),
       hands: support === null ? [tool.side] : [tool.side, other],
-      prepare: (): void => {
-        base.prepare?.();
-        prepared = anchor();
-      },
-      posture: (
+    };
+    function preparePosture(
+      source: IAutoMovieMotionHumanActionPlan,
+      referenceArm: () => IBladeAnchor,
+      path?: typeof onPath,
+    ): IAutoMovieMotionHumanActionPlan["posture"] {
+      return (
         asked: number,
-        _channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(end, Math.max(0, asked));
         const weight: number = present(t);
         const posture: IAutoMovieMotionHumanPosture = turnedBy(
-          base.posture(t, undefined, projection),
+          source.posture(t, projection),
           weight,
         );
         function read(): IAutoMovieResolvedBones {
@@ -458,8 +468,10 @@ export namespace StrikingBlade {
           t,
           weight,
           read,
+          undefined,
+          path,
         );
-        const arm: IBladeAnchor = prepared ?? anchor();
+        const arm: IBladeAnchor = referenceArm();
         const bend: IAutoMovieVector3 = carried(posture, arm.hint, read);
         const reference: IAutoMovieHumanLimbGoal["reference"] = {
           ...arm.reference,
@@ -491,15 +503,45 @@ export namespace StrikingBlade {
                       choose: (values: readonly number[]): void => {
                         chosen = member([...values]);
                       },
-                      at: (values: readonly number[]): IAutoMovieHumanLimbGoal =>
-                        goalAt(frame(posture, t, weight, read, values)),
+                      at: (
+                        values: readonly number[],
+                      ): IAutoMovieHumanLimbGoal =>
+                        goalAt(frame(posture, t, weight, read, values, path)),
                     },
                   },
             ),
             ...(supportAt === undefined
               ? {}
-              : onOther(supportAt(posture, at))),
+              : onOther(supportAt(posture, at, support!))),
           },
+        };
+      };
+    }
+    const keptAnchor: IBladeAnchor | undefined = anchorKept();
+    const initialAnchor: IBladeAnchor | undefined =
+      keptAnchor ?? (measure ? anchor(base) : undefined);
+    return {
+      ...metadata,
+      posture: preparePosture(
+        base,
+        (): IBladeAnchor => initialAnchor ?? anchor(base),
+      ),
+      prepare: (): IAutoMovieMotionHumanActionPlan => {
+        const source: IAutoMovieMotionHumanActionPlan =
+          base.prepare?.() ?? base;
+        const prepared: IBladeAnchor =
+          keptAnchor ?? (source === base ? initialAnchor : undefined) ?? anchor(source);
+        const path: typeof onPath =
+          prepareFollow === undefined
+            ? onPath
+            : StrikingBladeOnPath({
+                stroke: { ...stroke, follow: prepareFollow() },
+                shoulderOf,
+                borne: ends,
+              });
+        return {
+          ...metadata,
+          posture: preparePosture(source, (): IBladeAnchor => prepared, path),
         };
       },
     };
@@ -521,7 +563,13 @@ export namespace StrikingBlade {
     stroke: IAutoMovieMotionHumanStrikingBlade.IStroke,
     travel: number,
   ): IAutoMovieMotionHumanActionPlan {
-    return StrikingBladeTraced(plan, context, stroke, travel);
+    return StrikingBladeTraced(
+      (context, stroke, along) =>
+        plan(context, stroke, along, undefined, stroke.support === null),
+      context,
+      stroke,
+      travel,
+    );
   }
 }
 

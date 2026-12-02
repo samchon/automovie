@@ -33,8 +33,10 @@ export namespace AutoMovieHumanSkinStep {
    * A quintic step from 0 at -1 to 1 at 1, flat to the second derivative at
    * both.
    */
-  export function ramp(x: number): number {
-    return AutoMovieEngineEnvelope.smoother((x + 1) / 2);
+  export function prepareRamp(): (x: number) => number {
+    const smoother: (ratio: number) => number =
+      AutoMovieEngineEnvelope.prepareSmoother();
+    return (x: number): number => smoother((x + 1) / 2);
   }
 
   /** A limb's step from 0 at -1 to 1 at 1, see {@link glide}. */

@@ -29,7 +29,7 @@ export function prepareMountTransfer(
     if (AutoMovieEngineVector3.distance(onFar, near) <= reach) return onFar;
 
     // Both lengths bind. The two spheres meet in a circle in their bisector.
-    const centre = AutoMovieEngineVector3.lerp(near, far, 0.5);
+    const centre = AutoMovieEngineVector3.prepareLerp(near, far)(0.5);
     const normal = AutoMovieEngineVector3.scale(between, 1 / distance);
     const away = AutoMovieEngineVector3.subtract(preferred, centre);
     const inPlane = AutoMovieEngineVector3.subtract(

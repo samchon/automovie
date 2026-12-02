@@ -19,6 +19,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { HumanPerformanceObject } from "../../perform/internal/HumanPerformanceObject";
 
 /*
  * The part an operation moves on a prop that articulates, and the drive the
@@ -158,23 +159,23 @@ export namespace operateDrive {
     kind: Exclude<IAutoMovieMotionHumanOperate.IMechanism["kind"], "insert">,
   ): IPart | undefined {
     if (at.kind !== "prop") return undefined;
-    // Bound after narrowing: the hoisted `site` below reads both.
     const subject: string = at.subject;
     const held: IAutoMovieMotionHumanPropReader = context.prop(subject);
     if (held.prop.articulate === undefined) return undefined;
     const articulate: NonNullable<
       IAutoMovieMotionHumanPropReader["prop"]["articulate"]
     > = held.prop.articulate;
-    const contact: IAutoMovieAffordance | undefined = (
-      held.prop.affordances ?? []
-    ).find((a: IAutoMovieAffordance): boolean => a.id === at.point);
+    const sites: readonly IAutoMovieAffordance[] = held.prop.affordances ?? [];
+    const contactSite: ReturnType<
+      typeof HumanPerformanceObject.prepareAffordance
+    > = HumanPerformanceObject.prepareAffordance(held.prop, at.point);
+    const contact: IAutoMovieAffordance | undefined = contactSite.rest;
     if (contact === undefined) return undefined;
     const contactId: string = contact.id;
     // The articulation the mechanism moves: the contact itself or the first
     // one of the mechanism's kinds up the chain it rides, so a door's lever
     // on its latch on its hinge swings the hinge and turns the latch.
     const kinds: readonly AutoMovieAffordanceKind[] = KINDS[kind];
-    const sites: readonly IAutoMovieAffordance[] = held.prop.affordances ?? [];
     function named(id: string): IAutoMovieAffordance | undefined {
       return [...sites].reverse().find(
         (a: IAutoMovieAffordance): boolean => a.id === id,
@@ -236,25 +237,29 @@ export namespace operateDrive {
     const followers: string[] = [];
     for (const id of [...sites.map((a: IAutoMovieAffordance): string => a.id), ...moving])
       if (moving.includes(leading(id))) followers.push(id);
-    function site(
+    function prepareSite(
       id: string,
-      state: Readonly<Record<string, number>>,
-    ): IAutoMovieAffordance {
-      const posed: IAutoMovieAffordance | undefined =
-        narrow?.(id, state) ??
-        articulate({ ...unrelated, ...state }).affordances.find(
-          (a: IAutoMovieAffordance): boolean => a.id === id,
-        );
-      if (posed === undefined)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "affordance",
-          axis: "at",
-          value: id,
-          reason: `the posed ${subject} does not expose its declared contact`,
-          fix: "keep this contact in the prop's articulation reader",
-        });
-      return posed;
+      site: ReturnType<typeof HumanPerformanceObject.prepareAffordance>,
+    ): (state: Readonly<Record<string, number>>) => IAutoMovieAffordance {
+      return (state: Readonly<Record<string, number>>): IAutoMovieAffordance => {
+        const found: IAutoMovieAffordance | undefined =
+          narrow?.(id, state) ??
+          site.posed(articulate({ ...unrelated, ...state }).affordances);
+        if (found === undefined)
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "affordance",
+            axis: "at",
+            value: id,
+            reason: `the posed ${subject} does not expose its declared contact`,
+            fix: "keep this contact in the prop's articulation reader",
+          });
+        return found;
+      };
     }
+    const contactAt: ReturnType<typeof prepareSite> = prepareSite(
+      contactId,
+      contactSite,
+    );
     const frame: IAutoMovieRigidTransform = held.frame(context.offset);
 
     // A hinge's own line, read off the prop posed where the stroke starts.
@@ -262,7 +267,14 @@ export namespace operateDrive {
       | IAutoMovieMotionHumanOperateDrive.ILine
       | undefined => {
       if (operated.kind !== "hinge") return undefined;
-      const pin: IAutoMovieAffordance = site(articulation, before);
+      const hingeAt: ReturnType<typeof prepareSite> =
+        articulation === contactId
+          ? contactAt
+          : prepareSite(
+              articulation,
+              HumanPerformanceObject.prepareAffordance(held.prop, articulation),
+            );
+      const pin: IAutoMovieAffordance = hingeAt(before);
       const placed: IAutoMovieMotionHumanOperateDrive.IPlace = place(
         frame,
         pin,
@@ -286,7 +298,7 @@ export namespace operateDrive {
           if (travel !== undefined) state[id] = travel;
         }
       }
-      return contactFrame(shown, site(contactId, state));
+      return contactFrame(shown, contactAt(state));
     }
     return {
       prop: at.subject,

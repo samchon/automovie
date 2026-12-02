@@ -9,7 +9,7 @@ import type {
 import { staggerBounds } from "./staggerBounds";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { WALK_REACH_EXTENSION } from "../../compose/locomotion/walkReach";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A stagger's trunk and the root that carries it, as prepared curves of the
@@ -59,10 +59,10 @@ export function staggerLean(
   walk: IStaggerLeanWalk,
   bend: Record<StaggerLeanBendEntry, IAutoMovieVector3>,
 ): (t: number) => IStaggerLeanResult2 {
-  const forward: IAutoMovieVector3 = humanFramePoint(
-    { origin: { x: 0, y: 0, z: 0 }, yaw: entry.posture.yaw },
-    { x: 0, y: 0, z: 1 },
-  );
+  const forward: IAutoMovieVector3 = prepareHumanFramePoint({
+    origin: { x: 0, y: 0, z: 0 },
+    yaw: entry.posture.yaw,
+  })({ x: 0, y: 0, z: 1 });
   const across: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
   const length: number = staggerBounds.PENDULUM * body.measure.hipHeight;
   const onset: number = humanTimingSeconds(staggerBounds.REACTION);
@@ -70,6 +70,8 @@ export function staggerLean(
   const rolling: number =
     AutoMovieEngineVector3.dot(bend.roll, across) < 0 ? -1 : 1;
   const root: IAutoMovieVector3 = entry.posture.root;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (t: number): IStaggerLeanResult2 => {
     const travel: IAutoMovieVector3 = walk.trajectory(t);
     const xi: IAutoMovieVector3 = walk.extrapolated(t);
@@ -81,7 +83,7 @@ export function staggerLean(
       z: xi.z - (walk.centre.z + travel.z),
     };
     const size: number = AutoMovieEngineVector3.length(lead);
-    const ease: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+    const ease: number = share(
       Math.min(1, Math.max(0, (t - onset) / rise)),
     );
     const angle: number =

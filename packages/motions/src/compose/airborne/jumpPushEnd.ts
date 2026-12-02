@@ -17,7 +17,7 @@ import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPos
 import type { IJumpPushProps } from "./jumpPush";
 import { JUMP_PUSH_HEEL } from "./jumpPush";
 import { WALK_LEG_ROCKER } from "../locomotion/walkLeg";
-import { humanFramePreparePoint } from "../../posture/internal/humanFramePreparePoint";
+import { prepareHumanFrameFixedPoint } from "../../posture/internal/humanFramePreparePoint";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
 
 /*
@@ -86,7 +86,7 @@ export function prepareJumpPushEnd(
     props.supportHeading,
   );
   const reachingPoint: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
-    humanFramePreparePoint(props.heading, props.tuck);
+    prepareHumanFrameFixedPoint(props.heading, props.tuck);
   const reachingRotation: IAutoMovieQuaternion = HumanFootRotation(
     props.heading,
     0,

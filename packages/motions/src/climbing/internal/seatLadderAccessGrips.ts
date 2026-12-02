@@ -8,6 +8,7 @@ import {
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -50,10 +51,11 @@ export function seatLadderAccessGrips(
   normal: IAutoMovieVector3,
   plan: IAutoMovieMotionHumanActionPlan,
   grips: readonly ILadderAccessGrip[],
-): IAutoMovieMotionHumanActionPlan["posture"] {
-  const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+): Pick<IAutoMovieMotionHumanActionPlan, "posture" | "preparePosture"> {
+  const {
+    share,
+  }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const hands: ReturnType<typeof prepareHangHands> = prepareHangHands(body);
@@ -104,13 +106,14 @@ export function seatLadderAccessGrips(
     function bonesAt(t: number): IAutoMovieResolvedBones {
       return body.poseResolution.resolveMap(resolve(plan.posture(t)).pose);
     }
-    const first: IAutoMovieQuaternion =
-      bonesAt(start)[ARMS[side].hand]!.worldRotation;
+    const atStart: IAutoMovieResolvedBones = bonesAt(start);
+    const first: IAutoMovieQuaternion = atStart[ARMS[side].hand]!.worldRotation;
     return prepareHumanSampledTrajectory({
       start,
       end,
       sample: (t: number): number[] => {
-        const bones: IAutoMovieResolvedBones = bonesAt(t);
+        const bones: IAutoMovieResolvedBones =
+          t === start ? atStart : bonesAt(t);
         const wrist: IAutoMovieResolvedBone = bones[ARMS[side].hand]!;
         const elbow: IAutoMovieResolvedBone = bones[ARMS[side].lower]!;
         const q: IAutoMovieQuaternion = wrist.worldRotation;
@@ -142,7 +145,7 @@ export function seatLadderAccessGrips(
     const own: ILadderAccessGrip[] = grips.filter(
       (grip: ILadderAccessGrip): boolean => grip.side === side,
     );
-    return own.map((grip: ILadderAccessGrip, index: number): ISeat => {
+    return own.flatMap((grip: ILadderAccessGrip, index: number): ISeat[] => {
       const start: number = grip.window.start * plan.end;
       const end: number = grip.window.end * plan.end;
       const before: number =
@@ -164,24 +167,26 @@ export function seatLadderAccessGrips(
           AutoMovieEngineVector3.subtract(grip.point, shoulder),
           humanFrameForward(middle.yaw),
         ) < 0;
+      if (behind) return [];
       const prepare: number = Math.min(SEAT, (start - before) / 2);
       const leave: number = Math.min(SEAT, (after - end) / 2);
-      return {
-        grip,
-        start,
-        end,
-        behind,
-        prepare,
-        leave,
-        onto: hand(side, start - prepare, start),
-        off: hand(side, end, end + leave),
-        target: (grip.rung === undefined
-          ? rung
-          : hands(
-              grip.rung.normal,
-              AutoMovieEngineVector3.scale(grip.rung.axis, -1),
-            ))(side),
-      };
+      return [
+        {
+          grip,
+          start,
+          end,
+          prepare,
+          leave,
+          onto: hand(side, start - prepare, start),
+          off: hand(side, end, end + leave),
+          target: (grip.rung === undefined
+            ? rung
+            : hands(
+                grip.rung.normal,
+                AutoMovieEngineVector3.scale(grip.rung.axis, -1),
+              ))(side),
+        },
+      ];
     });
   }
   const tracks: Record<AutoMovieHumanSide, ISeat[]> = {
@@ -208,52 +213,71 @@ export function seatLadderAccessGrips(
     right: index("right"),
   };
 
-  return (t: number, ...rest: SampleRest): IAutoMovieMotionHumanPosture => {
-    const channels: SampleRest[0] = rest[0];
-    const posture: IAutoMovieMotionHumanPosture = plan.posture(t, ...rest);
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-    for (const side of ["left", "right"] as const) {
-      const arm: AutoMovieHumanLimb = ARMS[side].limb;
-      if (channels !== undefined && !channels.includes(arm)) continue;
-      const active: ISeat | undefined = activeTrack[side](t);
-      if (active === undefined || active.behind) continue;
-      const target: IAutoMovieHumanLimbGoal = active.grip.rail
-        ? wrists[side](
-            rails[side](posture).place(active.grip.point),
-            bends[side](posture),
-          )
-        : active.target(posture, active.grip.point);
-      if (active.start <= t && t < active.end) {
-        limbs[arm] = { ...target, planted: true };
-        continue;
-      }
-      const weight: number = share(
-        t < active.start
-          ? 1 - (active.start - t) / active.prepare
-          : 1 - (t - active.end) / active.leave,
+  function preparePosture(
+    channels?: readonly AutoMovieMotionHumanChannel[],
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    const read: IAutoMovieMotionHumanActionPlan.Read =
+      channels === undefined
+        ? plan.posture
+        : (plan.preparePosture?.(channels) ?? plan.posture);
+    const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
+      (side: AutoMovieHumanSide): boolean =>
+        channels === undefined || channels.includes(ARMS[side].limb),
+    );
+    return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+      const posture: IAutoMovieMotionHumanPosture = read(
+        t,
+        projection,
+        evaluation,
       );
-      if (weight === 0) continue;
-      const c: number[] = (t < active.start ? active.onto : active.off)(t);
-      const wrist: IAutoMovieVector3 = { x: c[0]!, y: c[1]!, z: c[2]! };
-      const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize({
-        x: c[3]!,
-        y: c[4]!,
-        z: c[5]!,
-        w: c[6]!,
-      });
-      const elbow: IAutoMovieVector3 = { x: c[7]!, y: c[8]!, z: c[9]! };
-      limbs[arm] = {
-        ...target,
-        point: AutoMovieEngineVector3.prepareLerp(wrist, target.point)(weight),
-        rotation: AutoMovieEngineQuaternion.prepareSlerp(
-          turned,
-          target.rotation!,
-        )(weight),
-        bend: AutoMovieEngineVector3.prepareLerp(elbow, target.bend!)(weight),
-      };
-    }
-    return { ...posture, limbs };
-  };
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+      for (const side of sides) {
+        const arm: AutoMovieHumanLimb = ARMS[side].limb;
+        const active: ISeat | undefined = activeTrack[side](t);
+        if (active === undefined) continue;
+        const target: IAutoMovieHumanLimbGoal = active.grip.rail
+          ? wrists[side](
+              rails[side](posture).place(active.grip.point),
+              bends[side](posture),
+            )
+          : active.target(posture, active.grip.point);
+        if (active.start <= t && t < active.end) {
+          limbs[arm] = { ...target, planted: true };
+          continue;
+        }
+        const weight: number = share(
+          t < active.start
+            ? 1 - (active.start - t) / active.prepare
+            : 1 - (t - active.end) / active.leave,
+        );
+        if (weight === 0) continue;
+        const c: number[] = (t < active.start ? active.onto : active.off)(t);
+        const wrist: IAutoMovieVector3 = { x: c[0]!, y: c[1]!, z: c[2]! };
+        const turned: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.normalize({
+            x: c[3]!,
+            y: c[4]!,
+            z: c[5]!,
+            w: c[6]!,
+          });
+        const elbow: IAutoMovieVector3 = { x: c[7]!, y: c[8]!, z: c[9]! };
+        limbs[arm] = {
+          ...target,
+          point: AutoMovieEngineVector3.prepareLerp(
+            wrist,
+            target.point,
+          )(weight),
+          rotation: AutoMovieEngineQuaternion.prepareSlerp(
+            turned,
+            target.rotation!,
+          )(weight),
+          bend: AutoMovieEngineVector3.prepareLerp(elbow, target.bend!)(weight),
+        };
+      }
+      return { ...posture, limbs };
+    };
+  }
+  return { posture: preparePosture(), preparePosture };
 }
 
 /*
@@ -284,17 +308,6 @@ const ARMS: Record<
 const SEAT: number = 0.12;
 
 /*
- * The posture reader's arguments after the time.
- */
-type SampleRest =
-  Parameters<IAutoMovieMotionHumanActionPlan["posture"]> extends [
-    number,
-    ...infer Rest,
-  ]
-    ? Rest
-    : never;
-
-/*
  * A grip with its window and easing in plan seconds.
  */
 interface ISeat {
@@ -317,11 +330,6 @@ interface ISeat {
    * Its window's end, seconds.
    */
   end: number;
-
-  /*
-   * Whether the grip is held behind the body, left to the support law's fit.
-   */
-  behind: boolean;
 
   /*
    * The easing onto it before the start, seconds.

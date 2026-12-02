@@ -4,6 +4,8 @@ import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalanc
 import type { IAutoMovieMotionHumanEffort } from "./IAutoMovieMotionHumanEffort";
 import type { IAutoMovieMotionHumanGestureStroke } from "./IAutoMovieMotionHumanGestureStroke";
 import type { IAutoMovieMotionHumanHandShape } from "./IAutoMovieMotionHumanHandShape";
+import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
@@ -33,6 +35,30 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * et al. (1992), with a provisional amplitude range.
  */
 export namespace IAutoMovieMotionHumanGesture {
+  /** The named boundaries every prepared gesture uses. */
+  export type Instant =
+    | "start"
+    | "prepare"
+    | "strokeStart"
+    | "strokeEnd"
+    | "retract"
+    | "end";
+
+  /** The gesture's measured clock and the stroke to fit on a selected clock. */
+  export interface IPreparedStroke {
+    /** The phase lengths suggested by the movement and the authored hold. */
+    phases: IAutoMovieMotionHumanPhases<Instant>;
+
+    /** Fit the stroke and its supports once on the chosen clock. */
+    bind(phases: IAutoMovieMotionHumanPhases<Instant>): IBoundStroke;
+  }
+
+  /** A gesture's channel writes and the balance window they use. */
+  export interface IBoundStroke {
+    part: IAutoMovieMotionHumanPreparedPart;
+    balanceWindow?: IAutoMovieMotionHumanBalance.Window;
+  }
+
   /** The `gesture` parameters a preset fixes: `kind`. */
   export type IGestureKindPreset = Pick<
     IAutoMovieMotionHumanGesture.IParams,

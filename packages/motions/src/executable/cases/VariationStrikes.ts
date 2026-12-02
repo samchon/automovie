@@ -19,6 +19,8 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { motionHumanVariation } from "../../compose/internal/motionHumanVariation";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanStrike";
+import { STRIKING_DISCIPLINE } from "../../striking/internal/STRIKING_DISCIPLINE";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { StrikingEventVerdicts } from "./StrikingEventVerdicts";
@@ -163,9 +165,13 @@ const ABDOMEN: IAutoMovieMotionTarget = {
  * The partner's standing guard.
  */
 function waits(seconds: number): AutoMovieMotionHumanChain {
-  return AutoMovieMotionHumanChain.subject("b").guard({
-    duration: seconds,
-    facing: { kind: "person", subject: "a", region: "face" },
+  return AutoMovieMotionHumanChain.subject("b").play({
+    name: "guard",
+    template: AutoMovieMotionHumanStrike.guard,
+    params: {
+      duration: seconds,
+      facing: { kind: "person", subject: "a", region: "face" },
+    },
   });
 }
 
@@ -173,9 +179,13 @@ function waits(seconds: number): AutoMovieMotionHumanChain {
  * The striker's guard before a punch.
  */
 function ready(seconds: number = 0.8): AutoMovieMotionHumanChain {
-  return AutoMovieMotionHumanChain.subject("a").guard({
-    duration: seconds,
-    facing: { kind: "person", subject: "b", region: "face" },
+  return AutoMovieMotionHumanChain.subject("a").play({
+    name: "guard",
+    template: AutoMovieMotionHumanStrike.guard,
+    params: {
+      duration: seconds,
+      facing: { kind: "person", subject: "b", region: "face" },
+    },
   });
 }
 
@@ -336,7 +346,12 @@ function defended(
       VariationSeries.perform(
         body,
         ready(2)
-          .punch(manner ? varied : { technique: "straight", at: ABDOMEN })
+          .play({
+            name: "punch",
+            template: AutoMovieMotionHumanStrike.punch,
+            params: manner ? varied : { technique: "straight", at: ABDOMEN },
+            discipline: STRIKING_DISCIPLINE,
+          })
           .with(waits(4)),
         { body: struck, gap: range(body) },
       );
@@ -378,20 +393,29 @@ function defended(
       AutoMovieEngineVector3.subtract(moved.point, plain.point),
     ),
   );
-  const covered: IAutoMovieMotionHumanPerformance.IView =
-    VariationSeries.perform(
-      body,
-      ready()
-        .punch(varied, "body")
-        .with(
-          waits(0.8).defend({
-            kind: "cover",
-            against: "body",
-            outcome: "inTime",
-          }),
-        ),
-      { body: struck, gap: range(body) },
-    );
+  const template = strikingScenarios.DEFEND;
+  const covered: IAutoMovieMotionHumanPerformance.IView | undefined =
+    template === undefined
+      ? undefined
+      : VariationSeries.perform(
+          body,
+          ready()
+            .play({
+              name: "punch",
+              template: AutoMovieMotionHumanStrike.punch,
+              params: varied,
+              anchor: "body",
+              discipline: STRIKING_DISCIPLINE,
+            })
+            .with(
+              waits(0.8).play({
+                name: "defend",
+                template,
+                params: { kind: "cover", against: "body", outcome: "inTime" },
+              }),
+            ),
+          { body: struck, gap: range(body) },
+        );
   return [
     {
       name: "the performed punch carries the owner's strike offset",
@@ -407,13 +431,19 @@ function defended(
       passed: apart <= VariationStrikes.ON,
       detail: `${(1000 * apart).toFixed(3)} mm between the record's move and the varied point's move; bound ${1000 * VariationStrikes.ON} mm`,
     },
-    StrikingEventVerdicts.defence(
-      "b",
-      covered
-        .segments("b")
-        .find(
-          (g: IAutoMovieMotionHumanSegment): boolean => g.name === "defend",
-        )!,
-    ),
+    covered === undefined
+      ? {
+          name: "b cover defence",
+          passed: false,
+          detail: "defend has no prepared template",
+        }
+      : StrikingEventVerdicts.defence(
+          "b",
+          covered
+            .segments("b")
+            .find(
+              (g: IAutoMovieMotionHumanSegment): boolean => g.name === "defend",
+            )!,
+        ),
   ];
 }

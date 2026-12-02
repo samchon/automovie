@@ -17,17 +17,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanLegGoal } from "../../compose/internal/humanLegGoal";
+import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { sprintStartBlocks } from "./sprintStartBlocks";
 import { sprintStartSetChain } from "./sprintStartSetChain";
 import { sprintStartSetFit } from "./sprintStartSetFit";
 import { sprintStartSetHands } from "./sprintStartSetHands";
-import { humanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
-import { humanTrunkPosePelvisLimit } from "../../compose/internal/humanTrunkPosePelvisLimit";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
+import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/humanTrunkPosePelvisLimit";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The set position's hips, pitch and feet for a body in front of a line.
@@ -69,26 +69,26 @@ export function sprintStartSet(
     context.entry.feet,
     entry.yaw,
   );
-  const forward: IAutoMovieVector3 = humanFramePoint(
-    { origin: { x: 0, y: 0, z: 0 }, yaw: entry.yaw },
-    { x: 0, y: 0, z: 1 },
-  );
+  const forward: IAutoMovieVector3 = prepareHumanFramePoint({
+    origin: { x: 0, y: 0, z: 0 },
+    yaw: entry.yaw,
+  })({ x: 0, y: 0, z: 1 });
+  const world = prepareHumanFramePoint(frame);
   // The hands on the bridge of the thumb and index finger at the line
   // (`sprintStartSetHands`); the shoulders stand the arms' reach from the
   // seed's wrists.
   const bridges: Record<AutoMovieHumanSide, sprintStartSetHands.IBridge> = {
-    left: sprintStartSetHands(body, frame, "left"),
-    right: sprintStartSetHands(body, frame, "right"),
+    left: sprintStartSetHands(body, world, "left"),
+    right: sprintStartSetHands(body, world, "right"),
   };
   const wrist: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: bridges.left.wrist,
     right: bridges.right.wrist,
   };
-  const wrists: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+  const wrists: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
     wrist.left,
     wrist.right,
-    0.5,
-  );
+  )(0.5);
   const arm: number = sprintStartSet.REACH * (m.upperArm + m.forearm);
 
   // A world point in the run's vertical plane: along the heading from the
@@ -110,36 +110,36 @@ export function sprintStartSet(
   const leg: number = m.thigh + m.shank;
   const ahead: IAutoMovieMotionHumanFoot.IPlacement =
     placedFeet?.[front] ??
-    sprintStartBlocks.scaled(
+    sprintStartBlocks.prepareScaled(
       body,
-      entry,
-      frame,
+      entry.yaw,
+      world,
       front,
-      sprintStartSet.FRONT_DISTANCE * leg,
       sprintStartSet.FRONT_BLOCK,
-    );
+    )(sprintStartSet.FRONT_DISTANCE * leg);
 
   // The sagittal chain from that ankle to the wrists at the measured front
   // knee and hip angles on a trunk of `trunk` metres, and the rear foot in
   // its block where the rear leg from the chain's hip has the rear knee's
   // measured mean (`sprintStartSetChain`, `rear`).
-  const onLine: sprintStartSetChain.IPoint | undefined =
+  const rearAt: ReturnType<typeof sprintStartBlocks.prepareScaled> | undefined =
     placedFeet === undefined
-      ? plane(
-          sprintStartBlocks.scaled(
-            body,
-            entry,
-            frame,
-            rear,
-            0,
-            sprintStartSet.REAR_BLOCK,
-          ).ankle,
+      ? sprintStartBlocks.prepareScaled(
+          body,
+          entry.yaw,
+          world,
+          rear,
+          sprintStartSet.REAR_BLOCK,
         )
       : undefined;
+  const onLine: sprintStartSetChain.IPoint | undefined =
+    rearAt === undefined ? undefined : plane(rearAt(0).ankle);
+  const ankle: sprintStartSetChain.IPoint = plane(ahead.ankle);
+  const wristPlane: sprintStartSetChain.IPoint = plane(wrists);
   function solve(trunk: number): ISolved {
     const chain: sprintStartSetChain.ISet | undefined = sprintStartSetChain({
-      ankle: plane(ahead.ankle),
-      wrist: plane(wrists),
+      ankle,
+      wrist: wristPlane,
       thigh: m.thigh,
       shank: m.shank,
       trunk,
@@ -161,7 +161,12 @@ export function sprintStartSet(
             m.shank,
             (sprintStartSet.REAR[0] + sprintStartSet.REAR[1]) / 2,
           );
-    if (chain === undefined || onLine === undefined || u === undefined)
+    if (
+      chain === undefined ||
+      rearAt === undefined ||
+      onLine === undefined ||
+      u === undefined
+    )
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "set",
@@ -169,15 +174,7 @@ export function sprintStartSet(
         reason: `no set of the front knee at ${sprintStartSet.FRONT} degrees and the front hip at ${(sprintStartSet.HIP[0] + sprintStartSet.HIP[1]) / 2} brings the shoulders the arms' reach from the hands with the rear leg on its block`,
         fix: "use a body whose arms reach the line from the front block",
       });
-    const behind: IAutoMovieMotionHumanFoot.IPlacement =
-      sprintStartBlocks.scaled(
-        body,
-        entry,
-        frame,
-        rear,
-        onLine.u - u,
-        sprintStartSet.REAR_BLOCK,
-      );
+    const behind: IAutoMovieMotionHumanFoot.IPlacement = rearAt(onLine.u - u);
     return {
       chain,
       feet:
@@ -191,13 +188,17 @@ export function sprintStartSet(
   // the pelvis taking no more than the planted legs' hip range leaves it
   // and the spine the rest (`humanTrunkPoseIncline`), its root placed so the
   // shoulders stand at `shoulders`.
+  const incline = prepareHumanTrunkPoseIncline();
+  const pelvisLimit = prepareHumanTrunkPosePelvisLimit(body);
+  const bonesOf = preparePoseBones(body, trunkBones);
+  const resolve = prepareResolveHumanPosture(body);
   function posed(
     q: number,
     shoulders: IAutoMovieVector3,
     feet: ISolved["feet"],
   ): IStance {
     function at(limit: number): IStance {
-      const tilt: IPosedAtTilt = humanTrunkPoseIncline(entry.joints, q, limit);
+      const tilt: IPosedAtTilt = incline(entry.joints, q, limit);
       const turned: IAutoMovieMotionHumanPosture = {
         ...entry,
         root: { x: 0, y: 0, z: 0 },
@@ -207,20 +208,15 @@ export function sprintStartSet(
         // The trunk alone is read: the limbs' goals move no joint of it.
         limbs: {},
       };
-      const bones: IAutoMovieResolvedBones = poseBones(
-        body,
-        resolveHumanPosture(body, turned).pose,
-        trunkBones,
-      );
+      const bones: IAutoMovieResolvedBones = bonesOf(resolve(turned).pose);
       function mid(
         a: AutoMovieHumanoidBone,
         b: AutoMovieHumanoidBone,
       ): IAutoMovieVector3 {
-        return AutoMovieEngineVector3.lerp(
+        return AutoMovieEngineVector3.prepareLerp(
           bones[AutoMovieEngineBoneIndex[a]]!.worldPosition,
           bones[AutoMovieEngineBoneIndex[b]]!.worldPosition,
-          0.5,
-        );
+        )(0.5);
       }
       const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         shoulders,
@@ -242,8 +238,7 @@ export function sprintStartSet(
     }
     const free: IStance = at(Infinity);
     return at(
-      humanTrunkPosePelvisLimit(
-        body,
+      pelvisLimit(
         AutoMovieEngineVector3.subtract(
           free.hips,
           body.rest[AutoMovieEngineBoneIndex.hips]!,
@@ -265,10 +260,7 @@ export function sprintStartSet(
   function placed(chain: sprintStartSetChain.ISet): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
       { ...wrists, y: chain.shoulders.v },
-      AutoMovieEngineVector3.scale(
-        forward,
-        chain.shoulders.u - plane(wrists).u,
-      ),
+      AutoMovieEngineVector3.scale(forward, chain.shoulders.u - wristPlane.u),
     );
   }
 
@@ -277,16 +269,14 @@ export function sprintStartSet(
   // read back once, the chain set again on that length and the tilt turned
   // by the direction's difference: the fit starts at the measured set.
   const rested: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    AutoMovieEngineVector3.lerp(
+    AutoMovieEngineVector3.prepareLerp(
       body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!,
       body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!,
-      0.5,
-    ),
-    AutoMovieEngineVector3.lerp(
+    )(0.5),
+    AutoMovieEngineVector3.prepareLerp(
       body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!,
       body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!,
-      0.5,
-    ),
+    )(0.5),
   );
   let set: ISolved = solve(Math.hypot(rested.y, rested.z));
   let q: number = tilt(set.chain.hip, set.chain.shoulders);
@@ -308,24 +298,18 @@ export function sprintStartSet(
     limbs: {},
   };
   const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
-    leftLeg: humanLegGoal(body, posture, "left", feet.left, true),
-    rightLeg: humanLegGoal(body, posture, "right", feet.right, true),
+    leftLeg: prepareHumanLegGoal(body, "left")(posture, feet.left, true),
+    rightLeg: prepareHumanLegGoal(body, "right")(posture, feet.right, true),
     leftArm: {
       point: wrist.left,
-      bend: AutoMovieMotionHumanBend.hang(body, posture, "left"),
+      bend: AutoMovieMotionHumanBend.prepareHang(body, "left")(posture),
     },
     rightArm: {
       point: wrist.right,
-      bend: AutoMovieMotionHumanBend.hang(body, posture, "right"),
+      bend: AutoMovieMotionHumanBend.prepareHang(body, "right")(posture),
     },
   };
-  const posedSeed: IAutoMoviePose = resolveHumanPosture(
-    body,
-    {
-      ...posture,
-      limbs,
-    },
-  ).pose;
+  const posedSeed: IAutoMoviePose = resolve({ ...posture, limbs }).pose;
   const solved: IAutoMovieMotionHumanBodyFitTypes.IResult = sprintStartSetFit({
     body,
     posture,
@@ -359,7 +343,7 @@ export function sprintStartSet(
     centre:
       placedFeet === undefined
         ? {
-            point: humanFramePoint(frame, {
+            point: world({
               x: 0,
               y: 0,
               z: m.footLength - sprintStartSet.CENTRE[sex],

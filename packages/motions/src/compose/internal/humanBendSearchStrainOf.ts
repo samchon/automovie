@@ -37,7 +37,10 @@ export function prepareHumanBendSearchStrainOf(
     ) => number)
   | null {
   const chain: IHumanBendChain | null = prepareHumanBendChain(body, side)(
-    prepareHumanBendTrunk(body)({ root: { x: 0, y: 0, z: 0 }, yaw: 0 }),
+    prepareHumanBendTrunk(body, false)({
+      root: { x: 0, y: 0, z: 0 },
+      yaw: 0,
+    }),
   );
   const neutral: IHumanBendSearchAngles | null = body.hanging[side];
   if (chain === null || neutral === null) return null;
@@ -50,6 +53,11 @@ export function prepareHumanBendSearchStrainOf(
     AutoMovieEngineHumanoidRestFrame[upperBone];
   const strain: ReturnType<typeof prepareHumanBendStrain> =
     prepareHumanBendStrain(chain, body, side, neutral, lowerAxes);
+  const decompose: ReturnType<typeof prepareUpper> = prepareUpper(
+    upperAxes,
+    upperRest,
+    chain.prepared.upperDomain,
+  );
   return (rotation: IAutoMovieQuaternion | undefined) => {
     const strained: (
       u: IHumanBendSearchAngles,
@@ -61,13 +69,21 @@ export function prepareHumanBendSearchStrainOf(
       lowerWorld: IAutoMovieQuaternion,
     ): number =>
       strained(
-        AutoMovieEngineKinematics.decomposeJointRotation(
-          upper,
-          upperAxes,
-          upperRest,
-          chain.prepared.upperDomain,
-        ),
+        decompose(upper),
         (): IAutoMovieQuaternion => lowerWorld,
       );
   };
+}
+
+/* Keep a rig chart's refusal at the candidate that first uses it. */
+function prepareUpper(
+  ...props: Parameters<typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation>
+): ReturnType<typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation> {
+  try {
+    return AutoMovieEngineKinematics.prepareDecomposeJointRotation(...props);
+  } catch (refused) {
+    return (): never => {
+      throw refused;
+    };
+  }
 }

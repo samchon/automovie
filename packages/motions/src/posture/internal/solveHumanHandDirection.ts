@@ -27,8 +27,9 @@ export function prepareSolveHumanHandDirection(
 ): (yaw: number) => IAutoMovieVector3 {
   try {
     const unit: IAutoMovieVector3 = unitOf(side, input);
+    const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     return (yaw: number): IAutoMovieVector3 =>
-      prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw })(unit);
+      prepareHumanFramePoint({ origin, yaw })(unit);
   } catch (refused) {
     return (): IAutoMovieVector3 => {
       throw refused;

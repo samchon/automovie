@@ -52,11 +52,14 @@ export function prepareHumanLegSeeds(
 ): (t: number) => IHumanLegSeeds {
   const step: number = HUMAN_ARM_TRAJECTORY_STEP;
   const fitted: ReturnType<typeof prepareFitted> = prepareFitted(body);
-  const count: number = Math.floor(plan.end / step + 1e-9) + 1;
-  const postures: readonly IAutoMovieMotionHumanPosture[] = Array.from(
+  const { end }: typeof plan = plan;
+  const count: number = Math.floor(end / step + 1e-9) + 1;
+  const times: readonly number[] = Array.from(
     { length: count },
-    (_: unknown, k: number): IAutoMovieMotionHumanPosture =>
-      plan.posture(Math.min(plan.end, k * step)),
+    (_: unknown, k: number): number => Math.min(end, k * step),
+  );
+  const postures: readonly IAutoMovieMotionHumanPosture[] = times.map(
+    (time: number): IAutoMovieMotionHumanPosture => plan.posture(time),
   );
   const stops: readonly number[] = boundaries(plan, step, count);
   const knots: IKnot[] = [
@@ -93,7 +96,7 @@ export function prepareHumanLegSeeds(
       if (m === 1 || error <= TRAJECTORY_SWIVEL_STRIDES_ACCEPT) {
         knots.push({
           frame: j,
-          time: Math.min(plan.end, j * step),
+          time: times[j]!,
           seeds,
         });
         stride = trajectorySwivelStridesAfter(m, error, refused);
@@ -113,7 +116,7 @@ export function prepareHumanLegSeeds(
       (index: number): number => knots[index]!.time,
     );
   return (t: number): IHumanLegSeeds => {
-    const clamped: number = Math.min(plan.end, Math.max(0, t));
+    const clamped: number = Math.min(end, Math.max(0, t));
     return segments[after(clamped) - 1]!(clamped);
   };
 }

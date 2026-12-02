@@ -7,6 +7,7 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanEvaluation,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieQuaternion,
@@ -40,6 +41,11 @@ export function prepareHumanArmMoveMove(
   const origin: ReturnType<typeof prepareHumanArmTargetPoint> =
     prepareHumanArmTargetPoint(props.origin);
   const resting: IAutoMovieQuaternion = props.origin.rotation;
+  const fixed = props.fingerShape;
+  const fingers: ReturnType<typeof prepareHumanHandFingers> | undefined =
+    fixed === undefined
+      ? undefined
+      : prepareHumanHandFingers(props.side, fixed.shape, fixed.curl ?? 0);
   const bowed: ReturnType<typeof prepareBowed> = prepareBowed(
     props.side,
     props.curvature ?? 0,
@@ -74,10 +80,8 @@ export function prepareHumanArmMoveMove(
           };
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,
-      ...prepareHumanHandFingers(
-        props.side,
-        target.shape,
-        target.curl ?? 0,
+      ...(fingers ??
+        prepareHumanHandFingers(props.side, target.shape, target.curl ?? 0)
       )(
         props.shaped === undefined
           ? s
@@ -181,6 +185,8 @@ function across(
  * A move whose fingers may be shaped on a clock of their own.
  */
 type Move = IAutoMovieMotionHumanArmTarget.IMove & {
+  /** Fixed finger shape supplied when the target only animates placement. */
+  fingerShape?: Pick<IAutoMovieMotionHumanHand.IShape, "shape" | "curl">;
   /*
    * The fingers' own weight, from the relaxed cascade to the target's shape,
    * when the hand is shaped on another clock than it is carried: a catch's

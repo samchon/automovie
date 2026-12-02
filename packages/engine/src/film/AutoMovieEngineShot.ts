@@ -35,6 +35,7 @@ import type {
   IAutoMovieViolationCollector,
   IAutoMoviePerformedShotFailure,
   IAutoMovieFootfall,
+  IAutoMovieResumeActorSynthesisRuntime,
 } from "@automovie/interface";
 
 import { AutoMovieEngineSkeletonPose } from "../kinematics/AutoMovieEngineSkeletonPose";
@@ -68,6 +69,7 @@ import { gatePerformShotFrameOverlaps } from "./internal/gatePerformShotFrameOve
 import { gatePerformShotRegionOverlaps } from "./internal/gatePerformShotRegionOverlaps";
 import { plantPerformShotStanceFeet } from "./internal/plantPerformShotStanceFeet";
 import { scenePlacements } from "./internal/scenePlacements";
+import { readPerformShotCentroid } from "./internal/resolvedPerformShotPoint";
 import { validateTargetIds } from "./internal/validateTargetIds";
 import { AutoMovieEngineCoupling } from "./AutoMovieEngineCoupling";
 import { AutoMovieEngineGate } from "./AutoMovieEngineGate";
@@ -203,15 +205,15 @@ export namespace AutoMovieEngineShot {
             IAutoMovieVector3,
           ] => [
             id,
-            AutoMovieEnginePopulationFormation.transformFormationPoint(
+            AutoMovieEnginePopulationFormation.prepareTransformFormationPoint(
               formation.centroid,
               formation.anchor,
-              AutoMovieEnginePopulationFormation.sampleFormationMotion(
+              formation.facingDeg,
+            )(
+              AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(
                 formationMotions,
                 id,
-                0,
-              ),
-              formation.facingDeg,
+              )(0),
             ),
           ],
         ),
@@ -557,28 +559,37 @@ export namespace AutoMovieEngineShot {
     nodes: ReadonlyMap<string, IAutoMovieVector3>,
     formations?: ReadonlyMap<string, IAutoMovieVector3>,
   ): IAutoMovieVector3 | null {
-    if (target.kind === "node") return nodes.get(target.node) ?? null;
+    return readTargetPoint(target, (node) => nodes.get(node), formations);
+  }
+
+  /** Bind a target resolver to the staged nodes of one actor action. */
+  export function prepareStagedTargetPoint(
+    entries: IAutoMovieResumeActorSynthesisRuntime.IResult,
+    positionOf: (entry: IAutoMovieResumeActorSynthesisRuntime.IStaged) => IAutoMovieVector3 | null =
+      (entry) => entry.position,
+  ): (target: IAutoMovieActionTarget) => IAutoMovieVector3 | null {
+    function pointOf(node: string): IAutoMovieVector3 | undefined {
+      const entry = entries.find((candidate) => candidate.node === node);
+      return entry === undefined ? undefined : positionOf(entry) ?? undefined;
+    }
+    return (target: IAutoMovieActionTarget): IAutoMovieVector3 | null =>
+      readTargetPoint(target, pointOf);
+  }
+
+  function readTargetPoint(
+    target: IAutoMovieActionTarget,
+    pointOf: (node: string) => IAutoMovieVector3 | undefined,
+    formations?: ReadonlyMap<string, IAutoMovieVector3>,
+  ): IAutoMovieVector3 | null {
+    if (target.kind === "node") return pointOf(target.node) ?? null;
     if (target.kind === "point") return target.point;
     if (target.kind !== "group") return null;
-    const mean: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    let count: number = 0;
-    function include(point: IAutoMovieVector3): void {
-      ++count;
-      const priorWeight: number = (count - 1) / count;
-      mean.x = mean.x * priorWeight + point.x / count;
-      mean.y = mean.y * priorWeight + point.y / count;
-      mean.z = mean.z * priorWeight + point.z / count;
-    }
-    for (const id of target.nodes) {
-      const point: IAutoMovieVector3 | undefined = nodes.get(id);
-      if (point === undefined) return null;
-      include(point);
-    }
-    for (const id of target.formations ?? []) {
-      const point: IAutoMovieVector3 | undefined = formations?.get(id);
-      if (point === undefined) return null;
-      include(point);
-    }
-    return count === 0 ? null : mean;
+    const nodes: readonly string[] = target.nodes;
+    const units: readonly string[] = target.formations ?? [];
+    return readPerformShotCentroid(nodes.length + units.length, (index) =>
+      index < nodes.length
+        ? pointOf(nodes[index]!)
+        : formations?.get(units[index - nodes.length]!),
+    );
   }
 }

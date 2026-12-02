@@ -29,7 +29,7 @@ import { prepareHumanHeldGrasped } from "../../compose/internal/humanHeldGrasped
 
 /*
  * A grip judged by what the performer's next action on the prop will do with it
- * (`IHumanActionContext.demands`): the grip a candidate grasp would take, as
+ * (`IAutoMovieMotionHumanActionContext.prepareDemands`): the grip a candidate grasp would take, as
  * that action reads it, and each pose the action demands as a key the grasp
  * must also hold (`HumanGrasp.reachable`), judged as the action judges the
  * pose. The goal posture is planned first and the grasp chosen for it

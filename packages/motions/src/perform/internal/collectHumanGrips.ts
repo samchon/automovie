@@ -1,7 +1,9 @@
 import type {
   IAutoMovieMotionHumanPerformanceState,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 /*
@@ -12,6 +14,7 @@ export function collectHumanGrips(
   self: Pick<IAutoMovieMotionHumanPerformanceState, "people">,
   subject: string,
   definition: IAutoMovieMotionHumanProp | undefined,
+  rebind?: (() => void)[],
 ): IAutoMovieMotionHumanPerformanceState.IGrip[] {
   const out: IAutoMovieMotionHumanPerformanceState.IGrip[] = [];
   const worn: IAutoMovieMotionHumanPerformanceState.IGrip[] = [];
@@ -78,9 +81,10 @@ export function collectHumanGrips(
               ...(m.offset === undefined ? {} : { offset: m.offset }),
             });
         }
+    const continuing: IContinuing[] = [];
     for (const held of person.holds)
-      if (held.prop === subject)
-        out.push({
+      if (held.prop === subject) {
+        const grip: IAutoMovieMotionHumanPerformanceState.IGrip = {
           subject: person.performer.subject,
           side: held.side,
           start: held.start,
@@ -89,9 +93,13 @@ export function collectHumanGrips(
           // A prop held from the film's start keeps the offset its grasp
           // resolved; any other is seated where the hand closed on it.
           ...(held.offset === undefined ? {} : { offset: held.offset }),
-        });
+        };
+        out.push(grip);
+        if (held.source !== undefined)
+          continuing.push({ source: held.source, grip });
+      }
     for (const segment of segments)
-      for (const c of segment.motion.contacts)
+      for (const [index, c] of segment.motion.contacts.entries())
         if (
           c.kind === "grip" &&
           c.support.kind === "prop" &&
@@ -107,13 +115,48 @@ export function collectHumanGrips(
             segment.end,
             segment.offset + c.end * segment.motion.end,
           );
-          if (to >= from)
-            out.push({
+          if (to >= from) {
+            const grip: IAutoMovieMotionHumanPerformanceState.IGrip = {
               subject: person.performer.subject,
               side: c.part === "leftHand" ? "left" : "right",
               start: from,
               end: to,
+            };
+            out.push(grip);
+            if (c.inHand === undefined) continue;
+            grip.inHand = prepareDisplacement(segment, c, c.inHand);
+            rebind?.push((): void => {
+              const contact: IAutoMovieMotionHumanPreparedContact | undefined =
+                segment.motion.contacts[index];
+              if (
+                contact?.inHand !== undefined &&
+                contact.part === c.part &&
+                contact.kind === c.kind &&
+                contact.support.kind === "prop" &&
+                contact.support.subject === subject
+              )
+                grip.inHand = prepareDisplacement(
+                  segment,
+                  contact,
+                  contact.inHand,
+                );
             });
+            for (const { source, grip: next } of continuing)
+              if (
+                source === segment &&
+                next.side === grip.side &&
+                next.start === from &&
+                next.end > to
+              )
+                next.inHand = (t, shown, readGrip): IAutoMovieRigidTransform => {
+                  const sample: number = Math.min(t, grip.end);
+                  return grip.inHand!(
+                    sample,
+                    sample === t ? shown : readGrip?.(sample),
+                    readGrip,
+                  );
+                };
+          }
         }
   }
 
@@ -140,4 +183,26 @@ export function collectHumanGrips(
     ): number => a.start - b.start,
   );
   return out;
+}
+
+/* A hold declared by the same action as its contact can outlast that contact. */
+interface IContinuing {
+  source: IAutoMovieMotionHumanSegment;
+  grip: IAutoMovieMotionHumanPerformanceState.IGrip;
+}
+
+/* Read the contact's authored share on film seconds even when it is cut. */
+function prepareDisplacement(
+  segment: IAutoMovieMotionHumanSegment,
+  contact: IAutoMovieMotionHumanPreparedContact,
+  read: NonNullable<IAutoMovieMotionHumanPreparedContact["inHand"]>,
+): NonNullable<IAutoMovieMotionHumanPerformanceState.IGrip["inHand"]> {
+  const start: number = segment.offset + contact.start * segment.motion.end;
+  const span: number = (contact.end - contact.start) * segment.motion.end;
+  return (t, grip, readGrip): IAutoMovieRigidTransform =>
+    read(
+      span > 0 ? Math.min(1, Math.max(0, (t - start) / span)) : 1,
+      grip,
+      readGrip,
+    );
 }

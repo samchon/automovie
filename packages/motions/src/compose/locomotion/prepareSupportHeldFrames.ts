@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -64,6 +65,12 @@ export function prepareSupportHeldFrames(
     AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       body.surfaces.sockets.ballRight,
     );
+  const seed = {
+    leftArm: prepareSupportLimbSeed(body, "leftArm"),
+    rightArm: prepareSupportLimbSeed(body, "rightArm"),
+    leftLeg: prepareSupportLimbSeed(body, "leftLeg"),
+    rightLeg: prepareSupportLimbSeed(body, "rightLeg"),
+  };
   return (a, b, limbs) => {
     if (limbs.length === 0) return [];
     const holds: readonly IHold[] = limbs.map(
@@ -90,8 +97,10 @@ export function prepareSupportHeldFrames(
     const frames: IHumanPoseBones = preparePoseBones(body, requested);
     const resolve: ReturnType<typeof prepareResolveHumanPosture> =
       prepareResolveHumanPosture(body, requested);
-    const before: IAutoMovieResolvedBones = frames(resolve(a).pose);
-    const after: IAutoMovieResolvedBones = frames(resolve(b).pose);
+    const departed: IAutoMoviePose = resolve(a).pose;
+    const arrived: IAutoMoviePose = a === b ? departed : resolve(b).pose;
+    const before: IAutoMovieResolvedBones = frames(departed);
+    const after: IAutoMovieResolvedBones = a === b ? before : frames(arrived);
     return holds.map(
       ({ held, target }: IHold): IPrepareSupportHeldFramesHeldFrames => {
         const { limb } = held;
@@ -107,7 +116,7 @@ export function prepareSupportHeldFrames(
             { ...after[limb.middleAt]!.worldPosition },
           ],
           reference: [limb.reference(a), limb.reference(b)],
-          seed: prepareSupportLimbSeed(body, limb.limb)(a, b),
+          seed: seed[limb.limb](departed, arrived),
         };
         if (target === undefined && !limb.foot) return held0;
 

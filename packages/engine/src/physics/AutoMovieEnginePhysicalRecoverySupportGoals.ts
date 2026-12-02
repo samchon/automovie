@@ -3,6 +3,7 @@ import type {
   IAutoMovieFootfallPattern,
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSimulationInput,
+  IAutoMovieRigidTransform,
   IAutoMovieStepPlanner,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -38,13 +39,18 @@ export namespace AutoMovieEnginePhysicalRecoverySupportGoals {
   ) => Record<string, IAutoMovieVector3> {
     const { balance } = body;
     const limbs: readonly IRecovered[] = pattern.limbs.map(
-      (limb: IAutoMovieFootfallPattern.ILimb): IRecovered => ({
-        limb,
-        owner: balance?.pattern.limbs.find(
+      (limb: IAutoMovieFootfallPattern.ILimb): IRecovered => {
+        const owner = balance?.pattern.limbs.find(
           (candidate: IAutoMovieFootfallPattern.ILimb): boolean =>
             candidate.bone === limb.bone,
-        ),
-      }),
+        );
+        return {
+          bone: limb.bone,
+          point: AutoMovieEnginePhysics.preparePhysicalSupportPoint(limb.localPoint),
+          ownerPoint: owner === undefined ? undefined : AutoMovieEnginePhysics.preparePhysicalSupportPoint(owner.localPoint),
+          swingOf: AutoMovieEnginePhysics.preparePhysicalRecoveryLimbSwing(limb.bone),
+        };
+      },
     );
     return (
       target: Pick<IAutoMoviePhysicalSimulationInput.ITarget, "segments">,
@@ -61,32 +67,28 @@ export namespace AutoMovieEnginePhysicalRecoverySupportGoals {
       )[1];
     return Object.fromEntries(
       limbs.map(
-        ({ limb, owner }: IRecovered): [string, IAutoMovieVector3] => {
-          const point: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalSupportPoint(
-            target.segments[limb.bone]!,
-            limb.localPoint,
-          );
+        ({ bone, point: pointOf, ownerPoint, swingOf }: IRecovered): [string, IAutoMovieVector3] => {
+          const pose: IAutoMovieRigidTransform = target.segments[bone]!;
+          const point: IAutoMovieVector3 = pointOf(pose);
           // A limb keeps its planted goal until it lifts.
           const swing: IAutoMovieStepPlanner.IStep | undefined =
-            AutoMovieEnginePhysics.physicalRecoveryLimbSwing(state, limb.bone);
+            swingOf(state);
           const own:
             | IAutoMovieAdvancePhysicalBalance.IResultSwingPair
             | undefined =
-            second?.bone === limb.bone ? path?.pair : path;
-          if (swing && !state?.seating?.[limb.bone] && owner && balance) {
-            const original: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalSupportPoint(
-              target.segments[owner.bone]!,
-              owner.localPoint,
-            );
-            const moved: IAutoMovieVector3 = AutoMovieEnginePhysics.samplePhysicalRecoveryGoal({
+            second?.bone === bone ? path?.pair : path;
+          if (swing && !state?.seating?.[bone] && ownerPoint && balance) {
+            const original: IAutoMovieVector3 = ownerPoint(pose);
+            const moved: IAutoMovieVector3 = AutoMovieEnginePhysics.prepareSamplePhysicalRecoveryGoal({
               swing,
+              height: own?.height ?? balance.height,
+            })({
               point: original,
               velocity: { x: 0, y: 0, z: 0 },
-              height: own?.height ?? balance.height,
-              seconds: t,
+              time: t,
             }).point;
             return [
-              limb.bone,
+              bone,
               AutoMovieEngineVector3.add(
                 AutoMovieEngineVector3.add(
                   point,
@@ -101,10 +103,10 @@ export namespace AutoMovieEnginePhysicalRecoverySupportGoals {
             ];
           }
           return [
-            limb.bone,
+            bone,
             AutoMovieEngineVector3.add(
               point,
-              state?.offsets[limb.bone] ?? { x: 0, y: 0, z: 0 },
+              state?.offsets[bone] ?? { x: 0, y: 0, z: 0 },
             ),
           ];
         },
@@ -115,8 +117,10 @@ export namespace AutoMovieEnginePhysicalRecoverySupportGoals {
 
   /** A recovered limb and the balance's limb at its endpoint, if any. */
   interface IRecovered {
-    limb: IAutoMovieFootfallPattern.ILimb;
-    owner: IAutoMovieFootfallPattern.ILimb | undefined;
+    bone: string;
+    point: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
+    ownerPoint: ((pose: IAutoMovieRigidTransform) => IAutoMovieVector3) | undefined;
+    swingOf: (state: IAutoMoviePhysicalRecoveryState | undefined) => IAutoMovieStepPlanner.IStep | undefined;
   }
 
   /** The body a recovery reads its balance from. */

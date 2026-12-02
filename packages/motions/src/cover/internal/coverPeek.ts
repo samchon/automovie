@@ -2,11 +2,11 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCover,
   IAutoMovieMotionHumanCoverPeek,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -18,6 +18,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { coverWall } from "./coverWall";
 
@@ -50,7 +51,7 @@ import { coverWall } from "./coverWall";
 export function coverPeek(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCover.IParams>,
   p: IAutoMovieMotionHumanCoverPeek,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const face: coverWall.IFace = coverWall.read(context, p.wall, p.face);
   const out: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     face.axis,
@@ -144,7 +145,8 @@ export function coverPeek(
       AutoMovieEngineVector3.scale(face.normal, -LOOK),
     ),
   );
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    yields: [],
     phases,
     // The entry stance held still: a peek lasts about a second, too short for
     // the quiet stand's settling and sway, and the feet stay where they were.
@@ -168,14 +170,14 @@ export function coverPeek(
         recruit: "head",
         track: "frozen",
       }),
-      AutoMovieMotionHumanAuthoring.part({
+      prepareHumanPart({
         defaults: [
           ...(exposed.use === undefined ? [] : [exposed.use]),
           ...(held.use === undefined ? [] : [held.use]),
         ],
       }),
     ],
-  };
+  });
 }
 
 /*

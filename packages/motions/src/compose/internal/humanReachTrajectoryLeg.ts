@@ -27,8 +27,8 @@ import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 import { HUMAN_REACH_AHEAD } from "./HUMAN_REACH_AHEAD";
 import { HUMAN_REACH_UP } from "./HUMAN_REACH_UP";
-import { foldHumanReach } from "./foldHumanReach";
-import { freeHumanReach } from "./freeHumanReach";
+import { prepareFoldHumanReach } from "./foldHumanReach";
+import { prepareFreeHumanReach } from "./freeHumanReach";
 import { prepareHumanReachEffectorFrame } from "./humanReachEffectorFrame";
 
 /*
@@ -76,8 +76,8 @@ export function prepareHumanReachTrajectoryLeg(
     props.side,
     pole,
   );
-  if (effector.type === "knee" || effector.type === "shin")
-    return foldHumanReach(
+  if (effector.type === "knee" || effector.type === "shin") {
+    const folded = prepareFoldHumanReach(
       context,
       props,
       "leg",
@@ -85,6 +85,9 @@ export function prepareHumanReachTrajectoryLeg(
       prepareHumanReachEffectorFrame(context, props),
       knee,
     );
+    props.uses.push(...folded.uses);
+    return folded.read;
+  }
   const socket: IAutoMovieHumanoidSurfaces.IFrame = soleSocket(
     context,
     props.side,
@@ -99,6 +102,7 @@ export function prepareHumanReachTrajectoryLeg(
   });
   const frame: ReturnType<typeof prepareHumanReachEffectorFrame> =
     prepareHumanReachEffectorFrame(context, props);
+  const free = prepareFreeHumanReach(context, props);
   return (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
@@ -122,7 +126,7 @@ export function prepareHumanReachTrajectoryLeg(
       rotation,
       bend: knee(posture, t),
       contact,
-      ...freeHumanReach(context, props, t, at.position, rotation),
+      ...free(t, at.position, rotation),
     };
   };
 }

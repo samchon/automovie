@@ -2,9 +2,18 @@ import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieVector3, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
-import { humanLegGoal } from "../../compose/internal/humanLegGoal";
+import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AquaticPosture } from "./AquaticPosture";
@@ -48,13 +57,10 @@ export namespace AquaticExit {
     )(AHEAD * body.measure.stature, 0);
     const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
       AquaticPosture.prepareKey(entry.posture);
-    const stand: IAutoMovieMotionHumanPosture = keyed(
-      ExerciseKey.from(body, {}, {}),
-      ground,
-    );
+    const exercise = ExerciseKey.prepareFrom(body);
+    const stand: IAutoMovieMotionHumanPosture = keyed(exercise({}, {}), ground);
     const crouch: IAutoMovieMotionHumanPosture = keyed(
-      ExerciseKey.from(
-        body,
+      exercise(
         { pitch: 35, spine: [15, 0, 0], neck: -15 },
         { hip: 75, knee: 80, shoulder: 20, raise: 30, elbow: 40 },
       ),
@@ -113,6 +119,16 @@ export namespace AquaticExit {
         support: { kind: "ground" },
       }),
     );
+    const leftGoal = prepareHumanLegGoal(body, "left");
+    const rightGoal = prepareHumanLegGoal(body, "right");
+    const leftAnkle = AutoMovieEngineVector3.prepareLerp(
+      plants.left.from,
+      plants.left.ankle,
+    );
+    const rightAnkle = AutoMovieEngineVector3.prepareLerp(
+      plants.right.from,
+      plants.right.ankle,
+    );
     return {
       end: DURATION,
       contacts,
@@ -133,30 +149,18 @@ export namespace AquaticExit {
           ...shaped,
           limbs: { ...shaped.limbs },
         };
-        posture.limbs.leftLeg = humanLegGoal(
-          body,
+        posture.limbs.leftLeg = leftGoal(
           posture,
-          "left",
           {
-            ankle: AutoMovieEngineVector3.lerp(
-              plants.left.from,
-              plants.left.ankle,
-              settle,
-            ),
+            ankle: leftAnkle(settle),
             rotation: plants.left.rotation,
           },
           u >= PLANT,
         );
-        posture.limbs.rightLeg = humanLegGoal(
-          body,
+        posture.limbs.rightLeg = rightGoal(
           posture,
-          "right",
           {
-            ankle: AutoMovieEngineVector3.lerp(
-              plants.right.from,
-              plants.right.ankle,
-              settle,
-            ),
+            ankle: rightAnkle(settle),
             rotation: plants.right.rotation,
           },
           u >= PLANT,
@@ -189,14 +193,11 @@ export namespace AquaticExit {
   /*
    * The midpoint of two feet, world metres.
    */
-  function midpoint(
-    feet: IAutoMovieResolvedBones,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.lerp(
+  function midpoint(feet: IAutoMovieResolvedBones): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.prepareLerp(
       feet[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
       feet[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
-      0.5,
-    );
+    )(0.5);
   }
 
   /*

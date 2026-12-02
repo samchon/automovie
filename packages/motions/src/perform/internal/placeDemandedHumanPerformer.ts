@@ -37,9 +37,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * Parameter person: The person read.
  * Parameter subject: The person's subject.
  * Parameter axis: The reader of the refusal's axis.
- * Parameter meeting: Whether the person belongs to the reader's own parallel group
- * with their part still waiting; such a person's cycle is held, not refused.
- * Returns: Of the film second read, whether the read holds the person's last
+ * Returns: The reader of a film second and whether the person is still waiting
+ * in the reader's parallel group. It reports whether the read holds the last
  * placed pose there; false for a partner whose cycle the caller holds.
  * When parts of different groups holding the two people
  * read each other.
@@ -49,10 +48,9 @@ export function preparePlaceDemandedHumanPerformer(
   person: IAutoMovieMotionHumanSegment.IPerson,
   subject: string,
   axis: DemandAxis,
-  meeting: boolean,
-): (t: number) => boolean {
+): (t: number, meeting: boolean) => boolean {
   const { intended, segments }: IAutoMovieMotionHumanSegment.IPerson = person;
-  return (t: number): boolean => {
+  return (t: number, meeting: boolean): boolean => {
     function unplaced(): boolean {
       return (
         self.resolving &&

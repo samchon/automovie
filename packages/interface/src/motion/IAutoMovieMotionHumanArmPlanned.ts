@@ -1,7 +1,6 @@
-import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
-import type { IAutoMovieMotionHumanArmTrajectory } from "./IAutoMovieMotionHumanArmTrajectory";
 import type { IAutoMovieMotionHumanArmAngles } from "./IAutoMovieMotionHumanArmAngles";
 import type { IAutoMovieMotionHumanArmCarry } from "./IAutoMovieMotionHumanArmCarry";
+import type { IAutoMovieMotionHumanArmTrajectory } from "./IAutoMovieMotionHumanArmTrajectory";
 
 /**
  * An arm's whole action planned as one trajectory: its
@@ -47,27 +46,8 @@ export namespace IAutoMovieMotionHumanArmPlanned {
    * the group joins it, and the first to be written solves it for all.
    */
   export interface ITogether {
-    /** The carries of the group, in the order they joined. */
-    carries: IAutoMovieMotionHumanArmCarry.ICarry[];
-
-    /**
-     * Each arm's trajectory, once solved, with its hand's finger state as the
-     * plan plays it.
-     */
-    solved?: readonly IAutoMovieMotionHumanArmTrajectory.Played[];
-
-    /**
-     * Whether the group is being solved, so a member asked during the solve is
-     * refused instead of solved twice.
-     */
-    solving?: boolean;
-
-    /**
-     * The refusal the group's solve ended in, kept as the solution is: every
-     * later read of a member throws it again, so a problem no trajectory meets
-     * is solved once, not again at each read.
-     */
-    refused?: Error;
+    /** Give the next declared carry its place in the group's authoring order. */
+    nextMember(): number;
 
     /**
      * The solutions an earlier plan of this same action reached (`last` of that
@@ -83,7 +63,10 @@ export namespace IAutoMovieMotionHumanArmPlanned {
      * group's `warm`. A problem whose laid trajectory was admitted is not optimised
      * and writes none.
      */
-    last?: readonly IWarm[];
+    last?: IWarm[];
+
+    /** The preparation's recipient for this group's original refusal. */
+    refuse?(group: string, error: unknown): void;
 
     /**
      * The group's place among the groups its action's plan makes, from 0, in

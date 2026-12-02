@@ -166,6 +166,8 @@ export namespace EquineStanceRows {
       });
       const turns: readonly [number, number, number, number] =
         cue.limb.endsWith("Fore") ? FOLDS.foreLift : FOLDS.hindLift;
+      const load: ReturnType<typeof EquineStanceSupport.prepareBlend> =
+        EquineStanceSupport.prepareBlend(start.trunk, loaded);
       const time: number =
         AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(LOAD);
       return {
@@ -178,11 +180,7 @@ export namespace EquineStanceRows {
         goal: (share: number): EquineBodyPose.IGoal =>
           share <= LOAD
             ? {
-                trunk: EquineStanceSupport.blend(
-                  start.trunk,
-                  loaded,
-                  share / LOAD,
-                ),
+                trunk: load(share / LOAD),
                 limbs: EquineStanceSupport.placed(start.anchors),
               }
             : {
@@ -263,6 +261,20 @@ export namespace EquineStanceRows {
       anchors: states.at(-1)!.anchors,
     };
     const quarter: number = 1 / order.length;
+    const transfers: readonly ReturnType<typeof EquineStanceSupport.prepareBlend>[] =
+      loads.map((motion: AutoMovieArchetypeFrame.IMotion, index: number) =>
+        EquineStanceSupport.prepareBlend(states[index]!.trunk, motion),
+      );
+    const settle: ReturnType<typeof EquineStanceSupport.prepareBlend> =
+      EquineStanceSupport.prepareBlend(states.at(-1)!.trunk, end.trunk);
+    const arcs: readonly ((share: number) => IAutoMovieVector3)[] = order.map(
+      (limb: AutoMovieArchetypeQuadrupedBody.Limb, index: number): (share: number) => IAutoMovieVector3 =>
+        EquineStanceSupport.prepareArc(
+          states[index]!.anchors[limb],
+          states[index + 1]!.anchors[limb],
+          LIFT,
+        ),
+    );
     const timeOf: (travel: number) => number =
       AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
     const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
@@ -301,11 +313,7 @@ export namespace EquineStanceRows {
       goal: (share: number): EquineBodyPose.IGoal => {
         if (share >= 1)
           return {
-            trunk: EquineStanceSupport.blend(
-              states.at(-1)!.trunk,
-              end.trunk,
-              share - 1,
-            ),
+            trunk: settle(share - 1),
             limbs: EquineStanceSupport.placed(end.anchors),
           };
         const k: number = Math.min(
@@ -317,22 +325,13 @@ export namespace EquineStanceRows {
         const limb: AutoMovieArchetypeQuadrupedBody.Limb = order[k]!;
         if (local <= LOAD)
           return {
-            trunk: EquineStanceSupport.blend(
-              before.trunk,
-              loads[k]!,
-              local / LOAD,
-            ),
+            trunk: transfers[k]!(local / LOAD),
             limbs: EquineStanceSupport.placed(before.anchors),
           };
         const swing: number = eased(
           (local - LOAD) / (1 - LOAD),
         );
-        const anchor: IAutoMovieVector3 = EquineStanceSupport.swingAnchor(
-          before.anchors[limb],
-          states[k + 1]!.anchors[limb],
-          swing,
-          LIFT,
-        );
+        const anchor: IAutoMovieVector3 = arcs[k]!(swing);
         return {
           trunk: loads[k]!,
           limbs: {

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { flinch } from "../../reaction/internal/flinch";
 import { HumanStageProp } from "./HumanStageProp";
 
 /*
@@ -34,15 +35,16 @@ export function composeHumanStageProp(
       throw new Error("Give the stage response a nonnegative delay");
   }
 
-  const lead: AutoMovieMotionHumanChainCore = performer.registered(
-    HumanStageProp.name,
-    beat,
-    cue,
-  );
+  const lead: AutoMovieMotionHumanChainCore = performer.play({
+    name: "stageProp",
+    template: HumanStageProp,
+    params: beat,
+    anchor: cue,
+  });
   if (response === undefined) return lead;
   return lead.with(
     response.performer
-      .act("flinch", {}, `${cue}.response`)
+      .play({ name: "flinch", template: flinch, params: {}, anchor: `${cue}.response` })
       .sync({ of: cue, event: "stroke", offset: response.delay ?? 0 }),
   );
 }

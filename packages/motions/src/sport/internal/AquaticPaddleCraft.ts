@@ -16,14 +16,15 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
+import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticProp } from "./AquaticProp";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 
 /*
@@ -133,25 +134,29 @@ function kneel(
   const region =
     body.surfaces.regions[side === "left" ? "kneeLeft" : "kneeRight"];
   const front = side === "left" ? "right" : "left";
-  const read = poseBones(body, entry.pose, [region.bone]);
+  const read = preparePoseBones(body, [region.bone])(entry.pose);
   const knee: IAutoMovieVector3 =
-    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       region,
-      read[AutoMovieEngineBoneIndex[region.bone]]!,
-    ).point;
+    )(read[AutoMovieEngineBoneIndex[region.bone]]!).point;
   const centers: IAutoMovieVector3[] = [knee, entry.feet[front].ankle];
+  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    floor.world.rotation,
+  );
+  const halfWidth: number = (floor.affordance.width ?? 0) / 2;
+  const halfDepth: number = (floor.affordance.depth ?? 0) / 2;
   const misses: boolean = centers
     .map(
       (point): IAutoMovieVector3 =>
         AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(floor.world.rotation),
+          inverse,
           AutoMovieEngineVector3.subtract(point, floor.world.translation),
         ),
     )
     .some(
       (point, i): boolean =>
-        Math.abs(point.x) > (floor.affordance.width ?? 0) / 2 ||
-        Math.abs(point.z) > (floor.affordance.depth ?? 0) / 2 ||
+        Math.abs(point.x) > halfWidth ||
+        Math.abs(point.z) > halfDepth ||
         Math.abs(
           point.y -
             (i === 0 ? body.measure.shankRadius : body.measure.ankleHeight),
@@ -167,9 +172,9 @@ function kneel(
       fix: "compose a half-kneel on the floor before the stroke",
     });
   const heading: IAutoMovieQuaternion = humanPostureHeading(entry.posture);
+  const carryAt = HumanSupportCarry.prepareOf(hull.frame(start), hull.frame);
   return (shape, t): IAutoMovieMotionHumanPosture => {
-    const carry: IAutoMovieMotionHumanSupportCarry.ICarry =
-      HumanSupportCarry.of(hull.frame, start, start + t);
+    const carry: IAutoMovieMotionHumanSupportCarry.ICarry = carryAt(start + t);
     const current: IAutoMovieMotionHumanPosture = HumanSupportCarry.posture(
       carry,
       entry.posture,
@@ -208,33 +213,38 @@ function sit(
       { id: "rightFoot", kind: "surface" },
     ]);
   seatedAt(start);
-  const quarter = AutoMovieEngineQuaternion.fromAxisAngle(UP, 90);
+  const quarter = AutoMovieEngineQuaternion.prepareAxisAngle(UP)(90);
   const balls: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {
-    left: humanFootOffset(body, "left", "ball"),
-    right: humanFootOffset(body, "right", "ball"),
+    left: prepareHumanFootOffset(body, "left", "ball")(),
+    right: prepareHumanFootOffset(body, "right", "ball")(),
   };
-  function leg(
-    posture: IAutoMovieMotionHumanPosture,
+  const goals = {
+    left: prepareHumanLegGoal(body, "left"),
+    right: prepareHumanLegGoal(body, "right"),
+  };
+  const rootAt = seated.prepareRoot(body);
+  function prepareLeg(
     side: AutoMovieHumanSide,
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
     plate: AquaticProp.IContact["world"],
-  ): IAutoMovieHumanLimbGoal {
-    const rotation = AutoMovieEngineQuaternion.multiply(plate.rotation, quarter);
+  ) => IAutoMovieHumanLimbGoal {
     const contact: IAutoMovieVector3 = balls[side];
-    const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      plate.translation,
-      AutoMovieEngineQuaternion.rotateVector(rotation, contact),
-    );
-    return {
-      ...AutoMovieMotionHumanLeg.goal(
-        body,
-        posture,
-        side,
-        { ankle, rotation },
-        false,
-      ),
-      contact,
+    const goal: ReturnType<typeof prepareHumanLegGoal> = goals[side];
+    return (posture, plate): IAutoMovieHumanLimbGoal => {
+      const rotation = AutoMovieEngineQuaternion.multiply(
+        plate.rotation,
+        quarter,
+      );
+      const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        plate.translation,
+        AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+      );
+      return { ...goal(posture, { ankle, rotation }, false), contact };
     };
   }
+  const left: ReturnType<typeof prepareLeg> = prepareLeg("left");
+  const right: ReturnType<typeof prepareLeg> = prepareLeg("right");
   return (shape, t): IAutoMovieMotionHumanPosture => {
     const live: AquaticProp.IContact[] = seatedAt(start + t);
     const seat: AquaticProp.IContact = live[0]!;
@@ -251,9 +261,9 @@ function sit(
       ...humanPostureHeadingAngles(seat.world.rotation),
       limbs: {},
     };
-    posture.root = seated.root(body, center, posture);
-    posture.limbs.leftLeg = leg(posture, "left", live[1]!.world);
-    posture.limbs.rightLeg = leg(posture, "right", live[2]!.world);
+    posture.root = rootAt(center, posture);
+    posture.limbs.leftLeg = left(posture, live[1]!.world);
+    posture.limbs.rightLeg = right(posture, live[2]!.world);
     return posture;
   };
 }

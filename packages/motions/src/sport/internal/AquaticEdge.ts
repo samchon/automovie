@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanPropReader,
@@ -10,8 +13,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { AquaticPosture } from "./AquaticPosture";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
-import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
-import { humanMaterialContactPoint } from "../../posture/internal/humanMaterialContactPoint";
+import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
+import { prepareHumanMaterialContactPoint } from "../../posture/internal/humanMaterialContactPoint";
 
 /*
  * The performance's named pool edge at the action's start.
@@ -46,10 +49,21 @@ export function AquaticEdge(
     id,
     lip: AutoMovieEngineVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, contact.frame.translation),
+      AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        contact.frame.translation,
+      ),
     ),
-    out: AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: 0, z: 1 }),
-    across: AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 1, y: 0, z: 0 }),
+    out: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+      x: 0,
+      y: 0,
+      z: 1,
+    }),
+    across: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+      x: 1,
+      y: 0,
+      z: 0,
+    }),
   };
 }
 
@@ -69,8 +83,8 @@ export namespace AquaticEdge {
   ): IHumanMaterialContactSite | undefined {
     const prop: IAutoMovieMotionHumanPropReader = context.prop(edge.id);
     return (
-      humanMaterialContactPrepare(prop, "deckFace", context.offset) ??
-      humanMaterialContactPrepare(prop, "deck", context.offset)
+      prepareHumanMaterialContact(prop, "deckFace")(context.offset) ??
+      prepareHumanMaterialContact(prop, "deck")(context.offset)
     );
   }
 
@@ -83,10 +97,11 @@ export namespace AquaticEdge {
     points: readonly IAutoMovieVector3[],
     part: string,
   ): void {
+    const contact: ReturnType<typeof prepareHumanMaterialContactPoint> =
+      prepareHumanMaterialContactPoint(face);
     if (
       points.some(
-        (point: IAutoMovieVector3): boolean =>
-          humanMaterialContactPoint(face, point) === undefined,
+        (point: IAutoMovieVector3): boolean => contact(point) === undefined,
       )
     )
       throw new AutoMovieMotionHumanRefusal({
@@ -127,21 +142,19 @@ export namespace AquaticEdge {
    * A world point `out` metres out from the lip over the water (negative: back
    * on the deck), `side` along it and `up` above it.
    */
-  export function at(
+  export function prepareAt(
     edge: IEdge,
-    out: number,
-    side: number,
-    up: number,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      edge.lip,
+  ): (out: number, side: number, up: number) => IAutoMovieVector3 {
+    return (out: number, side: number, up: number): IAutoMovieVector3 =>
       AutoMovieEngineVector3.add(
+        edge.lip,
         AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(edge.out, out),
-          AutoMovieEngineVector3.scale(edge.across, side),
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(edge.out, out),
+            AutoMovieEngineVector3.scale(edge.across, side),
+          ),
+          { x: 0, y: up, z: 0 },
         ),
-        { x: 0, y: up, z: 0 },
-      ),
-    );
+      );
   }
 }

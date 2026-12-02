@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanRise,
 } from "@automovie/interface";
 
-import { humanHeadShare } from "../../compose/internal/humanHeadShare";
+import { prepareHumanHeadShare } from "../../compose/internal/humanHeadShare";
 import { prepareKissBody } from "./kissBody";
 
 /*
@@ -28,10 +28,11 @@ export function prepareKissPose(
   twist: number,
   seated: boolean,
 ): (
-  s: Pick<IAutoMovieMotionHumanKiss.ISolved, KissPoseSResult>,
+  s: Pick<IAutoMovieMotionHumanKiss.ISolved, KissPoseS>,
 ) => IAutoMovieMotionHumanPosture {
-  const initialTurn: ReturnType<typeof humanHeadShare> =
-    humanHeadShare(2, twist);
+  const turned = prepareHumanHeadShare(2);
+  const nod = prepareHumanHeadShare(0);
+  const initialTurn: ReturnType<typeof turned> = turned(twist);
   const leaning: ReturnType<typeof prepareKissBody> = prepareKissBody(
     body,
     stance,
@@ -40,29 +41,25 @@ export function prepareKissPose(
   return (
     s: Pick<IAutoMovieMotionHumanKiss.ISolved, KissPoseS>,
   ): IAutoMovieMotionHumanPosture => {
-    const turn: ReturnType<typeof humanHeadShare> =
-      s.twist === undefined
-        ? initialTurn
-        : humanHeadShare(2, s.twist);
+    const turn: ReturnType<typeof turned> =
+      s.twist === undefined ? initialTurn : turned(s.twist);
     const leaned: IAutoMovieMotionHumanPosture = leaning(entry, s, 1);
-    const head: ReturnType<typeof humanHeadShare> =
-      humanHeadShare(0, s.flexion);
-    function held(bone: KissPoseHeldBone): readonly [number, number, number] {
-      return leaned.joints[bone] ?? [0, 0, 0];
-    }
+    const head: ReturnType<typeof nod> = nod(s.flexion);
+    const neck: readonly [number, number, number] = leaned.joints.neck ?? [0, 0, 0];
+    const crown: readonly [number, number, number] = leaned.joints.head ?? [0, 0, 0];
     return {
       ...leaned,
       joints: {
         ...leaned.joints,
         neck: [
-          held("neck")[0] + head.neck![0],
-          held("neck")[1],
-          held("neck")[2] + turn.neck![2],
+          neck[0] + head.neck![0],
+          neck[1],
+          neck[2] + turn.neck![2],
         ],
         head: [
-          held("head")[0] + head.head![0],
-          held("head")[1],
-          held("head")[2] + turn.head![2],
+          crown[0] + head.head![0],
+          crown[1],
+          crown[2] + turn.head![2],
         ],
       },
     };
@@ -70,28 +67,9 @@ export function prepareKissPose(
 }
 
 /*
- * The alternatives of `KissPoseHeldBone`'s site.
- */
-type KissPoseHeldBone = "neck" | "head";
-
-/*
  * The alternatives of `KissPoseS`'s site.
  */
 type KissPoseS =
-  | "pitch"
-  | "roll"
-  | "flexion"
-  | "raise"
-  | "sink"
-  | "twist"
-  | "shift"
-  | "advance"
-  | "bearing";
-
-/*
- * The alternatives of `KissPoseSResult`'s site.
- */
-type KissPoseSResult =
   | "pitch"
   | "roll"
   | "flexion"

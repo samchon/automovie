@@ -36,10 +36,9 @@ export function throwObjectSwing(
   const resolve = prepareResolveHumanPosture(body);
   const frames = preparePoseBones(body, ["chest"]);
   return {
-    windup: (
+    prepareWindup: (to: IAutoMovieVector3) => (
       posture: IAutoMovieMotionHumanPosture,
       from: IAutoMovieVector3,
-      to: IAutoMovieVector3,
       ratio: number,
     ): IAutoMovieVector3 => {
       const chest: IAutoMovieVector3 = frames(
@@ -200,19 +199,16 @@ export namespace throwObjectSwing {
    */
   export interface ISwing {
     /*
-     * The windup's grip point.
-     * Parameter posture: The posture the arm is written into.
-     * Parameter from: Where the grip starts, world metres.
+     * Prepare the windup's grip point.
      * Parameter to: The chamber, world metres.
-     * Parameter ratio: The windup's ratio, 0 to 1.
-     * Returns: World metres.
+     * Returns: The point in world metres from the posture, the current grip
+     * starting point, and the windup ratio.
      */
-    windup(
+    prepareWindup(to: IAutoMovieVector3): (
       posture: IAutoMovieMotionHumanPosture,
       from: IAutoMovieVector3,
-      to: IAutoMovieVector3,
       ratio: number,
-    ): IAutoMovieVector3;
+    ) => IAutoMovieVector3;
 
     /*
      * The ball arm's goal with its elbow placed for a bowl.

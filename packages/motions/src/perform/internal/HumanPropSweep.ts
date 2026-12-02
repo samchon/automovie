@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineAir,
+  AutoMovieEngineMath,
   AutoMovieEnginePhysicalProjectile,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
@@ -372,12 +373,7 @@ export namespace HumanPropSweep {
     root: IAutoMovieVector3,
     reach: number,
   ): number {
-    return (
-      Math.min(
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, root)),
-        AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(b, root)),
-      ) - reach
-    );
+    return AutoMovieEngineMath.preparePointSegmentDistance(a, b)(root) - reach;
   }
 
   /*

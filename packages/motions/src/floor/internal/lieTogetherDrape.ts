@@ -14,18 +14,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { touchHoldRests } from "../../touch/internal/touchHoldRests";
+import { prepareTouchPartnerRest } from "../../touch/internal/touchHoldRests";
 import type { TrajectoryArmGoalLimb } from "../../compose/internal/TrajectoryArmGoalLimb";
 import type { ITrajectoryArmGoalContext } from "../../compose/internal/ITrajectoryArmGoalContext";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
-import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanCollidersCast } from "../../posture/internal/humanCollidersCast";
+import { prepareHumanCollidersCast } from "../../posture/internal/humanCollidersCast";
 import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
 
 /*
@@ -155,7 +154,7 @@ export namespace lieTogetherDrape {
     function region(
       name: AutoMovieHumanoidRegion,
     ): IAutoMovieMotionHumanStrikingBody.IRegionResult {
-      return StrikingBody.region(partner, bones, name);
+      return StrikingBody.prepareRegion(partner, name)(bones);
     }
     // The partner's upper arm away from the floor.
     const upperLeft: IAutoMovieMotionHumanStrikingBody.IRegionResult =
@@ -169,9 +168,7 @@ export namespace lieTogetherDrape {
     const on: IAutoMovieMotionHumanStrikingBody.IRegionResult =
       top === "upperArmLeft" ? upperLeft : upperRight;
     const hit: IAutoMovieMotionHumanColliders.IHit | undefined =
-      humanCollidersCast(
-        partner,
-        bones,
+      prepareHumanCollidersCast(partner)(bones)(
         AutoMovieEngineVector3.addScaled(
           on.point,
           on.normal,
@@ -190,14 +187,13 @@ export namespace lieTogetherDrape {
         -AutoMovieEngineVector3.dot(front, normal),
       ),
     );
-    const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-      prepareHumanCollidersPlaced(
-        partner,
-        humanAuditModelSegments(partner),
-      )(bones);
-    const lies: (segment: IAutoMovieMotionHumanColliders.IPlaced) => boolean =
-      touchHoldRests(partner, top, body.measure.hand)(bones);
-    const goal: IAutoMovieHumanLimbGoal = humanArmTargetGoal(body, side, {
+    const rest = prepareTouchPartnerRest(
+      partner,
+      humanAuditModelSegments(partner),
+      top,
+      body.measure.hand,
+    )(bones);
+    const goal: IAutoMovieHumanLimbGoal = prepareHumanArmTargetGoal(body, side)({
       surface: "palm",
       shape: "flat",
       point: AutoMovieEngineVector3.addScaled(
@@ -205,14 +201,13 @@ export namespace lieTogetherDrape {
         normal,
         REST,
       ),
-      rotation: alignHumanHandSurface(
-        HumanHand.offset(body, side, "palm", "flat"),
-        {
-          normal: AutoMovieEngineVector3.scale(normal, -1),
-          forward,
-        },
-      ),
-      bend: AutoMovieMotionHumanBend.hang(body, settled, side, 0.2),
+      rotation: prepareAlignHumanHandSurface(
+        HumanHand.prepareOffset(body, side, "palm", "flat")(),
+      )({
+        normal: AutoMovieEngineVector3.scale(normal, -1),
+        forward,
+      }),
+      bend: AutoMovieMotionHumanBend.prepareHang(body, side, 0.2)(settled),
     });
     return {
       side,
@@ -221,14 +216,7 @@ export namespace lieTogetherDrape {
       palm: side === "left" ? "palmLeft" : "palmRight",
       region: top,
       fingers: HumanHandShape(side, "flat"),
-      goal: {
-        ...goal,
-        clear: placed.filter(
-          (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-            !lies(segment),
-        ),
-        rests: placed.filter(lies),
-      },
+      goal: { ...goal, ...rest() },
     };
   }
 

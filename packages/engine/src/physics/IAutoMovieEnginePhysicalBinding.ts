@@ -10,11 +10,11 @@ import type {
   IAutoMoviePhysicalSupportWrench,
   IAutoMoviePhysicalTargetInterval,
   IAutoMoviePreparePhysicalGeometry,
-  IAutoMovieSamplePhysicalAuthoredTargets,
   IAutoMovieSolvePhysicalCompliantContacts,
 } from "@automovie/interface";
 
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
+import type { AutoMovieEnginePhysicalTargetInterval } from "./AutoMovieEnginePhysicalTargetInterval";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 
@@ -66,8 +66,11 @@ export interface IAutoMovieEnginePhysicalBinding {
   /** Each body's persistent motor forces were already cleared on withdrawal. */
   released: boolean[];
 
-  /** Bodies whose declared contact-triggered withdrawal has actually occurred. */
-  contactReleased: string[];
+  /** Whether each body's declared contact-triggered withdrawal has occurred. */
+  contactReleased: boolean[];
+
+  /** Released body positions in encounter order, with unmatched restored ids. */
+  contactReleaseOrder: (number | string)[];
 
   /**
    * Each settled body's held segment states by bone, absent while it is
@@ -115,13 +118,19 @@ export interface IAutoMovieEnginePhysicalBinding {
    * At most one transient set of recovery motor goals per body and cached
    * interval.
    */
-  planned: (IAutoMovieEnginePhysicalBinding.IPlannedRecovery | undefined)[];
+  planned: (
+    | AutoMovieEnginePhysicalTargetInterval.IPrepared<IAutoMovieEnginePhysicalBinding.IPlannedRecovery>
+    | undefined
+  )[];
 
   /**
    * Each body's actual-root support motor targets, rebuilt once per interval
    * and after checkpoint restore.
    */
-  supportPlanned: (IAutoMoviePhysicalTargetInterval.IPlan | undefined)[];
+  supportPlanned: (
+    | AutoMovieEnginePhysicalTargetInterval.IPrepared<IAutoMoviePhysicalTargetInterval.IPlan>
+    | undefined
+  )[];
 
   /**
    * Each body's joints' parent and child segments, by their positions in the
@@ -165,17 +174,15 @@ export interface IAutoMovieEnginePhysicalBinding {
   /** Initialized convex queries shared by collider-relative tracking. */
   geometry?: IAutoMoviePreparePhysicalGeometry.IQueries;
 
-  /**
-   * Each body's authored interval coefficients, rebuilt from admitted targets
-   * after restore.
-   */
-  authoredTargets: (IAutoMovieSamplePhysicalAuthoredTargets.IPlan | undefined)[];
 
   /**
    * Each body's fitted interval endpoints; solver substeps interpolate one
    * coherent moving reference instead of holding its first sample.
    */
-  contactTargets: (IAutoMoviePhysicalTargetInterval.IPlan | undefined)[];
+  contactTargets: (
+    | AutoMovieEnginePhysicalTargetInterval.IPrepared<IAutoMoviePhysicalTargetInterval.IPlan>
+    | undefined
+  )[];
 
   /**
    * Admitted coupled groups and their report sink; omitted when no target
@@ -257,13 +264,25 @@ export namespace IAutoMovieEnginePhysicalBinding {
     input: NonNullable<IAutoMoviePhysicalRecoveryState["span"]>;
     /** The prepared disturbance response. */
     span: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanResult;
-    /** Whether the settled response was handed back to the controller. */
+    /** Whether the response ended and any played offsets were handed back. */
     handed?: boolean;
+
+    /** The last substep actually played by the pose tracker. */
+    played?: ISpanPlayback;
     /**
      * Whether the response has started to play, from the first substep the
      * body's poses were admissible for handoff.
      */
     started?: boolean;
+  }
+
+  /** A disturbance sample shared by pose tracking and contact recording. */
+  export interface ISpanPlayback {
+    /** Completed substep time in seconds. */
+    time: number;
+
+    /** Sample computed by the pose tracker at that time. */
+    sample: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample;
   }
 
   /** The `supportCoordinates` of `IAutoMovieEnginePhysicalBinding`. */

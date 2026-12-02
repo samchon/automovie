@@ -1,24 +1,24 @@
 /*
- * Every TOPP-RA stage's program, solved once (`Seidel::initialize`).
+ * One TOPP-RA stage's prepared program (`Seidel::initialize`).
  */
-export interface IHumanPathParameterizationStages {
+export interface IHumanPathParameterizationStage {
   /*
-   * The intervals' lengths (`m_deltas`).
+   * The length of its outgoing interval (`m_deltas`), absent at the last knot.
    */
-  deltas: number[];
+  delta: number | undefined;
 
   /*
-   * Each stage's rows, the first two reserved for the next stage's bounds.
+   * Its rows, the first two reserved for the next stage's bounds.
    */
-  rows: [number, number, number][][];
+  rows: readonly [number, number, number][];
 
   /*
-   * Each stage's lower bounds on (u, x).
+   * Its lower bounds on (u, x).
    */
-  low: [number, number][];
+  low: [number, number];
 
   /*
-   * Each stage's upper bounds on (u, x).
+   * Its upper bounds on (u, x).
    */
-  high: [number, number][];
+  high: [number, number];
 }

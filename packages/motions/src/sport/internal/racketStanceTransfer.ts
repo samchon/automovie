@@ -38,13 +38,14 @@ export function prepareRacketStanceTransfer(
       end: start + ratios[1].end * span,
     },
   ];
-  const towardFirst: (t: number) => number =
-    racketStanceTransfer.prepareEase({ start, end: swings[0].start });
-  const towardSecond: (t: number) => number =
-    racketStanceTransfer.prepareEase({
-      start: swings[0].end,
-      end: swings[1].start,
-    });
+  const towardFirst: (t: number) => number = racketStanceTransfer.prepareEase({
+    start,
+    end: swings[0].start,
+  });
+  const towardSecond: (t: number) => number = racketStanceTransfer.prepareEase({
+    start: swings[0].end,
+    end: swings[1].start,
+  });
   const settle: (t: number) => number = racketStanceTransfer.prepareEase({
     start: swings[1].end,
     end,
@@ -122,7 +123,7 @@ export namespace racketStanceTransfer {
    */
   export function prepareEase(window: Window): (t: number) => number {
     const ratio: (t: number) => number = prepareRatio(window);
-    return (t: number): number =>
-      AutoMovieEngineMotionSampling.minimumJerkShare(ratio(t));
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (t: number): number => share(ratio(t));
   }
 }

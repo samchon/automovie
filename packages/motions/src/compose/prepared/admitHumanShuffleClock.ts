@@ -13,11 +13,11 @@ export function admitHumanShuffleClock<Instant extends string>(
   props: IAutoMovieMotionHumanStep.IShuffle<Instant>,
   shuffle: Pick<
     IHumanShuffle,
-    "count" | "lift" | "land" | "trail" | "span" | "duration"
+    "count" | "lift" | "land" | "trail" | "span" | "end"
   >,
 ): void {
   const rounding: number =
-    2 * (shuffle.count + 1) * Number.EPSILON * shuffle.duration;
+    2 * (shuffle.count + 1) * Number.EPSILON * shuffle.end;
   admitHumanWindow("to", props.end, shuffle.lift, shuffle.land);
   if (props.follow !== undefined && shuffle.trail !== undefined) {
     admitHumanWindow(
@@ -42,7 +42,7 @@ export function admitHumanShuffleClock<Instant extends string>(
           : "start the drag once the first foot has lifted",
       });
   }
-  if (shuffle.lift + shuffle.count * shuffle.span > shuffle.duration + rounding)
+  if (shuffle.lift + shuffle.count * shuffle.span > shuffle.end + rounding)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "count",
@@ -53,13 +53,13 @@ export function admitHumanShuffleClock<Instant extends string>(
         maximum: Math.max(
           1,
           Math.floor(
-            (shuffle.duration + rounding - shuffle.lift) / shuffle.span,
+            (shuffle.end + rounding - shuffle.lift) / shuffle.span,
           ),
         ),
         unit: "",
         whole: true,
       },
-      reason: `${shuffle.count} steps of ${shuffle.span} s from ${shuffle.lift} s outlast the ${shuffle.duration} s phases`,
+      reason: `${shuffle.count} steps of ${shuffle.span} s from ${shuffle.lift} s outlast the ${shuffle.end} s phases`,
       fix: "take fewer steps, or lengthen the phases",
     });
 }

@@ -32,6 +32,7 @@ import type { IHumanArmPlannedSolveScope } from "./IHumanArmPlannedSolveScope";
  */
 export function motionHumanArmPlannedSolve(
   scope: IHumanArmPlannedSolveScope,
+  tentative: boolean = false,
 ): readonly IAutoMovieMotionHumanArmTrajectory.Played[] {
   const {
     body,
@@ -61,11 +62,19 @@ export function motionHumanArmPlannedSolve(
         .map((c: IAutoMovieMotionHumanArmPlanned.IPlanned): string => c.side)
         .join("+");
     function keep(state: IAutoMovieMotionHumanArmTrajectory.IState): void {
-      if (plan !== undefined)
-        plan.last = [
-          ...(plan.last ?? []).filter(({ group }): boolean => group !== key),
-          { group: key, span, state },
-        ];
+      const last: IAutoMovieMotionHumanArmPlanned.ITogether["last"] =
+        plan?.last;
+      if (last === undefined) return;
+      const next: IAutoMovieMotionHumanArmPlanned.IWarm = {
+        group: key,
+        span,
+        state,
+      };
+      const index: number = last.findIndex(
+        ({ group }: IAutoMovieMotionHumanArmPlanned.IWarm): boolean => group === key,
+      );
+      if (index < 0) last.push(next);
+      else last[index] = next;
     }
     const earlier: IAutoMovieMotionHumanArmPlanned.IWarm | undefined =
       plan?.warm?.find(({ group }): boolean => group === key);
@@ -115,7 +124,10 @@ export function motionHumanArmPlannedSolve(
           told,
         );
       } catch (error: unknown) {
-        if (told.state !== undefined) keep(told.state);
+        if (!tentative) {
+          if (told.state !== undefined) keep(told.state);
+          plan?.refuse?.(key, error);
+        }
         // The plan's replan reads which group refused (`within`).
         const refused: IHumanArmPlannedRefusal | undefined = refusal();
         if (refused !== undefined) {
@@ -170,20 +182,14 @@ export function motionHumanArmPlannedSolve(
     trajectory: HumanArmTrajectoryLaid.IAdmitted,
   ): IAutoMovieMotionHumanArmTrajectory.Trajectory[] | undefined {
     const outside: symbol = Symbol();
-    function based(t: number): boolean {
-      return instants.some(
-        (one: IHumanArmPlannedInstant): boolean =>
-          one.time === t && one.base !== undefined,
-      );
-    }
+    const completed = new Set(
+      instants.filter(({ base }) => base !== undefined).map(({ time }) => time),
+    );
+    const source = new Map(read.map((entry: IHumanArmPlannedReadEntry) => [entry.time, entry] as const));
     function prior(t: number): IAutoMovieMotionHumanPosture {
       // A completed base at this time proves both original goals were read.
-      if (!based(t)) throw outside;
-      return without(
-        read.find(
-          (entry: IHumanArmPlannedReadEntry): boolean => entry.time === t,
-        )!.posture,
-      );
+      if (!completed.has(t)) throw outside;
+      return without(source.get(t)!.posture);
     }
     try {
       const tracks: IAutoMovieMotionHumanArmTrajectory.Trajectory[] =
@@ -203,7 +209,7 @@ export function motionHumanArmPlannedSolve(
                     _: IAutoMovieMotionHumanPosture,
                     t: number,
                   ): IAutoMovieHumanLimbGoal => {
-                    if (!based(t)) throw outside;
+                    if (!completed.has(t)) throw outside;
                     return own(t);
                   },
                 },

@@ -35,7 +35,7 @@ export interface IAutoMovieSwivelNear extends IAutoMovieSwivelSeed {
   /**
    * Whether the seed is prescribed rather than continued: the chain is placed
    * at the seed's swivel and branch exactly, in closed form
-   * (`fitHingedChainAt`), with no refinement or search. For a trajectory that
+   * (`prepareHingedChainAt`), with no refinement or search. For a trajectory that
    * already chose the limb's swivel at this instant (a displayed limb read
    * between the knots its trajectory fitted), so the branch cannot change and no
    * read sweeps. Absent, the seed is refined to `tolerance`.

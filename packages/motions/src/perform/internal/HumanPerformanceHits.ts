@@ -21,7 +21,6 @@ import {
 } from "@automovie/interface";
 
 import { readHumanBlastImpulse } from "./readHumanBlastImpulse";
-import { HumanSegmentClock } from "./HumanSegmentClock";
 import { prepareSweepHumanWeapon } from "./sweepHumanWeapon";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
@@ -36,8 +35,8 @@ import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
  * force, a breakage or a review reads. Three producers write it:
  *
  * - Melee stops: each weapon's resolved first contact with another person
- *   (`HumanPerformanceContacts`), its velocity the central difference of the
- *   weapon's free path over the contact scan's step, its mass the striking
+ *   (`HumanPerformanceContacts`), its velocity the incoming difference of the
+ *   carried weapon over the contact scan's step, its mass the striking
  *   limb's distal long segment's from the striker's profile (the forearm or the
  *   shank; provisional, since no source on effective striking mass has been
  *   read, and Walilko, Viano and Bir 2005 measured far more for an Olympic
@@ -117,20 +116,13 @@ export namespace HumanPerformanceHits {
           strike.segment,
           strike.weapon,
         );
-        const point: IAutoMovieVector3 = swept.position(t);
-        const end: IAutoMovieVector3 = swept.tail(t);
-        const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.subtract(
-            point,
-            swept.position(t - HumanSegmentClock.CONTACT),
-          ),
-          1 / HumanSegmentClock.CONTACT,
-        );
+        const { position: point, tail }: ReturnType<typeof swept.carried> =
+          swept.carried(t);
         const struck: IPersonResult = named(
           self,
           people,
           strike.against,
-        ).nearest(t, point, end);
+        ).nearest(t, point, tail ?? point);
         const mass: number | undefined = distalMass(
           striker.performer.body,
           distal(motionHumanChannel(strike.weapon.bone)),
@@ -148,7 +140,7 @@ export namespace HumanPerformanceHits {
           reaction: null,
           bone: struck.bone,
           region: struck.region,
-          velocity,
+          velocity: strike.velocity,
           normal: struck.normal,
           ...(mass === undefined ? {} : { mass }),
           outcome: "stick",

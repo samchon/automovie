@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionWeaponContact,
@@ -57,7 +58,7 @@ export function prepareHumanSegments(
       const entered: (
         t: number,
       ) => IAutoMovieMotionHumanSegment | undefined =
-        prepareFindEnteredHumanSegment(person.segments);
+        person.entered ?? prepareFindEnteredHumanSegment(person.segments);
       person.ready = (t: number): void => {
         const shown: IAutoMovieMotionHumanSegment | undefined = entered(t);
         if (shown !== undefined) solve(self, person, begun[p]!, shown.index);
@@ -115,6 +116,25 @@ function solve(
     );
     segment.composed = composeHumanSegment(person, segment);
   }
+  const motion: IAutoMovieMotionHumanPrepared = segment.motion;
+  let installed: boolean = false;
+  const tracks: readonly IAutoMovieMotionHumanPreparedTrack[] = motion.tracks.map(
+    (track): IAutoMovieMotionHumanPreparedTrack => {
+      if (track.type !== "posture" || track.preparePlaced === undefined)
+        return track;
+      const placement = track.preparePlaced(person, segment);
+      if (placement === undefined) return track;
+      installed = true;
+      if (placement.read === undefined)
+        return { ...track, placed: placement.placed };
+      const { prepareRead: _prepareRead, ...complete } = track;
+      return { ...complete, read: placement.read, placed: placement.placed };
+    },
+  );
+  if (installed) {
+    segment.motion = { ...motion, tracks };
+    segment.composed = composeHumanSegment(person, segment);
+  }
   person.holds = carryHumanHolds(person, segment);
 }
 
@@ -127,7 +147,6 @@ function prepareAgain(
   segment: IAutoMovieMotionHumanSegment,
 ): IAutoMovieMotionHumanPrepared {
   if (segment.prepare === undefined) return segment.motion;
-  const motion: IAutoMovieMotionHumanPrepared = segment.prepare();
   const contacts: readonly IAutoMovieMotionWeaponContact[] = strikes
     .filter(
       (strike: IAutoMovieMotionHumanPerformanceState.IStrike): boolean =>
@@ -144,6 +163,7 @@ function prepareAgain(
         time: seconds,
       }),
     );
+  const motion: IAutoMovieMotionHumanPrepared = segment.prepare(contacts);
   return contacts.length === 0
     ? motion
     : (haltHumanMotion(motion, contacts) ?? motion);
@@ -438,7 +458,6 @@ function prepareArm(
           )
         : undefined,
     );
-  const spacing: number = 1 / HUMAN_ARM_PLANNED_LEAST;
   const start: number = times[0]!;
   const last: number = times.length - 1;
   const segment: (t: number) => number =

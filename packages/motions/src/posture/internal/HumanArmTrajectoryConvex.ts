@@ -468,8 +468,7 @@ export namespace HumanArmTrajectoryConvex {
             const g: IAutoMovieVector3 =
               AutoMovieEnginePhysics.preparePhysicalShapeNormal(
                 pair.shape.shape,
-              )(
-                pair.shape.pose,
+              )(pair.shape.pose)(
                 p,
                 AutoMovieEngineVector3.normalize(
                   AutoMovieEngineVector3.subtract(p, pair.shape.centre),
@@ -514,8 +513,7 @@ export namespace HumanArmTrajectoryConvex {
             const g: IAutoMovieVector3 =
               AutoMovieEnginePhysics.preparePhysicalShapeNormal(
                 pair.shape.shape,
-              )(
-                pair.shape.pose,
+              )(pair.shape.pose)(
                 p,
                 AutoMovieEngineVector3.normalize(
                   AutoMovieEngineVector3.subtract(p, pair.shape.centre),

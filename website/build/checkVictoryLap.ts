@@ -1,26 +1,22 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanSegment,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanTouch } from "@automovie/motions";
+import { AutoMovieMotionHumanHandFrame } from "@automovie/motions";
 import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { HumanFoot } from "../../packages/motions/src/posture/internal/HumanFoot";
+import { prepareHumanFootSockets } from "../../packages/motions/src/posture/internal/humanFootSockets";
 import { PlaygroundPerformance } from "../src/playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
 import { SCENES } from "../src/scenes/SCENES";
 import { SceneTake } from "../src/scenes/SceneTake";
 import type { IScene } from "../src/scenes/structures/IScene";
 import type { checkSceneTakes } from "./checkSceneTakes";
-
-const { AutoMovieMotionHumanTouchEffector, touchEffectors } =
-  AutoMovieMotionHumanTouch;
 
 /** Where and when one athlete's displayed right palm arrives at the low five. */
 interface IArrival {
@@ -97,21 +93,21 @@ function read(played: checkSceneTakes.IPlayed): void {
       (segment: IAutoMovieMotionHumanSegment): boolean =>
         segment.name === "thumbsUp",
     )!;
-  assert(thumbs.start > runnerUp.time, label);
-  const pose: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  assert(thumbs.entryTime > runnerUp.time, label);
+  const pose: IAutoMovieResolvedBones =
     performance.bones("w2")(
       (cue(thumbs, "strokeStart") + cue(thumbs, "strokeEnd")) / 2,
     );
-  const home: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const home: IAutoMovieResolvedBones =
     performance.bones("w2")(performance.end);
   assert(
-    pose.get("rightHand")!.worldPosition.y >
-      home.get("rightHand")!.worldPosition.y + RAISED,
+    pose[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y >
+      home[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y + RAISED,
     label,
   );
   for (const side of ["left", "right"] as const)
     assert(
-      HumanFoot.sockets(thumbs.context.body, pose, side).some(
+      prepareHumanFootSockets(thumbs.context.body, side)(pose).some(
         (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
           Math.abs(socket.point.y) <= PLANTED,
       ),
@@ -124,11 +120,11 @@ function read(played: checkSceneTakes.IPlayed): void {
 /** The film second of a segment's named event. */
 function cue(segment: IAutoMovieMotionHumanSegment, name: string): number {
   return (
-    segment.start +
-    segment.plan.duration *
-      segment.plan.events.find(
+    segment.offset +
+    segment.motion.end *
+      segment.motion.events.find(
         (event: IAutoMovieMotionEvent): boolean => event.name === name,
-      )!.share
+      )!.ratio
   );
 }
 
@@ -146,11 +142,8 @@ function arrival(
   const time: number = cue(lowFive, "meet");
   return {
     time,
-    point: AutoMovieMotionHumanTouchEffector.point(
-      lowFive.context.body,
-      performance.bones(subject)(time),
-      "right",
-      touchEffectors.TABLE.palm,
-    ),
+    point: AutoMovieMotionHumanHandFrame.prepareAt(
+      performance, subject, "right", "palm",
+    )(time).point,
   };
 }

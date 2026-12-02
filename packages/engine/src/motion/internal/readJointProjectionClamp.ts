@@ -5,11 +5,10 @@ import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 
 /*
- * A reader that admits one joint through a projector query's clamp. A native clamp is called
- * directly: it is a producer-owned arrow with lexical this, and it never
- * retains or mutates its input. A foreign, wrapped or replaced clamp keeps the
- * props receiver, and its output is copied by its bone and three clinical
- * coordinates before another call can overwrite a shared record.
+ * Admit a joint through a projector query's clamp. The exact native arrow
+ * can read the joint directly because it never retains or mutates its input.
+ * A foreign clamp keeps the props receiver. Copy its four output fields
+ * before another call can overwrite a shared record.
  */
 export function prepareReadJointProjectionClamp({
   props,

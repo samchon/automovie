@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import {
@@ -36,6 +37,16 @@ import {
  * before the blow.
  */
 export namespace physicalPlaybackInterpolation {
+  /*
+   * A cached instant is named by step/rate. Reversing that division can land
+   * one float beside the integer and must still read the stored record.
+   */
+  export function stepAt(t: number, rate: number, end: number): number {
+    const clock: number = t * rate;
+    const step: number = Math.round(clock);
+    return t === end || t === step / rate ? step : clock;
+  }
+
   /*
    * Whether a segment reads the cached interval `[step, step + 1] / rate` as a
    * chord: it touches a contact episode there, or an impulse strikes its body
@@ -71,6 +82,57 @@ export namespace physicalPlaybackInterpolation {
   }
 
   /*
+   * Index the rounded clocks once for playback whose receipts have settled.
+   * Live simulation keeps using prepareBreaks over its mutable receipt arrays.
+   */
+  export function prepareCompletedBreaks(
+    contacts: readonly IAutoMovieContactReceipt[],
+    impulses: readonly IAutoMoviePhysicalImpulseEvent[],
+    rate: number,
+  ): (body: string, bone: string) => (step: number) => boolean {
+    const struck = new Map<string, Set<number>>();
+    for (const impulse of impulses) {
+      let steps = struck.get(impulse.body);
+      if (steps === undefined) struck.set(impulse.body, steps = new Set());
+      steps.add(Math.round(impulse.time * rate));
+    }
+    const touched = new Map<
+      string,
+      Map<string, AutoMovieEngineKeyframeSearch.IInterval[]>
+    >();
+    for (const receipt of contacts) {
+      const interval: AutoMovieEngineKeyframeSearch.IInterval = {
+        start: Math.round(receipt.start * rate) - 1,
+        end: Math.round(receipt.end * rate),
+      };
+      for (const { body, bone } of [receipt.a, receipt.b]) {
+        let bones = touched.get(body);
+        if (bones === undefined) touched.set(body, bones = new Map());
+        let intervals = bones.get(bone);
+        if (intervals === undefined) bones.set(bone, intervals = []);
+        intervals.push(interval);
+      }
+    }
+    return (body, bone) => {
+      const steps = struck.get(body);
+      const intervals = touched.get(body)?.get(bone);
+      if (intervals === undefined) return (step) => steps?.has(step) === true;
+
+      // Only membership matters. Overlapping episodes share one interval.
+      intervals.sort((a, b): number => a.start - b.start);
+      const merged: { start: number; end: number }[] = [];
+      for (const interval of intervals) {
+        const last = merged.at(-1);
+        if (last !== undefined && interval.start <= last.end)
+          last.end = Math.max(last.end, interval.end);
+        else merged.push({ ...interval });
+      }
+      const touch = AutoMovieEngineKeyframeSearch.prepareFirstContaining(merged);
+      return (step) => steps?.has(step) === true || touch(step) !== undefined;
+    };
+  }
+
+  /*
    * A segment's state at `u` of the way from record `a` to record `b`,
    * `duration` seconds apart. Ratio zero, or two bit-identical records, return
    * a copy of `a`, so a cached instant and a held pose read their stored bits.
@@ -80,13 +142,13 @@ export namespace physicalPlaybackInterpolation {
   ): (
     a: IAutoMoviePhysicalSegmentState,
     b: IAutoMoviePhysicalSegmentState,
-    u: number,
     chord: boolean,
-  ) => IAutoMoviePhysicalSegmentState {
+  ) => (u: number) => IAutoMoviePhysicalSegmentState {
     const cubic: ReturnType<typeof prepareCubic> = prepareCubic(duration);
-    return (a, b, u, chord) => {
-      if (u === 0 || same(a, b)) return copy(a);
-      return chord ? linear(a, b, u) : cubic(a, b, u);
+    return (a, b, chord) => {
+      if (same(a, b)) return () => copy(a);
+      const interpolate = chord ? prepareLinear(a, b) : cubic(a, b);
+      return (u) => u === 0 ? copy(a) : interpolate(u);
     };
   }
 
@@ -94,26 +156,23 @@ export namespace physicalPlaybackInterpolation {
    * The pre-cubic reading: linear positions and velocities and the
    * shortest-arc rotation.
    */
-  function linear(
+  function prepareLinear(
     a: IAutoMoviePhysicalSegmentState,
     b: IAutoMoviePhysicalSegmentState,
-    u: number,
-  ): IAutoMoviePhysicalSegmentState {
-    function lerp(
-      p: IAutoMovieVector3,
-      q: IAutoMovieVector3,
-    ): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
-        p,
-        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(q, p), u),
-      );
-    }
-    return {
-      position: lerp(a.position, b.position),
-      rotation: AutoMovieEngineQuaternion.slerp(a.rotation, b.rotation, u),
-      velocity: lerp(a.velocity, b.velocity),
-      angularVelocity: lerp(a.angularVelocity, b.angularVelocity),
-    };
+  ): (u: number) => IAutoMoviePhysicalSegmentState {
+    const position = AutoMovieEngineVector3.prepareLerp(a.position, b.position);
+    const rotation = AutoMovieEngineQuaternion.prepareSlerp(a.rotation, b.rotation);
+    const velocity = AutoMovieEngineVector3.prepareLerp(a.velocity, b.velocity);
+    const angularVelocity = AutoMovieEngineVector3.prepareLerp(
+      a.angularVelocity,
+      b.angularVelocity,
+    );
+    return (u) => ({
+      position: position(u),
+      rotation: rotation(u),
+      velocity: velocity(u),
+      angularVelocity: angularVelocity(u),
+    });
   }
 
   /*
@@ -130,30 +189,32 @@ export namespace physicalPlaybackInterpolation {
   ): (
     a: IAutoMoviePhysicalSegmentState,
     b: IAutoMoviePhysicalSegmentState,
-    u: number,
-  ) => IAutoMoviePhysicalSegmentState {
+  ) => (u: number) => IAutoMoviePhysicalSegmentState {
     const third: number = h / 3;
     const perSecond: number = 1 / h;
-    return (a, b, u) => {
-      function axis(key: "x" | "y" | "z"): [number, number] {
-        const value: number = AutoMovieEngineMath.cubicHermiteValue(
+    return (a, b) => {
+      function prepareAxis(key: "x" | "y" | "z"): (u: number) => [number, number] {
+        const velocityA = a.velocity[key];
+        const velocityB = b.velocity[key];
+        const travel = a.position[key] - b.position[key];
+        const position = AutoMovieEngineMath.prepareCubicHermiteValue(
           a.position[key],
-          a.velocity[key],
+          velocityA,
           b.position[key],
-          b.velocity[key],
+          velocityB,
           h,
-          u,
         );
-        // The Hermite basis's derivative, per second.
-        const rate: number =
-          ((6 * u * u - 6 * u) * (a.position[key] - b.position[key])) / h +
-          (3 * u * u - 4 * u + 1) * a.velocity[key] +
-          (3 * u * u - 2 * u) * b.velocity[key];
-        return [value, rate];
+        return (u) => [
+          position(u),
+          // The Hermite basis's derivative, per second.
+          ((6 * u * u - 6 * u) * travel) / h +
+            (3 * u * u - 4 * u + 1) * velocityA +
+            (3 * u * u - 2 * u) * velocityB,
+        ];
       }
-      const [px, vx]: [number, number] = axis("x");
-      const [py, vy]: [number, number] = axis("y");
-      const [pz, vz]: [number, number] = axis("z");
+      const x = prepareAxis("x");
+      const y = prepareAxis("y");
+      const z = prepareAxis("z");
 
       const r1: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         local(a.rotation, a.angularVelocity),
@@ -175,41 +236,46 @@ export namespace physicalPlaybackInterpolation {
           AutoMovieEngineQuaternion.inverse(AutoMovieEnginePhysicalRotationVector.exp(r3)),
         ),
       );
-      const s: number = 1 - u;
-      const e1: IAutoMovieQuaternion = AutoMovieEnginePhysicalRotationVector.exp(
-        AutoMovieEngineVector3.scale(r1, 1 - s * s * s),
-      );
-      const e2: IAutoMovieQuaternion = AutoMovieEnginePhysicalRotationVector.exp(
-        AutoMovieEngineVector3.scale(r2, 3 * u * u - 2 * u * u * u),
-      );
-      const e3: IAutoMovieQuaternion = AutoMovieEnginePhysicalRotationVector.exp(
-        AutoMovieEngineVector3.scale(r3, u * u * u),
-      );
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(a.rotation, e1),
-          e2,
-        ),
-        e3,
-      );
-      const body: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(
-            local(AutoMovieEngineQuaternion.multiply(e2, e3), r1),
-            3 * s * s,
+      return (u) => {
+        const [px, vx] = x(u);
+        const [py, vy] = y(u);
+        const [pz, vz] = z(u);
+        const s: number = 1 - u;
+        const e1: IAutoMovieQuaternion = AutoMovieEnginePhysicalRotationVector.exp(
+          AutoMovieEngineVector3.scale(r1, 1 - s * s * s),
+        );
+        const e2: IAutoMovieQuaternion = AutoMovieEnginePhysicalRotationVector.exp(
+          AutoMovieEngineVector3.scale(r2, 3 * u * u - 2 * u * u * u),
+        );
+        const e3: IAutoMovieQuaternion = AutoMovieEnginePhysicalRotationVector.exp(
+          AutoMovieEngineVector3.scale(r3, u * u * u),
+        );
+        const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.multiply(
+            AutoMovieEngineQuaternion.multiply(a.rotation, e1),
+            e2,
           ),
-          AutoMovieEngineVector3.scale(local(e3, r2), 6 * u * s),
-        ),
-        AutoMovieEngineVector3.scale(r3, 3 * u * u),
-      );
-      return {
-        position: { x: px, y: py, z: pz },
-        rotation,
-        velocity: { x: vx, y: vy, z: vz },
-        angularVelocity: AutoMovieEngineVector3.scale(
-          AutoMovieEngineQuaternion.rotateVector(rotation, body),
-          perSecond,
-        ),
+          e3,
+        );
+        const body: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(
+              local(AutoMovieEngineQuaternion.multiply(e2, e3), r1),
+              3 * s * s,
+            ),
+            AutoMovieEngineVector3.scale(local(e3, r2), 6 * u * s),
+          ),
+          AutoMovieEngineVector3.scale(r3, 3 * u * u),
+        );
+        return {
+          position: { x: px, y: py, z: pz },
+          rotation,
+          velocity: { x: vx, y: vy, z: vz },
+          angularVelocity: AutoMovieEngineVector3.scale(
+            AutoMovieEngineQuaternion.rotateVector(rotation, body),
+            perSecond,
+          ),
+        };
       };
     };
   }

@@ -17,16 +17,12 @@ import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
  */
 export function crawlFootPlacing(
   prepared: crawlFootPlacing.IPrepared,
-): (side: AutoMovieHumanSide) => ReturnType<typeof prepareHumanFootAt> {
+): (side: AutoMovieHumanSide) => ReturnType<ReturnType<typeof prepareHumanFootAt>> {
   const { body, tucks }: crawlFootPlacing.IPrepared = prepared;
-  return (side: AutoMovieHumanSide): ReturnType<typeof prepareHumanFootAt> =>
-    prepareHumanFootAt(
-      body,
-      side,
-      "mtp",
-      tucks[side].foot.heading,
-      tucks[side].foot.pitch,
-    );
+  return (side: AutoMovieHumanSide) => {
+    const { heading, pitch } = tucks[side].foot;
+    return prepareHumanFootAt(body, side, "mtp")(heading, pitch);
+  };
 }
 
 /*

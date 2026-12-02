@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanWalkFacing,
-  IAutoMovieMotionHumanWalkFoot,
   IAutoMovieMotionHumanWalkSteps,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -17,6 +16,7 @@ import { prepareWalkStepFootSchedule } from "./walkStepFoot";
 import { prepareWalkStrideFlying } from "./walkStride";
 import { walkStepFootRockers } from "./walkStepFoot";
 import type { IWalkStepFootStep } from "./walkStepFoot";
+import type { IWalkStepFootScheduled } from "./walkStepFoot";
 import { WALK_STEP_FOOT_PUSH } from "./walkStepFoot";
 import type { IRunStanceStance } from "./runStance";
 
@@ -98,7 +98,7 @@ export function walkStepsPelvis(
     side: AutoMovieHumanSide,
     start: IAutoMovieMotionHumanFoot.IPlacement,
     own: readonly IWalkStepFootStep[],
-  ): (t: number) => IAutoMovieMotionHumanWalkFoot.IScheduled {
+  ): (t: number) => IWalkStepFootScheduled {
     return prepareWalkStepFootSchedule(
       body,
       side,
@@ -111,14 +111,14 @@ export function walkStepsPelvis(
       landing,
     );
   }
-  const leftFoot: (t: number) => IAutoMovieMotionHumanWalkFoot.IScheduled =
+  const leftFoot: (t: number) => IWalkStepFootScheduled =
     scheduled("left", start.left, left);
-  const rightFoot: (t: number) => IAutoMovieMotionHumanWalkFoot.IScheduled =
+  const rightFoot: (t: number) => IWalkStepFootScheduled =
     scheduled("right", start.right, right);
   function foot(
     side: AutoMovieHumanSide,
     t: number,
-  ): IAutoMovieMotionHumanWalkFoot.IScheduled {
+  ): IWalkStepFootScheduled {
     return side === "left" ? leftFoot(t) : rightFoot(t);
   }
   const { root, amount }: Pick<IAutoMovieMotionHumanWalkSteps.IPlan, "root" | "amount"> =
@@ -312,7 +312,7 @@ export interface IWalkStepsPelvisPelvis {
   foot: (
     side: AutoMovieHumanSide,
     t: number,
-  ) => IAutoMovieMotionHumanWalkFoot.IScheduled;
+  ) => IWalkStepFootScheduled;
 
   /*
    * The pelvis path (`IAutoMovieMotionHumanWalkSteps.IPlan.root`).

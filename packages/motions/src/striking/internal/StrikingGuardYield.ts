@@ -76,7 +76,7 @@ export namespace StrikingGuardYield {
     const other: IAutoMovieMotionHumanPerformerReader = context.performer(
       facing.subject,
     );
-    const shown: IAutoMovieResolvedBones = other.bones(seen, STANCE_BONES);
+    const shown: IAutoMovieResolvedBones = other.prepareBones(STANCE_BONES)(seen);
     const hips: IAutoMovieResolvedBone = shown[AutoMovieEngineBoneIndex.hips]!;
     const facingOf: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       hips.worldRotation,

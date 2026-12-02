@@ -36,8 +36,17 @@ export interface IAutoMovieMotionHumanPrepared
   /** Whether the physical policy may move it; false when absent. */
   physical?: boolean;
 
+  /**
+   * The action-local interval where the physical policy applies. Absent uses
+   * the whole motion when physical, and null disables the policy.
+   */
+  physicalWindow?: IAutoMovieMotionHumanActionPlan.IPhysicalWindow | null;
+
   /** The balance it keeps by default; none when absent. */
   balance?: IAutoMovieMotionHumanBalance;
+
+  /** The action-local balance window, or null when balance is disabled. */
+  balanceWindow?: IAutoMovieMotionHumanBalance.Window;
 
   /** Channels an overlay may take, and when; none when absent. */
   yields?: readonly AutoMovieMotionHumanChannelClaim[];

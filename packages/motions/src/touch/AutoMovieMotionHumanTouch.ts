@@ -4,9 +4,11 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanHighFive,
+  IAutoMovieMotionHumanKiss,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanTouch,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -16,12 +18,49 @@ import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase"
 import { AutoMovieMotionHumanMeeting } from "../authoring/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
+import { kiss as kissing } from "./internal/kiss";
+import { touch as contactTouch } from "./internal/touch";
 
 /**
  * Touch action templates between partners. Each prepares its motion once as
  * data; its descriptor is its row in `AutoMovieMotionHumanTouchTable`.
  */
 export namespace AutoMovieMotionHumanTouch {
+  /**
+   * Touch a named region or affordance with one or both hands. The approach,
+   * stroke, hold and return follow the declared touch kind and effector.
+   *
+   * @param context The occurrence with its touch parameters.
+   * @param repetition The fixed seconds per repetition for a measured touch row.
+   * @returns The prepared touch, with its contact and release events.
+   * @throws {AutoMovieMotionHumanRefusal} When the touch parameters or reach
+   *   cannot be admitted.
+   */
+  export function touch(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
+    repetition?: number,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(
+      context,
+      { ...contactTouch.prepareAct(context, repetition), family: "touch" },
+    );
+  }
+
+  /**
+   * Bring the lips to a partner's region, or share a presented-hand kiss.
+   * @param context The performer, partner, region, hold and optional role.
+   * @returns The prepared approach, contact and parting.
+   * @throws {AutoMovieMotionHumanRefusal} For an unreachable region or invalid hand role.
+   */
+  export function kiss(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      ...kissing.prepareAct(context),
+      family: "kiss",
+    });
+  }
+
   /**
    * Bring one hand, or the prop it holds, to one contact shared with a partner
    * at one shared second, then part.
@@ -134,18 +173,18 @@ export namespace AutoMovieMotionHumanTouch {
           name: "rebound",
           length: {
             type: "transport",
-            reach: AutoMovieMotionHumanReach.measure(context, {
+            reach: AutoMovieMotionHumanReach.prepareMeasure(context, {
               limb: `${side}Arm`,
               side,
               target,
-              seconds: 0,
               effector: goal.effector,
-            }).travel,
+            })(0).travel,
           },
         },
       ],
     });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
+      family: "highFive",
       interrupts: AutoMovieMotionHumanCut.table({
         rows: [
           { target: "stand", window: "fromRelax", blend: "smooth" },

@@ -83,6 +83,9 @@ export namespace MotionIndex {
     /** The exported namespace a lexicon row is taken from; null for an action. */
     namespace: string | null;
 
+    /** The expression naming the prepared template. */
+    expression: string;
+
     /**
      * Its entry in the API reference, a path under the site such as
      * `/api/classes/_automovie_motions.AutoMovieMotionHumanChain.html#walk`.
@@ -326,12 +329,11 @@ export namespace MotionIndex {
       family,
       category: { id: category.id, title: category.title },
       namespace: row.namespace,
+      expression: row.expression,
       api:
         row.namespace === null
-          ? family.name === "actions"
-            ? `/api/classes/_automovie_motions.AutoMovieMotionHumanChain.html#${row.name}`
-            : "/api/variables/_automovie_motions.HUMAN_LEXICON.html"
-          : `/api/variables/_automovie_motions.${row.namespace}.${row.name}.html`,
+          ? "/api/interfaces/_automovie_interface.IAutoMovieMotionHumanPlaying.html"
+          : `/api/functions/_automovie_motions.${row.expression}.html`,
       uses: uses.scenes,
       play,
       previous,

@@ -42,7 +42,16 @@ export namespace AutoMovieEnginePhysicalSpanPose {
       typeof AutoMovieEnginePhysics.preparePhysicalAuthoredCenter
     > = AutoMovieEnginePhysics.preparePhysicalAuthoredCenter(body.profile);
     const joints: readonly IOrderedJoint[] = orderJoints(body.profile.joints);
-    const limbs: readonly IPlacedLimb[] = prepareLimbs(body);
+    const limbs = prepareLimbs(body).map((limb) => ({
+      ...limb,
+      fit: AutoMovieEnginePhysicalSwingReference.preparePose({
+        profile: body.profile,
+        chain: limb.limb.chain,
+        ...(limb.limb.localPoint ? { localPoint: limb.limb.localPoint } : {}),
+        iterations: ITERATIONS,
+        tolerance: TOLERANCE,
+      }),
+    }));
     return (
       goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>,
       sample: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample,
@@ -58,7 +67,8 @@ export namespace AutoMovieEnginePhysicalSpanPose {
         y: 0,
         z: sample.centerVelocity.z - authored.velocity.z,
       };
-      const out: Record<string, IAutoMovieSamplePhysicalTarget.IResult> = {};
+      const out: Record<string, IAutoMovieSamplePhysicalTarget.IResult> =
+        Object.create(null);
       for (const [bone, goal] of Object.entries(goals))
         out[bone] = {
           pose: {
@@ -75,7 +85,7 @@ export namespace AutoMovieEnginePhysicalSpanPose {
       const authoredPoses: Record<string, IAutoMovieRigidTransform> =
         posesOf(goals);
       const composed: boolean[] = [];
-      for (const [at, { joint, parent }] of joints.entries()) {
+      for (const [at, { joint, parent, compose }] of joints.entries()) {
         const carrying: boolean =
           parent < 0 ? goals[joint.parent] !== undefined : composed[parent]!;
         composed[at] =
@@ -84,21 +94,20 @@ export namespace AutoMovieEnginePhysicalSpanPose {
           authoredPoses[joint.child] !== undefined;
         if (!composed[at]) continue;
         const pose: IAutoMovieRigidTransform =
-          AutoMovieEnginePhysicalSwingReference.compute({
-            joints: [joint],
+          compose({
             base: out[joint.parent]!.pose,
             actual: authoredPoses,
             fit: authoredPoses,
             share: 0,
-          })[joint.child]!;
+          })[0]!;
         out[joint.child] = { ...out[joint.child]!, pose };
       }
-      for (const { limb, joint, endpoint } of limbs) {
-        const place: IAutoMovieVector3 | undefined = sample.feet[limb.bone];
+      for (const { limb, joint, endpoint, fit } of limbs) {
+        const place: IAutoMovieVector3 | undefined = Object.hasOwn(sample.feet, limb.bone)
+          ? sample.feet[limb.bone]
+          : undefined;
         if (!place || !joint || !out[joint.parent]) continue;
-        const fitted: IPoseFitted = AutoMovieEnginePhysicalSwingReference.pose({
-          profile: body.profile,
-          chain: limb.chain,
+        const fitted: IPoseFitted = fit({
           base: out[joint.parent]!.pose,
           seed: posesOf(out),
           authored: authoredPoses,
@@ -107,10 +116,7 @@ export namespace AutoMovieEnginePhysicalSpanPose {
             y: endpoint(goals[limb.bone]!.pose).y,
             z: place.z,
           },
-          ...(limb.localPoint ? { localPoint: limb.localPoint } : {}),
           rotation: goals[limb.bone]!.pose.rotation,
-          iterations: AutoMovieEnginePhysicalSpanPose.ITERATIONS,
-          tolerance: AutoMovieEnginePhysicalSpanPose.TOLERANCE,
         });
         for (const [bone, pose] of Object.entries(fitted.targets))
           out[bone] = {
@@ -159,7 +165,7 @@ export namespace AutoMovieEnginePhysicalSpanPose {
     | AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample
     | undefined {
     const at: number = bound.ids.indexOf(body.id);
-    const handable: () => boolean = prepareHandable(bound, body);
+    const handable: () => boolean = prepareHandable(bound, body, at);
     return (
       state: IAutoMoviePhysicalRecoveryState | undefined,
       t: number,
@@ -170,18 +176,56 @@ export namespace AutoMovieEnginePhysicalSpanPose {
       if (!recorded || t <= recorded.time) return undefined;
       let held = bound.spans[at];
       if (held?.input !== recorded) {
-        held = {
-          input: recorded,
-          span: AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan(recorded),
-        };
+        held = prepareEntry(recorded);
         bound.spans[at] = held;
       }
-      if (t >= held.span.until) return undefined;
+      if (held.handed || t >= held.span.end) return undefined;
       if (!held.started) {
         if (!handable()) return undefined;
         held.started = true;
       }
-      return held.span.sample(t);
+      if (held.played?.time !== t)
+        held.played = { time: t, sample: held.span.sample(t) };
+      return held.played.sample;
+    };
+  }
+
+  /** Read the disturbance sample played by the pose tracker this substep. */
+  export function readPlayed(
+    bound: Pick<IAutoMovieEnginePhysicalBinding, "spans">,
+    at: number,
+    t: number,
+  ): AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample | undefined {
+    const played = bound.spans[at]?.played;
+    return played?.time === t ? played.sample : undefined;
+  }
+
+  /** Rebuild a recorded disturbance and restore its playback lifecycle. */
+  export function prepareEntry(
+    recorded: NonNullable<IAutoMoviePhysicalRecoveryState["span"]>,
+    started: boolean = false,
+    handed: boolean = false,
+  ): IAutoMovieEnginePhysicalBinding.ISpansEntry {
+    const { time, pushes, reactionDelay, ...setup } = recorded;
+    return {
+      input: recorded,
+      started,
+      handed,
+      span: AutoMovieEnginePhysicalBalance.prepareDisturbanceSpan({
+        ...setup,
+        seconds: time,
+        ...(pushes === undefined
+          ? {}
+          : {
+              pushes: pushes.map(({ time: seconds, velocity }) => ({
+                seconds,
+                velocity,
+              })),
+            }),
+        ...(reactionDelay === undefined
+          ? {}
+          : { reactionSeconds: reactionDelay }),
+      }),
     };
   }
 
@@ -277,19 +321,25 @@ export namespace AutoMovieEnginePhysicalSpanPose {
       const held = bound.spans[at];
       if (!state?.span || !held || held.input !== state.span || held.handed)
         return;
-      if (t < held.span.until) return;
+      if (t < held.span.end) return;
       held.handed = true;
+      if (!held.started) return;
       const last: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanSample =
-        held.span.sample(held.span.until);
+        held.span.sample(held.span.end);
       const authored = center(goals);
       state.rootOffset = {
         x: last.center.x - authored.center.x,
         y: 0,
         z: last.center.z - authored.center.z,
       };
-      const offsets: Record<string, IAutoMovieVector3> = { ...state.offsets };
+      const offsets: Record<string, IAutoMovieVector3> = Object.assign(
+        Object.create(null),
+        state.offsets,
+      );
       for (const { limb, endpoint } of limbs) {
-        const place: IAutoMovieVector3 | undefined = last.feet[limb.bone];
+        const place: IAutoMovieVector3 | undefined = Object.hasOwn(last.feet, limb.bone)
+          ? last.feet[limb.bone]
+          : undefined;
         const goal: IAutoMovieSamplePhysicalTarget.IResult | undefined =
           goals[limb.bone];
         if (!place || !goal) continue;
@@ -311,8 +361,8 @@ export namespace AutoMovieEnginePhysicalSpanPose {
   function prepareHandable(
     bound: Pick<IAutoMovieEnginePhysicalBinding, "ids" | "bones" | "segments">,
     body: IBody,
+    at: number,
   ): () => boolean {
-    const at: number = bound.ids.indexOf(body.id);
     const segments: readonly AutoMovieEngineXpbdBody[] | undefined =
       bound.segments?.[at];
     const limit: number | undefined = body.handoffLimits?.maximumLinearError;
@@ -352,6 +402,7 @@ export namespace AutoMovieEnginePhysicalSpanPose {
   interface IOrderedJoint {
     joint: IAutoMoviePhysicalJoint;
     parent: number;
+    compose: ReturnType<typeof AutoMovieEnginePhysicalSwingReference.prepareCompute>;
   }
 
   /*
@@ -363,19 +414,24 @@ export namespace AutoMovieEnginePhysicalSpanPose {
     const children: readonly string[] = joints.map(
       (joint: IAutoMoviePhysicalJoint): string => joint.child,
     );
+    const placed = joints.map((joint) => ({
+      joint,
+      carrier: children.indexOf(joint.parent),
+      child: children.indexOf(joint.child),
+    }));
     const ordered: IOrderedJoint[] = [];
 
     // The place each joint was given, by its own index.
     const places: number[] = joints.map((): number => -1);
     for (let pass: number = 0; pass < joints.length; ++pass)
-      for (const [index, joint] of joints.entries()) {
-        const carrier: number = children.indexOf(joint.parent);
-        const listed: boolean = places[children.indexOf(joint.child)]! >= 0;
+      for (const [index, { joint, carrier, child }] of placed.entries()) {
+        const listed: boolean = places[child]! >= 0;
         if (listed || (carrier >= 0 && places[carrier]! < 0)) continue;
         places[index] = ordered.length;
         ordered.push({
           joint,
           parent: carrier < 0 ? -1 : places[carrier]!,
+          compose: AutoMovieEnginePhysicalSwingReference.prepareCompute([joint]),
         });
       }
     return ordered;
@@ -422,9 +478,9 @@ export namespace AutoMovieEnginePhysicalSpanPose {
   function posesOf(
     goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>,
   ): Record<string, IAutoMovieRigidTransform> {
-    const poses: Record<string, IAutoMovieRigidTransform> = {};
-    for (const [bone, goal] of Object.entries(goals)) poses[bone] = goal.pose;
-    return poses;
+    return Object.fromEntries(
+      Object.entries(goals).map(([bone, goal]) => [bone, goal.pose]),
+    );
   }
 
   interface IPoseFitted {

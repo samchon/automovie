@@ -70,12 +70,6 @@ export namespace ProjectileContinueImplementation {
         );
       const state: IAutoMovieProjectileState = stateAt(hit.time);
       const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(hit.normal);
-      const vn: number = AutoMovieEngineVector3.dot(state.velocity, n);
-      const normal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(n, vn);
-      const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        state.velocity,
-        normal,
-      );
       const held: IProjectileContinueHeld =
         state.rotation === undefined ? {} : { rotation: state.rotation };
       function roll(
@@ -250,12 +244,17 @@ export namespace ProjectileContinueImplementation {
             }),
           };
         }
-        case "roll":
+        case "roll": {
+          const normal = AutoMovieEngineVector3.scale(
+            n,
+            AutoMovieEngineVector3.dot(state.velocity, n),
+          );
           return roll(
-            tangent,
+            AutoMovieEngineVector3.subtract(state.velocity, normal),
             outcome.resistance,
             AutoMovieEngineVector3.dot(projectile.gravity, n),
           );
+        }
         case "pass": {
           admit("speed loss", outcome.loss, 1);
           return {

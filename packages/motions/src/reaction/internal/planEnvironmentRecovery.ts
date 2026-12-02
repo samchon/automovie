@@ -16,6 +16,9 @@ import type {
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanImpulse,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionHumanSupportFrame,
@@ -25,6 +28,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { HumanLoad } from "../../perform/internal/HumanLoad";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { environmentRailCatch } from "./environmentRailCatch";
@@ -51,7 +56,7 @@ import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets
  */
 export function planEnvironmentRecovery(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanEnvironmentRecovery.IParams>,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieMotionHumanPrepared {
   const asked: IAutoMovieMotionHumanEnvironmentRecovery.IParams =
     context.params;
   const side: AutoMovieHumanSide = asked.foot;
@@ -89,7 +94,7 @@ export function planEnvironmentRecovery(
   const local: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanEnvironmentRecovery.IParams> =
     { ...context, entry: released };
   const body: IAutoMovieMotionHumanBody = context.body;
-  let reacted: IAutoMovieMotionHumanActionPlan;
+  let reacted: IAutoMovieMotionHumanPrepared;
   if (asked.outcome === "rail") {
     if (asked.rail === undefined)
       throw environmentRecoveryCue.refuse(
@@ -97,7 +102,14 @@ export function planEnvironmentRecovery(
         null,
         "a braced recovery needs a named rail",
       );
-    reacted = environmentRailCatch(local, asked.rail, side, cue.direction);
+    const braced: IAutoMovieMotionHumanActionPlan =
+      environmentRailCatch(local, asked.rail, side, cue.direction);
+    reacted = {
+      ...prepareHumanPlan(planHumanAction(braced, local)),
+      end: braced.end,
+      interrupts: {},
+      ...(braced.contact === undefined ? {} : { decisive: braced.contact }),
+    };
   } else {
     if (asked.rail !== undefined)
       throw environmentRecoveryCue.refuse(
@@ -115,7 +127,7 @@ export function planEnvironmentRecovery(
         body.massModel.mass * cue.severity,
       ),
     };
-    reacted = perturb.plan({
+    reacted = perturb.prepare({
       ...local,
       params: { outcome: asked.outcome ?? "auto" },
       forces: (start: number, end: number): IAutoMovieMotionHumanForce[] => [
@@ -133,9 +145,12 @@ export function planEnvironmentRecovery(
     asked.kind === "slip" ? GLIDE * body.measure.footLength : 0;
   const slid: (t: number, goal: IAutoMovieHumanLimbGoal) => IAutoMovieHumanLimbGoal =
     prepareSlide(cue.direction, glide, release);
+  const { physical: _physical, ...response } = reacted;
   return {
-    ...reacted,
-    ...(asked.outcome === "fall" ? { base: { kind: "lying" as const } } : {}),
+    ...response,
+    accepts: perturb.accepts,
+    interrupts: {},
+    ...(asked.outcome === "fall" ? { ends: { kind: "lying" as const } } : {}),
     events: [
       { name: `${asked.kind}:${cue.source}`, ratio: 0 },
       { name: "supportLost", ratio: 0 },
@@ -143,17 +158,27 @@ export function planEnvironmentRecovery(
     ],
     contacts: reacted.contacts.flatMap(
       (
-        window: IAutoMovieMotionHumanContactWindow,
-      ): IAutoMovieMotionHumanContactWindow[] => {
+        window: IAutoMovieMotionHumanPreparedContact,
+      ): IAutoMovieMotionHumanPreparedContact[] => {
         if (window.part !== part || window.start >= ratio) return [window];
         return window.end <= ratio ? [] : [{ ...window, start: ratio }];
       },
     ),
-    posture: (
-      ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-    ): IAutoMovieMotionHumanPosture => {
-      const t: number = args[0];
-      const pose: IAutoMovieMotionHumanPosture = reacted.posture(...args);
+    tracks: reacted.tracks.map((track): IAutoMovieMotionHumanPreparedTrack => {
+      if (track.type !== "posture") return track;
+      const { prepareRead, ...sliding } = track;
+      return {
+        ...sliding,
+        read: prepareReleased(track.read),
+        ...(prepareRead === undefined ? {} : { prepareRead: (channels) => prepareReleased(prepareRead(channels)) }),
+      };
+    }),
+    yields: [],
+  };
+
+  function prepareReleased(read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read {
+    return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+      const pose: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
       const goal: IAutoMovieHumanLimbGoal | undefined =
         side === "left" ? pose.limbs.leftLeg : pose.limbs.rightLeg;
       if (goal === undefined || t < 0 || t >= release) return pose;
@@ -164,9 +189,8 @@ export function planEnvironmentRecovery(
             ? { ...pose.limbs, leftLeg: slid(t, goal) }
             : { ...pose.limbs, rightLeg: slid(t, goal) },
       };
-    },
-    yields: [],
-  };
+    };
+  }
 }
 
 /*
@@ -284,7 +308,7 @@ function slip(
   // Friction answers the load relative to the support, so a moving deck's
   // own acceleration is taken out first.
   const carrier: IAutoMovieMotionHumanSupportFrame.IFrame =
-    HumanSupportFrame.at(context, context.offset, surface);
+    HumanSupportFrame.prepareAt(context, surface)(context.offset);
   const relative: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     entry.acceleration,
     carrier.acceleration,

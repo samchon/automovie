@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
@@ -22,16 +22,13 @@ export function diveAnkleMid(
   prepared: diveAnkleMid.IPrepared,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-  projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
 ) => IAutoMovieVector3 {
   const { readAnkles, body }: diveAnkleMid.IPrepared = prepared;
+  const resolve = prepareResolveHumanPosture(body, HUMAN_BONES_FEET);
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieVector3 => {
-    const bones: IAutoMovieResolvedBones = readAnkles(
-      resolveHumanPosture(body, posture, { requested: HUMAN_BONES_FEET })
-        .pose,
-    );
+    const bones: IAutoMovieResolvedBones = readAnkles(resolve(posture).pose);
     const l: IAutoMovieVector3 =
       bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
     const r: IAutoMovieVector3 =

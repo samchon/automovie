@@ -104,13 +104,15 @@ export namespace AutoMovieEnginePhysicalJointChart {
     }
     const turn: number = 2 * Math.PI;
     function nearestTurn(values: readonly number[]): number[] {
-      return values.map((value: number, at: number): number =>
-        [value - turn, value + turn].reduce(
-          (best: number, candidate: number): number =>
-            excess(candidate, at) < excess(best, at) ? candidate : best,
-          value,
-        ),
-      );
+      return values.map((value: number, at: number): number => {
+        const lower: number = value - turn;
+        const upper: number = value + turn;
+        const original: number = excess(value, at);
+        const below: number = excess(lower, at);
+        const above: number = excess(upper, at);
+        if (below < original) return above < below ? upper : lower;
+        return above < original ? upper : value;
+      });
     }
     const leading: number = bounds.findIndex(
       (bound: IBound): boolean => bound.free,

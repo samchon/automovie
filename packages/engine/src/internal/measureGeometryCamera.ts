@@ -87,21 +87,12 @@ export function measureGeometryCamera(
   const crop: typeof props.design.production.frameFormat.crop =
     props.design.production.frameFormat.crop;
 
-  const samples: IMeasureGeometryCameraSample[] = request.subjects.flatMap(
-    (subject: string): { projection: IAutoMovieProjectToNdc.IResult }[] => {
-      const node:
-        | IAutoMovieCompiledShotSource["scene"]["nodes"][number]
-        | undefined = compiled.scene.nodes.find(
-        (
-          item: IAutoMovieCompiledShotSource["scene"]["nodes"][number],
-        ): boolean => item.id === subject,
-      );
-      if (node === undefined) return [];
-      const point: IAutoMovieVector3 = reader.position(
-        compiled,
-        subject,
-        request.time,
-      );
+  const subjects: string[] = request.subjects.filter((subject) =>
+    compiled.scene.nodes.some((node) => node.id === subject),
+  );
+  const positions: IAutoMovieVector3[] = reader.preparePositions(compiled, subjects)(request.time);
+  const samples: IMeasureGeometryCameraSample[] = positions.map(
+    (point: IAutoMovieVector3): IMeasureGeometryCameraSample => {
       const projection: IAutoMovieProjectToNdc.IResult = AutoMovieEngineProjection.projectToNdc(
         resolvedCamera,
         point,
@@ -109,7 +100,7 @@ export function measureGeometryCamera(
         aspect,
         crop,
       );
-      return [{ projection }];
+      return { projection };
     },
   );
 

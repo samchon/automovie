@@ -6,6 +6,7 @@ import { HumanArmConnect } from "./HumanArmConnect";
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
 import { HumanArmMotionBound } from "./HumanArmMotionBound";
 import { prepareHumanArmSeedHold } from "./HumanArmSeedHold";
+import { prepareHumanArmSeedInstant } from "./HumanArmSeedInstant";
 import type { IHumanArmSeedSpace } from "./IHumanArmSeedSpace";
 import { prepareReadHumanArmSeedPathAt } from "./readHumanArmSeedPathAt";
 import { readHumanArmSeedSpace } from "./readHumanArmSeedSpace";
@@ -83,6 +84,7 @@ export namespace HumanArmSeed {
     // of the waypoint before it where it reads nothing else, or its own solve.
     const holds: IHold[] = [];
     let solved: number = 0;
+    let instant: ReturnType<typeof prepareHumanArmSeedInstant> | undefined;
     context.times.forEach((time: number, k: number): void => {
       if (!sited[k]) {
         holds.push({ kind: "none" });
@@ -98,7 +100,12 @@ export namespace HumanArmSeed {
             ? { kind: "still" }
             : {
                 kind: "solved",
-                solve: prepareHumanArmSeedHold(problem, context, k),
+                solve: prepareHumanArmSeedHold(
+                  problem,
+                  context,
+                  k,
+                  (instant ??= prepareHumanArmSeedInstant(problem)),
+                ),
               },
       );
     });
@@ -262,7 +269,12 @@ export namespace HumanArmSeed {
     if (k === context.n) return (): undefined => undefined;
     const hold: number = k;
     const solve: ReturnType<typeof prepareHumanArmSeedHold> =
-      prepareHumanArmSeedHold(problem, context, hold);
+      prepareHumanArmSeedHold(
+        problem,
+        context,
+        hold,
+        prepareHumanArmSeedInstant(problem),
+      );
     return (
       from: readonly (readonly (readonly number[])[])[],
     ): number[][] =>
@@ -301,10 +313,7 @@ function preparePath(
   );
   const waypoints: readonly HumanArmMotionBound.IWaypoint[] =
     HumanArmMotionBound.prepareWaypoints(scene);
-  const read: ReturnType<typeof HumanArmMotionBound.prepareRead> =
-    HumanArmMotionBound.prepareRead(scene, waypoints);
-  const compared: ReturnType<typeof HumanArmMotionBound.prepareCompared> =
-    HumanArmMotionBound.prepareCompared(scene);
+  const { read, compared } = HumanArmMotionBound.prepareStates(scene, waypoints);
   const covers: ReturnType<typeof HumanArmMotionBound.prepareCovers> =
     HumanArmMotionBound.prepareCovers(scene);
   return (

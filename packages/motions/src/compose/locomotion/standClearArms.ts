@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineRomTolerance,
 } from "@automovie/engine";
@@ -16,9 +17,12 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareReadHumanDigitDepth } from "../../posture/internal/readHumanDigitDepth";
+import {
+  type PlaceHumanDigitColliders,
+  prepareHumanDigitColliders,
+} from "../../posture/internal/readHumanDigitNearBody";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * The relaxed hanging arms of a body over the stance it actually stands in: the
@@ -122,12 +126,14 @@ function prepareSinking(
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
-  const placement: ReturnType<typeof prepareHumanColliderPlacement> =
-    prepareHumanColliderPlacement(body);
+  const placement: PlaceHumanDigitColliders = prepareHumanDigitColliders(body)();
   const depthLeft: ReturnType<typeof prepareReadHumanDigitDepth> =
-    prepareReadHumanDigitDepth(body, "left", body.colliders.segments);
+    prepareReadHumanDigitDepth(body, "left");
   const depthRight: ReturnType<typeof prepareReadHumanDigitDepth> =
-    prepareReadHumanDigitDepth(body, "right", body.colliders.segments);
+    prepareReadHumanDigitDepth(body, "right");
+  const digits: boolean[] = [];
+  for (const { bone } of body.skeleton.bones)
+    digits[AutoMovieEngineBoneIndex[bone]] = DIGIT.test(bone);
   return (stance) => {
     const hung: IAutoMovieMotionHumanPosture = {
       ...stance,
@@ -142,12 +148,23 @@ function prepareSinking(
         (j: IAutoMovieJointPose): IAutoMovieJointPose => {
           const a: readonly [number, number, number] | undefined =
             quiet[j.bone];
-          return a === undefined || !DIGIT.test(j.bone)
+          return a === undefined || !digits[AutoMovieEngineBoneIndex[j.bone]]
             ? j
             : { bone: j.bone, flexion: a[0], abduction: a[1], twist: a[2] };
         },
       ),
     };
+
+    const shapedDigits: (IAutoMovieJointPose | undefined)[] = [];
+    let left: number = -1;
+    let right: number = -1;
+    for (let i: number = 0; i < shaped.joints.length; ++i) {
+      const joint: IAutoMovieJointPose = shaped.joints[i]!;
+      if (joint.bone === "leftUpperArm" && left === -1) left = i;
+      else if (joint.bone === "rightUpperArm" && right === -1) right = i;
+      const place: number = AutoMovieEngineBoneIndex[joint.bone];
+      if (digits[place]) shapedDigits[place] ??= joint;
+    }
 
     // A candidate differs from the resolved stance in one upper arm's direct
     // record; without the projector's one-joint owner the whole stance
@@ -157,9 +174,7 @@ function prepareSinking(
     ): (abduction: number) => IAutoMoviePose {
       const bone: "leftUpperArm" | "rightUpperArm" =
         side === "left" ? "leftUpperArm" : "rightUpperArm";
-      const arm: number = shaped.joints.findIndex(
-        (j: IAutoMovieJointPose): boolean => j.bone === bone,
-      );
+      const arm: number = side === "left" ? left : right;
       if (clampJoint !== undefined)
         return (abduction: number): IAutoMoviePose => ({
           ...shaped,
@@ -186,11 +201,7 @@ function prepareSinking(
           ...again,
           joints: again.joints.map(
             (j: IAutoMovieJointPose): IAutoMovieJointPose =>
-              DIGIT.test(j.bone)
-                ? (shaped.joints.find(
-                    (k: IAutoMovieJointPose): boolean => k.bone === j.bone,
-                  ) ?? j)
-                : j,
+              shapedDigits[AutoMovieEngineBoneIndex[j.bone]] ?? j,
           ),
         };
       };

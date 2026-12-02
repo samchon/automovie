@@ -3,7 +3,7 @@ import {
   IAutoMovieCompiledPredicateResult,
   IAutoMovieShotPredicate,
 } from "@automovie/interface";
-import { measure } from "./measure";
+import { prepareMeasure } from "./measure";
 
 /**
  * Measure one typed shot-contract predicate in the compiled artifacts at a
@@ -26,30 +26,43 @@ import { measure } from "./measure";
  *
  * @param reader The subject reader of the grading call.
  * @param predicate The contract predicate to measure.
- * @param time Shot-local seconds to measure at.
- * @returns The predicate, the measured scalar or `null`, and whether it
- *   passed.
+ * @returns The reader of the predicate at a shot-local second.
  */
-export function evaluateShotPredicate(
+export function prepareEvaluateShotPredicate(
   reader: IAutoMovieShotContractSubjectReader,
   predicate: IAutoMovieShotPredicate,
-  time: number,
-): IAutoMovieCompiledPredicateResult {
-  let actual: number | null = null;
+): (t: number) => IAutoMovieCompiledPredicateResult {
+  const { operator, value, tolerance } = predicate;
+  const compare: (actual: number) => boolean = operator === "=="
+    ? (actual) => Math.abs(actual - value) <= tolerance
+    : operator === "<="
+      ? prepareAtMost(value + tolerance)
+      : prepareAtLeast(value - tolerance);
+  let measureAt: ((t: number) => number) | undefined;
   try {
-    actual = measure(reader, predicate, time);
+    measureAt = prepareMeasure(reader, predicate);
   } catch {
-    actual = null;
+    measureAt = undefined;
   }
-  return {
+  return (t: number): IAutoMovieCompiledPredicateResult => {
+    let actual: number | null = null;
+    try {
+      actual = measureAt?.(t) ?? null;
+    } catch {
+      actual = null;
+    }
+    return {
     predicate,
     actual,
-    passed:
-      actual !== null &&
-      (predicate.operator === "=="
-        ? Math.abs(actual - predicate.value) <= predicate.tolerance
-        : predicate.operator === "<="
-          ? actual <= predicate.value + predicate.tolerance
-          : actual >= predicate.value - predicate.tolerance),
+      passed: actual !== null && compare(actual),
   };
+  };
+}
+
+function prepareAtMost(limit: number): (actual: number) => boolean {
+  return (actual) => actual <= limit;
+}
+
+function prepareAtLeast(limit: number): (actual: number) => boolean {
+  return (actual) => actual >= limit;
 }

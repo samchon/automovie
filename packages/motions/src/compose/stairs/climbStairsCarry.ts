@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSupportCarry,
@@ -32,34 +33,26 @@ import { prepareStillStairsCarry } from "./internal/stillStairsCarry";
  * The root and the heading pass from the floor's stillness to the prop's carry
  * as the weight passes onto it, from the first tread touchdown to the last
  * floor print's lift.
- * Parameter context: The action's context.
+ * Parameter offset: The action's film start, seconds.
  * Parameter plan: The climb planned in the world at the start.
  * Parameter prop: The moving prop the flight belongs to.
+ * Parameter reader: The moving prop's world frame.
  * Returns: The carried plan.
  */
 export function prepareClimbStairsCarry(
-  context: IClimbStairsCarryContext,
+  offset: number,
   plan: IAutoMovieMotionHumanActionPlan,
   prop: string,
+  reader: Pick<IAutoMovieMotionHumanPropReader, "frame">,
 ): IAutoMovieMotionHumanActionPlan {
-  const reader: ReturnType<IClimbStairsCarryContext["prop"]> =
-    context.prop(prop);
   const duration: number = plan.end;
   const still: IAutoMovieMotionHumanSupportCarry.ICarry =
     prepareStillStairsCarry();
   const carry: ReturnType<typeof HumanSupportCarry.prepareOf> =
     HumanSupportCarry.prepareOf(
-      reader.frame(context.offset),
+      reader.frame(offset),
       (t: number): IAutoMovieRigidTransform => reader.frame(t),
     );
-  // The prop's carry of a plan-start point to a second, from the later of
-  // that second and a touchdown.
-  function carried(
-    t: number,
-    down: number,
-  ): IAutoMovieMotionHumanSupportCarry.ICarry {
-    return carry(context.offset + Math.max(t, down));
-  }
   function prepareBorne(
     part: IAutoMovieMotionHumanContactWindow["part"],
   ): IBorne[] {
@@ -67,23 +60,23 @@ export function prepareClimbStairsCarry(
       ({ support, start: from, end: to }: IAutoMovieMotionHumanContactWindow): IBorne => {
         const onProp: boolean =
           support.kind === "prop" && support.subject === prop;
-        const down: number = from * duration;
+        const touchdown: IAutoMovieMotionHumanSupportCarry.ICarry =
+          onProp && from > 0 ? carry(offset + from * duration) : still;
         return {
           start: from,
           end: to,
           onProp,
           carry: onProp
-            ? (t: number): IAutoMovieMotionHumanSupportCarry.ICarry =>
-                carried(t, down)
-            : (): IAutoMovieMotionHumanSupportCarry.ICarry => still,
+            ? (ratio, now) => ratio >= from ? now : touchdown
+            : () => still,
         };
       },
     );
   }
   const left: IBorne[] = prepareBorne("leftFoot");
   const right: IBorne[] = prepareBorne("rightFoot");
-  const leftFoot: FootCarry = prepareFootCarry(left, still, duration);
-  const rightFoot: FootCarry = prepareFootCarry(right, still, duration);
+  const leftFoot: FootCarry = prepareFootCarry(left, still);
+  const rightFoot: FootCarry = prepareFootCarry(right, still);
   // The weight passes onto the prop from the first tread touchdown to the
   // last floor print's lift.
   const all: IBorne[] = [...left, ...right];
@@ -97,22 +90,19 @@ export function prepareClimbStairsCarry(
   );
   const passed: (ratio: number) => number = preparePassed(first, last);
   const turning: (ratio: number) => number = prepareTurning(last);
-  const { still: _still, legsStill: _legsStill, ...moving } = plan;
-  return {
-    ...moving,
-    posture: (
-      time: number,
-      channels?: readonly AutoMovieMotionHumanChannel[],
+  function prepareRead(
+    read: IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    return (
+      t: number,
       projection?: IAutoMovieMotionHumanPosture.Projection,
+      evaluation?: IAutoMovieMotionHumanEvaluation,
     ): IAutoMovieMotionHumanPosture => {
-      const t: number = Math.max(0, Math.min(duration, time));
-      const made: IAutoMovieMotionHumanPosture = plan.posture(
-        time,
-        channels,
-        projection,
-      );
-      const ratio: number = t / duration;
-      const now: IAutoMovieMotionHumanSupportCarry.ICarry = carried(t, 0);
+      const clamped: number = Math.max(0, Math.min(duration, t));
+      const made: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
+      const ratio: number = clamped / duration;
+      const now: IAutoMovieMotionHumanSupportCarry.ICarry =
+        carry(offset + clamped);
       const moved: IAutoMovieMotionHumanSupportCarry.ICarry =
         HumanSupportCarry.blend(still, now, made.root, passed(ratio));
       // The root moves with the weight onto the prop; the trunk turns with it
@@ -136,7 +126,7 @@ export function prepareClimbStairsCarry(
       const { leftArm, rightArm, leftLeg, rightLeg } = made.limbs;
       return {
         ...made,
-        root: body.point(made.root),
+        root: anchor,
         yaw: made.yaw + body.yaw,
         limbs: {
           ...(leftArm === undefined
@@ -147,16 +137,46 @@ export function prepareClimbStairsCarry(
             : { rightArm: carriedGoal(rightArm, body) }),
           ...(leftLeg === undefined
             ? {}
-            : { leftLeg: carriedGoal(leftLeg, leftFoot(t, leftLeg.point)) }),
+            : { leftLeg: carriedGoal(leftLeg, leftFoot(ratio, leftLeg.point, now)) }),
           ...(rightLeg === undefined
             ? {}
             : {
-                rightLeg: carriedGoal(rightLeg, rightFoot(t, rightLeg.point)),
+                rightLeg: carriedGoal(rightLeg, rightFoot(ratio, rightLeg.point, now)),
               }),
         },
       };
-    },
-  };
+    };
+  }
+  function preparePlan(
+    source: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanActionPlan {
+    const {
+      still: _still,
+      legsStill: _legsStill,
+      prepare,
+      preparePosture,
+      ...moving
+    } = source;
+    return {
+      ...moving,
+      posture: prepareRead(source.posture),
+      ...(preparePosture === undefined
+        ? {}
+        : {
+            preparePosture: (
+              channels: readonly AutoMovieMotionHumanChannel[],
+            ): IAutoMovieMotionHumanActionPlan.Read =>
+              prepareRead(preparePosture.call(source, channels)),
+          }),
+      ...(prepare === undefined
+        ? {}
+        : {
+            prepare: (): IAutoMovieMotionHumanActionPlan =>
+              preparePlan(prepare.call(source)),
+          }),
+    };
+  }
+  return preparePlan(plan);
 }
 
 /*
@@ -215,8 +235,9 @@ function prepareTurning(last: number): (ratio: number) => number {
  * The carry of a foot at a second, of a goal's point there.
  */
 type FootCarry = (
-  t: number,
+  ratio: number,
   anchor: IAutoMovieVector3,
+  now: IAutoMovieMotionHumanSupportCarry.ICarry,
 ) => IAutoMovieMotionHumanSupportCarry.ICarry;
 
 /*
@@ -226,7 +247,10 @@ interface IBorne {
   start: number;
   end: number;
   onProp: boolean;
-  carry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry;
+  carry: (
+    ratio: number,
+    now: IAutoMovieMotionHumanSupportCarry.ICarry,
+  ) => IAutoMovieMotionHumanSupportCarry.ICarry;
 }
 
 /*
@@ -236,7 +260,6 @@ interface IBorne {
 function prepareFootCarry(
   plants: readonly IBorne[],
   still: IAutoMovieMotionHumanSupportCarry.ICarry,
-  duration: number,
 ): FootCarry {
   if (plants.length === 0)
     return (): IAutoMovieMotionHumanSupportCarry.ICarry => still;
@@ -249,54 +272,35 @@ function prepareFootCarry(
       (index: number): number => ends[index]!,
     );
   const final: IBorne = plants.at(-1)!;
-  const carries: readonly FootStep[] = plants.map(
-    (plant: IBorne, index: number): FootStep => {
+  const carries: readonly FootCarry[] = plants.map(
+    (plant: IBorne, index: number): FootCarry => {
       const before: IBorne | undefined = plants[index - 1];
       return before === undefined
-        ? (t: number): IAutoMovieMotionHumanSupportCarry.ICarry =>
-            plant.carry(t)
+        ? (ratio, _anchor, now) => plant.carry(ratio, now)
         : prepareFootSwing(before, plant);
     },
   );
-  return (
-    t: number,
-    anchor: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanSupportCarry.ICarry => {
-    const ratio: number = t / duration;
+  return (ratio, anchor, now) => {
     const index: number = find(ratio);
     return index === carries.length
-      ? final.carry(t)
-      : carries[index]!(t, ratio, anchor);
+      ? final.carry(ratio, now)
+      : carries[index]!(ratio, anchor, now);
   };
 }
 
 /*
- * The carry of a foot by one of its plants and over the swing that brings it
- * there.
- */
-type FootStep = (
-  t: number,
-  ratio: number,
-  anchor: IAutoMovieVector3,
-) => IAutoMovieMotionHumanSupportCarry.ICarry;
-
-/*
  * A foot passing from one plant's carry to the next's over its swing.
  */
-function prepareFootSwing(before: IBorne, next: IBorne): FootStep {
+function prepareFootSwing(before: IBorne, next: IBorne): FootCarry {
   const ease: (u: number) => number =
     AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
   const span: number = next.start - before.end;
-  return (
-    t: number,
-    ratio: number,
-    anchor: IAutoMovieVector3,
-  ): IAutoMovieMotionHumanSupportCarry.ICarry =>
+  return (ratio, anchor, now) =>
     ratio >= next.start
-      ? next.carry(t)
+      ? next.carry(ratio, now)
       : HumanSupportCarry.blend(
-          before.carry(t),
-          next.carry(t),
+          before.carry(ratio, now),
+          next.carry(ratio, now),
           anchor,
           ease((ratio - before.end) / span),
         );
@@ -305,22 +309,6 @@ function prepareFootSwing(before: IBorne, next: IBorne): FootStep {
 /*
  * Companions of prepareClimbStairsCarry.
  */
-
-/*
- * What the carry reads of an action's context: its start and its props'
- * frames.
- */
-export interface IClimbStairsCarryContext {
-  /*
-   * The action's film start, seconds.
-   */
-  offset: number;
-
-  /*
-   * A prop's frame reader by subject.
-   */
-  prop: (subject: string) => Pick<IAutoMovieMotionHumanPropReader, "frame">;
-}
 
 /*
  * What `boarded` reads: the entry ankles and the ankle's own height.

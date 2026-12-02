@@ -25,9 +25,8 @@ import { retimeHumanTrack } from "./retimeHumanTrack";
 /*
  * A part moved and scaled in time by its data alone: every second `t` of it
  * becomes `offset + scale t`, each curve and each weapon's speed reads its
- * rates divided by `scale`, and what it states as a share of the `from`-second
- * motion it was prepared in becomes a share of the `to`-second motion it now
- * lies in. Use it to place a part prepared from zero at its phase, or to play a
+ * rates divided by `scale`, and ratios of `sourceEnd` become ratios of
+ * `targetEnd`. Use it to place a part prepared from zero at its phase, or to play a
  * cycle at another pace.
  *
  * No open-source builder retimes a whole part, so this map of each time field is

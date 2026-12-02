@@ -50,17 +50,17 @@ function read(played: checkSceneTakes.IPlayed): void {
   assert(
     segments.some(
       ({ name, end }: IAutoMovieMotionHumanSegment): boolean =>
-        name === "pickUp" && end <= screw.start,
+        name === "pickUp" && end <= screw.entryTime,
     ),
     take.label + " picks the driver up first",
   );
-  const contacts: IAutoMovieMotionEvent[] = screw.plan.events.filter(
+  const contacts: IAutoMovieMotionEvent[] = screw.motion.events.filter(
     ({ name }: IAutoMovieMotionEvent): boolean =>
       name === "ready" || name.startsWith("contact"),
   );
   assert(contacts.length > 1, take.label);
   for (const event of contacts) {
-    const at: number = screw.start + screw.plan.duration * event.share;
+    const at: number = screw.offset + screw.motion.end * event.ratio;
     const tip: IAutoMovieVector3 = mounted(
       performance,
       composition,

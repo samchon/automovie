@@ -109,7 +109,7 @@ export namespace IAutoMovieStepPlanner {
    * Requested support phase and placement at one sampled film second.
    *
    * Progress lies in [0,1], with zero before any step and one after a completed
-   * step; step is absent while planted. AutoMovieEngineStepPlanner.at returns
+   * step; step is absent while planted. AutoMovieEngineStepPlanner.prepareAt reads
    * detached mutable placement and optional step data, preserving its frozen
    * schedule. For reserved phases placement stays at step.from until the end;
    * callers need their authored motion for the reserved trajectory. phase is a

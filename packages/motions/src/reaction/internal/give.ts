@@ -2,10 +2,10 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanGive,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
@@ -18,6 +18,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 
 /*
  * Giving way to a contact: the head turned aside by a slap, or the trunk
@@ -47,31 +48,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * Events: `strokeStart` at the start, `stroke` at the peak, `relax` as the
  * return opens.
  */
-export const give: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGive.IParams> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "give",
-    // Anything may follow from the peak on, a stagger or a knockdown at any
-    // time.
-    interrupts: AutoMovieMotionHumanCut.table({
-      rows: [
-        { target: "any", window: "fromStroke", blend: "smooth" },
-        { target: "stagger", window: "anytime", blend: "reflex" },
-        { target: "knockdown", window: "anytime", blend: "reflex" },
-      ],
-    }),
-    // A reaction interrupts whatever the body was doing, at any instant.
-    accepts: {
-      any: [
-        AutoMovieMotionHumanCut.row({
-          target: "any",
-          window: "anytime",
-          blend: "reflex",
-        }),
-      ],
-    },
-    plan: act,
-  });
-
 /*
  * A size or a time of the give, the same at every skill, scattered from one
  * give to the next. Every one is provisional: the research located no study
@@ -179,9 +155,9 @@ const FAR: number = 2;
  * Returns: The act.
  * When the intensity lies outside (0, 1].
  */
-function act(
+export function give(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGive.IParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanGive.IParams = context.params;
   const intensity: number = AutoMovieMotionHumanRefusal.Bound.within(
     "intensity",
@@ -204,8 +180,8 @@ function act(
       ],
     });
   const window = {
-    from: "start",
-    to: "end",
+    start: "start",
+    end: "end",
     rise: phases.time("stroke"),
     fall: phases.time("end") - phases.time("relax"),
   } as const;
@@ -214,16 +190,26 @@ function act(
       ? undefined
       : AutoMovieMotionHumanFrame.of(context, { target: p.target });
   const pull: boolean = p.way === "toward";
-  const parts: IAutoMovieMotionHumanAuthoring.IPart[] =
+  const parts: IAutoMovieMotionHumanPreparedPart[] =
     (p.part ?? "head") === "head"
       ? head(context, phases, window, contact, pull, intensity)
       : trunk(context, phases, window, contact, pull, intensity);
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    interrupts: AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "any", window: "fromStroke", blend: "smooth" },
+        { target: "stagger", window: "anytime", blend: "reflex" },
+        { target: "knockdown", window: "anytime", blend: "reflex" },
+      ],
+    }),
+    accepts: AutoMovieMotionHumanCut.table({
+      rows: [{ target: "any", window: "anytime", blend: "reflex" }],
+    }),
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     decisive: "strokeStart",
     parts,
-  };
+  });
 }
 
 /*
@@ -234,32 +220,30 @@ function act(
 function head(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGive.IParams>,
   phases: IAutoMovieMotionHumanPhases<GiveInstant>,
-  window: { from: "start"; to: "end"; rise: number; fall: number },
+  window: { start: "start"; end: "end"; rise: number; fall: number },
   contact: IAutoMovieMotionFrameTarget | undefined,
   pull: boolean,
   intensity: number,
-): IAutoMovieMotionHumanAuthoring.IPart[] {
+): IAutoMovieMotionHumanPreparedPart[] {
   const across: number =
     contact === undefined
       ? 0
-      : AutoMovieMotionHumanFrame.relative(context, {
+      : AutoMovieMotionHumanFrame.prepareRelative(context, {
           target: contact,
           in: { type: "root" },
-          seconds: 0,
-        }).position.x;
+        })(0).position.x;
   const side: number = (across > 0) !== pull ? -1 : 1;
   const eyes: number =
-    AutoMovieMotionHumanFrame.relative(context, {
+    AutoMovieMotionHumanFrame.prepareRelative(context, {
       target: { type: "site", site: "face" },
       in: { type: "root" },
-      seconds: 0,
-    }).position.y;
+    })(0).position.y;
   const turned: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range: TURN });
   const tilted: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range: TILT });
   return [
-    AutoMovieMotionHumanAuthoring.part({
+    prepareHumanPart({
       variations: [turned.use, tilted.use],
     }),
     AutoMovieMotionHumanLook.at(context, {
@@ -276,10 +260,11 @@ function head(
           of: { type: "root" },
           transform: {
             position: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-              { x: 0, y: 1, z: 0 },
-              side * turned.value * intensity,
-            ),
+            rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+              x: 0,
+              y: 1,
+              z: 0,
+            })(side * turned.value * intensity),
           },
         },
         transform: {
@@ -304,17 +289,17 @@ function head(
 function trunk(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGive.IParams>,
   phases: IAutoMovieMotionHumanPhases<GiveInstant>,
-  window: { from: "start"; to: "end"; rise: number; fall: number },
+  window: { start: "start"; end: "end"; rise: number; fall: number },
   contact: IAutoMovieMotionFrameTarget | undefined,
   pull: boolean,
   intensity: number,
-): IAutoMovieMotionHumanAuthoring.IPart[] {
+): IAutoMovieMotionHumanPreparedPart[] {
   const lean: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range: LEAN });
   const shift: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range: SHIFT });
   return [
-    AutoMovieMotionHumanAuthoring.part({
+    prepareHumanPart({
       variations: [lean.use, shift.use],
     }),
     AutoMovieMotionHumanTrunk.lean(context, {

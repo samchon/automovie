@@ -371,51 +371,59 @@ export namespace AutoMovieEnginePhysicalIcpPlanner {
    * @returns The plan; time zero is the step's start.
    */
   export function singleSupport(input: ISingleSupportInput): ISinglePlan {
-    const p: IParameters = { ...DEFAULTS, ...input.parameters };
-    const entry: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalIcpPlannerCmps.entry(input.support, p);
-    const exit: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalIcpPlannerCmps.prepareExit(
-      input.support,
-      p,
-    )(AutoMovieEnginePhysicalIcpPlannerCmps.centroid(input.footstep));
-    const final: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalIcpPlannerCmps.prepareBetween(
-      input.support,
-      p,
-    )(input.footstep);
+    return prepareSingleSupport(input)(input.footstep);
+  }
 
-    // One step with three steps considered: no swing after it, the final
-    // transfer after it, and the final pivot repeated (l.489-495).
-    const corners = AutoMovieEnginePhysicalIcpPlannerTools.cornerPoints({
-      entries: [entry, final, final],
-      exits: [exit, final, final],
-      swings: [p.swing, undefined, undefined],
-      swingSplits: [p.swingSplit, 0, 0],
-      transfers: [p.transfer, p.finalTransfer, 0, 0],
-      transferSplits: [p.transferSplit, p.transferSplit, 0, 0],
-      count: 2,
-      omega: input.omega,
-    });
-    const initialIcp: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalIcpPlannerTools.prepareCapturePoint(
-      input.omega,
-      corners.entries[0]!,
-      entry,
-    )(p.transfer * (1.0 - p.transferSplit)).position;
-    return {
-      kind: "single",
-      side: input.support.side,
-      duration: p.swing,
-      decay: p.velocityDecay,
-      segments: AutoMovieEnginePhysicalIcpPlannerSegments.initialize({
+  /** Prepare the supporting sole for every landing under the same step. */
+  export function prepareSingleSupport(
+    input: Omit<ISingleSupportInput, "footstep">,
+  ): (
+    footstep: AutoMovieEnginePhysicalIcpPlannerCmps.IFoot,
+    swing?: number,
+  ) => ISinglePlan {
+    const p: IParameters = { ...DEFAULTS, ...input.parameters };
+    const { entry, exit: exitTo } =
+      AutoMovieEnginePhysicalIcpPlannerCmps.prepareStep(input.support, p);
+    const between = AutoMovieEnginePhysicalIcpPlannerCmps.prepareBetween(input.support, p);
+    return (footstep, swing = p.swing): ISinglePlan => {
+      const exit = exitTo(AutoMovieEnginePhysicalIcpPlannerCmps.centroid(footstep));
+      const final = between(footstep);
+
+      // One step with three steps considered: no swing after it, the final
+      // transfer after it, and the final pivot repeated (l.489-495).
+      const corners = AutoMovieEnginePhysicalIcpPlannerTools.cornerPoints({
+        entries: [entry, final, final],
+        exits: [exit, final, final],
+        swings: [swing, undefined, undefined],
+        swingSplits: [p.swingSplit, 0, 0],
+        transfers: [p.transfer, p.finalTransfer, 0, 0],
+        transferSplits: [p.transferSplit, p.transferSplit, 0, 0],
+        count: 2,
         omega: input.omega,
-        onInitial: p.swing * p.swingSplit,
-        onFinal: p.swing * (1.0 - p.swingSplit),
-        maximumSplineDuration: p.maximumSplineDuration,
-        minimumTimeOnFinal: p.minimumTimeOnExit,
-        initialIcp,
-        finalCorner: corners.exits[0]!,
-        initialCmp: entry,
-        finalCmp: exit,
-        sole: input.support.frame,
-      }),
+      });
+      const initialIcp: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalIcpPlannerTools.prepareCapturePoint(
+        input.omega,
+        corners.entries[0]!,
+        entry,
+      )(p.transfer * (1.0 - p.transferSplit)).position;
+      return {
+        kind: "single",
+        side: input.support.side,
+        duration: swing,
+        decay: p.velocityDecay,
+        segments: AutoMovieEnginePhysicalIcpPlannerSegments.initialize({
+          omega: input.omega,
+          onInitial: swing * p.swingSplit,
+          onFinal: swing * (1.0 - p.swingSplit),
+          maximumSplineDuration: p.maximumSplineDuration,
+          minimumTimeOnFinal: p.minimumTimeOnExit,
+          initialIcp,
+          finalCorner: corners.exits[0]!,
+          initialCmp: entry,
+          finalCmp: exit,
+          sole: input.support.frame,
+        }),
+      };
     };
   }
 

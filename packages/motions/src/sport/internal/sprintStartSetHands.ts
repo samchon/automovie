@@ -11,55 +11,55 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A hand's bridge at the line.
  * Parameter body: The body.
- * Parameter frame: The set's frame, its origin the entry's root on the floor; the
- * line lies a foot's length ahead.
+ * Parameter world: Places a point in the set's frame, whose origin is the
+ * entry's root on the floor. The line lies a foot's length ahead.
  * Parameter side: The hand.
  * Returns: Its two pad targets and the seed's wrist.
  */
 export function sprintStartSetHands(
   body: IAutoMovieMotionHumanBody,
-  frame: IAutoMovieMotionHumanFrame,
+  world: ReturnType<typeof prepareHumanFramePoint>,
   side: AutoMovieHumanSide,
 ): sprintStartSetHands.IBridge {
-  const index: IAutoMovieVector3 = HumanHand.offset(
+  const index: IAutoMovieVector3 = HumanHand.prepareOffset(
     body,
     side,
     "indexPad",
     "bridge",
-  ).point;
-  const thumb: IAutoMovieVector3 = HumanHand.offset(
+  )().point;
+  const thumb: IAutoMovieVector3 = HumanHand.prepareOffset(
     body,
     side,
     "thumbPad",
     "bridge",
-  ).point;
+  )().point;
   const spread: number = AutoMovieEngineVector3.distance(index, thumb);
   const out: number = side === "left" ? 1 : -1;
   function at(lateral: number): IAutoMovieVector3 {
-    return humanFramePoint(frame, {
+    return world({
       x: out * (body.measure.shoulderHalfWidth + lateral),
       y: 0,
       z: body.measure.footLength,
     });
   }
   const reach: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.lerp(index, thumb, 0.5),
+    AutoMovieEngineVector3.prepareLerp(index, thumb)(0.5),
   );
   return {
     targets: [
       {
-        bone: `${side}Hand`,
+        bone: side === "left" ? "leftHand" : "rightHand",
         point: index,
         goal: at(spread / 2),
         axes: ["x", "z"],
       },
       {
-        bone: `${side}Hand`,
+        bone: side === "left" ? "leftHand" : "rightHand",
         point: thumb,
         goal: at(-spread / 2),
         axes: ["x", "z"],
@@ -102,20 +102,18 @@ export namespace sprintStartSetHands {
     feet: Record<AutoMovieHumanSide, IFrameFeetEntry>,
     yaw: number,
   ): IAutoMovieMotionHumanFrame {
-    const rest: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const rest: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
       body.rest[AutoMovieEngineBoneIndex.rightFoot]!,
-      0.5,
-    );
-    const ankles: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    )(0.5);
+    const ankles: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       feet.left.ankle,
       feet.right.ankle,
-      0.5,
-    );
-    const offset: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw },
-      { x: rest.x, y: 0, z: rest.z },
-    );
+    )(0.5);
+    const offset: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw,
+    })({ x: rest.x, y: 0, z: rest.z });
     return {
       origin: { x: ankles.x - offset.x, y: 0, z: ankles.z - offset.z },
       yaw,

@@ -8,7 +8,6 @@ import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
   IAutoMovieHumanEffectorPointLimit,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbReference,
@@ -43,7 +42,7 @@ import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpPosture } from "./pickUpPosture";
 import { putDown } from "./putDown";
 import { putDownTravel } from "./putDownTravel";
-import { putDownWrist } from "./putDownWrist";
+import { preparePutDownWrist } from "./putDownWrist";
 import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
 import { preparePutDownTargetCheckContact } from "../../compose/internal/putDownTargetCheckContact";
 import { preparePutDownTargetSeated } from "../../compose/internal/putDownTargetSeated";
@@ -92,7 +91,7 @@ export function putDownPlan(
     )({ ...held, limbs: hanging }).pose,
   )[AutoMovieEngineBoneIndex[handBone]]!;
   // Carry down, open, return, from the entry's wrist to a laid wrist.
-  function travelOf(wrist: putDownWrist.IWrist): putDownTravel.ITravel {
+  function travelOf(wrist: preparePutDownWrist.IWrist): putDownTravel.ITravel {
     return putDownTravel(
       context,
       {
@@ -116,26 +115,28 @@ export function putDownPlan(
   // bow out between them; the hand is then laid from that body, which may
   // rest the prop at another heading or the elbow on another hint. Over a
   // carrier the carrier keeps the body.
-  const first: putDownWrist.IWrist = putDownWrist(
+  const { first, refit }: preparePutDownWrist.IPrepared = preparePutDownWrist(
     context,
     side,
     body,
     held,
     rested,
   );
+  const initial: putDownTravel.ITravel | undefined =
+    context.carrier === undefined ? travelOf(first) : undefined;
   const stance: pickUpPosture.IStance | null =
-    context.carrier === undefined
+    initial !== undefined
       ? humanReachStance(
           context,
           side,
           first.chosen.rotation,
-          putDownStops(first.chosen.point, travelOf(first)),
+          putDownStops(first.chosen.point, initial),
         )
       : null;
   const bottom: IAutoMovieMotionHumanPosture = stance?.posture ?? held;
-  const laid: putDownWrist.IWrist =
-    stance === null ? first : putDownWrist(context, side, body, bottom, rested);
-  const { offset, bend, on, onto, attitude, chosen }: putDownWrist.IWrist =
+  const laid: preparePutDownWrist.IWrist =
+    stance === null ? first : refit(bottom);
+  const { offset, bend, on, onto, attitude, chosen }: preparePutDownWrist.IWrist =
     laid;
 
   // The arm keeps the configuration it carried the prop in.
@@ -201,7 +202,8 @@ export function putDownPlan(
         ? [aperture]
         : [...route.approach, aperture, ...route.insertion];
 
-  const travel: putDownTravel.ITravel = travelOf(laid);
+  const travel: putDownTravel.ITravel =
+    stance === null && initial !== undefined ? initial : travelOf(laid);
   const down: number = travel.carry.duration;
   const back: number = travel.retreat.duration;
   // The second the fingers have opened and the hand lets go.
@@ -376,7 +378,6 @@ export function putDownPlan(
     contact: "placed",
     posture: (
       t: number,
-      _channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const read: number = Math.min(duration, Math.max(0, t));

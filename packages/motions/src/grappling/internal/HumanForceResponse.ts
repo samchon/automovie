@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanForceResponse,
   IAutoMovieMotionHumanPhases,
@@ -45,11 +45,11 @@ export namespace HumanForceResponse {
    * fells the body that is asked to resist, and the force owner's refusals; a
    * `participant` refusal on `fulcrum` for a throw with no thrower or fulcrum.
    */
-  export function plan(
+  export function prepare(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanForceResponse.IParams>,
     chosen: IAutoMovieMotionHumanForceResponse.Outcome,
     outcome: IAutoMovieResolveBalanceOutcome.IOutcome,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPrepared {
     // An impulse at the start that already fells the body leaves nothing to
     // resist the pull with.
     if (chosen === "resist" && outcome.outcome === "fall")
@@ -94,7 +94,7 @@ export namespace HumanForceResponse {
               ]),
         ],
       });
-    const parts: IAutoMovieMotionHumanAuthoring.IPart[] = [
+    const parts: IAutoMovieMotionHumanPreparedPart[] = [
       AutoMovieMotionHumanForce.respond(context, {
         phases,
         start: "start",
@@ -111,7 +111,7 @@ export namespace HumanForceResponse {
             }),
           ]),
     ];
-    return AutoMovieMotionHumanAuthoring.act(context, {
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
       base: AutoMovieMotionHumanBase.stand(context, { phases }),
       parts,

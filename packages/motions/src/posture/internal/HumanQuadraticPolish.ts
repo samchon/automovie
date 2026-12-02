@@ -40,7 +40,7 @@ export function prepareHumanQuadraticPolish(
     }),
   );
   const system: ReturnType<typeof prepareHumanQuadraticSystem> =
-    prepareHumanQuadraticSystem(s);
+    prepareHumanQuadraticSystem(s, delta);
   const curvature: ReturnType<typeof prepareHumanQuadraticCurvature> =
     prepareHumanQuadraticCurvature(s);
   return (
@@ -68,7 +68,7 @@ export function prepareHumanQuadraticPolish(
     }
 
     // The reduced system P̄ + δI + Σ āᵢ āᵢᵀ / δ over the active rows.
-    const matrices: IHumanQuadraticWorkspaceFactor = system(delta);
+    const matrices: IHumanQuadraticWorkspaceFactor = system();
     for (const { row } of active) row.add(matrices.system, rowWeight);
     const substitute: ReturnType<typeof prepareHumanQuadraticSubstitute> =
       prepareHumanQuadraticSubstitute(HumanQuadraticCholesky(matrices));

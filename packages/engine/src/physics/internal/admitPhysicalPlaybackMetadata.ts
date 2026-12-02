@@ -16,17 +16,40 @@ import { contactReceiptFault } from "./contactReceiptFault";
 export function admitPhysicalPlaybackMetadata(
   header: IAutoMoviePhysicalPlayback.IHeader,
 ): void {
-  function segmentOf(body: string, bone: string): number {
-    return header.segments.findIndex(
-      (entry: (typeof header.segments)[number]): boolean =>
-        entry[0] === body && entry[1] === bone,
-    );
+  if (
+    !(Number.isFinite(header.end) && header.end > 0) ||
+    !(Number.isSafeInteger(header.rate) && header.rate > 0) ||
+    !Array.isArray(header.segments) ||
+    !header.segments.length ||
+    !Array.isArray(header.ownership) ||
+    !Array.isArray(header.supportWrenches) ||
+    !Array.isArray(header.impulses) ||
+    !Array.isArray(header.contacts) ||
+    header.recovery === null ||
+    typeof header.recovery !== "object" ||
+    Array.isArray(header.recovery)
+  )
+    throw new Error("Malformed physical playback metadata");
+  const segments = new Map<string, Map<string, number>>();
+  for (const [index, entry] of header.segments.entries()) {
+    if (
+      !Array.isArray(entry) ||
+      entry.length !== 2 ||
+      entry.some((name): boolean => typeof name !== "string" || !name.trim())
+    )
+      throw new Error("Malformed physical playback segment identity");
+    const [body, bone] = entry;
+    let bones = segments.get(body);
+    if (bones === undefined) segments.set(body, (bones = new Map()));
+    if (bones.has(bone))
+      throw new Error("Duplicate physical playback segment identity");
+    bones.set(bone, index);
   }
-  const bodies: string[] = header.segments
-    .map(([body]: (typeof header.segments)[number]): string => body)
-    .filter((body, index, list) => list.indexOf(body) === index);
+  function segmentOf(body: string, bone: string): number {
+    return segments.get(body)?.get(bone) ?? -1;
+  }
   function time(t: number): boolean {
-    return t >= 0 && t <= header.end;
+    return Number.isFinite(t) && t >= 0 && t <= header.end;
   }
   function identity(side: IAutoMovieContactReceipt["a"]): boolean {
     return (
@@ -48,8 +71,13 @@ export function admitPhysicalPlaybackMetadata(
     if (
       segment < 0 ||
       !time(entry.time) ||
+      (entry.kind !== "authored" &&
+        entry.kind !== "dynamic" &&
+        entry.kind !== "return") ||
       (entry.stabilization !== undefined &&
-        (entry.kind !== "return" || entry.stabilization < 0)) ||
+        (entry.kind !== "return" ||
+          !Number.isFinite(entry.stabilization) ||
+          entry.stabilization < 0)) ||
       (!previous && (entry.time !== 0 || entry.kind === "return")) ||
       (previous &&
         (entry.time < previous.time ||
@@ -60,28 +88,20 @@ export function admitPhysicalPlaybackMetadata(
       throw new Error("Malformed physical playback ownership transition");
     owners[segment] = entry;
   }
-  if (
-    header.segments.some(
-      ([body, bone]: (typeof header.segments)[number]): boolean =>
-        owners[segmentOf(body, bone)] === undefined,
-    )
-  )
+  if (owners.some((entry): boolean => entry === undefined))
     throw new Error("Missing physical playback initial ownership");
-  if (
-    header.supportWrenches.length >
-    header.end * header.rate * bodies.length
-  )
+  if (header.supportWrenches.length > Math.round(header.end * header.rate) * segments.size)
     throw new Error("Malformed physical playback support-wrench budget");
-  const wrenchTimes: number[] = bodies.map((): number => -1);
+  const wrenchTimes = new Map<string, number>();
   for (const entry of header.supportWrenches) {
-    const body: number = bodies.indexOf(entry.body);
     if (
-      body < 0 ||
+      !segments.has(entry.body) ||
       !time(entry.time) ||
-      entry.time <= wrenchTimes[body]! ||
+      entry.time <= (wrenchTimes.get(entry.body) ?? -1) ||
       Math.abs(
         entry.time * header.rate - Math.round(entry.time * header.rate),
       ) > 1e-7 ||
+      !Number.isSafeInteger(entry.pointCount) ||
       entry.pointCount < 0 ||
       entry.pointCount > 1024
     )
@@ -89,30 +109,32 @@ export function admitPhysicalPlaybackMetadata(
     for (const kind of ["force", "torque"] as const)
       for (const axis of ["x", "y", "z"] as const)
         if (
+          !Number.isFinite(entry.requested[kind][axis]) ||
+          !Number.isFinite(entry.allocated[kind][axis]) ||
+          !Number.isFinite(entry.residual[kind][axis]) ||
           Math.abs(
             entry.requested[kind][axis] -
               entry.allocated[kind][axis] -
               entry.residual[kind][axis],
           ) >
-          64 *
-            Number.EPSILON *
-            Math.max(
-              1,
-              Math.abs(entry.requested[kind][axis]),
-              Math.abs(entry.allocated[kind][axis]),
-            )
+            64 *
+              Number.EPSILON *
+              Math.max(
+                1,
+                Math.abs(entry.requested[kind][axis]),
+                Math.abs(entry.allocated[kind][axis]),
+              )
         )
           throw new Error("Inconsistent physical playback allocation residual");
-    wrenchTimes[body] = entry.time;
+    wrenchTimes.set(entry.body, entry.time);
   }
   for (const impulse of header.impulses)
-    if (!bodies.includes(impulse.body) || !time(impulse.time))
+    if (!segments.has(impulse.body) || !time(impulse.time))
       throw new Error("Malformed physical playback impulse");
-  for (const [index, receipt] of header.contacts.entries()) {
+  const contacts = new Set<string>();
+  for (const receipt of header.contacts) {
     if (
-      header.contacts
-        .slice(0, index)
-        .some((earlier): boolean => earlier.id === receipt.id) ||
+      contacts.has(receipt.id) ||
       !identity(receipt.a) ||
       !identity(receipt.b) ||
       !time(receipt.start) ||
@@ -132,14 +154,14 @@ export function admitPhysicalPlaybackMetadata(
       case null:
         break;
     }
-
+    contacts.add(receipt.id);
   }
   for (const [body, state] of Object.entries(header.recovery)) {
     function bone(name: string): boolean {
       return segmentOf(body, name) >= 0;
     }
     if (
-      !bodies.includes(body) ||
+      !segments.has(body) ||
       Object.keys(state.offsets).some((name: string): boolean => !bone(name)) ||
       [state.lostSince, state.outsideSince].some(
         (value: number | undefined): boolean =>
@@ -172,7 +194,7 @@ export function admitPhysicalPlaybackMetadata(
       ...(state.swing ? [state.swing] : []),
       ...Object.values(state.swings ?? {}),
     ]) {
-      if (!bone(step.bone) || !time(step.start) || step.end <= step.start)
+      if (!bone(step.bone) || !time(step.start) || !(step.end > step.start))
         throw new Error("Malformed physical playback recovery swing");
       // A final-frame recovery may still be airborne; its planned end can
       // legitimately lie beyond the completed film, unlike measured events.
@@ -209,5 +231,24 @@ export function admitPhysicalPlaybackMetadata(
     for (let index: number = 1; index < (state.handoffs?.length ?? 0); index++)
       if (state.handoffs![index]!.time < state.handoffs![index - 1]!.time)
         throw new Error("Nonchronological physical playback recovery handoffs");
+  }
+  admitFiniteValues(header);
+}
+
+/*
+ * Reject numeric overflow anywhere in the metadata, including nested
+ * recovery plans and measures that do not otherwise have a range check.
+ */
+function admitFiniteValues(header: IAutoMoviePhysicalPlayback.IHeader): void {
+  const visited = new Set<object>();
+  const pending: object[] = [header];
+  for (let entry = pending.pop(); entry !== undefined; entry = pending.pop()) {
+    if (visited.has(entry)) continue;
+    visited.add(entry);
+    for (const value of Object.values(entry)) {
+      if (typeof value === "number" && !Number.isFinite(value))
+        throw new Error("Nonfinite physical playback metadata");
+      if (value !== null && typeof value === "object") pending.push(value);
+    }
   }
 }

@@ -4,10 +4,9 @@ import type {
   IAutoMovieMotionFrameTargetLink,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCoatPartner,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -20,20 +19,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { CoatPartnerData } from "./CoatPartnerData";
 import { wardrobeCollar } from "./wardrobeCollar";
 
-export const coatPartner: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCoatPartner> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "coatPartner",
-    interrupts: {
-      any: [
-        { window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 },
-      ],
-    },
-    plan: planCoatPartner,
-  });
-
-function planCoatPartner(
+export function coatPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCoatPartner>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const params: IAutoMovieMotionHumanCoatPartner = context.params;
   if (params.partner === context.subject)
     throw new AutoMovieMotionHumanRefusal({
@@ -95,7 +83,13 @@ function planCoatPartner(
       ],
       names: { end: "relax" },
     });
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    family: "coatPartner",
+    interrupts: {
+      any: [
+        { window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 },
+      ],
+    },
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -122,5 +116,5 @@ function planCoatPartner(
       }),
     ],
     decisive: "jacketWorn",
-  };
+  });
 }

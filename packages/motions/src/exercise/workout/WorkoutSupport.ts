@@ -110,9 +110,9 @@ type IPlacedResult = {
 /*
  * The alternatives of `PlacedContext`'s site.
  */
-type PlacedContext = "prop" | "start";
+type PlacedContext = "prop" | "offset";
 
 /*
  * The alternatives of `AtContext`'s site.
  */
-type AtContext = "prop" | "start";
+type AtContext = "prop" | "offset";

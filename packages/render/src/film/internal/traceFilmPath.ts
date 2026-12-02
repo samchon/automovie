@@ -1,10 +1,8 @@
-import type {
-  IAutoMovieInspectionTrail,
-  IAutoMoviePathFrame,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMoviePathFrame, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IAutoMovieRenderMotionTrailSource } from "../../draw/IAutoMovieRenderMotionTrailSource";
+import { prepareMotionTrailRoute } from "../../draw/internal/readMotionTrailSample";
+import { MAXIMUM_INSPECTION_TRAIL_SAMPLES } from "../../scene/inspection/internal/MAXIMUM_INSPECTION_TRAIL_SAMPLES";
 import type { IAutoMovieRenderFilmProduction } from "../IAutoMovieRenderFilmProduction";
 
 /**
@@ -29,19 +27,19 @@ export function traceFilmPath(
   const routes: readonly IRoutedWalk[] = walks.map(
     (walk: IAutoMovieRenderFilmProduction.IPathWalk): IRoutedWalk => ({
       walk,
-      route: {
+      evidence: prepareMotionTrailRoute({
         id: walk.id,
         points: routePoints(walk.locomotion.frames),
         requestedSpeed: walk.requestedSpeed,
         effectiveSpeed: walk.locomotion.speed,
-      },
+      }),
     }),
   );
   return {
     read(
       sample: IAutoMovieRenderMotionTrailSource.ISample,
     ): IAutoMovieRenderMotionTrailSource.IObservation | undefined {
-      for (const { walk, route } of routes) {
+      for (const { walk, evidence } of routes) {
         if (walk.path !== sample.path) continue;
         const clock: number | undefined =
           walk.shot === undefined
@@ -55,7 +53,7 @@ export function traceFilmPath(
         const duration: number = frames[frames.length - 1]!.time;
         if (local < frames[0]!.time || local > duration) continue;
         return {
-          route,
+          ...evidence,
           baseline: frameAt(frames, local),
           // A single-keyframe bake has no cycle to be part of.
           ...(duration > 0
@@ -70,16 +68,16 @@ export function traceFilmPath(
 
 interface IRoutedWalk {
   readonly walk: IAutoMovieRenderFilmProduction.IPathWalk;
-  readonly route: IAutoMovieInspectionTrail.IAuthoredRoute;
+  readonly evidence: ReturnType<typeof prepareMotionTrailRoute>;
 }
-
-/* The sampler admits at most this many route points. */
-const MAXIMUM_ROUTE_POINTS: number = 1201;
 
 function routePoints(
   frames: readonly IAutoMoviePathFrame[],
 ): IAutoMovieVector3[] {
-  const count: number = Math.min(frames.length, MAXIMUM_ROUTE_POINTS);
+  const count: number = Math.min(
+    frames.length,
+    MAXIMUM_INSPECTION_TRAIL_SAMPLES,
+  );
   return Array.from(
     { length: count },
     (_: unknown, k: number): IAutoMovieVector3 => {

@@ -27,9 +27,8 @@ export namespace QuadrupedFootingClip {
     plane: AutoMovieArchetypeQuadrupedFooting.IPlane,
     frame: IAutoMovieTransform,
   ): (
-    part: IAutoMovieModelPart,
     solid: AutoMovieEnginePhysicsFaceContactTypes.Shape | undefined,
-  ) => number {
+  ) => (pose: IAutoMovieRigidTransform) => number {
     const outline: IAutoMovieVector3[] = [];
     for (const [x, z] of [
       [plane.x[0], plane.z[0]],
@@ -59,24 +58,18 @@ export namespace QuadrupedFootingClip {
         z: 0,
       },
     );
-    return (
-      part: IAutoMovieModelPart,
-      solid: AutoMovieEnginePhysicsFaceContactTypes.Shape | undefined,
-    ): number => {
-      if (solid === undefined) return Infinity;
-      return (
-        AutoMovieEnginePhysics.preparePhysicalShapeFaceContact(
-          solid,
-          outline,
-          column,
-        )(
-          {
-            position: part.transform!.translation,
-            rotation: part.transform!.rotation,
-          },
-          face,
-        )?.clearance ?? Infinity
-      );
+    const contact = AutoMovieEnginePhysics.preparePhysicalShapeFaceContact(
+      face,
+      outline,
+      column,
+    );
+    return (solid: AutoMovieEnginePhysicsFaceContactTypes.Shape | undefined): (
+      pose: IAutoMovieRigidTransform,
+    ) => number => {
+      if (solid === undefined) return (): number => Infinity;
+      const sample = contact(solid);
+      return (pose: IAutoMovieRigidTransform): number =>
+        sample(pose)?.clearance ?? Infinity;
     };
   }
 

@@ -2,11 +2,10 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -18,6 +17,7 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanGuard } from "../../authoring/AutoMovieMotionHumanGuard";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -35,24 +35,23 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * pivots on the lead foot's ball; a changed lead lands the last step mirrored.
  * An interrupted step's airborne foot lands first.
  */
-export const step: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanStep.IParams> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "step",
-    interrupts: AutoMovieMotionHumanCut.table({
-      rows: [
-        { target: "step", window: "anytime", blend: 0.1 },
-        { target: "guard", window: "anytime", blend: 0.15 },
-        { target: "punch", window: "anytime", blend: 0.1 },
-        { target: "kick", window: "anytime", blend: 0.1 },
-        { target: "defend", window: "anytime", blend: 0.1 },
-      ],
-    }),
-    plan: planStep,
-  });
+export const step = {
+  name: "step",
+  interrupts: AutoMovieMotionHumanCut.table({
+    rows: [
+      { target: "step", window: "anytime", blend: 0.1 },
+      { target: "guard", window: "anytime", blend: 0.15 },
+      { target: "punch", window: "anytime", blend: 0.1 },
+      { target: "kick", window: "anytime", blend: 0.1 },
+      { target: "defend", window: "anytime", blend: 0.1 },
+    ],
+  }),
+  plan: planStep,
+};
 
 function planStep(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStep.IParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanStep.IParams = context.params;
   const count: number = AutoMovieMotionHumanRefusal.Bound.whole("steps", p.steps ?? 1);
   const turn: number = p.turn ?? 0;
@@ -96,7 +95,8 @@ function planStep(
           : AutoMovieEngineVector3.scale(left, -1);
   const pivot: AutoMovieHumanSide | undefined =
     length === 0 && turn !== 0 && !swap ? lead : undefined;
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    interrupts: step.interrupts,
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -118,7 +118,7 @@ function planStep(
         lead,
         ...(p.guard === undefined ? {} : { style: p.guard }),
       }),
-      AutoMovieMotionHumanAuthoring.part({ defaults: [share.use, period.use] }),
+      prepareHumanPart({ defaults: [share.use, period.use] }),
     ],
-  };
+  });
 }

@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { clinch } from "../../grappling/internal/clinch";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
@@ -41,15 +42,17 @@ export function grappleCases(
       const composition: IAutoMovieComposition = {
         type: "parallel",
         parts: [
-          AutoMovieMotionHumanChain.subject("a").act("clinch", {
-            partner: "b",
-            grip,
+          AutoMovieMotionHumanChain.subject("a").play({
+            name: "clinch",
+            params: { partner: "b", grip },
+            template: () => { throw new Error("Grapple capture requires a prepared clinch template."); },
           }).node,
-          AutoMovieMotionHumanChain.subject("b").act("stand", { hold: 4 }).node,
+          AutoMovieMotionHumanChain.subject("b").play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 4 } }).node,
         ],
       };
-      const performance: IAutoMovieMotionHumanPerformance.IView =
-        FamilyCaseKit.perform(
+      const name = `grapple-${grip}${suffix}`;
+      const performance: IAutoMovieMotionHumanPerformance.IView | null =
+        FamilyCaseKit.attempt(out, name, () => FamilyCaseKit.perform(
           "grapple",
           [
             { subject: "a", body: who.body },
@@ -61,7 +64,8 @@ export function grappleCases(
             },
           ],
           composition,
-        );
+        ));
+      if (performance === null) continue;
       const segment = performance.segments("a")[0]!;
       const table = clinch.regions(grip, "right");
       const bonesA: ReturnType<typeof performance.bones> =
@@ -122,7 +126,7 @@ export function grappleCases(
         }
       }
       out.push({
-        name: `grapple-${grip}${suffix}`,
+        name,
         times: FamilyCaseKit.times(performance, 0.25, [
           [FamilyCaseKit.event(performance, "ready"), "grip"],
         ]),

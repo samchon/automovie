@@ -27,7 +27,7 @@ import type { IHumanArmReachJointsPast } from "./IHumanArmReachJointsPast";
 import type { IHumanArmReachJointsRanges } from "./IHumanArmReachJointsRanges";
 import { prepareReadHumanLimbFreeAngles } from "../../posture/internal/readHumanLimbFreeAngles";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
-import { humanSequentialConvexMinimise } from "../../posture/internal/HumanSequentialConvex";
+import { prepareHumanSequentialConvexMinimise } from "../../posture/internal/HumanSequentialConvex";
 import type { IHumanArmReachRequest } from "./IHumanArmReachRequest";
 import type { IHumanArmReachRequestFixed } from "./IHumanArmReachRequest";
 import type { IHumanArmReachResult } from "./IHumanArmReachResult";
@@ -171,16 +171,15 @@ function prepareResolve({
           (d: IHumanArmReachJointsDisplaced): number => d.degrees * RADIAN,
         );
       }
-      const solved: Solved = humanSequentialConvexMinimise(
+      const solved: Solved = prepareHumanSequentialConvexMinimise(
         createHumanSequentialConvexProblem({
           costs: [{ f: objective, full: true }],
           constraints: limited ? [{ g: within, equality: false }] : [],
           low: [-Infinity, -Infinity],
           high: [Infinity, Infinity],
         }),
-        start,
         HUMAN_SEQUENTIAL_CONVEX_DEFAULTS,
-      );
+      )(start);
       const solution: readonly number[] = degrees(solved.x);
       const turn: number = solution[1]!;
       return {

@@ -102,9 +102,9 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
           input.desired.x - input.capture.x,
           input.desired.y - input.capture.y,
         ) > ICP_ERROR_THRESHOLD;
-      const outside: boolean = !AutoMovieEnginePhysicalPlanarPolygon.prepareInside(
-        input.support,
-      )(input.capture);
+      const inside = input.inside ??
+        AutoMovieEnginePhysicalPlanarPolygon.prepareInside(input.support);
+      const outside: boolean = !inside(input.capture);
       if (!outside || !large)
         return {
           state: {
@@ -205,13 +205,49 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
     return (
       input: AutoMovieEnginePhysicalOneStepCaptureRegion.IInput,
     ): number => {
-      if (input.remaining <= dt) return input.remaining;
-      const step: number = input.remaining / 10;
-      let preferred: number = input.remaining;
-      for (; preferred >= 0; preferred -= step)
-        if (region({ ...input, remaining: preferred }).length > 0) break;
-      return preferred;
+      return selectSwingTime(
+        swingTimes(input.remaining, dt),
+        (remaining) => region({ ...input, remaining }),
+        (polygon) => polygon.length > 0,
+      ).time;
     };
+  }
+
+  /**
+   * The trial times in reference order, including the final value returned
+   * if every trial fails. Within a control period there are no trials.
+   */
+  export function swingTimes(remaining: number, dt: number): number[] {
+    if (remaining <= dt) return [remaining];
+    const times: number[] = [];
+    const step: number = remaining / 10;
+    if (step === 0) return [remaining, remaining];
+    let time: number = remaining;
+    for (; time >= 0; time -= step) times.push(time);
+    times.push(time);
+    return times;
+  }
+
+  /**
+   * Select a trial duration and retain the region that proved it viable.
+   */
+  export function selectSwingTime(
+    times: readonly number[],
+    region: (remaining: number) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
+    accepts: (region: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[]) => boolean,
+  ): ISwingTime {
+    for (let i: number = 0; i < times.length - 1; ++i) {
+      const time: number = times[i]!;
+      const polygon = region(time);
+      if (accepts(polygon)) return { time, region: polygon };
+    }
+    return { time: times.at(-1)!, region: undefined };
+  }
+
+  /** A trial time and the region it qualified on, if it qualified. */
+  export interface ISwingTime {
+    time: number;
+    region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined;
   }
 
   /**
@@ -241,26 +277,26 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
       periods.period,
       periods.dt,
     );
-    const prepareFoot: ReturnType<
-      typeof AutoMovieEnginePhysicalOneStepCaptureRegion.prepareCompute
-    > = AutoMovieEnginePhysicalOneStepCaptureRegion.prepareCompute(region);
+    const prepareFoot =
+      AutoMovieEnginePhysicalOneStepCaptureRegion.prepareComputeAt(region);
+    const defaultTimes: readonly number[] = swingTimes(1.0, periods.dt);
     return (foot: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[]) => {
-      const compute: (
-        input: AutoMovieEnginePhysicalOneStepCaptureRegion.IInput,
-      ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = prepareFoot(foot);
-      const preferred: (
-        input: AutoMovieEnginePhysicalOneStepCaptureRegion.IInput,
-      ) => number = preparePreferredSwingTime(periods.dt, compute);
+      const at = prepareFoot(foot);
       const support: AutoMovieEnginePhysicalPlanarPolygon.IPoint =
         AutoMovieEnginePhysicalPlanarPolygon.centroid(foot);
       return (input: ICheckAndUpdateInput): ICheckAndUpdateResult => {
         const { capture, omega }: ICheckAndUpdateInput = input;
         const remaining: number = input.remaining ?? 1.0;
-        const region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = compute({
-          capture,
-          omega,
-          remaining: preferred({ capture, omega, remaining }),
-        });
+        const compute = at({ capture, omega });
+        const preferred: ISwingTime = selectSwingTime(
+          input.remaining === undefined
+            ? defaultTimes
+            : swingTimes(remaining, periods.dt),
+          compute,
+          (polygon) => polygon.length > 0,
+        );
+        const region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =
+          preferred.region ?? compute(preferred.time);
         function kept(state: IState): ICheckAndUpdateResult {
           return {
             state,
@@ -321,6 +357,9 @@ export namespace AutoMovieEnginePhysicalPushRecovery {
 
     /** The support polygon, clockwise, in the same frame. */
     support: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
+
+    /** The polygon's prepared containment test, when the stance is fixed. */
+    inside?(point: AutoMovieEnginePhysicalPlanarPolygon.IPoint): boolean;
 
     /**
      * Each foot's outline's centroid, a biped's two feet left first, which wins

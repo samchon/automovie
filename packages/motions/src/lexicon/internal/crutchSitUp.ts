@@ -166,6 +166,10 @@ export function prepareCrutchSitUp(
     crutchSitKit.prepareBlend(pushedAt)(takeAt);
   const rising: ReturnType<typeof crutchSitKit.prepareLeg> =
     crutchSitKit.prepareLeg(sat, STANDING);
+  const slidingTip: (u: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(tip, tipUp);
+  const slidingGrip: (u: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(gripAt, gripUp);
 
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
@@ -179,8 +183,8 @@ export function prepareCrutchSitUp(
       clamped < stood
         ? goalA(
             slide(
-              AutoMovieEngineVector3.prepareLerp(tip, tipUp)(k),
-              AutoMovieEngineVector3.prepareLerp(gripAt, gripUp)(k),
+              slidingTip(k),
+              slidingGrip(k),
             ),
           )
         : goalA(
@@ -238,8 +242,8 @@ export function prepareCrutchSitUp(
           {
             part: grip(sound),
             kind: "plant" as const,
-            from: 0,
-            to: ratio(off),
+            start: 0,
+            end: ratio(off),
             support: HumanSupportFrame.entered(context),
           },
         ]),

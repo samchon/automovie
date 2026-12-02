@@ -15,6 +15,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
+import { copyArchetypePose } from "../core/internal/copyArchetypePose";
 import type { AutoMovieArchetypeEquineStanceCue } from "./AutoMovieArchetypeEquineStanceCue";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { EquineBodyPose } from "./equine/EquineBodyPose";
@@ -93,14 +94,15 @@ export namespace AutoMovieArchetypeEquineStance {
       },
     };
     const rest: EquineStanceRows.IState = state;
-    const plans: EquineStanceRows.IPlan[] = [];
+    const spans: ISpan<Id, D>[] = [];
     let last: number = -Infinity;
-    for (const cue of [...cues].sort(
+    const ordered: readonly AutoMovieArchetypeEquineStanceCue.Cue[] = [...cues].sort(
       (
         p: AutoMovieArchetypeEquineStanceCue.Cue,
         q: AutoMovieArchetypeEquineStanceCue.Cue,
       ): number => p.from - q.from,
-    )) {
+    );
+    for (const [index, cue] of ordered.entries()) {
       if (cue.entry <= 0 || cue.hold < 0 || cue.exit <= 0 || cue.from < last)
         refuse(
           animal.archetype,
@@ -174,9 +176,15 @@ export namespace AutoMovieArchetypeEquineStance {
         state,
         cue,
       );
-      for (const share of plan.keys)
+      let entryPose: AutoMovieArchetype<Id, D> | undefined;
+      for (const share of plan.keys) {
+        const admitted: AutoMovieArchetype<Id, D> = admit(share);
+        if (share === 1) entryPose = admitted;
+      }
+
+      function admit(share: number): AutoMovieArchetype<Id, D> {
         try {
-          body.solve(plan.goal(share), halt.placement);
+          return body.solve(plan.goal(share), halt.placement);
         } catch (error) {
           refuse(
             animal.archetype,
@@ -185,6 +193,7 @@ export namespace AutoMovieArchetypeEquineStance {
             `the ${cue.kind}'s pose at share ${share} is out of the rig's reach: ${error instanceof Error ? error.message : String(error)}`,
           );
         }
+      }
 
       // A hold that moves is admitted at its quarters too.
       for (const quarter of plan.hold === undefined ? [] : [0.25, 0.5, 0.75])
@@ -198,23 +207,20 @@ export namespace AutoMovieArchetypeEquineStance {
             `the ${cue.kind}'s held motion at ${quarter} of its hold is out of the rig's reach: ${error instanceof Error ? error.message : String(error)}`,
           );
         }
-      plans.push(plan);
       state = plan.end;
-      last = cue.from + cue.entry + cue.hold + cue.exit;
+      const held: number = cue.from + cue.entry;
+      const settle: number = held + cue.hold;
+      last = settle + cue.exit;
+      const stood: ISpan<Id, D>["stood"] =
+        state !== rest && last < (ordered[index + 1]?.from ?? Infinity)
+          ? prepareStanding(state)
+          : undefined;
+      spans.push({ plan, held, settle, end: last, entryPose, stood });
     }
 
     const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
 
-    // Each plan's phases on the film clock, the plans being in order and apart.
-    const spans: readonly ISpan[] = plans.map(
-      (plan: EquineStanceRows.IPlan): ISpan => {
-        const cue: AutoMovieArchetypeEquineStanceCue.Cue = plan.cue;
-        const held: number = cue.from + cue.entry;
-        const settle: number = held + cue.hold;
-        return { plan, held, settle, end: settle + cue.exit };
-      },
-    );
     // The first plan that has not ended at a second.
     const unended: (t: number) => number =
       AutoMovieEngineKeyframeSearch.prepareFirstAfter(
@@ -222,20 +228,33 @@ export namespace AutoMovieArchetypeEquineStance {
         (index: number): number => spans[index]!.end,
       );
 
+    function prepareStanding(state: EquineStanceRows.IState): () => AutoMovieArchetype<Id, D> {
+      try {
+        const model: AutoMovieArchetype<Id, D> = body.solve(
+          EquineStanceSupport.still(state),
+          halt.placement,
+        );
+        return () => copyArchetypePose(model);
+      } catch (error) {
+        // Only a request inside this standing gap observes its refusal.
+        return () => { throw error; };
+      }
+    }
+
     function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
       const index: number = unended(t);
-      const span: ISpan | undefined = spans[index];
+      const span: ISpan<Id, D> | undefined = spans[index];
       if (span === undefined || t < span.plan.cue.from) {
         // Between responses the stance stands where the last one ended.
-        const current: EquineStanceRows.IState =
-          index === 0 ? rest : spans[index - 1]!.plan.end;
-        if (current === rest) return ride.at(t);
-        return pose(EquineStanceSupport.still(current), t);
+        const stood: ISpan<Id, D>["stood"] = spans[index - 1]?.stood;
+        return stood === undefined
+          ? ride.at(t)
+          : sample(stood(), t);
       }
-      const { plan, held, settle, end } = span;
+      const { plan, held, settle, end, entryPose }: ISpan<Id, D> = span;
       const cue: AutoMovieArchetypeEquineStanceCue.Cue = plan.cue;
       if (plan.hold !== undefined && t >= held && t < settle)
-        return pose(plan.hold(t - held), t);
+        return sample(body.solve(plan.hold(t - held), halt.placement), t);
       const share: number =
         t < held
           ? jerk.share((t - cue.from) / cue.entry)
@@ -244,35 +263,39 @@ export namespace AutoMovieArchetypeEquineStance {
             : plan.end === plan.start
               ? jerk.share((end - t) / cue.exit)
               : 1 + jerk.share((t - settle) / cue.exit);
-      return pose(plan.goal(share), t);
+      return sample(
+        share === 1 && entryPose !== undefined
+          ? copyArchetypePose(entryPose)
+          : body.solve(plan.goal(share), halt.placement),
+        t,
+      );
     }
-    function pose(
-      goal: EquineBodyPose.IGoal,
+    function sample(
+      archetype: AutoMovieArchetype<Id, D>,
       t: number,
     ): AutoMovieArchetypeRide.ISample<Id, D> {
       return {
-        archetype: body.solve(goal, halt.placement),
+        archetype,
         placement: AutoMovieArchetypeFrame.copy(halt.placement),
         trajectory: ride.plan.at(t),
       };
     }
     const instants: Instant[] = [
       ...ride.instants,
-      ...plans.flatMap((plan: EquineStanceRows.IPlan): Instant[] => {
+      ...spans.flatMap(({ plan, held, settle, end }: ISpan<Id, D>): Instant[] => {
         const cue: AutoMovieArchetypeEquineStanceCue.Cue = plan.cue;
-        const held: number = cue.from + cue.entry;
         return [
           { time: cue.from, label: `${cue.kind}:entry` },
           { time: held, label: `${cue.kind}:hold` },
-          { time: held + cue.hold, label: `${cue.kind}:settle` },
-          { time: held + cue.hold + cue.exit, label: `${cue.kind}:end` },
+          { time: settle, label: `${cue.kind}:settle` },
+          { time: end, label: `${cue.kind}:end` },
           ...plan.events.map(
             (event: EquineStanceRows.IEvent): Instant => ({
               time: event.entry
                 ? cue.from + event.time * cue.entry
                 : plan.end === plan.start
-                  ? held + cue.hold + (1 - event.time) * cue.exit
-                  : held + cue.hold + event.time * cue.exit,
+                  ? settle + (1 - event.time) * cue.exit
+                  : settle + event.time * cue.exit,
               label: event.label,
             }),
           ),
@@ -367,11 +390,13 @@ export namespace AutoMovieArchetypeEquineStance {
   /*
    * One response's phases on the film clock.
    */
-  interface ISpan {
+  interface ISpan<Id extends string, D extends string> {
     plan: EquineStanceRows.IPlan;
     held: number;
     settle: number;
     end: number;
+    entryPose: AutoMovieArchetype<Id, D> | undefined;
+    stood: (() => AutoMovieArchetype<Id, D>) | undefined;
   }
 
   /*

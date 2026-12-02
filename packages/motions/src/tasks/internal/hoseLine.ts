@@ -3,10 +3,10 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanFirefight,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
@@ -19,6 +19,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { sweepEnds } from "./sweepEnds";
 
@@ -51,9 +52,11 @@ import { sweepEnds } from "./sweepEnds";
  * on `sweeps` for a count that is not a positive whole number; the owners'
  * refusals of a line not held, a missing site and a grip beyond the arm.
  */
-export const hoseLine: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFirefight.IHoseLine> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "hoseLine",
+export function hoseLine(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFirefight.IHoseLine>,
+): IAutoMovieMotionHumanPrepared {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    ...planHoseLine(context),
     interrupts: {
       any: [
         {
@@ -63,8 +66,8 @@ export const hoseLine: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFiref
         },
       ],
     },
-    plan: planHoseLine,
   });
+}
 
 /*
  * The nozzle reaction of a 150 gpm fog stream at 100 psi, newtons: the IFSTA
@@ -130,7 +133,7 @@ const SPAN: IAutoMovieMotionHumanVariation.IRange = {
 
 function planHoseLine(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFirefight.IHoseLine>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): Parameters<typeof AutoMovieMotionHumanAuthoring.prepare>[1] {
   const p: IAutoMovieMotionHumanFirefight.IHoseLine = context.params;
   const sweeps: number = p.sweeps ?? SWEEPS;
   if (!(Number.isInteger(sweeps) && sweeps > 0))
@@ -164,7 +167,7 @@ function planHoseLine(
     p.target === undefined
       ? { type: "site", entity: p.prop, site: p.grip }
       : AutoMovieMotionHumanFrame.of(context, { target: p.target });
-  const leaning: IAutoMovieMotionHumanAuthoring.IPart =
+  const leaning: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanTrunk.lean(context, {
       phases,
       toward: { type: "target", target: work },
@@ -175,14 +178,16 @@ function planHoseLine(
       rise: phases.time("strokeStart"),
       fall: phases.end - phases.time("strokeEnd"),
     });
+  const leaned: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFirefight.IHoseLine> =
+    { ...AutoMovieMotionHumanAuthoring.over(context, [leaning]), params: p };
   return {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
       leaning,
       ...(p.role === "nozzle"
-        ? nozzle(context, phases, sweeps)
-        : backup(context, phases)),
+        ? nozzle(leaned, phases, sweeps)
+        : backup(leaned, phases)),
     ],
     decisive: "strokeStart",
   };
@@ -196,7 +201,7 @@ function nozzle(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFirefight.IHoseLine>,
   phases: IAutoMovieMotionHumanPhases<string>,
   sweeps: number,
-): IAutoMovieMotionHumanAuthoring.IPart[] {
+): IAutoMovieMotionHumanPreparedPart[] {
   const p: IAutoMovieMotionHumanFirefight.IHoseLine = context.params;
   if (p.target === undefined)
     throw new AutoMovieMotionHumanRefusal({
@@ -212,7 +217,7 @@ function nozzle(
   const span: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range: SPAN });
   return [
-    AutoMovieMotionHumanAuthoring.part({ variations: [span.use] }),
+    prepareHumanPart({ variations: [span.use] }),
     AutoMovieMotionHumanReach.arm(context, {
       phases,
       side,
@@ -284,7 +289,7 @@ function bailTravel(
 function backup(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFirefight.IHoseLine>,
   phases: IAutoMovieMotionHumanPhases<string>,
-): IAutoMovieMotionHumanAuthoring.IPart[] {
+): IAutoMovieMotionHumanPreparedPart[] {
   const p: IAutoMovieMotionHumanFirefight.IHoseLine = context.params;
   return [
     AutoMovieMotionHumanGrip.together(context, {

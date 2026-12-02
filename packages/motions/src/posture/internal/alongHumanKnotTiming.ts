@@ -12,7 +12,7 @@ import { prepareHumanLastAtOrBelow } from "./humanLastAtOrBelow";
 export function prepareAlongHumanKnotTiming(
   timed: IHumanKnotTimingTimed,
 ): (t: number) => [number, number, number] {
-  const duration: number = timed.duration;
+  const last: number = timed.end;
   const at: ReturnType<typeof prepareHumanLastAtOrBelow> =
     prepareHumanLastAtOrBelow(timed.times, timed.accelerations.length - 1);
   const intervals: readonly IInterval[] = timed.accelerations.map(
@@ -25,7 +25,7 @@ export function prepareAlongHumanKnotTiming(
     }),
   );
   return (t: number): [number, number, number] => {
-    const held: number = Math.min(duration, Math.max(0, t));
+    const held: number = Math.min(last, Math.max(0, t));
     const { start, s, end, velocity, u }: IInterval = intervals[at(held)]!;
     const dt: number = held - start;
     return [

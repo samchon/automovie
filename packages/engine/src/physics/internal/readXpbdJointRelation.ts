@@ -10,17 +10,22 @@ import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
  * Parameter joint: The joint.
  * Returns: The child's anchor frame in the parent's, unit.
  */
-export function readXpbdJointRelation(
+export function prepareReadXpbdJointRelation(
   joint: AutoMovieEngineXpbdJoint,
-): IAutoMovieQuaternion {
-  const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    joint.parent.orientation,
-    joint.parentFrame().rotation,
-  );
-  return AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.inverse(frame),
-      AutoMovieEngineQuaternion.multiply(joint.child.orientation, joint.childFrame().rotation),
-    ),
-  );
+): () => IAutoMovieQuaternion {
+  const { parent, child } = joint;
+  const parentRotation: IAutoMovieQuaternion = joint.parentFrame().rotation;
+  const childRotation: IAutoMovieQuaternion = joint.childFrame().rotation;
+  return () => {
+    const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+      parent.orientation,
+      parentRotation,
+    );
+    return AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.inverse(frame),
+        AutoMovieEngineQuaternion.multiply(child.orientation, childRotation),
+      ),
+    );
+  };
 }

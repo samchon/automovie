@@ -8,7 +8,6 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanActionKey,
-  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
@@ -16,6 +15,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanLegTouch,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTarget,
@@ -25,7 +25,7 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
-import { resolveHumanTarget } from "../../compose/internal/resolveHumanTarget";
+import { prepareResolveHumanTarget } from "../../compose/internal/resolveHumanTarget";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { prepareSupportCorrection } from "../../compose/locomotion/prepareSupportCorrection";
 import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
@@ -34,7 +34,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { touchClock } from "./touchClock";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -128,13 +128,11 @@ export namespace legTouch {
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const foot = context.entry.feet[side];
     const place: IAutoMovieMotionHumanTarget.IPlace =
-      resolveHumanTarget(
+      prepareResolveHumanTarget(
         context,
         p.target,
-        context.offset,
-        entry,
         HUMAN_TARGET_DEFAULTS.ahead,
-      );
+      )(context.offset, entry);
     function level(v: IAutoMovieVector3): IAutoMovieVector3 {
       return {
         x: v.x,
@@ -209,8 +207,9 @@ export namespace legTouch {
       side === "left"
         ? AutoMovieEngineBoneIndex.leftUpperLeg
         : AutoMovieEngineBoneIndex.rightUpperLeg;
+    const resolve = prepareResolveHumanPosture(body);
     function hip(by: IAutoMovieVector3): IAutoMovieVector3 {
-      return frames(resolveHumanPosture(body, moved(entry, by)).pose)[hipIndex]!
+      return frames(resolve(moved(entry, by)).pose)[hipIndex]!
         .worldPosition;
     }
     let shift: IAutoMovieVector3 = over;
@@ -362,10 +361,11 @@ export namespace legTouch {
     function rawAt(
       t: number,
       nativeProjection?: IAutoMovieMotionHumanPosture.Projection,
+      evaluation?: IAutoMovieMotionHumanEvaluation,
     ): IAutoMovieMotionHumanPosture {
       const s: number = share(t);
       return moved(
-        base.posture(t, undefined, nativeProjection),
+        base.posture(t, nativeProjection, evaluation),
         AutoMovieEngineVector3.scale(shift, s),
         {
           point: AutoMovieEngineVector3.add(
@@ -415,11 +415,11 @@ export namespace legTouch {
       contacts,
       posture: (
         t: number,
-        _channels?: readonly AutoMovieMotionHumanChannel[],
         nativeProjection?: IAutoMovieMotionHumanPosture.Projection,
+        evaluation?: IAutoMovieMotionHumanEvaluation,
       ): IAutoMovieMotionHumanPosture => {
         const held: number = Math.min(duration, Math.max(0, t));
-        return corrected(rawAt(held, nativeProjection), held);
+        return corrected(rawAt(held, nativeProjection, evaluation), held);
       },
     };
   }

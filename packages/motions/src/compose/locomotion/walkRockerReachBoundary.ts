@@ -30,6 +30,7 @@ export function prepareWalkRockerReachBoundary(
   );
   const sine: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(plus, center);
   const orbitSquared: number = AutoMovieEngineVector3.dot(cosine, cosine);
+  const reachSquared: number = reach * reach;
   return (
     hip: IAutoMovieVector3,
     low: number,
@@ -44,7 +45,7 @@ export function prepareWalkRockerReachBoundary(
     const cosTerm: number = 2 * AutoMovieEngineVector3.dot(delta, cosine);
     const sinTerm: number = 2 * AutoMovieEngineVector3.dot(delta, sine);
     const level: number =
-      (reach * reach -
+      (reachSquared -
         AutoMovieEngineVector3.dot(delta, delta) -
         orbitSquared) /
       Math.hypot(cosTerm, sinTerm);

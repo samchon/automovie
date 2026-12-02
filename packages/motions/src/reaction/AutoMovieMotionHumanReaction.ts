@@ -95,6 +95,7 @@ export namespace AutoMovieMotionHumanReaction {
     });
     return AutoMovieMotionHumanAuthoring.prepare(context, {
       physical: true,
+      physicalWindow: { start: 0, end: phases.time("down") },
       // A knocked-down performer stays down for the count.
       interrupts: {},
       // A reaction interrupts whatever the body was doing, at any instant.

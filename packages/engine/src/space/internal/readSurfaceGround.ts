@@ -52,13 +52,14 @@ function prepareGroundRule(rule: IAutoMovieHeightRule): IGroundRule {
       }),
     };
   if (rule.kind === "plane") {
+    const { originHeight, slopeX, slopeZ } = rule;
     function height(x: number, z: number): number {
-      return rule.originHeight + rule.slopeX * x + rule.slopeZ * z;
+      return originHeight + slopeX * x + slopeZ * z;
     }
     const normal: IAutoMovieVector3 | null = upwardNormal(
-      -rule.slopeX,
+      -slopeX,
       1,
-      -rule.slopeZ,
+      -slopeZ,
     );
     return {
       height,

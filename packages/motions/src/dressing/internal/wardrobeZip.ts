@@ -3,13 +3,12 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanWardrobe,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
@@ -24,7 +23,7 @@ export function wardrobeZip(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWardrobe>,
   side: AutoMovieHumanSide,
   reverse: boolean,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieMotionHumanAuthoring.IPrepare {
   wardrobeHands.closureHand(side, context.entry.holds[side]);
   const prop: string = context.params.prop;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(prop);
@@ -72,7 +71,7 @@ export function wardrobeZip(
       ],
       names: { end: "relax" },
     });
-  return AutoMovieMotionHumanAuthoring.act(context, {
+  return {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -87,5 +86,5 @@ export function wardrobeZip(
       }),
     ],
     decisive: "strokeEnd",
-  });
+  };
 }

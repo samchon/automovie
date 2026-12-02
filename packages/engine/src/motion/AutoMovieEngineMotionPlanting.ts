@@ -1221,11 +1221,35 @@ function preparePlantedJoints(
   targets: readonly (IAutoMovieVector3 | undefined)[],
   referencePose?: IAutoMoviePose,
 ) => IAutoMovieJointPose[] {
+  const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
+    poseResolution?.jointAxes ??
+    AutoMovieEngineKinematics.skeletonJointAxes(skeleton, jointAxes);
   const chains: readonly IPlantedLeg[] = legs.map(
-    (leg: IAutoMovieFootLeg): IPlantedLeg => ({
-      index: AutoMovieEngineBoneIndex[leg.foot],
-      chain: { effector: leg.foot, upper: leg.upper, lower: leg.lower },
-    }),
+    (leg: IAutoMovieFootLeg): IPlantedLeg => {
+      const chain: IAutoMoviePlantChain = {
+        effector: leg.foot,
+        upper: leg.upper,
+        lower: leg.lower,
+      };
+      const source: Pick<
+        IAutoMovieFitChainToTargetProps,
+        "skeleton" | "chain" | "topology" | "jointAxes" | "restFrames"
+      > = { skeleton, chain, topology, jointAxes: axes, restFrames };
+      const place: (pose: IAutoMoviePose) => IAutoMoviePreparedChainPlant | null =
+        AutoMovieEngineMotionPlanting.prepareChainPlant(source, poseResolution);
+      let fixed: AutoMovieEngineMotionPlanting.IChainConstants | null | undefined;
+      return {
+        index: AutoMovieEngineBoneIndex[leg.foot],
+        chain,
+        place: (pose: IAutoMoviePose): IAutoMoviePreparedChainPlant | null => {
+          const posed: IAutoMoviePreparedChainPlant | null = place(pose);
+          if (posed === null) return null;
+          if (fixed === undefined)
+            fixed = AutoMovieEngineMotionPlanting.prepareChainConstants(source);
+          return fixed === null ? posed : { ...posed, rig: fixed.rig };
+        },
+      };
+    },
   );
   return (
     pose: IAutoMoviePose,
@@ -1233,22 +1257,24 @@ function preparePlantedJoints(
     referencePose?: IAutoMoviePose,
   ): IAutoMovieJointPose[] => {
     let joints: IAutoMovieJointPose[] = pose.joints;
-    for (const { index, chain } of chains) {
+    for (const { index, chain, place } of chains) {
       const target: IAutoMovieVector3 | undefined = targets[index];
       if (target === undefined) continue;
+      const source: IAutoMoviePose = { ...pose, joints };
       const fitted: IAutoMoviePose = prepareSolveChainFit(
         prepareChainFitWorkspace(
           {
             skeleton,
-            pose: { ...pose, joints },
+            pose: source,
             chain,
             topology,
             referencePose,
-            jointAxes,
+            jointAxes: axes,
             restFrames,
           },
           undefined,
           poseResolution,
+          (): IAutoMoviePreparedChainPlant | null => place(source),
         ),
       )(target).pose;
       joints = fitted.joints;
@@ -1263,6 +1289,7 @@ function preparePlantedJoints(
 interface IPlantedLeg {
   index: number;
   chain: IAutoMoviePlantChain;
+  place: (pose: IAutoMoviePose) => IAutoMoviePreparedChainPlant | null;
 }
 
 /*

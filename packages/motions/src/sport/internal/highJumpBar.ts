@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -39,14 +42,16 @@ export function highJumpBar(
         ),
       },
       reason: `${subject} declares no crossbar named bar`,
-      fix:
-        "give the high jump's crossbar the id bar, as AutoMovieArchetypeHighJump.create does",
+      fix: "give the high jump's crossbar the id bar, as AutoMovieArchetypeHighJump.create does",
     });
   const frame: IAutoMovieRigidTransform = read.frame(context.offset);
   return {
     point: AutoMovieEngineVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, found.frame.translation),
+      AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        found.frame.translation,
+      ),
     ),
     // A bar affordance's length runs along its local +X.
     axis: AutoMovieEngineQuaternion.rotateVector(
@@ -102,7 +107,8 @@ export namespace highJumpBar {
       AutoMovieEngineVector3.subtract(bar.point, approach.ankle),
       normal,
     );
-    const side: number = AutoMovieEngineVector3.dot(normal, left) * Math.sign(toward);
+    const side: number =
+      AutoMovieEngineVector3.dot(normal, left) * Math.sign(toward);
     const away: AutoMovieHumanSide = side > 0 ? "right" : "left";
     if (approach.foot !== away)
       throw new AutoMovieMotionHumanRefusal({
@@ -119,4 +125,4 @@ export namespace highJumpBar {
 /*
  * The alternatives of `OfContext`'s site.
  */
-type OfContext = "prop" | "start";
+type OfContext = "prop" | "offset";

@@ -54,11 +54,7 @@ export namespace HumanTabletop {
     chain: AutoMovieMotionHumanChain,
     params: IAutoMovieMotionHumanPutDown.IParams,
   ): AutoMovieMotionHumanChain {
-    return chain.play({
-      name: "putDown",
-      template: AutoMovieMotionHumanHandling.putDown,
-      params,
-    });
+    return chain.play(AutoMovieMotionHumanHandling.putDownPlaying(params));
   }
 
   /*

@@ -10,6 +10,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { physicalBalanceAssessment } from "./internal/physicalBalanceAssessment";
 import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
@@ -117,6 +118,12 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
       ? physicalSegmentIndex(profile, first.parent)
       : -1;
     const tipAt: number = physicalSegmentIndex(profile, limb.bone);
+    const hipOf = AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+      first?.parentFrame.position,
+    );
+    const endOf = AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+      limb.localPoint ?? { x: 0, y: 0, z: 0 },
+    );
     const torque: number = first
       ? Math.max(...first.axes.map((axis) => axis.maximumTorque))
       : 0;
@@ -129,7 +136,15 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
         const index: number = physicalSegmentIndex(profile, bone);
         const segment: IAutoMoviePhysicalSegment | undefined =
           profile.segments[index];
-        return segment ? [{ index, segment }] : [];
+        return segment
+          ? [{
+              index,
+              mass: segment.mass,
+              center: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+                segment.centerOfMass,
+              ),
+            }]
+          : [];
       });
     return (
       poses: readonly Pick<
@@ -149,39 +164,20 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
       first && pose(parentAt);
     const tip: IAutoMovieRigidTransform | undefined = pose(tipAt);
     if (!first || !parent || !tip) return { mass: 0, length: 0, torque: 0 };
-    const hip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      parent.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        parent.rotation,
-        first.parentFrame.position,
-      ),
-    );
-    const end: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      tip.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        tip.rotation,
-        limb.localPoint ?? { x: 0, y: 0, z: 0 },
-      ),
-    );
+    const hip: IAutoMovieVector3 = hipOf(parent);
+    const end: IAutoMovieVector3 = endOf(tip);
     const length: number = AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(end, hip),
     );
     if (length <= 0) return { mass: 0, length: 0, torque: 0 };
     let moment: number = 0;
-    for (const { index, segment } of parts) {
+    for (const { index, center, mass } of parts) {
       const at: IAutoMovieRigidTransform | undefined = pose(index);
       if (!at) continue;
-      const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        at.position,
-        AutoMovieEngineQuaternion.rotateVector(
-          at.rotation,
-          segment.centerOfMass,
-        ),
-      );
       moment +=
-        segment.mass *
+        mass *
         AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(center, hip),
+          AutoMovieEngineVector3.subtract(center(at), hip),
         );
     }
     return {
@@ -315,7 +311,8 @@ export namespace AutoMovieEnginePhysicalStanceSwing {
   /** One part of a swinging limb and its place in the profile. */
   interface ISwingLegPart {
     index: number;
-    segment: IAutoMoviePhysicalSegment;
+    mass: number;
+    center: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
   }
 
   /** The `input` argument of `swingBound`. */

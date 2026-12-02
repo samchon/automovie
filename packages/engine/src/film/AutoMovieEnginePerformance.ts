@@ -28,6 +28,7 @@ import type {
   IAutoMovieRecoilPush,
   IAutoMovieMaskedContent,
   IAutoMoviePlacement,
+  IAutoMovieResumeActorSynthesisRuntime,
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
@@ -37,8 +38,8 @@ import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinemati
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { resumeActorSynthesisRuntime } from "../perform/internal/resumeActorSynthesisRuntime";
 import { actorContextWorldFrame } from "../perform/internal/actorContextWorldFrame";
-import { actorPointInModelSpace } from "../perform/internal/actorPointInModelSpace";
-import { actorAimPoints } from "../perform/internal/actorAimPoints";
+import { prepareActorPointInModelSpace } from "../perform/internal/actorPointInModelSpace";
+import { actorAimPoint } from "../perform/internal/actorAimPoints";
 import { synthesizeActorReach } from "../perform/internal/synthesizeActorReach";
 import { AutoMovieEngineAir } from "../physics/AutoMovieEngineAir";
 import { GAIT_SAMPLES } from "./internal/GAIT_SAMPLES";
@@ -48,7 +49,6 @@ import type { IScheduledMotion } from "./internal/IScheduledMotion";
 import type { IPerformanceLane } from "./internal/IPerformanceLane";
 import type { IActionDisplacement } from "./internal/IActionDisplacement";
 import type { IPresetExpression } from "./internal/IPresetExpression";
-import type { IActorSynthesisRuntime } from "./internal/IActorSynthesisRuntime";
 import { REACT_CHAIN } from "./internal/REACT_CHAIN";
 import { REACT_MAX_DEFLECTION } from "./internal/REACT_MAX_DEFLECTION";
 import { REACT_UNBALANCE_GAIN } from "./internal/REACT_UNBALANCE_GAIN";
@@ -81,11 +81,11 @@ export namespace AutoMovieEnginePerformance {
     placements: Map<string, IAutoMovieVector3>,
     boneTargetAt?: (
       target: IAutoMovieActionTarget,
-      seconds: number,
+      t: number,
     ) => IAutoMovieVector3 | null,
     actorFrameAt?: (
       actor: string,
-      seconds: number,
+      t: number,
     ) => IAutoMovieActorWorldFrame | null,
   ): IAutoMovieActionSynthesizer {
     for (const [actor, ctx] of contexts) assertUniqueActorGaits(actor, ctx.gaits);
@@ -94,30 +94,40 @@ export namespace AutoMovieEnginePerformance {
       actor: string,
       previous?: IAutoMovieBeatEndState | null,
     ): IAutoMovieMotion | null => {
-      const live: IActorSynthesisRuntime = resumeActorSynthesisRuntime(
-        contexts,
-        placements,
-        previous,
-      );
-      const nodes: Map<string, IAutoMovieVector3> = live.nodes;
-      const known: IAutoMovieActorContext | undefined =
-        live.contexts.get(actor);
-      if (known === undefined) return null;
-      // Hoisted function declarations below do not see the narrowing above.
-      const ctx: IAutoMovieActorContext = known;
+      if (!contexts.has(actor)) return null;
+      const staged: IAutoMovieResumeActorSynthesisRuntime.IStaged[] = [];
+      for (const [node, position] of placements)
+        staged.push({ node, position, context: contexts.get(node) ?? null });
+      for (const [node, context] of contexts)
+        if (!placements.has(node)) staged.push({ node, position: null, context });
+      const live: IAutoMovieResumeActorSynthesisRuntime.IResult =
+        resumeActorSynthesisRuntime(staged, previous);
+      const ctx: IAutoMovieActorContext | null =
+        live.find((entry) => entry.node === actor)?.context ?? null;
+      if (ctx === null) return null;
       const staticFrame: IAutoMovieActorWorldFrame =
         actorContextWorldFrame(ctx);
-      function frameAt(seconds: number): IAutoMovieActorWorldFrame {
-        return actorFrameAt?.(actor, seconds) ?? staticFrame;
+      const actorFrame: ((t: number) => IAutoMovieActorWorldFrame | null) | undefined =
+        actorFrameAt === undefined ? undefined : (t) => actorFrameAt(actor, t);
+      function frame(t: number): IAutoMovieActorWorldFrame {
+        return actorFrame?.(t) ?? staticFrame;
       }
-      function resolveTarget(
+      function prepareTargetFrom(
+        pointOf: ReturnType<typeof AutoMovieEngineShot.prepareStagedTargetPoint>,
         target: IAutoMovieActionTarget,
-        table: Map<string, IAutoMovieVector3>,
-        seconds: number,
-      ): IAutoMovieVector3 | null {
-        return target.kind === "bone"
-          ? (boneTargetAt?.(target, seconds) ?? null)
-          : AutoMovieEngineShot.resolveTargetPoint(target, table);
+      ): (t: number) => IAutoMovieVector3 | null {
+        if (target.kind === "bone")
+          return (t: number): IAutoMovieVector3 | null =>
+            boneTargetAt?.(target, t) ?? null;
+        const point: IAutoMovieVector3 | null = pointOf(target);
+        return (): IAutoMovieVector3 | null => point;
+      }
+      const targetPoint: ReturnType<typeof AutoMovieEngineShot.prepareStagedTargetPoint> =
+        AutoMovieEngineShot.prepareStagedTargetPoint(live);
+      function prepareTarget(
+        target: IAutoMovieActionTarget,
+      ): (t: number) => IAutoMovieVector3 | null {
+        return prepareTargetFrom(targetPoint, target);
       }
       if (action.verb === "locomote") {
         const gait: IAutoMovieGait | undefined = ctx.gaits.find(
@@ -127,11 +137,12 @@ export namespace AutoMovieEnginePerformance {
         const phase: number = ctx.gaitPhase ?? 0;
         const previousPeriod: number | undefined = ctx.gaitPeriod;
         const cycle: IAutoMovieMotion = seedRestArticulation(
-          AutoMovieEngineMotionClip.gaitMotion(
-            `${actor}:${action.gait}`,
+          AutoMovieEngineMotionClip.prepareGaitMotion(
             ctx.skeleton,
             gait,
             GAIT_SAMPLES,
+          )(
+            `${actor}:${action.gait}`,
             previousPeriod !== undefined &&
               previousPeriod > 0 &&
               previousPeriod !== gait.period
@@ -140,18 +151,11 @@ export namespace AutoMovieEnginePerformance {
           ),
           ctx.restPose,
         );
-        const dest: IAutoMovieVector3 | null = resolveTarget(
-          action.to,
-          nodes,
-          action.start,
-        );
+        const dest: IAutoMovieVector3 | null = prepareTarget(action.to)(action.start);
 
         if (dest === null) return fitDeclaredSpan(cycle, action.duration); // relative/unresolved → step in place
 
-        const local: IAutoMovieVector3 = actorPointInModelSpace(
-          dest,
-          staticFrame,
-        );
+        const local: IAutoMovieVector3 = prepareActorPointInModelSpace(staticFrame)(dest);
         const displacement: IActionDisplacement =
           AutoMovieEngineMotionTrajectory.classifyLocomoteGroundDisplacement(
             local,
@@ -185,45 +189,39 @@ export namespace AutoMovieEnginePerformance {
         );
       if (action.verb === "lookAt") {
         const look: IAutoMovieLookAtAction = action;
-        const aimPoints: Map<string, IAutoMovieVector3> = actorAimPoints(
-          live.contexts,
-          nodes,
-        );
+        const targetAt: (t: number) => IAutoMovieVector3 | null =
+          prepareTargetFrom(
+            AutoMovieEngineShot.prepareStagedTargetPoint(live, actorAimPoint),
+            look.to,
+          );
+        const gazeJoints: ReturnType<typeof AutoMovieEngineKinematics.prepareGazeChainJoints> =
+          AutoMovieEngineKinematics.prepareGazeChainJoints(ctx.rig ?? null);
+        const eyeHeight: IAutoMovieVector3 = { x: 0, y: ctx.eyeHeight, z: 0 };
+        const skeleton: string = ctx.skeleton;
 
         const duration: number =
           action.duration === "auto" ? 1 : action.duration;
 
-        function poseAt(time: number): IAutoMoviePose | null {
-          const frame: IAutoMovieActorWorldFrame = frameAt(look.start + time);
+        function poseAt(t: number): IAutoMoviePose | null {
+          const shotTime: number = look.start + t;
+          const current: IAutoMovieActorWorldFrame = frame(shotTime);
           const eye: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-            frame.position,
-            AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-              x: 0,
-              y: ctx.eyeHeight,
-              z: 0,
-            }),
+            current.position,
+            AutoMovieEngineQuaternion.rotateVector(current.rotation, eyeHeight),
           );
-          const target: IAutoMovieVector3 | null = resolveTarget(
-            look.to,
-            aimPoints,
-            look.start + time,
-          );
+          const target: IAutoMovieVector3 | null = targetAt(shotTime);
           if (target === null) return null;
           const { yawDeg, pitchDeg }: IAutoMovieYawPitch =
-            AutoMovieEngineKinematics.aimYawPitch(eye, target, frame.facingDeg);
+            AutoMovieEngineKinematics.aimYawPitch(eye, target, current.facingDeg);
           return {
-            skeleton: ctx.skeleton,
+            skeleton,
             root: null,
-            joints: AutoMovieEngineKinematics.gazeChainJoints({
-              rig: ctx.rig ?? null,
-              flexionDeg: -pitchDeg,
-              twistDeg: yawDeg,
-            }),
+            joints: gazeJoints(-pitchDeg, yawDeg),
           };
         }
         if (
           action.to.kind === "bone" ||
-          (actorFrameAt?.(actor, action.start) ?? null) !== null
+          (actorFrame?.(action.start) ?? null) !== null
         )
           return AutoMovieEngineMotionClip.createDynamicActorPoseClip({
             id: `${actor}:lookAt`,
@@ -265,21 +263,22 @@ export namespace AutoMovieEnginePerformance {
           intensity: action.intensity,
           blendshapes: null,
         };
-        function frame(time: number): IAutoMovieKeyframe {
+        function emoteFrame(t: number): IAutoMovieKeyframe {
           return {
-            time,
-            pose: { skeleton: ctx.skeleton, root: null, joints: [] },
+            time: t,
+            pose: { skeleton, root: null, joints: [] },
             expression,
             easing: "linear",
             bezier: null,
           };
         }
+        const skeleton: string = ctx.skeleton;
         return {
           id: `${actor}:emote`,
           skeleton: ctx.skeleton,
           duration,
           loop: "none",
-          keyframes: [frame(0), frame(duration)],
+          keyframes: [emoteFrame(0), emoteFrame(duration)],
         };
       }
       if (action.verb === "gesture") {
@@ -293,11 +292,10 @@ export namespace AutoMovieEnginePerformance {
             duration,
             actor,
             ctx,
-            nodes,
             staticFrame,
-            frameAt,
-            actorFrameAt,
-            resolveTarget,
+            frame,
+            actorFrame,
+            prepareTarget,
           });
         }
 
@@ -308,11 +306,10 @@ export namespace AutoMovieEnginePerformance {
             duration,
             actor,
             ctx,
-            nodes,
             staticFrame,
-            frameAt,
-            actorFrameAt,
-            resolveTarget,
+            frame,
+            actorFrame,
+            prepareTarget,
           });
         }
 
@@ -329,11 +326,10 @@ export namespace AutoMovieEnginePerformance {
           action,
           actor,
           ctx,
-          nodes,
           staticFrame,
-          frameAt,
-          actorFrameAt,
-          resolveTarget,
+          frame,
+          actorFrame,
+          prepareTarget,
         });
       }
       if (action.verb === "react") {
@@ -345,11 +341,7 @@ export namespace AutoMovieEnginePerformance {
           Math.max(0, Math.min(1, action.force)) *
           (action.unbalance === true ? REACT_UNBALANCE_GAIN : 1);
 
-        const source: IAutoMovieVector3 | null = resolveTarget(
-          action.from,
-          nodes,
-          action.start,
-        );
+        const source: IAutoMovieVector3 | null = prepareTarget(action.from)(action.start);
         const facing: number = (ctx.facingDeg * Math.PI) / 180;
         const forward: IAutoMovieVector3 = {
           x: Math.sin(facing),
@@ -403,10 +395,7 @@ export namespace AutoMovieEnginePerformance {
     synthesize: IAutoMovieActionSynthesizer,
   ): IAutoMovieCompiledPerformance {
     // 1. fan each action to every actor that performs it, grouped by body region
-    const byActor: Map<
-      string,
-      Map<AutoMovieBodyRegion, IAutoMovieRegionPlacement[]>
-    > = new Map<string, Map<AutoMovieBodyRegion, IAutoMovieRegionPlacement[]>>();
+    const byActor: IActorPlacements[] = [];
     actions.forEach((action: IAutoMovieActionCall, index: number): void => {
       const actors: string[] =
         typeof action.actor === "string" ? [action.actor] : action.actor;
@@ -427,13 +416,17 @@ export namespace AutoMovieEnginePerformance {
 
         const region: AutoMovieBodyRegion =
           AutoMovieEngineKinematics.actionRegion(action);
-        const regions: Map<AutoMovieBodyRegion, IAutoMovieRegionPlacement[]> =
-          byActor.get(actor) ??
-          new Map<AutoMovieBodyRegion, IAutoMovieRegionPlacement[]>();
-        const placements: IAutoMovieRegionPlacement[] = regions.get(region) ?? [];
-        placements.push({ start: action.start, motion, action: index });
-        regions.set(region, placements);
-        byActor.set(actor, regions);
+        let actorPlacements = byActor.find((entry) => entry.actor === actor);
+        if (actorPlacements === undefined) {
+          actorPlacements = { actor, regions: [] };
+          byActor.push(actorPlacements);
+        }
+        let regionPlacements = actorPlacements.regions.find((entry) => entry.region === region);
+        if (regionPlacements === undefined) {
+          regionPlacements = { region, placements: [] };
+          actorPlacements.regions.push(regionPlacements);
+        }
+        regionPlacements.placements.push({ start: action.start, motion, action: index });
       }
     });
 
@@ -443,13 +436,10 @@ export namespace AutoMovieEnginePerformance {
     // both instead of making arrangeMotion truncate one by timestamp.
     const performances: Record<string, IAutoMovieMotion> = {};
     const masked: IAutoMovieMaskedContent[] = [];
-    for (const [actor, regions] of byActor) {
-      const layered: boolean = regions.size > 1;
-      const regionClips: IAutoMovieMotion[] = [...regions.entries()].flatMap(
-        ([region, placements]: [
-          AutoMovieBodyRegion,
-          IAutoMovieRegionPlacement[],
-        ]): IAutoMovieMotion[] => {
+    for (const { actor, regions } of byActor) {
+      const layered: boolean = regions.length > 1;
+      const regionClips: IAutoMovieMotion[] = regions.flatMap(
+        ({ region, placements }): IAutoMovieMotion[] => {
           const keepRoot: boolean = !layered || ROOT_REGIONS.includes(region);
           const lanes: Array<IPerformanceLane> = [];
           for (const placement of [...placements].sort(
@@ -514,7 +504,7 @@ export namespace AutoMovieEnginePerformance {
       });
     }
     // Action order first, then actor, so the report reads in the order the author
-    // wrote the shot rather than in Map-insertion order.
+    // wrote the shot, before it was grouped by actor.
     masked.sort(
       (a: IAutoMovieMaskedContent, b: IAutoMovieMaskedContent): number =>
         a.action - b.action ||
@@ -573,13 +563,12 @@ export namespace AutoMovieEnginePerformance {
             gravity,
             arc,
           )
-        : AutoMovieEngineAir.solveBallisticLaunch(
+        : AutoMovieEngineAir.prepareSolveBallisticLaunch(
             props.origin,
-            props.target,
             action.speed,
             gravity,
             arc,
-          );
+          )(props.target);
     if (solution === null) return null;
 
     const projectile: IAutoMovieProjectile = {
@@ -593,10 +582,8 @@ export namespace AutoMovieEnginePerformance {
       solution.time,
       props.fps,
     );
-    const landing: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
-      projectile,
-      solution.time,
-    );
+    const landing: IAutoMovieProjectileState =
+      AutoMovieEngineAir.prepareProjectile(projectile)(solution.time);
     const hitAt: number = action.start + solution.time;
     const targetNode: string | null = props.targetNode;
 
@@ -628,9 +615,10 @@ export namespace AutoMovieEnginePerformance {
       };
     }
     const sourceActor: string | null = firstActor(action);
+    const eventTime: string = eventTimeKey(hitAt);
     const events: IAutoMovieInteractionEvent[] = [
       {
-        id: `contact:${action.projectile}:${targetNode ?? "point"}:${eventTimeKey(hitAt)}`,
+        id: `contact:${action.projectile}:${targetNode ?? "point"}:${eventTime}`,
         kind: "contact",
         source: "collisionSolver",
         time: hitAt,
@@ -645,7 +633,7 @@ export namespace AutoMovieEnginePerformance {
     ];
     if (targetNode !== null) {
       events.push({
-        id: `hit:${action.projectile}:${targetNode}:${eventTimeKey(hitAt)}`,
+        id: `hit:${action.projectile}:${targetNode}:${eventTime}`,
         kind: "hit",
         source: "impactOutput",
         time: hitAt,
@@ -659,7 +647,7 @@ export namespace AutoMovieEnginePerformance {
       });
       if (react?.unbalance === true)
         events.push({
-          id: `fall:${targetNode}:${eventTimeKey(hitAt)}`,
+          id: `fall:${targetNode}:${eventTime}`,
           kind: "fall",
           source: "impactOutput",
           time: hitAt,
@@ -681,4 +669,9 @@ export namespace AutoMovieEnginePerformance {
       events,
     };
   }
+}
+
+interface IActorPlacements {
+  actor: string;
+  regions: { region: AutoMovieBodyRegion; placements: IAutoMovieRegionPlacement[] }[];
 }

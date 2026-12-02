@@ -12,13 +12,12 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieBodyMeasure,
   IAutoMovieHumanoidSurfaces,
-  IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetLink,
   IAutoMovieMotionFrameTargetOffset,
   IAutoMovieMotionFrameTargetPlace,
-  IAutoMovieMotionFrameTargetSegment,
+  IAutoMovieMotionFrameTargetSurfacePatch,
   IAutoMovieMotionFrameTargetWorn,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -27,6 +26,8 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTarget,
+  IAutoMovieMotionTargetPoint,
+  IAutoMovieMotionTargetShadow,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
@@ -35,6 +36,7 @@ import type {
 
 import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
 import { prepareHumanTargetFallback } from "../../compose/internal/humanTargetFallback";
+import { prepareResolveHumanTarget } from "../../compose/internal/resolveHumanTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanCollidersCast } from "../../posture/internal/humanCollidersCast";
 import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
@@ -45,11 +47,18 @@ import type { IHumanFrameReader } from "./IHumanFrameReader";
 import type { IHumanFrameSolves } from "./IHumanFrameSolves";
 import { prepareFingersHumanBehindHead } from "./fingersHumanBehindHead";
 import { frameHumanSurface } from "./frameHumanSurface";
-import { humanFrameScope, prepareHumanFrameScope } from "./humanFrameScope";
+import {
+  type HumanFrameBefore,
+  type HumanFrameDelay,
+  type HumanPostureAt,
+  humanFrameScope,
+  prepareHumanFramePosture,
+  prepareHumanFrameScope,
+} from "./humanFrameScope";
 import { pendingAuthoringMember } from "./pendingAuthoringMember";
+import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 import { preparePointHumanLink } from "./pointHumanLink";
 import { prepareRayHumanBehindHead } from "./rayHumanBehindHead";
-import { prepareReadHumanCarrier } from "./readHumanCarrier";
 import { solveHumanFramePlaces } from "./solveHumanFramePlaces";
 import { squareHumanFrameVector } from "./squareHumanFrameVector";
 
@@ -68,57 +77,143 @@ import { squareHumanFrameVector } from "./squareHumanFrameVector";
 export function prepareHumanFrame(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTarget,
-  delay?: number,
-): (before?: (t: number) => IAutoMovieMotionHumanPosture) => IHumanFrameReader {
+  delay?: HumanFrameDelay,
+): (before?: HumanPostureAt) => IHumanFrameReader {
+  return prepareFrame(context, target, delay);
+}
+
+function prepareFrame(
+  context: IAutoMovieMotionHumanActionContext,
+  target: IAutoMovieMotionFrameTarget,
+  delay?: HumanFrameDelay,
+): (before?: HumanFrameBefore) => IPreparedHumanFrameReader {
   const solves: IHumanFrameSolves = solveHumanFramePlaces(context, target);
-  const taken: IAutoMovieMotionFrameTarget = onLinks(context, target);
-  const entity: IEntityStage = prepareEntity(context, taken, solves);
-  const scoped: (
-    before?: (t: number) => IAutoMovieMotionHumanPosture,
-  ) => IAutoMovieMotionEntityReader.IScope = prepareScoped(
-    context,
-    taken,
-    delay ?? 0,
-  );
+  const entity: IEntityStage = prepareEntity(context, target, solves);
+  const scoped: ReturnType<typeof prepareHumanFrameScope> =
+    prepareHumanFrameScope(context, delay);
   const offset: number = context.offset;
-  return (
-    before?: (t: number) => IAutoMovieMotionHumanPosture,
-  ): IHumanFrameReader => {
-    const scope: IAutoMovieMotionEntityReader.IScope = scoped(before);
+  return (before?: HumanFrameBefore): IPreparedHumanFrameReader => {
+    const supplied = scoped(before);
+    const providers = new Map<
+      string,
+      AutoMovieEngineMotionFrame.IReader<HumanPostureAt>
+    >();
+    const scope: AutoMovieEngineMotionFrame.IScope<HumanPostureAt> = {
+      actor: supplied.actor,
+      reader: (
+        subject: string,
+      ): AutoMovieEngineMotionFrame.IReader<HumanPostureAt> => {
+        const known = providers.get(subject);
+        if (known !== undefined) return known;
+        const bound = supplied.reader(subject);
+        providers.set(subject, bound);
+        return bound;
+      },
+    };
     const read: IEntityReader = entity(before);
-    if (read.fixed === undefined) {
-      // The target's values change by the second, its shape does not: the
-      // scope's part is prepared once, and a read gives the second's values.
-      const transformOf: (
-        values: IAutoMovieMotionFrameTarget.IEntity,
-      ) => (film: number) => IAutoMovieRigidTransform =
-        AutoMovieEngineMotionFrame.prepareTransform(scope, read.shape);
-      const sampleOf: (
-        values: IAutoMovieMotionFrameTarget.IEntity,
-      ) => (film: number) => IAutoMovieMotionFrameSample =
-        AutoMovieEngineMotionFrame.prepareSample(scope, read.shape);
-      return {
-        at: (t: number): IAutoMovieRigidTransform =>
-          transformOf(read.at(offset + t))(offset + t),
-        sample: (t: number): IAutoMovieMotionFrameSample =>
-          sampleOf(read.at(offset + t))(offset + t),
-      };
-    }
-    const at: (film: number) => IAutoMovieRigidTransform =
-      AutoMovieEngineMotionFrame.prepareTransform(scope, read.fixed)(read.fixed);
-    const sample: (film: number) => IAutoMovieMotionFrameSample =
-      AutoMovieEngineMotionFrame.prepareSample(scope, read.fixed)(read.fixed);
+    const at = prepareFirstHumanBinding(() => {
+      const transform = AutoMovieEngineMotionFrame.prepareTransform(
+        scope,
+        read.shape,
+      );
+      if (read.fixed !== undefined) return transform(read.fixed);
+      return (film: number, input?: HumanPostureAt): IAutoMovieRigidTransform =>
+        transform(read.at(film, input))(film, input);
+    });
+    const sample = prepareFirstHumanBinding(() => {
+      const motion = AutoMovieEngineMotionFrame.prepareSample(scope, read.shape);
+      return motion(read.fixed ?? read.at);
+    });
     return {
-      at: (t: number): IAutoMovieRigidTransform => at(offset + t),
-      sample: (t: number): IAutoMovieMotionFrameSample => sample(offset + t),
+      at: (t: number, input?: HumanPostureAt): IAutoMovieRigidTransform =>
+        at()(offset + t, input),
+      sample: (t: number, input?: HumanPostureAt): IAutoMovieMotionFrameSample =>
+        sample()(offset + t, input),
     };
   };
 }
 
+/*
+ * A frame read without the action's evolving posture. Named providers are
+ * first bound at a requested second, and stay bound for this reader.
+ */
+export function prepareExternalHumanFrame(
+  context: IAutoMovieMotionHumanActionContext,
+  target: IAutoMovieMotionFrameTarget,
+  delay?: number,
+): IHumanFrameReader {
+  const read: () => IHumanFrameReader = prepareFirstHumanBinding(
+    (): IHumanFrameReader => prepareHumanFrame(context, target, delay)(),
+  );
+  if (isWorldTree(target)) return read();
+  return {
+    at: (t: number): IAutoMovieRigidTransform => read().at(t),
+    sample: (t: number): IAutoMovieMotionFrameSample => read().sample(t),
+  };
+}
+
+/*
+ * A target read against the posture reader supplied to each evaluation.
+ * The engine passes that reader through to the actor at each sampled second.
+ */
+export function prepareLiveHumanFrame(
+  context: IAutoMovieMotionHumanActionContext,
+  target: IAutoMovieMotionFrameTarget,
+  delay?: HumanFrameDelay,
+): IHumanLiveFrameReader {
+  const bind = prepareFrame(context, target, delay);
+  const read: () => IPreparedHumanFrameReader = prepareFirstHumanBinding(() =>
+    bind("live"),
+  );
+  return {
+    at: (before, t): IAutoMovieRigidTransform => read().at(t, before),
+    sample: (before, t): IAutoMovieMotionFrameSample =>
+      read().sample(t, before),
+  };
+}
+
+interface IPreparedHumanFrameReader extends IHumanFrameReader {
+  at: (t: number, input?: HumanPostureAt) => IAutoMovieRigidTransform;
+  sample: (t: number, input?: HumanPostureAt) => IAutoMovieMotionFrameSample;
+}
+
+interface IHumanLiveFrameReader {
+  at: (before: HumanPostureAt, t: number) => IAutoMovieRigidTransform;
+  sample: (before: HumanPostureAt, t: number) => IAutoMovieMotionFrameSample;
+}
+
+/*
+ * Whether a frame tree can be bound without resolving a named reader or place.
+ */
+function isWorldTree(target: IAutoMovieMotionFrameTarget): boolean {
+  switch (target.type) {
+    case "world":
+    case "surface":
+      return true;
+    case "offset":
+      return isWorldTree(target.of);
+    case "surfacePatch":
+      return (
+        "type" in target.of &&
+        isWorldTree(target.of) &&
+        (target.placement.type === "offset" ||
+          isWorldTree(target.placement.toward))
+      );
+    case "mirror":
+      return isWorldTree(target.of) && isWorldTree(target.plane);
+    case "turn":
+      return (
+        isWorldTree(target.of) &&
+        isWorldTree(target.from) &&
+        isWorldTree(target.to)
+      );
+    default:
+      return false;
+  }
+}
+
 /* A target as one the engine reads, on a posture so far. */
-type IEntityStage = (
-  before?: (t: number) => IAutoMovieMotionHumanPosture,
-) => IEntityReader;
+type IEntityStage = (before?: HumanFrameBefore) => IEntityReader;
 
 /* A target as one the engine reads at a film second. */
 interface IEntityReader {
@@ -133,7 +228,7 @@ interface IEntityReader {
   shape: IAutoMovieMotionFrameTarget.IEntity;
 
   /* The target at a film second. */
-  at: (film: number) => IAutoMovieMotionFrameTarget.IEntity;
+  at: (film: number, input?: HumanPostureAt) => IAutoMovieMotionFrameTarget.IEntity;
 }
 
 /* A target no second changes. */
@@ -152,175 +247,7 @@ const NOWHERE: IAutoMovieRigidTransform = {
   rotation: { x: 0, y: 0, z: 0, w: 1 },
 };
 
-/*
- * A target with each point along a link taken as an offset of the link.
- */
-function onLinks(
-  context: IAutoMovieMotionHumanActionContext,
-  target: IAutoMovieMotionFrameTarget,
-): IAutoMovieMotionFrameTarget {
-  switch (target.type) {
-    case "segment": {
-      const body: IAutoMovieMotionHumanBody | undefined =
-        target.entity === undefined || target.entity === context.subject
-          ? context.body
-          : performs(context, target.entity)
-            ? context.performer(target.entity).body
-            : undefined;
-      return body === undefined
-        ? target
-        : {
-            type: "offset",
-            of: {
-              type: "link",
-              ...(target.entity === undefined ? {} : { entity: target.entity }),
-              link: target.link,
-            },
-            transform: preparePointHumanLink(
-              body,
-              target.link as AutoMovieHumanoidBone,
-            )(target.share, target.face),
-          };
-    }
-    case "offset":
-      return { ...target, of: onLinks(context, target.of) };
-    case "mirror":
-      return {
-        ...target,
-        of: onLinks(context, target.of),
-        plane: onLinks(context, target.plane),
-      };
-    case "turn":
-      return {
-        ...target,
-        of: onLinks(context, target.of),
-        from: onLinks(context, target.from),
-        to: onLinks(context, target.to),
-      };
-    default:
-      return target;
-  }
-}
 
-/*
- * Whether a target's frame is read on the acting performer. A prop worn may be
- * theirs.
- */
-function readsActor(
-  context: IAutoMovieMotionHumanActionContext,
-  target: IAutoMovieMotionFrameTarget,
-): boolean {
-  switch (target.type) {
-    case "root":
-    case "site":
-    case "link":
-    case "segment":
-      return target.entity === undefined || target.entity === context.subject;
-    case "offset":
-      return readsActor(context, target.of);
-    case "mirror":
-      return (
-        readsActor(context, target.of) || readsActor(context, target.plane)
-      );
-    case "turn":
-      return (
-        readsActor(context, target.of) ||
-        readsActor(context, target.from) ||
-        readsActor(context, target.to)
-      );
-    case "place":
-    case "held":
-      return true;
-    case "worn":
-      return context.prop(target.prop).prop.worn?.subject === context.subject;
-    default:
-      return false;
-  }
-}
-
-/*
- * The engine's scope of the context's entities, the acting performer's reader
- * prepared once where the target reads it, another performer read a reaction
- * delay earlier. A subject the context refuses is refused as the engine asks
- * for its reader.
- */
-function prepareScoped(
-  context: IAutoMovieMotionHumanActionContext,
-  target: IAutoMovieMotionFrameTarget,
-  delay: number,
-): (
-  before?: (t: number) => IAutoMovieMotionHumanPosture,
-) => IAutoMovieMotionEntityReader.IScope {
-  const prepare: (
-    before?: (t: number) => IAutoMovieMotionHumanPosture,
-  ) => IAutoMovieMotionEntityReader.IScope = prepareHumanFrameScope(context);
-  return (
-    before?: (t: number) => IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionEntityReader.IScope => {
-    const scope: IAutoMovieMotionEntityReader.IScope = prepare(before);
-    const actor: IAutoMovieMotionEntityReader | undefined = readsActor(
-      context,
-      target,
-    )
-      ? scope.reader(scope.actor)
-      : undefined;
-    return {
-      actor: scope.actor,
-      reader: (subject: string): IAutoMovieMotionEntityReader => {
-        if (subject === scope.actor && actor !== undefined) return actor;
-        const reader: IAutoMovieMotionEntityReader = scope.reader(subject);
-        if (
-          delay === 0 ||
-          subject === scope.actor ||
-          !performs(context, subject)
-        )
-          return reader;
-        return {
-          ...reader,
-          root: (film: number): IAutoMovieRigidTransform =>
-            reader.root(film - delay),
-          link: (link: string): ((film: number) => IAutoMovieRigidTransform) => {
-            const read: (film: number) => IAutoMovieRigidTransform =
-              reader.link(link);
-            return (film: number): IAutoMovieRigidTransform =>
-              read(film - delay);
-          },
-          site: (site: string): ((film: number) => IAutoMovieRigidTransform) => {
-            const read: (film: number) => IAutoMovieRigidTransform =
-              reader.site(site);
-            return (film: number): IAutoMovieRigidTransform =>
-              read(film - delay);
-          },
-          segment: (
-            link: string,
-            share: number,
-            face: IAutoMovieMotionFrameTargetSegment["face"],
-          ): ((film: number) => IAutoMovieRigidTransform) => {
-            const read: (film: number) => IAutoMovieRigidTransform =
-              reader.segment(link, share, face);
-            return (film: number): IAutoMovieRigidTransform =>
-              read(film - delay);
-          },
-        };
-      },
-    };
-  };
-}
-
-/*
- * Whether the context places a subject as a performer.
- */
-function performs(
-  context: IAutoMovieMotionHumanActionContext,
-  subject: string,
-): boolean {
-  try {
-    context.performer(subject);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /*
  * A frame target as one the engine reads at a film second: a place, a surface,
@@ -342,7 +269,7 @@ function prepareEntity(
     case "offset": {
       const of: IEntityStage = prepareEntity(context, target.of, solves.of!);
       return (
-        before?: (t: number) => IAutoMovieMotionHumanPosture,
+        before?: HumanFrameBefore,
       ): IEntityReader => {
         const base: IEntityReader = of(before);
         return {
@@ -350,10 +277,50 @@ function prepareEntity(
             ? {}
             : { fixed: { ...target, of: base.fixed } }),
           shape: { ...target, of: base.shape },
-          at: (film: number): IAutoMovieMotionFrameTarget.IEntity => ({
+          at: (
+            film: number,
+            input?: HumanPostureAt,
+          ): IAutoMovieMotionFrameTarget.IEntity => ({
             ...target,
-            of: base.at(film),
+            of: base.at(film, input),
           }),
+        };
+      };
+    }
+    case "surfacePatch": {
+      const of: IEntityStage =
+        "kind" in target.of
+          ? prepareSurfacePatchAim(context, target.of)
+          : prepareEntity(context, target.of, solves.of!);
+      const placement = target.placement;
+      const toward: IEntityStage | undefined =
+        placement.type === "nearest"
+          ? prepareEntity(context, placement.toward, solves.toward!)
+          : undefined;
+      function patch(
+        base: IAutoMovieMotionFrameTarget.IEntity,
+        point: IAutoMovieMotionFrameTarget.IEntity | undefined,
+      ): IAutoMovieMotionFrameTargetSurfacePatch<IAutoMovieMotionFrameTarget.IEntity> {
+        return {
+          type: "surfacePatch",
+          of: base,
+          placement:
+            placement.type === "offset"
+              ? placement
+              : { ...placement, toward: point! },
+        };
+      }
+      return (before?: HumanFrameBefore): IEntityReader => {
+        const base: IEntityReader = of(before);
+        const point: IEntityReader | undefined = toward?.(before);
+        return {
+          ...(base.fixed === undefined ||
+          (point !== undefined && point.fixed === undefined)
+            ? {}
+            : { fixed: patch(base.fixed, point?.fixed) }),
+          shape: patch(base.shape, point?.shape),
+          at: (film, input) =>
+            patch(base.at(film, input), point?.at(film, input)),
         };
       };
     }
@@ -365,7 +332,7 @@ function prepareEntity(
         solves.plane!,
       );
       return (
-        before?: (t: number) => IAutoMovieMotionHumanPosture,
+        before?: HumanFrameBefore,
       ): IEntityReader => {
         const base: IEntityReader = of(before);
         const glass: IEntityReader = plane(before);
@@ -374,10 +341,13 @@ function prepareEntity(
             ? {}
             : { fixed: { ...target, of: base.fixed, plane: glass.fixed } }),
           shape: { ...target, of: base.shape, plane: glass.shape },
-          at: (film: number): IAutoMovieMotionFrameTarget.IEntity => ({
+          at: (
+            film: number,
+            input?: HumanPostureAt,
+          ): IAutoMovieMotionFrameTarget.IEntity => ({
             ...target,
-            of: base.at(film),
-            plane: glass.at(film),
+            of: base.at(film, input),
+            plane: glass.at(film, input),
           }),
         };
       };
@@ -391,7 +361,7 @@ function prepareEntity(
       );
       const to: IEntityStage = prepareEntity(context, target.to, solves.to!);
       return (
-        before?: (t: number) => IAutoMovieMotionHumanPosture,
+        before?: HumanFrameBefore,
       ): IEntityReader => {
         const base: IEntityReader = of(before);
         const tail: IEntityReader = from(before);
@@ -415,11 +385,14 @@ function prepareEntity(
             from: tail.shape,
             to: head.shape,
           },
-          at: (film: number): IAutoMovieMotionFrameTarget.IEntity => ({
+          at: (
+            film: number,
+            input?: HumanPostureAt,
+          ): IAutoMovieMotionFrameTarget.IEntity => ({
             ...target,
-            of: base.at(film),
-            from: tail.at(film),
-            to: head.at(film),
+            of: base.at(film, input),
+            from: tail.at(film, input),
+            to: head.at(film, input),
           }),
         };
       };
@@ -448,9 +421,48 @@ function prepareEntity(
       return (): IEntityReader => still(held(context, target.prop))();
     case "worn":
       return (
-        before?: (t: number) => IAutoMovieMotionHumanPosture,
+        before?: HumanFrameBefore,
       ): IEntityReader => prepareWorn(context, target)(before);
   }
+}
+
+/* A point or shadow target, with the normal its authored aim reads. */
+function prepareSurfacePatchAim(
+  context: IAutoMovieMotionHumanActionContext,
+  target: IAutoMovieMotionTargetPoint | IAutoMovieMotionTargetShadow,
+): IEntityStage {
+  const resolve = prepareFirstHumanBinding(() =>
+    prepareResolveHumanTarget(context, target, HUMAN_TARGET_DEFAULTS.ahead),
+  );
+  const offset: number = context.offset;
+  return (before?: HumanFrameBefore): IEntityReader => {
+    const read = prepareHumanFramePosture(context, before);
+    return {
+      shape: { type: "world", transform: NOWHERE },
+      at: (film, input) => {
+        const aim: IAutoMovieMotionHumanTarget.IPlace = resolve()(
+          film,
+          read(film - offset, input),
+        );
+        const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+          aim.normal,
+        );
+        const rise: IAutoMovieVector3 = squareHumanFrameVector(
+          { x: 0, y: 1, z: 0 },
+          normal,
+        );
+        const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+          AutoMovieEngineVector3.length(rise) > 1e-6
+            ? rise
+            : squareHumanFrameVector({ x: 0, y: 0, z: 1 }, normal),
+        );
+        return {
+          type: "world",
+          transform: frameHumanSurface(aim.point, normal, tangent),
+        };
+      },
+    };
+  };
 }
 
 /*
@@ -493,6 +505,10 @@ function prepareWorn(
       transform: wear.offset,
     };
   const site: string | undefined = target.site;
+  const prepareSite =
+    site === undefined
+      ? undefined
+      : prepareFirstHumanBinding(() => reader.prepareSite?.(site));
   const read: IEntityReader = {
     shape:
       site === undefined
@@ -505,10 +521,8 @@ function prepareWorn(
       )
         throw refuse(film);
       if (site === undefined) return bone;
-      const point: IAutoMovieRigidTransform | undefined = reader.site?.(
-        site,
-        film,
-      );
+      const point: IAutoMovieRigidTransform | undefined =
+        prepareSite?.()?.(film);
       if (point === undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "affordance",
@@ -590,14 +604,19 @@ function preparePlace(
                 );
     const offset: number = context.offset;
     return (
-      before?: (t: number) => IAutoMovieMotionHumanPosture,
+      before?: HumanFrameBefore,
     ): IEntityReader => {
-      const read: (t: number) => IAutoMovieMotionHumanPosture =
-        before ?? prepareReadHumanCarrier(context);
+      const read = prepareHumanFramePosture(context, before);
       return {
         shape: { type: "offset", of: { type: "root" }, transform: NOWHERE },
-        at: (film: number): IAutoMovieMotionFrameTarget.IEntity => {
-          const posture: IAutoMovieMotionHumanPosture = read(film - offset);
+        at: (
+          film: number,
+          input?: HumanPostureAt,
+        ): IAutoMovieMotionFrameTarget.IEntity => {
+          const posture: IAutoMovieMotionHumanPosture = read(
+            film - offset,
+            input,
+          );
           return {
             type: "offset",
             of: { type: "root" },

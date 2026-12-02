@@ -1,3 +1,4 @@
+import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
@@ -96,7 +97,7 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
   );
 
   // The ball at the contact, in the carrier contact's frame.
-  const sign: number = params.side === "offside" ? -1 : 1;
+  const sign: -1 | 1 = params.side === "offside" ? -1 : 1;
   const local: IAutoMovieMotionHumanPosture = HumanMountedFrame.move(
     entry,
     origin,
@@ -192,24 +193,16 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
     return Math.hypot(p.outward, p.sideways);
   }
   const radialEnd: number = (-HumanPoloForm.DEVIATION.radial * Math.PI) / 180;
+  const radialReach: number = distanceAt(radialEnd);
   const ulnarEnd: number = (HumanPoloForm.DEVIATION.ulnar * Math.PI) / 180;
   // The shoulder's reach out over the side grows with the lean: bisect for the least lean whose shoulder meets the ball's line and brings the ball within the mallet head's longest reach, or take the most admitted.
-  function fits(degrees: number): boolean {
-    const at: IAutoMovieVector3 = shoulderAt(degrees);
-    return (
-      sign * (at.x - ball.x) >= 0 &&
-      AutoMovieEngineVector3.distance(at, ball) <= distanceAt(radialEnd)
-    );
-  }
-  let low: number = 0;
-  let high: number = lean;
-  if (fits(high))
-    for (let k: number = 0; k < 24; ++k) {
-      const mid: number = (low + high) / 2;
-      if (fits(mid)) high = mid;
-      else low = mid;
-    }
-  const leaning: number = high;
+  const leaning: number = AutoMovieMotionHumanTrunk.lateralReach({
+    shoulder: shoulderAt,
+    target: ball,
+    side: sign,
+    reach: radialReach,
+    limit: lean,
+  });
   const shoulder: IAutoMovieVector3 = shoulderAt(leaning);
 
   // The swing's plane: through the leaned shoulder and the ball, holding the horse's level heading.
@@ -241,10 +234,10 @@ function planHumanPolo(context: Context): IAutoMovieMotionHumanActionPlan {
       feasible: {
         kind: "range",
         minimum: distanceAt(ulnarEnd),
-        maximum: distanceAt(radialEnd),
+        maximum: radialReach,
         unit: "m",
       },
-      reason: `the ball lies ${radius.toFixed(3)} m from the leaned shoulder, where the mallet's head reaches only ${distanceAt(ulnarEnd).toFixed(3)} to ${distanceAt(radialEnd).toFixed(3)} m within the wrist's deviation`,
+      reason: `the ball lies ${radius.toFixed(3)} m from the leaned shoulder, where the mallet's head reaches only ${distanceAt(ulnarEnd).toFixed(3)} to ${radialReach.toFixed(3)} m within the wrist's deviation`,
       fix: "ride the horse closer to the ball, or lean further out",
     });
   const deviated: number = found;

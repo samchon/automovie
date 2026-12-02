@@ -15,6 +15,7 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
 import { prepareHumanTargetFallback } from "../../compose/internal/humanTargetFallback";
 import { prepareVaryHumanVariationPlace } from "../../compose/internal/varyHumanVariationPlace";
@@ -312,9 +313,10 @@ function gestures(
 ): IGesturesResult {
   let chain: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject("a");
   for (let i: number = 0; i < VariationSeries.REPEATS; i++)
-    chain = chain.gesture({
-      kind,
-      ...(manner === undefined ? {} : { manner }),
+    chain = chain.play({
+      name: "gesture",
+      template: AutoMovieMotionHumanEveryday.gesture,
+      params: { kind, ...(manner === undefined ? {} : { manner }) },
     });
   let performance: IAutoMovieMotionHumanPerformance.IView;
   try {

@@ -16,17 +16,22 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRise,
   IAutoMovieMotionHumanSeated,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { prepareStandFeet } from "../../compose/locomotion/standFeet";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HumanMountOff } from "../../lexicon/internal/HumanMountOff";
 import { prepareHipJoints } from "../../posture/internal/hipJoints";
@@ -134,6 +139,26 @@ export namespace rise {
     ],
   };
 
+  /* Prepare the rise with its planned clock, seat-off events and cuts. */
+  export function template(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRise.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    const planned: IAutoMovieMotionHumanActionPlan = plan(context);
+    const motion = planHumanAction(planned, context);
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "rise", length: motion.end, fixed: true, event: false }],
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: { ...phases, events: () => [] },
+      base: prepareHumanPlan(motion),
+      parts: [],
+      interrupts,
+      balance,
+      ...(planned.contact === undefined ? {} : { decisive: planned.contact }),
+      ...(planned.yields === undefined ? {} : { yields: planned.yields }),
+    });
+  }
+
   /*
    * Seconds a foot takes to be drawn back (provisional).
    */
@@ -188,10 +213,8 @@ export namespace rise {
       seatedTrajectory.descent(r) *
       motionManner(context, context.params.manner).tempo;
     const yaw: number = context.entry.posture.yaw;
-    const legged: ReturnType<typeof prepareStandingLegs> = prepareStandingLegs(
-      body,
-      yaw,
-    );
+    const legged: ReturnType<ReturnType<typeof prepareStandingLegs>> =
+      prepareStandingLegs(body)(yaw);
     const rests: IAutoMovieMotionHumanBase.ISeat["armrests"] =
       context.entry.base.kind === "seated"
         ? context.entry.base.seat?.armrests

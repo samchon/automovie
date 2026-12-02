@@ -189,9 +189,10 @@ export namespace AutoMovieHumanLegLaw {
       ),
       ankleResidual: [],
     };
+    const bare = prepareBare(family);
 
     // The trunk owns the crotch ring's place, so the thigh leans onto it.
-    const reached: IAutoMovieHumanLegLaw.IBare = bare(family, LAST_INTERIOR);
+    const reached: IAutoMovieHumanLegLaw.IBare = bare(LAST_INTERIOR);
     family.crotchOffset = {
       forward:
         crotchSection.centre[0] +
@@ -205,7 +206,7 @@ export namespace AutoMovieHumanLegLaw {
 
     // The ankle ring against the bare law, read about the law's own centre:
     // its radius and its height off its plane.
-    const start: IAutoMovieHumanLegLaw.IBare = bare(family, 0);
+    const start: IAutoMovieHumanLegLaw.IBare = bare(0);
     family.ankleResidual = AutoMovieHumanLegAnkleSeam.residual(
       ankle,
       start.centre,
@@ -220,7 +221,7 @@ export namespace AutoMovieHumanLegLaw {
 
     // The crotch ring is read about the law's own last centre: read about its
     // own, a phase would slide round the outline over the last reach.
-    const centre: [number, number] = bare(family, LAST_INTERIOR).centre;
+    const centre: [number, number] = bare(LAST_INTERIOR).centre;
     family.crotchCentre = { forward: centre[0], lateral: centre[1] };
     return family;
   }
@@ -316,38 +317,41 @@ export namespace AutoMovieHumanLegLaw {
   }
 
   /** The law's centre and radii at fraction u, canonical frame. */
-  export function bare(
+  export function prepareBare(
     family: IAutoMovieHumanLegLaw.IFamily,
-    u: number,
-  ): IAutoMovieHumanLegLaw.IBare {
-    function value(s: IAutoMovieNaturalCubicSpline): number {
-      return AutoMovieEngineNaturalSpline.evaluate(s, u);
-    }
+  ): (u: number) => IAutoMovieHumanLegLaw.IBare {
     const L: number = family.length;
-    const radii: number[] = unit(family.shape, u);
-    const R: number =
-      L * Math.exp(value(family.profile) + value(family.correction));
-    const inner: number = R * radii[(3 * AutoMovieHumanLegSampling.ORDER) / 4]!;
-    const lean: number = AutoMovieEngineEnvelope.smooth(
-      (u - THIGH_FROM) / (LAST_INTERIOR - THIGH_FROM),
-    );
-    const axis: number =
-      lateral(family.axis, u, L, family.inputs) +
-      family.crotchOffset.lateral * lean;
+    const smooth: (ratio: number) => number =
+      AutoMovieEngineEnvelope.prepareSmooth();
+    return (u: number): IAutoMovieHumanLegLaw.IBare => {
+      function value(s: IAutoMovieNaturalCubicSpline): number {
+        return AutoMovieEngineNaturalSpline.evaluate(s, u);
+      }
+      const radii: number[] = unit(family.shape, u);
+      const R: number =
+        L * Math.exp(value(family.profile) + value(family.correction));
+      const inner: number = R * radii[(3 * AutoMovieHumanLegSampling.ORDER) / 4]!;
+      const lean: number = smooth(
+        (u - THIGH_FROM) / (LAST_INTERIOR - THIGH_FROM),
+      );
+      const axis: number =
+        lateral(family.axis, u, L, family.inputs) +
+        family.crotchOffset.lateral * lean;
 
-    // The inner edge meets the midline and stays on its own side.
-    const edge: number = axis - inner;
-    const contact: number =
-      Math.max(edge, 0) +
-      CONTACT * Math.log1p(Math.exp(-Math.abs(edge) / CONTACT));
-    return {
-      centre: [
-        family.ankle.forward +
-          L * value(family.forward) +
-          family.crotchOffset.forward * lean,
-        contact + inner,
-      ],
-      radii: radii.map((v: number): number => R * v),
+      // The inner edge meets the midline and stays on its own side.
+      const edge: number = axis - inner;
+      const contact: number =
+        Math.max(edge, 0) +
+        CONTACT * Math.log1p(Math.exp(-Math.abs(edge) / CONTACT));
+      return {
+        centre: [
+          family.ankle.forward +
+            L * value(family.forward) +
+            family.crotchOffset.forward * lean,
+          contact + inner,
+        ],
+        radii: radii.map((v: number): number => R * v),
+      };
     };
   }
 
@@ -357,14 +361,26 @@ export namespace AutoMovieHumanLegLaw {
    * the ankle ring's difference fading in. Without a frame, the horizontal
    * section at that height.
    */
-  export function points(
+  export function preparePoints(
     family: IAutoMovieHumanLegLaw.IFamily,
+  ): (s: number, frame: IAutoMovieHumanLegAxis.IFrame | null) => AutoMovieVector3Tuple[] {
+    const bare = prepareBare(family);
+    const smooth: (ratio: number) => number =
+      AutoMovieEngineEnvelope.prepareSmooth();
+    return (s, frame): AutoMovieVector3Tuple[] =>
+      readPoints(family, bare, smooth, s, frame);
+  }
+
+  function readPoints(
+    family: IAutoMovieHumanLegLaw.IFamily,
+    bare: (u: number) => IAutoMovieHumanLegLaw.IBare,
+    smooth: (ratio: number) => number,
     s: number,
     frame: IAutoMovieHumanLegAxis.IFrame | null,
   ): AutoMovieVector3Tuple[] {
     const u: number = (s - family.bottom) / family.length;
-    const b: IAutoMovieHumanLegLaw.IBare = bare(family, u);
-    const low: number = 1 - AutoMovieEngineEnvelope.smooth(u / ANKLE_REACH);
+    const b: IAutoMovieHumanLegLaw.IBare = bare(u);
+    const low: number = 1 - smooth(u / ANKLE_REACH);
     const f: IAutoMovieHumanLegAxis.IFrame = frame ?? {
       origin: [b.centre[0], s, b.centre[1]],
       u: [1, 0, 0],

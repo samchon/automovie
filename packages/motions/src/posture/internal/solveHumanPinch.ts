@@ -8,7 +8,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanHand,
@@ -19,12 +18,12 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanGripBones } from "../../compose/internal/humanGripBones";
+import { prepareHumanGripBones } from "../../compose/internal/humanGripBones";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
-import { alignHumanHandSurface } from "./alignHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "./alignHumanHandSurface";
 import { HUMAN_PINCH_CONTACT } from "./HUMAN_PINCH_CONTACT";
 import type { IHumanPinchSeed } from "./IHumanPinchSeed";
 import { preparePoseHumanJoints } from "./poseHumanJoints";
@@ -64,13 +63,14 @@ export function prepareSolveHumanPinch(
   const posed = preparePoseBones(body);
   const joined = preparePoseHumanJoints(body);
   const wristIndex: number = AutoMovieEngineBoneIndex[`${side}Hand`];
-  const colliders = prepareHumanCollidersPlaced(body, [
-    `${side}Hand` as AutoMovieHumanoidBone,
-    ...DIGITS.flatMap(
-      (digit: IAutoMovieMotionHumanGrip.Digit): AutoMovieHumanoidBone[] =>
-        humanGripBones(side, digit),
-    ),
-  ]);
+  const bonesOf: ReturnType<typeof prepareHumanGripBones> =
+    prepareHumanGripBones(side);
+  const colliders = prepareHumanCollidersPlaced(
+    body,
+    [`${side}Hand`, ...DIGITS.flatMap(bonesOf)],
+    (segment): ShapeSpan[] =>
+      segment.shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeSpan),
+  );
   return (
     item: IAutoMovieMotionHumanHand.IPinch["item"],
   ): IAutoMovieMotionHumanHand.IPinched => {
@@ -102,10 +102,11 @@ export function prepareSolveHumanPinch(
     wrist.rotation,
     solved.axis,
   );
-  const middle: IAutoMovieVector3 = AutoMovieEngineRigidTransform.compose(wrist, {
-    position: solved.contact,
-    rotation: AutoMovieEngineQuaternion.identity(),
-  }).position;
+  const middle: IAutoMovieVector3 =
+    AutoMovieEngineRigidTransform.prepareCompose(wrist)({
+      position: solved.contact,
+      rotation: AutoMovieEngineQuaternion.identity(),
+    }).position;
 
   const up: IAutoMovieVector3 = box.support?.normal ?? Y;
   if (Math.abs(AutoMovieEngineVector3.dot(up, X)) > PARALLEL)
@@ -154,10 +155,10 @@ export function prepareSolveHumanPinch(
     AutoMovieEngineRomTolerance,
   ).at;
   const across: IAutoMovieVector3 = direction(turn);
-  const rotation: IAutoMovieQuaternion = alignHumanHandSurface(
-    { normal: X, forward: up },
-    { normal: axis, forward: across },
-  );
+  const rotation: IAutoMovieQuaternion = prepareAlignHumanHandSurface({
+    normal: X,
+    forward: up,
+  })({ normal: axis, forward: across });
 
   // The least lowering of the box within the pinch that lifts every hand
   // collider `HUMAN_PINCH_CONTACT` above the face it rests on: the plane moves with the
@@ -184,14 +185,13 @@ export function prepareSolveHumanPinch(
     position: AutoMovieEngineVector3.addScaled(middle, across, -lowered),
     rotation,
   };
+  const posedBox: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareParent(box.box.transform)(shape);
   return {
     joints: solved.joints,
     contact: solved.contact,
     axis: solved.axis,
-    item: AutoMovieEngineRigidTransform.relative(
-      wrist,
-      AutoMovieEngineRigidTransform.parent(shape, box.box.transform),
-    ),
+    item: AutoMovieEngineRigidTransform.prepareRelative(wrist)(posedBox),
   };
   };
 }
@@ -199,20 +199,19 @@ export function prepareSolveHumanPinch(
 /* How far the hand's lowest collider point stands from the pads' middle along a
  * direction. */
 function prepareLowest(
-  placed: readonly IHumanColliderPlacementPlaced[],
+  placed: readonly IHumanColliderPlacementPlaced<ShapeSpan[]>[],
   middle: IAutoMovieVector3,
 ): (along: IAutoMovieVector3) => number {
   return (along: IAutoMovieVector3): number => {
     let least: number = Infinity;
-    for (const part of placed)
-      for (const solid of part.shapes)
-        least = Math.min(
-          least,
-          AutoMovieEnginePhysics.physicalShapeSpan(part.pose, solid, along)[0],
-        );
+    for (const { pose, prepared } of placed)
+      for (const span of prepared)
+        least = Math.min(least, span(pose, along)[0]);
     return least - AutoMovieEngineVector3.dot(middle, along);
   };
 }
+
+type ShapeSpan = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>;
 
 /* The box's half extent along a direction of its own frame. */
 function extent(

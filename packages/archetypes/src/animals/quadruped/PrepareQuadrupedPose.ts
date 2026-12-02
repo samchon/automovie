@@ -15,15 +15,18 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+import { prepareResolveArchetypeSpanParts } from "../../core/internal/resolveArchetypeSpanParts";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadrupedSkeleton";
 import { QuadrupedBarrel } from "./QuadrupedBarrel";
 import { QuadrupedPoseAngles } from "./QuadrupedPoseAngles";
 import type { QuadrupedPosePlan } from "./QuadrupedPosePlan";
-import { prepareQuadrupedRestFloor } from "./QuadrupedRestFloor";
+import {
+  prepareQuadrupedPoseFloors,
+  type QuadrupedPartFloor,
+} from "./QuadrupedRestFloor";
 import { QuadrupedRigDelta } from "./QuadrupedRigDelta";
 
 /*
@@ -169,34 +172,32 @@ function prepare<Id extends string, Dimension extends string>(
       return { part, bone };
     },
   );
-  const limbParts: readonly string[] =
+  const limbParts: ReadonlySet<string> = new Set(
     AutoMovieArchetypeQuadrupedBody.LIMBS.flatMap(
       (
         limb: AutoMovieArchetypeQuadrupedBody.Limb,
       ): AutoMovieArchetypeQuadrupedBody.Bone[] => [
         ...AutoMovieArchetypeQuadrupedBody.BONES[limb],
       ],
-    );
-  const bodyBindings: readonly IBinding[] = bindings.filter(
-    (binding: IBinding): boolean => !limbParts.includes(binding.part.id),
+    ),
   );
   const spans: readonly AutoMovieArchetypeSpan.ISpan[] = source.spans;
-  const cells: AutoMovieArchetypeConvexCell.Table = source.convexCells;
-  // Each binding's floor reader, at the binding's place among the parts it selects.
-  const allFloors: readonly ((transform: IAutoMovieTransform | null) => number)[] =
-    bindings.map(
-      (
-        binding: IBinding,
-      ): ((transform: IAutoMovieTransform | null) => number) =>
-        prepareQuadrupedRestFloor(binding.part, cells),
-    );
-  const bodyFloors: readonly ((transform: IAutoMovieTransform | null) => number)[] =
-    bodyBindings.map(
-      (
-        binding: IBinding,
-      ): ((transform: IAutoMovieTransform | null) => number) =>
-        prepareQuadrupedRestFloor(binding.part, cells),
-    );
+  const lay: ReturnType<typeof prepareResolveArchetypeSpanParts> | undefined =
+    spans.length === 0
+      ? undefined
+      : prepareResolveArchetypeSpanParts(source.archetype, spans, source.parts);
+  const selected: readonly IBinding[] =
+    spans.length === 0
+      ? bindings.filter((binding: IBinding): boolean => !limbParts.has(binding.part.id))
+      : bindings;
+  const body: readonly number[] = selected.flatMap(
+    (binding: IBinding, index: number): number[] =>
+      limbParts.has(binding.part.id) ? [] : [index],
+  );
+  const bodyFloors: readonly QuadrupedPartFloor[] = prepareQuadrupedPoseFloors(
+    source,
+    body.map((index: number): IAutoMovieModelPart => selected[index]!.part),
+  );
   const lengths: number[] = [];
   for (const bone of reader.bones) {
     const barrel: QuadrupedBarrel.IBar | undefined = QuadrupedBarrel.find(
@@ -268,10 +269,6 @@ function prepare<Id extends string, Dimension extends string>(
   ): number {
     const deltas: readonly (AutoMovieArchetypeFrame.IMotion | undefined)[] =
       QuadrupedRigDelta.between(neutral, frames);
-    const floors: readonly ((transform: IAutoMovieTransform | null) => number)[] =
-      spans.length === 0 ? bodyFloors : allFloors;
-    const selected: readonly IBinding[] =
-      spans.length === 0 ? bodyBindings : bindings;
     let current: IAutoMovieModelPart[] = selected.map(
       (binding: IBinding): IAutoMovieModelPart => ({
         ...binding.part,
@@ -284,7 +281,7 @@ function prepare<Id extends string, Dimension extends string>(
         ),
       }),
     );
-    if (spans.length !== 0) {
+    if (lay !== undefined) {
       const affordances: IAutoMovieAffordance[] = source.affordances.map(
         (contact: IAutoMovieAffordance, place: number): IAutoMovieAffordance => ({
           ...contact,
@@ -296,24 +293,19 @@ function prepare<Id extends string, Dimension extends string>(
           ),
         }),
       );
-      current = AutoMovieArchetypeSpan.lay(
-        source.archetype,
-        spans,
+      current = lay(
         current,
-        affordances,
-      );
+        (
+          span: AutoMovieArchetypeSpan.ISpan,
+          parts: readonly IAutoMovieModelPart[],
+        ): AutoMovieArchetypeSpan.IState =>
+          AutoMovieArchetypeSpan.state(source.archetype, span, parts, affordances),
+      ).parts;
     }
     let lowest: number = Infinity;
-    for (const [place, part] of current.entries()) {
-      if (limbParts.includes(part.id)) continue;
-      const floor: number = floors[place]!(part.transform);
-      if (
-        floor === Infinity &&
-        part.geometry.type === "primitive" &&
-        part.geometry.shape.type === "plane"
-      )
-        continue;
-      lowest = Math.min(lowest, floor);
+    for (const [index, place] of body.entries()) {
+      const part: IAutoMovieModelPart = current[place]!;
+      lowest = Math.min(lowest, bodyFloors[index]!(part, part.transform));
     }
     if (lowest === Infinity)
       throw new RangeError(

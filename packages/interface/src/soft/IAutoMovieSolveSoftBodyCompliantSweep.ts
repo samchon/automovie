@@ -32,7 +32,7 @@ export namespace IAutoMovieSolveSoftBodyCompliantSweep {
    * the working and preparation arrays. Each undirected edge updates only its
    * lower-index endpoint's multiplier slot. Negative rest slots, zero effective
    * denominators and collapsed current edges are skipped. This helper validates
-   * no buffers or numerical inputs and retains none; simulateSoftBodyCore
+   * no buffers or numerical inputs and retains none; prepareSimulateSoftBodyCore
    * supplies domain-admitted preparation and chooses the number of sweeps.
    */
   export interface IProps {

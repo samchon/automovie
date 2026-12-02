@@ -1,8 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDressPartner,
+  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -30,11 +29,12 @@ import { planDressPartner } from "./planDressPartner";
  * refusals of a hand not holding the item, a region the partner lacks and a
  * region out of reach.
  */
-export const dressPartner: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanDressPartner> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "dressPartner",
+export function dressPartner(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDressPartner>,
+): IAutoMovieMotionHumanPrepared {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    ...planDressPartner(context),
+    family: "dressPartner",
     interrupts: {},
-    plan: (
-      context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDressPartner>,
-    ): IAutoMovieMotionHumanAuthoring.IAct => planDressPartner(context),
   });
+}

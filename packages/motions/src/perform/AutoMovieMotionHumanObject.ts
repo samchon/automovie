@@ -2,6 +2,7 @@ import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
   AutoMovieEnginePlanarGeometry,
+  AutoMovieEnginePlanarRegion,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidCarrierSample,
   AutoMovieEngineRigidTransform,
@@ -197,15 +198,18 @@ export namespace AutoMovieMotionHumanObject {
         ),
       };
     const shapes: IAutoMoviePhysicalShape[] | undefined = model.shapes?.();
+    const articulateSite: IAutoMovieMotionHumanProp["articulateSite"] =
+      model.prepareArticulateSite?.();
     const articulate: IAutoMovieMotionHumanProp["articulate"] =
       model.articulate === undefined
         ? undefined
-        : (
-            state: Readonly<Record<string, number>>,
-          ): IAutoMovieMotionHumanProp.IPosed =>
-            posedModel(model.articulate!(state));
-    const articulateSite: IAutoMovieMotionHumanProp["articulateSite"] =
-      model.prepareArticulateSite?.();
+        : Object.assign(
+            (
+              state: Readonly<Record<string, number>>,
+            ): IAutoMovieMotionHumanProp.IPosed =>
+              posedModel(model.articulate!(state)),
+            articulateSite === undefined ? {} : { site: articulateSite },
+          );
     const prop: IAutoMovieMotionHumanProp = {
       subject,
       frame: frame(placement),
@@ -279,7 +283,7 @@ export namespace AutoMovieMotionHumanObject {
   export function articulateSite(
     prop: Pick<IAutoMovieMotionHumanProp, "articulate" | "articulateSite">,
   ): IAutoMovieMotionHumanProp["articulateSite"] {
-    return prop.articulateSite;
+    return prop.articulateSite ?? prop.articulate?.site;
   }
 
   /**
@@ -694,7 +698,8 @@ export namespace AutoMovieMotionHumanObject {
    * @param props The surface, the frame whose origin is read, and the second,
    *   seconds since the action's start.
    * @returns The place, or `affordance` (axis `site`) for a surface the prop
-   *   lacks or one that states no extent: name a surface with an outline; or
+   *   lacks or one with a missing or invalid outline: name a surface with a
+   *   simple outline of nonzero area; or
    *   `reach` (axis `target`) for a point outside it, its value the metres to
    *   the outline's nearest edge: move the point onto the surface.
    * @throws {Error} When the performance has no prop of that subject, as
@@ -717,6 +722,20 @@ export namespace AutoMovieMotionHumanObject {
         reason: `"${props.prop}" has no surface "${props.site}" with an extent`,
         fix: "name a surface affordance of the prop that states its outline or extent",
       });
+    const outline: readonly IAutoMoviePlanarPoint[] = face.outline.map(
+      ({ x, z }: IAutoMovieVector3): IAutoMoviePlanarPoint => ({ x, y: z }),
+    );
+    const invalid: string | null = AutoMovieEnginePlanarRegion.failure({
+      outer: outline,
+    });
+    if (invalid !== null)
+      return failure({
+        axis: "site",
+        value: props.site,
+        feasible: null,
+        reason: invalid,
+        fix: "give the surface a simple outline with nonzero area",
+      });
     const local: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(
       face.frame,
     )(
@@ -738,12 +757,7 @@ export namespace AutoMovieMotionHumanObject {
     if (
       !AutoMovieEnginePlanarGeometry.pointInPolygon(
         { x: local.x, y: local.z },
-        face.outline.map(
-          (corner: IAutoMovieVector3): IAutoMoviePlanarPoint => ({
-            x: corner.x,
-            y: corner.z,
-          }),
-        ),
+        outline,
       )
     )
       return {

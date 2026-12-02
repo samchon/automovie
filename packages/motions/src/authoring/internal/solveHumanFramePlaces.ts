@@ -21,6 +21,15 @@ export function solveHumanFramePlaces(
   switch (target.type) {
     case "offset":
       return { of: solveHumanFramePlaces(context, target.of) };
+    case "surfacePatch":
+      return {
+        ...("kind" in target.of
+          ? {}
+          : { of: solveHumanFramePlaces(context, target.of) }),
+        ...(target.placement.type === "offset"
+          ? {}
+          : { toward: solveHumanFramePlaces(context, target.placement.toward) }),
+      };
     case "mirror":
       return {
         of: solveHumanFramePlaces(context, target.of),

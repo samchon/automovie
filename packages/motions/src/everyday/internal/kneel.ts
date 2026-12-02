@@ -463,26 +463,32 @@ export namespace kneel {
           : [hand("left"), hand("right"), open("left"), open("right")]),
       ],
     });
-    // The settled kneel is prepared once and holds through the rest.
-    const held: IAutoMovieMotionHumanPosture = trajectory.posture(settled);
-    const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-      t,
-      channels,
-      projection,
-    ) =>
-      settled <= t && t < release
-        ? held
-        : trajectory.posture(movingSecond(t), channels, projection);
-    return prepareDryKneeSupport(context, {
-      ...trajectory,
-      ...HumanPhysics.declared(context.params, window),
-      end: display.end,
-      events: display.events(),
-      posture,
-      base: { kind: rise ? "standing" : "kneeling" },
-      // The feet and knees carry the body, leaving the resting arms and head to overlays.
-      yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm"],
-    });
+    const physics = HumanPhysics.declared(context.params, window);
+    const events = display.events();
+    function withHold(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
+      const { prepare, preparePosture, ...plan } = source;
+      const held: IAutoMovieMotionHumanPosture = source.posture(settled);
+      function retime(read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read {
+        return (t, projection, evaluation) =>
+          settled <= t && t < release
+            ? held
+            : read(movingSecond(t), projection, evaluation);
+      }
+      return prepareDryKneeSupport(context, {
+        ...plan,
+        ...physics,
+        end: display.end,
+        events,
+        posture: retime(source.posture),
+        ...(preparePosture === undefined
+          ? {}
+          : { preparePosture: (channels) => retime(preparePosture(channels)) }),
+        ...(prepare === undefined ? {} : { prepare: () => withHold(prepare()) }),
+        base: { kind: rise ? "standing" : "kneeling" },
+        yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm"],
+      });
+    }
+    return withHold(context.settled === true ? (trajectory.prepare?.() ?? trajectory) : trajectory);
   }
 
   /*

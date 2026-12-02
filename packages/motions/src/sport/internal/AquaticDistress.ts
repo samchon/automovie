@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AquaticPosture } from "./AquaticPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -42,13 +42,14 @@ export namespace AquaticDistress {
     const { body, entry, params } = context;
     const struggle: number = params.duration ?? STRUGGLE;
     AutoMovieMotionHumanRefusal.Bound.within("seconds", struggle, 20, 60);
-    const duration: number = struggle + SINK;
+    const end: number = struggle + SINK;
     const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
       AquaticPosture.prepareKey(entry.posture);
+    const from: ReturnType<typeof ExerciseKey.prepareFrom> =
+      ExerciseKey.prepareFrom(body);
     function key(raise: number): IAutoMovieMotionHumanPosture {
       return keyed(
-        ExerciseKey.from(
-          body,
+        from(
           { neck: 25 },
           { hip: 15, knee: 30, shoulder: 0, raise, elbow: 10 },
         ),
@@ -61,23 +62,23 @@ export namespace AquaticDistress {
       key(55),
     );
     const mouth: number =
-      solveHumanTrunkRegion({
+      prepareHumanTrunkRegion({
         body,
-        posture: high,
         region: "mouth",
-      }).point.y - high.root.y;
+      })(high).point.y - high.root.y;
+    const mouthHeight: number = water - mouth;
     return {
-      end: duration,
+      end,
       contacts: [],
       events: [
         // A rescuer may take the swimmer at any point of the struggle.
         { name: "relax", ratio: 0 },
         { name: "distress", ratio: 0 },
-        { name: "submerge", ratio: struggle / duration },
+        { name: "submerge", ratio: struggle / end },
         { name: "under", ratio: 1 },
       ],
       posture: (t: number): IAutoMovieMotionHumanPosture => {
-        t = Math.max(0, Math.min(duration, t));
+        t = Math.max(0, Math.min(end, t));
         const cycle: number = (t / PRESS) % 1;
         const down: number = Math.sin(Math.PI * cycle) ** 2;
         const shaped: IAutoMovieMotionHumanPosture = press(down);
@@ -85,8 +86,7 @@ export namespace AquaticDistress {
         return AquaticPosture.translate(shaped, {
           ...entry.posture.root,
           y:
-            water -
-            mouth +
+            mouthHeight +
             AquaticDistress.BAND * Math.cos(2 * Math.PI * cycle) -
             UNDER * Math.min(1, sink),
         });

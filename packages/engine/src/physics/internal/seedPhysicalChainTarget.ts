@@ -1,6 +1,5 @@
 import type {
   IAutoMoviePhysicalJoint,
-  IAutoMoviePhysicalJointAxis,
   IAutoMovieRigidTransform,
   IAutoMovieSeedPhysicalChainTarget,
   IAutoMovieTwoBoneArticulation,
@@ -31,19 +30,38 @@ export function prepareSeedPhysicalChainTarget(
   >,
 ) => void {
   // The joint that carries each bone of the chain, in chain order.
-  const carriers: (IAutoMoviePhysicalJoint | undefined)[] = fixed.chain.map(
-    (bone: string): IAutoMoviePhysicalJoint | undefined =>
-      fixed.profile.joints.find(
-        (candidate: IAutoMoviePhysicalJoint): boolean =>
-          candidate.child === bone,
-      ),
+  const carriers: (ICarrier | undefined)[] = fixed.chain.map(
+    (bone: string): ICarrier | undefined => {
+      const joint: IAutoMoviePhysicalJoint | undefined =
+        fixed.profile.joints.find(
+          (candidate: IAutoMoviePhysicalJoint): boolean =>
+            candidate.child === bone,
+        );
+      if (joint === undefined) return undefined;
+      return {
+        joint,
+        axes: joint.axes.map((axis): ICarrierAxis => ({
+          direction: {
+            x: axis.axis === "x" ? 1 : 0,
+            y: axis.axis === "y" ? 1 : 0,
+            z: axis.axis === "z" ? 1 : 0,
+          },
+          width: axis.maximum - axis.minimum,
+          sign: axis.maximum >= -axis.minimum ? -1 : 1,
+        })),
+      };
+    },
   );
+  const anchors = fixed.chain.map((bone) =>
+    AutoMovieEnginePhysics.preparePhysicalJointPoint(fixed.profile, bone),
+  );
+  const endpoint = AutoMovieEnginePhysics.preparePhysicalSupportPoint(fixed.localPoint);
   return (
     moment: Omit<
       IAutoMovieSeedPhysicalChainTarget.IInput,
       "profile" | "chain" | "localPoint" | "tolerance"
     >,
-  ): void => seed({ ...fixed, ...moment }, carriers);
+  ): void => seed({ ...fixed, ...moment }, carriers, anchors, endpoint);
 }
 
 /*
@@ -51,17 +69,19 @@ export function prepareSeedPhysicalChainTarget(
  */
 function seed(
   input: IAutoMovieSeedPhysicalChainTarget.IInput,
-  carriers: readonly (IAutoMoviePhysicalJoint | undefined)[],
+  carriers: readonly (ICarrier | undefined)[],
+  anchors: readonly ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalJointPoint>[],
+  endpointOf: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalSupportPoint>,
 ): void {
   // The chain's distinct anchors, by their places in the chain.
   const places: number[] = [];
-  for (const [place, bone] of input.chain.entries())
+  for (const place of input.chain.keys())
     if (
       !places.length ||
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
-          point(bone),
-          point(input.chain[places.at(-1)!]!),
+          point(place),
+          point(places.at(-1)!),
         ),
       ) > input.tolerance
     )
@@ -69,35 +89,33 @@ function seed(
   const distinct: string[] = places.map(
     (place: number): string => input.chain[place]!,
   );
-  const endpoint: IAutoMovieVector3 = AutoMovieEnginePhysics.physicalSupportPoint(
-    input.targets[input.chain.at(-1)!]!,
-    input.localPoint,
-  );
+  const endpoint: IAutoMovieVector3 = endpointOf(input.targets[input.chain.at(-1)!]!);
   const virtual: boolean =
     distinct.length === 2 &&
     AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(endpoint, point(distinct[1]!)),
+      AutoMovieEngineVector3.subtract(endpoint, point(places[1]!)),
     ) > input.tolerance;
   if (distinct.length < 3 && !virtual) return;
   const first: string = distinct[0]!;
   const middle: string = distinct[1]!;
   const tip: string | undefined = virtual ? undefined : distinct[2]!;
-  const tipPoint: IAutoMovieVector3 = tip ? point(tip) : endpoint;
+  const tipPoint: IAutoMovieVector3 = tip ? point(places[2]!) : endpoint;
   const upper: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    point(middle),
-    point(first),
+    point(places[1]!),
+    point(places[0]!),
   );
   const lower: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     tipPoint,
-    point(middle),
+    point(places[1]!),
   );
   if (
     AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(upper, lower)) >
     input.tolerance ** 2
   )
     return;
-  const joint: IAutoMoviePhysicalJoint | undefined = carriers[places[1]!];
-  if (!joint?.axes.length) return;
+  const carrier: ICarrier | undefined = carriers[places[1]!];
+  if (!carrier?.axes.length) return;
+  const { joint }: ICarrier = carrier;
   const frame: IAutoMovieRigidTransform["rotation"] =
     AutoMovieEngineQuaternion.multiply(
       input.targets[joint.parent]!.rotation,
@@ -108,48 +126,23 @@ function seed(
     AutoMovieEngineVector3.subtract(endpoint, tipPoint),
   );
   const plane: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-    AutoMovieEngineVector3.subtract(goal, point(first)),
+    AutoMovieEngineVector3.subtract(goal, point(places[0]!)),
     upper,
   );
-  const axes: ISeedPhysicalChainTargetAx[] = joint.axes
-    .map(
-      (
-        axis: (typeof joint.axes)[number],
-      ): {
-        axis: IAutoMoviePhysicalJointAxis;
-        direction: IAutoMovieVector3;
-        score: number;
-      } => {
-        const direction: IAutoMovieVector3 =
-          AutoMovieEngineQuaternion.rotateVector(frame, {
-            x: axis.axis === "x" ? 1 : 0,
-            y: axis.axis === "y" ? 1 : 0,
-            z: axis.axis === "z" ? 1 : 0,
-          });
-        return {
-          axis,
-          direction,
-          score:
-            AutoMovieEngineVector3.length(plane) > 0
-              ? Math.abs(AutoMovieEngineVector3.dot(direction, plane))
-              : axis.maximum - axis.minimum,
-        };
-      },
-    )
-    .sort(
-      (
-        a: {
-          axis: IAutoMoviePhysicalJointAxis;
-          direction: IAutoMovieVector3;
-          score: number;
-        },
-        b: {
-          axis: IAutoMoviePhysicalJointAxis;
-          direction: IAutoMovieVector3;
-          score: number;
-        },
-      ): number => b.score - a.score,
-    );
+  const hasPlane: boolean = AutoMovieEngineVector3.length(plane) > 0;
+  const axes: ISeedPhysicalChainTargetAxis[] = carrier.axes
+    .map(({ direction: local, width, sign }): ISeedPhysicalChainTargetAxis => {
+      const direction: IAutoMovieVector3 =
+        AutoMovieEngineQuaternion.rotateVector(frame, local);
+      return {
+        direction,
+        score: hasPlane
+          ? Math.abs(AutoMovieEngineVector3.dot(direction, plane))
+          : width,
+        sign,
+      };
+    })
+    .sort((a, b): number => b.score - a.score);
   const chosen: (typeof axes)[number] = axes[0]!;
   const originalUpper: IAutoMovieRigidTransform["rotation"] = {
     ...input.targets[first]!.rotation,
@@ -160,17 +153,17 @@ function seed(
   const originalTip: IAutoMovieRigidTransform["rotation"] | undefined = tip
     ? { ...input.targets[tip]!.rotation }
     : undefined;
-  const solution: IAutoMovieTwoBoneArticulation | null =
-    AutoMovieEngineKinematicsChains.twoBoneChainArticulation({
-      upper: { worldPosition: point(first), worldRotation: originalUpper },
-      lower: { worldPosition: point(middle), worldRotation: originalLower },
+  const solution: IAutoMovieTwoBoneArticulation | undefined =
+    AutoMovieEngineKinematicsChains.prepareTwoBoneChainArticulation({
+      upper: { worldPosition: point(places[0]!), worldRotation: originalUpper },
+      lower: { worldPosition: point(places[1]!), worldRotation: originalLower },
       end: tipPoint,
-      target: goal,
-      bendNormal: AutoMovieEngineVector3.scale(
+    })?.target(goal)?.solve(
+      AutoMovieEngineVector3.scale(
         chosen.direction,
-        chosen.axis.maximum >= -chosen.axis.minimum ? -1 : 1,
+        chosen.sign,
       ),
-    });
+    );
   if (!solution) return;
   const upperWorld: IAutoMovieRigidTransform["rotation"] =
     AutoMovieEngineQuaternion.multiply(originalUpper, solution.upper);
@@ -192,8 +185,8 @@ function seed(
   /*
    * Resolve actual anchors, including off-centre primitive origins.
    */
-  function point(bone: string): IAutoMovieVector3 {
-    return AutoMovieEnginePhysics.physicalJointPoint(input.profile, bone, input.targets);
+  function point(place: number): IAutoMovieVector3 {
+    return anchors[place]!(input.targets);
   }
 
   /*
@@ -206,7 +199,7 @@ function seed(
   ): void {
     const bone: string = distinct[anchor]!;
     const targetJoint: IAutoMoviePhysicalJoint | undefined =
-      carriers[places[anchor]!];
+      carriers[places[anchor]!]?.joint;
     if (!targetJoint) return;
     for (let pass: number = 0; pass < 3; pass++)
       for (const axis of targetJoint.axes) {
@@ -245,8 +238,19 @@ function seed(
   }
 }
 
-interface ISeedPhysicalChainTargetAx {
-  axis: IAutoMoviePhysicalJointAxis;
+interface ICarrier {
+  joint: IAutoMoviePhysicalJoint;
+  axes: readonly ICarrierAxis[];
+}
+
+interface ICarrierAxis {
+  direction: IAutoMovieVector3;
+  width: number;
+  sign: number;
+}
+
+interface ISeedPhysicalChainTargetAxis {
   direction: IAutoMovieVector3;
   score: number;
+  sign: number;
 }

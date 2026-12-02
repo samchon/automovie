@@ -37,6 +37,8 @@ export namespace AutoMovieHumanEyelidSurface {
   ): IAutoMovieHumanConstructionPath[] {
     const rows: Map<number, number[]> = new Map();
     const forward: AutoMovieVector3Tuple = lid.globe.forward;
+    const readProfile: AutoMovieHumanEyelidProfile.IProfile =
+      AutoMovieHumanEyelidProfile.prepareProfile(lid.globe);
     ring.forEach((u: number, i: number): void => {
       const p: AutoMovieVector3Tuple = mesh.positions.slice(
         3 * u,
@@ -62,7 +64,7 @@ export namespace AutoMovieHumanEyelidSurface {
       if (band === AutoMovieHumanEyelid.rule.offset)
         throw new Error(`Lid band leaves no anterior surface ${lid.name}`);
       const profile: AutoMovieVector3Tuple[] =
-        AutoMovieHumanEyelidProfile.generate(sample, lid.globe, band, {
+        readProfile(sample, band, {
           x:
             AutoMovieHumanEyelid.dot(p, forward) -
             AutoMovieHumanEyelid.dot(lid.globe.centre, forward),

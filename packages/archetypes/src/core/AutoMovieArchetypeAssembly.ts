@@ -17,7 +17,9 @@ import type { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import { ArchetypeMassArithmetic } from "./internal/ArchetypeMassArithmetic";
+import type { ArchetypeShapes } from "./internal/ArchetypeShapes";
 import { ownArchetypeRecordKeys } from "./internal/ownArchetypeRecordKeys";
+import type { preparePoseArchetype } from "./internal/poseArchetype";
 
 /**
  * Several archetypes as one placed and ridden object: a chariot of a platform,
@@ -59,6 +61,8 @@ export class AutoMovieArchetypeAssembly<
    * Parameter members: The members by key.
    * Parameter props: The merged model at rest.
    * Parameter state: The travel of each leader articulation, by prefixed id.
+   * Parameter readShapes: The fixed local shapes from the preceding assembly.
+   * Parameter pose: The prepared reader for the same merged rest model.
    * As `AutoMovieArchetype`'s constructor
    * does.
    */
@@ -66,8 +70,10 @@ export class AutoMovieArchetypeAssembly<
     members: M,
     props: AutoMovieArchetype.IProps<AutoMovieArchetypeAssembly.Ids<M>, never>,
     state: Partial<Record<AutoMovieArchetypeAssembly.Ids<M>, number>>,
+    readShapes?: ArchetypeShapes.Reader,
+    pose?: ReturnType<typeof preparePoseArchetype<AutoMovieArchetypeAssembly.Ids<M>>>,
   ) {
-    super(props, state);
+    super(props, state, readShapes, pose);
     this.#members = members;
     this.#props = props;
   }
@@ -370,6 +376,7 @@ export class AutoMovieArchetypeAssembly<
         ),
       },
       this.state,
+      this.preparedShapes,
     );
   }
 
@@ -431,7 +438,13 @@ export class AutoMovieArchetypeAssembly<
   public override articulate(
     state: Partial<Record<AutoMovieArchetypeAssembly.Ids<M>, number>>,
   ): AutoMovieArchetypeAssembly<M> {
-    return new AutoMovieArchetypeAssembly<M>(this.#members, this.#props, state);
+    return new AutoMovieArchetypeAssembly<M>(
+      this.#members,
+      this.#props,
+      state,
+      this.preparedShapes,
+      this.preparedPose,
+    );
   }
 }
 

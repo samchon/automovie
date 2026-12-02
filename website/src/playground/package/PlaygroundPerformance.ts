@@ -1,6 +1,7 @@
 import type {
   IAutoMovieHumanCanonicalBody,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieScheduleCue,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 
@@ -71,7 +72,7 @@ export namespace PlaygroundPerformance {
    * while they do.
    */
   function once(composition: IPlaygroundComposition): IBuilt {
-    const built: PlaygroundChain.IBuilt = PlaygroundChain.build(composition);
+    const node = PlaygroundChain.build(composition);
     const figures: IFigure[] = [];
     const input: IAutoMovieMotionHumanPerformance.IInput = {
       seed: composition.seed,
@@ -96,14 +97,13 @@ export namespace PlaygroundPerformance {
           };
         },
       ),
-      composition: built.composition,
+      composition: node,
       ...(composition.forces === undefined
         ? {}
         : { forces: composition.forces }),
     };
 
-    // Props exist only where the composition places objects; lexicon rows are
-    // registered only where the installed package takes registered laws.
+    // Props and cue tracks come from the same placed objects.
     const gaits: Record<string, IPlaygroundComposition.ICue[]> = {};
     const props: IAutoMovieMotionHumanPerformance.IInput["props"] =
       PlaygroundObjects.props(
@@ -113,24 +113,22 @@ export namespace PlaygroundPerformance {
       );
 
     // The authored cue tracks and each ridden animal's own gait track reach the performance as one set of tracks.
-    const cues: Record<string, readonly IPlaygroundComposition.ICue[]> = {
-      ...(composition.cues ?? {}),
-      ...gaits,
-    };
+    const cues: Record<string, readonly IAutoMovieScheduleCue[]> =
+      Object.fromEntries(
+        Object.entries({ ...composition.cues, ...gaits }).map(
+          ([id, track]) => [
+            id,
+            track.map(({ name, seconds }) => ({ name, time: seconds })),
+          ],
+        ),
+      );
     const full: IAutoMovieMotionHumanPerformance.IInput = {
       ...input,
       ...(props === undefined || props.length === 0 ? {} : { props }),
       ...(Object.keys(cues).length === 0 ? {} : { cues }),
     };
     return {
-      performance: new AutoMovieMotionHumanPerformance(
-        built.laws.length === 0
-          ? full
-          : ({
-              ...full,
-              laws: built.laws,
-            } as IAutoMovieMotionHumanPerformance.IInput),
-      ),
+      performance: new AutoMovieMotionHumanPerformance(full),
       figures,
     };
   }

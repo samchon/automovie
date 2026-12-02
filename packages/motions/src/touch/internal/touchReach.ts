@@ -15,11 +15,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanArmObservationReaching } from "../../compose/internal/humanArmObservationReaching";
-import { humanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmObservationReaching } from "../../compose/internal/humanArmObservationReaching";
+import { prepareHumanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { touchHold } from "./touchHold";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
@@ -89,13 +89,8 @@ export namespace touchReach {
     surface: MeetingSurface,
     point: IAutoMovieVector3,
   ): number {
-    const from: IAutoMovieVector3 = HumanHand.frame(
-      body,
-      bones,
-      side,
-      surface,
-      "relaxed",
-    ).point;
+    const from: IAutoMovieVector3 =
+      HumanHand.prepareFrame(body, side, surface, "relaxed")(bones).point;
     const free: number = humanTimingTransport(
       AutoMovieEngineVector3.distance(point, from),
     );
@@ -200,37 +195,32 @@ function prepareLaidReach(
   place: ILaidReachPlace,
   tangent: IAutoMovieMotionHumanTouchForm.Tangent,
 ) => number {
-  const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-    body,
-    reached,
-    side,
-  );
-  const leaving: IAutoMovieMotionHumanArmAngles.IAngles = humanArmAnglesAngles(
-    entry,
-    side,
-  );
+  const hang: IAutoMovieVector3 =
+    AutoMovieMotionHumanBend.prepareHang(body, side)(reached);
+  const angles = prepareHumanArmAnglesAngles(side);
+  const leaving: IAutoMovieMotionHumanArmAngles.IAngles = angles(entry);
+  const resolve = prepareResolveHumanPosture(body);
+  const reaching = prepareHumanArmObservationReaching(body, side);
+  const limb: "leftArm" | "rightArm" = side === "left" ? "leftArm" : "rightArm";
   return (
     place: ILaidReachPlace,
     tangent: IAutoMovieMotionHumanTouchForm.Tangent,
   ): number => {
-    const goal: IAutoMovieHumanLimbGoal = humanTouchLaidRest(
+    const laid = prepareHumanTouchLaidRest(
       body,
-      reached,
       side,
       effector,
-      place,
       tangent,
-      hang,
       "arm",
     );
+    const goal: IAutoMovieHumanLimbGoal = laid(reached, place, hang);
     const arrival: IAutoMovieMotionHumanArmAngles.IAngles =
-      humanArmAnglesAngles(
-        resolveHumanPosture(body, {
+      angles(
+        resolve({
             ...reached,
-            limbs: { ...reached.limbs, [`${side}Arm`]: goal },
+            limbs: { ...reached.limbs, [limb]: goal },
           }).pose,
-        side,
       );
-    return humanArmObservationReaching(body, reached, side, leaving, arrival);
+    return reaching(reached, leaving, arrival);
   };
 }

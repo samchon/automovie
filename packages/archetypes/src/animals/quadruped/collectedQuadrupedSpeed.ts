@@ -18,14 +18,23 @@ export function collectedQuadrupedSpeed(
   speed: number,
   withers: number,
 ): number {
+  return prepareCollectedQuadrupedSpeed(species, gait, withers)(speed);
+}
+
+/* Prepare the collected gait's fixed own and parent range. */
+export function prepareCollectedQuadrupedSpeed(
+  species: AutoMovieArchetypeQuadruped.ISpecies,
+  gait: AutoMovieArchetypeQuadrupedGait.Gait,
+  withers: number,
+): (speed: number) => number {
   const parent: AutoMovieArchetypeQuadrupedGait.Gait | undefined =
     species.table.collected?.[gait];
-  if (parent === undefined) return speed;
+  if (parent === undefined) return (speed) => speed;
   const own: ICollectedQuadrupedSpeedOwn =
     AutoMovieArchetypeQuadrupedGait.range(species, gait, withers);
   const from: ICollectedQuadrupedSpeedFrom =
     AutoMovieArchetypeQuadrupedGait.range(species, parent, withers);
-  return speed > own.maximum && speed <= from.maximum ? own.maximum : speed;
+  return (speed) => speed > own.maximum && speed <= from.maximum ? own.maximum : speed;
 }
 
 interface ICollectedQuadrupedSpeedOwn {

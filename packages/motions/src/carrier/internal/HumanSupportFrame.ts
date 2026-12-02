@@ -93,14 +93,14 @@ export namespace HumanSupportFrame {
      */
     prop(
       subject: string,
-    ): Pick<IAutoMovieMotionHumanPropReader, "frame" | "site">;
+    ): Pick<IAutoMovieMotionHumanPropReader, "frame" | "prepareSite">;
 
     /*
      * A performer's body and posed bones.
      */
     performer(
       subject: string,
-    ): Pick<IAutoMovieMotionHumanPerformerReader, "body" | "bones">;
+    ): Pick<IAutoMovieMotionHumanPerformerReader, "body" | "prepareBones">;
   }
 
   /*
@@ -324,10 +324,9 @@ function prepareMovingFrame(
     const reader: ReturnType<HumanSupportFrame.IAtContext["prop"]> =
       context.prop(support.subject);
     const point: string | undefined = support.point;
-    return point === undefined
-      ? (t: number): IAutoMovieRigidTransform => reader.frame(t)
-      : (t: number): IAutoMovieRigidTransform =>
-          reader.site?.(point, t) ?? reader.frame(t);
+    const siteAt: ((t: number) => IAutoMovieRigidTransform) | undefined =
+      point === undefined ? undefined : reader.prepareSite?.(point);
+    return (t: number): IAutoMovieRigidTransform => siteAt?.(t) ?? reader.frame(t);
   }
   const other: ReturnType<HumanSupportFrame.IAtContext["performer"]> =
     context.performer(support.subject);
@@ -338,8 +337,9 @@ function prepareMovingFrame(
       ? destination.bone
       : other.body.surfaces.regions[destination.region].bone;
   const index: number = AutoMovieEngineBoneIndex[bone];
+  const bones: (t: number) => IAutoMovieResolvedBones = other.prepareBones();
   return (t: number): IAutoMovieRigidTransform => {
-    const posed: IAutoMovieResolvedBone = other.bones(t)[index]!;
+    const posed: IAutoMovieResolvedBone = bones(t)[index]!;
     return AutoMovieEngineRigidTransform.bone(posed);
   };
 }

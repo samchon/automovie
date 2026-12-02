@@ -8,7 +8,9 @@ export function placeHumanArmFamily(
   families: readonly IAutoMovieHumanLimbGoal.IFamily[],
   family: IAutoMovieHumanLimbGoal.IFamily,
 ): number {
+  const identity: object | string = family.identity ?? family.key;
   return families.findIndex(
-    (one: IAutoMovieHumanLimbGoal.IFamily): boolean => one.key === family.key,
+    (one: IAutoMovieHumanLimbGoal.IFamily): boolean =>
+      (one.identity ?? one.key) === identity,
   );
 }

@@ -105,11 +105,7 @@ export namespace IAutoMovieProjectileFirstContact {
      * cannot prove departure; shared resolver validation may throw. No callback
      * is retained after the search.
      */
-    departure?(
-      projectile: IAutoMovieProjectile,
-      options: IAutoMovieProjectileFirstContact.IOptions,
-      contact: IAutoMovieResolveContactEvents.IInitialContact,
-    ): IAutoMovieResolveContactEvents.IDeparture | undefined;
+    departure?: IDepartureReader;
 
     /**
      * Synchronously measure the world centre segment from a to b at
@@ -122,6 +118,22 @@ export namespace IAutoMovieProjectileFirstContact {
       b: IAutoMovieVector3,
       t: number,
     ): IAutoMovieProjectileFirstContact.INearest;
+  }
+
+  /** A departure certificate callback, with optional preparation for a sweep. */
+  export interface IDepartureReader {
+    (
+      projectile: IAutoMovieProjectile,
+      options: IOptions,
+      contact: IAutoMovieResolveContactEvents.IInitialContact,
+    ): IAutoMovieResolveContactEvents.IDeparture | undefined;
+
+    /** Bind a flight and its extent before the sweep reads initial contact. */
+    prepare?(
+      projectile: IAutoMovieProjectile,
+      options: IOptions,
+    ): (contact: IAutoMovieResolveContactEvents.IInitialContact) =>
+      IAutoMovieResolveContactEvents.IDeparture | undefined;
   }
 
   /**

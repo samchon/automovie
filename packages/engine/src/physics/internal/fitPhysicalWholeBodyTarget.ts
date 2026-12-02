@@ -67,9 +67,22 @@ export function prepareFitPhysicalWholeBodyTarget(
   const moving: string[] = listed.filter(
     (bone, at) => listed.indexOf(bone) === at,
   );
+  const axes: IAutoMoviePhysicalJoint["axes"] = [
+    {
+      axis: "x",
+      minimum: input.support.minimum,
+      maximum: input.support.maximum,
+      stiffness: 0,
+      damping: 0,
+      maximumTorque: 0,
+      channel: `${pivot}.turn`,
+    },
+  ];
   return ({ targets: authored, goal, support }) => {
     const held: IAutoMovieRigidTransform = authored[input.support.bone]!;
     const frame: IAutoMovieRigidTransform["rotation"] = along(support.normal);
+    const inverse: IAutoMovieRigidTransform["rotation"] =
+      AutoMovieEngineQuaternion.inverse(held.rotation);
 
     // A virtual base hinged onto the support at its contact, about its normal.
     const profile: IAutoMoviePhysicalProfile = {
@@ -98,25 +111,15 @@ export function prepareFitPhysicalWholeBodyTarget(
           },
           childFrame: {
             position: AutoMovieEngineQuaternion.rotateVector(
-              AutoMovieEngineQuaternion.inverse(held.rotation),
+              inverse,
               AutoMovieEngineVector3.subtract(support.point, held.position),
             ),
             rotation: AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineQuaternion.inverse(held.rotation),
+              inverse,
               frame,
             ),
           },
-          axes: [
-            {
-              axis: "x",
-              minimum: input.support.minimum,
-              maximum: input.support.maximum,
-              stiffness: 0,
-              damping: 0,
-              maximumTorque: 0,
-              channel: `${pivot}.turn`,
-            },
-          ],
+          axes,
         },
       ],
     };

@@ -51,13 +51,15 @@ export namespace AutoMovieHumanTrunkSolve {
    * second derivative at both ends, so a displacement cut by it leaves no
    * line where it ends.
    *
-   * @param z Position, mm.
    * @param from Where the window starts to fall.
    * @param to Where it has ended.
-   * @returns The window's weight.
+   * @returns The window's weight at a position in millimetres.
    */
-  export function window(z: number, from: number, to: number): number {
-    return 1 - AutoMovieEngineEnvelope.smoother((z - from) / (to - from));
+  export function prepareWindow(from: number, to: number): (z: number) => number {
+    const span: number = to - from;
+    const smoother: (ratio: number) => number =
+      AutoMovieEngineEnvelope.prepareSmoother();
+    return (z: number): number => 1 - smoother((z - from) / span);
   }
 
   /**

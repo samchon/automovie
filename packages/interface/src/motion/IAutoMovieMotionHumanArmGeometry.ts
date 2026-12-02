@@ -134,6 +134,8 @@ export namespace IAutoMovieMotionHumanArmGeometry {
     point: IAutoMovieVector3;
     /** The segment carrying it. */
     owner: "upper" | "lower" | "hand";
+    /** The collider's exact bone, including a digit when it owns the probe. */
+    bone: AutoMovieHumanoidBone;
     /** Its own-body audit part index. */
     segment: number;
     /** Its corner index within that part. */

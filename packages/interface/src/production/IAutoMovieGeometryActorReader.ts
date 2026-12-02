@@ -1,7 +1,6 @@
 import type { IAutoMovieTransform } from "../geometry/IAutoMovieTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
-import type { IAutoMovieSkeleton } from "../skeleton/IAutoMovieSkeleton";
 import type { IAutoMovieCompiledShotSource } from "./IAutoMovieCompiledShotSource";
 import type { IAutoMovieGeometrySelector } from "./IAutoMovieGeometrySelector";
 import type { IAutoMovieWorldDesign } from "./IAutoMovieWorldDesign";
@@ -25,11 +24,19 @@ export interface IAutoMovieGeometryActorReader {
    * Actor/bone results are sampled, and an absent rig or unresolved bone
    * throws. Actor-root results may also alias a node translation.
    */
-  selector: (
+  prepareSelector: (
     selector: IAutoMovieGeometrySelector,
     world: Pick<IAutoMovieWorldDesign, "landmarks"> | null,
-    options?: IAutoMovieGeometryActorReader.ISelectorOptions,
-  ) => IAutoMovieVector3;
+    shot?: string,
+  ) => (t: number) => IAutoMovieVector3;
+
+  /** Read both selectors in order, sharing object channels for one shot. */
+  prepareSelectorPair: (
+    from: IAutoMovieGeometrySelector,
+    to: IAutoMovieGeometrySelector,
+    world: Pick<IAutoMovieWorldDesign, "landmarks"> | null,
+    shot?: string,
+  ) => (t: number) => [IAutoMovieVector3, IAutoMovieVector3];
 
   /**
    * Return a fresh wrapper borrowing the matching shot, node and resident
@@ -48,12 +55,9 @@ export interface IAutoMovieGeometryActorReader {
    * this entry does not validate node membership. Missing referenced motion
    * throws. Returns a shallow sample with borrowed nested records.
    */
-  spatial: (
-    compiled: IAutoMovieCompiledShotSource,
-    actor: string,
-    time: number,
-    skeleton: IAutoMovieSkeleton | null,
-  ) => IAutoMovieGeometryActorReader.ISpatialSample;
+  prepareSpatial: (
+    actor: IAutoMovieGeometryActorReader.ICompiledActor,
+  ) => (t: number) => IAutoMovieGeometryActorReader.ISpatialSample;
 
   /**
    * Resolve the actor and model within this compiled shot, then return its
@@ -61,11 +65,10 @@ export interface IAutoMovieGeometryActorReader {
    * transforms pose-root translation; the result can alias node translation
    * when no pose root is present.
    */
-  position: (
+  preparePositions: (
     compiled: IAutoMovieCompiledShotSource,
-    actor: string,
-    time: number,
-  ) => IAutoMovieVector3;
+    actors: readonly string[],
+  ) => (t: number) => IAutoMovieVector3[];
 
   /**
    * Return a fresh scalar summary at finite shot-local seconds in [0,
@@ -74,11 +77,10 @@ export interface IAutoMovieGeometryActorReader {
    * omitted shot requires a unique actor across the map; missing motion
    * throws.
    */
-  pose: (
+  preparePose: (
     actor: string,
     shot: string | undefined,
-    time: number,
-  ) => Record<string, number | string | boolean>;
+  ) => (t: number) => Record<string, number | string | boolean>;
 }
 
 /**
@@ -146,18 +148,4 @@ export namespace IAutoMovieGeometryActorReader {
     poseRoot: IAutoMovieTransform | null;
   }
 
-  /** The `options` argument of `selector` of `IAutoMovieGeometryActorReader`. */
-  export interface ISelectorOptions {
-    /**
-     * Compiled shot ID restricting actor lookup; absent searches all shots and
-     * requires a unique match. Does not affect point or landmark selectors.
-     */
-    shot?: string;
-
-    /**
-     * Actor sample time in shot-local seconds; absent uses zero. Must be finite
-     * and within the shot's inclusive duration for actor selectors.
-     */
-    time?: number;
-  }
 }

@@ -40,6 +40,33 @@ import { HumanSupportFrame } from "./HumanSupportFrame";
  */
 export namespace HumanSupportCarry {
   /*
+   * Bind a fixed posture transform to both full and selective plan reads.
+   */
+  export function transformPosture(
+    plan: IAutoMovieMotionHumanActionPlan,
+    transform: (
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+    ) => IAutoMovieMotionHumanPosture,
+  ): Pick<IAutoMovieMotionHumanActionPlan, "posture" | "preparePosture"> {
+    function transformed(
+      read: IAutoMovieMotionHumanActionPlan.Read,
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      return (t, projection, evaluation) =>
+        transform(read(t, projection, evaluation), t);
+    }
+    return {
+      posture: transformed(plan.posture),
+      ...(plan.preparePosture === undefined
+        ? {}
+        : {
+            preparePosture: (channels) =>
+              transformed(plan.preparePosture!(channels)),
+          }),
+    };
+  }
+
+  /*
    * The carry from a start to a second of a support whose frame a function
    * gives. A carried rider's travel is the support's, so a ride takes no pace or
    * skill of its own: the vehicle or animal owns the clock, and only the rider's
@@ -250,13 +277,22 @@ export namespace HumanSupportCarry {
       ...(site === undefined ? {} : { point: site }),
     };
     const reader: ReturnType<typeof context.prop> = context.prop(prop);
+    const siteAt: ((t: number) => IAutoMovieRigidTransform) | undefined =
+      site === undefined ? undefined : reader.prepareSite?.(site);
     const frame = (t: number): IAutoMovieRigidTransform =>
-      site === undefined
-        ? reader.frame(t)
-        : (reader.site?.(site, t) ?? reader.frame(t));
+      siteAt?.(t) ?? reader.frame(t);
     const carry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
       prepareOf(frame(context.offset), frame);
     const { still: _still, legsStill: _legsStill, ...moving } = plan;
+    function preparePosture(
+      channels?: readonly AutoMovieMotionHumanChannel[],
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      const read: IAutoMovieMotionHumanActionPlan.Read = channels === undefined
+        ? plan.posture
+        : (plan.preparePosture?.(channels) ?? plan.posture);
+      return (t, projection, evaluation) =>
+        posture(carry(context.offset + t), read(t, projection, evaluation));
+    }
     return {
       ...moving,
       contacts: plan.contacts.map(
@@ -267,15 +303,8 @@ export namespace HumanSupportCarry {
             ? { ...c, support }
             : c,
       ),
-      posture: (
-        t: number,
-        channels?: readonly AutoMovieMotionHumanChannel[],
-        projection?: IAutoMovieMotionHumanPosture.Projection,
-      ): IAutoMovieMotionHumanPosture =>
-        posture(
-          carry(context.offset + t),
-          plan.posture(t, channels, projection),
-        ),
+      posture: preparePosture(),
+      preparePosture,
     };
   }
 
@@ -321,23 +350,23 @@ export namespace HumanSupportCarry {
       aim === undefined ? undefined : HumanSupportAim.prepare(aim);
     // The root and the heading are the carrier's, which its own plan has
     // already carried; only the goals this plan made at its start ride on.
-    function carried(
-      t: number,
+    function preparePosture(
       requested?: readonly AutoMovieMotionHumanChannel[],
-      projection?: IAutoMovieMotionHumanPosture.Projection,
-    ): IAutoMovieMotionHumanPosture {
-      const own: IAutoMovieMotionHumanPosture = plan.posture(
-        t,
-        aimed === undefined ? requested : undefined,
-        projection,
-      );
-      const carry: IAutoMovieMotionHumanSupportCarry.ICarry = carryAt(t);
-      const placed: IAutoMovieMotionHumanPosture = {
-        ...posture(carry, own),
-        root: own.root,
-        yaw: own.yaw,
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      const read: IAutoMovieMotionHumanActionPlan.Read =
+        aimed === undefined && requested !== undefined
+          ? (plan.preparePosture?.(requested) ?? plan.posture)
+          : plan.posture;
+      return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+        const own: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
+        const carry: IAutoMovieMotionHumanSupportCarry.ICarry = carryAt(t);
+        const placed: IAutoMovieMotionHumanPosture = {
+          ...posture(carry, own),
+          root: own.root,
+          yaw: own.yaw,
+        };
+        return aimed === undefined ? placed : aimed.posture(carry, placed);
       };
-      return aimed === undefined ? placed : aimed.posture(carry, placed);
     }
     // Admission reads only yaw and joint angles, which the carried posture
     // retains from the source. It needs no carried limb goals.
@@ -351,7 +380,8 @@ export namespace HumanSupportCarry {
     return {
       ...moving,
       channels,
-      posture: carried,
+      posture: preparePosture(),
+      preparePosture,
       ...(plan.launches === undefined
         ? {}
         : {

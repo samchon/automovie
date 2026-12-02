@@ -9,11 +9,11 @@ import { AutoMovieMotionHumanChainCore } from "./AutoMovieMotionHumanChainCore";
 
 /**
  * One performer's acts in order, each a template function handed to `play`.
- * The chain is immutable: every call returns a new one.
+ * Appending an act returns a new chain.
  *
  *   const take = AutoMovieMotionHumanChain.subject("alice")
  *     .play({ name: "walk", template: AutoMovieMotionHumanGait.walk, params: { to } })
- *     .play({ name: "sit", template: AutoMovieMotionHumanEveryday.sit, params: { on: "chair" } });
+ *     .play({ name: "stand", template: AutoMovieMotionHumanEveryday.stand, params: { hold: 1 } });
  *
  * Modeled on three.js `AnimationMixer.clipAction(clip)`: what plays is handed
  * over where it plays, never looked up by name.
@@ -37,15 +37,20 @@ export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainCore {
    * their part once all the chains have ended.
    *
    * @param parts Each performer's chain and the part they play, in the order
-   *   the parts are placed.
+   *   the parts are placed. Each part carries its template's own parameters.
    * @returns The joined chain.
    * @throws {Error} When one person takes two parts.
    */
-  public static together(
-    parts: readonly AutoMovieMotionHumanChain.IPart[],
+  public static together<Params extends readonly object[]>(
+    parts: {
+      readonly [Index in keyof Params]: AutoMovieMotionHumanChain.IPart<
+        Params[Index]
+      >;
+    },
   ): IAutoMovieChain {
     const cast: readonly string[] = parts.map(
-      (part: AutoMovieMotionHumanChain.IPart): string => part.chain.subject,
+      (part: AutoMovieMotionHumanChain.IPart<Params[number]>): string =>
+        part.chain.subject,
     );
     if (
       cast.some(
@@ -64,15 +69,19 @@ export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainCore {
         {
           type: "parallel",
           parts: parts.map(
-            (part: AutoMovieMotionHumanChain.IPart): IAutoMovieComposition =>
-              part.chain.node,
+            (
+              part: AutoMovieMotionHumanChain.IPart<Params[number]>,
+            ): IAutoMovieComposition => part.chain.node,
           ),
         },
         {
           type: "parallel",
           parts: parts.map(
-            (part: AutoMovieMotionHumanChain.IPart): IAutoMovieComposition =>
-              AutoMovieMotionHumanChain.subject(part.chain.subject).play(
+            (
+              part: AutoMovieMotionHumanChain.IPart<Params[number]>,
+              index: number,
+            ): IAutoMovieComposition =>
+              AutoMovieMotionHumanChain.subject(cast[index]!).play(
                 part.playing,
               ).node,
           ),
@@ -85,11 +94,11 @@ export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainCore {
 /** Contracts of {@link AutoMovieMotionHumanChain}. */
 export namespace AutoMovieMotionHumanChain {
   /** One performer's part of an act done together. */
-  export interface IPart {
+  export interface IPart<Params extends object = object> {
     /** Their chain so far. */
     chain: AutoMovieMotionHumanChainCore;
 
     /** What they play. */
-    playing: IAutoMovieMotionHumanPlaying;
+    playing: IAutoMovieMotionHumanPlaying<Params>;
   }
 }

@@ -62,22 +62,6 @@ export namespace HumanPhysics {
   }
 
   /*
-   * An action as the audit reads it, a placed action also carrying its law and
-   * params.
-   */
-  export interface ISpan extends IAutoMovieMotionHumanAuditMotion.ISpan {
-    /*
-     * The placed action's law, when the span is one.
-     */
-    law?: ILaw;
-
-    /*
-     * The placed action's params, when the span is one.
-     */
-    params?: IBalanced;
-  }
-
-  /*
    * A shift with its author bounds' names and admitted numeric terms.
    */
   export interface IShift {
@@ -311,23 +295,18 @@ export namespace HumanPhysics {
     window: IAutoMovieMotionHumanBalance.Window,
   ): (t: number) => number {
     if (window === null) return (): number => 0;
-    const { start: start, end: end, phase, weight }: NonNullable<IAutoMovieMotionHumanBalance.Window> =
+    const { start, end, phase, weight }: NonNullable<IAutoMovieMotionHumanBalance.Window> =
       window;
     const rise: number = window.ramp.in;
     const fall: number = window.ramp.out;
+    const { share: ease } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (t: number): number => {
       if (t < start || end <= t) return 0;
       if (phase !== undefined && (t < phase.start || phase.end <= t)) return 0;
       const into: number = t - start;
       const out: number = end - t;
-      if (into < rise)
-        return (
-          weight * AutoMovieEngineMotionSampling.minimumJerkShare(into / rise)
-        );
-      if (out < fall)
-        return (
-          weight * AutoMovieEngineMotionSampling.minimumJerkShare(out / fall)
-        );
+      if (into < rise) return weight * ease(into / rise);
+      if (out < fall) return weight * ease(out / fall);
       return weight;
     };
   }
@@ -350,7 +329,7 @@ export namespace HumanPhysics {
       };
       return (
         shared.start < shared.end ||
-        (shared.start === shared.end && weightAt(shared.start) > 0)
+        (start === end && shared.start === shared.end && weightAt(start) > 0)
       );
     };
   }
@@ -407,42 +386,31 @@ export namespace HumanPhysics {
    * action read as a span, its law stages a physical outcome or it applies a
    * shift.
    * Parameter span: The action as the audit reads it.
-   * Returns: Whether its balance is judged over any of the action, and the
-   * reader of whether it is at a film second.
+   * Returns: Whether its balance is judged at a film second.
    * As `shift` does.
    */
-  export function prepareJudged(span: ISpan): IJudged {
+  export function prepareJudged(span: IAutoMovieMotionHumanAuditMotion.ISpan): IJudged {
+    const { entryTime, end, offset, physical: judged } = span;
     const physical: IAutoMovieMotionHumanActionPlan["physicalWindow"] =
       span.plan.physicalWindow;
-    const staged: boolean = span.law?.physical === true;
+    const staged: boolean = span.plan.physical === true;
     const window: IAutoMovieMotionHumanBalance.Window | undefined =
       span.plan.balanceWindow;
-    const start: number = span.entryTime - span.offset;
-    const end: number = span.end - span.offset;
     const weightAt: (t: number) => number = prepareWeightAt(window ?? null);
     return {
-      any:
-        span.physical !== undefined
-          ? span.physical
-          : (staged &&
-              (physical === undefined ||
-                (physical !== null &&
-                  physical.start < end &&
-                  start < physical.end))) ||
-            (window !== undefined && prepareIntersects(window)(start, end)),
       at: (t: number): boolean => {
-        if (t < span.entryTime || span.end <= t) return false;
-        if (span.physical !== undefined) return span.physical;
-        const local: number = t - span.offset;
+        if (t < entryTime || end <= t) return false;
+        if (judged !== undefined) return judged;
+        const actionTime: number = t - offset;
         if (
           staged &&
           (physical === undefined ||
             (physical !== null &&
-              physical.start <= local &&
-              local < physical.end))
+              physical.start <= actionTime &&
+              actionTime < physical.end))
         )
           return true;
-        return weightAt(local) > 0;
+        return weightAt(actionTime) > 0;
       },
     };
   }
@@ -451,11 +419,6 @@ export namespace HumanPhysics {
    * Whether an action's balance is judged.
    */
   export interface IJudged {
-    /*
-     * Whether it is over any of the action.
-     */
-    any: boolean;
-
     /*
      * Whether it is at a film second.
      */
@@ -466,12 +429,14 @@ export namespace HumanPhysics {
    * The parts of the placed span that can contribute to a balance audit.
    * `judged` still checks the precise weight at the individual sample.
    */
-  export function intervals(span: ISpan): IJudgedInterval[] {
+  export function intervals(
+    span: IAutoMovieMotionHumanAuditMotion.ISpan,
+  ): IJudgedInterval[] {
     const physical:
       | IAutoMovieMotionHumanActionPlan.IPhysicalWindow
       | null
       | undefined =
-      span.law?.physical === true ? span.plan.physicalWindow : null;
+      span.plan.physical === true ? span.plan.physicalWindow : null;
     const balance: IAutoMovieMotionHumanBalance.Window | undefined =
       span.plan.balanceWindow;
     if (span.physical === false) return [];

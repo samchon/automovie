@@ -8,26 +8,25 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanLegChain,
-  IAutoMovieMotionHumanWalkFoot,
   IAutoMovieMotionHumanWalkLegClearance,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { walkReachGround } from "../../compose/locomotion/walkReachGround";
+import { prepareWalkReachGround } from "../../compose/locomotion/walkReachGround";
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { fitHumanLegSwivel } from "../../posture/internal/fitHumanLegSwivel";
-import { placeHumanLeg } from "../../posture/internal/placeHumanLeg";
+import { prepareFitHumanLegSwivel } from "../../posture/internal/fitHumanLegSwivel";
+import { preparePlaceHumanLeg } from "../../posture/internal/placeHumanLeg";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { staggerBounds } from "./staggerBounds";
 import { prepareStaggerDorsal } from "./staggerDorsal";
+import type { IStaggerDorsalFoot, IStaggerDorsalPlant } from "./staggerDorsal";
 import { staggerKnots } from "./staggerKnots";
 import { staggerLean } from "./staggerLean";
 import { staggerRecover } from "./staggerRecover";
-import { walkReachPelvis } from "../../compose/locomotion/walkReach";
-import { walkLegTrailing } from "../../compose/locomotion/walkLeg";
-import { walkReachSwing } from "../../compose/locomotion/walkReach";
-import { walkLegClearanceExcess } from "../../compose/locomotion/walkLegClearance";
+import { prepareWalkReachPelvis, walkReachPrepareSwing } from "../../compose/locomotion/walkReach";
+import { prepareWalkLegTrailing } from "../../compose/locomotion/walkLeg";
+import { prepareWalkLegClearanceExcess } from "../../compose/locomotion/walkLegClearance";
 import { prepareWalkLegCapsules } from "../../compose/locomotion/walkLegCapsules";
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type { IWalkLegCapsulesPrepared } from "../../compose/locomotion/walkLegCapsules";
@@ -81,6 +80,9 @@ export function prepareStaggerAdmission(
   > = StrikingTarget.feet(entry);
   const thigh: number = body.measure.thigh;
   const shank: number = body.measure.shank;
+  const fullReach: number = thigh + shank + 1e-9;
+  const squaredReach: number = thigh ** 2 + shank ** 2;
+  const scale: number = 2 * thigh * shank;
   const flexion: Record<AutoMovieHumanSide, number> = {
     left: kneeFlexion("left"),
     right: kneeFlexion("right"),
@@ -95,6 +97,20 @@ export function prepareStaggerAdmission(
   }
   const dorsal: ReturnType<typeof prepareStaggerDorsal> =
     prepareStaggerDorsal(body);
+  const initial: Readonly<Record<AutoMovieHumanSide, IStaggerDorsalPlant>> = {
+    left: dorsal.place.left(entered.left),
+    right: dorsal.place.right(entered.right),
+  };
+  const groundOf: ReturnType<typeof prepareWalkReachGround> =
+    prepareWalkReachGround(body);
+  const pelvisOf: ReturnType<typeof prepareWalkReachPelvis> =
+    prepareWalkReachPelvis(body);
+  const trailingOf: ReturnType<typeof prepareWalkLegTrailing> =
+    prepareWalkLegTrailing(body);
+  const swing: Record<AutoMovieHumanSide, ReturnType<typeof walkReachPrepareSwing>> = {
+    left: walkReachPrepareSwing(body, "left"),
+    right: walkReachPrepareSwing(body, "right"),
+  };
 
   // Crossed legs clear in closed form: each leg a two-bone chain whose knee
   // lies on its circle about the hip-to-ankle axis toward its knee hint
@@ -119,6 +135,16 @@ export function prepareStaggerAdmission(
     clearance === undefined
       ? undefined
       : prepareApart(poles, thigh, shank, clearance.capsules);
+  const excess: ReturnType<typeof prepareWalkLegClearanceExcess> | undefined =
+    clearance === undefined ? undefined : prepareWalkLegClearanceExcess(clearance);
+  const fit = clearance === undefined ? undefined : {
+    left: prepareFitHumanLegSwivel(body, "left"),
+    right: prepareFitHumanLegSwivel(body, "right"),
+  };
+  const place = clearance === undefined ? undefined : {
+    left: preparePlaceHumanLeg(body, "left"),
+    right: preparePlaceHumanLeg(body, "right"),
+  };
   return (walk: IStaggerAdmissionWalk) => {
     const lean: ReturnType<typeof staggerLean> = staggerLean(
       body,
@@ -130,40 +156,37 @@ export function prepareStaggerAdmission(
       left: staggerRecover.prepareFoot(walk.steps, "left"),
       right: staggerRecover.prepareFoot(walk.steps, "right"),
     };
-    function placementAt(
-      place: number | undefined,
-    ): IAutoMovieMotionHumanFoot.IPlacement | undefined {
-      return place === undefined ? undefined : walk.steps[place]!.to;
+    const landings: readonly IStaggerDorsalPlant[] = walk.steps.map(
+      (step: staggerRecover.IStep): IStaggerDorsalPlant =>
+        dorsal.place[step.side](step.to),
+    );
+    function landed(side: AutoMovieHumanSide, t: number): IStaggerDorsalPlant {
+      const place: number | undefined = schedule[side].landed(t);
+      return place === undefined ? initial[side] : landings[place]!;
     }
     return (instants: readonly number[]): boolean => {
       for (const t of instants) {
         // The feet as the steps schedule them, a swinging foot read where it
         // left with its share, as the displayed feet are (`StaggerFeet`).
-        const feet: Record<
-          AutoMovieHumanSide,
-          IAutoMovieMotionHumanWalkFoot.IScheduled
-        > = {
-          left: {
-            placement: placementAt(schedule.left.landed(t)) ?? entered.left,
-            toes: 0,
-          },
-          right: {
-            placement: placementAt(schedule.right.landed(t)) ?? entered.right,
-            toes: 0,
-          },
+        const feet: Record<AutoMovieHumanSide, IStaggerDorsalFoot> = {
+          left: { ...landed("left", t) },
+          right: { ...landed("right", t) },
         };
         for (const side of ["left", "right"] as const) {
           const place: number | undefined = schedule[side].swinging(t);
           if (place !== undefined) {
             const step: staggerRecover.IStep = walk.steps[place]!;
+            const ratio: number = (t - step.start) / (step.land - step.start);
             feet[side] = {
               placement: step.from,
               toes: 0,
               swing: {
-                u: (t - step.start) / (step.land - step.start),
+                u: ratio,
                 off: step.start,
                 on: step.land,
               },
+              ratio,
+              step,
             };
           }
         }
@@ -171,11 +194,9 @@ export function prepareStaggerAdmission(
         // The pelvis on the centre of mass's trajectory less the trunk's shift of
         // it (`staggerLean`), lowered as the legs ask.
         const root: IAutoMovieVector3 = lean(t).root;
-        const ground: IWalkReachGround = walkReachGround(
-          body,
+        const ground: IWalkReachGround = groundOf(
           root,
-          walkReachPelvis(
-            body,
+          pelvisOf(
             root,
             entry.posture.yaw,
             entry.posture.joints.hips ?? [0, 0, 0],
@@ -185,18 +206,22 @@ export function prepareStaggerAdmission(
           {},
           undefined,
           undefined,
-          dorsal(walk.pressure(t), feet),
+          dorsal.read(walk.pressure(t), feet),
         );
         const planted: AutoMovieHumanSide[] = (
           ["left", "right"] as const
         ).filter(
           (side: AutoMovieHumanSide): boolean => feet[side].swing === undefined,
         );
+        const trailing: ReturnType<typeof trailingOf> = trailingOf(ground.yaw);
+        const settled: Partial<Record<AutoMovieHumanSide, IWalkFootEnd>> = {};
         for (const side of planted) {
           const hip: IAutoMovieVector3 = ground.hips[side];
-          const ankle: IAutoMovieVector3 = ground.feet[side].ankle;
+          const foot: IWalkFootEnd = ground.stances[side]().end;
+          settled[side] = foot;
+          const ankle: IAutoMovieVector3 = foot.ankle;
           const reach: number = AutoMovieEngineVector3.distance(hip, ankle);
-          if (reach > thigh + shank + 1e-9) return false;
+          if (reach > fullReach) return false;
 
           // The knee's flexion by the cosine law: 180 degrees less the angle
           // between the thigh and the shank at the knee.
@@ -205,13 +230,13 @@ export function prepareStaggerAdmission(
               1,
               Math.max(
                 -1,
-                (thigh ** 2 + shank ** 2 - reach ** 2) / (2 * thigh * shank),
+                (squaredReach - reach ** 2) / scale,
               ),
             ),
           );
           if (180 - (inner * 180) / Math.PI > flexion[side]) return false;
           if (
-            walkLegTrailing(body, hip, ankle, ground.yaw) > WALK_REACH_EXTENSION
+            trailing(hip, ankle) > WALK_REACH_EXTENSION
           )
             return false;
 
@@ -219,8 +244,7 @@ export function prepareStaggerAdmission(
           // ranges hold it (`walkReach.swing`), or the displayed swing, held
           // short of it, would snap onto it at the touch-down.
           if (schedule[side].touching(t) !== undefined) {
-            const foot: IWalkFootEnd = ground.feet[side];
-            const swung: IWalkFootEnd = walkReachSwing(body, side, ground, {
+            const swung: IWalkFootEnd = swing[side](ground, {
               placement: { ankle: foot.ankle, rotation: foot.rotation },
               toes: foot.toes,
             });
@@ -235,26 +259,26 @@ export function prepareStaggerAdmission(
         // Crossed feet: the two planted legs as the posture's fit poses them,
         // their knees toward the hints the posture gives them.
         if (
-          clearance !== undefined &&
           apart !== undefined &&
+          excess !== undefined &&
+          fit !== undefined &&
+          place !== undefined &&
           planted.length === 2
         ) {
-          if (apart(ground)) continue;
+          if (apart(ground, settled as Record<AutoMovieHumanSide, IWalkFootEnd>)) continue;
           const pelvis: IAutoMovieQuaternion =
             ground.pelvis ??
             humanPostureHeading({ yaw: ground.yaw, pitch: 0, roll: 0 });
           const legs: IAutoMovieMotionHumanWalkLegClearance.ILeg[] = [];
           for (const side of planted) {
-            const foot: IWalkFootEnd = ground.feet[side];
+            const foot: IWalkFootEnd = settled[side]!;
             const pole: IAutoMovieVector3 = poles[side](
               ground.root,
               ground.yaw,
               humanFootHeading(foot.rotation),
             );
             const swivel: IAutoMovieMotionHumanLegChain.ISwivel =
-              fitHumanLegSwivel(
-                body,
-                side,
+              fit[side](
                 pelvis,
                 ground.hips[side],
                 foot.ankle,
@@ -262,9 +286,7 @@ export function prepareStaggerAdmission(
                 foot.rotation,
               );
             const posed: IAutoMovieMotionHumanLegChain.IPosed | null =
-              placeHumanLeg(
-                body,
-                side,
+              place[side](
                 pelvis,
                 ground.hips[side],
                 foot.ankle,
@@ -274,7 +296,7 @@ export function prepareStaggerAdmission(
             legs.push({ ...posed, side, rotation: foot.rotation });
           }
           if (
-            walkLegClearanceExcess(clearance, legs[0]!, legs[1]!) >
+            excess(legs[0]!, legs[1]!) >
             AutoMovieEngineFilmTolerance.SELF
           )
             return false;
@@ -302,15 +324,31 @@ function prepareApart(
   thigh: number,
   shank: number,
   capsules: IWalkLegCapsulesPrepared["capsules"],
-): (ground: IWalkReachGround) => boolean {
-  return (ground: IWalkReachGround): boolean => {
+): (ground: IWalkReachGround, feet: Record<AutoMovieHumanSide, IWalkFootEnd>) => boolean {
+  const thighSquared: number = thigh ** 2;
+  const lengths: number = thighSquared - shank ** 2;
+  const chains: Record<
+    AutoMovieHumanSide,
+    readonly [IWalkLegCapsulesCapsule | undefined, IWalkLegCapsulesCapsule | undefined]
+  > = {
+    left: [
+      capsules[AutoMovieEngineBoneIndex.leftUpperLeg],
+      capsules[AutoMovieEngineBoneIndex.leftLowerLeg],
+    ],
+    right: [
+      capsules[AutoMovieEngineBoneIndex.rightUpperLeg],
+      capsules[AutoMovieEngineBoneIndex.rightLowerLeg],
+    ],
+  };
+  return (ground: IWalkReachGround, feet: Record<AutoMovieHumanSide, IWalkFootEnd>): boolean => {
     const parts: Record<AutoMovieHumanSide, IPartsItemEntry[]> = {
       left: [],
       right: [],
     };
     for (const side of ["left", "right"] as const) {
       const hip: IAutoMovieVector3 = ground.hips[side];
-      const ankle: IAutoMovieVector3 = ground.feet[side].ankle;
+      const foot: IWalkFootEnd = feet[side];
+      const ankle: IAutoMovieVector3 = foot.ankle;
       const d: number = Math.max(
         1e-9,
         AutoMovieEngineVector3.distance(hip, ankle),
@@ -321,13 +359,13 @@ function prepareApart(
       );
       const x: number = Math.min(
         thigh,
-        Math.max(-thigh, (thigh ** 2 - shank ** 2 + d ** 2) / (2 * d)),
+        Math.max(-thigh, (lengths + d ** 2) / (2 * d)),
       );
       const pole: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         poles[side](
           ground.root,
           ground.yaw,
-          humanFootHeading(ground.feet[side].rotation),
+          humanFootHeading(foot.rotation),
         ),
         hip,
       );
@@ -341,16 +379,15 @@ function prepareApart(
         size > 1e-9
           ? AutoMovieEngineVector3.scale(
               off,
-              Math.sqrt(Math.max(0, thigh ** 2 - x ** 2)) / size,
+              Math.sqrt(Math.max(0, thighSquared - x ** 2)) / size,
             )
           : { x: 0, y: 0, z: 0 },
       );
-      for (const [bone, from, to] of [
-        [`${side}UpperLeg`, hip, knee],
-        [`${side}LowerLeg`, knee, ankle],
+      const [upper, lower] = chains[side];
+      for (const [capsule, from, to] of [
+        [upper, hip, knee],
+        [lower, knee, ankle],
       ] as const) {
-        const capsule: IWalkLegCapsulesCapsule | undefined =
-          capsules[AutoMovieEngineBoneIndex[bone]];
         if (capsule === undefined) return false;
         const dir: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.subtract(to, from),

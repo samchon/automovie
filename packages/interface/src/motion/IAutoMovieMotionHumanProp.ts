@@ -181,9 +181,7 @@ export interface IAutoMovieMotionHumanProp {
    * @returns The posed contacts and colliders.
    * @throws {Error} When a travel lies outside its articulation's range.
    */
-  articulate?(
-    state: Readonly<Record<string, number>>,
-  ): IAutoMovieMotionHumanProp.IPosed;
+  articulate?: IAutoMovieMotionHumanProp.IArticulate;
 
   /**
    * An explicit single-contact reader at absolute articulation travels in prop
@@ -296,6 +294,14 @@ export namespace IAutoMovieMotionHumanProp {
      * and unit rotation.
      */
     offset: IAutoMovieRigidTransform;
+  }
+
+  /** An articulation provider and its own narrow projection, when supplied. */
+  export interface IArticulate {
+    (state: Readonly<Record<string, number>>): IPosed;
+
+    /** A contact projection that belongs to this provider. */
+    readonly site?: IAutoMovieMotionHumanProp["articulateSite"];
   }
 
   /** A prop posed in its own frame. */

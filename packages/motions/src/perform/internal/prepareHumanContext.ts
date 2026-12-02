@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionJointTiming,
@@ -26,6 +27,7 @@ import { retimeHumanPart } from "../../compose/prepared/retimeHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { composeHumanSegment } from "./composeHumanSegment";
 import { HumanForce } from "./HumanForce";
 import { prepareHumanCarrier } from "./prepareHumanCarrier";
 import { prepareHumanAheadDemands } from "./prepareHumanAheadDemands";
@@ -39,6 +41,7 @@ import { HumanPerformancePlaceCue } from "./HumanPerformancePlaceCue";
 import { HumanPerformancePlacePerformer } from "./HumanPerformancePlacePerformer";
 import { HumanPerformancePlaceProp } from "./HumanPerformancePlaceProp";
 import { HumanPerformanceStyle } from "./HumanPerformanceStyle";
+import { preparePosedHumanFrame } from "./readHumanFrame";
 
 /*
  * What one placed intent prepares from: its performer's entry state and the
@@ -80,6 +83,32 @@ export function prepareHumanContext(
     HumanPerformanceAim.prepareOwn(body, prepareOwnBones, intent.subject);
   const within: ReturnType<typeof HumanForce.prepareWithin> =
     HumanForce.prepareWithin(self.forces, intent.subject);
+  function prepareForces(
+    offset: number,
+  ): NonNullable<IAutoMovieMotionHumanActionContext["forces"]> {
+    return (start: number, end: number): readonly IAutoMovieMotionHumanForce[] =>
+      within(offset + start, offset + end);
+  }
+  function prop(
+    carrier?: IAutoMovieMotionHumanComposed,
+  ): IAutoMovieMotionHumanActionContext["prop"] {
+    return HumanPerformancePlaceProp(
+      self,
+      intent.subject,
+      carrier === undefined ? undefined : prepareCarrierBones(body, carrier),
+      named,
+      playing.catching,
+    );
+  }
+  const carrier: IAutoMovieMotionHumanSegment | undefined = over
+    ? previous
+    : undefined;
+  const priorOverlays: IAutoMovieMotionHumanSegment.IOverlay[] =
+    carrier === undefined ? [] : [...person.overlays];
+  const prior: ReadonlySet<number> | undefined =
+    carrier === undefined
+      ? undefined
+      : new Set([...person.segments, ...priorOverlays].map(({ entry }) => entry));
   const own: IAutoMovieMotionHumanActionContext = {
     subject: intent.subject,
     body,
@@ -109,8 +138,7 @@ export function prepareHumanContext(
       return (t: number): IAutoMovieMotionHumanPerformanceAim.IResult =>
         read(t, entry.posture);
     },
-    forces: (start: number, end: number): readonly IAutoMovieMotionHumanForce[] =>
-      within(origin + start, origin + end),
+    forces: prepareForces(origin),
     random: (channel: string): ReturnType<typeof HumanSkill.stream> =>
       HumanSkill.stream(
         person.skill,
@@ -139,13 +167,7 @@ export function prepareHumanContext(
       meetings,
       named,
     ),
-    prop: HumanPerformancePlaceProp(
-      self,
-      intent.subject,
-      undefined,
-      named,
-      playing.catching,
-    ),
+    prop: prop(carrier?.composed),
     meeting: HumanPerformanceMeeting.reader(
       self,
       intent.subject,
@@ -164,19 +186,75 @@ export function prepareHumanContext(
     over && previous !== undefined
       ? { ...own, carrier: prepareHumanCarrier(own, previous) }
       : own;
-  return {
+  const context: IAutoMovieMotionHumanActionContext = {
     ...riding,
     ...(over
       ? {}
       : {
-          demands: prepareHumanAheadDemands(
+          prepareDemands: prepareHumanAheadDemands(
             self,
-            intent.subject,
+            riding,
             person.segments.length,
           ),
         }),
     ...(cut === undefined ? {} : { cut }),
     entity: prepareEntity(self, playing, riding),
+  };
+  return { context, rebase, settle };
+
+  // A cut can start an action after its time zero. Forces follow that clock.
+  function rebase(
+    placed: IAutoMovieMotionHumanActionContext,
+    offset: number,
+  ): IAutoMovieMotionHumanActionContext {
+    return placed.offset === offset
+      ? placed
+      : { ...placed, offset, forces: prepareForces(offset) };
+  }
+
+  function settle(
+    placed: IAutoMovieMotionHumanActionContext,
+  ): IAutoMovieMotionHumanActionContext {
+    const settled: IAutoMovieMotionHumanActionContext = settleHumanContext(
+      self,
+      placed,
+    );
+    if (carrier === undefined || prior === undefined) return settled;
+    const holds: IAutoMovieMotionHumanSegment.IHeld[] = person.holds
+      .filter(({ source }) => source === undefined || prior.has(source.entry))
+      .map((hold) =>
+        hold.takenBy === undefined || prior.has(hold.takenBy)
+          ? hold
+          : { ...hold, end: Infinity, takenBy: undefined, riding: undefined },
+      );
+    const display: IAutoMovieMotionHumanComposed = composeHumanSegment(
+      { ...person, overlays: priorOverlays, holds },
+      { ...carrier, anchors: undefined },
+    );
+    const read: IAutoMovieMotionHumanActionContext = {
+      ...settled,
+      prop: prop(display),
+    };
+    return { ...read, entity: prepareEntity(self, playing, read) };
+  }
+}
+
+/* Project a carried prop on the pose the overlay is laid over. */
+function prepareCarrierBones(
+  body: IAutoMovieMotionHumanBody,
+  carrier: IAutoMovieMotionHumanComposed,
+): (
+  requested?: readonly AutoMovieHumanoidBone[],
+) => (t: number) => IAutoMovieResolvedBones {
+  const pose: ReturnType<typeof preparePosedHumanFrame> =
+    preparePosedHumanFrame(body);
+  return (requested) => {
+    const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      body,
+      requested,
+    );
+    return (t: number): IAutoMovieResolvedBones =>
+      bones(pose(carrier.read(t).posture));
   };
 }
 
@@ -186,7 +264,7 @@ export function prepareHumanContext(
  * placed, the first recorded that lies ahead of its own start, and records
  * none.
  */
-export function settleHumanContext(
+function settleHumanContext(
   self: IAutoMovieMotionHumanPerformanceState,
   context: IAutoMovieMotionHumanActionContext,
 ): IAutoMovieMotionHumanActionContext {
@@ -204,6 +282,7 @@ export function settleHumanContext(
   }
   return {
     ...context,
+    settled: true,
     meeting: (
       ...[kind, role, partner, window]: Parameters<
         IAutoMovieMotionHumanActionContext["meeting"]
@@ -292,8 +371,17 @@ export namespace prepareHumanContext {
     over: boolean;
   }
 
-  /* The context. */
-  export type IResult = IAutoMovieMotionHumanActionContext;
+  /* The context with its settled preparation. */
+  export interface IResult {
+    context: IAutoMovieMotionHumanActionContext;
+    rebase: (
+      placed: IAutoMovieMotionHumanActionContext,
+      offset: number,
+    ) => IAutoMovieMotionHumanActionContext;
+    settle: (
+      placed: IAutoMovieMotionHumanActionContext,
+    ) => IAutoMovieMotionHumanActionContext;
+  }
 }
 
 /*
@@ -333,8 +421,8 @@ function beneath(
       {
         offset: carrier.offset - start,
         scale: 1,
-        from: carrier.motion.end,
-        to: carrier.motion.end,
+        sourceEnd: carrier.motion.end,
+        targetEnd: carrier.motion.end,
       },
     ).tracks,
   };

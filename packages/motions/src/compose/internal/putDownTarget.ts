@@ -43,12 +43,28 @@ export function preparePutDownTarget(
       )(on.offset);
   }
 
+  const placing: IAutoMovieRigidTransform = preparePutDownSocketTarget(
+    context,
+    onto,
+  );
+  return (): IAutoMovieRigidTransform => placing;
+}
+
+/*
+ * The fixed world frame a prop takes on the receiver's socket.
+ */
+export function preparePutDownSocketTarget(
+  context: Pick<
+    IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
+    "params" | "prop" | "offset"
+  >,
+  onto: NonNullable<IAutoMovieMotionHumanPutDown.IParams["onto"]>,
+): IAutoMovieRigidTransform {
   const destination: IAutoMovieRigidTransform = preparePutDownTargetWorldSocket(
     context.prop(onto.prop),
     onto.point,
   )(context.offset);
-  if (onto.via === undefined)
-    return (): IAutoMovieRigidTransform => destination;
+  if (onto.via === undefined) return destination;
 
   const source: IAutoMovieRigidTransform = preparePutDownTargetSocketFrame(
     context.prop(context.params.prop),
@@ -61,14 +77,13 @@ export function preparePutDownTarget(
         AutoMovieEngineQuaternion.inverse(source.rotation),
       ),
     );
-  const placing: IAutoMovieRigidTransform = {
+  return {
     position: AutoMovieEngineVector3.subtract(
       destination.position,
       AutoMovieEngineQuaternion.rotateVector(rotation, source.position),
     ),
     rotation,
   };
-  return (): IAutoMovieRigidTransform => placing;
 }
 
 /*

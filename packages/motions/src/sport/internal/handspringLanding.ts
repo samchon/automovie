@@ -13,7 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
-import { lowerHumanPosture } from "../../posture/internal/lowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { JUMP_ABSORB } from "../../compose/airborne/jump";
@@ -48,11 +49,10 @@ export function handspringLanding(
   // The landing: feet where they came down, the root carrying the
   // touchdown's velocity out to the standing place over them.
   const touched: IAutoMovieMotionHumanPosture = flying(flight);
-  const shown: IAutoMovieResolvedBones = StrikingBody.trunk(
+  const shown: IAutoMovieResolvedBones = StrikingBody.prepareTrunk(
     body,
-    touched,
     footBones,
-  );
+  )(touched);
   const landed: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
     left: shown[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
     right: shown[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
@@ -66,14 +66,13 @@ export function handspringLanding(
     AutoMovieEngineVector3.subtract(rootDown, flying(flight - 1e-3).root),
     1e3,
   );
-  const stoodFeet: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+  const stoodFeet: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
     entered[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition,
     entered[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition,
-    0.5,
-  );
+  )(0.5);
   const rootUp: IAutoMovieVector3 = {
     ...AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.lerp(landed.left, landed.right, 0.5),
+      AutoMovieEngineVector3.prepareLerp(landed.left, landed.right)(0.5),
       AutoMovieEngineVector3.subtract(standing.root, stoodFeet),
     ),
     y: standing.root.y + riseOfMat,
@@ -106,27 +105,24 @@ export function handspringLanding(
     },
   };
   const span: number = JUMP_ABSORB + JUMP_RISE;
+  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const carried = AutoMovieEngineMotionSampling.prepareCarriedRate(span);
+  const rootAt = AutoMovieEngineVector3.prepareLerp(rootDown, rootUp);
+  const lower = prepareLowerHumanPosture(body)();
   return (t: number): IAutoMovieMotionHumanPosture => {
-    const u: number = AutoMovieEngineMotionSampling.minimumJerkShare(t / span);
+    const u: number = share(t / span);
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.lerp(rootDown, rootUp, u),
-      AutoMovieEngineVector3.scale(
-        rootSpeed,
-        AutoMovieEngineMotionSampling.carriedRate(span, t),
-      ),
+      rootAt(u),
+      AutoMovieEngineVector3.scale(rootSpeed, carried(t)),
     );
-    return lowerHumanPosture(
-      body,
-      {
-        ...ExerciseKey.posed(rising(u), yaw),
-        // The same tip as the flight's, written below a whole turn so the
-        // landing ends at 0 and the next action does not unwind a turn.
-        pitch: (land - 360) * (1 - u),
-        root,
-        limbs,
-      },
-      undefined,
-    );
+    return lower({
+      ...ExerciseKey.posed(rising(u), yaw),
+      // The same tip as the flight's, written below a whole turn so the
+      // landing ends at 0 and the next action does not unwind a turn.
+      pitch: (land - 360) * (1 - u),
+      root,
+      limbs,
+    });
   };
 }
 
@@ -183,7 +179,7 @@ interface IHandspringLanding {
   /*
    * The arch-to-stand articulation at eased recovery share.
    */
-  rising: ReturnType<typeof ExerciseKey.prepareBlend>;
+  rising: ReturnType<typeof prepareExerciseKeyBlend>;
 
   /*
    * The unwrapped touchdown pitch, degrees.

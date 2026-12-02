@@ -7,14 +7,14 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesRanged,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanWallRun,
   IAutoMovieQuaternion,
@@ -28,6 +28,7 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitWallTop } from "./admitWallTop";
 
@@ -52,25 +53,9 @@ import { admitWallTop } from "./admitWallTop";
  * performer's skill and seed. Events: `set`, `approach`,
  * `wallStep`, and for a run `catch` and `catHang`.
  */
-export const wallRunHumanWallRun: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWallRun.IParams> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "wallRun",
-    // It cancels no other action and leaves no channel to overlays.
-    interrupts: {},
-    yields: [],
-    plan: act,
-  });
-
-/*
- * A wall step's or run's act.
- * Parameter context: The wall, its face and top, and the lead foot.
- * Returns: The act.
- * For a wall without a fixed face, a missing or unreachable top, or a foot on
- * the face outside its friction cone.
- */
-function act(
+export function wallRunHumanWallRun(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWallRun.IParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanWallRun.IParams = context.params;
   const measure: IAutoMovieMotionHumanBody["measure"] = context.body.measure;
   function read(
@@ -204,7 +189,6 @@ function act(
       prefer: STEPPING,
     },
   ];
-  const parts: IAutoMovieMotionHumanAuthoring.IPart[] = [];
   const hung: IAutoMovieMotionHumanDefault.INumbered[] = [];
   if (p.kind === "run") {
     const top: IAutoMovieVector3 = edge(context, p.wall, p.top);
@@ -259,25 +243,28 @@ function act(
         prefer: CAT,
       },
     );
-    // The catch is flown: the root rides the projectile from the wall step's
-    // stance to the hang's.
-    parts.push(
-      AutoMovieMotionHumanFlight.arc(context, {
-        phases,
-        start: "wallStep",
-        end: "catch",
-      }),
-    );
   }
-  return {
+  const base: IAutoMovieMotionHumanPreparedPart = {
+    ...AutoMovieMotionHumanBase.hang(context, { phases, stances }),
+    ends: { kind: "standing" },
+  };
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    interrupts: {},
+    yields: [],
     phases,
-    base: {
-      ...AutoMovieMotionHumanBase.hang(context, { phases, stances }),
-      ends: { kind: "standing" },
-    },
+    base,
     parts: [
-      ...parts,
-      AutoMovieMotionHumanAuthoring.part({
+      // The projectile joins the actual wall-step root to the actual catch
+      // root on the prepared hang base.
+      ...(run
+        ? [
+            AutoMovieMotionHumanFlight.arc(
+              AutoMovieMotionHumanAuthoring.over(context, [base]),
+              { phases, start: "wallStep", end: "catch" },
+            ),
+          ]
+        : []),
+      prepareHumanPart({
         defaults: [
           beatRead,
           setRead,
@@ -289,7 +276,7 @@ function act(
         ].map(({ use }): IAutoMovieMotionHumanDefault.IUse => use),
       }),
     ],
-  };
+  });
 }
 
 /*

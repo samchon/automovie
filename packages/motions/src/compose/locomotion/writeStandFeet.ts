@@ -64,12 +64,12 @@ export function prepareWriteStandFeet(
           leftLeg: {
             ...leftLeg!,
             rotation: turned(near.rotation, carry),
-            contact: near.contact,
+            contact: { ...near.contact },
           },
           rightLeg: {
             ...rightLeg!,
             rotation: turned(far.rotation, carry),
-            contact: far.contact,
+            contact: { ...far.contact },
           },
         },
       };

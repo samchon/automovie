@@ -8,10 +8,8 @@ import type {
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
-  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanLimbGoalWorld } from "../../posture/internal/humanLimbGoalWorld";
 
 /*
@@ -40,14 +38,7 @@ export function prepareHumanArmObservationSite(
     pose: IAutoMoviePose,
     goal: IAutoMovieHumanLimbGoal,
   ): HumanArmTrajectoryModel.ISite => {
-    const world: IAutoMovieHumanLimbGoal = toWorld(
-      pose,
-      goal,
-      goal.on === undefined
-        ? undefined
-        : (): IAutoMovieResolvedBones =>
-            preparePoseBones(body, [goal.on!])(pose),
-    );
+    const world: IAutoMovieHumanLimbGoal = toWorld(pose, goal);
     return {
       point:
         world.contact === undefined

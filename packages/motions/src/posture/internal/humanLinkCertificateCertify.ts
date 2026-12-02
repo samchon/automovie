@@ -26,15 +26,12 @@ export function prepareHumanLinkCertificateCertify(
     shape: AutoMovieEnginePhysicsGjkTypes.ISolid,
     floor: number,
   ): number => {
+    if (solids.length === 0) return Infinity;
+    const gjk: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
+      AutoMovieEnginePhysics.preparePhysicalShapeGjk(floor + offset);
     let least: number = Infinity;
     for (const solid of solids) {
-      least = Math.min(
-        least,
-        AutoMovieEnginePhysics.preparePhysicalShapeGjk(floor + offset)(
-          solid,
-          shape,
-        ).lower - offset,
-      );
+      least = Math.min(least, gjk(solid, shape).lower - offset);
       if (least < floor) return least;
     }
     return least;

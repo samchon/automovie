@@ -8,7 +8,7 @@ import type {
 
 import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { humanBendChainTrunkPose } from "./humanBendChainTrunkPose";
+import { prepareHumanBendChainTrunkPose } from "./humanBendChainTrunkPose";
 
 /*
  * Prepare the trunk both arms of one posture are searched on. Returns the
@@ -17,16 +17,18 @@ import { humanBendChainTrunkPose } from "./humanBendChainTrunkPose";
  */
 export function prepareHumanBendTrunk(
   body: IAutoMovieMotionHumanBody,
+  profile: boolean = true,
 ): (
   posture: IAutoMovieMotionHumanBend.ISolve["posture"],
 ) => IAutoMovieMotionHumanBend.ITrunk {
-  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
-  const place: ReturnType<typeof prepareHumanColliderPlacement> =
-    prepareHumanColliderPlacement(body);
+  const posed = profile ? preparePoseBones(body) : undefined;
+  const place = profile ? prepareHumanColliderPlacement(body) : undefined;
+  const poseOf: ReturnType<typeof prepareHumanBendChainTrunkPose> =
+    prepareHumanBendChainTrunkPose(body);
   return (
     posture: IAutoMovieMotionHumanBend.ISolve["posture"],
   ): IAutoMovieMotionHumanBend.ITrunk => {
-    const pose: IAutoMoviePose = humanBendChainTrunkPose(body, posture);
+    const pose: IAutoMoviePose = poseOf(posture);
     // The pose enters here once; each bone's first joint is read by its index.
     const joints: (IAutoMovieJointPose | undefined)[] = [];
     for (const joint of pose.joints) {
@@ -36,7 +38,7 @@ export function prepareHumanBendTrunk(
     return {
       pose,
       joints,
-      profile: place(posed(pose)),
+      profile: place === undefined ? [] : place(posed!(pose)),
     };
   };
 }

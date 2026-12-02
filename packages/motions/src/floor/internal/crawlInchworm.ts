@@ -1,13 +1,13 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCrawl,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionManner,
   IAutoMovieMotionTarget,
@@ -19,11 +19,10 @@ import { crawlFrame } from "./crawlFrame";
 import { crawlInchwormPose } from "./crawlInchwormPose";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { floorEntryStart } from "../../compose/floor/floorEntry";
-import { planStand } from "../../compose/locomotion/stand";
-import { planSupport } from "../../compose/locomotion/support";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import type { IFloorEntryStart } from "../../compose/floor/floorEntry";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 
 /*
  * The inchworm, the crawl's `inchworm` kind: from standing the body folds until
@@ -102,9 +101,9 @@ export namespace crawlInchworm {
    * When the cycle count is not a positive integer, or a
    * placement the body cannot bear on (`support`).
    */
-  export function plan(
+  export function prepare(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrawl.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPreparedPart & { end: number } {
     const body: IAutoMovieMotionHumanBody = context.body;
     const m = body.measure;
     const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole(
@@ -123,24 +122,21 @@ export namespace crawlInchworm {
       "inchworm",
       "feet",
       (): IAutoMovieMotionHumanPosture =>
-        planStand({ ...context, params: { hold: 1 } }).posture(0),
+        AutoMovieMotionHumanBase.standEntry(context),
     );
     const frame: IAutoMovieMotionHumanFrame = {
       origin: { ...standing.root, y: 0 },
       yaw: standing.yaw,
     };
-    const chain: crawlChain.IChain = prepareCrawlChain(
-      body,
-      standing,
-      frame,
-      humanFrameForward(standing.yaw),
-    );
+    const forward: ReturnType<typeof humanFrameForward> =
+      humanFrameForward(standing.yaw);
+    const chain: crawlChain.IChain = prepareCrawlChain(body, standing, frame, forward);
     const laid: ReturnType<typeof crawlFrame.prepareLaid> =
-      crawlFrame.prepareLaid(body, humanFrameForward(standing.yaw));
+      crawlFrame.prepareLaid(body, forward);
     const posed: ReturnType<typeof crawlInchwormPose.prepare> =
       crawlInchwormPose.prepare(body, chain, frame, laid);
-    const floor: ReturnType<typeof humanFramePrepare> =
-      humanFramePrepare(frame);
+    const floor: ReturnType<typeof prepareHumanFrame> =
+      prepareHumanFrame(frame);
     const travel: number = Math.max(0, chain.plank - chain.folding);
     const hands: number = Math.max(
       1,
@@ -159,8 +155,6 @@ export namespace crawlInchworm {
     const step: number = STEP * scale;
 
     const { stances, steps }: IPlanResult = ((): IPlanResult => {
-      const projection: IAutoMovieMotionHumanPosture.Projection =
-        body.projection;
       // Each limb's place along the heading, in the floor frame: the wrists at
       // the fold's reach before the feet's balls, the balls where they stand.
       const mu0: number = (chain.balls.left.z + chain.balls.right.z) / 2;
@@ -172,17 +166,18 @@ export namespace crawlInchworm {
       };
       // A bearing hand is placed by its wrist across the floor (`support`), so
       // its place is the wrist over its flat palm, under the shoulder.
-      function point(limb: Limb, along: number): IAutoMovieMotionTarget {
-        const side: AutoMovieHumanSide = limb.startsWith("left")
-          ? "left"
-          : "right";
+      const across: Record<Limb, number> = {
+        leftHand: chain.palms.left + chain.wrists.left.x,
+        rightHand: chain.palms.right + chain.wrists.right.x,
+        leftFoot: chain.balls.left.x,
+        rightFoot: chain.balls.right.x,
+      };
+      function point(x: number, along: number): IAutoMovieMotionTarget {
         return {
           kind: "point",
           frame: "world",
           at: floor.point({
-            x: limb.endsWith("Hand")
-              ? chain.palms[side] + chain.wrists[side].x
-              : chain.balls[side].x,
+            x,
             y: 0,
             z: along,
           }),
@@ -193,10 +188,10 @@ export namespace crawlInchworm {
         now: Record<Limb, number>,
       ): Record<Limb, IAutoMovieMotionTarget> {
         return {
-          leftHand: point("leftHand", now.leftHand),
-          rightHand: point("rightHand", now.rightHand),
-          leftFoot: point("leftFoot", now.leftFoot),
-          rightFoot: point("rightFoot", now.rightFoot),
+          leftHand: point(across.leftHand, now.leftHand),
+          rightHand: point(across.rightHand, now.rightHand),
+          leftFoot: point(across.leftFoot, now.leftFoot),
+          rightFoot: point(across.rightFoot, now.rightFoot),
         };
       }
       function contacts(
@@ -220,7 +215,6 @@ export namespace crawlInchworm {
         return posed(
           { left: now.leftFoot, right: now.rightFoot },
           { left: now.leftHand, right: now.rightHand },
-          projection,
         );
       }
 
@@ -258,11 +252,11 @@ export namespace crawlInchworm {
           prefer: prefer(start),
         },
       ];
-      const steps: IPlanStepsItem2[] = [];
+      const steps: IStep[] = [];
       let now: Record<Limb, number> = start;
       for (const each of walk) {
         now = { ...now, [each.limb]: now[each.limb] + each.length };
-        steps.push({ limb: each.limb, n: each.n, at: stances.length });
+        steps.push({ limb: each.limb, n: each.n, stance: stances.length });
         stances.push({
           contacts: contacts(targetsAt(now)),
           duration: step,
@@ -281,48 +275,48 @@ export namespace crawlInchworm {
 
     // The walk's events on the support plan's keys: a limb lifts as the
     // stance before its step is left and touches down as its step bears.
-    const planned: IAutoMovieMotionHumanActionPlan = planSupport({
-      ...context,
-      params: { stances },
+    return AutoMovieMotionHumanBase.support(context, {
+      stances,
+      ends: { kind: "standing" },
+      ...(context.params.balance === undefined ? {} : { balance: context.params.balance }),
+      eventsOf: (events, byStance): IAutoMovieMotionEvent[] => {
+        function ratio(index: number | undefined, name: string): number {
+          const found: number | undefined =
+            index === undefined ? undefined : events[index]?.ratio;
+          if (found === undefined)
+            throw new Error(`The inchworm support plan has no event ${name}`);
+          return found;
+        }
+        const folded: number = steps.length;
+        return [
+          ...events,
+          ...steps.flatMap(({ limb, n, stance }: IStep): IAutoMovieMotionEvent[] => {
+            const before: number = stance - 1;
+            return [
+              {
+                name: `${limb}Liftoff${n}`,
+                ratio: ratio(byStance[before]?.stance, stances[before]!.event ?? `stance${before}`),
+              },
+              {
+                name: `${limb}Touchdown${n}`,
+                ratio: ratio(byStance[stance]?.bear, `bear${stance}`),
+              },
+            ];
+          }),
+          { name: "rising", ratio: ratio(byStance[folded]?.stance, `folded${cycles}`) },
+        ].sort((a, b): number => a.ratio - b.ratio);
+      },
     });
-    function share(name: string): number {
-      const found: number | undefined = planned.events.find(
-        (event): boolean => event.name === name,
-      )?.ratio;
-      if (found === undefined)
-        throw new Error(`The inchworm support plan has no event ${name}`);
-      return found;
-    }
-    function held(i: number): string {
-      return stances[i]!.event ?? `stance${i}`;
-    }
-    return {
-      ...planned,
-      events: [
-        ...planned.events,
-        ...steps.flatMap((s: IPlanS): IPlanItemResult[] => [
-          { name: `${s.limb}Liftoff${s.n}`, share: share(held(s.at - 1)) },
-          { name: `${s.limb}Touchdown${s.n}`, share: share(`bear${s.at}`) },
-        ]),
-        { name: "rising", share: share(`folded${cycles}`) },
-      ].sort((a: IPlanB, b: IPlanB): number => a.share - b.share),
-      base: { kind: "standing" },
-    };
   }
 
   /*
-   * The record of `IPlanS`'s site.
+   * The limb's step number and the stance it arrives at.
    */
-  type IPlanS = {
+  type IStep = {
     limb: Limb;
     n: number;
-    at: number;
+    stance: number;
   };
-
-  /*
-   * The record of `IPlanStepsItem2`'s site.
-   */
-  type IPlanStepsItem2 = { limb: Limb; n: number; at: number };
 
   /*
    * One limb's step of the walk: its count, its length along the heading and
@@ -340,19 +334,6 @@ export namespace crawlInchworm {
    */
   type IPlanResult = {
     stances: IAutoMovieMotionHumanSupport.IStance[];
-    steps: IPlanStepsItem2[];
+    steps: IStep[];
   };
 }
-
-/*
- * The record of `IPlanB`'s site.
- */
-type IPlanB = { share: number };
-
-/*
- * The record of `IPlanItemResult`'s site.
- */
-type IPlanItemResult = {
-  name: string;
-  share: number;
-};

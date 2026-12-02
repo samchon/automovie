@@ -78,7 +78,10 @@ export function driveTwoWheel<Link extends string>(
       ? degrees
       : Math.min(stops.max, Math.max(stops.min, degrees));
   }
-  const chain: vehicleChain.IPrepared<Link> | null =
+  const chain:
+    | vehicleChain.IPrepared<Link>
+    | IAutoMovieMotionVehicleDriveFailure
+    | null =
     vehicle.chain === undefined
       ? null
       : vehicleChain.prepare(
@@ -91,6 +94,7 @@ export function driveTwoWheel<Link extends string>(
           props.cadence ?? CADENCE,
           (t: number): number => lean(trajectory.at(t)),
         );
+  if (chain !== null && "success" in chain) return chain;
   return {
     // A lean toward the left turns the root's up toward +X: a negative turn
     // about the forward axis by the right-hand rule.

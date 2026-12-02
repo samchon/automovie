@@ -590,15 +590,13 @@ export namespace leggedPose {
     // ancestors are posed (`IAutoMovieEntity.IPrepared.links`), each to the
     // frame the whole pose gives it, as ozz's local-to-model job converts
     // only the joints asked for.
-    const carriedLinks: readonly Link[] = [
+    const carriedLinks: readonly Link[] = [...new Set<Link>([
       ...limbs.flatMap((limb: ILimb<Link>): Link[] => [
         limb.chain[0]!.link as Link,
         limb.parent,
       ]),
       ...(tail === null ? [] : [tail.parent, tail.link]),
-    ].filter(
-(value: Link, at: number, list: readonly Link[]): boolean => list.indexOf(value) === at,
-);
+    ])];
     const carriedAt:
       | ((
           pose: IAutoMovieMotionPose<Link>,
@@ -845,34 +843,39 @@ export namespace leggedPose {
     // that second does. A chain that is not free, or shorter than three links,
     // keeps the reach at every sample.
     function prepareArticulations(): (leggedArticulation.Guide | null)[] {
-      function clamp(t: number): number {
-        return Math.min(last, Math.max(from, t));
-      }
-      return limbs.map(
-        (limb: ILimb<Link>, k: number): leggedArticulation.Guide | null => {
-          const side: IAutoMovieVector3 | null = limb.side;
-          if (side === null) return null;
+      const plans: (IArticulationPlan | null)[] = limbs.map(
+        (limb: ILimb<Link>): IArticulationPlan | null => {
+          if (limb.side === null) return null;
           const stances: readonly IAutoMovieMotionStride.IStance[] =
             limb.stride.stances;
           // Each swing's interior keys, at its eighths, with the share of the
           // gait's fold each carries: a minimum-jerk rise to the apex and back.
-          const swings: ISwingKey[][] = stances.map(
-            (stance: IAutoMovieMotionStride.IStance, index: number) => {
-              const land: number = stances[index + 1]?.start ?? Infinity;
-              if (
-                !Number.isFinite(stance.end) ||
-                !Number.isFinite(land) ||
-                !(land > stance.end)
-              )
-                return [];
-              return SWING_KEYS.map(
-                (ratio: number): ISwingKey => ({
-                  time: clamp(stance.end + (land - stance.end) * ratio),
-                  ratio: jerk(2 * Math.min(ratio, 1 - ratio)),
-                }),
-              );
-            },
-          );
+          const swings: ISwingKeys[] = [];
+          for (const [index, stance] of stances.entries()) {
+            const land: number = stances[index + 1]?.start ?? Infinity;
+            if (
+              !Number.isFinite(stance.end) ||
+              !Number.isFinite(land) ||
+              !(land > stance.end) ||
+              !(stance.end < last && land > from)
+            )
+              continue;
+            const duration: number = land - stance.end;
+            const instants: number[] = SWING_KEYS.map(
+              (ratio: number): number => stance.end + duration * ratio,
+            ).filter((time: number): boolean => time > from && time < last);
+            // Each truncated end is itself a swing key, at its true phase.
+            if (from > stance.end) instants.unshift(from);
+            if (last < land && last !== from) instants.push(last);
+            swings.push({
+              stance: index,
+              peak: Math.max(from, Math.min(last, stance.end + duration / 2)),
+              keys: instants.map((time: number): ISwingKey => {
+                const u: number = (time - stance.end) / duration;
+                return { time, ratio: jerk(2 * Math.min(u, 1 - u)) };
+              }),
+            });
+          }
           // Each key's rate side: a touchdown starts a stance, a lift-off ends
           // one, and the plan's ends and the swing keys take both chords.
           // The marks in the order they are made; a later mark at a time
@@ -882,13 +885,13 @@ export namespace leggedPose {
             { time: last, rate: "both" },
           ];
           for (const swing of swings)
-            for (const key of swing)
+            for (const key of swing.keys)
               marks.push({ time: key.time, rate: "both" });
           stances.forEach((stance: IAutoMovieMotionStride.IStance): void => {
-            if (Number.isFinite(stance.end))
-              marks.push({ time: clamp(stance.end), rate: "before" });
-            if (Number.isFinite(stance.start))
-              marks.push({ time: clamp(stance.start), rate: "after" });
+            if (stance.end >= from && stance.end <= last)
+              marks.push({ time: stance.end, rate: "before" });
+            if (stance.start >= from && stance.start <= last)
+              marks.push({ time: stance.start, rate: "after" });
           });
           marks.sort(
             (a: IArticulationKey, b: IArticulationKey): number =>
@@ -901,10 +904,24 @@ export namespace leggedPose {
               known.rate = mark.rate;
             else keys.push({ time: mark.time, rate: mark.rate });
           }
-          // Each key's rotations, in the keys' order.
+          return { keys, swings };
+        },
+      );
+      const rows: Map<number, ICarried<Link>> = new Map();
+      for (const plan of plans) {
+        if (plan === null) continue;
+        for (const key of plan.keys)
+          if (!rows.has(key.time)) rows.set(key.time, carried(key.time));
+      }
+      return plans.map(
+        (plan: IArticulationPlan | null, k: number): leggedArticulation.Guide | null => {
+          if (plan === null) return null;
+          const limb: ILimb<Link> = limbs[k]!;
+          const side: IAutoMovieVector3 = limb.side!;
+          const { keys, swings }: IArticulationPlan = plan;
           const solved: (readonly IAutoMovieQuaternion[])[] = keys.map(
             ({ time }: IArticulationKey): readonly IAutoMovieQuaternion[] =>
-              reach(carried(time), k),
+              reach(rows.get(time)!, k),
           );
           // The fold shapes each swing key, so a stance's keys and rates never
           // see it.
@@ -918,17 +935,16 @@ export namespace leggedPose {
                 (index: number): number => keys[index]!.time,
               );
             swings.forEach(
-              (swing: readonly ISwingKey[], index: number): void => {
-                if (swing.length === 0) return;
-                const gait: IGait = swingOf(limb, index);
+              (swing: ISwingKeys): void => {
+                const gait: IGait = swingOf(limb, swing.stance);
                 const peak: number =
-                  going(gait.minimum, carried(swing[3]!.time).speed) *
+                  going(gait.minimum, rows.get(swing.peak)!.speed) *
                   gait.fold[limb.pair];
                 if (peak === 0) return;
-                for (const key of swing) {
+                for (const key of swing.keys) {
                   const at: number = keyAt(key.time);
                   if (keys[at]!.rate !== "both") continue;
-                  const context: ICarried<Link> = carried(key.time);
+                  const context: ICarried<Link> = rows.get(key.time)!;
                   const goal: IGoal = context.goals[k]!;
                   solved[at] = folded(
                     context.body.links[limb.parent]!,
@@ -1142,6 +1158,17 @@ export namespace leggedPose {
   interface ISwingKey {
     time: number;
     ratio: number;
+  }
+
+  interface ISwingKeys {
+    stance: number;
+    peak: number;
+    keys: ISwingKey[];
+  }
+
+  interface IArticulationPlan {
+    keys: IArticulationKey[];
+    swings: ISwingKeys[];
   }
 
   /*

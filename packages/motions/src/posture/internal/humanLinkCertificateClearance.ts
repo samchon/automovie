@@ -1,6 +1,12 @@
-import type { IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanAuditTangleModel } from "@automovie/interface";
-import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
-import { AutoMovieEnginePhysics } from "@automovie/engine";
+import {
+  AutoMovieEnginePhysics,
+  type AutoMovieEnginePhysicsGjkTypes,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePhysicalShape,
+} from "@automovie/interface";
 
 /*
  * How far two placed segments stand clear of each other's probes, both ways:
@@ -15,32 +21,64 @@ import { AutoMovieEnginePhysics } from "@automovie/engine";
 export function prepareHumanLinkCertificateClearance(
   aPart: IAutoMovieMotionHumanAuditTangleModel.IPart,
   bPart: IAutoMovieMotionHumanAuditTangleModel.IPart,
+): ReturnType<typeof prepareHumanLinkCertificatePair> {
+  return prepareHumanLinkCertificatePair(
+    prepareHumanLinkCertificateSegment(aPart),
+    prepareHumanLinkCertificateSegment(bPart),
+  );
+}
+
+/* One model segment's probe offset and solid readers in collider order. */
+export function prepareHumanLinkCertificateSegment(
+  part: IAutoMovieMotionHumanAuditTangleModel.IPart,
+): { offset: number; solids: readonly ISolid[] } {
+  return { offset: part.offset, solids: part.shapes.map(prepareSolid) };
+}
+
+/* Bind the pair's certificate to two prepared segments. */
+export function prepareHumanLinkCertificatePair(
+  one: ReturnType<typeof prepareHumanLinkCertificateSegment>,
+  other: ReturnType<typeof prepareHumanLinkCertificateSegment>,
 ): (
   a: IAutoMovieMotionHumanColliders.IPlaced,
   b: IAutoMovieMotionHumanColliders.IPlaced,
 ) => number {
-  const offset: number = Math.max(aPart.offset, bPart.offset);
+  const offset: number = Math.max(one.offset, other.offset);
   const gjk: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
     AutoMovieEnginePhysics.preparePhysicalShapeGjk(offset);
+  // Model and placements use the same ordered collider profile.
   return (
     a: IAutoMovieMotionHumanColliders.IPlaced,
     b: IAutoMovieMotionHumanColliders.IPlaced,
   ): number => {
-    const theirs: AutoMovieEnginePhysicsGjkTypes.ISolid[] = b.shapes.map(
-      (
-        shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
-      ): AutoMovieEnginePhysicsGjkTypes.ISolid =>
-        AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(b.pose),
+    const theirs: AutoMovieEnginePhysicsGjkTypes.ISolid[] = other.solids.map(
+      (solid: ISolid): AutoMovieEnginePhysicsGjkTypes.ISolid => solid(b.pose),
     );
     let least: number = Infinity;
-    for (const shape of a.shapes) {
-      const solid: AutoMovieEnginePhysicsGjkTypes.ISolid =
-        AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(a.pose);
-      for (const other of theirs) {
-        least = Math.min(least, gjk(solid, other).lower - offset);
+    for (const solidAt of one.solids) {
+      const solid: AutoMovieEnginePhysicsGjkTypes.ISolid = solidAt(a.pose);
+      for (const target of theirs) {
+        least = Math.min(least, gjk(solid, target).lower - offset);
         if (least <= 0) return least;
       }
     }
     return least;
   };
+}
+
+type ISolid = ReturnType<
+  typeof AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid
+>;
+
+/*
+ * Keep a malformed solid's refusal at the ordered read that reaches it.
+ */
+function prepareSolid(shape: IAutoMoviePhysicalShape): ISolid {
+  try {
+    return AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape);
+  } catch (error) {
+    return (): never => {
+      throw error;
+    };
+  }
 }

@@ -93,12 +93,6 @@ export namespace IAutoMovieMotionHumanTouch {
    */
   export interface ITurn {
     /**
-     * The family's identity across the touch's instants
-     * (`IAutoMovieHumanLimbGoal.IFamily.key`).
-     */
-    key: string;
-
-    /**
      * The admitted turns, degrees about the region's outward normal, the laid
      * direction at 0.
      */

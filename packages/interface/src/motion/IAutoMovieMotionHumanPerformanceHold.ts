@@ -1,4 +1,3 @@
-import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
 /** Contracts used by HumanPerformanceHold.prop. */
@@ -15,13 +14,9 @@ export namespace IAutoMovieMotionHumanPerformanceHold {
      */
     subject: string;
     /**
-     * Prepare the synchronous reader of that performer's currently resolved
-     * bones, at least those `requested` (every bone when absent); the returned
-     * table is borrowed and must remain stable for the current query. Failures
-     * propagate to hold resolution.
+     * Read the requested bone of the performer's supplied pose by its canonical
+     * index. The corresponding demand was prepared before this moment.
      */
-    prepareBones: (
-      requested?: readonly AutoMovieHumanoidBone[],
-    ) => () => IAutoMovieResolvedBones;
+    bones: (bone: number) => IAutoMovieResolvedBones;
   }
 }

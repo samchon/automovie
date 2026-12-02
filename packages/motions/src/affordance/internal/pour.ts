@@ -6,11 +6,11 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPour,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
@@ -18,10 +18,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { pourLipTrajectory } from "./pourLipTrajectory";
 
@@ -38,51 +41,9 @@ import { pourLipTrajectory } from "./pourLipTrajectory";
  * `flowEnd` and `retreatStart`; `flowStart` and `flowEnd` bound the transfer
  * that `pour.prepareLiquid` accounts for.
  */
-export const pour: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPour.IParams> & {
-  /**
-   * Prepares the liquid balance in millilitres from this pour's flow instants.
-   * The reader's time is relative to the start of the matched plan. Transfer
-   * is uniform from `flowStart` to `flowEnd`. The recipient takes only the
-   * volume it has room for, and the rest is reported as spill. A `parameter`
-   * refusal on `transferMl` asks for feasible authored volumes. A refusal on
-   * `time` asks for the pour's ordered flow instants.
-   */
-  prepareLiquid: typeof prepareLiquid;
-} = {
-  ...AutoMovieMotionHumanAuthoring.law({
-    name: "pour",
-    interrupts: {},
-    plan: act,
-  }),
-  prepareLiquid,
-};
-
-/*
- * The cosine of the 5 degrees of staged placement error an upright vessel or
- * opening is admitted with.
- */
-const UPRIGHT: number = Math.cos((5 * Math.PI) / 180);
-
-/*
- * World vertical, for the stationary vessel and the gravity cue.
- */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-/*
- * A pour's act: the arm carries the held lip onto a point the gap above the
- * recipient's mouth with the vessel upright by `tipStart`, tips it by the tilt
- * about the lip by `flowStart`, holds it there until `flowEnd`, rights it by
- * `retreatStart` and returns to rest by the end, over the entered base, the
- * grip kept.
- * Parameter context: Entry with both feet planted and the named source in hand.
- * Returns: The act.
- * When a stage, the tilt, the gap or a volume is out of range, the entry does
- * not stand on both feet, or either vessel lacks the rim, mouth or upright
- * axis a pour needs.
- */
-function act(
+export function pour(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPour.IParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanPour.IParams = context.params;
   admit(p, context.tempo ?? 1);
   standing(context);
@@ -137,12 +98,19 @@ function act(
       p.source,
       "the held vessel needs an upright axis and a lip off its axis",
     );
-  return {
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
+    context,
+    phases.end,
+  );
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
-    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    base:
+      context.carrier === undefined
+        ? prepareHumanPlan(planHumanAction(base, context))
+        : prepareHumanPart({}),
     decisive: "flowStart",
     parts: [
-      pourLipTrajectory(context, { phases, side, lip, outward, receiving }),
+      pourLipTrajectory(context, { phases, base, side, lip, outward, receiving }),
       AutoMovieMotionHumanCustody.carry(context, {
         phases,
         prop: p.source,
@@ -151,8 +119,26 @@ function act(
         end: "end",
       }),
     ],
-  };
+  });
 }
+
+export namespace pour {
+  /**
+   * Prepares the liquid balance in millilitres from this pour's flow instants.
+   * The reader's time is relative to the start of the matched plan. Transfer
+   * is uniform from `flowStart` to `flowEnd`. The recipient takes only the
+   * volume it has room for, and the rest is reported as spill. A `parameter`
+   * refusal on `transferMl` asks for feasible authored volumes. A refusal on
+   * `time` asks for the pour's ordered flow instants.
+   */
+  export const prepareLiquid: typeof preparePourLiquid = preparePourLiquid;
+}
+
+/* The cosine of the 5 degree tolerance for an upright vessel or opening. */
+const UPRIGHT: number = Math.cos((5 * Math.PI) / 180);
+
+/* World vertical, for the stationary vessel and the gravity cue. */
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /*
  * Prepare the liquid balance of a pour instance's plan: the volume left in
@@ -168,7 +154,7 @@ function act(
  * When a volume is out of range, or the flow instants are missing or out of
  * order at the time read.
  */
-function prepareLiquid(
+function preparePourLiquid(
   params: IAutoMovieMotionHumanPour.IParams,
   end: number,
   flowing: IFlow | undefined,

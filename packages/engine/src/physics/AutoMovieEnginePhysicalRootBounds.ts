@@ -15,26 +15,26 @@ export namespace AutoMovieEnginePhysicalRootBounds {
    * @returns The bounds by limb: the leaving limbs' first, then the entering
    *   ones'.
    */
-  export function set(
-    input: IInput,
-  ): AutoMovieEnginePhysicalRootBounds.IBound[] {
-    const leaving: AutoMovieEnginePhysicalRootBounds.IBound[] =
+  export function set<Key extends string | number>(
+    input: IInput<Key>,
+  ): AutoMovieEnginePhysicalRootBounds.IBound<Key>[] {
+    const leaving: AutoMovieEnginePhysicalRootBounds.IBound<Key>[] =
       input.requested.map(
         ({
           bone,
           seat,
-        }: IInputLimb): AutoMovieEnginePhysicalRootBounds.IBound => ({
+        }: IInputLimb<Key>): AutoMovieEnginePhysicalRootBounds.IBound<Key> => ({
           bone,
           force: Math.max(0, Math.min(1, seat?.bearing ?? 1)) * input.force,
         }),
       );
-    const entering: AutoMovieEnginePhysicalRootBounds.IBound[] =
+    const entering: AutoMovieEnginePhysicalRootBounds.IBound<Key>[] =
       input.stance.flatMap(
         ({
           bone,
           seat,
           requested,
-        }: IInputStanceLimb): AutoMovieEnginePhysicalRootBounds.IBound[] => {
+        }: IInputStanceLimb<Key>): AutoMovieEnginePhysicalRootBounds.IBound<Key>[] => {
           if (requested) return [];
           const ramp: number = Math.max(
             0,
@@ -47,34 +47,35 @@ export namespace AutoMovieEnginePhysicalRootBounds {
   }
 
   /** Inputs for one root-bound evaluation. */
-  export interface IInput {
+  export interface IInput<Key extends string | number = string> {
     /** Requested total vertical force in newtons. */
     force: number;
     /** Limbs requested to leave their stance. */
-    requested: readonly IInputLimb[];
+    requested: readonly IInputLimb<Key>[];
     /** Limbs in stance order. */
-    stance: readonly IInputStanceLimb[];
+    stance: readonly IInputStanceLimb<Key>[];
   }
 
   /** One limb and its foot's bearing and entry shares. */
-  export interface IInputLimb {
-    /** The limb's endpoint bone. */
-    bone: string;
+  export interface IInputLimb<Key extends string | number = string> {
+    /** The limb's endpoint bone name or prepared place. */
+    bone: Key;
 
     /** Its foot's shares; absent counts as fully in. */
     seat?: IInputSeatingEntry;
   }
 
   /** One stance limb. */
-  export interface IInputStanceLimb extends IInputLimb {
+  export interface IInputStanceLimb<Key extends string | number = string>
+    extends IInputLimb<Key> {
     /** Whether it is among the limbs requested to leave. */
     requested: boolean;
   }
 
   /** One limb's bound on its contacts' total normal force. */
-  export interface IBound {
-    /** The limb's endpoint bone. */
-    bone: string;
+  export interface IBound<Key extends string | number = string> {
+    /** The limb's endpoint bone name or prepared place. */
+    bone: Key;
     /** The bound, newtons. */
     force: number;
   }

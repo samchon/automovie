@@ -128,7 +128,8 @@ export namespace GymnasticsFlight {
     );
     const place: ReturnType<
       typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
-    > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
+    > =
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
     return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
       const pose: IAutoMoviePose = resolve(posture).pose;
       const bones: IAutoMovieResolvedBones = read(pose);
@@ -194,12 +195,42 @@ export namespace GymnasticsFlight {
       posture.root,
       pivot,
     );
-    function rootAt(turn: IAutoMovieQuaternion): IAutoMovieVector3 {
+    function round(
+      turn: IAutoMovieQuaternion,
+      offset: IAutoMovieVector3,
+    ): IAutoMovieVector3 {
       return AutoMovieEngineVector3.add(
         pivot,
-        AutoMovieEngineQuaternion.rotateVector(turn, rootOffset),
+        AutoMovieEngineQuaternion.rotateVector(turn, offset),
       );
     }
+    function prepareCarried(
+      goal: IAutoMovieHumanLimbGoal | undefined,
+    ): ((turn: IAutoMovieQuaternion) => IAutoMovieHumanLimbGoal) | undefined {
+      if (goal === undefined) return undefined;
+      if (goal.on !== undefined) return () => goal;
+      const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        goal.point,
+        pivot,
+      );
+      const bend: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        goal.bend,
+        pivot,
+      );
+      const attitude: IAutoMovieHumanLimbGoal["rotation"] = goal.rotation;
+      return (turn) => ({
+        ...goal,
+        point: round(turn, point),
+        bend: round(turn, bend),
+        ...(attitude === undefined
+          ? {}
+          : { rotation: AutoMovieEngineQuaternion.multiply(turn, attitude) }),
+      });
+    }
+    const leftArm = prepareCarried(posture.limbs.leftArm);
+    const rightArm = prepareCarried(posture.limbs.rightArm);
+    const leftLeg = prepareCarried(posture.limbs.leftLeg);
+    const rightLeg = prepareCarried(posture.limbs.rightLeg);
     return (yaw: number, pitch: number): IAutoMovieMotionHumanPosture => {
       const after: Pick<IAutoMovieMotionHumanPosture, PrepareTurnedAfter> = {
         yaw: posture.yaw + yaw,
@@ -211,42 +242,12 @@ export namespace GymnasticsFlight {
         heading,
         before,
       );
-      function round(point: IAutoMovieVector3): IAutoMovieVector3 {
-        return AutoMovieEngineVector3.add(
-          pivot,
-          AutoMovieEngineQuaternion.rotateVector(
-            turn,
-            AutoMovieEngineVector3.subtract(point, pivot),
-          ),
-        );
-      }
-      function carried(goal: IAutoMovieHumanLimbGoal): IAutoMovieHumanLimbGoal {
-        return goal.on !== undefined
-          ? goal
-          : {
-              ...goal,
-              point: round(goal.point),
-              bend: round(goal.bend),
-              ...(goal.rotation === undefined
-                ? {}
-                : {
-                    rotation: AutoMovieEngineQuaternion.multiply(
-                      turn,
-                      goal.rotation,
-                    ),
-                  }),
-            };
-      }
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-      if (posture.limbs.leftArm !== undefined)
-        limbs.leftArm = carried(posture.limbs.leftArm);
-      if (posture.limbs.rightArm !== undefined)
-        limbs.rightArm = carried(posture.limbs.rightArm);
-      if (posture.limbs.leftLeg !== undefined)
-        limbs.leftLeg = carried(posture.limbs.leftLeg);
-      if (posture.limbs.rightLeg !== undefined)
-        limbs.rightLeg = carried(posture.limbs.rightLeg);
-      return { ...posture, ...after, root: rootAt(turn), limbs };
+      if (leftArm !== undefined) limbs.leftArm = leftArm(turn);
+      if (rightArm !== undefined) limbs.rightArm = rightArm(turn);
+      if (leftLeg !== undefined) limbs.leftLeg = leftLeg(turn);
+      if (rightLeg !== undefined) limbs.rightLeg = rightLeg(turn);
+      return { ...posture, ...after, root: round(turn, rootOffset), limbs };
     };
   }
 
@@ -279,10 +280,10 @@ export namespace GymnasticsFlight {
     from: IAutoMovieVector3,
     velocity: IAutoMovieVector3,
   ): (t: number) => IAutoMovieVector3 {
+    const fall: number = 0.5 * AutoMovieEngineGravity.STANDARD;
     return (t: number): IAutoMovieVector3 => ({
       x: from.x + velocity.x * t,
-      y:
-        from.y + velocity.y * t - 0.5 * AutoMovieEngineGravity.STANDARD * t * t,
+      y: from.y + velocity.y * t - fall * t * t,
       z: from.z + velocity.z * t,
     });
   }

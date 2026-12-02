@@ -287,8 +287,10 @@ export namespace AutoMovieEngineSchedule {
     composition: IAutoMovieComposition,
     laws: IAutoMovieScheduleLaws,
   ): IAutoMovieSchedule {
+    let nextIndex: number = 0;
     const walk: IWalking = {
       ...AutoMovieEngineScheduleWalk.create(laws),
+      reserveIndex: (): number => nextIndex++,
       waiting: [],
       placing: [],
       demanding: 0,
@@ -333,6 +335,8 @@ export namespace AutoMovieEngineSchedule {
    * being placed has not yet placed, past its leading actions that do not.
    */
   interface IWalking extends IAutoMovieScheduleWalk.IWalk {
+    reserveIndex: () => number;
+
     /*
      * The parts not yet placed.
      */
@@ -363,7 +367,7 @@ export namespace AutoMovieEngineSchedule {
         part.progress = progress;
         part.advance!(progress);
         part.end = progress.at;
-      } else part.end = part.place(part.start);
+      } else part.end = part.place!(part.start);
     } finally {
       walk.placing.pop();
     }
@@ -551,19 +555,15 @@ export namespace AutoMovieEngineSchedule {
         if (until !== undefined && until(references)) return;
         const first: number = walk.entries.length;
         progress.at = place(progress.at);
-        const own: number = walk.entries.findIndex(
-          (e: IAutoMovieScheduleEntry, i: number): boolean =>
-            i >= first && e.intent === leading,
-        );
-        if (progress.cut !== undefined && own >= 0)
-          walk.interrupted[progress.cut] = own;
+        const own: IAutoMovieScheduleEntry | undefined = part.type === "intent"
+          ? walk.entries.at(-1)
+          : progress.cut === undefined
+            ? undefined
+            : walk.entries.find((entry, i): boolean => i >= first && entry.intent === leading);
+        if (progress.cut !== undefined && own !== undefined)
+          walk.interrupted[progress.cut] = own.index;
         progress.cut =
-          part.type === "intent" &&
-          walk.last !== undefined &&
-          walk.entries[walk.last]!.intent === part.intent &&
-          walk.entries[walk.last]!.cut !== undefined
-            ? walk.last
-            : undefined;
+          part.type === "intent" && own?.cut !== undefined ? own.index : undefined;
       }
     };
   }
@@ -596,7 +596,7 @@ export namespace AutoMovieEngineSchedule {
     node: IAutoMovieComposition,
   ): (start: number) => number {
     if (node.type === "intent")
-      return AutoMovieEngineSchedulePlace.prepareIntent(walk, node.intent);
+      return AutoMovieEngineSchedulePlace.prepareIntent(walk, node.intent, walk.reserveIndex);
     if (node.type === "sequence") {
       const advance: IAdvance = prepareAdvance(walk, node.parts);
       return (start: number): number => {
@@ -611,8 +611,7 @@ export namespace AutoMovieEngineSchedule {
           node: part,
           ...(part.type === "sequence"
             ? { advance: prepareAdvance(walk, part.parts) }
-            : {}),
-          place: preparePlace(walk, part),
+            : { place: preparePlace(walk, part) }),
           subjects: subjects(part),
           anchors: anchors(part),
           references: references(part),
@@ -687,7 +686,7 @@ export namespace AutoMovieEngineSchedule {
     /*
      * Its placement, and a sequence's placing from its progress.
      */
-    place: (start: number) => number;
+    place?: (start: number) => number;
     advance?: IAdvance;
 
     /*

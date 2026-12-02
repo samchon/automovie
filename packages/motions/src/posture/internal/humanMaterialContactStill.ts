@@ -16,14 +16,19 @@ import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
 export function prepareHumanMaterialContactStill(
   reader: IAutoMovieMotionHumanPropReader,
   site: IHumanMaterialContactSite,
-): (start: number, end: number) => IHumanMaterialContactSite {
-  return (start: number, end: number): IHumanMaterialContactSite => {
+): (
+  start: number,
+  end: number,
+  opening?: IHumanMaterialContactFace,
+) => IHumanMaterialContactSite {
+  return (start, end, opening): IHumanMaterialContactSite => {
     if (reader.restsThrough?.(end) !== true) return site;
-    const face: IHumanMaterialContactFace = site.at(start);
+    const face: IHumanMaterialContactFace = opening ?? site.at(start);
     return {
       support: site.support,
+      prepareContact: site.prepareContact,
       at: (t: number): IHumanMaterialContactFace =>
-        t < end ? face : site.at(t),
+        t <= end ? face : site.at(t),
     };
   };
 }

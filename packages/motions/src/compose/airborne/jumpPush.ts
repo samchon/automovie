@@ -26,7 +26,7 @@ import type { IJumpPushArmsArm } from "./jumpPushArms";
 import type { IJumpPushArmsArms } from "./jumpPushArms";
 import type { IJumpPushRockerRocker } from "./jumpPushRocker";
 import type { JumpPushPassingPassing } from "./jumpPushPassing";
-import { humanFramePreparePoint } from "../../posture/internal/humanFramePreparePoint";
+import { prepareHumanFrameFixedPoint } from "../../posture/internal/humanFramePreparePoint";
 import { JUMP_PIVOTING } from "./JUMP_PIVOTING";
 import { JUMP_CARRY } from "./JUMP_CARRY";
 
@@ -79,7 +79,7 @@ export function prepareJumpPush(props: IJumpPushProps): IJumpPushPush {
       ? undefined
       : AutoMovieEngineQuaternion.prepareAxisAngle(spinAxis);
   const reachingPoint: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
-    humanFramePreparePoint(heading, tuck);
+    prepareHumanFrameFixedPoint(heading, tuck);
   // The reaching foot's velocity and spin are one rigid motion, carried for
   // no longer than brings a sole point to the floor: a point `h` above it
   // coming down at `v` affords `h / (PEAK v)` seconds. A point descending

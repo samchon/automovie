@@ -45,15 +45,15 @@ export function validateSoftSkin(
   if (skin === null) return;
 
   // Whether each admitted particle is anchored, skinned and already listed.
-  const admitted: number = Math.min(count, AutoMovieEngineSoftMaxParticles);
-  const anchored: boolean[] = Array.from(
-    { length: admitted },
-    (): boolean => false,
+  const admitted: number = Math.max(
+    0,
+    Math.min(count, AutoMovieEngineSoftMaxParticles),
   );
-  for (const anchor of domain.anchors) anchored[anchor.particle] = true;
-  const skinned: boolean[] = anchored.map((): boolean => false);
-  for (const entry of skin.particles) skinned[entry.particle] = true;
-  const seen: boolean[] = anchored.map((): boolean => false);
+  const anchored: Uint8Array = new Uint8Array(admitted);
+  const skinned: Uint8Array = new Uint8Array(admitted);
+  const seen: Set<number> = new Set();
+  for (const anchor of domain.anchors) anchored[anchor.particle] = 1;
+  for (const entry of skin.particles) skinned[entry.particle] = 1;
   skin.particles.forEach(
     (entry: IAutoMovieSoftSkin.IParticle, index: number): void => {
       const path: string = `${root}.skin.particles[${index}]`;
@@ -65,14 +65,14 @@ export function validateSoftSkin(
         0,
         count - 1,
       );
-      if (seen[entry.particle])
+      if (seen.has(entry.particle))
         out.push(
           "type",
           `${path}.particle`,
           `particle ${entry.particle} is already skinned`,
           entry.particle,
         );
-      seen[entry.particle] = true;
+      seen.add(entry.particle);
       if (anchored[entry.particle])
         out.push(
           "type",
@@ -174,11 +174,19 @@ export function validateSoftSkin(
  */
 function surfaced(
   domain: IAutoMovieSoftBodyDomain,
-  skinned: readonly boolean[],
+  skinned: Uint8Array,
   particle: number,
 ): boolean {
+  if (skinned[particle] !== 1) return false;
   const columns: number = domain.lattice.columns;
   const rows: number = domain.lattice.rows;
+  if (
+    !Number.isInteger(columns) ||
+    columns < 1 ||
+    !Number.isInteger(rows) ||
+    rows < 1
+  )
+    return false;
   const column: number = particle % columns;
   const row: number = (particle - column) / columns;
   for (let r: number = row - 1; r <= row; ++r)
@@ -191,9 +199,9 @@ function surfaced(
       ] as const)
         if (
           (a === particle || b === particle || d === particle) &&
-          skinned[a] === true &&
-          skinned[b] === true &&
-          skinned[d] === true
+          skinned[a] === 1 &&
+          skinned[b] === 1 &&
+          skinned[d] === 1
         )
           return true;
     }

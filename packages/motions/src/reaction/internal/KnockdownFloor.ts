@@ -130,7 +130,7 @@ export namespace KnockdownFloor {
       folded: IFold,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IMeasure => {
-      const bones: ReturnType<typeof StrikingBody.trunk> = read(
+      const bones: ReturnType<typeof read> = read(
         foldPosture(folded),
         projection,
       );

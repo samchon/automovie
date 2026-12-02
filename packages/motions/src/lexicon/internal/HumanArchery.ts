@@ -13,6 +13,8 @@ import type {
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanLexiconParams,
   IAutoMovieMotionHumanOperate,
+  IAutoMovieMotionHumanPlaying,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanWeaponPresent,
@@ -21,17 +23,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAffordance } from "../../affordance/AutoMovieMotionHumanAffordance";
 import { operate } from "../../affordance/internal/operate";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { pickUp } from "../../handling/internal/pickUp";
-import "../../handling/internal/putDown";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { release } from "../../throwing/internal/release";
 import { HUMAN_ARCHERY_PRESENT_BOW } from "../presets/HUMAN_ARCHERY_PRESENT_BOW";
 import { prepareHumanArcheryCue } from "./HumanArcheryCue";
-import { HumanArcheryData } from "./HumanArcheryData";
 import { HumanWeaponPresent } from "./HumanWeaponPresent";
 
 /*
@@ -79,11 +85,16 @@ export namespace HumanArchery {
   /*
    * Take an arrow by its shaft.
    */
-  export const takeArrow: IAutoMovieMotionHumanActionLaw<
-    IAutoMovieMotionHumanLexiconParams["archery"]["takeArrow"]
-  > = AutoMovieMotionHumanActionRow.of("takeArrow", pickUp, {
-    handle: "nockGrip",
-  });
+  export function takeArrow(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconParams["archery"]["takeArrow"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanHandling.pickUp({
+      ...context,
+      params: { ...context.params, handle: "nockGrip" },
+    });
+  }
 
   /*
    * Set the arrow's nock on the bow's string: the arrow's own `nock` socket is
@@ -91,30 +102,28 @@ export namespace HumanArchery {
    * placement holds that socket on the string (a contact task) where the wrist
    * cannot keep the whole attitude.
    */
-  export const nockArrow: IAutoMovieMotionHumanActionLaw<
+  export function nockArrow(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconParams["archery"]["nockArrow"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanHandling.putDown({
+      ...context,
+      params: byNock(context.params),
+    });
+  }
+
+  /* The preceding pickup is weighed against the same socket as the placement. */
+  export function nockArrowPlaying(
+    params: IAutoMovieMotionHumanLexiconParams["archery"]["nockArrow"],
+  ): IAutoMovieMotionHumanPlaying<
     IAutoMovieMotionHumanLexiconParams["archery"]["nockArrow"]
-  > = {
-    ...HumanArcheryData.nockRow,
-    plan: (
-      context: IAutoMovieMotionHumanActionContext<
-        IAutoMovieMotionHumanLexiconParams["archery"]["nockArrow"]
-      >,
-    ): IAutoMovieMotionHumanActionPlan =>
-      HumanArcheryData.nockRow.plan({
-        ...context,
-        params: byNock(context.params),
-      }),
-    // The grasp that takes the arrow is weighed for the same socket.
-    demands: (
-      ahead: IAutoMovieMotionHumanActionLaw.IAhead<
-        IAutoMovieMotionHumanLexiconParams["archery"]["nockArrow"]
-      >,
-    ): readonly IAutoMovieMotionHumanActionLaw.IDemand[] =>
-      HumanArcheryData.nockRow.demands?.({
-        ...ahead,
-        params: byNock(ahead.params),
-      }) ?? [],
-  };
+  > {
+    return {
+      ...AutoMovieMotionHumanHandling.putDownPlaying(byNock(params)),
+      name: "nockArrow",
+    };
+  }
 
   /*
    * Hold the bow out in one hand on the line from the face to the target.
@@ -131,44 +140,61 @@ export namespace HumanArchery {
    * Draw the string back to the anchor, over `presentBow`: the string is read
    * where the bow arm carries the bow (`onBowArm`).
    */
-  export const drawBow: IAutoMovieMotionHumanActionLaw<
-    IAutoMovieMotionHumanLexiconParams["archery"]["drawBow"]
-  > = {
-    ...HumanArcheryData.drawRow,
-    plan: (
-      context: IAutoMovieMotionHumanActionContext<
-        IAutoMovieMotionHumanLexiconParams["archery"]["drawBow"]
-      >,
-    ): IAutoMovieMotionHumanActionPlan =>
-      HumanArcheryData.drawRow.plan(prepareToAnchor(prepareOnBowArm(context))),
-  };
+  export function drawBow(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconParams["archery"]["drawBow"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return {
+      ...AutoMovieMotionHumanAffordance.operate(
+        prepareToAnchor(prepareOnBowArm(context)),
+      ),
+      family: "operate",
+    };
+  }
 
   /*
    * Open the drawing hand or perform the authored hand-off at the same named
    * event.
    */
-  export const loose: IAutoMovieMotionHumanActionLaw<
-    IAutoMovieMotionHumanLexiconParams["archery"]["loose"]
-  > = {
-    ...AutoMovieMotionHumanActionRow.of("loose", release, {}),
-    plan: (
-      context: IAutoMovieMotionHumanActionContext<
-        IAutoMovieMotionHumanLexiconParams["archery"]["loose"]
-      >,
-    ): IAutoMovieMotionHumanActionPlan => {
-      const { continuation, prop, launch } = context.params;
-      if (continuation === undefined) return release.plan(context);
-      if (prop !== undefined || launch !== undefined)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: "continuation",
-          value: continuation.prop,
-          reason: "the staged hand-off has its own prop and destination",
-          fix: "supply continuation on its own or use the existing release parameters",
-        });
-      return prepareHumanArcheryCue(context, continuation, false);
-    },
-  };
+  export function loose(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconParams["archery"]["loose"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    const { continuation, prop, launch } = context.params;
+    if (continuation === undefined) return release(context);
+    if (prop !== undefined || launch !== undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "continuation",
+        value: continuation.prop,
+        reason: "the staged hand-off has its own prop and destination",
+        fix: "supply continuation on its own or use the existing release parameters",
+      });
+    const plan: IAutoMovieMotionHumanActionPlan = prepareHumanArcheryCue(
+      context,
+      continuation,
+      false,
+    );
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "handoff", length: plan.end, fixed: true, event: false }],
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      overlay: true,
+      interrupts: {
+        any: [{ window: { start: "open", end: 1 }, kind: "inertialize", entry: 0, blend: 0.15 }],
+      },
+      ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
+      phases,
+      base: {
+        ...prepareHumanPlan(planHumanAction(plan, context)),
+        mounts: plan.mounts ?? [],
+        launches: plan.launches ?? [],
+      },
+      parts: [],
+    });
+  }
 
   /*
    * Span a crossbow by its string or its crank.
@@ -445,42 +471,61 @@ function prepareOnBowArm(
       ),
     };
   }
+  const heldBow: IAutoMovieMotionHumanPropReader = { ...reader, frame };
+  function position(
+    t: number,
+    contact: IAutoMovieAffordance,
+  ): ReturnType<ReturnType<IAutoMovieMotionHumanActionContext["prepareAim"]>> {
+    const shown: IAutoMovieRigidTransform = frame(t);
+    return {
+      point: AutoMovieEngineVector3.add(
+        shown.position,
+        AutoMovieEngineQuaternion.rotateVector(
+          shown.rotation,
+          contact.frame.translation,
+        ),
+      ),
+      normal: AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.multiply(shown.rotation, contact.frame.rotation),
+        { x: 0, y: 1, z: 0 },
+      ),
+    };
+  }
   return {
     ...context,
     prop: (subject: string): IAutoMovieMotionHumanPropReader =>
-      subject === bow ? { ...reader, frame } : context.prop(subject),
+      subject === bow ? heldBow : context.prop(subject),
     prepareAim: (
       target: IAutoMovieMotionTarget,
     ): ReturnType<IAutoMovieMotionHumanActionContext["prepareAim"]> => {
       if (target.kind !== "prop" || target.subject !== bow)
         return context.prepareAim(target);
+      const id: string = target.point;
+      const local = (a: IAutoMovieAffordance): boolean => a.id === id;
+      const { articulate }: IAutoMovieMotionHumanProp = reader.prop;
+      const rest = reader.prop.affordances ?? [];
+      const slot: number = rest.findIndex(local);
+      if (articulate === undefined) {
+        const contact: IAutoMovieAffordance | undefined = rest[slot];
+        return contact === undefined
+          ? context.prepareAim(target)
+          : (t: number) => position(t, contact);
+      }
+      const narrow = AutoMovieMotionHumanObject.articulateSite(reader.prop);
       return (t: number) => {
-        const posed: readonly IAutoMovieAffordance[] =
-          reader.prop.articulate?.(reader.state?.(t) ?? {}).affordances ??
-          reader.prop.affordances ??
-          [];
-        // The target's point first enters here, so this scan resolves it.
-        const contact: IAutoMovieAffordance | undefined = posed.find(
-          (a: IAutoMovieAffordance): boolean => a.id === target.point,
+        const state = reader.state?.(t) ?? {};
+        const single = narrow?.call(reader.prop, id, state);
+        if (single !== undefined) return position(t, single);
+        const posed: IAutoMovieMotionHumanProp.IPosed = articulate.call(
+          reader.prop,
+          state,
         );
+        const expected = posed.affordances[slot];
+        // Preserve the fallback for providers outside the fixed-slot contract.
+        const contact: IAutoMovieAffordance | undefined =
+          expected?.id === id ? expected : posed.affordances.find(local);
         if (contact === undefined) return context.prepareAim(target)(t);
-        const shown: IAutoMovieRigidTransform = frame(t);
-        return {
-          point: AutoMovieEngineVector3.add(
-            shown.position,
-            AutoMovieEngineQuaternion.rotateVector(
-              shown.rotation,
-              contact.frame.translation,
-            ),
-          ),
-          normal: AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.multiply(
-              shown.rotation,
-              contact.frame.rotation,
-            ),
-            { x: 0, y: 1, z: 0 },
-          ),
-        };
+        return position(t, contact);
       };
     },
   };

@@ -13,6 +13,7 @@ import type {
 
 import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
 import { prepareHumanShapeFramingSphere } from "./humanShapeFramingSphere";
+import { prepareHumanArmShapeBox } from "./HumanArmShapeBox";
 import type { IHumanRelativePlace } from "./IHumanRelativePlace";
 import type { HumanArmSegment } from "./HumanArmSegment";
 import type { HumanArmPart } from "./HumanArmPart";
@@ -55,27 +56,34 @@ export namespace HumanArmShapes {
    * Returns: The reader of the shapes, in the order of the frame's colliders,
    * at the arm placed.
    */
+  export function prepareColliders<Shape>(
+    at: IAutoMovieMotionHumanArmGeometry.IFrame,
+    prepareShape: IShapePlacement<Shape>,
+  ): (placed: IAutoMovieMotionHumanArmGeometry.IPlaced) => Shape[];
   export function prepareColliders(
     at: IAutoMovieMotionHumanArmGeometry.IFrame,
   ): (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-  ) => IAutoMovieMotionHumanArmGeometry.IShape[] {
-    const placers: readonly IColliderPlacer[] = at.colliders.map(
+  ) => IAutoMovieMotionHumanArmGeometry.IShape[];
+  export function prepareColliders<Shape>(
+    at: IAutoMovieMotionHumanArmGeometry.IFrame,
+    prepareShape: IShapePlacement<Shape | IAutoMovieMotionHumanArmGeometry.IShape> =
+      (collider, shape) => prepareBounded(collider.bone, collider.part, shape),
+  ): (
+    placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+  ) => (Shape | IAutoMovieMotionHumanArmGeometry.IShape)[] {
+    const placers = at.colliders.map(
       (
         c: IAutoMovieMotionHumanArmGeometry.IFrameCollider,
-      ): IColliderPlacer => ({
+      ) => ({
         pose: prepareColliderPose(c),
-        shapes: c.shapes.map(
-          (
-            shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
-          ): Bounded => prepareBounded(c.bone, c.part, shape),
-        ),
+        shapes: c.shapes.map((shape) => prepareShape(c, shape)),
       }),
     );
     return (
       placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-    ): IAutoMovieMotionHumanArmGeometry.IShape[] => {
-      const out: IAutoMovieMotionHumanArmGeometry.IShape[] = [];
+    ): (Shape | IAutoMovieMotionHumanArmGeometry.IShape)[] => {
+      const out: (Shape | IAutoMovieMotionHumanArmGeometry.IShape)[] = [];
       for (const placer of placers) {
         const pose: IAutoMovieMotionHumanColliders.IPlaced["pose"] =
           placer.pose(placed);
@@ -163,17 +171,10 @@ export namespace HumanArmShapes {
   /*
    * A collider of the arm as its placements read it.
    */
-  interface IColliderPlacer {
-    /*
-     * Its world pose.
-     */
-    pose: ReturnType<typeof prepareColliderPose>;
-
-    /*
-     * Its shapes.
-     */
-    shapes: readonly Bounded[];
-  }
+  type IShapePlacement<Shape> = (
+    collider: IAutoMovieMotionHumanArmGeometry.IFrameCollider,
+    shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
+  ) => (pose: IAutoMovieMotionHumanColliders.IPlaced["pose"]) => Shape;
 
   /*
    * The frame's shapes some placement of the arm can bring a probe or a
@@ -266,9 +267,8 @@ export namespace HumanArmShapes {
     shape: number,
   ): (p: IAutoMovieVector3) => IAutoMovieVector3 {
     const s: IAutoMovieMotionHumanArmGeometry.IShape = at.shapes[shape]!;
-    const normal: ReturnType<
-      typeof AutoMovieEnginePhysics.physicalShapeNormalPrepare
-    > = AutoMovieEnginePhysics.preparePhysicalShapeNormal(s.shape)(s.pose);
+    const normal =
+      AutoMovieEnginePhysics.preparePhysicalShapeNormal(s.shape)(s.pose);
     return (p: IAutoMovieVector3): IAutoMovieVector3 =>
       normal(
         p,
@@ -303,33 +303,38 @@ export namespace HumanArmShapes {
   export function prepareGap(
     at: IAutoMovieMotionHumanArmGeometry.IFrame,
     shape: number,
-  ): ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
-  > {
+  ): AutoMovieEnginePhysics.ISegmentDistance {
     const s: IAutoMovieMotionHumanArmGeometry.IShape = at.shapes[shape]!;
-    return AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(s.shape)(s.pose);
+    try {
+      return AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(s.shape)(s.pose);
+    } catch (error) {
+      return (): never => { throw error; };
+    }
   }
 
   /*
    * Read the world support points of a fixed waypoint shape. The prepared
    * placement owns their lifetime; changing arm coordinates only moves the
-   * opposing solid. Prepare when a certificate first reaches this shape.
+   * opposing solid. A shape failure is reported when a certificate uses it.
    */
   export function prepareFixedSolid(
     frame: IAutoMovieMotionHumanArmGeometry.IFrame,
     index: number,
-  ): AutoMovieEnginePhysicsGjkTypes.ISolid {
+  ): () => AutoMovieEnginePhysicsGjkTypes.ISolid {
     const shape: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[index]!;
-    return AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape.shape)(shape.pose);
+    try {
+      const solid: AutoMovieEnginePhysicsGjkTypes.ISolid =
+        AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape.shape)(shape.pose);
+      return (): AutoMovieEnginePhysicsGjkTypes.ISolid => solid;
+    } catch (error) {
+      return (): never => { throw error; };
+    }
   }
 
   /*
-   * An arm's collider shapes at one placement (`colliders`) and their convex
-   * solids, built at most once per placement and shared by every reader of
-   * it: the forward pairs' links, the reverse corners, the other arm's
-   * crossings and the sweeps' casts. A placement and its frame are immutable
-   * prepared records, so each read returns what a fresh build would, in any
-   * reading order.
+   * An arm's collider shapes at one placement and the readers of their
+   * convex solids. Each reader binds the shape's fixed local geometry before
+   * the arm is placed.
    */
   export interface IPlacedColliders {
     /*
@@ -337,9 +342,10 @@ export namespace HumanArmShapes {
      */
     shapes: readonly IAutoMovieMotionHumanArmGeometry.IShape[];
     /*
-     * A shape's convex solid, built when first read.
+     * The reader of a shape's convex solid at this placement.
      */
     solid: (index: number) => AutoMovieEnginePhysicsGjkTypes.ISolid;
+    distance: (index: number) => AutoMovieEnginePhysics.ISegmentDistance;
   }
 
   /*
@@ -352,17 +358,33 @@ export namespace HumanArmShapes {
   ): (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
   ) => IPlacedColliders {
-    const colliders: ReturnType<typeof prepareColliders> =
-      prepareColliders(frame);
+    const colliders = prepareColliders(frame, (collider, shape) => {
+      const bounded = prepareBounded(
+        collider.bone,
+        collider.part,
+        shape,
+        prepareHumanArmShapeBox(shape),
+      );
+      const solid = prepareSolid(shape);
+      const distance = prepareDistance(shape);
+      return (pose) => ({ shape: bounded(pose), solid, distance });
+    });
     return (
       placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     ): IPlacedColliders => {
-      const shapes: IAutoMovieMotionHumanArmGeometry.IShape[] =
-        colliders(placed);
+      const shapes: ReturnType<typeof colliders> = colliders(placed);
+      const solids: (AutoMovieEnginePhysicsGjkTypes.ISolid | undefined)[] = [];
+      const distances: (AutoMovieEnginePhysics.ISegmentDistance | undefined)[] = [];
       return {
-        shapes,
-        solid: (index: number): AutoMovieEnginePhysicsGjkTypes.ISolid =>
-          AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shapes[index]!.shape)(shapes[index]!.pose),
+        shapes: shapes.map((entry) => entry.shape),
+        solid: (index: number): AutoMovieEnginePhysicsGjkTypes.ISolid => {
+          const placed = shapes[index]!;
+          return (solids[index] ??= placed.solid(placed.shape.pose));
+        },
+        distance: (index: number): AutoMovieEnginePhysics.ISegmentDistance => {
+          const placed = shapes[index]!;
+          return (distances[index] ??= placed.distance(placed.shape.pose));
+        },
       };
     };
   }
@@ -394,6 +416,28 @@ export namespace HumanArmShapes {
       ),
       turn,
     });
+  }
+}
+
+function prepareDistance(
+  shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
+): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance> {
+  try {
+    return AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape);
+  } catch (error) {
+    return () => (): never => { throw error; };
+  }
+}
+
+function prepareSolid(
+  shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
+): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid> {
+  try {
+    return AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape);
+  } catch (error) {
+    return (): never => {
+      throw error;
+    };
   }
 }
 

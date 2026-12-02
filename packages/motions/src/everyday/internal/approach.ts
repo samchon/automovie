@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanApproach,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
+import { planWalkApproach } from "../../compose/locomotion/walkApproach";
 import { walkCuts } from "../../compose/locomotion/walkCuts";
 import { WALK_APPROACH_CLEARANCE } from "../../compose/locomotion/walkApproach";
 import { WALK_APPROACH_HORIZON } from "../../compose/locomotion/walkApproach";
@@ -38,6 +38,6 @@ export namespace approach {
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanApproach.IParams>,
   ): IAutoMovieMotionHumanActionPlan {
-    return AutoMovieMotionHumanStep.approach(context, context.params);
+    return planWalkApproach(context);
   }
 }

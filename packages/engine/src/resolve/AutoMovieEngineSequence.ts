@@ -1,5 +1,6 @@
 import {
   IAutoMovieClip,
+  IAutoMovieChannel,
   IAutoMovieTrack,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
@@ -12,8 +13,8 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { prepareNormalizeClipTime } from "../math/internal/normalizeClipTime";
 import { AutoMovieEngineResolve } from "./AutoMovieEngineResolve";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
-import { slerpChannelValues } from "./internal/slerpChannelValues";
-import { lerpChannelValues } from "./internal/lerpChannelValues";
+import { prepareSlerpChannelValues } from "./internal/slerpChannelValues";
+import { prepareLerpChannelValues } from "./internal/lerpChannelValues";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { clipDurationFault } from "../validation/internal/clipDurationFault";
 import { AutoMovieEngineMotionValidation } from "../validation/AutoMovieEngineMotionValidation";
@@ -59,11 +60,9 @@ export namespace AutoMovieEngineSequence {
       keys: tracks.keys,
       sample: (t: number): IAutoMovieSampledChannel[] => {
         const time: number = tracks.normalize(t);
-        return clip.tracks.map(
-          (track: IAutoMovieTrack, place: number): IAutoMovieSampledChannel => ({
-            channel: track.channel,
-            value: tracks.reads[place]!(time),
-          }),
+        return tracks.tracks.map(
+          (track: IPreparedTrack): IAutoMovieSampledChannel =>
+            sampleTrack(track, time),
         );
       },
     };
@@ -80,43 +79,59 @@ export namespace AutoMovieEngineSequence {
   ): ISampleClipSequence {
     const prepared: IPreparedTracks[] = clips.map(prepareTracks);
     const keys: string[] = [];
+    const places: Map<string, number> = new Map();
     const candidates: ISampleClipSequenceCandidate[][] = [];
-    clips.forEach((clip: IAutoMovieClip, clipPlace: number): void => {
-      clip.tracks.forEach((track: IAutoMovieTrack, trackPlace: number): void => {
-        const key: string = prepared[clipPlace]!.keys[trackPlace]!;
-        let place: number = keys.indexOf(key);
-        if (place < 0) {
+    prepared.forEach((clip: IPreparedTracks, clipPlace: number): void => {
+      clip.tracks.forEach((track: IPreparedTrack, trackPlace: number): void => {
+        const key: string = clip.keys[trackPlace]!;
+        let place: number | undefined = places.get(key);
+        if (place === undefined) {
           place = keys.push(key) - 1;
+          places.set(key, place);
           candidates.push([]);
         }
         candidates[place]!.push({
           clip: clipPlace,
-          track: trackPlace,
-          start: track.times[0]!,
+          track,
         });
       });
     });
+    const selections: ((
+      t: number,
+    ) => ISampleClipSequenceCandidate | undefined)[] = candidates.map(
+      (ordered: ISampleClipSequenceCandidate[]) => {
+        ordered.sort(
+          (
+            left: ISampleClipSequenceCandidate,
+            right: ISampleClipSequenceCandidate,
+          ): number =>
+            left.track.start - right.track.start || left.clip - right.clip,
+        );
+        const next: (t: number) => number =
+          AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+            ordered.length,
+            (index: number): number => ordered[index]!.track.start,
+          );
+        return (t: number): ISampleClipSequenceCandidate | undefined =>
+          ordered[next(t) - 1];
+      },
+    );
     return {
       keys,
-      sample: (t: number): (IAutoMovieSampledChannel | undefined)[] =>
-        candidates.map(
-          (
-            list: ISampleClipSequenceCandidate[],
-          ): IAutoMovieSampledChannel | undefined => {
-            let winner: ISampleClipSequenceCandidate | undefined;
-            for (const candidate of list) {
-              if (candidate.start > t) continue;
-              if (winner === undefined || candidate.start >= winner.start)
-                winner = candidate;
-            }
-            if (winner === undefined) return undefined;
-            const source: IPreparedTracks = prepared[winner.clip]!;
-            return {
-              channel: clips[winner.clip]!.tracks[winner.track]!.channel,
-              value: source.reads[winner.track]!(source.normalize(t)),
-            };
-          },
-        ),
+      sample: (t: number): (IAutoMovieSampledChannel | undefined)[] => {
+        const normalized: number[] = [];
+        return selections.map((select) => {
+          const winner: ISampleClipSequenceCandidate | undefined = select(t);
+          if (winner === undefined) return undefined;
+          const source: IPreparedTracks = prepared[winner.clip]!;
+          let time: number | undefined = normalized[winner.clip];
+          if (time === undefined) {
+            time = source.normalize(t);
+            normalized[winner.clip] = time;
+          }
+          return sampleTrack(winner.track, time);
+        });
+      },
     };
   }
 
@@ -126,20 +141,33 @@ export namespace AutoMovieEngineSequence {
   function prepareTracks(clip: IAutoMovieClip): IPreparedTracks {
     validateClipDuration(clip.duration);
     const keys: string[] = [];
-    const reads: ((time: number) => number[])[] = clip.tracks.map(
-      (track: IAutoMovieTrack): ((time: number) => number[]) => {
+    const seen: Set<string> = new Set();
+    const tracks: IPreparedTrack[] = clip.tracks.map(
+      (track: IAutoMovieTrack): IPreparedTrack => {
         const key: string = AutoMovieEngineResolve.channelKey(track.channel);
-        if (keys.includes(key))
+        if (seen.has(key))
           throw new Error(`duplicate track channel "${key}"`);
+        seen.add(key);
         keys.push(key);
-        return prepareTrack(track, key, clip.duration);
+        return {
+          channel: { ...track.channel },
+          start: track.times[0]!,
+          read: prepareTrack(track, key, clip.duration),
+        };
       },
     );
     return {
       keys,
-      reads,
+      tracks,
       normalize: prepareNormalizeClipTime(clip.duration, clip.loop),
     };
+  }
+
+  function sampleTrack(
+    track: IPreparedTrack,
+    time: number,
+  ): IAutoMovieSampledChannel {
+    return { channel: { ...track.channel }, value: track.read(time) };
   }
 
   /*
@@ -153,8 +181,9 @@ export namespace AutoMovieEngineSequence {
     key: string,
     duration: number,
   ): (time: number) => number[] {
-    const { times, values, interpolation, channel }: IAutoMovieTrack = track;
     validateTrackShape(track, key, duration);
+    const { values, interpolation, channel }: IAutoMovieTrack = track;
+    const times: number[] = track.times.slice();
 
     const cubic: boolean = interpolation === "cubicspline";
     // Stored stride per keyframe; cubicspline stores in-tangent/value/out-tangent.
@@ -176,28 +205,34 @@ export namespace AutoMovieEngineSequence {
       return values.slice(base, base + width);
     }
 
-    return (time: number): number[] => {
-      if (time <= times[0]!) return valueAt(0);
-      const lastIdx: number = times.length - 1;
-      if (time >= times[lastIdx]!) return valueAt(lastIdx);
-
-      const lo: number = segmentAt(time);
+    const keys: number[][] = times.map((_time, index) => valueAt(index));
+    if (keys.length === 1) return (): number[] => keys[0]!.slice();
+    const starts: number[] = times.slice(0, -1);
+    const segments = starts.map((start, lo) => {
       const hi: number = lo + 1;
-      const span: number = times[hi]! - times[lo]!;
-      const localT: number = (time - times[lo]!) / span;
+      const span: number = times[hi]! - start;
+      const left: number[] = keys[lo]!;
+      const right: number[] = keys[hi]!;
 
       // glTF STEP holds v_k for t_k <= t < t_{k+1}: an EXACT hit on the right key
       // (the bisect tie resolves it into the segment ENDING there, localT = 1)
       // belongs to the segment STARTING at that key (#1054). The fixed sampling
       // clock lands exactly on frame-aligned keys, so without this every step
       // change played one sample late, and asymmetrically to `ease("step", 1)`.
-      if (interpolation === "step")
-        return localT >= 1 ? valueAt(hi) : valueAt(lo);
-      if (cubic)
-        return cubicHermite(track, lo, hi, span, localT, width, stride);
-      return rotation
-        ? slerpChannelValues(valueAt(lo), valueAt(hi), localT)
-        : lerpChannelValues(valueAt(lo), valueAt(hi), localT);
+      const interpolate: (u: number) => number[] = interpolation === "step"
+        ? (u) => (u >= 1 ? right : left).slice()
+        : cubic
+          ? prepareCubicHermite(values, rotation, lo, hi, span, width, stride)
+          : rotation
+            ? prepareSlerpChannelValues(left, right)
+            : prepareLerpChannelValues(left, right);
+      return (t: number): number[] => interpolate((t - start) / span);
+    });
+    const last: number = times.length - 1;
+    return (t: number): number[] => {
+      if (t <= times[0]!) return keys[0]!.slice();
+      if (t >= times[last]!) return keys[last]!.slice();
+      return segments[segmentAt(t)]!(t);
     };
   }
 
@@ -208,31 +243,32 @@ export namespace AutoMovieEngineSequence {
    * results are renormalized (interpolated quaternions drift off the unit
    * sphere).
    */
-  function cubicHermite(
-    track: IAutoMovieTrack,
+  function prepareCubicHermite(
+    values: readonly number[],
+    rotation: boolean,
     lo: number,
     hi: number,
     span: number,
-    t: number,
     width: number,
     stride: number,
-  ): number[] {
-    const { values, channel }: IAutoMovieTrack = track;
-    const out: number[] = new Array<number>(width);
+  ): (u: number) => number[] {
+    const read: ((u: number) => number)[] = new Array(width);
     for (let c: number = 0; c < width; ++c) {
       const vLo: number = values[lo * stride + width + c]!;
       const bLo: number = values[lo * stride + 2 * width + c]!;
       const vHi: number = values[hi * stride + width + c]!;
       const aHi: number = values[hi * stride + c]!;
-      out[c] = AutoMovieEngineMath.prepareCubicHermiteValue(
+      read[c] = AutoMovieEngineMath.prepareCubicHermiteValue(
         vLo,
         bLo,
         vHi,
         aHi,
         span,
-      )(t);
+      );
     }
-    return AutoMovieEngineResolve.channelIsRotation(channel) ? normalizeQuatArray(out) : out;
+    return rotation
+      ? (u) => normalizeQuatArray(read.map((part) => part(u)))
+      : (u) => read.map((part) => part(u));
   }
 
   function normalizeQuatArray(q: number[]): number[] {
@@ -275,13 +311,18 @@ export namespace AutoMovieEngineSequence {
 
   interface IPreparedTracks {
     keys: string[];
-    reads: ((time: number) => number[])[];
+    tracks: IPreparedTrack[];
     normalize: (t: number) => number;
+  }
+
+  interface IPreparedTrack {
+    channel: IAutoMovieChannel;
+    start: number;
+    read: (time: number) => number[];
   }
 
   interface ISampleClipSequenceCandidate {
     clip: number;
-    track: number;
-    start: number;
+    track: IPreparedTrack;
   }
 }

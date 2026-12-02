@@ -33,7 +33,7 @@ export function prepareReadsPreparedTrack(
         ? "trunk"
         : motionHumanChannel(
             track.type === "aim"
-              ? track.bones[track.bones.length - 1]!
+              ? track.chain[track.chain.length - 1]!.bone
               : track.bone,
           );
   return (

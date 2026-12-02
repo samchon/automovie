@@ -7,6 +7,7 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
@@ -19,7 +20,7 @@ import { readHumanBone } from "../../body/internal/readHumanBone";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./resolveHumanPosture";
 import type { IHumanFloorReadingReading } from "./IHumanFloorReadingReading";
-import { prepareHumanColliderPlacement } from "./HumanColliderPlacement";
+import { prepareHumanColliderPlacementPlace } from "./humanColliderPlacementPlace";
 
 /*
  * The reading of a posture.
@@ -39,38 +40,40 @@ export function prepareHumanFloorReading(
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const posing: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
-  const place: ReturnType<typeof prepareHumanColliderPlacement> =
-    prepareHumanColliderPlacement(body);
-  const segments: readonly ISegment[] = body.colliders.segments.map(
-    ({ bone, shapes }): ISegment => ({
-      bone: AutoMovieEngineBoneIndex[bone as AutoMovieHumanoidBone],
-      bears: bearing.flatMap((bears: RegExp, k: number): number[] =>
-        bears.test(bone) ? [k] : [],
-      ),
-      candidates: shapes.map(
-        (
-          shape: IAutoMoviePhysicalShape,
-        ): ReturnType<typeof prepareCandidates> | undefined =>
-          shape.kind === "hull" ? undefined : prepareCandidates(shape),
-      ),
-    }),
+  const matches: readonly RegExp[] = bearing.map(
+    (pattern: RegExp): RegExp => new RegExp(pattern),
   );
-  // The segments of the bones the body has, and each bearing part's shapes
-  // among theirs: the skeleton fixes both, whatever the posture.
-  const present: readonly ISegment[] = segments.filter(
-    (_: ISegment, s: number): boolean =>
-      readHumanBone(
-        body,
-        body.colliders.segments[s]!.bone as AutoMovieHumanoidBone,
-      ) !== undefined,
+  const members: number[][] = matches.map((): number[] => []);
+  const owners: AutoMovieHumanoidBone[] = [];
+  const present: IAutoMovieMotionHumanColliders.ISegment[] =
+    body.colliders.segments.filter(
+      ({ bone }): boolean =>
+        readHumanBone(body, bone as AutoMovieHumanoidBone) !== undefined,
+    );
+  const place = prepareHumanColliderPlacementPlace(
+    present,
+    ({ bone, shapes }): ISegment => {
+      const bears: number[] = matches.flatMap(
+        (match: RegExp, k: number): number[] => {
+          match.lastIndex = 0;
+          return match.test(bone) ? [k] : [];
+        },
+      );
+      return {
+        bears,
+        shapes: shapes.map((shape: IAutoMoviePhysicalShape): IShape => {
+          const index: number = owners.push(bone as AutoMovieHumanoidBone) - 1;
+          for (const k of bears) members[k]!.push(index);
+          return {
+            index,
+            transform: shape.transform,
+            bounds: AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame(shape),
+            candidates: shape.kind === "hull" ? undefined : prepareCandidates(shape),
+          };
+        }),
+      };
+    },
   );
-  const members: number[][] = bearing.map((): number[] => []);
-  let count: number = 0;
-  for (const { bears, candidates } of present)
-    for (let i: number = 0; i < candidates.length; ++i) {
-      for (const k of bears) members[k]!.push(count);
-      ++count;
-    }
   const read: readonly ITarget[] = targets.map(
     ({ bone, point }: IOfTargetsItem): ITarget => ({
       bone: AutoMovieEngineBoneIndex[bone],
@@ -82,74 +85,76 @@ export function prepareHumanFloorReading(
     read: (
     posture: IAutoMovieMotionHumanPosture,
   ): IHumanFloorReadingReading => {
-  const bones: IAutoMovieResolvedBones = posing(resolve(posture).pose);
-  const lows: number[] = [];
-  const owners: AutoMovieHumanoidBone[] = [];
-  const heights: number[] = [];
-  const spots: IAutoMovieVector3[] = [];
-  const of: number[] = [];
-  const parts: number[] = bearing.map((): number => Infinity);
-  place(bones).forEach((segment, s: number): void => {
-    const { bears, candidates }: ISegment = present[s]!;
-    segment.shapes.forEach((shape, i: number): void => {
-      const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        segment.pose.position,
-        AutoMovieEngineQuaternion.rotateVector(
-          segment.pose.rotation,
-          shape.transform.position,
-        ),
-      );
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        segment.pose.rotation,
-        shape.transform.rotation,
-      );
-      const found: ICandidate[] = [];
-      const box: IOfBox = AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame(shape)(centre, rotation, shape.kind !== "hull"
-          ? undefined
-          : (point: IAutoMovieVector3): void => {
-              point.x = centre.x + point.x;
-              point.y = centre.y + point.y;
-              point.z = centre.z + point.z;
-              found.push({ point, lift: 0 });
-            });
-      lows.push(box.min.y);
-      owners.push(segment.bone);
-      const supports: readonly ICandidate[] =
-        candidates[i]?.(centre, rotation) ?? found;
-      for (const c of supports) {
-        heights.push(c.point.y - c.lift);
-        spots.push(c.point);
-        of.push(lows.length - 1);
-      }
-      for (const k of bears) parts[k] = Math.min(parts[k]!, box.min.y);
-    });
-  });
-  return {
-    parts,
-    members,
-    points: read.map((target: ITarget): IAutoMovieVector3 => {
-      const at: IAutoMovieResolvedBone = bones[target.bone]!;
-      return target.point === undefined
-        ? at.worldPosition
-        : AutoMovieEngineVector3.add(
-            at.worldPosition,
+      const bones: IAutoMovieResolvedBones = posing(resolve(posture).pose);
+      const lows: number[] = new Array<number>(owners.length).fill(Infinity);
+      const heights: number[] = [];
+      const spots: IAutoMovieVector3[] = [];
+      const of: number[] = [];
+      const parts: number[] = new Array<number>(members.length).fill(Infinity);
+      place(bones).forEach((segment): void => {
+        const { bears, shapes }: ISegment = segment.prepared;
+        shapes.forEach(({ index, transform, bounds, candidates }: IShape): void => {
+          const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+            segment.pose.position,
             AutoMovieEngineQuaternion.rotateVector(
-              at.worldRotation,
-              target.point,
+              segment.pose.rotation,
+              transform.position,
             ),
           );
-    }),
-    turns: read.map(
-      (target: ITarget): IAutoMovieQuaternion =>
-        bones[target.bone]!.worldRotation,
-    ),
-    lows,
-    owners,
-    heights,
-    spots,
-    of,
-    bones,
-  };
+          const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+            segment.pose.rotation,
+            transform.rotation,
+          );
+          const found: ICandidate[] = [];
+          const box: IOfBox = bounds(
+            centre,
+            rotation,
+            candidates !== undefined
+              ? undefined
+              : (point: IAutoMovieVector3): void => {
+                  point.x = centre.x + point.x;
+                  point.y = centre.y + point.y;
+                  point.z = centre.z + point.z;
+                  found.push({ point, lift: 0 });
+                },
+          );
+          lows[index] = box.min.y;
+          const supports: readonly ICandidate[] =
+            candidates?.(centre, rotation) ?? found;
+          for (const c of supports) {
+            heights.push(c.point.y - c.lift);
+            spots.push(c.point);
+            of.push(index);
+          }
+          for (const k of bears) parts[k] = Math.min(parts[k]!, box.min.y);
+        });
+      });
+      return {
+        parts,
+        members,
+        points: read.map((target: ITarget): IAutoMovieVector3 => {
+          const at: IAutoMovieResolvedBone = bones[target.bone]!;
+          return target.point === undefined
+            ? at.worldPosition
+            : AutoMovieEngineVector3.add(
+                at.worldPosition,
+                AutoMovieEngineQuaternion.rotateVector(
+                  at.worldRotation,
+                  target.point,
+                ),
+              );
+        }),
+        turns: read.map(
+          (target: ITarget): IAutoMovieQuaternion =>
+            bones[target.bone]!.worldRotation,
+        ),
+        lows,
+        owners: [...owners],
+        heights,
+        spots,
+        of,
+        bones,
+      };
     },
   };
 }
@@ -176,9 +181,15 @@ export interface IHumanFloorReader {
  * and each of its shapes' support candidates, none for a hull.
  */
 interface ISegment {
-  bone: number;
   bears: readonly number[];
-  candidates: readonly (ReturnType<typeof prepareCandidates> | undefined)[];
+  shapes: readonly IShape[];
+}
+
+interface IShape {
+  index: number;
+  transform: IAutoMoviePhysicalShape["transform"];
+  bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame>;
+  candidates: ReturnType<typeof prepareCandidates> | undefined;
 }
 
 /*

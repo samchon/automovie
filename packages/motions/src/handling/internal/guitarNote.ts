@@ -3,10 +3,9 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanGuitarNote,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
@@ -42,25 +41,9 @@ import { resolveGuitarStringContact } from "./resolveGuitarStringContact";
  *
  * Events: `stop`, `pluck` and `release`.
  */
-export const guitarNote: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGuitarNote> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "guitarNote",
-    interrupts: {},
-    plan: act,
-  });
-
-/*
- * The note's act: the left index lands on the stop by `stopAt` and holds it,
- * the right index sweeps across the string centred on `pluckAt`, and both lift
- * away by the end.
- * Parameter context: The guitar, the fret, the string and the three times.
- * Returns: The act.
- * When the times do not rise strictly, a hand holds something, or the guitar
- * is not fixed on its own: refused on `stopAt`, `hands` or `prop`.
- */
-function act(
+export function guitarNote(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGuitarNote>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanGuitarNote = context.params;
   admit(context);
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.prop);
@@ -110,7 +93,7 @@ function act(
       ],
     });
   const lift: number = context.body.measure.hand / 8;
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     decisive: "pluck",
@@ -166,7 +149,7 @@ function act(
         back: "end",
       }),
     ],
-  };
+  });
 }
 
 /*

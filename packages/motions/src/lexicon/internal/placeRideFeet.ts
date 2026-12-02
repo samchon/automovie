@@ -30,12 +30,11 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { ankleRidePedalFoot } from "./ankleRidePedalFoot";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
@@ -190,14 +189,15 @@ export namespace placeRideFeet {
    */
   export function retain(input: IRetain): IRetained | undefined {
     const { entry, foot, goal, support, side, id, start } = input;
-    const site: IAutoMovieMotionHumanPropReader["site"] = support.site;
+    const prepareSite: IAutoMovieMotionHumanPropReader["prepareSite"] =
+      support.prepareSite;
     if (
       entry.base.kind !== "seated" ||
       entry.base.seat?.astride !== true ||
       !foot.planted ||
       goal.on !== undefined ||
       goal.contact === undefined ||
-      site === undefined ||
+      prepareSite === undefined ||
       !support.prop.affordances?.some(
         (a: IAutoMovieAffordance): boolean =>
           a.id === id && a.kind === "stirrup",
@@ -216,12 +216,13 @@ export namespace placeRideFeet {
           retainedSocket(entry.socket) !== undefined,
       );
     if (bearing === undefined) return undefined;
+    const site = prepareSite.call(support, id);
     const socket: IRetained["socket"] = retainedSocket(bearing.socket)!;
     const contact: IAutoMovieVector3 =
       socket === "ball" ? goal.contact : socket;
 
     const local: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.relative(site.call(support, id, start), {
+      AutoMovieEngineRigidTransform.prepareRelative(site(start))({
         position: foot.ankle,
         rotation: foot.rotation,
       });
@@ -239,12 +240,11 @@ export namespace placeRideFeet {
       ): IAutoMovieHumanLimbGoal {
         const part: IAutoMovieTransform | undefined = sample?.point(id);
         const ankle: IAutoMovieRigidTransform =
-          AutoMovieEngineRigidTransform.compose(
+          AutoMovieEngineRigidTransform.prepareCompose(
             part === undefined
-              ? site.call(support, id, t)
+              ? site(t)
               : { position: part.translation, rotation: part.rotation },
-            local,
-          );
+          )(local);
         return {
           ...goal,
           point: ankle.position,
@@ -278,7 +278,9 @@ export namespace placeRideFeet {
       if (id === undefined) continue;
       const goal: IAutoMovieHumanLimbGoal | undefined =
         side === "left" ? limbs.leftLeg : limbs.rightLeg;
-      if (support.prop.points[id] === undefined || goal === undefined)
+      const rest: IAutoMovieMotionHumanProp.IPointsEntry | undefined =
+        support.prop.points[id];
+      if (rest === undefined || goal === undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "affordance",
           axis: "feet",
@@ -288,13 +290,13 @@ export namespace placeRideFeet {
             values: Object.keys(support.prop.points),
           },
           reason:
-            support.prop.points[id] === undefined
+            rest === undefined
               ? `${on} has no point ${id} for the ${side} foot`
               : `the ${side} foot rests on nothing of ${on} when the ride begins`,
           fix: "name one of the support's points, and sit with that foot on its rest first",
         });
       if (placeFeet === true) {
-        placed.push(placedRideFoot(context, support, side, id));
+        placed.push(placedRideFoot(context, support, side, id, rest));
         continue;
       }
       const held: IRetained | undefined = retain({
@@ -352,6 +354,7 @@ export namespace placeRideFeet {
     t: number,
     weight: number,
   ) => IAutoMovieHumanLimbGoal {
+    const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
     return (
       pose: IAutoMovieMotionHumanPosture,
       t: number,
@@ -370,24 +373,19 @@ export namespace placeRideFeet {
       );
       const bearing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         level,
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 1, y: 0, z: 0 },
-          (Math.atan2(normal.z, normal.y) * 180) / Math.PI,
-        ),
+        pitch((Math.atan2(normal.z, normal.y) * 180) / Math.PI),
       );
-      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
+      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(
         entry,
         bearing,
-        weight,
-      );
-      const ball: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      )(weight);
+      const ball: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
         AutoMovieEngineVector3.add(
           goal.point,
           AutoMovieEngineQuaternion.rotateVector(entry, foot.contact),
         ),
         target.point,
-        weight,
-      );
+      )(weight);
       // The entry seed prescribes a fit for its entering target and rotation.
       const { seed: _seed, ...entering }: IAutoMovieHumanLimbGoal = goal;
       return {
@@ -409,35 +407,31 @@ export namespace placeRideFeet {
   export function admit(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRide.IParams>,
     feet: readonly IRideFoot[],
-    posture: (local: number) => IAutoMovieMotionHumanPosture,
-    from: number,
+    posture: (t: number) => IAutoMovieMotionHumanPosture,
+    start: number,
   ): void {
-    const sockets: IAutoMovieHumanoidSurfaces.IFrame[] = feet.map(
-      ({ side }: IRideFoot): IAutoMovieHumanoidSurfaces.IFrame =>
-        context.body.surfaces.sockets[
-          side === "left" ? "ballLeft" : "ballRight"
-        ],
-    );
+    const supports = feet.map((foot: IRideFoot) => {
+      const socket: IAutoMovieHumanoidSurfaces.IFrame = context.body.surfaces.sockets[
+        foot.side === "left" ? "ballLeft" : "ballRight"
+      ];
+      return { foot, socket, bone: AutoMovieEngineBoneIndex[socket.bone] };
+    });
     // Each foot has its own side and so its own socket bone: none repeats.
     const bones: IHumanPoseBones = preparePoseBones(
       context.body,
-      sockets.map(
-        ({
-          bone,
-        }: IAutoMovieHumanoidSurfaces.IFrame): AutoMovieHumanoidBone => bone,
-      ),
+      supports.map(({ socket }): AutoMovieHumanoidBone => socket.bone),
     );
-    const duration: number = context.params.duration;
-    const sampleCount: number = Math.max(1, Math.ceil((duration - from) * 24));
+    const length: number = context.params.duration - start;
+    const resolve = prepareResolveHumanPosture(context.body);
+    const sampleCount: number = Math.max(1, Math.ceil(length * 24));
     for (let index: number = 0; index <= sampleCount; ++index) {
-      const local: number = from + ((duration - from) * index) / sampleCount;
+      const t: number = start + (length * index) / sampleCount;
       const placed: IAutoMovieResolvedBones = bones(
-        resolveHumanPosture(context.body, posture(local)).pose,
+        resolve(posture(t)).pose,
       );
-      for (const [index, foot] of feet.entries()) {
-        const socket: IAutoMovieHumanoidSurfaces.IFrame = sockets[index]!;
-        const bone: IAutoMovieResolvedBone =
-          placed[AutoMovieEngineBoneIndex[socket.bone]]!;
+      const filmT: number = context.offset + t;
+      for (const { foot, socket, bone: index } of supports) {
+        const bone: IAutoMovieResolvedBone = placed[index]!;
         const shown: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           bone.worldPosition,
           AutoMovieEngineQuaternion.rotateVector(
@@ -447,7 +441,7 @@ export namespace placeRideFeet {
         );
         const gap: number = AutoMovieEngineVector3.distance(
           shown,
-          foot.at(context.offset + local).point,
+          foot.at(filmT).point,
         );
         if (gap > HUMAN_FOOT_BEARING)
           throw new AutoMovieMotionHumanRefusal({
@@ -467,7 +461,7 @@ export namespace placeRideFeet {
               " by " +
               (1000 * gap).toFixed(1) +
               " mm at " +
-              local.toFixed(2) +
+              t.toFixed(2) +
               " s",
             fix: "use a seat and foot support within the performer's seated reach",
           });
@@ -528,6 +522,7 @@ export namespace placeRideFeet {
    */
   export function reach(props: IReach): void {
     const { context, pedals } = props;
+    const hipsAt = prepareHipJoints(context.body);
     const duration: number = context.params.duration;
     const count: number = Math.max(1, Math.ceil(duration * 24));
     const times: number[] = Array.from(
@@ -566,8 +561,7 @@ export namespace placeRideFeet {
       const modelled: ankleRidePedalFoot.ITurn = props.turns(worst.at)[p]!;
       if (modelled.shortfall <= HUMAN_FOOT_BEARING) return;
       const posed: IAutoMovieMotionHumanPosture = props.posture(worst.at);
-      const hip: IAutoMovieVector3 = hipJoints(
-        context.body,
+      const hip: IAutoMovieVector3 = hipsAt(
         posed.root,
         humanPostureHeading(posed),
         posed.joints.hips,
@@ -601,14 +595,13 @@ export namespace placeRideFeet {
     support: IAutoMovieMotionHumanPropReader,
     side: AutoMovieHumanSide,
     id: string,
+    rest: IAutoMovieMotionHumanProp.IPointsEntry,
   ): IRideFoot {
-    const contact: IAutoMovieVector3 = humanFootOffset(
+    const contact: IAutoMovieVector3 = prepareHumanFootOffset(
       context.body,
       side,
       "ball",
-    );
-    const rest: IAutoMovieMotionHumanProp["points"][string] =
-      support.prop.points[id]!;
+    )();
     const surface: IAutoMovieAffordance | undefined =
       support.prop.affordances?.find(
         (item: IAutoMovieAffordance): boolean => item.id === id,
@@ -661,10 +654,8 @@ function enteringBall(
 ): IAutoMovieVector3 {
   const socket: IAutoMovieHumanoidSurfaces.IFrame =
     context.body.surfaces.sockets[side === "left" ? "ballLeft" : "ballRight"];
-  const bone: IAutoMovieResolvedBone = poseBones(
-    context.body,
+  const bone: IAutoMovieResolvedBone = preparePoseBones(context.body, [socket.bone])(
     context.entry.pose,
-    [socket.bone],
   )[AutoMovieEngineBoneIndex[socket.bone]]!;
   return AutoMovieEngineVector3.add(
     bone.worldPosition,

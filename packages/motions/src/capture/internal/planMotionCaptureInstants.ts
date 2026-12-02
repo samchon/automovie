@@ -16,17 +16,22 @@ export function planMotionCaptureInstants(
   times: IAutoMovieMotionHumanPlanMotionCaptureInstants.ITimes,
 ): IAutoMovieMotionHumanPlanMotionCaptureInstants.IResult {
   const instants: IPlanMotionCaptureInstantsInstant[] = [];
+  const byMillisecond: Record<string, IPlanMotionCaptureInstantsInstant> = {};
   // The one scan of the case's list, where it enters: each instant's
   // millisecond text is written once, when the instant is first listed.
   for (const item of times) {
     const millisecond: string = item.time.toFixed(3);
-    const known: IPlanMotionCaptureInstantsInstant | undefined = instants.find(
-      (instant: IPlanMotionCaptureInstantsInstant): boolean =>
-        instant.millisecond === millisecond,
-    );
-    if (known === undefined)
-      instants.push({ time: item.time, millisecond, labels: [item.label] });
-    else if (!known.labels.includes(item.label)) known.labels.push(item.label);
+    const known: IPlanMotionCaptureInstantsInstant | undefined =
+      byMillisecond[millisecond];
+    if (known === undefined) {
+      const instant: IPlanMotionCaptureInstantsInstant = {
+        time: item.time,
+        labels: [item.label],
+      };
+      byMillisecond[millisecond] = instant;
+      instants.push(instant);
+    } else if (!known.labels.includes(item.label))
+      known.labels.push(item.label);
   }
   return instants.map(
     (
@@ -43,6 +48,5 @@ export function planMotionCaptureInstants(
  */
 type IPlanMotionCaptureInstantsInstant = {
   time: number;
-  millisecond: string;
   labels: string[];
 };

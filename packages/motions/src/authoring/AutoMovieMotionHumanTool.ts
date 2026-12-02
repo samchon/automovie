@@ -46,7 +46,7 @@ export namespace AutoMovieMotionHumanTool {
     props: IAutoMovieMotionHumanUseTool.IParams,
   ): IAutoMovieMotionHumanPreparedPart {
     return prepareHumanPlan(
-      planHumanAction(motionHumanToolCycles({ ...context, params: props })),
+      planHumanAction(motionHumanToolCycles({ ...context, params: props }), context),
     );
   }
 
@@ -78,7 +78,7 @@ export namespace AutoMovieMotionHumanTool {
     props: IAutoMovieMotionHumanLongTool.IParams,
   ): IAutoMovieMotionHumanPreparedPart {
     return prepareHumanPlan(
-      planHumanAction(motionHumanLongTool({ ...context, params: props })),
+      planHumanAction(motionHumanLongTool({ ...context, params: props }), context),
     );
   }
 }

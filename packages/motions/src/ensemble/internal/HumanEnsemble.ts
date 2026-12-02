@@ -137,14 +137,16 @@ export namespace HumanEnsemble {
             ).float(0) *
               (Math.round(LAG * instance.RATE) + 1),
           );
-          return AutoMovieMotionHumanChain.subject(m.subject).registered(
-            instance.name,
-            {
+          return AutoMovieMotionHumanChain.subject(m.subject).play({
+            name: instance.name,
+            template: instance.prepare,
+            reads: [template.subject],
+            params: {
               of: template.subject,
               duration,
               shift,
             },
-          ).node;
+          }).node;
         },
       ),
     );

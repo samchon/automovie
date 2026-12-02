@@ -1,24 +1,24 @@
 import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineKinematics,
   AutoMovieEnginePhysics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePhysicalShape,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanStrike } from "@automovie/motions";
 import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangle";
-import { HumanColliders } from "../../packages/motions/src/posture/internal/HumanColliders";
+import { prepareHumanColliderPlacement } from "../../packages/motions/src/posture/internal/HumanColliderPlacement";
 import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
 import { SceneArchetype } from "../src/scenes/package/SceneArchetype";
 import type { IScene } from "../src/scenes/structures/IScene";
@@ -64,13 +64,13 @@ function read(played: checkSceneTakes.IPlayed): void {
       ({ name }: IAutoMovieMotionHumanSegment): boolean =>
         name === "photograph",
     )!;
-  const support: IAutoMovieMotionHumanContactWindow = photo.plan.contacts.find(
-    ({ part, support }: IAutoMovieMotionHumanContactWindow): boolean =>
+  const support: IAutoMovieMotionHumanPreparedContact = photo.motion.contacts.find(
+    ({ part, support }: IAutoMovieMotionHumanPreparedContact): boolean =>
       part === "leftHand" &&
       support.kind === "prop" &&
       support.subject === "camera",
   )!;
-  assert(support.to > support.from, take.label);
+  assert(support.end > support.start, take.label);
   const camera: SceneArchetype.Model = SceneArchetype.model(
     input.objects!.find(
       ({ subject }: IPlaygroundComposition.IObject): boolean =>
@@ -79,13 +79,19 @@ function read(played: checkSceneTakes.IPlayed): void {
   );
   const shell: IAutoMoviePhysicalShape[] = camera.shapes();
   const body: IAutoMovieMotionHumanBody = photo.context.body;
+  const nose = body.surfaces.regions.noseBridge;
+  const nosePoint = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(nose);
+  const place = prepareHumanColliderPlacement(body);
+  const tangle = AutoMovieMotionHumanAuditTangle.preparePose(body);
+  const bonesAt = performance.bones("ivy");
+  const propAt = performance.prop("camera");
   for (const share of [
-    support.from,
-    (support.from + support.to) / 2,
-    support.to,
+    support.start,
+    (support.start + support.end) / 2,
+    support.end,
   ]) {
-    const at: number = photo.start + photo.plan.duration * share;
-    const frame: IAutoMovieRigidTransform = performance.prop("camera")(at);
+    const at: number = photo.offset + photo.motion.end * share;
+    const frame: IAutoMovieRigidTransform = propAt(at);
     const screen: IAutoMovieVector3 = sceneAffordanceFrame(
       performance,
       camera,
@@ -93,21 +99,17 @@ function read(played: checkSceneTakes.IPlayed): void {
       "screen",
       at,
     ).pose.translation;
-    const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      performance.bones("ivy")(at);
+    const bones: IAutoMovieResolvedBones =
+      bonesAt(at);
     assert(
       AutoMovieEngineVector3.distance(
-        AutoMovieMotionHumanStrike.bodyRegion(
-          body,
-          bones,
-          "noseBridge",
-        ).point,
+        nosePoint(bones[AutoMovieEngineBoneIndex[nose.bone]]!),
         screen,
       ) <= TOUCH,
       take.label + " screen at the eye",
     );
     const left: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliders.placed(body, bones).filter(
+      place(bones).filter(
         ({ bone }: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
           LEFT_HAND.test(bone),
       );
@@ -116,17 +118,12 @@ function read(played: checkSceneTakes.IPlayed): void {
       ({ pose, shapes }: IAutoMovieMotionHumanColliders.IPlaced): number[] =>
         shapes.flatMap((shape: IAutoMoviePhysicalShape): number[] =>
           shell.map((part: IAutoMoviePhysicalShape): number =>
-            AutoMovieEnginePhysics.physicalShapePairDistance(
-              pose,
-              shape,
-              frame,
-              part,
-            ),
+            AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, part)(pose, frame),
           ),
         ),
     );
     assert(Math.min(...gaps) <= TOUCH, take.label + " left hand on camera");
-    for (const pair of AutoMovieMotionHumanAuditTangle.pose(body, bones))
+    for (const pair of tangle(bones))
       if (pair.a === "head" || pair.b === "head")
         assert(pair.depth <= TOUCH, take.label + " " + pair.a + " " + pair.b);
   }

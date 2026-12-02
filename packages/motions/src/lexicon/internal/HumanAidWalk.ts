@@ -299,15 +299,15 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
         hand.palm,
       ),
     }));
-    const stage: IAutoMovieMotionHumanActionPlan["posture"] = (
+    const stage = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read => (
       t,
-      channels,
       projection,
+      evaluation,
     ): IAutoMovieMotionHumanPosture => {
-      const base: IAutoMovieMotionHumanPosture = plan.posture(
+      const base: IAutoMovieMotionHumanPosture = read(
         t,
-        channels,
         projection,
+        evaluation,
       );
       const frame: IAutoMovieRigidTransform = frameAt(t);
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...base.limbs };
@@ -329,7 +329,8 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
 
     return {
       ...plan,
-      posture: stage,
+      posture: stage(plan.posture),
+      preparePosture: (channels) => stage(plan.preparePosture?.(channels) ?? plan.posture),
       yields: ["head"],
       contacts: [
         ...plan.contacts,
@@ -469,12 +470,15 @@ function prepareFrameAt(
   start: IAutoMovieRigidTransform,
 ): (t: number) => IAutoMovieRigidTransform {
   const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const first: IAutoMovieRigidTransform = structuredClone(start);
   const swings: readonly {
     move: IAdvance;
+    duration: number;
     position: (ratio: number) => IAutoMovieVector3;
     rotation: (ratio: number) => IAutoMovieQuaternion;
   }[] = moves.map((move: IAdvance) => ({
     move,
+    duration: move.end - move.start,
     position: AutoMovieEngineVector3.prepareLerp(
       move.floor[0].position,
       move.floor[1].position,
@@ -485,11 +489,11 @@ function prepareFrameAt(
     ),
   }));
   return (t: number): IAutoMovieRigidTransform => {
-    let stable: IAutoMovieRigidTransform = start;
-    for (const { move, position, rotation } of swings) {
-      if (t < move.start) return stable;
+    let stable: IAutoMovieRigidTransform = first;
+    for (const { move, duration, position, rotation } of swings) {
+      if (t < move.start) return structuredClone(stable);
       if (t < move.end) {
-        const u: number = (t - move.start) / (move.end - move.start);
+        const u: number = (t - move.start) / duration;
         const blend: number = share(u);
         const swung: IAutoMovieVector3 = position(blend);
         const height: number = share(2 * Math.min(u, 1 - u));
@@ -500,7 +504,7 @@ function prepareFrameAt(
       }
       stable = move.floor[1];
     }
-    return stable;
+    return structuredClone(stable);
   };
 }
 

@@ -49,10 +49,21 @@ export interface IAutoMovieMotionHumanPlaying<P extends object = object> {
 
 /** The parts of a playing. */
 export namespace IAutoMovieMotionHumanPlaying {
-  /** A held prop's point that must reach a target after the grasp. */
-  export interface IDemand extends IAutoMovieMotionHumanActionContext.IDemand {
+  /** What one hand's grip of a prop must be able to place or operate. */
+  export interface IDemand {
     /** The held prop. */
     prop: string;
+
+    /** The holding hand. */
+    side: AutoMovieHumanSide;
+
+    /**
+     * Prepare the fixed goal at the earlier action's entry, then read each
+     * candidate grip's required poses from it.
+     */
+    prepare(
+      context: Pick<IAutoMovieMotionHumanActionContext, "body" | "prop" | "offset">,
+    ): IAutoMovieMotionHumanActionContext.Demands | undefined;
   }
 
   /** A prop taken out of flight. */

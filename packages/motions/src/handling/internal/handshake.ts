@@ -208,9 +208,7 @@ export namespace handshake {
       observed,
     )(context.entry.pose);
     const mine: IAutoMovieVector3 = entered[upperArm]!.worldPosition;
-    const otherBones: ReturnType<
-      IAutoMovieMotionHumanPerformerReader["bones"]
-    > = other.bones(context.offset, observed);
+    const otherBones = other.prepareBones(observed)(context.offset);
     const theirs: IAutoMovieVector3 = otherBones[upperArm]!.worldPosition;
     const shake: number = pumps / FREQUENCY;
     const { meeting, lean }: handshakeMeeting.IRead = handshakeMeeting.read(

@@ -3,9 +3,9 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPullCover,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanVariation,
@@ -20,6 +20,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -42,12 +43,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  *
  * Events: `start`, `ready`, `gathered`, `strokeEnd` and `end`.
  */
-export const pullCover: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPullCover> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "pullCover",
-    interrupts: {},
-    plan: act,
-  });
 
 /*
  * How far above the skin the gathering hand's palm rides, metres:
@@ -109,18 +104,17 @@ const WAY: Readonly<Record<AutoMovieHumanSide, readonly AutoMovieHumanoidRegion[
  * Returns: The act.
  * When the body does not lie on its back.
  */
-function act(
+export function pullCover(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPullCover>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanPullCover = context.params;
   // Lying on the back, the sternum lies a chest's depth above the upper back;
   // standing or on a side the two are about level, and face down the sternum
   // lies below.
   const height = (site: AutoMovieHumanoidRegion): number =>
-    AutoMovieMotionHumanFrame.at(context, {
+    AutoMovieMotionHumanFrame.prepareAt(context, {
       target: { type: "site", site },
-      seconds: 0,
-    }).position.y;
+    })(0).position.y;
   if (height("sternum") - height("upperBack") < context.body.measure.chestDepth / 2)
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
@@ -137,11 +131,10 @@ function act(
     right: way(context, "right", p.off === true),
   };
   const hand = (side: AutoMovieHumanSide): IAutoMovieVector3 =>
-    AutoMovieMotionHumanFrame.relative(context, {
+    AutoMovieMotionHumanFrame.prepareRelative(context, {
       target: { type: "site", site: side === "left" ? "palmLeft" : "palmRight" },
       in: ROOT,
-      seconds: 0,
-    }).position;
+    })(0).position;
   const reach: number = Math.max(
     ...(["left", "right"] as const).map((side: AutoMovieHumanSide): number =>
       distance(hand(side), ways[side][0]!),
@@ -202,7 +195,7 @@ function act(
     };
   }
   // Each hand closes in the cloth on its way down and holds it to the end.
-  function gather(side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart {
+  function gather(side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart {
     return AutoMovieMotionHumanGrip.soft(context, {
       phases,
       side,
@@ -212,7 +205,7 @@ function act(
       end: "end",
     });
   }
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.lie(context, { phases }),
     decisive: "strokeEnd",
@@ -225,9 +218,9 @@ function act(
       gather("left"),
       gather("right"),
       // The drawing pace read for this performer, reported with the plan.
-      AutoMovieMotionHumanAuthoring.part({ variations: [pace.use] }),
+      prepareHumanPart({ variations: [pace.use] }),
     ],
-  };
+  });
 }
 
 /*
@@ -247,11 +240,10 @@ function way(
 ): IAutoMovieVector3[] {
   const points: IAutoMovieVector3[] = WAY[side].map(
     (site: AutoMovieHumanoidRegion): IAutoMovieVector3 =>
-      AutoMovieMotionHumanFrame.relative(context, {
+      AutoMovieMotionHumanFrame.prepareRelative(context, {
         target: over(site),
         in: ROOT,
-        seconds: 0,
-      }).position,
+      })(0).position,
   );
   return off ? points.reverse() : points;
 }

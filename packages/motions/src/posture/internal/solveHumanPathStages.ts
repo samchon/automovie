@@ -1,7 +1,7 @@
 import { HUMAN_PATH_PARAMETERIZATION_MAX_SD } from "./HUMAN_PATH_PARAMETERIZATION_MAX_SD";
 import type { IHumanPathParameterizationPath } from "./IHumanPathParameterizationPath";
 import type { IHumanPathParameterizationProblem } from "./IHumanPathParameterizationProblem";
-import type { IHumanPathParameterizationStages } from "./IHumanPathParameterizationStages";
+import type { IHumanPathParameterizationStage } from "./IHumanPathParameterizationStages";
 import { preparePresolveHumanSeidel } from "./presolveHumanSeidel";
 
 /*
@@ -21,7 +21,7 @@ import { preparePresolveHumanSeidel } from "./presolveHumanSeidel";
  */
 export function solveHumanPathStages(
   problem: IHumanPathParameterizationProblem,
-): IHumanPathParameterizationStages {
+): IHumanPathParameterizationStage[] {
   const path: IHumanPathParameterizationPath = problem.path;
   const s: readonly number[] = path.gridpoints;
   const n: number = s.length - 1;
@@ -113,11 +113,8 @@ export function solveHumanPathStages(
 
   // Rows 0 and 1, the next stage's bounds, change with each solve.
   const presolve = preparePresolveHumanSeidel(2);
-  const solved = rows.map((row, i) => presolve(row, low[i]!, high[i]!));
-  return {
-    deltas,
-    rows: solved.map((stage): [number, number, number][] => stage.rows),
-    low: solved.map((stage): [number, number] => stage.low),
-    high: solved.map((stage): [number, number] => stage.high),
-  };
+  return rows.map((row, i): IHumanPathParameterizationStage => {
+    const stage: ReturnType<typeof presolve> = presolve(row, low[i]!, high[i]!);
+    return { delta: deltas[i], rows: stage.rows, low: stage.low, high: stage.high };
+  });
 }

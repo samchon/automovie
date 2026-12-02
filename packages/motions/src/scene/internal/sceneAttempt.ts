@@ -6,7 +6,12 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanStrike";
+import { STRIKING_DISCIPLINE } from "../../striking/internal/STRIKING_DISCIPLINE";
+import { step } from "../../striking/internal/step";
 
 /*
  * Authored incomplete attempts. The outcome is the author's: a seed varies
@@ -40,9 +45,17 @@ export namespace sceneAttempt {
       });
     const hand: AutoMovieHumanSide = reach.hand ?? "right";
     return chain
-      .act("pickUp", pickup(reach.first, hand))
+      .play({
+        name: "pickUp",
+        template: AutoMovieMotionHumanHandling.pickUp,
+        params: pickup(reach.first, hand),
+      })
       .until({ type: "share", ratio: reach.change })
-      .act("pickUp", pickup(reach.second, hand));
+      .play({
+        name: "pickUp",
+        template: AutoMovieMotionHumanHandling.pickUp,
+        params: pickup(reach.second, hand),
+      });
   }
 
   /*
@@ -64,10 +77,15 @@ export namespace sceneAttempt {
       at: swing.air,
       frame: "world",
     };
-    let swung: Chain = chain.act("punch", {
-      technique: swing.style === "novice" ? "hook" : "straight",
-      hand: swing.hand ?? "rear",
-      at,
+    let swung: Chain = chain.play({
+      name: "punch",
+      template: AutoMovieMotionHumanStrike.punch,
+      params: {
+        technique: swing.style === "novice" ? "hook" : "straight",
+        hand: swing.hand ?? "rear",
+        at,
+      },
+      discipline: STRIKING_DISCIPLINE,
     });
     if (swing.cue !== undefined)
       swung = swung.sync({
@@ -76,11 +94,16 @@ export namespace sceneAttempt {
         ...(swing.cue.offset === undefined ? {} : { offset: swing.cue.offset }),
       });
     if (swing.style === "novice")
-      swung = swung.act("step", {
-        direction: swing.carry ?? "left",
-        steps: 1,
+      swung = swung.play({
+        name: "step",
+        template: step.plan,
+        params: { direction: swing.carry ?? "left", steps: 1 },
       });
-    return swung.act("stand", { hold: swing.settle });
+    return swung.play({
+      name: "stand",
+      template: AutoMovieMotionHumanEveryday.stand,
+      params: { hold: swing.settle },
+    });
   }
 }
 

@@ -91,8 +91,6 @@ export namespace AutoMovieHumanF1BreastProjection {
     original: IAutoMovieHumanF1.IAssembly,
     originals: ReadonlyMap<string, IAutoMovieViewPart>,
   ): IPrepared {
-    const cached: IPrepared | undefined = CACHE.get(originals);
-    if (cached !== undefined) return cached;
     const trunk: IAutoMovieViewPart | undefined = originals.get(
       original.body.trunk.name,
     );
@@ -119,11 +117,11 @@ export namespace AutoMovieHumanF1BreastProjection {
       throw new Error(
         "breast projection: f1's breast loop has no column shares",
       );
-    const origin: number = Math.min(
-      ...AutoMovieEngineConstructionPortCurve.chart(loop, count).addresses.map(
-        ([s, t]: [number, number]): number => height(s, t),
-      ),
+    const { addresses } = AutoMovieEngineConstructionPortCurve.chart(loop, count);
+    const heights: number[] = addresses.map(
+      ([s, t]: [number, number]): number => height(s, t),
     );
+    const origin: number = Math.min(...heights);
     const weight: (s: number, t: number) => number = window(loop);
     const left: IAutoMovieLoftRelief = net(
       "trunk.breast.projection",
@@ -139,14 +137,11 @@ export namespace AutoMovieHumanF1BreastProjection {
       left,
       "trunk.breast.projection.twin",
     );
-    const first: [number, number] = AutoMovieEngineConstructionPortCurve.chart(loop, count).addresses[0]!;
-    const prepared: IPrepared = {
+    return {
       origin,
-      anchor: height(first[0], first[1]) - origin,
+      anchor: heights[0]! - origin,
       nets: [left, right],
     };
-    CACHE.set(originals, prepared);
-    return prepared;
   }
 
   /**
@@ -198,12 +193,6 @@ export namespace AutoMovieHumanF1BreastProjection {
 
   /** Control spacing of the nets along the phase, radians. */
   const NET_RAD: number = 0.03;
-
-  /** One preparation per original bank. */
-  const CACHE: WeakMap<
-    ReadonlyMap<string, IAutoMovieViewPart>,
-    IPrepared
-  > = new WeakMap();
 
   /*
    * The loop's fade on the trunk's chart: 1 on and inside the loop, 0 beyond `1 + MARGIN` of its radius at each clock, the quintic

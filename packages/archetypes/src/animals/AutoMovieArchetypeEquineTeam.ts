@@ -266,6 +266,7 @@ export namespace AutoMovieArchetypeEquineTeam {
     const reined: boolean = vehicle.affordances.some(
       (a: IAutoMovieAffordance): boolean => a.id === "leftLineGrip",
     );
+    const sag = EquineHarness.prepareSlack(params.sag, SAG_POINTS);
 
     return {
       duration: head.duration,
@@ -331,7 +332,7 @@ export namespace AutoMovieArchetypeEquineTeam {
               radius: AutoMovieArchetypeCart.TRACE,
               points:
                 stage === "brake"
-                  ? EquineHarness.slack(from, to, params.sag, SAG_POINTS)
+                  ? sag(from, to)
                   : [from, to],
             });
           }

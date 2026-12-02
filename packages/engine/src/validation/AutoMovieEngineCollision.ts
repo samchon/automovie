@@ -1,5 +1,4 @@
 import {
-  AutoMovieHumanoidBone,
   IAutoMovieBody,
   IAutoMovieCapsuleProxy,
   IAutoMovieVector3,
@@ -20,6 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
+import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
@@ -49,7 +49,7 @@ import { measureWitness } from "./internal/measureWitness";
 import { pairKey } from "./internal/pairKey";
 import { prepareGroups } from "./internal/prepareGroups";
 import { regionsOf } from "./internal/regionsOf";
-import { resolveMap } from "./internal/resolveMap";
+import { prepareValidationPose } from "./internal/resolveMap";
 import { sample } from "./internal/sample";
 import { squaredBoxGap } from "./internal/squaredBoxGap";
 import { suggestResponse } from "./internal/suggestResponse";
@@ -109,40 +109,62 @@ export namespace AutoMovieEngineCollision {
       props.a.motion.duration,
       props.b.motion.duration,
     );
-    const times: number[] = AutoMovieEngineMotionSampling.sampleTimes(duration, sampleRate);
-    const mapsA: Map<AutoMovieHumanoidBone, IAutoMovieVector3>[] = times.map(
-      (time: number): Map<AutoMovieHumanoidBone, IAutoMovieVector3> =>
-        resolveMap(props.a, time, topologyA),
+    const times = AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+      0,
+      duration,
+      sampleRate,
     );
-    const mapsB: Map<AutoMovieHumanoidBone, IAutoMovieVector3>[] = times.map(
-      (time: number): Map<AutoMovieHumanoidBone, IAutoMovieVector3> =>
-        resolveMap(props.b, time, topologyB),
+    function positions(
+      actor: typeof props.a,
+      topology: IAutoMovieSkeletonTopology,
+    ): IAutoMovieVector3[][] {
+      const read = prepareValidationPose(actor, topology);
+      return times.map((t) => {
+        const positions: IAutoMovieVector3[] = [];
+        for (const bone of read(t))
+          positions[AutoMovieEngineBoneIndex[bone.bone]] = bone.worldPosition;
+        return positions;
+      });
+    }
+    const posesA = positions(props.a, topologyA);
+    const posesB = positions(props.b, topologyB);
+    const endpoints = ({ from, to, radius }: IAutoMovieCapsuleProxy) => ({
+      from,
+      first: AutoMovieEngineBoneIndex[from],
+      last: AutoMovieEngineBoneIndex[to],
+      radius,
+    });
+    const capsulesA = props.a.capsules.map(endpoints);
+    const capsulesB = props.b.capsules.map(endpoints);
+    const pairs = capsulesA.flatMap((first) =>
+      capsulesB.map((second) => ({
+        first,
+        second,
+        minimum: first.radius + second.radius,
+      })),
     );
 
     const penetrations: IPenetration[] = [];
     times.forEach((time: number, frame: number): void => {
-      props.a.capsules.forEach((ca: IAutoMovieCapsuleProxy): void => {
-        props.b.capsules.forEach((cb: IAutoMovieCapsuleProxy): void => {
-          const closest: IAutoMovieClosestSegmentPoints =
-            AutoMovieEngineMath.closestPointsBetweenSegments(
-              mapsA[frame]!.get(ca.from)!,
-              mapsA[frame]!.get(ca.to)!,
-              mapsB[frame]!.get(cb.from)!,
-              mapsB[frame]!.get(cb.to)!,
-            );
-          const minimum: number = ca.radius + cb.radius;
-          if (closest.distance < minimum)
-            penetrations.push({
-              frame,
-              time,
-              from: ca.from,
-              otherFrom: cb.from,
-              depth: minimum - closest.distance,
-              pointA: closest.pointA,
-              pointB: closest.pointB,
-            });
-        });
-      });
+      for (const { first: ca, second: cb, minimum } of pairs) {
+        const closest: IAutoMovieClosestSegmentPoints =
+          AutoMovieEngineMath.closestPointsBetweenSegments(
+            posesA[frame]![ca.first]!,
+            posesA[frame]![ca.last]!,
+            posesB[frame]![cb.first]!,
+            posesB[frame]![cb.last]!,
+          );
+        if (closest.distance < minimum)
+          penetrations.push({
+            frame,
+            time,
+            from: ca.from,
+            otherFrom: cb.from,
+            depth: minimum - closest.distance,
+            pointA: closest.pointA,
+            pointB: closest.pointB,
+          });
+      }
     });
 
     const events: IAutoMovieInteractionEvent[] = penetrations.map(
@@ -238,8 +260,8 @@ export namespace AutoMovieEngineCollision {
       props,
       penetrations,
       sampleRate,
-      mapsA,
-      mapsB,
+      posesA,
+      posesB,
       gain,
     );
     return { validation: collector.toValidation(), events, response };
@@ -471,6 +493,8 @@ export namespace AutoMovieEngineCollision {
     const upper: number = up(up(radius) - props.maxPenetration);
     const lower: number = Math.max(0, down(down(radius) - props.maxPenetration));
     if (upper <= 0) return { success: true, type: "clear", basis, compared: 0 };
+    const upperSquared = up(upper * upper);
+    const firstShare = first.radius / radius;
 
     const cells: ISweepCell[] = [
       {
@@ -485,7 +509,7 @@ export namespace AutoMovieEngineCollision {
 
       const cell: ISweepCell = cells[index]!;
       ++compared;
-      if (squaredBoxGap(cell) > up(upper * upper)) continue;
+      if (squaredBoxGap(cell) > upperSquared) continue;
 
       const fraction: number = (cell.start.at + cell.end.at) / 2;
       const startSeconds: number = blend(
@@ -521,7 +545,7 @@ export namespace AutoMovieEngineCollision {
           nearest,
           lower,
           radius,
-          first.radius / radius,
+          firstShare,
         );
       } catch (_error) {
         return { success: false, reason: "precision", compared };

@@ -25,16 +25,13 @@ export namespace IAutoMovieHumanFootSectionJets {
     medial: AutoMovieVector2Tuple;
   }
 
-  /** What the jets read. */
+  /** The section data the prepared jet reader takes. */
   export interface IInput {
     /** The five points. */
     points: IPoints;
 
     /** The lateral and medial contact edges' heights over the floor, mm. */
     heights: IInputHeights;
-
-    /** The heel's posterior corner's height, mm. */
-    corner: number;
   }
 
   /** The heights object of {@link IInput}. */

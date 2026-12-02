@@ -1,5 +1,6 @@
 import type { IAutoMoviePose } from "@automovie/interface";
 
+import { markMotionCaptureCase } from "../../capture/internal/markMotionCaptureCase";
 import { planMotionCaptureInstants } from "../../capture/internal/planMotionCaptureInstants";
 import type { IMotionCaptureCase } from "./IMotionCaptureCase";
 import type { IMotionCaptureProps } from "./IMotionCaptureProps";
@@ -10,7 +11,7 @@ import type { IMotionCaptureProps } from "./IMotionCaptureProps";
  * of a 32 fps grid up to the last instant, so stills draw the case's beats and
  * a video draws every frame of its clock; the clock, `N / 32` seconds with `N`
  * the frames up to the last instant; the instants drawn with their labels from
- * `planMotionCaptureInstants`; and the case's overlays as they are.
+ * `planMotionCaptureInstants`; and the case's prepared overlay marks.
  * Parameter capture: The built case.
  * Parameter raster: Width and height in pixels of every still.
  * Returns: The page's props.
@@ -23,13 +24,17 @@ export function planMotionCaptureProps(
   const instants: number[] = capture.times.map(
     (item: IMotionCaptureCase.ITime): number => item.time,
   );
-  const frames: number = Math.floor(Math.max(...instants) * FPS) + 1;
+  const listed: Record<number, true> = {};
+  for (const t of instants) listed[t] = true;
+  let last: number = 0;
+  for (const t of instants) last = Math.max(last, t);
+  const frames: number = Math.floor(last * FPS) + 1;
   const times: number[] = [
     ...instants,
     ...Array.from(
       { length: frames },
       (_: unknown, k: number): number => k / FPS,
-    ).filter((grid: number): boolean => !instants.includes(grid)),
+    ).filter((t: number): boolean => listed[t] === undefined),
   ];
   function figure(
     performer: IMotionCaptureCase.IPerformer,
@@ -57,9 +62,11 @@ export function planMotionCaptureProps(
         opacity: ghost.opacity,
       }),
     ),
-    trails: capture.trails ?? [],
-    targets: capture.targets ?? [],
-    drift: capture.drift ?? [],
+    marks: markMotionCaptureCase({
+      trails: capture.trails ?? [],
+      targets: capture.targets ?? [],
+      drift: capture.drift ?? [],
+    }),
     boxes: capture.boxes ?? [],
   };
 }

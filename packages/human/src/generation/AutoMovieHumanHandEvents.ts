@@ -12,8 +12,10 @@ import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
  */
 export namespace AutoMovieHumanHandEvents {
   /** Both hands' events: the form's for the left, reflected for the right. */
-  export function events(): IAutoMovieHumanBranchEvent[] {
-    return AutoMovieHumanHandForm.form().events.flatMap(
+  export function events(
+    form: IAutoMovieHumanHandForm = AutoMovieHumanHandForm.form(),
+  ): IAutoMovieHumanBranchEvent[] {
+    return form.events.flatMap(
       (e: IAutoMovieHumanHandForm.IEvent): IAutoMovieHumanBranchEvent[] => [
         {
           parent: e.parent.replace("{side}", "left"),

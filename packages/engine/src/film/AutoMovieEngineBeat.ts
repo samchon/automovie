@@ -12,7 +12,6 @@ import {
 } from "@automovie/interface";
 import type {
   IAutoMovieResolveBeatProps,
-  IAutoMovieSampledChannel,
   IAutoMovieStagedSet,
 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";

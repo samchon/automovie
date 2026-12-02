@@ -103,4 +103,4 @@ export namespace HumanGlove {
 /*
  * The alternatives of `PocketContext`'s site.
  */
-type PocketContext = "body" | "entry" | "prop" | "start" | "subject";
+type PocketContext = "body" | "entry" | "offset" | "prop" | "subject";

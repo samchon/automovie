@@ -1,9 +1,12 @@
+import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMovieRandom } from "../core/IAutoMovieRandom";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReader";
+import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";
 import type { IAutoMovieMotionHumanAttribute } from "./IAutoMovieMotionHumanAttribute";
+import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
 import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
 import type { IAutoMovieMotionHumanEntryState } from "./IAutoMovieMotionHumanEntryState";
@@ -251,7 +254,8 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * (`IAutoMovieMotionHumanPerformance.IInput.forces`): impulses and sustained
    * forces, known before the action plans because they are inputs. A reaction
    * reads them to size its response; none acts by itself. Absent on a context
-   * built outside a performance.
+   * built outside a performance. A span includes its start and excludes its
+   * end. Equal endpoints read the sustained forces active at that second.
    *
    * @param start Seconds since the action's start.
    * @param end Seconds since the action's start, at least `start`.
@@ -268,11 +272,13 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    * a context built outside a performance.
    *
    * @param prop The prop being grasped.
-   * @returns The points that must reach their targets in that grasp.
+   * @param side The hand choosing the grasp.
+   * @returns The prepared reader of a candidate grip's required poses, if any.
    */
-  demands?(
+  prepareDemands?(
     prop: string,
-  ): readonly IAutoMovieMotionHumanActionContext.IDemand[];
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanActionContext.Demands | undefined;
 
   /**
    * How the composition cuts this action into the performer's next one, when it
@@ -324,6 +330,12 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
    */
   tempo?: number;
 
+  /** Arm solutions exchanged between preparations of this same action. */
+  handover?: IAutoMovieMotionHumanActionContext.IHandover;
+
+  /** Final preparation after the performance places every action and fixes its prop readers. */
+  settled?: true;
+
   /** Contacts that stop this motion's strikes; none when absent. */
   stops?: readonly IAutoMovieMotionWeaponContact[];
 
@@ -336,6 +348,21 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
 
 /** Contracts of the context a template prepares from. */
 export namespace IAutoMovieMotionHumanActionContext {
+  /** Inputs and outputs owned by one synchronous preparation of an action. */
+  export interface IHandover {
+    /** Solutions reached by the preceding preparation. */
+    warm: readonly IAutoMovieMotionHumanArmPlanned.IWarm[];
+
+    /** Solutions produced for the next preparation. */
+    last: IAutoMovieMotionHumanArmPlanned.IWarm[];
+
+    /** Assign the next group its ordinal in preparation order. */
+    next(): number;
+
+    /** Identify the group that raised a refusal without replacing its error. */
+    refuse?(group: string, error: unknown): void;
+  }
+
   /** Resolve an event of an earlier action or a cue track into film seconds. */
   export type Instant = (event: AutoMovieMotionHumanScheduledInstant) => number;
 
@@ -360,17 +387,10 @@ export namespace IAutoMovieMotionHumanActionContext {
     support?: IAutoMovieMotionHumanContactWindow.ISupport;
   }
 
-  /** A tool's point that must reach a target after a grasp. */
-  export interface IDemand {
-    /** The prop's working point. */
-    point: string;
-
-    /** What it must reach. */
-    target: IAutoMovieMotionTarget;
-
-    /** The greatest miss accepted, metres. */
-    bound: number;
-  }
+  /** Read the demanded poses of a candidate grip. */
+  export type Demands = (
+    grip: IAutoMovieMotionHumanActionLaw.IGrip,
+  ) => readonly IAutoMovieMotionHumanActionLaw.IDemand[];
 
   /** A held prop's end set on a surface. */
   export interface IPlant {

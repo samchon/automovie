@@ -25,6 +25,7 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { ExerciseKey } from "./ExerciseKey";
+import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
 import { balletPositions } from "./balletPositions";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
@@ -104,7 +105,7 @@ export namespace balletPirouette {
     // together, the working foot in fourth for the whole held plie, never a
     // touch (Laws 1984, The Physics of Dance, ch. 3: the pirouette's
     // preparation from fourth).
-    const set: number = beats.at(1);
+    const set: number = danceGrooveEnvelope.setupEnd(beats);
     const prepared: number = set + beats.period;
     const risen: number = prepared + RISE * beats.period;
     const turned: number = risen + turns * beats.period;

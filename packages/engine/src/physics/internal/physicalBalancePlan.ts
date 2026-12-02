@@ -12,23 +12,28 @@ import {
 import {
   AutoMovieEnginePhysicalSupportSpanContacts,
 } from "../AutoMovieEnginePhysicalSupportSpanContacts";
-import { physicalAuthoredCapture } from "./physicalAuthoredCapture";
+import { preparePhysicalAuthoredCapture } from "./physicalAuthoredCapture";
 
 export function preparePhysicalBalancePlanImplementation(
+  profile: AutoMovieEnginePhysicalBalance.IPlanSense["profile"],
   trace: AutoMovieEnginePhysicalBalance.IPlanInput["trace"],
 ): (
   input: Omit<AutoMovieEnginePhysicalBalance.IPlanInput, "trace">,
 ) => AutoMovieEnginePhysicalBalance.IPlanResult {
+  const omegaOf = AutoMovieEnginePhysicalBalance.preparePlanOmega(profile);
+  const captureOf = preparePhysicalAuthoredCapture(profile);
+  const local = AutoMovieEnginePhysicalPlanarPolygon.prepareLocal(AutoMovieEnginePhysicalSupportSpanContacts.WORLD);
+  const world = AutoMovieEnginePhysicalPlanarPolygon.prepareWorld(AutoMovieEnginePhysicalSupportSpanContacts.WORLD);
   return (
     input: Omit<AutoMovieEnginePhysicalBalance.IPlanInput, "trace">,
   ): AutoMovieEnginePhysicalBalance.IPlanResult => {
   const { sense, stance } = input;
   const omega: number =
     input.state.omega ??
-    AutoMovieEnginePhysicalBalance.planOmega(sense, { ...input.state });
+    omegaOf(sense, { ...input.state });
   const tuned: IAutoMoviePhysicalRecoveryState = { ...input.state, omega };
   const desired: IAutoMoviePhysicalRecoveryState["desired"] =
-    physicalAuthoredCapture(sense, tuned, omega);
+    captureOf(sense, tuned, omega);
   const capture: IAutoMovieVector3 = {
     x: sense.center.x + sense.velocity.x / omega,
     y: stance.plane,
@@ -45,11 +50,11 @@ export function preparePhysicalBalancePlanImplementation(
       }),
     ),
   );
-  const point: AutoMovieEnginePhysicalPlanarPolygon.IPoint = AutoMovieEnginePhysicalPlanarPolygon.local(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, capture);
+  const point: AutoMovieEnginePhysicalPlanarPolygon.IPoint = local(capture);
   const outside: number =
     hull.length === 0
       ? Infinity
-      : Math.max(0, AutoMovieEnginePhysicalPlanarPolygon.signedDistance(hull, point));
+      : Math.max(0, AutoMovieEnginePhysicalPlanarPolygon.prepareSignedDistance(hull)(point));
   // Back over its planted support, the body has recovered: the supported
   // state clears the outside clock and a failed landing, as the push
   // recovery's double-support update does when the capture point is inside
@@ -65,14 +70,14 @@ export function preparePhysicalBalancePlanImplementation(
     state: last,
     capturePoint: capture,
     polygon: hull.map((p: AutoMovieEnginePhysicalPlanarPolygon.IPoint): IAutoMovieVector3 => {
-      const at: { x: number; z: number } = AutoMovieEnginePhysicalPlanarPolygon.world(AutoMovieEnginePhysicalSupportSpanContacts.WORLD, p);
+      const at: { x: number; z: number } = world(p);
       return { x: at.x, y: stance.plane, z: at.z };
     }),
     outside,
   };
   trace?.push({
     kind: "assess",
-    seconds: sense.seconds,
+    seconds: sense.time,
     capture: { x: capture.x, z: capture.z },
     spin: { x: 0, z: 0 },
     outside,

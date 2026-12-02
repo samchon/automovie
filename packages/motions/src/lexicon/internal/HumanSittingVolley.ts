@@ -250,7 +250,6 @@ function planHumanSittingVolley(
       const isLeft: boolean = side === "left";
       const split: number = isLeft ? 1 : -1;
       return {
-        side,
         write: isLeft
           ? (limbs, goal): void => {
               limbs.leftArm = goal;
@@ -318,7 +317,6 @@ function planHumanSittingVolley(
       ...supported.limbs,
     };
     for (const {
-      side,
       write,
       rest,
       beyond,
@@ -508,7 +506,6 @@ interface IFlat {
  * One side's fixed rest bone, platform wrist and platform turn.
  */
 interface IStation {
-  side: AutoMovieHumanSide;
   write: (
     limbs: IAutoMovieMotionHumanPosture["limbs"],
     goal: IAutoMovieHumanLimbGoal,

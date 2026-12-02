@@ -426,6 +426,7 @@ export namespace EquineFootwork {
     neutral: IAutoMovieVector3,
     attachment: IAutoMovieVector3,
     footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
+    fixedFooting: boolean = false,
   ): LimbGoal {
     const scramble: LimbGoal = AutoMovieArchetypeEquineScramble.prepareGoal(
       plan.scramble,
@@ -433,6 +434,7 @@ export namespace EquineFootwork {
       neutral,
       attachment,
       footing,
+      fixedFooting,
     );
     if (fore) {
       const step: (t: number, goal: QuadrupedRidePose.IGoal) => QuadrupedRidePose.IGoal =

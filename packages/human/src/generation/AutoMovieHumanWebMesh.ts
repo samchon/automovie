@@ -7,10 +7,10 @@ import type {
   IAutoMovieHumanWebCrests,
   IAutoMovieHumanWebInput,
   IAutoMovieHumanWebResult,
-  IAutoMovieHumanWebSurface,
 } from "@automovie/interface";
 
 import { AutoMovieHumanLoftMesh } from "../lofting/AutoMovieHumanLoftMesh";
+import type { AutoMovieHumanWebSurface } from "./AutoMovieHumanWebSurface";
 import { AutoMovieEngineEnvelope } from "@automovie/engine";
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 /**
@@ -33,14 +33,15 @@ export namespace AutoMovieHumanWebMesh {
     input: IAutoMovieHumanWebInput,
     crests: IAutoMovieHumanWebCrests,
     columns: IAutoMovieHumanWebColumns,
-    surface: IAutoMovieHumanWebSurface,
+    surface: AutoMovieHumanWebSurface.IPrepared,
   ): IAutoMovieHumanWebResult {
     const { mesh, down } = input;
     const { webs } = crests;
     const { children, rows, crestRow } = columns;
-    const { levelOf, lip, chart, plainAt } = surface;
+    const { levelOf, lip, prepareChart, plainAt } = surface;
 
     // Vertices: the lips and crest of every web, shared by its two children.
+    const smooth = AutoMovieEngineEnvelope.prepareSmooth();
     function vertex(
       p: Vec3,
       coordinates: [number, number, number] = [Infinity, Infinity, Infinity],
@@ -130,7 +131,8 @@ export namespace AutoMovieHumanWebMesh {
             beside === undefined ? FADE : beside.reach,
           );
           const w: number =
-            1 - AutoMovieEngineEnvelope.smooth(Math.abs(col.y) / fade);
+            1 - smooth(Math.abs(col.y) / fade);
+          const chart = w === 0 || rows <= 1 ? undefined : prepareChart(col, own);
 
           // The blend of the saddle's chart and the plain column law, drawn to
           // the chart near the pinch. The seam patches
@@ -146,7 +148,7 @@ export namespace AutoMovieHumanWebMesh {
           const chartPath: Vec3[] = [col.p];
           for (let r: number = 1; r < rows; r++) {
             const a: Vec3 = plain(r);
-            const b: Vec3 | null = w === 0 ? null : chart(col, own, r);
+            const b: Vec3 | null = chart?.(r) ?? null;
             const p: Vec3 =
               b === null
                 ? a

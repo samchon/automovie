@@ -2,6 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -126,7 +127,7 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
   const rope: IAutoMovieAffordance | undefined = support.prop.affordances?.find(
     (contact: IAutoMovieAffordance): boolean => contact.id === point,
   );
-  if (rope?.kind !== "rein" || rope.symmetry !== "round" || rope.aperture! <= 0)
+  if (rope?.kind !== "rein" || rope.symmetry !== "round" || (rope.aperture ?? 0) <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "point",
@@ -174,6 +175,7 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
     left: prepareHand("left"),
     right: prepareHand("right"),
   };
+  const initial: IAutoMovieRigidTransform = support.frame(context.offset);
   const first: IHumanRideHandsHands = HumanRideHands(
     {
       ...context,
@@ -185,32 +187,35 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
     },
     on,
     support,
-    stance(0),
-    support.frame(context.offset),
+    stance(0, initial),
+    initial,
     transition,
   );
   // The other hand takes the line at the change: the side its fingers close over and their closure are read where it takes it, not where the first hand took it.
   const taking: number | undefined =
     change === undefined ? undefined : change + transition;
   const second: IHumanRideHandsHands | undefined =
-    taking === undefined
-      ? undefined
-      : HumanRideHands(
-          {
-            ...context,
-            offset: context.offset + taking,
-            params: {
-              on,
-              duration: duration - taking,
-              hands: other === "left" ? { left: point } : { right: point },
-            },
-          },
+    taking === undefined ? undefined : prepareSecond(taking);
+  function prepareSecond(time: number): IHumanRideHandsHands {
+    const offset: number = context.offset + time;
+    const horse: IAutoMovieRigidTransform = support.frame(offset);
+    return HumanRideHands(
+      {
+        ...context,
+        offset,
+        params: {
           on,
-          support,
-          stance(taking),
-          support.frame(context.offset + taking),
-          transition,
-        );
+          duration: duration - time,
+          hands: other === "left" ? { left: point } : { right: point },
+        },
+      },
+      on,
+      support,
+      stance(time, horse),
+      horse,
+      transition,
+    );
+  }
   function gripsAt(
     t: number,
     frame: IAutoMovieRigidTransform,
@@ -276,11 +281,11 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
             }
           : { ...hold, fingers: closed(line) },
     ),
-    posture(t, _channels): IAutoMovieMotionHumanPosture {
+    posture(t): IAutoMovieMotionHumanPosture {
       const clamped: number = Math.max(0, Math.min(duration, t));
-      const shown: IAutoMovieMotionHumanPosture = stance(clamped);
       const film: number = context.offset + clamped;
       const horse: IAutoMovieRigidTransform = support.frame(film);
+      const shown: IAutoMovieMotionHumanPosture = stance(clamped, horse);
       const grips: ReturnType<IHumanRideHandsHands["gripsAt"]> = gripsAt(
         film,
         horse,
@@ -354,16 +359,20 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
   });
 
   // The displayed hand, as the trajectory lays it, must lie on the line wherever a hand fully holds it.
-  const shown: IAutoMovieMotionHumanActionPlan = {
-    ...traced,
-    goals,
-    posture(t, channels, projection): IAutoMovieMotionHumanPosture {
-      const posture: IAutoMovieMotionHumanPosture = traced.posture(
+  function prepareVerified(
+    read: IAutoMovieMotionHumanActionPlan.Read,
+    sides: readonly AutoMovieHumanSide[],
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    if (sides.length === 0) return read;
+    return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+      const posture: IAutoMovieMotionHumanPosture = read(
         t,
-        channels,
         projection,
+        evaluation,
       );
       const clamped: number = Math.max(0, Math.min(duration, t));
+      const holding = sides.filter((side) => readers[side].holds(clamped));
+      if (holding.length === 0) return posture;
       const film: number = context.offset + clamped;
       const horse: IAutoMovieRigidTransform = support.frame(film);
       const grips: ReturnType<IHumanRideHandsHands["gripsAt"]> = gripsAt(
@@ -375,14 +384,13 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
         y: 0,
         z: horse.position.z - centre.z,
       });
-      for (const side of hands) {
+      for (const side of holding) {
         const target: HumanLungeChange.ITarget = readers[side].target(clamped);
         const onLine: HumanRideHands.IMaterialGrip | undefined = grips[side];
         if (
           onLine === undefined ||
           target.line < 1 ||
-          readers[side].closing(clamped) < 1 ||
-          !readers[side].holds(clamped)
+          readers[side].closing(clamped) < 1
         )
           continue;
         readers[side].verify(
@@ -392,7 +400,38 @@ function planHumanLunge(context: Context): IAutoMovieMotionHumanActionPlan {
         );
       }
       return posture;
-    },
-  };
-  return shown;
+    };
+  }
+  function verifyPlan(
+    source: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanActionPlan {
+    const { prepare, preparePosture, ...plan } = source;
+    return {
+      ...plan,
+      goals: source.goals ?? goals,
+      posture: prepareVerified(source.posture.bind(source), hands),
+      preparePosture(channels): IAutoMovieMotionHumanActionPlan.Read {
+        const sides: readonly AutoMovieHumanSide[] = hands.filter(
+          (side) =>
+            channels.includes(`${side}Arm`) || channels.includes(`${side}Hand`),
+        );
+        const needed: readonly AutoMovieMotionHumanChannel[] =
+          sides.length === 0
+            ? channels
+            : [...new Set<AutoMovieMotionHumanChannel>([
+                ...channels,
+                "root",
+                "trunk",
+                ...sides.map((side) => `${side}Arm` as const),
+              ])];
+        const read: IAutoMovieMotionHumanActionPlan.Read =
+          preparePosture?.call(source, needed) ?? source.posture.bind(source);
+        return prepareVerified(read, sides);
+      },
+      ...(prepare === undefined
+        ? {}
+        : { prepare: () => verifyPlan(prepare.call(source)) }),
+    };
+  }
+  return verifyPlan(traced);
 }

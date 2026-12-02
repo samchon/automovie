@@ -1,6 +1,5 @@
 import type {
   IAutoMovieCompiledShotSource,
-  IAutoMovieComputeModelRestExtent,
   IAutoMovieInteractionEvent,
   IAutoMovieModel,
   IAutoMovieProductionSoundEvent,
@@ -11,9 +10,8 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AUTOMOVIE_CONTACT_MODES } from "../constants/AUTOMOVIE_CONTACT_MODES";
-import { sampleSoundSubject } from "./sampleSoundSubject";
-import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
-import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
+import type { prepareSampleSoundSubject } from "./sampleSoundSubject";
+import type { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 
 /*
  * The physical quantities of one contact event: each subject's acoustic class
@@ -22,9 +20,8 @@ import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
  * A participant's size is the largest edge of its model's rest box
  * (computeModelRestExtent) at the subject's largest absolute scale, the
  * characteristic length its modes scale with; a model the shot does not carry,
- * or one without a vertex, stands at the reference size. `extents` memoizes
- * the rest box per model record across one plan, so a model's geometry is
- * realized once however many contacts it takes part in.
+ * or one without a vertex, stands at the reference size. The sound plan
+ * supplies the rest size of each model and the current samples it already read.
  *
  * A participant's velocity is the one the shot recorded when it recorded one:
  * the `velocity` of the striking body (`object`, else `actor`) on the shot's
@@ -46,7 +43,10 @@ export function deriveProductionSoundContact(
   compiled: IAutoMovieCompiledShotSource,
   event: IAutoMovieShotEventContract,
   time: number,
-  extents: Map<IAutoMovieModel, IAutoMovieComputeModelRestExtent.IResult>,
+  modelSize: (model: IAutoMovieModel) => number | null,
+  objects: AutoMovieEngineSequence.ISampleClipSequence,
+  readers: readonly ReturnType<typeof prepareSampleSoundSubject>[],
+  currentSamples: readonly (prepareSampleSoundSubject.ISample | undefined)[],
 ): IAutoMovieProductionSoundEvent.IContact {
   const subjects: readonly string[] = event.subjects;
   const recorded: IAutoMovieInteractionEvent | undefined = recordedImpact(
@@ -57,37 +57,20 @@ export function deriveProductionSoundContact(
   const striker: string | null =
     recorded === undefined ? null : (recorded.object ?? recorded.actor);
   const before: number = time - VELOCITY_STEP_SECONDS;
-  const objects: AutoMovieEngineSequence.ISampleClipSequence =
-    AutoMovieEngineSequence.prepareSampleClipSequence(
-      compiled.shot.objectMotions,
-    );
-  const now: (IAutoMovieSampledChannel | undefined)[] = objects.sample(time);
   const earlier: (IAutoMovieSampledChannel | undefined)[] =
     objects.sample(before);
   const participants: IAutoMovieProductionSoundEvent.IContactParticipant[] = [];
   const velocities: IAutoMovieVector3[] = [];
   let moving: boolean = recorded !== undefined;
   let carried: boolean = false;
-  for (const subject of subjects) {
-    const current: sampleSoundSubject.ISample | undefined = sampleSoundSubject(
-      compiled,
-      subject,
-      time,
-      objects.keys,
-      now,
-    );
+  for (const [index, subject] of subjects.entries()) {
+    const current = currentSamples[index];
     if (current === undefined) continue;
     if (subject === striker) {
       carried = true;
       velocities.push(recorded!.velocity!);
     } else {
-      const previous: sampleSoundSubject.ISample = sampleSoundSubject(
-        compiled,
-        subject,
-        before,
-        objects.keys,
-        earlier,
-      )!;
+      const previous = readers[index]!(before, earlier)!;
       const sampled: boolean = current.moving && previous.moving;
       moving ||= sampled;
       velocities.push(
@@ -105,10 +88,14 @@ export function deriveProductionSoundContact(
     const model: IAutoMovieModel | undefined = compiled.models.find(
       (candidate: IAutoMovieModel): boolean => candidate.id === current.model,
     );
+    const size: number | null = model === undefined ? null : modelSize(model);
     participants.push({
       subject,
       material: model?.acoustic ?? "soft",
-      sizeMeters: participantSize(model, current.scale, extents),
+      sizeMeters:
+        size === null
+          ? AUTOMOVIE_CONTACT_MODES.referenceSizeMeters
+          : size * current.scale,
     });
   }
   if (recorded !== undefined && !carried) velocities.push(recorded.velocity!);
@@ -159,27 +146,6 @@ function recordedImpact(
       best = candidate;
   }
   return best;
-}
-
-/*
- * The largest edge of the model's rest box times the drawn scale, or the
- * reference size when there is no box to measure.
- */
-function participantSize(
-  model: IAutoMovieModel | undefined,
-  scale: number,
-  extents: Map<IAutoMovieModel, IAutoMovieComputeModelRestExtent.IResult>,
-): number {
-  if (model === undefined) return AUTOMOVIE_CONTACT_MODES.referenceSizeMeters;
-  if (!extents.has(model)) extents.set(model, AutoMovieEngineFraming.computeModelRestExtent(model));
-  const extent: IAutoMovieComputeModelRestExtent.IResult = extents.get(model)!;
-  return extent === null
-    ? AUTOMOVIE_CONTACT_MODES.referenceSizeMeters
-    : Math.max(
-        extent.max.x - extent.min.x,
-        extent.max.y - extent.min.y,
-        extent.max.z - extent.min.z,
-      ) * scale;
 }
 
 /*

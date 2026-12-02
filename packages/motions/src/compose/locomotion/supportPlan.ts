@@ -13,6 +13,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
+  IAutoMoviePose,
 } from "@automovie/interface";
 
 import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
@@ -26,7 +27,7 @@ import { supportWindows } from "./supportWindows";
 import { supportTrajectoryCarried } from "./supportTrajectory";
 import { supportTrajectoryBearings } from "./supportTrajectory";
 import { prepareSupportTrajectoryApply } from "./supportTrajectory";
-import { humanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
+import { prepareHumanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
 import { prepareSwingHumanArmTrajectory } from "../../posture/internal/HumanArmSwing";
 import type { ISupportContactPlaced } from "./supportContact";
 import type { SupportContactPlace } from "./supportContact";
@@ -39,7 +40,7 @@ import type { IAutoMovieSwivelSeed } from "@automovie/interface";
 import type { HumanArmSwingAngles } from "../../posture/internal/HumanArmSwingAngles";
 import type { IAutoMovieSkeletonPoseResolution } from "@automovie/interface";
 import type { ISupportInterval } from "./ISupportInterval";
-import type { SupportHelperFollow } from "./SupportHelperFollow";
+import type { SupportHelperFollow, SupportHelperRead } from "./SupportHelperFollow";
 
 /*
  * Build the plan from solved keys.
@@ -95,7 +96,7 @@ export function supportPlan(
   posture: IAutoMovieMotionHumanPosture,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => number =
-    humanFloorRestHeight(body);
+    prepareHumanFloorRestHeight(body);
   const intervalOf: ReturnType<typeof prepareSupportInterval> =
     prepareSupportInterval(body, socket, trajectory?.material, floor);
   // Each interval between a key and the next, the last key's own when alone.
@@ -119,9 +120,21 @@ export function supportPlan(
     prepareSupportLimbSeed(body, "leftLeg");
   const rightSeed: ReturnType<typeof prepareSupportLimbSeed> =
     prepareSupportLimbSeed(body, "rightLeg");
+  const poses: readonly (IAutoMoviePose | undefined)[] = keys.map(
+    (key, index) => key.legs.length > 0 || (keys[index + 1]?.legs.length ?? 0) > 0
+      ? resolve(key.posture).pose
+      : undefined,
+  );
   const swung: SupportTrajectoryWrite[] = spans.map(
-    ({ a, b }: ISpan): SupportTrajectoryWrite =>
-      prepareSupportTrajectoryApply(
+    ({ a, b }: ISpan, index: number): SupportTrajectoryWrite => {
+      if (b.legs.length === 0) return prepareSupportTrajectoryApply(undefined);
+      const from: IAutoMoviePose = poses[index]!;
+      const to: IAutoMoviePose = poses[Math.min(index + 1, keys.length - 1)]!;
+      const departed: IAutoMovieSkeletonPoseResolution.IReading =
+        body.poseResolution.read(from);
+      const arrived: IAutoMovieSkeletonPoseResolution.IReading =
+        from === to ? departed : body.poseResolution.read(to);
+      return prepareSupportTrajectoryApply(
         b.legs.map((leg: ISupportTrajectoryLeg): SupportTrajectoryWrite => {
           // The foot turns from the rotation its key before solved to the
           // one its key after solves, so the trajectory meets both keys and
@@ -130,10 +143,6 @@ export function supportPlan(
           const foot: "leftFoot" | "rightFoot" = left
             ? "leftFoot"
             : "rightFoot";
-          const departed: IAutoMovieSkeletonPoseResolution.IReading =
-            body.poseResolution.read(resolve(a.posture).pose);
-          const arrived: IAutoMovieSkeletonPoseResolution.IReading =
-            body.poseResolution.read(resolve(b.posture).pose);
           const write: SupportTrajectoryWrite = supportTrajectoryCarried(
             body,
             leg,
@@ -149,7 +158,7 @@ export function supportPlan(
           // onto another bend.
           const seed: ((ratio: number) => IAutoMovieSwivelSeed) | undefined = (
             left ? leftSeed : rightSeed
-          )(a.posture, b.posture);
+          )(from, to);
           if (seed === undefined) return write;
           return (
             posture: IAutoMovieMotionHumanPosture,
@@ -179,7 +188,8 @@ export function supportPlan(
                 };
           };
         }),
-      ),
+      );
+    },
   );
 
   const flat: ISupportTrajectoryBearings | undefined = supportTrajectoryBearings(
@@ -215,7 +225,7 @@ export function supportPlan(
       : flatKeys[index + 1]!(b.posture, 0);
     return (
       t: number,
-      channels?: readonly AutoMovieMotionHumanChannel[],
+      followAt: SupportHelperRead | undefined,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       const w: number = span > 0 ? share((t - a.time) / span) : 1;
@@ -230,7 +240,7 @@ export function supportPlan(
 
       const posed: IAutoMovieMotionHumanPosture = write(w, t, projection);
       const supported: IAutoMovieMotionHumanPosture = level(swing(posed, w), 0);
-      return follow?.(supported, t, channels) ?? supported;
+      return followAt?.(supported, t) ?? supported;
     };
   }
 
@@ -238,7 +248,7 @@ export function supportPlan(
    * Carry a support interval, its hanging arms let out of the legs and trunk
    * the keys move under them (`prepareHumanArmSwing`).
    */
-  function prepareTransfer(span: ISpan, index: number): Interval {
+  function prepareTransfer(span: ISpan, index: number): Transfer {
     const interval: Interval = prepareInterval(span, index);
     // An arm hangs through an interval where neither of its keys lays its
     // hand on anything, though the hand may take a hold later (a wall run's
@@ -249,7 +259,9 @@ export function supportPlan(
       ...(left ? [] : (["left"] as const)),
       ...(right ? [] : (["right"] as const)),
     ];
-    if (sides.length === 0) return interval;
+    if (sides.length === 0)
+      return (_channels, followAt) =>
+        (t, projection) => interval(t, followAt, projection);
     const swing: ReturnType<typeof prepareHumanArmSwing> = prepareHumanArmSwing(
       body,
       sides,
@@ -263,31 +275,25 @@ export function supportPlan(
             body,
             start,
             end,
-            (t: number): IAutoMovieMotionHumanPosture => interval(t),
+            (t: number): IAutoMovieMotionHumanPosture => interval(t, undefined),
             sides,
           )
         : undefined;
-    return (
-      t: number,
-      channels?: readonly AutoMovieMotionHumanChannel[],
-      projection?: IAutoMovieMotionHumanPosture.Projection,
-    ): IAutoMovieMotionHumanPosture => {
-      const carried: IAutoMovieMotionHumanPosture = interval(
-        t,
-        channels,
-        projection,
-      );
-      return channels !== undefined &&
-        !channels.some(
+    return (channels, followAt): IAutoMovieMotionHumanActionPlan.Read => {
+      const swings: boolean =
+        channels === undefined ||
+        channels.some(
           (channel: AutoMovieMotionHumanChannel): boolean =>
             (!left && channel === "leftArm") ||
             (!right && channel === "rightArm"),
-        )
-        ? carried
-        : swing(carried, undefined, arms?.(t));
+        );
+      return (t, projection): IAutoMovieMotionHumanPosture => {
+        const carried: IAutoMovieMotionHumanPosture = interval(t, followAt, projection);
+        return swings ? swing(carried, undefined, arms?.(t)) : carried;
+      };
     };
   }
-  const transfers: readonly Interval[] = spans.map(prepareTransfer);
+  const transfers: readonly Transfer[] = spans.map(prepareTransfer);
   const segment: ReturnType<
     typeof AutoMovieEngineKeyframeSearch.prepareSegment
   > = AutoMovieEngineKeyframeSearch.prepareSegment(
@@ -295,6 +301,18 @@ export function supportPlan(
     (index: number): number => keys[index]!.time,
     "next",
   );
+  function preparePosture(
+    channels?: readonly AutoMovieMotionHumanChannel[],
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    const followAt: SupportHelperRead | undefined = follow?.(channels);
+    const read: readonly IAutoMovieMotionHumanActionPlan.Read[] = transfers.map(
+      (transfer) => transfer(channels, followAt),
+    );
+    return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+      const s: number = Math.min(duration, Math.max(0, t));
+      return read[segment(s)]!(s, projection, evaluation);
+    };
+  }
   const unbalanced: IAutoMovieMotionHumanActionPlan = {
     end: duration,
     events: keys.slice(1).map(
@@ -305,14 +323,8 @@ export function supportPlan(
     ),
     contacts,
     yields,
-    posture: (
-      t: number,
-      channels?: readonly AutoMovieMotionHumanChannel[],
-      projection?: IAutoMovieMotionHumanPosture.Projection,
-    ): IAutoMovieMotionHumanPosture => {
-      const s: number = Math.min(duration, Math.max(0, t));
-      return transfers[segment(s)]!(s, channels, projection);
-    },
+    posture: preparePosture(),
+    preparePosture,
   };
   return supportBalance(context, unbalanced);
 }
@@ -344,9 +356,14 @@ interface ISpan {
  */
 type Interval = (
   t: number,
-  channels?: readonly AutoMovieMotionHumanChannel[],
+  follow: SupportHelperRead | undefined,
   projection?: IAutoMovieMotionHumanPosture.Projection,
 ) => IAutoMovieMotionHumanPosture;
+
+type Transfer = (
+  channels: readonly AutoMovieMotionHumanChannel[] | undefined,
+  follow: SupportHelperRead | undefined,
+) => IAutoMovieMotionHumanActionPlan.Read;
 
 /*
  * The support sequence's plan from its solved keys: the contact windows, the

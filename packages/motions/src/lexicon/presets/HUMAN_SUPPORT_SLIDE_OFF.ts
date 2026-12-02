@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
+import { HumanSupportContacts } from "./HumanSupportContacts";
 import { HumanSupportSlideOffData } from "./HumanSupportSlideOffData";
 import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
 
@@ -13,21 +14,21 @@ export const HUMAN_SUPPORT_SLIDE_OFF: IAutoMovieMotionHumanSupport.IPreset = {
   stances: [
     {
       contacts: [
-        HumanSupportSlideOffData.on("seat", -0.5),
-        HumanSupportSlideOffData.on("leftHand", -0.5),
-        HumanSupportSlideOffData.on("rightHand", -0.5),
+        HumanSupportContacts.on("seat", -0.5),
+        HumanSupportContacts.on("leftHand", -0.5),
+        HumanSupportContacts.on("rightHand", -0.5),
       ],
       prefer: HumanSupportSlideOffData.SEATED,
     },
     {
       contacts: [
-        HumanSupportSlideOffData.on("seat", -0.5),
-        HumanSupportSlideOffData.on("leftHand", -0.5),
-        HumanSupportSlideOffData.on("rightHand", -0.5),
-        ...HumanSupportSlideOffData.FEET,
+        HumanSupportContacts.on("seat", -0.5),
+        HumanSupportContacts.on("leftHand", -0.5),
+        HumanSupportContacts.on("rightHand", -0.5),
+        ...HumanSupportContacts.FEET,
       ],
       prefer: HumanSupportSlideOffData.SEATED,
     },
-    { contacts: HumanSupportSlideOffData.FEET, prefer: GET_UP_POSES_POSES.stood },
+    { contacts: HumanSupportContacts.FEET, prefer: GET_UP_POSES_POSES.stood },
   ],
 };

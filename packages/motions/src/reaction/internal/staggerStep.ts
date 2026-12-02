@@ -95,16 +95,22 @@ export namespace staggerStep {
     }: typeof staggerBounds = staggerBounds;
     const { centre, forward, across, entered, width, length }: StaggerPendulum =
       pendulum;
+    const reactionTime: number = humanTimingSeconds(REACTION);
+    const transferTime: number = humanTimingSeconds(TRANSFER);
+    const unloadedTransfer: number =
+      LATERAL.footOff * (reactionTime + transferTime) - reactionTime;
+    const unloadedSwing: number =
+      (LATERAL.swing * (STEP_TIME.forward + STEP_TIME.backward)) / 2;
     const points: Record<AutoMovieHumanSide, IStaggerStepFootPoints> = {
       left: {
-        ball: prepareHumanFootPoint(body, "left", "ball"),
-        heel: prepareHumanFootPoint(body, "left", "heel"),
-        sole: prepareHumanFootPoint(body, "left", "sole"),
+        ball: prepareHumanFootPoint(body, "left", "ball")(),
+        heel: prepareHumanFootPoint(body, "left", "heel")(),
+        sole: prepareHumanFootPoint(body, "left", "sole")(),
       },
       right: {
-        ball: prepareHumanFootPoint(body, "right", "ball"),
-        heel: prepareHumanFootPoint(body, "right", "heel"),
-        sole: prepareHumanFootPoint(body, "right", "sole"),
+        ball: prepareHumanFootPoint(body, "right", "ball")(),
+        heel: prepareHumanFootPoint(body, "right", "heel")(),
+        sole: prepareHumanFootPoint(body, "right", "sole")(),
       },
     };
     return (
@@ -122,18 +128,14 @@ export namespace staggerStep {
 
       // The leg a sideways push unloads leaves the floor sooner and swings
       // longer than a forward or backward step's (`LATERAL`).
-      const forth: number =
-        humanTimingSeconds(REACTION) + humanTimingSeconds(TRANSFER);
       moved = pendulum.transfer(
         moved,
         stance,
-        unloaded
-          ? LATERAL.footOff * forth - humanTimingSeconds(REACTION)
-          : humanTimingSeconds(TRANSFER),
+        unloaded ? unloadedTransfer : transferTime,
       );
       const from: IAutoMovieMotionHumanFoot.IPlacement = moved.feet[side];
       const swing: number = unloaded
-        ? (LATERAL.swing * (STEP_TIME.forward + STEP_TIME.backward)) / 2
+        ? unloadedSwing
         : pendulum.bound(
             flat(
               AutoMovieEngineVector3.subtract(
@@ -156,7 +158,7 @@ export namespace staggerStep {
       // shift (`StaggerPendulum.loaded`).
       const goal: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         centre,
-        pendulum.loaded(moved, humanTimingSeconds(TRANSFER)),
+        pendulum.loaded(moved, transferTime),
       );
       const ball: IAutoMovieVector3 = read.ball(from);
       const heel: IAutoMovieVector3 = read.heel(from);
@@ -330,8 +332,7 @@ export namespace staggerStep {
 /*
  * One foot's prepared sole points.
  */
-type IStaggerStepFootPoints = {
-  ball: ReturnType<typeof prepareHumanFootPoint>;
-  heel: ReturnType<typeof prepareHumanFootPoint>;
-  sole: ReturnType<typeof prepareHumanFootPoint>;
-};
+type IStaggerStepFootPoints = Record<
+  "ball" | "heel" | "sole",
+  ReturnType<ReturnType<typeof prepareHumanFootPoint>>
+>;

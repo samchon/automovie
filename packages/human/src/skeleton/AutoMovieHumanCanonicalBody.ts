@@ -19,6 +19,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieSkeletonTopology,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -335,34 +336,31 @@ function placer(
         rest.get(joint.carrier)!,
       ),
   );
+  const topology: IAutoMovieSkeletonTopology =
+    AutoMovieEngineKinematics.indexSkeletonTopology(body.skeleton);
+  const joints = body.joints.map(
+    (joint: IAutoMovieHumanCanonicalBody.IJoint, index: number) => ({
+      bone: joint.bone,
+      carrier: topology.reachableBones.indexOf(joint.carrier),
+      offset: offsets[index]!,
+    }),
+  );
+  const resolvePose = AutoMovieEngineKinematics.prepareResolvePose(
+    body.skeleton,
+    AutoMovieEngineHumanoidJointAxes,
+    AutoMovieEngineHumanoidRestFrame,
+    topology,
+  );
   return (pose: IAutoMoviePose): IAutoMovieHumanCanonicalBody.IPlacement[] => {
-    const resolved: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-      new Map(
-        AutoMovieEngineKinematics.resolvePose(
-          pose,
-          body.skeleton,
-          AutoMovieEngineHumanoidJointAxes,
-          AutoMovieEngineHumanoidRestFrame,
-        ).map(
-          (
-            r: IAutoMovieResolvedBone,
-          ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [r.bone, r],
-        ),
-      );
-    return body.joints.map(
-      (
-        joint: IAutoMovieHumanCanonicalBody.IJoint,
-        index: number,
-      ): IAutoMovieHumanCanonicalBody.IPlacement => {
-        const r: IAutoMovieResolvedBone = resolved.get(joint.carrier)!;
+    const resolved: IAutoMovieResolvedBone[] = resolvePose(pose);
+    return joints.map(
+      ({ bone, carrier, offset }): IAutoMovieHumanCanonicalBody.IPlacement => {
+        const r: IAutoMovieResolvedBone = resolved[carrier]!;
         return {
-          bone: joint.bone,
+          bone,
           position: AutoMovieEngineVector3.add(
             r.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(
-              r.worldRotation,
-              offsets[index]!,
-            ),
+            AutoMovieEngineQuaternion.rotateVector(r.worldRotation, offset),
           ),
           rotation: r.worldRotation,
         };
@@ -516,7 +514,7 @@ function canonical(
       Math.PI;
     turn(
       descendants(`${side}LowerArm`),
-      AutoMovieEngineQuaternion.fromAxisAngle(lateral, angle),
+      AutoMovieEngineQuaternion.prepareAxisAngle(lateral)(angle),
       position.get(`${side}LowerArm`)!,
     );
 

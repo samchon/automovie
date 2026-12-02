@@ -1,4 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmCarry,
@@ -33,12 +36,12 @@ import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
  * arm that works with the same hand (a second hand on a held tool) reads the
  * same goal.
  * Parameter props: The touch.
- * Returns: The goal at a posture and a second since the action's start.
+ * Returns: The goal reader and, for a turn, its selected-goal preparation.
  * When the count is not a positive whole number.
  */
-export function touchGoal(
+export function prepareTouchGoal(
   props: IAutoMovieMotionHumanTouch.ITouch,
-): IAutoMovieMotionHumanArmCarry.ICarry["goal"] {
+): Pick<IAutoMovieMotionHumanArmCarry.ICarry, "goal" | "prepareChosenGoal"> {
   AutoMovieMotionHumanRefusal.Bound.whole("count", props.count);
   const { body, clock, side } = props;
   const form: IAutoMovieMotionHumanTouchForm.IForm =
@@ -79,10 +82,9 @@ export function touchGoal(
     "strokeStart",
     "strokeEnd",
   );
-  // The turn about the normal the planner chose for the hold, once it has
-  // (`IAutoMovieMotionHumanTouch.ITouch.turn`); the preferred one before.
-  let chosen: number = props.turn?.axis.from ?? 0;
   const turn: IAutoMovieMotionHumanTouch.ITurn | undefined = props.turn;
+  const axes = turn === undefined ? [] : [turn.axis];
+  const owner: object = {};
   const lifted: number = form.lift * hand;
   const travelled: number = form.travel * hand;
   const still: boolean = form.travel === 0;
@@ -95,98 +97,127 @@ export function touchGoal(
   // the vessel's own tip on the way is the hand's attitude's (`TIP`,
   // `AutoMovieMotionHumanDrinkingArm.carried`).
   const lean: number = props.lean ?? 0;
-  return (
-    posture: IAutoMovieMotionHumanPosture,
-    t: number,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
-  ): IAutoMovieHumanLimbGoal => {
-    const place: ReturnType<IAutoMovieMotionHumanTouch.ITouch["region"]> =
-      props.region(posture, t, projection);
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(place.normal);
-    const tangent: IAutoMovieVector3 = tangentOf(normal, posture.yaw);
-    const u: number = strokeLinear(t);
-    const lift: number = lifted * Math.sin(cycles * u) ** 2;
-    const travel: number = still ? 0 : travelled * oscillation(t);
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.add(place.point, AutoMovieEngineVector3.scale(normal, standoff + lift)),
-      AutoMovieEngineVector3.scale(tangent, travel),
-    );
-    const frame: IAutoMovieMotionHumanFrame = {
-      origin: posture.root,
-      yaw: posture.yaw,
-    };
-    const carried: ReturnType<typeof prepareHumanFramePoint> =
-      prepareHumanFramePoint(frame);
-    // A held rotation turns with the heading and leans with the vessel.
-    const rotation: IAutoMovieQuaternion | undefined =
-      kept === undefined
-        ? undefined
-        : AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(
-              prepareHumanTouchUprightTip(normal)(lean),
-              AutoMovieEngineQuaternion.multiply(
-                about(posture.yaw - held.yaw),
-                kept,
-              ),
-            ),
-          );
-    const others: Pick<IAutoMovieHumanLimbGoal, "clear" | "rests"> | undefined =
-      props.others?.(posture, t, projection);
-    const goal: IAutoMovieHumanLimbGoal = laid(chosen);
-    if (turn === undefined) return goal;
-    return {
-      ...goal,
-      family: {
-        key: turn.key,
-        axes: [turn.axis],
-        choose: (values: readonly number[]): void => {
-          chosen = values[0]!;
-        },
-        at: (values: readonly number[]): IAutoMovieHumanLimbGoal =>
-          laid(values[0]!),
-      },
-    };
+  const preferred = prepareRead(turn?.axis.from ?? 0, true);
+  return {
+    goal: preferred,
+    ...(turn === undefined
+      ? {}
+      : {
+          prepareChosenGoal: (choice: IAutoMovieHumanLimbGoal.IGoalChoice) =>
+            choice.owner === owner
+              ? prepareRead(choice.values[0]!, false)
+              : preferred,
+        }),
+  };
 
-    // The goal with the effector's along axis turned about the region's
-    // normal by `degrees` from the direction the travel's tangent gives it.
-    function laid(degrees: number): IAutoMovieHumanLimbGoal {
-      const along: IAutoMovieVector3 =
-        degrees === 0
-          ? tangent
-          : AutoMovieEngineQuaternion.rotateVector(
-              AutoMovieEngineQuaternion.prepareAxisAngle(normal)(degrees),
-              tangent,
-            );
-      const laid: IAutoMovieHumanLimbGoal = effectorGoal(
-        point,
-        ...lie(
-          posture,
-          place.point,
-          normal,
-          along,
-          props.facing,
-          from === undefined ? undefined : carried(from),
-          lean,
-        ),
-        carried(hint),
+  function prepareRead(
+    degrees: number,
+    offersFamily: boolean,
+  ): IAutoMovieMotionHumanArmCarry.ICarry["goal"] {
+    return (
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
+    ): IAutoMovieHumanLimbGoal => {
+      const place: ReturnType<IAutoMovieMotionHumanTouch.ITouch["region"]> =
+        props.region(posture, t, projection);
+      const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        place.normal,
       );
-      return {
-        ...laid,
-        ...(rotation === undefined
-          ? {}
-          : {
-              rotation,
-              point: AutoMovieEngineVector3.subtract(
-                point,
-                AutoMovieEngineQuaternion.rotateVector(
-                  rotation,
-                  laid.contact ?? { x: 0, y: 0, z: 0 },
+      const tangent: IAutoMovieVector3 = tangentOf(normal, posture.yaw);
+      const u: number = strokeLinear(t);
+      const lift: number = lifted * Math.sin(cycles * u) ** 2;
+      const travel: number = still ? 0 : travelled * oscillation(t);
+      const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.add(
+          place.point,
+          AutoMovieEngineVector3.scale(normal, standoff + lift),
+        ),
+        AutoMovieEngineVector3.scale(tangent, travel),
+      );
+      const frame: IAutoMovieMotionHumanFrame = {
+        origin: posture.root,
+        yaw: posture.yaw,
+      };
+      const carried: ReturnType<typeof prepareHumanFramePoint> =
+        prepareHumanFramePoint(frame);
+      // A held rotation turns with the heading and leans with the vessel.
+      const rotation: IAutoMovieQuaternion | undefined =
+        kept === undefined
+          ? undefined
+          : AutoMovieEngineQuaternion.normalize(
+              AutoMovieEngineQuaternion.multiply(
+                prepareHumanTouchUprightTip(normal)(lean),
+                AutoMovieEngineQuaternion.multiply(
+                  about(posture.yaw - held.yaw),
+                  kept,
                 ),
               ),
-            }),
-        ...reference,
-        ...others,
+            );
+      const others: Pick<IAutoMovieHumanLimbGoal, "clear" | "rests"> | undefined =
+        props.others?.(posture, t, projection);
+      const approached: IAutoMovieVector3 | undefined =
+        from === undefined ? undefined : carried(from);
+      const bent: IAutoMovieVector3 = carried(hint);
+      const turning: ((degrees: number) => IAutoMovieQuaternion) | undefined =
+        turn === undefined
+          ? undefined
+          : AutoMovieEngineQuaternion.prepareAxisAngle(normal);
+      const goal: IAutoMovieHumanLimbGoal = laid(degrees);
+      if (turn === undefined || !offersFamily) return goal;
+      return {
+        ...goal,
+        family: {
+          key: `touch:${side}`,
+          axes,
+          owner,
+          identity: turn,
+          at: (values: readonly number[]): IAutoMovieHumanLimbGoal =>
+            laid(values[0]!),
+        },
       };
-    }
-  };
+
+      // The goal with the effector's along axis turned about the region's
+      // normal by `degrees` from the direction the travel's tangent gives it.
+      function laid(degrees: number): IAutoMovieHumanLimbGoal {
+        const along: IAutoMovieVector3 =
+          degrees === 0
+            ? tangent
+            : AutoMovieEngineQuaternion.rotateVector(
+                turning!(degrees),
+                tangent,
+              );
+        const laid: IAutoMovieHumanLimbGoal = effectorGoal(
+          point,
+          ...lie(
+            posture,
+            place.point,
+            normal,
+            along,
+            props.facing,
+            approached,
+            lean,
+          ),
+          bent,
+        );
+        return {
+          ...laid,
+          ...(rotation === undefined
+            ? {}
+            : {
+                rotation,
+                point: AutoMovieEngineVector3.subtract(
+                  point,
+                  AutoMovieEngineQuaternion.rotateVector(
+                    rotation,
+                    laid.contact ?? { x: 0, y: 0, z: 0 },
+                  ),
+                ),
+              }),
+          ...reference,
+          ...others,
+        };
+      }
+    };
+  }
 }

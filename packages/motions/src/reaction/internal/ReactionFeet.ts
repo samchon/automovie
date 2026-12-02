@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
@@ -165,18 +166,15 @@ export namespace ReactionFeet {
       };
     }
 
-    return {
-      ...plan,
-      posture: (
+    function prepareRead(
+      read: IAutoMovieMotionHumanActionPlan.Read,
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      return (
         t: number,
-        channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
+        evaluation?: IAutoMovieMotionHumanEvaluation,
       ): IAutoMovieMotionHumanPosture => {
-        const posture: IAutoMovieMotionHumanPosture = plan.posture(
-          t,
-          channels,
-          projection,
-        );
+        const posture: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
         if (t >= end + FADE) return posture;
         const weight: number =
           t <= end
@@ -235,8 +233,9 @@ export namespace ReactionFeet {
           } satisfies IAutoMovieHumanLimbGoal;
         }
         return { ...posture, joints, limbs };
-      },
-    };
+      };
+    }
+    return preparePlan(plan, prepareRead);
   }
 
   /*
@@ -295,18 +294,15 @@ export namespace ReactionFeet {
         rest[LEGS.right.foot]!.worldRotation,
       ),
     };
-    return {
-      ...plan,
-      posture: (
+    function prepareRead(
+      read: IAutoMovieMotionHumanActionPlan.Read,
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      return (
         t: number,
-        channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
+        evaluation?: IAutoMovieMotionHumanEvaluation,
       ): IAutoMovieMotionHumanPosture => {
-        const posture: IAutoMovieMotionHumanPosture = plan.posture(
-          t,
-          channels,
-          projection,
-        );
+        const posture: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
         if (t <= fading) return posture;
         const weight: number =
           t >= start
@@ -345,7 +341,35 @@ export namespace ReactionFeet {
           } satisfies IAutoMovieHumanLimbGoal;
         }
         return { ...posture, limbs };
-      },
+      };
+    }
+    return preparePlan(plan, prepareRead);
+  }
+
+  /*
+   * Keep a foot writer around both the provisional and the placed plan.
+   */
+  function preparePlan(
+    plan: IAutoMovieMotionHumanActionPlan,
+    wrap: (
+      read: IAutoMovieMotionHumanActionPlan.Read,
+    ) => IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan {
+    const { prepare, preparePosture, ...source } = plan;
+    return {
+      ...source,
+      posture: wrap(plan.posture),
+      ...(preparePosture === undefined
+        ? {}
+        : {
+            preparePosture: (
+              channels: readonly AutoMovieMotionHumanChannel[],
+            ): IAutoMovieMotionHumanActionPlan.Read =>
+              wrap(preparePosture.call(plan, channels)),
+          }),
+      ...(prepare === undefined
+        ? {}
+        : { prepare: (): IAutoMovieMotionHumanActionPlan => preparePlan(prepare.call(plan), wrap) }),
     };
   }
 

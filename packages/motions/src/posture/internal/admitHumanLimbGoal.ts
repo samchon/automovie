@@ -140,14 +140,17 @@ export function prepareAdmitHumanLimbReach(
     goal: IAutoMovieHumanLimbGoal,
   ): IAutoMovieHumanLimbGoal => {
   if (goal.reach !== "exact") return goal;
-  const bones = read(pose);
+  const bones: ReturnType<typeof read> =
+    goal.on === undefined || demanded.includes(goal.on)
+      ? read(pose)
+      : preparePoseBones(body, [...demanded, goal.on])(pose);
   const root: IAutoMovieVector3 = bones[upper]!.worldPosition;
   const middle: IAutoMovieVector3 = bones[lower]!.worldPosition;
   const end: IAutoMovieVector3 = bones[effector]!.worldPosition;
   const length: number =
     AutoMovieEngineVector3.distance(root, middle) +
     AutoMovieEngineVector3.distance(middle, end);
-  const point: IAutoMovieVector3 = world(pose, goal).point;
+  const point: IAutoMovieVector3 = world(pose, goal, () => bones).point;
   const distance: number = AutoMovieEngineVector3.distance(root, point);
   if (distance <= length + ADMIT_HUMAN_LIMB_GOAL_REACH_TOLERANCE) return goal;
   const short: number = (distance - length) * 1000;

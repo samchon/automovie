@@ -17,6 +17,7 @@ import type { IAutoMovieMotionHumanGripSwing } from "./IAutoMovieMotionHumanGrip
 import type { IAutoMovieMotionHumanGripTurn } from "./IAutoMovieMotionHumanGripTurn";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanReach } from "./IAutoMovieMotionHumanReach";
 import type { IAutoMovieMotionProfile } from "./IAutoMovieMotionProfile";
 
@@ -47,6 +48,15 @@ import type { IAutoMovieMotionProfile } from "./IAutoMovieMotionProfile";
  * unknown.
  */
 export namespace IAutoMovieMotionHumanGrip {
+  /** A prepared mechanism operation and its action-local timing. */
+  export interface IOperation extends IAutoMovieMotionHumanPreparedPart {
+    /** The operator's final second. */
+    end: number;
+
+    /** The event at its decisive instant, when the operation names one. */
+    decisive?: string;
+  }
+
   /** The part of a round handle on which a hand may slide. */
   export interface ICylinderSlide {
     /** The arm's shoulder in world metres, projected onto the bar. */
@@ -197,7 +207,7 @@ export namespace IAutoMovieMotionHumanGrip {
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > extends Pick<
     IOn<Instant>,
-    "phases" | "target" | "grip" | "from" | "at" | "back"
+    "phases" | "target" | "grip" | "start" | "time" | "back"
   > {
     /** The left hand's share along the handle, 0 to 1 from -X to +X. */
     left: number;

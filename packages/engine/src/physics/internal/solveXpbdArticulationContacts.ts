@@ -47,7 +47,7 @@ export namespace solveXpbdArticulationContacts {
     tree: AutoMovieEngineXpbdArticulation.ITree,
     factored: AutoMovieEngineXpbdArticulation.IFactor,
     base: AutoMovieEngineXpbdArticulation.IResponse,
-    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
+    patches: AutoMovieEngineXpbdWorld.IPatches,
     task?: AutoMovieEngineXpbdWorld.IRootTask,
     warm?: AutoMovieEngineXpbdSupportRows.IWarm,
   ) => AutoMovieEngineXpbdArticulation.IHeld {
@@ -59,39 +59,42 @@ export namespace solveXpbdArticulationContacts {
     > = readXpbdArticulationSupportRows.prepareCollect(h, true);
     const solveTask: ReturnType<
       typeof solveXpbdArticulationTask.prepareSolveTask
-    > = solveXpbdArticulationTask.prepareSolveTask(
-      h,
-      solveXpbdArticulationResponse.preparePropagate,
-    );
-    return (tree, factored, base, contacts, task, warm) => {
-      const set: AutoMovieEngineXpbdArticulation.ISet = collect(tree, contacts);
-      if (set.rows.length === 0) return { response: base, records: [] };
+    > = solveXpbdArticulationTask.prepareSolveTask(h);
+    return (tree, factored, base, patches, task, warm) => {
+      const supports: AutoMovieEngineXpbdArticulation.ISet =
+        (task === undefined ? collect : collectTask)(tree, patches);
+      if (supports.rows.length === 0) return { response: base, records: [] };
       // Without a feasible cascade this substep, the supports hold the motors'
       // own response, as for a tree without a root task. The task holds only
       // the supports it keeps: a released body's patches are left to the
       // contact passes. Its patches carry their torsional rows, so the ground's
       // moment about the vertical is the task's too.
+      const kept = task === undefined
+        ? undefined
+        : keep(tree, supports, task.released, true);
+      if (kept?.rows.length === 0) return { response: base, records: [] };
+      const propagate = solveXpbdArticulationResponse.preparePropagate(
+        tree,
+        factored,
+        false,
+      );
       if (task !== undefined) {
-        const kept: AutoMovieEngineXpbdArticulation.ISet = keep(
-          tree,
-          collectTask(tree, contacts),
-          task.released,
-        );
-        if (kept.rows.length === 0) return { response: base, records: [] };
         const tasked: AutoMovieEngineXpbdArticulation.IHeld | null =
           solveTask(
             tree,
             factored,
             base,
-            kept,
+            kept!,
             task,
             warm ?? { first: [], second: [] },
+            propagate,
           );
         if (tasked !== null) return tasked;
       }
-      const propagate: ReturnType<
-        typeof solveXpbdArticulationResponse.preparePropagate
-      > = solveXpbdArticulationResponse.preparePropagate(tree, factored, false);
+      const set: AutoMovieEngineXpbdArticulation.ISet =
+        task === undefined
+          ? supports
+          : keep(tree, supports, undefined, false);
       const responses: AutoMovieEngineXpbdArticulation.IResponse[] = set.rows.map(
         (
           row: AutoMovieEngineXpbdArticulation.IRow,
@@ -128,21 +131,31 @@ export namespace solveXpbdArticulationContacts {
   }
 
   /*
-   * The set without the patches of released bodies, its rows renumbered in
-   * order; the set itself when none is released.
+   * Select the rows for one solve, renumbering them in their original order.
    */
   function keep(
     tree: AutoMovieEngineXpbdArticulation.ITree,
     set: AutoMovieEngineXpbdArticulation.ISet,
     released: readonly AutoMovieEngineXpbdBody[] | undefined,
+    torsionRows: boolean,
   ): AutoMovieEngineXpbdArticulation.ISet {
-    if (released === undefined || released.length === 0) return set;
+    if (
+      (released === undefined || released.length === 0) &&
+      (torsionRows || set.patches.every((patch) => patch.torsion === undefined))
+    )
+      return set;
+    const omitted: boolean[] = [];
+    for (const body of released ?? []) {
+      const state: number | undefined = tree.places[body.handle];
+      if (state !== undefined && tree.states[state]!.body === body)
+        omitted[state] = true;
+    }
     const kept: AutoMovieEngineXpbdArticulation.ISet = {
       rows: [],
       patches: [],
     };
     for (const patch of set.patches) {
-      if (released.includes(tree.states[set.rows[patch.normals[0]!]!.state]!.body))
+      if (omitted[set.rows[patch.normals[0]!]!.state] === true)
         continue;
       function copy(r: number): number {
         kept.rows.push(set.rows[r]!);
@@ -154,7 +167,9 @@ export namespace solveXpbdArticulationContacts {
         ...rest,
         normals: patch.normals.map(copy),
         tangents: patch.tangents.map(copy),
-        ...(torsion !== undefined ? { torsion: copy(torsion) } : {}),
+        ...(torsionRows && torsion !== undefined
+          ? { torsion: copy(torsion) }
+          : {}),
       });
     }
     return kept;

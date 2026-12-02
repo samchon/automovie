@@ -23,7 +23,7 @@ import { prepareReadHumanArmPaceSlower } from "./readHumanArmPaceSlower";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
-import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
+import { prepareHumanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 
 /*
  * A laid trajectory's time-optimal timing along its own path, and the trajectory
@@ -105,6 +105,7 @@ export namespace HumanArmTrajectoryRetime {
         upper: [...hardest],
       },
     ];
+    const derivatives = prepareHumanMinimumJerkSplineDerivatives(s);
     return (x: readonly (readonly (readonly number[])[])[]): ITiming => {
     const rates: HumanArmTrajectoryKnots.IRates = bounded(x);
     const first: number[][] = s.map((_, k: number): number[] =>
@@ -131,7 +132,7 @@ export namespace HumanArmTrajectoryRetime {
         });
       });
       for (const trajectory of local) {
-        const rate: readonly IHumanMinimumJerkSplineDerivatives[] = humanMinimumJerkSplineDerivatives(s, trajectory);
+        const rate: readonly IHumanMinimumJerkSplineDerivatives[] = derivatives(trajectory);
         s.forEach((_: number, k: number): void => {
           probes[k]!.push(Math.hypot(...rate[k]!.velocity));
         });

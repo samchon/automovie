@@ -79,8 +79,9 @@ export function humanWeaponRideCreate(
   const bone: number = AutoMovieEngineBoneIndex[met.bone];
   const requested: readonly AutoMovieHumanoidBone[] = [met.bone];
   const other: IAutoMovieMotionHumanPerformerReader = props.other();
+  const bones = other.prepareBones(requested);
   function frame(t: number): IHumanWeaponRideFrame {
-    const resolved: IAutoMovieResolvedBone = other.bones(t, requested)[bone]!;
+    const resolved: IAutoMovieResolvedBone = bones(t)[bone]!;
     return {
       position: resolved.worldPosition,
       rotation: resolved.worldRotation,
@@ -236,10 +237,9 @@ const AXIS_SAMPLES: number = 8;
  */
 function contact(props: IHumanWeaponRideProps): IHumanWeaponRideContact | null {
   const other: IAutoMovieMotionHumanPerformerReader = props.other();
-  const bones: IAutoMovieResolvedBones = other.bones(
-    props.stop,
+  const bones: IAutoMovieResolvedBones = other.prepareBones(
     other.body.colliders.bones,
-  );
+  )(props.stop);
   const geometry: ReturnType<ReturnType<typeof prepareHumanCollidersReading>> =
     prepareHumanCollidersReading(other.body)(bones);
   const [a, b] = props.axis(props.stop);

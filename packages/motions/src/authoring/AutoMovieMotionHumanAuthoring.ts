@@ -156,9 +156,19 @@ export namespace AutoMovieMotionHumanAuthoring {
             (event: IAutoMovieMotionEvent): string => event.name,
           ),
         },
-        reason: `the motion names no event "${props.decisive}"`,
-        fix: "name the decisive instant by one of the motion's events",
+        reason: `the act names no event "${props.decisive}"`,
+        fix: "name the decisive instant by one of the act's events",
       });
+    let {
+      balanceWindow,
+      physicalWindow,
+    }: IAutoMovieMotionHumanAuthoring.IPrepare = props;
+    for (const track of props.base.tracks) {
+      if (track.type !== "posture" || track.over) continue;
+      if (balanceWindow === undefined) balanceWindow = track.balanceWindow;
+      if (physicalWindow === undefined) physicalWindow = track.physicalWindow;
+      if (balanceWindow !== undefined && physicalWindow !== undefined) break;
+    }
     return {
       ...joined,
       end: props.phases.end,
@@ -191,7 +201,9 @@ export namespace AutoMovieMotionHumanAuthoring {
       ...(props.family === undefined ? {} : { family: props.family }),
       ...(props.overlay === undefined ? {} : { overlay: props.overlay }),
       ...(props.physical === undefined ? {} : { physical: props.physical }),
+      ...(physicalWindow === undefined ? {} : { physicalWindow }),
       ...(props.balance === undefined ? {} : { balance: props.balance }),
+      ...(balanceWindow === undefined ? {} : { balanceWindow }),
       ...(props.decisive === undefined ? {} : { decisive: props.decisive }),
       ...(props.yields === undefined ? {} : { yields: props.yields }),
     };

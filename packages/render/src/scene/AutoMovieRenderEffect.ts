@@ -84,6 +84,14 @@ export namespace AutoMovieRenderEffect {
       cap: effect.recipe.budget.maxParticles,
       intensity: 0,
     };
+    const sampleAt = AutoMovieEngineEffect.prepareSample(effect);
+    const center: THREE.Vector3 = new THREE.Vector3(
+      (effect.bounds.min.x + effect.bounds.max.x) / 2,
+      (effect.bounds.min.y + effect.bounds.max.y) / 2,
+      (effect.bounds.min.z + effect.bounds.max.z) / 2,
+    );
+    const cameraPosition: THREE.Vector3 = new THREE.Vector3();
+    const particlePosition: THREE.Vector3 = new THREE.Vector3();
     const matrix: THREE.Matrix4 = new THREE.Matrix4();
     const scale: THREE.Vector3 = new THREE.Vector3();
     const cameraQuaternion: THREE.Quaternion = new THREE.Quaternion();
@@ -94,16 +102,9 @@ export namespace AutoMovieRenderEffect {
       object: mesh,
       stats,
       update(camera: THREE.PerspectiveCamera, time: number): void {
-        const center: THREE.Vector3 = new THREE.Vector3(
-          (effect.bounds.min.x + effect.bounds.max.x) / 2,
-          (effect.bounds.min.y + effect.bounds.max.y) / 2,
-          (effect.bounds.min.z + effect.bounds.max.z) / 2,
-        );
-        const cameraPosition: THREE.Vector3 = new THREE.Vector3();
         camera.getWorldPosition(cameraPosition);
         camera.getWorldQuaternion(cameraQuaternion);
-        const sample: IAutoMovieEffectSample = AutoMovieEngineEffect.sample(
-          effect,
+        const sample: IAutoMovieEffectSample = sampleAt(
           time,
           cameraPosition.distanceTo(center),
         );
@@ -111,7 +112,7 @@ export namespace AutoMovieRenderEffect {
           (particle: IAutoMovieEffectParticle, index: number): void => {
             scale.set(particle.size, particle.size, particle.size);
             matrix.compose(
-              new THREE.Vector3(
+              particlePosition.set(
                 particle.position.x,
                 particle.position.y,
                 particle.position.z,

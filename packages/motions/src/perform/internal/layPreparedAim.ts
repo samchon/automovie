@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanEvaluator,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedAim,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -35,20 +36,16 @@ export function prepareLayPreparedAim(
   const { point, axis }: IAutoMovieMotionHumanPreparedAim = track;
   const source: number = track.source!;
   const weight: (t: number) => number = prepareReadPreparedWeight(track);
-  const last: (
-    posture: IAutoMovieMotionHumanPosture,
-  ) => IAutoMovieRigidTransform = preparePlacePreparedBone(
-    body,
-    track.bones[track.bones.length - 1]!,
-  );
-  const bones: readonly IBone[] = track.bones.map(
-    (bone: AutoMovieHumanoidBone, i: number): IBone => ({
+  const bones: readonly IBone[] = track.chain.map(
+    ({ bone, weight }: IAutoMovieMotionHumanPreparedAim.ILink): IBone => ({
       bone,
       place: preparePlacePreparedBone(body, bone),
       turn: prepareTurnPreparedJoint(body, bone),
-      weight: track.weights[i]!,
+      weight,
     }),
   );
+  const last: IBone["place"] = bones[bones.length - 1]!.place;
+  const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
   return (
     t: number,
     inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
@@ -71,7 +68,7 @@ export function prepareLayPreparedAim(
         joints[bone.bone],
         joint.rotation,
         AutoMovieEngineQuaternion.prepareSlerp(
-          AutoMovieEngineQuaternion.identity(),
+          identity,
           AutoMovieEngineMath.prepareRotationBetween(
             aimPreparedPoint(
               AutoMovieEngineVector3.subtract(

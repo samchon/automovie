@@ -1,12 +1,11 @@
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDrape,
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -41,22 +40,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * (`Bearing.bear`, claiming the seat); the act ends lying. Refused: no carry
  * (`duration`) or no laying movement (`lay`), as the parameters' bounds.
  */
-export const HumanDrape: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanDrape> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "drape",
-    interrupts: {},
-    plan: act,
-  });
-
-/*
- * Fold the body over the seat, poise it, lay it there and bear it.
- * Parameter context: The drape's carrier, seat, head side and times.
- * Returns: The act.
- * When `duration` or `lay` is not above 0.
- */
-function act(
+export function HumanDrape(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDrape>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const params: IAutoMovieMotionHumanDrape = context.params;
   const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
     "duration",
@@ -78,7 +64,7 @@ function act(
     site: params.frame,
   };
   const lying: IAutoMovieMotionHumanPosture = poised(context);
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.settle(context, {
       phases,
@@ -98,7 +84,7 @@ function act(
         ends: { kind: "lying" },
       },
     ],
-  };
+  });
 }
 
 /*

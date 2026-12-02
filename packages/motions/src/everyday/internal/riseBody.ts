@@ -29,7 +29,7 @@ import { prepareRiseRested } from "./riseRested";
 import { seated } from "./seated";
 import { seatedHands } from "./seatedHands";
 import type { seatedHandsThighs } from "./seatedHandsThighs";
-import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import type { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
 import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
 import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/humanTrunkPosePelvisLimit";
@@ -451,7 +451,7 @@ export namespace riseBody {
     /*
      * The legs' goals on a root over set feet (`stand.prepareLegs`).
      */
-    legged: ReturnType<typeof prepareStandingLegs>;
+    legged: ReturnType<ReturnType<typeof prepareStandingLegs>>;
 
     /*
      * The legs while the feet are drawn back (`prepareRiseFeet`).

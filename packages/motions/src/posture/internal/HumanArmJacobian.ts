@@ -144,8 +144,8 @@ export namespace HumanArmJacobian {
         posture,
         bones,
       );
-      const lowerJoint: IAutoMovieJointPose = reading.clamped[lowerIndex]!;
-      const handJoint: IAutoMovieJointPose = reading.clamped[handIndex]!;
+      const lowerJoint: IAutoMovieJointPose = reading.clamped[0]!;
+      const handJoint: IAutoMovieJointPose = reading.clamped[1]!;
       // The elbow's and the wrist's angles as forward kinematics keeps them.
       const kept: readonly number[] = [
         lowerJoint.flexion ?? 0,
@@ -250,7 +250,7 @@ export namespace HumanArmJacobian {
       const c: number[] = encode(arm).map(
         (v: number, d: number): number => v + (offset[d] ?? 0),
       );
-      const chain: ReturnType<ReturnType<typeof resolve>> = resolve(at);
+      const chain: ReturnType<typeof resolve> = resolve(at);
       return {
         c,
         free,

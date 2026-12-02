@@ -20,7 +20,7 @@ import type {
 
 import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMovieEnginePopulationFormation";
 import { createGeometryActorReader } from "./createGeometryActorReader";
-import { readGeometryGround } from "./readGeometryGround";
+import { prepareGeometryGround } from "./readGeometryGround";
 import { AutoMovieEngineBeat } from "../film/AutoMovieEngineBeat";
 import { AutoMovieEngineCamera } from "../film/AutoMovieEngineCamera";
 import { AutoMovieEngineProjection } from "../film/AutoMovieEngineProjection";
@@ -122,20 +122,10 @@ export function measureGeometryFormation(
     );
 
   const sampledMotion: IAutoMovieSampledFormationMotion =
-    AutoMovieEnginePopulationFormation.sampleFormationMotion(
+    AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(
       compiled.formationMotions,
       formation.id,
-      sampledTime,
-    );
-
-  function transformPoint(point: IAutoMovieVector3): IAutoMovieVector3 {
-    return AutoMovieEnginePopulationFormation.transformFormationPoint(
-      point,
-      runtime.anchor,
-      sampledMotion,
-      runtime.facingDeg,
-    );
-  }
+    )(sampledTime);
 
   const representative: number[] = [
     ...new Set(
@@ -153,26 +143,26 @@ export function measureGeometryFormation(
   // reporting it as a unit standing over a void would be a lie about a
   // member nobody can see. A member displaced by its own cue is reported
   // where its cue really put it, which is the same reason.
+  const readGround: ReturnType<typeof prepareGeometryGround> =
+    prepareGeometryGround(props.design.world);
+  const placeSlot = AutoMovieEnginePopulationFormation.preparePlaceFormationSlot(
+    runtime.anchor,
+    runtime.facingDeg,
+  )(sampledMotion);
+  const slotPosition = AutoMovieEnginePopulationFormation.prepareFormationSlotPosition(runtime);
   const groundViolations: number[] = representative.filter(
     (slot: number): boolean => {
-      const placed: IAutoMovieFormationSlotPlacement = AutoMovieEnginePopulationFormation.placeFormationSlot({
-        position: AutoMovieEnginePopulationFormation.formationSlotPosition(runtime, slot),
+      const placed: IAutoMovieFormationSlotPlacement = placeSlot({
+        position: slotPosition(slot),
         facingDeg: runtime.facingDeg,
-        anchor: runtime.anchor,
-        baseFacingDeg: runtime.facingDeg,
-        unit: sampledMotion,
-        member: AutoMovieEnginePopulationFormation.sampleFormationSlotMotion(
+        member: AutoMovieEnginePopulationFormation.prepareSampleFormationSlotMotion(
           compiled.formationSlotMotions,
           formation.id,
           slot,
-          sampledTime,
-        ),
+        )(sampledTime),
       });
       if (placed.present === false) return false;
-      const sample: IAutoMovieReadGeometryGround.IResult = readGeometryGround(
-        props.design.world,
-        placed.position,
-      );
+      const sample: IAutoMovieReadGeometryGround.IResult = readGround(placed.position);
       return (
         sample.walkable === false ||
         Math.abs(sample.height - placed.position.y) > 1e-6
@@ -180,13 +170,16 @@ export function measureGeometryFormation(
     },
   );
 
-  const bounds: IAutoMovieFormationBounds = AutoMovieEnginePopulationFormation.transformFormationBounds(
+  const bounds: IAutoMovieFormationBounds = AutoMovieEnginePopulationFormation.prepareTransformFormationBounds(
     runtime.bounds,
     runtime.anchor,
-    sampledMotion,
     runtime.facingDeg,
-  );
+  )(sampledMotion);
 
+  const transformPoint = AutoMovieEnginePopulationFormation.prepareTransformFormationPoints(
+    runtime.anchor,
+    runtime.facingDeg,
+  )(sampledMotion);
   const centroid: IAutoMovieVector3 = transformPoint(runtime.centroid);
 
   const width: number = bounds.max.x - bounds.min.x;
@@ -250,12 +243,11 @@ export function measureGeometryFormation(
       ): { distance: number; projectedPixels: number; visible: boolean } => {
         const center: IAutoMovieVector3 = transformPoint(chunk.centroid);
         const transformedBounds: IAutoMovieFormationBounds =
-          AutoMovieEnginePopulationFormation.transformFormationBounds(
+          AutoMovieEnginePopulationFormation.prepareTransformFormationBounds(
             chunk.bounds,
             runtime.anchor,
-            sampledMotion,
             runtime.facingDeg,
-          );
+          )(sampledMotion);
         const radius: number =
           Math.max(
             0.01,
@@ -363,19 +355,13 @@ export function measureGeometryFormation(
         hero.actor,
         compiled.shot.id,
       );
-      const source: ReturnType<typeof reader.spatial> = reader.spatial(
-        compiled,
-        hero.actor,
-        sampledTime,
-        found.model.skeleton,
-      );
-      const formed: IAutoMovieTransform = AutoMovieEnginePopulationFormation.composeFormationHeroTransform(
+      const source: IAutoMovieGeometryActorReader.ISpatialSample =
+        reader.prepareSpatial(found)(sampledTime);
+      const formed: IAutoMovieTransform = AutoMovieEnginePopulationFormation.prepareComposeFormationHeroTransform(
         hero.transform,
-        source.nodeTransform,
         runtime.anchor,
-        sampledMotion,
         runtime.facingDeg,
-      );
+      )(source.nodeTransform, sampledMotion);
       const point: IAutoMovieVector3 =
         source.poseRoot === null
           ? formed.translation

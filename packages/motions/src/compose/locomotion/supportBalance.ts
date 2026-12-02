@@ -79,11 +79,19 @@ export function supportBalance<P extends HumanPhysics.IBalanced>(
         step: HUMAN_ARM_TRAJECTORY_STEP,
       },
     );
+  function correct(
+    read: IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    return (t, projection, evaluation) =>
+      corrected(read(t, projection, evaluation), t);
+  }
   return {
     ...plan,
     ...HumanPhysics.declared(context.params, window),
-    posture: (t, channels, projection) =>
-      corrected(plan.posture(t, channels, projection), t),
+    posture: correct(plan.posture),
+    ...(plan.preparePosture === undefined
+      ? {}
+      : { preparePosture: (channels) => correct(plan.preparePosture!(channels)) }),
   };
 }
 

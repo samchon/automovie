@@ -42,6 +42,7 @@ export function prepareProjectPhysicalTargets(
         placed.push(joint.child);
         order.push({
           joint,
+          project: AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(joint),
           inverse: AutoMovieEngineQuaternion.inverse(joint.childFrame.rotation),
         });
       } else waiting.push(joint);
@@ -51,12 +52,12 @@ export function prepareProjectPhysicalTargets(
   return (
     authored: Readonly<Record<string, IAutoMovieRigidTransform>>,
   ): IAutoMovieProjectPhysicalTargets.IResult => {
-    const targets: Record<string, IAutoMovieRigidTransform> = {};
+    const targets: Record<string, IAutoMovieRigidTransform> = Object.create(null);
     for (const bone of roots) targets[bone] = structuredClone(authored[bone]!);
     let skipped: boolean = unreachable;
     let maximumTranslation: number = 0;
     let maximumRotation: number = 0;
-    for (const { joint, inverse } of order) {
+    for (const { joint, inverse, project } of order) {
       const parent: IAutoMovieRigidTransform | undefined =
         targets[joint.parent];
       if (!parent) {
@@ -81,7 +82,7 @@ export function prepareProjectPhysicalTargets(
           ),
         );
       const relative: IAutoMovieRigidTransform["rotation"] =
-        AutoMovieEnginePhysics.projectPhysicalJointRotation(joint, original);
+        project(original);
       const rotation: IAutoMovieRigidTransform["rotation"] =
         AutoMovieEngineQuaternion.multiply(
           AutoMovieEngineQuaternion.multiply(
@@ -136,5 +137,6 @@ export function prepareProjectPhysicalTargets(
  */
 interface IPlacedJoint {
   joint: IAutoMoviePhysicalJoint;
+  project: (rotation: IAutoMovieRigidTransform["rotation"]) => IAutoMovieRigidTransform["rotation"];
   inverse: IAutoMovieRigidTransform["rotation"];
 }

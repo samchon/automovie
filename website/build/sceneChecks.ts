@@ -1,3 +1,5 @@
+import { SCENES } from "../src/scenes/SCENES";
+import { SceneStatus } from "../src/scenes/package/SceneStatus";
 import { SCENES_ASSISTANCE } from "../src/scenes/data/SCENES_ASSISTANCE";
 import { SCENES_HOUSEHOLD } from "../src/scenes/data/SCENES_HOUSEHOLD";
 import { SCENES_VEHICLES } from "../src/scenes/data/SCENES_VEHICLES";
@@ -60,6 +62,9 @@ export namespace sceneChecks {
 
     /** Plays and checks what no published take plays, if anything. */
     probe: (() => void) | null;
+
+    /** The scene that must have its templates before its refusal probe runs. */
+    probeScene?: string;
   }
 
   /** Each named check; all run, so one failure does not hide another. */
@@ -68,11 +73,13 @@ export namespace sceneChecks {
       name: "office and Fall and Rise",
       readers: checkEverydayScenes.READERS,
       probe: checkEverydayScenes.probe,
+      probeScene: "fall-and-rise",
     },
     {
       name: "Farewell",
       readers: checkFarewellScene.READERS,
       probe: checkFarewellScene.probe,
+      probeScene: "farewell",
     },
     { name: "Tourists", readers: checkTourists.READERS, probe: null },
     {
@@ -84,11 +91,13 @@ export namespace sceneChecks {
       name: "Victory lap with a low five",
       readers: checkVictoryLap.READERS,
       probe: checkVictoryLap.probe,
+      probeScene: "victory-lap-low-five",
     },
     {
       name: "vehicles",
       readers: checkVehicleScenes.READERS,
       probe: checkVehicleScenes.probe,
+      probeScene: "a-bicycle-ride",
     },
     { name: "playground cue tracks", readers: [], probe: checkPlaygroundCues },
     {
@@ -97,6 +106,16 @@ export namespace sceneChecks {
       probe: checkPlaygroundScheduleCuts,
     },
   ];
+
+  /** Scenes awaiting a package template, with their requested IDs and causes. */
+  export function dependencies(): ReadonlyMap<string, readonly string[]> {
+    const byId: Map<string, readonly string[]> = new Map();
+    for (const scene of SCENES) {
+      const status: SceneStatus.Status = SceneStatus.of(scene);
+      if (status.kind === "waits") byId.set(scene.id, status.missing);
+    }
+    return byId;
+  }
 
   /**
    * Judge one played take: why it did not play, or run every check's reading

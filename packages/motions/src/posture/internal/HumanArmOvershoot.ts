@@ -105,9 +105,7 @@ interface ISample {
 /*
  * An opaque fixed-geometry reader with no retained point or distance.
  */
-type IDistanceReader = ReturnType<
-  typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
->;
+type IDistanceReader = AutoMovieEnginePhysics.ISegmentDistance;
 
 /*
  * Candidates read against one unchanged room. A hinged fit reads every

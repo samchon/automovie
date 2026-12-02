@@ -9,7 +9,7 @@ import type { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderIns
 import { AutoMovieRenderSkinnedMesh } from "../../AutoMovieRenderSkinnedMesh";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import { readCollisionTopology } from "./readCollisionTopology";
-import { readDisplayedBox } from "./readDisplayedBox";
+import { placeDisplayedBox, readDisplayedBox } from "./readDisplayedBox";
 
 /*
  * Read one ordinary drawn mesh: an exact box, a closed static surface or a
@@ -40,13 +40,17 @@ export function readCollisionMesh(
     return unsupported("custom-appearance");
   if (mesh.geometry.morphAttributes.position?.length)
     return unsupported("morph-targets");
+  const skin: AutoMovieRenderSkinnedMesh | undefined =
+    AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh) ? mesh : undefined;
+  if (skin === undefined && mesh.constructor !== THREE.Mesh)
+    return unsupported("custom-mesh");
   const topology: readCollisionTopology.ITopology | null =
     readCollisionTopology(mesh.geometry);
-  if (AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh)) {
+  if (skin !== undefined) {
     const bounds: IAutoMovieSubjectBox | null =
-      readDisplayedBox.skinEnvelope(mesh);
+      readDisplayedBox.skinEnvelope(skin);
     const read: AutoMovieRenderInspectionGeometry.IPartSurface["read"] | null =
-      topology === null ? null : readSkin(mesh, topology, budget);
+      topology === null ? null : readSkin(skin, topology, budget);
     if (bounds === null || read === null)
       return unsupported("no-displayed-geometry");
     return add(
@@ -54,7 +58,6 @@ export function readCollisionMesh(
       { read },
     );
   }
-  if (mesh.constructor !== THREE.Mesh) return unsupported("custom-mesh");
   // A rigid mesh's surface is its fixed topology under its world matrix,
   // copied here, so a lazy read poses it where it stood at collection even
   // after the scene has been placed at another instant.
@@ -64,7 +67,9 @@ export function readCollisionMesh(
       .fromBufferAttribute(topology!.positions, vertex)
       .applyMatrix4(world);
   }
-  const box: IAutoMoviePreparePhysicalGeometry.ICollider | null = readDisplayedBox(mesh, identity.id);
+  const localBox: THREE.Box3 | null = readDisplayedBox(mesh.geometry);
+  const box: IAutoMoviePreparePhysicalGeometry.ICollider | null =
+    localBox === null ? null : placeDisplayedBox(identity.id, localBox, world);
   if (box !== null)
     return add(
       {

@@ -147,6 +147,10 @@ export namespace EquineComfortRows {
         z: 0,
       },
     );
+    const arc: (share: number) => IAutoMovieVector3 =
+      EquineStanceSupport.prepareArc(from, to, REST.arc);
+    const load: ReturnType<typeof EquineStanceSupport.prepareBlend> =
+      EquineStanceSupport.prepareBlend(start.trunk, loaded);
     const time: number =
       AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(LOAD);
     const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
@@ -164,7 +168,7 @@ export namespace EquineComfortRows {
       goal: (share: number): EquineBodyPose.IGoal => {
         if (share <= LOAD)
           return {
-            trunk: EquineStanceSupport.blend(start.trunk, loaded, share / LOAD),
+            trunk: load(share / LOAD),
             limbs: EquineStanceSupport.placed(start.anchors),
           };
         const s: number = eased(
@@ -179,7 +183,7 @@ export namespace EquineComfortRows {
             ...EquineStanceSupport.placed(start.anchors),
             [resting]: {
               kind: "placed",
-              anchor: EquineStanceSupport.arc(from, to, s, REST.arc),
+              anchor: arc(s),
               fold: 0,
               direction: tipped(s),
             },

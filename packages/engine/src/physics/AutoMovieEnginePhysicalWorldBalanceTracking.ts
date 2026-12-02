@@ -9,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
@@ -107,7 +108,7 @@ export namespace AutoMovieEnginePhysicalWorldBalanceTracking {
       state: moment.state ?? {
         last: "supported",
         steps: [],
-        offsets: {},
+        offsets: Object.create(null),
       },
       targets: Object.fromEntries(
         Object.entries(authoredGoals).map(
@@ -232,10 +233,18 @@ function prepareDisturbance(
         },
       };
     });
+  const ticks: number[] = pushes
+    .map(({ tick }): number => tick)
+    .filter((tick: number): boolean => !Number.isNaN(tick))
+    .sort((first, second): number => first - second);
+  const atOrAfter: (tick: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      ticks.length,
+      (index: number): number => ticks[index]!,
+    );
   return (t: number): IDisturbanceResult => {
     const tick: number = Math.round(t * rate);
-    if (!pushes.some((push: IDisturbancePush): boolean => push.tick === tick))
-      return {};
+    if (ticks[atOrAfter(tick)] !== tick) return {};
     return {
       disturbance: {
         pushes: pushes

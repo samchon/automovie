@@ -6,26 +6,21 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
- * Refuse a modifier named as an earlier one of the motion, a weapon that rides
- * a modifier the motion lacks and two weapons that each carry a strike record.
+ * Refuse a modifier named as an earlier one of the motion.
  * Parameter parts: The base and the parts, in order.
+ * Returns: The admitted modifier names, in order.
  */
 export function admitHumanModifiers(
   parts: readonly IAutoMovieMotionHumanPreparedPart[],
-): void {
+): readonly string[] {
   const names: string[] = [];
-  const axis: (i: number, field: string, j: number) => string = (
-    i: number,
-    field: string,
-    j: number,
-  ): string => `${i === 0 ? "base" : `parts[${i - 1}]`}.${field}[${j}]`;
   parts.forEach(
     (part: IAutoMovieMotionHumanPreparedPart, i: number): void =>
       (part.modifiers ?? []).forEach((name: string, j: number): void => {
         if (names.includes(name))
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
-            axis: `${axis(i, "modifiers", j)}.name`,
+            axis: `${partName(i)}.modifiers[${j}].name`,
             value: name,
             reason: `an earlier modifier of the act is named "${name}" too`,
             fix: "give each modifier of the act its own name",
@@ -33,6 +28,17 @@ export function admitHumanModifiers(
         names.push(name);
       }),
   );
+  return names;
+}
+
+/*
+ * Refuse a weapon that rides a modifier the act lacks, then two weapons that
+ * each carry a strike record.
+ */
+export function admitHumanWeaponModifiers(
+  parts: readonly IAutoMovieMotionHumanPreparedPart[],
+  names: readonly string[],
+): void {
   const weapons: IAutoMovieMotionHumanPreparedWeapon[] = [];
   parts.forEach(
     (part: IAutoMovieMotionHumanPreparedPart, i: number): void =>
@@ -44,7 +50,7 @@ export function admitHumanModifiers(
           if (missing !== undefined)
             throw new AutoMovieMotionHumanRefusal({
               kind: "parameter",
-              axis: `${axis(i, "weapons", j)}.rides`,
+              axis: `${partName(i)}.weapons[${j}].rides`,
               value: missing,
               feasible: { kind: "alternatives", values: [...names] },
               reason: `the act has no modifier named "${missing}" for the weapon to ride`,
@@ -67,4 +73,8 @@ export function admitHumanModifiers(
       reason: "two weapons of the act each carry a strike record",
       fix: "record the strike on one weapon of the act",
     });
+}
+
+function partName(index: number): string {
+  return index === 0 ? "base" : `parts[${index - 1}]`;
 }

@@ -7,7 +7,7 @@ import type {
 
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareStandRoot } from "../locomotion/standRoot";
-import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { STAND_TOE_OUT } from "../locomotion/STAND_TOE_OUT";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
@@ -33,11 +33,11 @@ export function prepareJumpLanding(
 ): (back: number) => IJumpLandingLanding {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const l: number = m.hipHeight;
-  const frame: IHumanFramePrepared = humanFramePrepare({
+  const frame: IHumanFramePrepared = prepareHumanFrame({
     origin: { ...to, y: 0 },
     yaw: heading,
   });
-  const turn: IHumanFramePrepared = humanFramePrepare({
+  const turn: IHumanFramePrepared = prepareHumanFrame({
     origin: { x: 0, y: 0, z: 0 },
     yaw: heading,
   });

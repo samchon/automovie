@@ -1,21 +1,20 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanColliders,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { prepareReadHumanDigitDepth } from "./readHumanDigitDepth";
-import { HumanColliderPlacement } from "./HumanColliderPlacement";
+import type {
+  IHumanDigitColliderPlacement,
+  PlaceHumanDigitColliders,
+} from "./readHumanDigitNearBody";
 
 /*
  * Whether either hand's finite posed phalanges penetrate a body collider.
  * Uses the same signed depth as `readHumanDigitDepth`, with a strict zero
  * boundary. A positive witness decides the caller's predicate immediately.
  * Parameter body: The rig that owns both digit chains and their radii.
- * Parameter segments: Its segments in the order each placement of them has; every
- * segment of the body when omitted.
+ * Parameter place: The body's prepared collider placement.
  * Returns: The reader of whether any phalanx penetrates a nearby collider from
  * outside its own hand and forearm, from finite posed joint frames of that same
  * body and its collision shapes in the same frame, placed once when omitted.
@@ -23,23 +22,15 @@ import { HumanColliderPlacement } from "./HumanColliderPlacement";
  */
 export function prepareTestHumanDigitPenetration(
   body: IAutoMovieMotionHumanBody,
-  segments: readonly Pick<
-    IAutoMovieMotionHumanColliders.ISegment,
-    "bone" | "shapes"
-  >[] = body.colliders.segments.filter(
-    ({ bone }): boolean =>
-      body.bones[AutoMovieEngineBoneIndex[bone as AutoMovieHumanoidBone]] !==
-      undefined,
-  ),
+  place: PlaceHumanDigitColliders,
 ): (
   bones: IAutoMovieResolvedBones,
-  placed?: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+  placed?: readonly IHumanDigitColliderPlacement[],
 ) => boolean {
-  const left = prepareReadHumanDigitDepth(body, "left", segments);
-  const right = prepareReadHumanDigitDepth(body, "right", segments);
+  const left = prepareReadHumanDigitDepth(body, "left");
+  const right = prepareReadHumanDigitDepth(body, "right");
   return (
     bones: IAutoMovieResolvedBones,
-    placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliderPlacement(body, bones),
+    placed: readonly IHumanDigitColliderPlacement[] = place(bones),
   ): boolean => left(bones, placed, 0) > 0 || right(bones, placed, 0) > 0;
 }

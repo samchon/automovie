@@ -1,9 +1,9 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanRelease,
 } from "@automovie/interface";
 
@@ -33,33 +33,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * It is performed over a carrier and claims only that hand. A hand that holds
  * nothing, with no prop to loose, is refused.
  */
-export const release: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRelease.IParams> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "release",
-    overlay: true,
-    // Anything may follow once the hand has opened.
-    interrupts: {
-      any: [
-        {
-          window: { start: "open", end: 1 },
-          kind: "inertialize",
-          entry: 0,
-          blend: 0.15,
-        },
-      ],
-    },
-    plan: act,
-  });
-
-/*
- * The release's act.
- * Parameter context: The release over its carrier.
- * Returns: The act.
- * Refuses a hand that holds nothing when no prop is loosed.
- */
-function act(
+export function release(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRelease.IParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const side: AutoMovieHumanSide = context.params.hand ?? "right";
   const held: string | undefined =
     context.params.prop ?? context.entry.holds[side];
@@ -81,7 +57,7 @@ function act(
       ],
     });
   const open: number = phases.time("open");
-  const parts: IAutoMovieMotionHumanAuthoring.IPart[] = [];
+  const parts: IAutoMovieMotionHumanPreparedPart[] = [];
   if (held !== undefined && launch?.prop !== held)
     parts.push(
       AutoMovieMotionHumanCustody.launch(context, {
@@ -91,10 +67,9 @@ function act(
         time: "open",
         aim: {
           type: "velocity",
-          velocity: AutoMovieMotionHumanFrame.sample(context, {
+          velocity: AutoMovieMotionHumanFrame.prepareSample(context, {
             target: { type: "held", prop: held },
-            seconds: open,
-          }).velocity,
+          })(open).velocity,
         },
       }),
     );
@@ -110,11 +85,22 @@ function act(
         speed: launch.speed,
       }),
     );
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    overlay: true,
+    interrupts: {
+      any: [
+        {
+          window: { start: "open", end: 1 },
+          kind: "inertialize",
+          entry: 0,
+          blend: 0.15,
+        },
+      ],
+    },
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts,
-  };
+  });
 }
 
 /*

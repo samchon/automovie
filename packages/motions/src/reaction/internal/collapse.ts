@@ -1,8 +1,8 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanCollapse,
   IAutoMovieMotionHumanJoints,
@@ -20,6 +20,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -50,24 +51,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * landing, `down` when the body is down. Nothing cancels it: a collapsed
  * performer stays down.
  */
-export const collapse: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCollapse.IParams> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "collapse",
-    physical: true,
-    interrupts: {},
-    // A collapse interrupts whatever the body was doing, at any instant.
-    accepts: {
-      any: [
-        AutoMovieMotionHumanCut.row({
-          target: "any",
-          window: "anytime",
-          blend: "reflex",
-        }),
-      ],
-    },
-    plan: act,
-  });
-
 /*
  * A time of the fall, the same at every skill, scattered from one fall to the
  * next.
@@ -168,9 +151,9 @@ const BRACE: { ahead: number; aside: number; elbow: number } = {
  * Returns: The act.
  * When the sag or the hold is negative.
  */
-function act(
+export function collapse(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCollapse.IParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanCollapse.IParams = context.params;
   const direction: IAutoMovieMotionHumanCollapse.Direction =
     p.direction ?? "forward";
@@ -203,7 +186,7 @@ function act(
   const side: AutoMovieHumanSide = p.side ?? away(context);
   const size: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range: SIZE });
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base:
       direction === "inPlace"
@@ -214,9 +197,13 @@ function act(
             route: route(direction, side),
           }),
     decisive: "knees",
-    physical: { start: 0, end: phases.time("down") },
+    physical: true,
+    physicalWindow: { start: 0, end: phases.time("down") },
+    accepts: AutoMovieMotionHumanCut.table({
+      rows: [{ target: "any", window: "anytime", blend: "reflex" }],
+    }),
     parts: [
-      AutoMovieMotionHumanAuthoring.part({ variations: [size.use] }),
+      prepareHumanPart({ variations: [size.use] }),
       ...(sag > 0
         ? [
             AutoMovieMotionHumanTrunk.crouch(context, {
@@ -239,7 +226,7 @@ function act(
         ? [braced(context, phases, direction, side, size.value)]
         : []),
     ],
-  };
+  });
 }
 
 /*
@@ -250,13 +237,12 @@ function away(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCollapse.IParams>,
 ): AutoMovieHumanSide {
   if (context.params.target === undefined) return "left";
-  const across: number = AutoMovieMotionHumanFrame.relative(context, {
+  const across: number = AutoMovieMotionHumanFrame.prepareRelative(context, {
     target: AutoMovieMotionHumanFrame.of(context, {
       target: context.params.target,
     }),
     in: { type: "root" },
-    seconds: 0,
-  }).position.x;
+  })(0).position.x;
   return across > 0 ? "right" : "left";
 }
 
@@ -295,7 +281,7 @@ function route(
 function folded(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCollapse.IParams>,
   phases: IAutoMovieMotionHumanPhases<CollapseInstant>,
-): IAutoMovieMotionHumanAuthoring.IPart {
+): IAutoMovieMotionHumanPreparedPart {
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   function key(
     at: "knees" | "hands" | "down",
@@ -344,7 +330,7 @@ function braced(
   direction: Exclude<IAutoMovieMotionHumanCollapse.Direction, "inPlace">,
   side: AutoMovieHumanSide,
   size: number,
-): IAutoMovieMotionHumanAuthoring.IPart {
+): IAutoMovieMotionHumanPreparedPart {
   const angles: IAutoMovieMotionHumanJoints.Angles = {};
   for (const arm of ["left", "right"] as const) {
     if (direction === "sideways" && arm !== side) continue;

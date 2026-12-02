@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
-import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import { HUMAN_KEY_FINEST } from "./HUMAN_KEY_FINEST";
 import type { IHumanClearance } from "./IHumanClearance";
 import type { IHumanLimbCertificate } from "./IHumanLimbCertificate";
@@ -36,6 +36,8 @@ export function prepareCertifyHumanLimb(
   track: IAutoMovieMotionHumanPreparedLimb,
 ) => (start: number, end: number) => number | undefined {
   const { body }: IAutoMovieMotionHumanActionContext = context;
+  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
+    prepareAssembleHumanPosture(body);
   const under: readonly IAutoMovieMotionHumanPreparedPart[] =
     context.beneath ?? [];
   const inputs: readonly IAutoMovieMotionHumanPreparedInput[] =
@@ -67,9 +69,7 @@ export function prepareCertifyHumanLimb(
       let t: number = start;
       while (t < end) {
         const posture: IAutoMovieMotionHumanPosture = read(t);
-        const rooms: readonly number[] = clearance.rooms(
-          assembleHumanPosture(body, posture).pose,
-        );
+        const rooms: readonly number[] = clearance.rooms(assemble(posture).pose);
         let next: number = end;
         while (!clears({ posture, start: t, end: next }, rooms)) {
           next = t + (next - t) / 2;

@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import { humanMaterialContactPrepareFloor } from "../../posture/internal/humanMaterialContactPrepareFloor";
+import { prepareHumanMaterialContactFloor } from "../../posture/internal/humanMaterialContactPrepareFloor";
 
 /*
  * The lie's base window from the settled instant: the seat bearing for a seated
@@ -45,10 +45,10 @@ export function prepareLieDownContacts(
         : position.endsWith("Right")
           ? "ribsRight"
           : "upperBack";
-  const torsoFloor: ReturnType<typeof humanMaterialContactPrepareFloor> =
-    humanMaterialContactPrepareFloor(body, ["hips", "spine", "chest"]);
-  const headFloor: ReturnType<typeof humanMaterialContactPrepareFloor> =
-    humanMaterialContactPrepareFloor(body, ["head"]);
+  const torsoFloor: ReturnType<typeof prepareHumanMaterialContactFloor> =
+    prepareHumanMaterialContactFloor(body, ["hips", "spine", "chest"]);
+  const headFloor: ReturnType<typeof prepareHumanMaterialContactFloor> =
+    prepareHumanMaterialContactFloor(body, ["head"]);
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanContactWindow[] => {

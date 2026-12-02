@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPreparedAim } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanPreparedAim,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanAimTrackKeys } from "./IHumanAimTrackKeys";
@@ -29,8 +32,15 @@ export function prepareHumanAimTrack(
     type: "aim",
     ...prepareHumanTrackBase(keys),
     input: keys.input,
-    bones: keys.bones,
-    weights: keys.weights,
+    chain: keys.bones.map(
+      (
+        bone: AutoMovieHumanoidBone,
+        i: number,
+      ): IAutoMovieMotionHumanPreparedAim.ILink => ({
+        bone,
+        weight: keys.weights[i]!,
+      }),
+    ),
     axis: keys.axis,
     ...(keys.point === undefined ? {} : { point: keys.point }),
   };

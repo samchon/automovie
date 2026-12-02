@@ -328,6 +328,8 @@ export function solveHumanPerformanceSoft(
   // before the solves (`HumanPerformanceSoftBoundary.prepareBones`).
   const bones: HumanPerformanceSoftBoundary.BoneReader =
     HumanPerformanceSoftBoundary.prepareBones(state, seed, windows, count, dt);
+  const socketOf: ReturnType<typeof HumanPerformanceSoftBoundary.prepareGripSockets> =
+    HumanPerformanceSoftBoundary.prepareGripSockets(state, bones, windows);
   const simulate: (
     grips: readonly HumanPerformanceSoftBoundary.IGripAnchor[],
   ) => (upto: number, record: boolean) => ISimulated = prepareSimulation(
@@ -345,21 +347,19 @@ export function solveHumanPerformanceSoft(
       ): readonly HumanPerformanceSoftBoundary.IGripAnchor[] => {
         const k: number = Math.min(count, Math.round(window.start / dt));
         const positions: Float64Array = simulate(bound)(k, false).steps[k]!;
-        const socket: IAutoMovieVector3 =
-          HumanPerformanceSoftBoundary.prepareGripSocket(
-            state,
-            bones,
-            window.subject,
-            window.side,
-          )(k);
+        const place: (step: number) => IAutoMovieVector3 = socketOf(
+          window.subject,
+          window.side,
+        );
         return [
           ...bound,
           {
-            particle: nearest(positions, socket, span === undefined ? 0 : 1),
+            particle: nearest(positions, place(k), span === undefined ? 0 : 1),
             person: window.subject,
             side: window.side,
             start: window.start,
             end: window.end,
+            place,
           },
         ];
       },

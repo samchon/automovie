@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import type { TrajectoryArmGoalLimb } from "../../compose/internal/TrajectoryArmGoalLimb";
 import { preparePrecisionStrokePeak } from "./precisionStrokePeak";
@@ -95,7 +95,7 @@ export function prepareTrajectoryPrecisionStroke(
           with: [
             {
               side: second,
-              rest: humanArmAnglesAngles(entry, second),
+              rest: prepareHumanArmAnglesAngles(second)(entry),
               grasp: trajectoryPrecisionStroke.GRASP,
             },
           ],

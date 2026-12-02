@@ -6,7 +6,6 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCover,
@@ -14,14 +13,17 @@ import type {
   IAutoMovieMotionHumanCoverWindow,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { coverWall } from "./coverWall";
 
@@ -44,7 +46,7 @@ export namespace coverTravel {
   export function sidle(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCover.IParams>,
     p: IAutoMovieMotionHumanCoverSidle,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPrepared {
     const face: coverWall.IFace = coverWall.read(context, p.wall, p.face);
     if (Math.abs(p.along) > face.half)
       throw coverWall.refusal(
@@ -86,7 +88,7 @@ export namespace coverTravel {
   export function window(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCover.IParams>,
     p: IAutoMovieMotionHumanCoverWindow,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPrepared {
     const body: IAutoMovieMotionHumanBody = context.body;
     const face: coverWall.IFace = coverWall.read(context, p.window, "aperture");
     const reader: IAutoMovieMotionHumanPropReader = context.prop(p.window);
@@ -193,17 +195,21 @@ function travel(
   context: IAutoMovieMotionHumanActionContext,
   route: IAutoMovieMotionHumanBase.IRoute,
   defaults: readonly IAutoMovieMotionHumanDefault.IUse[],
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieMotionHumanPrepared {
   const { duration: seconds } = AutoMovieMotionHumanBase.route(context, route);
   const phases: IAutoMovieMotionHumanPhases<"move" | "start" | "end"> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [{ name: "move", length: seconds, fixed: true, event: false }],
     });
-  const plan: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanBase.travel(
-    context,
-    { ...route, phases, start: "start", end: "end" },
-  );
-  return defaults.length === 0
-    ? plan
-    : { ...plan, defaults: [...(plan.defaults ?? []), ...defaults] };
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    yields: [],
+    phases,
+    base: AutoMovieMotionHumanBase.travel(context, {
+      ...route,
+      phases,
+      start: "start",
+      end: "end",
+    }),
+    parts: defaults.length === 0 ? [] : [prepareHumanPart({ defaults })],
+  });
 }

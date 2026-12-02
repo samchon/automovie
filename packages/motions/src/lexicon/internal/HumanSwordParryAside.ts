@@ -16,12 +16,11 @@ import { HumanSword } from "./HumanSword";
  * the upper arm's girth or the chest, by the blades' `GAP`; none when it
  * already does. The defender's own forward lunge then passes beside it.
  */
-export function HumanSwordParryAside(
+export function prepareHumanSwordParryAside(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwordParry.IParry>,
   s: IAutoMovieMotionHumanSword.ISetup,
   ends: readonly [IAutoMovieVector3, IAutoMovieVector3],
-  middle: IAutoMovieVector3,
-): IAutoMovieVector3 {
+): (middle: IAutoMovieVector3) => IAutoMovieVector3 {
   const lateral: IAutoMovieVector3 = s.world({ out: 1, up: 0, forward: 0 });
   const centre: IAutoMovieVector3 = context.entry.posture.root;
   function off(p: IAutoMovieVector3): number {
@@ -30,15 +29,19 @@ export function HumanSwordParryAside(
       lateral,
     );
   }
-  const side: number = off(middle) >= 0 ? 1 : -1;
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
   const clear: number =
     Math.max(m.chestBreadth / 2, m.shoulderHalfWidth + m.upperArmRadius) +
     HumanSword.GAP;
-  const shift: number = Math.max(
-    0,
-    clear - Math.min(side * off(ends[0]), side * off(ends[1])),
-  );
-  return AutoMovieEngineVector3.scale(lateral, side * shift);
+  const first: number = off(ends[0]);
+  const second: number = off(ends[1]);
+  return (middle: IAutoMovieVector3): IAutoMovieVector3 => {
+    const side: number = off(middle) >= 0 ? 1 : -1;
+    const shift: number = Math.max(
+      0,
+      clear - Math.min(side * first, side * second),
+    );
+    return AutoMovieEngineVector3.scale(lateral, side * shift);
+  };
 }

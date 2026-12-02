@@ -15,6 +15,7 @@ import {
 } from "@automovie/motions";
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 
+import { PlaygroundChain } from "../../playground/package/PlaygroundChain";
 import { PlaygroundPerformance } from "../../playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../../playground/structures/IPlaygroundComposition";
 import type { IPlaygroundRefusal } from "../../playground/structures/IPlaygroundRefusal";
@@ -168,7 +169,7 @@ export namespace TakeCompute {
         frames.push([
           ...built.figures.map(
             (
-              figure: PlaygroundPerformance.IFigure,
+              _figure: PlaygroundPerformance.IFigure,
               index: number,
             ): SceneTrack.IPlacement[] =>
               displays[index]!.posed(poses[index]!(seconds)),
@@ -338,6 +339,7 @@ export namespace TakeCompute {
           finding: IAutoMovieMotionHumanVerdicts.IFinding,
         ): IPlaygroundVerdicts.IFinding => ({
           ...finding,
+          seconds: finding.time,
         }),
       ),
     };
@@ -386,11 +388,12 @@ export namespace TakeCompute {
             : [],
         fix: error.fix,
       };
+    const missing = error instanceof PlaygroundChain.MissingAction;
     return {
-      kind: "error",
+      kind: missing ? "dependency" : "error",
       message: error instanceof Error ? error.message : String(error),
       performer: "",
-      act: "",
+      act: missing ? error.action : "",
       instance: 0,
       axis: "",
       value: undefined,
@@ -418,14 +421,11 @@ export namespace TakeCompute {
         from: segment.entryTime,
         to: segment.end,
         overlay,
-        events: segment.plan.events
+        events: segment.motion.events
           .map(
-            (event: {
-              name: string;
-              share: number;
-            }): IPlaygroundTimeline.IEvent => ({
+            (event): IPlaygroundTimeline.IEvent => ({
               name: event.name,
-              seconds: segment.start + event.share * segment.plan.duration,
+              seconds: segment.offset + event.ratio * segment.motion.end,
             }),
           )
           .filter(

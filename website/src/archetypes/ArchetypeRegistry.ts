@@ -696,7 +696,7 @@ export namespace ArchetypeRegistry {
           archetype: sample.archetype,
         };
       },
-      instants: ride.instants,
+      instants: ride.instants.map(({ label, time }) => ({ label, seconds: time })),
     };
   }
 

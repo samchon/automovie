@@ -19,6 +19,13 @@ export function preparePianoScoreHand(
       timeline.length,
       (index: number): number => timeline[index]!.score.end,
     );
+  const transports: readonly ((t: number) => number)[] = timeline.map(
+    (note, index) =>
+      prepareMotionIntervalProgress(
+        timeline[index - 1]?.score.end ?? 0,
+        note.score.start,
+      ),
+  );
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (t: number): pianoScoreHand.ISample => {
@@ -36,11 +43,7 @@ export function preparePianoScoreHand(
     const note: resolvePianoScoreVoicing.Voicing = timeline[first]!;
     const previous: resolvePianoScoreVoicing.Voicing | undefined =
       timeline[first - 1];
-    const start: number = previous?.score.end ?? 0;
-    const transport: number = prepareMotionIntervalProgress(
-      start,
-      note.score.start,
-    )(t);
+    const transport: number = transports[first]!(t);
     return { index: first, note, previous, transport };
   };
 }

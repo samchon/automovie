@@ -1,6 +1,6 @@
 import type {
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
@@ -26,30 +26,15 @@ export interface ITrajectoryArmGoalBaseScope {
   arms: readonly ITrajectoryArmGoalArm[];
 
   /*
-   * Each arm's ending angles, in the order of `arms`, written when the traced
-   * plan is prepared.
+   * Identifies the ending angles lent by this trajectory's prepared reader.
    */
-  kept: readonly (IAutoMovieMotionHumanPosture["joints"] | undefined)[];
+  endingOwner: object;
 
   /*
    * Each arm's return target, in the order of `arms`, solved when the
    * trajectory is built.
    */
   returned: readonly IAutoMovieMotionHumanPosture["joints"][];
-
-  /*
-   * The plan's posture at a second.
-   * Parameter t: Seconds since the plan's start.
-   * Parameter projection: The borrowed range-of-motion projector, if any.
-   * Parameter channels: The channels demanded of the plan; every channel when
-   * absent.
-   * Returns: The plan's posture.
-   */
-  read: (
-    t: number,
-    projection?: IAutoMovieMotionHumanPosture.Projection,
-    channels?: readonly AutoMovieMotionHumanChannel[],
-  ) => IAutoMovieMotionHumanPosture;
 
   /*
    * Whether the trajectory is laid: the composition exists.
@@ -62,4 +47,11 @@ export interface ITrajectoryArmGoalBaseScope {
    * Returns: The composed plan.
    */
   composed: () => IAutoMovieMotionHumanActionPlan;
+}
+
+/*
+ * A traced plan's ending angles, lendable for one posture evaluation.
+ */
+export interface ITrajectoryArmGoalEndings extends IAutoMovieMotionHumanEvaluation.ILoan {
+  read: (arm: number) => IAutoMovieMotionHumanPosture["joints"];
 }

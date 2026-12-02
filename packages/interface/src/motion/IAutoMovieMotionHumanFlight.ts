@@ -583,7 +583,7 @@ export namespace IAutoMovieMotionHumanFlight {
    */
   export interface ILeap<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
-  > extends Omit<IMeasureLeap, "seconds"> {
+  > extends Omit<IMeasureLeap, "time"> {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 

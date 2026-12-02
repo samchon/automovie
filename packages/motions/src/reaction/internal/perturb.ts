@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
@@ -20,12 +19,16 @@ import type {
   IAutoMovieMotionHumanLean,
   IAutoMovieMotionHumanPerturb,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedCuts,
+  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanStagger,
   IAutoMovieMotionHumanSupportFrame,
   IAutoMovieMotionTarget,
   IAutoMovieResolveBalanceOutcome,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -35,13 +38,15 @@ import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { HumanForceResponse } from "../../grappling/internal/HumanForceResponse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { StrikingStance } from "../../striking/internal/StrikingStance";
+import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
+import { AutoMovieMotionHumanReaction } from "../AutoMovieMotionHumanReaction";
 import { collapse } from "./collapse";
-import { knockdown } from "./knockdown";
 import { stagger } from "./stagger";
 import { staggerBounds } from "./staggerBounds";
 import { staggerRecovery } from "./staggerRecovery";
@@ -92,7 +97,7 @@ export namespace perturb {
   /*
    * A perturbation's content is the body's physical answer to a force (a shove,
    * a pull, a throw), so its balance is judged
-   * (`IAutoMovieMotionHumanActionLaw.physical`).
+   * (`IAutoMovieMotionHumanPrepared.physical`).
    */
   export const physical: boolean = true;
 
@@ -100,7 +105,7 @@ export namespace perturb {
    * Cancel table: a perturbation flows into a guard or a knockdown, as a
    * stagger does.
    */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
+  export const interrupts: IAutoMovieMotionHumanPreparedCuts =
     AutoMovieMotionHumanCut.table({
       rows: [
         { target: "guard", window: "fromStroke", blend: "smooth" },
@@ -112,7 +117,7 @@ export namespace perturb {
    * A reaction interrupts whatever the body was doing, at any instant, as a
    * reflex.
    */
-  export const accepts: IAutoMovieMotionHumanActionLaw["accepts"] =
+  export const accepts: IAutoMovieMotionHumanPreparedCuts =
     AutoMovieMotionHumanCut.table({
       rows: [{ target: "any", window: "anytime", blend: "reflex" }],
     });
@@ -155,9 +160,9 @@ export namespace perturb {
    * When the author's outcome is not what the impulse
    * can produce, or the impulse needs more than one capture step.
    */
-  export function plan(
+  export function prepare(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPerturb.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanPrepared {
     const body: IAutoMovieMotionHumanBody = context.body;
     const material: IAutoMovieMotionHumanContactWindow.ISupport =
       HumanSupportFrame.entered(context);
@@ -165,7 +170,7 @@ export namespace perturb {
     // the onset; ground and partner supports keep the world entry.
     const frame: IAutoMovieMotionHumanSupportFrame.IFrame | undefined =
       material.kind === "prop"
-        ? HumanSupportFrame.at(context, context.entry.time, material)
+        ? HumanSupportFrame.prepareAt(context, material)(context.entry.time)
         : undefined;
     const entry: IAutoMovieMotionHumanEntryState =
       frame === undefined
@@ -207,22 +212,12 @@ export namespace perturb {
     // Prepare both sides' fixed socket demand without observing planted
     // state before the original pose admission and centre measurement. Each
     // bone is asked once, the colliders' first.
-    const requestedBones: AutoMovieHumanoidBone[] = [
-      ...body.colliders.bones,
-      ...SOCKETS.flatMap(
-        (sockets: readonly PlanSocket[]): AutoMovieHumanoidBone[] =>
-          sockets.map(
-            (socket: PlanSocket): AutoMovieHumanoidBone =>
-              body.surfaces.sockets[socket].bone,
-          ),
-      ),
-    ].filter(
-      (
-        value: AutoMovieHumanoidBone,
-        at: number,
-        list: readonly AutoMovieHumanoidBone[],
-      ): boolean => list.indexOf(value) === at,
-    );
+    const requestedBones: AutoMovieHumanoidBone[] = [...body.colliders.bones];
+    for (const sockets of SOCKETS)
+      for (const socket of sockets) {
+        const bone: AutoMovieHumanoidBone = body.surfaces.sockets[socket].bone;
+        if (!requestedBones.includes(bone)) requestedBones.push(bone);
+      }
     const bones: IAutoMovieResolvedBones = preparePoseBones(
       body,
       requestedBones,
@@ -310,7 +305,7 @@ export namespace perturb {
       requested === "yield" ||
       requested === "thrown"
     )
-      return HumanForceResponse.plan(context, requested, outcome);
+      return finished(HumanForceResponse.prepare(context, requested, outcome));
     const asked: PlanAsked = requested;
     const chosen: PlanChosen = asked === "auto" ? outcome.outcome : asked;
     if (asked !== "auto" && asked !== outcome.outcome)
@@ -342,27 +337,71 @@ export namespace perturb {
     // then carried by the support's motion. Each contact the plan lays on the
     // ground lies on the bearing material instead, so a fall's seat and back
     // land support-local on a moving deck.
-    function carry(
+    function preparedRecovery(
       plan: IAutoMovieMotionHumanActionPlan,
-    ): IAutoMovieMotionHumanActionPlan {
-      if (material.kind !== "prop") return plan;
-      const carried: IAutoMovieMotionHumanActionPlan = HumanSupportCarry.on(
-        context,
-        plan,
-        material.subject,
-        material.point,
-      );
-      return {
-        ...carried,
-        contacts: carried.contacts.map(
-          (
-            contact: IAutoMovieMotionHumanContactWindow,
-          ): IAutoMovieMotionHumanContactWindow =>
-            contact.support.kind === "ground"
-              ? { ...contact, support: material }
-              : contact,
+    ): IAutoMovieMotionHumanPrepared {
+      return carry({
+        ...prepareHumanPlan(planHumanAction(plan, context)),
+        end: plan.end,
+        interrupts,
+        ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
+        ...(plan.physicalWindow === undefined
+          ? {}
+          : { physicalWindow: plan.physicalWindow }),
+        ...(plan.balanceWindow === undefined
+          ? {}
+          : { balanceWindow: plan.balanceWindow }),
+      });
+    }
+    function carry(
+      motion: IAutoMovieMotionHumanPrepared,
+    ): IAutoMovieMotionHumanPrepared {
+      if (material.kind !== "prop") return finished(motion);
+      const reader: ReturnType<typeof context.prop> = context.prop(material.subject);
+      const site = material.point === undefined
+        ? undefined
+        : reader.prepareSite?.(material.point);
+      const world = (t: number): IAutoMovieRigidTransform =>
+        site?.(t) ?? reader.frame(t);
+      const carryAt: ReturnType<typeof HumanSupportCarry.prepareOf> =
+        HumanSupportCarry.prepareOf(world(context.offset), world);
+      function placed(
+        read: IAutoMovieMotionHumanActionPlan.Read,
+      ): IAutoMovieMotionHumanActionPlan.Read {
+        return (t, projection, evaluation) => {
+          const carry = carryAt(context.offset + t);
+          return HumanSupportCarry.posture(carry, read(t, projection, evaluation));
+        };
+      }
+      return finished({
+        ...motion,
+        contacts: motion.contacts.map((contact) =>
+          contact.support.kind === "ground"
+            ? { ...contact, support: material }
+            : contact,
         ),
-      };
+        tracks: motion.tracks.map((track): IAutoMovieMotionHumanPreparedTrack => {
+          if (track.type !== "posture") return track;
+          const {
+            still: _still,
+            legsStill: _legsStill,
+            prepareRead,
+            ...moved
+          } = track;
+          return {
+            ...moved,
+            read: placed(track.read),
+            ...(prepareRead === undefined
+              ? {}
+              : { prepareRead: (channels) => placed(prepareRead(channels)) }),
+          };
+        }),
+      });
+    }
+    function finished(
+      motion: IAutoMovieMotionHumanPrepared,
+    ): IAutoMovieMotionHumanPrepared {
+      return { ...motion, physical, accepts, interrupts };
     }
     if (chosen === "step") {
       if (outcome.steps.length > 1)
@@ -374,7 +413,7 @@ export namespace perturb {
           reason: `the impulse needs ${outcome.steps.length} capture steps; this first pass lays one`,
           fix: "give a smaller impulse, or the outcome fall",
         });
-      return carry(caught!);
+      return preparedRecovery(caught!);
     }
     // A fall goes the way the push goes in the body's frame: a push from
     // behind pitches it forward, one from the side topples it to the other
@@ -386,7 +425,7 @@ export namespace perturb {
       })(push);
       if (local.z >= -Math.abs(local.x) && Math.hypot(local.x, local.z) > 0)
         return carry(
-          collapse.plan({
+          collapse({
             ...context,
             entry,
             params: {
@@ -397,10 +436,14 @@ export namespace perturb {
           }),
         );
       return carry(
-        knockdown.plan({ ...context, entry, params: { target: from } }),
+        AutoMovieMotionHumanReaction.knockdown({
+          ...context,
+          entry,
+          params: { target: from },
+        }),
       );
     }
-    return carry(absorb(context, outcome, push));
+    return preparedRecovery(absorb(context, outcome, push));
   }
 
   /*
@@ -441,8 +484,8 @@ export namespace perturb {
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement
     > = StrikingTarget.feet(context.entry);
-    const legsAt: ReturnType<typeof StrikingStance.prepareLegs> =
-      StrikingStance.prepareLegs(body, feet);
+    const legsAt: ReturnType<typeof StrikingLegGoals.prepare> =
+      StrikingLegGoals.prepare(body, feet);
     const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
       base: humanBaseStill(duration, {
         root: entry.root,

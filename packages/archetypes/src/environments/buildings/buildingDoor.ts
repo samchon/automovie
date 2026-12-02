@@ -10,7 +10,6 @@ import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieMotionHumanObject,
-  IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieTravelMotionRevolute,
@@ -51,6 +50,9 @@ export function buildingDoor(
     seed,
   );
   const hinge: IAutoMovieAffordance = door.affordance("hinge");
+  const hingeParts: string[] | undefined = hinge.parts;
+  if (hingeParts === undefined)
+    throw new Error(`door "${id}" has no hinge parts`);
   const axis: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(
     hinge.frame,
     "y",
@@ -70,7 +72,7 @@ export function buildingDoor(
       : AutoMovieEngineQuaternion.identity(),
     scale: AutoMovieEngineVector3.create(1, 1, 1),
   };
-  const moving: string[] = [...hinge.parts];
+  const moving: string[] = [...hingeParts];
   // What an affordance rides, the latest where an id is declared twice.
   const ridden = (carrier: string): string | undefined => {
     for (let k: number = door.affordances.length - 1; k >= 0; --k)
@@ -117,6 +119,7 @@ export function buildingDoor(
         ),
       }),
     );
+  const readShapes = ArchetypeShapes.prepare(leafParts)(leafParts, leafParts);
   const leaf: IAutoMovieModel & IAutoMovieMotionHumanObject.IModel = {
     id,
     name: "door leaf",
@@ -124,7 +127,7 @@ export function buildingDoor(
     acoustic: door.acoustic,
     parts: leafParts,
     // The hand closes on the same leaf and hardware that ride the hinge.
-    shapes: (): IAutoMoviePhysicalShape[] => ArchetypeShapes.of(leafParts),
+    shapes: readShapes,
     skeleton: null,
     body: null,
     affordances: mobileAffordances.flatMap(

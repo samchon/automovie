@@ -21,7 +21,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsWheel } from "../../sport/internal/GymnasticsWheel";
 import { ExerciseKey } from "../internal/ExerciseKey";
-import { humanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
+import { prepareHumanFloorRestHeight } from "../../posture/internal/humanFloorRestHeight";
 
 /*
  * The place the bearing bones keep.
@@ -154,8 +154,8 @@ export function WorkoutPlace(
   // the legs that hang beside a bench and float the body by their length
   // (0.51 m on the first run of the supported test).
   const raised: number | null = borne?.y ?? kind.raise?.(body) ?? null;
-  const restHeight: ReturnType<typeof humanFloorRestHeight> =
-    humanFloorRestHeight(body);
+  const restHeight: ReturnType<typeof prepareHumanFloorRestHeight> =
+    prepareHumanFloorRestHeight(body);
   const under: IAutoMovieVector3 = pelvis(based);
   function lain(): number {
     const flat: IAutoMovieMotionHumanPosture = ExerciseKey.posed(

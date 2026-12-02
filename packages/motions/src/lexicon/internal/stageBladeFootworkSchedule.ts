@@ -13,7 +13,7 @@ import type {
 
 import { motionClock } from "../../compose/internal/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A blade set's footwork schedule between two floor marks: the style's profile
@@ -47,10 +47,10 @@ export function stageBladeFootworkSchedule(
     "m",
     "minimum",
   );
-  const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
+  const end: number = AutoMovieMotionHumanRefusal.Bound.above(
     "duration",
     params.duration ??
-      profile.seconds * Math.sqrt(measure.hipHeight / REFERENCE_HIP),
+      profile.duration * Math.sqrt(measure.hipHeight / REFERENCE_HIP),
     0,
     "s",
   );
@@ -58,10 +58,9 @@ export function stageBladeFootworkSchedule(
     origin: { x: 0, y: 0, z: 0 },
     yaw,
   };
-  const forward: IAutoMovieVector3 = humanFramePoint(
-    heading,
-    DIRECTIONS.forward,
-  );
+  const place: ReturnType<typeof prepareHumanFramePoint> =
+    prepareHumanFramePoint(heading);
+  const forward: IAutoMovieVector3 = place(DIRECTIONS.forward);
   const lead: AutoMovieHumanSide =
     params.lead ??
     (AutoMovieEngineVector3.dot(
@@ -77,27 +76,26 @@ export function stageBladeFootworkSchedule(
         ? opposite(lead)
         : params.direction;
   const travel: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    humanFramePoint(heading, DIRECTIONS[params.direction]),
+    place(DIRECTIONS[params.direction]),
     distance,
   );
   const [firstWindow, followingWindow] = profile.windows;
   const instants: IAutoMovieMotionClockInstant[] = [
-    { name: "firstLift", time: duration * firstWindow[0] },
-    { name: "firstSettle", time: duration * firstWindow[1] },
-    { name: "followLift", time: duration * followingWindow[0] },
-    { name: "followSettle", time: duration * followingWindow[1] },
+    { name: "firstLift", time: end * firstWindow[0] },
+    { name: "firstSettle", time: end * firstWindow[1] },
+    { name: "followLift", time: end * followingWindow[0] },
+    { name: "followSettle", time: end * followingWindow[1] },
   ];
   if (params.propCue !== undefined)
     instants.push({
       name: "propCue",
-      time: duration * AutoMovieMotionHumanRefusal.Bound.within("propCue", params.propCue, 0, 1),
+      time: end * AutoMovieMotionHumanRefusal.Bound.within("propCue", params.propCue, 0, 1),
     });
   return {
     profile,
-    duration,
     first,
     travel,
-    clock: motionClock(duration, instants),
+    clock: motionClock(end, instants),
     contacts: [
       ...plants(first, firstWindow),
       ...plants(opposite(first), followingWindow),
@@ -136,7 +134,7 @@ export namespace stageBladeFootworkSchedule {
     /*
      * A stage duration in seconds at the reference hip height.
      */
-    seconds: number;
+    duration: number;
   }
 
   /*
@@ -147,11 +145,6 @@ export namespace stageBladeFootworkSchedule {
      * The style's profile.
      */
     profile: IProfile;
-
-    /*
-     * The footwork's seconds.
-     */
-    duration: number;
 
     /*
      * The first foot to travel.
@@ -214,7 +207,7 @@ const PROFILES: Readonly<
     travel: 0.14,
     lift: 0.014,
     follow: 3,
-    seconds: 0.55,
+    duration: 0.55,
   },
   foil: {
     windows: [
@@ -224,7 +217,7 @@ const PROFILES: Readonly<
     travel: 0.14,
     lift: 0.014,
     follow: 3,
-    seconds: 0.55,
+    duration: 0.55,
   },
   epee: {
     windows: [
@@ -234,7 +227,7 @@ const PROFILES: Readonly<
     travel: 0.12,
     lift: 0.012,
     follow: 2,
-    seconds: 0.65,
+    duration: 0.65,
   },
   sabre: {
     windows: [
@@ -244,7 +237,7 @@ const PROFILES: Readonly<
     travel: 0.15,
     lift: 0.016,
     follow: 4,
-    seconds: 0.45,
+    duration: 0.45,
   },
   kendo: {
     windows: [
@@ -254,7 +247,7 @@ const PROFILES: Readonly<
     travel: 0.12,
     lift: 0,
     follow: 1,
-    seconds: 0.62,
+    duration: 0.62,
   },
   armoured: {
     windows: [
@@ -264,7 +257,7 @@ const PROFILES: Readonly<
     travel: 0.11,
     lift: 0.025,
     follow: 4,
-    seconds: 0.85,
+    duration: 0.85,
   },
 };
 
@@ -315,4 +308,4 @@ function opposite(side: AutoMovieHumanSide): AutoMovieHumanSide {
 /*
  * A normalized starting and settling window for one moving foot.
  */
-type Window = readonly [start: number, settle: number];
+type Window = readonly [start: number, end: number];

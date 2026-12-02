@@ -1,7 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IClosestSegmentParameters } from "./IClosestSegmentParameters";
-import { solveClosestSegmentParameters } from "./solveClosestSegmentParameters";
+import {
+  prepareClosestSegment,
+  solveClosestSegmentParameters,
+} from "./solveClosestSegmentParameters";
 
 /*
  * The square of the distance between the same witnesses, without their points
@@ -14,12 +17,14 @@ export function closestSegmentDistanceSquared(
   c: IAutoMovieVector3,
   d: IAutoMovieVector3,
 ): number {
+  const first = prepareClosestSegment(a, b);
+  const second = prepareClosestSegment(c, d);
   const along: IClosestSegmentParameters | null =
-    solveClosestSegmentParameters(a, b, c, d);
+    solveClosestSegmentParameters(first, second);
   if (along === null) return 0;
   const { s, t }: IClosestSegmentParameters = along;
-  const x: number = a.x + (b.x - a.x) * s - (c.x + (d.x - c.x) * t);
-  const y: number = a.y + (b.y - a.y) * s - (c.y + (d.y - c.y) * t);
-  const z: number = a.z + (b.z - a.z) * s - (c.z + (d.z - c.z) * t);
+  const x: number = a.x + first.span.x * s - (c.x + second.span.x * t);
+  const y: number = a.y + first.span.y * s - (c.y + second.span.y * t);
+  const z: number = a.z + first.span.z * s - (c.z + second.span.z * t);
   return x * x + y * y + z * z;
 }

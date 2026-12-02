@@ -10,6 +10,7 @@ import type { IAutoMovieMotionFrameTargetRoot } from "./IAutoMovieMotionFrameTar
 import type { IAutoMovieMotionFrameTargetSegment } from "./IAutoMovieMotionFrameTargetSegment";
 import type { IAutoMovieMotionFrameTargetSite } from "./IAutoMovieMotionFrameTargetSite";
 import type { IAutoMovieMotionFrameTargetSurface } from "./IAutoMovieMotionFrameTargetSurface";
+import type { IAutoMovieMotionFrameTargetSurfacePatch } from "./IAutoMovieMotionFrameTargetSurfacePatch";
 import type { IAutoMovieMotionFrameTargetTurn } from "./IAutoMovieMotionFrameTargetTurn";
 import type { IAutoMovieMotionFrameTargetWorld } from "./IAutoMovieMotionFrameTargetWorld";
 import type { IAutoMovieMotionFrameTargetWorn } from "./IAutoMovieMotionFrameTargetWorn";
@@ -36,6 +37,10 @@ export type IAutoMovieMotionFrameTarget =
   | IAutoMovieMotionFrameTargetLink
   | IAutoMovieMotionFrameTargetSegment
   | IAutoMovieMotionFrameTargetOffset
+  | IAutoMovieMotionFrameTargetSurfacePatch<
+      IAutoMovieMotionFrameTarget,
+      IAutoMovieMotionFrameTargetSurfacePatch.IHumanCentre
+    >
   | IAutoMovieMotionFrameTargetMirror
   | IAutoMovieMotionFrameTargetTurn
   | IAutoMovieMotionFrameTargetBetween
@@ -62,6 +67,7 @@ export namespace IAutoMovieMotionFrameTarget {
     | IAutoMovieMotionFrameTargetLink
     | IAutoMovieMotionFrameTargetSegment
     | IAutoMovieMotionFrameTargetOffset<IEntity>
+    | IAutoMovieMotionFrameTargetSurfacePatch<IEntity>
     | IAutoMovieMotionFrameTargetMirror<IEntity>
     | IAutoMovieMotionFrameTargetTurn<IEntity>;
 }

@@ -5,11 +5,10 @@ import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { prepareHumanArmTrajectoryRateProjection } from "./HumanArmTrajectoryRateProjection";
 import type { IHumanQuinticSegmentBoundary } from "./IHumanQuinticSegmentBoundary";
-import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
 import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
 import { prepareHumanQuinticSegmentPosition } from "./humanQuinticSegmentPosition";
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
-import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
+import { prepareHumanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 
 /*
  * An arms' trajectory optimised on few knots and constrained on the whole frame
@@ -271,12 +270,13 @@ export namespace HumanArmTrajectoryKnots {
   export function prepareRates(
     knots: readonly number[],
   ): (x: readonly (readonly (readonly number[])[])[]) => IRates {
+    const derivatives = prepareHumanMinimumJerkSplineDerivatives(knots);
     return (x: readonly (readonly (readonly number[])[])[]): IRates => {
       const solved: (readonly IHumanMinimumJerkSplineDerivatives[])[] = x.map(
         (
           arm: readonly (readonly number[])[],
         ): readonly IHumanMinimumJerkSplineDerivatives[] =>
-          humanMinimumJerkSplineDerivatives(knots, arm),
+          derivatives(arm),
       );
       return {
         velocities: solved.map(

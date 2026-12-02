@@ -38,11 +38,9 @@ export namespace AutoMovieEngineSkinning {
         if (driver === undefined || driver === null)
           return (): undefined => undefined;
         const bone: number = AutoMovieEngineBoneIndex[driver.bone];
+        const weight = AutoMovieEngineResolve.prepareEvaluateDrivenCurve(driver.curve);
         return (joints: readonly (IAutoMovieJointPose | undefined)[]): number =>
-          AutoMovieEngineResolve.evaluateDrivenCurve(
-            joints[bone]?.[driver.axis] ?? 0,
-            driver.curve,
-          );
+          weight(joints[bone]?.[driver.axis] ?? 0);
       },
     );
     return (pose: IAutoMoviePose): (number | undefined)[] => {

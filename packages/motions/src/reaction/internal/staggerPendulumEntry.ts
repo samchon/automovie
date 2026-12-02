@@ -6,12 +6,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBalanceCentre } from "../../compose/internal/humanBalanceCentre";
+import { prepareHumanBalanceCentre } from "../../compose/internal/humanBalanceCentre";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { staggerBounds } from "./staggerBounds";
 import { staggerKnots } from "./staggerKnots";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The entry geometry a stagger's pendulum starts from (`StaggerPendulum`),
@@ -79,6 +79,9 @@ export namespace staggerPendulumEntry {
       AutoMovieHumanSide,
       ReturnType<typeof prepareHumanFootSole>
     >;
+
+    /* Each entry sole placed against the floor in world metres. */
+    readonly outlines: Readonly<Record<AutoMovieHumanSide, readonly IAutoMovieVector3[]>>;
   }
 
   /*
@@ -97,10 +100,10 @@ export namespace staggerPendulumEntry {
     body: IAutoMovieMotionHumanActionContext["body"],
     entry: IAutoMovieMotionHumanActionContext["entry"],
   ): IFixed {
-    const forward: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: entry.posture.yaw },
-      { x: 0, y: 0, z: 1 },
-    );
+    const forward: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw: entry.posture.yaw,
+    })({ x: 0, y: 0, z: 1 });
     const across: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
     const entered: Record<
       AutoMovieHumanSide,
@@ -113,17 +116,26 @@ export namespace staggerPendulumEntry {
       left: prepareHumanFootSole(body, "left"),
       right: prepareHumanFootSole(body, "right"),
     };
+    const w: number = staggerBounds.omega(body);
+    const centreOf: ReturnType<typeof prepareHumanBalanceCentre> =
+      prepareHumanBalanceCentre(body);
+    const centre: IAutoMovieVector3 = centreOf(entry.posture);
+    const outlines: IFixed["outlines"] = {
+      left: soles.left(entered.left),
+      right: soles.right(entered.right),
+    };
     return {
-      w: staggerBounds.omega(body),
-      centre: humanBalanceCentre(body, entry.posture),
+      w,
+      centre,
       root: entry.posture.root,
       forward,
       across,
       entered,
-      width: extent(soles, entered, across),
-      length: extent(soles, entered, forward),
-      bend: staggerKnots.bending(body, entry),
+      width: extent(outlines, entered, across),
+      length: extent(outlines, entered, forward),
+      bend: staggerKnots.bending(body, entry, centreOf),
       soles,
+      outlines,
     };
   }
 
@@ -132,14 +144,14 @@ export namespace staggerPendulumEntry {
    * two.
    */
   function extent(
-    soles: Record<AutoMovieHumanSide, ReturnType<typeof prepareHumanFootSole>>,
+    outlines: IFixed["outlines"],
     entered: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
     axis: IAutoMovieVector3,
   ): number {
     return Math.max(
       ...(["left", "right"] as const).map(
         (side: AutoMovieHumanSide): number => {
-          const along: number[] = soles[side](entered[side]).map(
+          const along: number[] = outlines[side].map(
             (q: IAutoMovieVector3): number =>
               AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(q, entered[side].ankle), axis),
           );

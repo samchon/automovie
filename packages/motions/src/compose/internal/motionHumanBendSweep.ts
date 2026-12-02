@@ -185,16 +185,24 @@ export function prepareHumanBendSweep(
     obstacles,
     allowance: HUMAN_ARM_TRAJECTORY_DEPTH,
   };
+  const m: IAutoMovieMotionHumanBody["tangle"] = body.tangle;
+  // Body creation solves the hanging arms before it builds the tangle model.
+  // The rig can already supply placed colliders at that stage.
+  const hasTangle: boolean = m.parts.length > 0;
   const armBoth: ReturnType<typeof AutoMovieMotionHumanAuditTangle.prepareArm> =
-    AutoMovieMotionHumanAuditTangle.prepareArm(body, side, among);
+    hasTangle
+      ? AutoMovieMotionHumanAuditTangle.prepareArm(body, side, among)
+      : (): number => 0;
   const armUpper: ReturnType<
     typeof AutoMovieMotionHumanAuditTangle.prepareArm
-  > = AutoMovieMotionHumanAuditTangle.prepareArm(body, side, {
-    ...among,
-    segments: [upperBone],
-  });
+  > = hasTangle
+    ? AutoMovieMotionHumanAuditTangle.prepareArm(body, side, {
+        ...among,
+        segments: [upperBone],
+      })
+    : armBoth;
   const profile: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-    chain.trunk.profile;
+    hasTangle ? chain.trunk.profile : [];
   // Each of the profile's parts the two segments own, by its place among them.
   const places: number[] = [];
   profile.reduce(
@@ -211,10 +219,9 @@ export function prepareHumanBendSweep(
   );
   const place: (
     bones: IAutoMovieResolvedBones,
-  ) => IHumanColliderPlacementPlaced[] = prepareHumanCollidersPlaced(
-    body,
-    among.segments,
-  );
+  ) => IHumanColliderPlacementPlaced[] = hasTangle
+    ? prepareHumanCollidersPlaced(body, among.segments)
+    : (): IHumanColliderPlacementPlaced[] => [];
   // The forearm's twist (`forearm`) is solved only where it can change the
   // reading. The twist turns the forearm about its own length, the line from
   // the elbow to the wrist on the canonical rig (the premise the engine's
@@ -227,7 +234,6 @@ export function prepareHumanBendSweep(
   // proves such pairs clear from the same spheres), so the forearm reads
   // clear at every twist and only the upper arm is read; elsewhere the twist
   // is solved and both are read.
-  const m: IAutoMovieMotionHumanBody["tangle"] = body.tangle;
   // The trunk's and the legs' spheres, fixed over the search and read only by
   // the twist test of a distally twisting forearm.
   const distal: boolean = lowerAxes.twistPlacement === "distal";
@@ -549,14 +555,16 @@ export function prepareHumanBendSweep(
       // admitted one is never posed.
       const floor: number =
         upperOvershoot({ bone: upperBone, ...u }) + mid.overshoot;
-      const whole: () => number =
-        rotation === undefined || twist === undefined
+      const whole: () => number = !hasTangle
+        ? (): number => floor
+        : rotation === undefined || twist === undefined
           ? (): number => floor + clearHinged(elbow, turned, hinged)
           : (): number => floor + clearTwisted(elbow, turned, hinged, twisted);
       // Legality alone, learnt from the joints or the first excess of the
       // clearance; it agrees with `whole() > 0`.
-      const positive: () => boolean =
-        rotation === undefined || twist === undefined
+      const positive: () => boolean = !hasTangle
+        ? (): boolean => floor > 0
+        : rotation === undefined || twist === undefined
           ? (): boolean => floor > 0 || blockedHinged(elbow, turned, hinged)
           : (): boolean =>
               floor > 0 || blockedTwisted(elbow, turned, hinged, twisted);

@@ -11,8 +11,8 @@ export interface IHumanKnotTimingTimed {
   stations: number[];
 
   /*
-   * The geometric path over each knot interval, its duration the interval's
-   * s.
+   * The geometric path over each knot interval, with endpoints on its local
+   * path coordinate.
    */
   segments: IHumanQuinticSegmentSegment[];
 
@@ -37,7 +37,7 @@ export interface IHumanKnotTimingTimed {
   accelerations: number[];
 
   /*
-   * The piece's duration, seconds.
+   * The piece's end, seconds from its start.
    */
-  duration: number;
+  end: number;
 }

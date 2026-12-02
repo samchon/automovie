@@ -91,9 +91,13 @@ export namespace HumanRide {
       "rightArm",
       "trunkTurn",
     ],
-    plan: (
-      context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRide.IParams>,
-    ): WorkingSeatRidePlan.IPlan => {
+    plan: prepareSeatedRide,
+  } satisfies IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRide.IParams>;
+
+  /* Prepare the seated support path and its working-seat admission. */
+  function prepareSeatedRide(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRide.IParams>,
+  ): WorkingSeatRidePlan.IPlan {
       const { on, duration }: IAutoMovieMotionHumanRide.IParams =
         context.params;
       AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s");
@@ -319,6 +323,7 @@ export namespace HumanRide {
           acquire: placeRideFeet.prepareAcquire(foot),
         }),
       );
+      const playback = AutoMovieEngineRigidCarrierSample.playback(support.prop);
       // The pose and any certified candidate use the same actual carrier read.
       const prepareWritten = <T>(
         publish: (
@@ -329,9 +334,7 @@ export namespace HumanRide {
         const film: number = context.offset + Math.min(duration, Math.max(0, t));
         const now: IAutoMovieRigidTransform = support.frame(film);
         const sample: AutoMovieEngineRigidCarrierSample.IRead | undefined =
-          AutoMovieEngineRigidCarrierSample.playback(support.prop)?.sample(
-            film,
-          );
+          playback?.sample(film);
         const taken: number = share(Math.min(1, t / TAKE));
         const grips: ReturnType<IHumanRideHandsHands["gripsAt"]> = gripsAt(
           film,
@@ -388,7 +391,7 @@ export namespace HumanRide {
           saddleStrayed === undefined
             ? { x: 0, y: 0, z: 0 }
             : saddleStrayed(film, now, sample);
-        const out: IAutoMovieMotionHumanPosture = {
+        const riding: IAutoMovieMotionHumanPosture = {
           ...carried,
           limbs,
           root: {
@@ -400,7 +403,8 @@ export namespace HumanRide {
           pitch: tipped.pitch,
           roll: tipped.roll,
         };
-        equestrian?.at(film - context.offset, out, now, seat, up);
+        const out: IAutoMovieMotionHumanPosture =
+          equestrian?.at(film - context.offset, riding, now, seat, up) ?? riding;
         if (placeLeftRest !== undefined) limbs.leftArm = placeLeftRest(out);
         if (placeRightRest !== undefined) limbs.rightArm = placeRightRest(out);
 
@@ -571,14 +575,26 @@ export namespace HumanRide {
           TAKE,
         );
       if (alternatives === undefined) return plan;
+      // At TAKE both reach ratios and the trunk's lean are 1. Without other
+      // ride phases, a carrier certified still through the action leaves the
+      // authored posture, grip goals, floor goals and pair clearance fixed.
+      const fixedStart: number | undefined =
+        context.settled === true &&
+        !placeFeet &&
+        rising === undefined &&
+        equestrian === undefined &&
+        playback === undefined &&
+        support.restsThrough?.(context.offset + duration) === true
+          ? TAKE
+          : undefined;
       return new WorkingSeatRidePlan(
         plan,
         context.body,
         alternatives,
         plan.postureWithFrame,
+        fixedStart,
       );
-    },
-  } satisfies IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanRide.IParams>;
+  }
 }
 
 /*

@@ -1,12 +1,11 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanLogRoll,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -36,16 +35,6 @@ import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
  *
  * Events: `rolling` at the start, `rolled` and `settled` when the roll ends.
  */
-export const logRoll: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLogRoll> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "logRoll",
-    interrupts: {
-      any: [
-        { window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 },
-      ],
-    },
-    plan: act,
-  });
 
 /*
  * Seconds of each half turn, read at the performer's skill and scattered per
@@ -91,9 +80,9 @@ const LOG: IAutoMovieMotionHumanPosture["joints"] = {
  * When the body is not lying, the count and the place are both or neither
  * given, the count is below one, or the place is too near.
  */
-function act(
+export function logRoll(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLogRoll>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   if (context.entry.base.kind !== "lying")
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
@@ -120,10 +109,9 @@ function act(
       context.body.measure.chestBreadth / 2,
       context.body.measure.chestDepth / 2,
     ) / 2;
-  const pelvis: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+  const pelvis: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: { type: "link", link: "hips" },
-    seconds: 0,
-  }).position;
+  })(0).position;
   const halves: number = count(p, from.turn, step, pelvis, travel);
   const instants: string[] = Array.from(
     { length: halves - 1 },
@@ -162,7 +150,12 @@ function act(
       },
     }),
   );
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    interrupts: {
+      any: [
+        { window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 },
+      ],
+    },
     phases,
     base: AutoMovieMotionHumanBase.lie(context, { phases }),
     decisive: "rolled",
@@ -183,7 +176,7 @@ function act(
         pivot: "hips",
       }),
     ],
-  };
+  });
 }
 
 /*

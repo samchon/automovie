@@ -92,9 +92,7 @@ export function HumanSeesawRide(
         body,
         side,
         planted.socket,
-        ride.posture(start).yaw,
-        0,
-      )(planted.point);
+      )(ride.posture(start).yaw, 0)(planted.point);
       const ahead: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         placed.rotation,
         {

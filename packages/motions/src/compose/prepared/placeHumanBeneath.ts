@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
-import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 
 /*
  * The body beneath placed at a second.
@@ -16,6 +16,8 @@ export function preparePlaceHumanBeneath(
   const { body }: IAutoMovieMotionHumanActionContext = context;
   const beneath: (t: number) => IAutoMovieMotionHumanPosture =
     prepareHumanBeneath(context);
+  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
+    prepareAssembleHumanPosture(body);
   return (t: number): IAutoMovieSkeletonPoseResolution.IReading =>
-    body.poseResolution.read(assembleHumanPosture(body, beneath(t)).pose);
+    body.poseResolution.read(assemble(beneath(t)).pose);
 }

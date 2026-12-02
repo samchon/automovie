@@ -23,10 +23,9 @@ export function preparePart(part: IAutoMovieSceneCollision.IPart): IPreparedPart
     bounds =
       source.kind === "envelope"
         ? source.bounds
-        : physicalShapeBoundsImplementation.physicalShapeBounds(
-            source.collider.pose,
+        : physicalShapeBoundsImplementation.preparePhysicalShapeBounds(
             source.collider.shape,
-          );
+          )(source.collider.pose);
   } catch (_error) {
     return null;
   }

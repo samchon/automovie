@@ -22,6 +22,9 @@ export interface IAutoMovieMotionHumanPreparedContact {
   /** The frame the contact bears on. */
   support: IAutoMovieMotionHumanContactWindow.ISupport;
 
+  /** The prop's displacement in the grip frame over the contact window. */
+  inHand?: IAutoMovieMotionHumanContactWindow["inHand"];
+
   /** The surface region that touches; the part's own place when absent. */
   region?: AutoMovieHumanoidRegion;
 

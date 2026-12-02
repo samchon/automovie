@@ -139,9 +139,10 @@ export function measureGeometryEffect(
       "Effect subjects must contain at most 256 unique compiled scene-node ids.",
     );
 
-  const insideSubjects: number = subjects.filter((subject: string): boolean =>
+  const positions: IAutoMovieVector3[] = reader.preparePositions(compiled, subjects)(request.time);
+  const insideSubjects: number = positions.filter((position: IAutoMovieVector3): boolean =>
     pointInsideBounds(
-      reader.position(compiled, subject, request.time),
+      position,
       effect.bounds,
     ),
   ).length;

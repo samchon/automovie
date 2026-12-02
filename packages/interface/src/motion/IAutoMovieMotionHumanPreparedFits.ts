@@ -1,46 +1,38 @@
-import type { AutoMovieHumanLimb } from "./AutoMovieHumanLimb";
-import type { IAutoMovieMotionHumanPreparedCurve } from "./IAutoMovieMotionHumanPreparedCurve";
-import type { IAutoMovieMotionHumanPreparedJoint } from "./IAutoMovieMotionHumanPreparedJoint";
+import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
+import type { IAutoMovieMotionHumanResolveHumanPosture } from "./IAutoMovieMotionHumanResolveHumanPosture";
 
 /**
  * What a posture's limb and digit goals close from, solved once on the placed,
- * composed act: the performance prepares it after every action is placed, so a
- * read solves nothing.
+ * composed act. The performance prepares the nearby fit seeds and keeps the
+ * admitted legs of a still window.
  */
 export interface IAutoMovieMotionHumanPreparedFits {
-  /** Each limb's solved fits, by rising start for one limb. */
-  limbs: readonly IAutoMovieMotionHumanPreparedFits.ILimb[];
+  /** The nearby fit seeds at action second `t`. */
+  near(t: number): IAutoMovieMotionHumanResolveHumanPosture.INear;
 
-  /** The solved joints that no limb's closed form places: toes and digits. */
-  joints: readonly IAutoMovieMotionHumanPreparedJoint[];
+  /** The legs' admitted fit over their still window, when prepared. */
+  legs?: IAutoMovieMotionHumanPreparedFits.ILegs;
 }
 
 /** Companion contracts of {@link IAutoMovieMotionHumanPreparedFits}. */
 export namespace IAutoMovieMotionHumanPreparedFits {
-  /** A limb's fits over a stretch on one branch, about its goal's live frame. */
-  export interface ILimb {
-    /** The limb. */
-    limb: AutoMovieHumanLimb;
-
-    /** The stretch's first action second. */
+  /** The leg fit kept over a still window. */
+  export interface ILegs {
+    /** The window's first action second, included. */
     start: number;
 
-    /** The stretch's last action second. */
+    /** The window's last action second, excluded. */
     end: number;
 
-    /** The bend branch, 0 or 1. */
-    branch: number;
+    /** The admitted leg joints in body joint order. */
+    joints: readonly (IAutoMovieJointPose | undefined)[];
 
-    /** The wrist's or ankle's place in its goal's frame, metres. */
-    position: IAutoMovieMotionHumanPreparedCurve;
-
-    /** Its rotation in that frame. */
-    rotation: IAutoMovieMotionHumanPreparedCurve;
-
-    /** The limb's swivel about the line from its root to its end, radians. */
-    swivel: IAutoMovieMotionHumanPreparedCurve;
-
-    /** The middle joint's twist, radians. */
-    twist: IAutoMovieMotionHumanPreparedCurve;
+    /** The chosen seeds for both legs, including a fit without a seed. */
+    seeds: Required<
+      Pick<
+        IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"],
+        "leftLeg" | "rightLeg"
+      >
+    >;
   }
 }

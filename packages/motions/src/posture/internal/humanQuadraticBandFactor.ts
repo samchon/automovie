@@ -1,7 +1,7 @@
 import type { IHumanQuadraticBandScaled } from "./HumanQuadraticBand";
 import type { IHumanQuadraticWorkspaceFactor } from "./IHumanQuadraticWorkspaceFactor";
 import { prepareHumanQuadraticSystem } from "./humanQuadraticSystem";
-import { HumanQuadraticRow } from "./HumanQuadraticRow";
+import { prepareHumanQuadraticRow } from "./HumanQuadraticRow";
 import { HumanQuadraticCholesky } from "./HumanQuadraticCholesky";
 
 /*
@@ -14,11 +14,15 @@ export function prepareHumanQuadraticBandFactor(
   s: IHumanQuadraticBandScaled,
   sigma: number,
 ): (rho: Float64Array) => IHumanQuadraticWorkspaceFactor {
-  const system = prepareHumanQuadraticSystem(s);
+  const system: ReturnType<typeof prepareHumanQuadraticSystem> =
+    prepareHumanQuadraticSystem(s, sigma);
+  const rows = Array.from({ length: s.m }, (_, r) =>
+    prepareHumanQuadraticRow(s, r),
+  );
   return (rho: Float64Array): IHumanQuadraticWorkspaceFactor => {
-    const matrices: IHumanQuadraticWorkspaceFactor = system(sigma);
+    const matrices: IHumanQuadraticWorkspaceFactor = system();
     const k: Float64Array[] = matrices.system;
-    for (let r: number = 0; r < s.m; ++r) HumanQuadraticRow(s, k, r, rho[r]!);
+    rows.forEach((add, r) => add(k, rho[r]!));
     return HumanQuadraticCholesky(matrices);
   };
 }

@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -165,17 +165,9 @@ export namespace HumanToolWork {
         reason: `${subject}'s inside declares no width to stir in`,
         fix: "give the vessel's inside its width, as createVessel does",
       });
-    function world(a: Pick<IAutoMovieAffordance, "frame">): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.add(
-        frame.position,
-        AutoMovieEngineQuaternion.rotateVector(
-          frame.rotation,
-          a.frame.translation,
-        ),
-      );
-    }
-    const floor: IAutoMovieVector3 = world(inside);
-    const top: number = world(rim).y;
+    const place = AutoMovieEngineRigidTransform.preparePoint(frame);
+    const floor: IAutoMovieVector3 = place(inside.frame.translation);
+    const top: number = place(rim.frame.translation).y;
     const depth: number = (top - floor.y) / 2;
     if (stir.length <= depth)
       throw new AutoMovieMotionHumanRefusal({
@@ -210,4 +202,4 @@ type IOfWork = {
 /*
  * The alternatives of `OfContext`'s site.
  */
-type OfContext = "prepareAim" | "body" | "prop" | "start";
+type OfContext = "prepareAim" | "body" | "prop" | "offset";

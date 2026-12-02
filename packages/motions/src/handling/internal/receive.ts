@@ -146,19 +146,19 @@ export namespace receive {
       giver: {
         body: giver.body,
         side: giverSide,
-        bones: giver.bones(context.offset, [`${giverSide}Hand`]),
+        bones: giver.prepareBones([`${giverSide}Hand`])(context.offset),
       },
       receiver: {
         body,
         side,
         bones: context
           .performer(context.subject)
-          .bones(context.offset, [
+          .prepareBones([
             "hips",
             "leftFoot",
             "rightFoot",
             `${side}Hand`,
-          ]),
+          ])(context.offset),
       },
       prop: prop.prop,
       frame: prop.frame(context.offset),
@@ -200,9 +200,9 @@ export namespace receive {
             handshake.prepareArm(body, side)(shoulder).limit,
           );
     const posed: ReturnType<typeof HumanSeatedReach.preparePosed> =
-      HumanSeatedReach.preparePosed(body, held, lean.joints);
+      HumanSeatedReach.preparePosed(body, lean.joints);
     function leaned(ratio: number): IAutoMovieMotionHumanPosture {
-      return posed(lean.share * ratio);
+      return posed(held, lean.share * ratio);
     }
     const setback: number = HumanPrehension.aperture(shared.target.width);
     const short: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(

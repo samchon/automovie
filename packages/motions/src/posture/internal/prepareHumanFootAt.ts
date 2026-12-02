@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFootRotation } from "./HumanFootRotation";
+import { prepareHumanFootRotation } from "./prepareHumanFootRotation";
 import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
 
 /*
@@ -37,11 +37,10 @@ export function prepareHumanFootAt(
     toes: number = 0,
     roll: number = 0,
   ) => {
-    const rotation: IAutoMovieQuaternion = HumanFootRotation(
+    const rotation: IAutoMovieQuaternion = prepareHumanFootRotation(
       heading,
-      pitch,
       roll,
-    );
+    )(pitch);
     const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       rotation,
       local(toes),

@@ -470,10 +470,10 @@ export const SCENES_DAILY: readonly IScene[] = [
           armSwing: 0,
         }),
         act("stand", { hold: 0.5, sway: 0 }, { anchor: "farewell-apart" }),
-        act("fistBump", { partner: "val", window: { from: 14, to: 14.1 } }),
+        act("fistBump", { partner: "val", window: { start: 14, end: 14.1 } }),
         act("pinkyPromise", {
           partner: "val",
-          window: { from: 16.1, to: 16.2 },
+          window: { start: 16.1, end: 16.2 },
         }),
         act("blownKiss"),
         act("blownKissSend"),
@@ -495,12 +495,12 @@ export const SCENES_DAILY: readonly IScene[] = [
         // Read Tia's new position after her step back has settled.
         act(
           "fistBump",
-          { partner: "tia", window: { from: 14, to: 14.1 } },
+          { partner: "tia", window: { start: 14, end: 14.1 } },
           { sync: { of: "farewell-apart", event: "end" } },
         ),
         act("pinkyPromise", {
           partner: "tia",
-          window: { from: 16.1, to: 16.2 },
+          window: { start: 16.1, end: 16.2 },
         }),
         act("handOnHeart", {}, { anchor: "farewell-heart" }),
       ]),

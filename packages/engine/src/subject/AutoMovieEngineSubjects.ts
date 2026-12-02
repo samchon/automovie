@@ -224,7 +224,7 @@ export namespace AutoMovieEngineSubjects {
       space,
       transform: AutoMovieEngineTransform.of(
         structuredClone(set.anchor),
-        AutoMovieEngineQuaternion.fromAxisAngle(UP, set.facingDeg),
+        yaw(set.facingDeg),
       ),
       bounds: {
         declared: null,
@@ -264,7 +264,7 @@ export namespace AutoMovieEngineSubjects {
       rotation:
         member.rotation ??
         AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.fromAxisAngle(UP, set.facingDeg),
+          yaw(set.facingDeg),
         ),
       scale: member.scale3 ?? {
         x: member.scale,
@@ -551,7 +551,7 @@ export namespace AutoMovieEngineSubjects {
   /*
    * World up, the axis an instance set's heading turns about.
    */
-  const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+  const yaw = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 
   /*
    * One revision indexed once for every comparison of a diff.
@@ -744,8 +744,9 @@ export namespace AutoMovieEngineSubjects {
       entry(node.model).elements += 1;
     for (const set of revision.artifact.compiled.instanceSets) {
       const drawn: Set<string> = new Set();
+      const selected = prepareSelectedPrototype(set);
       for (let slot: number = 0; slot < set.count; ++slot) {
-        const model: string | null = selectedPrototype(set, slot).model;
+        const model: string | null = selected(slot).model;
         if (model === null) continue;
         entry(model).instances += 1;
         drawn.add(model);
@@ -763,9 +764,11 @@ export namespace AutoMovieEngineSubjects {
   ): number {
     let changed: number = Math.abs(before.count - after.count);
     const common: number = Math.min(before.count, after.count);
+    const previous = prepareSelectedPrototype(before);
+    const next = prepareSelectedPrototype(after);
     for (let slot: number = 0; slot < common; ++slot)
       if (
-        selectedPrototype(before, slot).key !== selectedPrototype(after, slot).key
+        previous(slot).key !== next(slot).key
       )
         ++changed;
     return changed;
@@ -780,29 +783,28 @@ export namespace AutoMovieEngineSubjects {
    * prototype its table lacks is read as that missing prototype, which equals
    * only the same missing name in another revision, and draws no model.
    */
-  function selectedPrototype(
+  function prepareSelectedPrototype(
     set: IAutoMovieCompiledInstanceSet,
-    slot: number,
-  ): ISelectedPrototypeResult {
-    const explicit: string | undefined =
-      set.layout.kind === "explicit"
-        ? set.layout.transforms[slot]?.prototype
-        : undefined;
-    if (
-      explicit !== undefined &&
-      !AutoMovieEnginePopulationRuntime.instancePrototypeChoices(set).some(
-        (choice: Pick<IAutoMovieCompiledInstancePrototype, "id">): boolean =>
-          choice.id === explicit,
-      )
-    )
-      return { key: JSON.stringify(["missing", explicit]), model: null };
-    const selected:
-      | IAutoMovieCompiledInstancePrototype
-      | Pick<IAutoMovieCompiledInstancePrototype, "id" | "model" | "weight"> =
-      AutoMovieEnginePopulationRuntime.selectInstancePrototype(set, slot, explicit);
-    const model: string | null =
-      ("lod" in selected ? selected.lod : set.lod)[0]?.runtimeModel ?? null;
-    return { key: JSON.stringify(["selected", selected.id, model]), model };
+  ): (slot: number) => ISelectedPrototypeResult {
+    const select = AutoMovieEnginePopulationRuntime.prepareSelectInstancePrototype(set);
+    const transforms = set.layout.kind === "explicit" ? set.layout.transforms : undefined;
+    const ids = transforms === undefined
+      ? undefined
+      : new Set(AutoMovieEnginePopulationRuntime.instancePrototypeChoices(set).map((choice) => choice.id));
+    const selectedRows = new Map<ReturnType<typeof select>, ISelectedPrototypeResult>();
+    return (slot) => {
+      const explicit = transforms?.[slot]?.prototype;
+      if (explicit !== undefined && !ids!.has(explicit))
+        return { key: JSON.stringify(["missing", explicit]), model: null };
+      const selected = select(slot, explicit);
+      let result = selectedRows.get(selected);
+      if (result === undefined) {
+        const model = ("lod" in selected ? selected.lod : set.lod)[0]?.runtimeModel ?? null;
+        result = { key: JSON.stringify(["selected", selected.id, model]), model };
+        selectedRows.set(selected, result);
+      }
+      return result;
+    };
   }
 
   /*

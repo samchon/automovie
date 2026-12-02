@@ -23,9 +23,9 @@ import { builtRouteHeap } from "./builtRouteHeap";
  * Ties are broken by node index, which is plan-coordinate order for corners
  * and puts the two ends last, so equal routes resolve the same way however the
  * record is ordered. The straight-line heuristic is consistent, so every node
- * leaves the heap with its final distance. Corner-to-corner answers are
- * memoized on the floor for the planner's later searches, and each answer
- * reads only the edges the floor's grid puts near the segment.
+ * leaves the heap with its final distance. A floor's fixed visibility graph
+ * is prepared for its first obstructed search. Only connections to the query's
+ * ends need new clearance tests.
  */
 export function builtRouteFloorSearch(
   floor: builtRouteFloor.IFloor,
@@ -33,6 +33,8 @@ export function builtRouteFloorSearch(
   to: IAutoMovieVector3,
 ): IAutoMovieVector3[] | null {
   if (builtRouteFloor.sweep(floor, from, to)) return [from, to];
+  const visibility: readonly Float64Array[] =
+    (floor.cornerDistances ??= prepareCornerDistances(floor));
   const corners: number = floor.corners.length;
   const nodes: IAutoMovieVector3[] = [...floor.corners, from, to];
   const start: number = corners;
@@ -44,20 +46,6 @@ export function builtRouteFloorSearch(
     (a: ISearchEntry, b: ISearchEntry): boolean =>
       a.estimate < b.estimate || (a.estimate === b.estimate && a.node < b.node),
   );
-  /*
-   * Can the disc slide between two nodes? Memoized between corners only,
-   * because the two ends change from one search to the next.
-   */
-  function sees(a: number, b: number): boolean {
-    if (a >= corners || b >= corners)
-      return builtRouteFloor.sweep(floor, nodes[a]!, nodes[b]!);
-    const key: number = Math.min(a, b) * corners + Math.max(a, b);
-    const known: boolean | undefined = floor.visibility.get(key);
-    if (known !== undefined) return known;
-    const answer: boolean = builtRouteFloor.sweep(floor, nodes[a]!, nodes[b]!);
-    floor.visibility.set(key, answer);
-    return answer;
-  }
   travelled[start] = 0;
   heap.push({ node: start, estimate: distance(from, to) });
   while (heap.size() > 0) {
@@ -66,14 +54,17 @@ export function builtRouteFloorSearch(
     closed[node] = true;
     if (node === goal) break;
     for (let next: number = 0; next < nodes.length; ++next) {
-      if (closed[next] === true || next === start) continue;
+      if (closed[next] === true || next === start || (node === start && next === goal)) continue;
       // An edge is taken when it is strictly shorter and clear. Testing the
       // length first skips the clearance sweep for edges that could not
       // relax anyway, and takes the same edges.
-      const reach: number =
-        travelled[node]! + distance(nodes[node]!, nodes[next]!);
+      const fixed: boolean = node < corners && next < corners;
+      const length: number = fixed
+        ? visibility[Math.max(node, next)]![Math.min(node, next)]!
+        : distance(nodes[node]!, nodes[next]!);
+      const reach: number = travelled[node]! + length;
       if (reach >= travelled[next]!) continue;
-      if (!sees(node, next)) continue;
+      if (!fixed && !builtRouteFloor.sweep(floor, nodes[node]!, nodes[next]!)) continue;
       travelled[next] = reach;
       back[next] = node;
       heap.push({ node: next, estimate: reach + distance(nodes[next]!, to) });
@@ -84,6 +75,21 @@ export function builtRouteFloorSearch(
   for (let node: number = goal; node !== -1; node = back[node]!)
     path.push(nodes[node]!);
   return path.reverse();
+}
+
+function prepareCornerDistances(
+  floor: builtRouteFloor.IFloor,
+): readonly Float64Array[] {
+  return floor.corners.map((to, index): Float64Array => {
+    const row: Float64Array = new Float64Array(index);
+    for (let prior: number = 0; prior < index; ++prior) {
+      const from: IAutoMovieVector3 = floor.corners[prior]!;
+      row[prior] = builtRouteFloor.sweep(floor, from, to)
+        ? distance(from, to)
+        : Infinity;
+    }
+    return row;
+  });
 }
 
 /*

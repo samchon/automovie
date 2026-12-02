@@ -19,7 +19,6 @@ import type {
 
 import { isHumanTargetTrunk } from "../../compose/internal/HUMAN_TARGET_TRUNK";
 import { prepareTouchRegionFrame } from "../../compose/internal/touchRegionFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { touchSite } from "./touchSite";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -185,7 +184,7 @@ type DiscContext = "body" | "performer";
 /*
  * The alternatives of `ReaderContext`'s site.
  */
-type ReaderContext = "prepareAim" | "body" | "prop" | "series" | "start";
+type ReaderContext = "prepareAim" | "body" | "prop" | "series" | "offset";
 
 /*
  * The displacement of a site along a prop's contact, as the prop moves.
@@ -200,16 +199,8 @@ function prepareAlong(
   target: IAutoMovieMotionTarget,
   along: number,
 ): (t: number) => IAutoMovieVector3 {
-  if (target.kind !== "prop")
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "site",
-      value: target.kind,
-      feasible: { kind: "alternatives", values: ["prop"] },
-      reason: "a site along a contact is stated on a prop's contact",
-      fix: "aim the touch at a prop's contact, or state the site as an offset",
-    });
-  return touchSite.prepareSpan(context, target.subject, target.point, along);
+  const prop = touchSite.propTarget(target);
+  return touchSite.prepareSpan(context, prop.subject, prop.point, along);
 }
 
 /*

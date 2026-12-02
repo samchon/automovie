@@ -91,7 +91,12 @@ export function stepOverSwing(
   const hipsAt: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
   const rangeOf: ReturnType<typeof prepareWalkLegAnkleRange> =
     prepareWalkLegAnkleRange(body);
-  return (
+  return (channels) => {
+    const leadObserved: boolean =
+      channels === undefined || channels.includes(leadLeg.limb);
+    const trailObserved: boolean =
+      channels === undefined || channels.includes(trailLeg.limb);
+    return (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
     footings: Record<
@@ -99,7 +104,6 @@ export function stepOverSwing(
       ReturnType<stepOverPath.IPlan["footAt"][AutoMovieHumanSide]>
     >,
     toes: Record<AutoMovieHumanSide, number>,
-    channels: readonly AutoMovieMotionHumanChannel[] | undefined,
   ): IAutoMovieMotionHumanPosture => {
     const leg: ILeg | undefined = !footings[lead].planted
       ? leadLeg
@@ -118,7 +122,7 @@ export function stepOverSwing(
       leaving,
       landing,
     }: ILeg = leg;
-    const observed: boolean = channels === undefined || channels.includes(limb);
+    const observed: boolean = leg === leadLeg ? leadObserved : trailObserved;
     const hip: IAutoMovieVector3 = hipsAt(
       posture.root,
       humanPostureHeading(posture),
@@ -231,6 +235,7 @@ export function stepOverSwing(
       };
     }
     return corrected;
+    };
   };
 }
 
@@ -300,7 +305,7 @@ export namespace stepOverSwing {
     /*
      * The lowering one leg asks of the root (`prepareHumanPostureShort`).
      */
-    short: ReturnType<ReturnType<ReturnType<typeof prepareHumanPostureShort>>>;
+    short: ReturnType<ReturnType<typeof prepareHumanPostureShort>>;
 
     /*
      * Each foot's socket bones.
@@ -328,6 +333,8 @@ export namespace stepOverSwing {
    * Returns: The corrected posture.
    */
   export type Swing = (
+    channels?: readonly AutoMovieMotionHumanChannel[],
+  ) => (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
     footings: Record<
@@ -335,7 +342,6 @@ export namespace stepOverSwing {
       ReturnType<stepOverPath.IPlan["footAt"][AutoMovieHumanSide]>
     >,
     toes: Record<AutoMovieHumanSide, number>,
-    channels: readonly AutoMovieMotionHumanChannel[] | undefined,
   ) => IAutoMovieMotionHumanPosture;
 }
 

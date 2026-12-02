@@ -8,6 +8,7 @@ import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransf
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieMotionFrameTarget } from "./IAutoMovieMotionFrameTarget";
+import type { IAutoMovieMotionFrameTargetSurfacePatch } from "./IAutoMovieMotionFrameTargetSurfacePatch";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
@@ -25,6 +26,33 @@ export interface IAutoMovieMotionHumanFrame {
 
 /** The props of `AutoMovieMotionHumanFrame`'s readers. */
 export namespace IAutoMovieMotionHumanFrame {
+  /** A surface patch to target, with an optional seeded placement. */
+  export interface ISurfacePatch {
+    /** The patch's centre and normal. */
+    of: IAutoMovieMotionFrameTargetSurfacePatch.IHumanCentre;
+
+    /** The placement in the patch. */
+    placement:
+      | IAutoMovieMotionFrameTargetSurfacePatch.IOffset
+      | IAutoMovieMotionFrameTargetSurfacePatch.INearest
+      | ISurfacePatchDraw;
+
+    /** The parameter axis for a radius refusal. */
+    axis?: string;
+  }
+
+  /** A place drawn uniformly from a disc at preparation. */
+  export interface ISurfacePatchDraw {
+    /** The variant. */
+    type: "draw";
+
+    /** The disc's nonnegative radius, metres. */
+    radius: number;
+
+    /** The variation series whose first two components give the draw. */
+    series: string;
+  }
+
   /** A frame target read at one second. */
   export interface IAt {
     /** The target. */

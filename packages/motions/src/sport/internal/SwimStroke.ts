@@ -1,7 +1,6 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -13,10 +12,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The swimming strokes written as keyed postures on the water plane : the
@@ -49,6 +49,25 @@ import { humanFramePoint } from "../../posture/internal/humanFramePoint";
  * the key's head lift, not solved against the plane.
  */
 export namespace SwimStroke {
+  const KEY_SECONDS: Readonly<
+    Record<IAutoMovieMotionHumanSwimStroke.Name, readonly number[]>
+  > = {
+    breaststroke: [0.4, 0.35, 0.3, 0.3],
+    backstroke: [0.35, 0.35, 0.35, 0.35],
+    float: [2],
+  };
+
+  /** The seconds of a cycle at the supplied tempo, independent of the body. */
+  export function period(
+    stroke: IAutoMovieMotionHumanSwimStroke.Name,
+    tempo: number,
+  ): number {
+    return KEY_SECONDS[stroke].reduce(
+      (sum, seconds) => sum + seconds * tempo,
+      0,
+    );
+  }
+
   /**
    * Read the keyed strokes for this body.
    *
@@ -64,10 +83,12 @@ export namespace SwimStroke {
       IAutoMovieMotionHumanSwimStroke.IStroke
     >
   > {
+    const key: ReturnType<typeof ExerciseKey.prepareFrom> =
+      ExerciseKey.prepareFrom(body);
     return {
-      breaststroke: keyed(body, "breaststroke"),
-      backstroke: keyed(body, "backstroke"),
-      float: keyed(body, "float"),
+      breaststroke: keyed(key, "breaststroke"),
+      backstroke: keyed(key, "backstroke"),
+      float: keyed(key, "float"),
     };
   }
   /**
@@ -86,31 +107,30 @@ export namespace SwimStroke {
     supineClearance?: number,
   ): IAutoMovieMotionHumanActionPlan {
     const stroke: IAutoMovieMotionHumanSwimStroke.IStroke = keyed(
-      props.body,
+      ExerciseKey.prepareFrom(props.body),
       props.stroke,
     );
-    const period: number = stroke.keys.reduce(
-      (
-        sum: number,
-        [, seconds]: readonly [IAutoMovieMotionHumanExerciseKey.IKey, number],
-      ): number => sum + seconds * props.tempo,
-      0,
-    );
+    const seconds: number = period(props.stroke, props.tempo);
     // The cycle as a curve over its period: the keys in the order they are
     // reached (key 0 last), each reached at the time its span ends, by a blend
     // from the key before it.
     const reached: number[] = [];
-    const spans: number[] = [];
+    const progress: ((t: number) => number)[] = [];
     const blends: ((ratio: number) => IAutoMovieMotionHumanExerciseKey.IKey)[] =
       [];
     let end: number = 0;
     for (let k: number = 1; k <= stroke.keys.length; k++) {
       const index: number = k % stroke.keys.length;
-      spans.push(stroke.keys[index]![1] * props.tempo);
-      end += spans[k - 1]!;
+      const span: number = stroke.keys[index]![1] * props.tempo;
+      progress.push(
+        span > 0
+          ? AutoMovieMotionHumanPhases.prepareProgress({ from: 0, to: span })
+          : () => 1,
+      );
+      end += span;
       reached.push(end);
       blends.push(
-        ExerciseKey.prepareBlend(
+        prepareExerciseKeyBlend(
           stroke.keys[
             (index + stroke.keys.length - 1) % stroke.keys.length
           ]![0],
@@ -118,28 +138,26 @@ export namespace SwimStroke {
         ),
       );
     }
-    const duration: number = props.cycles * period;
-    const along: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: props.entry.yaw },
-      { x: 0, y: 0, z: stroke.supine ? -1 : 1 },
-    );
+    const duration: number = props.cycles * seconds;
+    const along: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw: props.entry.yaw,
+    })({ x: 0, y: 0, z: stroke.supine ? -1 : 1 });
     const usualDepth: number = props.body.measure.chestDepth / 2;
+    const pin: ReturnType<typeof ExerciseKey.preparePinned> =
+      ExerciseKey.preparePinned(props.body, props.entry.yaw, HIPS, HIPS);
     let depth: number = usualDepth;
     if (stroke.supine && supineClearance !== undefined) {
       // Head and hip heights relative to the pin stay fixed across these keys.
-      const level: IAutoMovieMotionHumanPosture = ExerciseKey.pinned(
-        props.body,
-        stroke.keys[0]![0],
-        props.entry.yaw,
-        HIPS,
-        { x: 0, y: 0, z: 0 },
-        HIPS,
-      );
-      const mouth: number = solveHumanTrunkRegion({
+      const level: IAutoMovieMotionHumanPosture = pin(stroke.keys[0]![0], {
+        x: 0,
+        y: 0,
+        z: 0,
+      });
+      const mouth: number = prepareHumanTrunkRegion({
         body: props.body,
-        posture: level,
         region: "mouth",
-      }).point.y;
+      })(level).point.y;
       depth = Math.min(usualDepth, mouth - supineClearance);
     }
 
@@ -153,55 +171,38 @@ export namespace SwimStroke {
         { length: props.cycles },
         (_: unknown, i: number): IAutoMovieMotionEvent => ({
           name: `stroke${i + 1}`,
-          ratio: (i * period) / duration,
+          ratio: (i * seconds) / duration,
         }),
       ),
       { name: "relax", ratio: 1 },
     ];
+    const stepAt: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        reached.length,
+        (index: number): number => reached[index]!,
+      );
     /*
      * The actual time determines both the cyclic shape and the moving pin.
      */
     const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
       t: number,
-      _channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
       t = Math.min(duration, Math.max(0, t));
-      let within: number = t - Math.floor(t / period) * period;
+      let within: number = t - Math.floor(t / seconds) * seconds;
       if (t >= duration) within = 0;
 
       // The key being reached and how far: key 0 is reached last.
-      const step: number = Math.min(
-        reached.length - 1,
-        AutoMovieEngineKeyframeSearch.firstAtOrAfter(
-          reached.length,
-          (index: number): number => reached[index]!,
-          within,
-        ),
-      );
-      // Where within the key's own span, taken off span by span.
-      let place: number = within;
-      for (let k: number = 0; k < step; k++) place -= spans[k]!;
-      const span: number = spans[step]!;
-      const ratio: number =
-        span > 0
-          ? AutoMovieMotionHumanPhases.progress({
-              value: place,
-              from: 0,
-              to: span,
-            })
-          : 1;
-      return ExerciseKey.pinned(
-        props.body,
+      const step: number = Math.min(reached.length - 1, stepAt(within));
+      const place: number = within - (step === 0 ? 0 : reached[step - 1]!);
+      const ratio: number = progress[step]!(place);
+      return pin(
         blends[step]!(ratio),
-        props.entry.yaw,
-        HIPS,
         {
           x: props.entry.root.x + along.x * speed * t,
           y: props.water - depth,
           z: props.entry.root.z + along.z * speed * t,
         },
-        HIPS,
         projection,
       );
     };
@@ -218,12 +219,10 @@ export namespace SwimStroke {
       mode: "posture",
       phases: [
         {
-          from: 0,
-          to: duration,
-          sample: (
-            ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-          ): IAutoMovieMotionHumanPlayback.ISample => ({
-            posture: posture(...args),
+          start: 0,
+          end: duration,
+          sample: (t, projection): IAutoMovieMotionHumanPlayback.ISample => ({
+            posture: posture(t, projection),
           }),
         },
       ],
@@ -246,13 +245,12 @@ export namespace SwimStroke {
    * and which leg is up.
    */
   function back(
-    body: IAutoMovieMotionHumanBody,
+    key: ReturnType<typeof ExerciseKey.prepareFrom>,
     right: readonly [number, number],
     left: readonly [number, number],
     kick: number,
   ): IAutoMovieMotionHumanExerciseKey.IKey {
-    return ExerciseKey.from(
-      body,
+    return key(
       { pitch: -90, neck: 10 },
       { ankle: -40, elbow: 5 },
       { shoulder: left[0], raise: left[1], hip: 10 * kick, knee: 10 },
@@ -265,33 +263,31 @@ export namespace SwimStroke {
    * explicitly.
    */
   function keyed(
-    body: IAutoMovieMotionHumanBody,
+    key: ReturnType<typeof ExerciseKey.prepareFrom>,
     name: IAutoMovieMotionHumanSwimStroke.Name,
   ): IAutoMovieMotionHumanSwimStroke.IStroke {
+    const seconds: readonly number[] = KEY_SECONDS[name];
     if (name === "breaststroke")
       return {
         supine: false,
         speed: 0.9,
         keys: [
           [
-            ExerciseKey.from(
-              body,
+            key(
               { pitch: 90, neck: -10 },
               { ankle: -40, shoulder: 175, raise: 0, elbow: 3 },
             ),
-            0.4,
+            seconds[0]!,
           ],
           [
-            ExerciseKey.from(
-              body,
+            key(
               { pitch: 82, neck: -35 },
               { ankle: -40, shoulder: 95, raise: 70, elbow: 70 },
             ),
-            0.35,
+            seconds[1]!,
           ],
           [
-            ExerciseKey.from(
-              body,
+            key(
               { pitch: 84, neck: -25 },
               {
                 hip: 45,
@@ -303,11 +299,10 @@ export namespace SwimStroke {
                 elbow: 140,
               },
             ),
-            0.3,
+            seconds[2]!,
           ],
           [
-            ExerciseKey.from(
-              body,
+            key(
               { pitch: 90, neck: -10 },
               {
                 hip: 15,
@@ -319,7 +314,7 @@ export namespace SwimStroke {
                 elbow: 10,
               },
             ),
-            0.3,
+            seconds[3]!,
           ],
         ],
       };
@@ -328,10 +323,10 @@ export namespace SwimStroke {
         supine: true,
         speed: 1,
         keys: [
-          [back(body, [178, 5], [0, 5], 1), 0.35],
-          [back(body, [20, 85], [90, 5], -1), 0.35],
-          [back(body, [0, 5], [178, 5], 1), 0.35],
-          [back(body, [90, 5], [20, 85], -1), 0.35],
+          [back(key, [178, 5], [0, 5], 1), seconds[0]!],
+          [back(key, [20, 85], [90, 5], -1), seconds[1]!],
+          [back(key, [0, 5], [178, 5], 1), seconds[2]!],
+          [back(key, [90, 5], [20, 85], -1), seconds[3]!],
         ],
       };
     return {
@@ -339,12 +334,11 @@ export namespace SwimStroke {
       speed: 0,
       keys: [
         [
-          ExerciseKey.from(
-            body,
+          key(
             { pitch: -90, neck: 5 },
             { spread: 15, ankle: -30, raise: 70, elbow: 10 },
           ),
-          2,
+          seconds[0]!,
         ],
       ],
     };

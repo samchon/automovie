@@ -1,5 +1,6 @@
 import type {
   IAutoMovieHumanCanonicalBody,
+  IAutoMovieMark,
   IAutoMovieMotionHumanMotionCaptureOverlays,
   IAutoMoviePose,
   IAutoMovieVector3,
@@ -11,11 +12,12 @@ import type {
  * handed over as JSON before the page loads.
  *
  * A case's performers are functions of time, which cannot cross into the page,
- * so each is sampled at the case's own instants; the page draws only those
- * instants, which the capture request names with `at`. Points are world metres
- * of the canonical frame (+Y up), colours sRGB hex.
+ * so each is sampled at the case's own instants and on its video frame grid.
+ * The capture request names its stills with `at`. Points are world metres of
+ * the canonical frame (+Y up), colours sRGB hex.
  */
-export interface IMotionCaptureProps extends IAutoMovieMotionHumanMotionCaptureOverlays {
+export interface IMotionCaptureProps
+  extends Partial<IAutoMovieMotionHumanMotionCaptureOverlays> {
   /*
    * The case's name, which is the subject's name.
    */
@@ -58,6 +60,9 @@ export interface IMotionCaptureProps extends IAutoMovieMotionHumanMotionCaptureO
    * Translucent figures.
    */
   ghosts: (IMotionCaptureProps.IFigure & IMotionCapturePropsGhostsItem)[];
+
+  /** Prepared world-space overlay marks, when supplied by the case planner. */
+  marks?: IAutoMovieMark[];
 
   /*
    * Static boxes the figures meet, such as a bag or a seat: centre and half

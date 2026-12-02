@@ -12,8 +12,8 @@ import type {
   IAutoMovieHumanLimbReference,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanCrutchSit,
   IAutoMovieMotionHumanHand,
@@ -26,9 +26,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { seatedHands } from "../../everyday/internal/seatedHands";
-import { sit } from "../../everyday/internal/sit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanArmSetup } from "../../posture/internal/prepareHumanArmSetup";
 import { HumanArmWristShell } from "../../posture/internal/HumanArmWristShell";
@@ -219,19 +219,20 @@ export function prepareCrutchSitDown(
           bend: soundHang(posture),
         };
   }
-  const plan: IAutoMovieMotionHumanActionPlan = sit.plan({
-    ...context,
-    params: { seat },
-  });
+  // The outer action replaces both seating-arm paths. Its underlying support
+  // keeps the posture and contact windows prepared for this placement stage.
+  const { settled: _settled, ...unsettled } = context;
+  const seating: IAutoMovieMotionHumanBase.IPreparedSeating =
+    AutoMovieMotionHumanBase.prepareSeating(unsettled, { seat });
   const carried: number = take + gather;
 
   // The sit starts once the crutches are gathered; the sound hand reaches
   // back for the chair as the body lowers, onto it as the seat takes the
   // body, as the sit law brings a hand to its armrest.
   const lower: number = carried;
-  const descent: number = kit.at(plan, "seated");
-  const reach: number = kit.at(plan, "seatContact");
-  const duration: number = lower + plan.end;
+  const descent: number = seating.times.seated;
+  const reach: number = seating.times.contact;
+  const duration: number = lower + seating.end;
   const arm: IAutoMovieMotionHumanArmGeometry.ISetup = prepareHumanArmSetup(
     body,
     injured,
@@ -268,6 +269,10 @@ export function prepareCrutchSitDown(
     crutchSitPath.prepareCarried(kit.start(sound), gatheredB);
   const slide: ReturnType<typeof crutchSitPath.prepareSlid> =
     crutchSitPath.prepareSlid(cA, f);
+  const slideTip: (ratio: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(tipA, tip);
+  const slideGrip: (ratio: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(gripA, seatedAt);
   const gathered: IAutoMovieHumanLimbGoal = goalB(gatheredB);
   const blend: ReturnType<typeof crutchSitKit.prepareBlend> =
     crutchSitKit.prepareBlend(gathered);
@@ -281,7 +286,7 @@ export function prepareCrutchSitDown(
   function posture(t: number): IAutoMovieMotionHumanPosture {
     const clamped: number = Math.min(duration, Math.max(0, t));
     const under: IAutoMovieMotionHumanPosture =
-      clamped < lower ? entry : plan.posture(clamped - lower);
+      clamped < lower ? entry : seating.read(clamped - lower);
     const k: number = share(
       Math.min(1, Math.max(0, (clamped - lower) / descent)),
     );
@@ -290,10 +295,7 @@ export function prepareCrutchSitDown(
         ? goalA(movedA((clamped - take) / gather))
         : hold(
             under,
-            slide(
-              AutoMovieEngineVector3.prepareLerp(tipA, tip)(k),
-              AutoMovieEngineVector3.prepareLerp(gripA, seatedAt)(k),
-            ),
+            slide(slideTip(k), slideGrip(k)),
           );
     const soundArm: IAutoMovieHumanLimbGoal =
       clamped < carried
@@ -310,7 +312,7 @@ export function prepareCrutchSitDown(
     );
   }
   function later(ratio: number): number {
-    return (lower + ratio * plan.end) / duration;
+    return (lower + ratio * seating.end) / duration;
   }
   function grip(
     side: AutoMovieHumanSide,
@@ -325,7 +327,7 @@ export function prepareCrutchSitDown(
       end: lower / duration,
       support: { kind: "ground" },
     },
-    ...plan.contacts
+    ...seating.part.contacts
       .filter(
         (w: IAutoMovieMotionHumanContactWindow): boolean =>
           w.part !== (injured === "left" ? "leftFoot" : "rightFoot") &&
@@ -367,7 +369,7 @@ export function prepareCrutchSitDown(
     { name: "taken", ratio: take / duration },
     { name: "gathered", ratio: carried / duration },
     { name: "reached", ratio: (lower + reach) / duration },
-    ...plan.events.map(
+    ...seating.part.events.map(
       (e: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
         ...e,
         ratio: later(e.ratio),
@@ -388,7 +390,7 @@ export function prepareCrutchSitDown(
         start: carried / duration,
       },
     ],
-    base: plan.base,
+    base: seating.part.ends,
   };
 }
 

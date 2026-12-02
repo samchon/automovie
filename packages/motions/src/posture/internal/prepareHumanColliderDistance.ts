@@ -1,66 +1,69 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
-import type { IAutoMovieMotionHumanColliders, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanShapeFramingSphere } from "./humanShapeFramingSphere";
-import { HumanColliderDistance } from "./HumanColliderDistance";
-import type { IHumanColliderDistanceShapeReading } from "./IHumanColliderDistanceShapeReading";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-/*
- * Prepare the shapes of a set of colliders, then the world bounds and shape
- * readers of one placement of them, in the same order, each placement read by
- * its own shapes, so a placement may leave segments out. Each segment uses the
- * same ordered minimum rule and tests only the exact shapes whose bounds could
- * improve the current best distance.
- */
-export function prepareHumanColliderDistance(
-  segments: readonly Pick<
-    IAutoMovieMotionHumanColliders.IPlaced,
-    "shapes"
-  >[],
-): (
-  placements: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-) => (
+import {
+  prepareHumanColliderDistanceShape,
+  prepareHumanPlacedColliderDistance,
+} from "./HumanColliderDistance";
+import { prepareHumanColliderPlacementPlace } from "./humanColliderPlacementPlace";
+import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
+
+type IShapes = readonly ReturnType<typeof prepareHumanColliderDistanceShape>[];
+
+type IDistance = (
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
   taper?: readonly [number, number],
-) => IAutoMovieMotionHumanColliders.IDistance {
-  function frame(shapes: IAutoMovieMotionHumanColliders.IPlaced["shapes"]) {
-    return shapes.map((shape) => ({
-      shape,
-      sphere: prepareHumanShapeFramingSphere(shape),
-    }));
-  }
-  const shaped = segments.map(({ shapes }) => ({
-    shapes,
-    framed: frame(shapes),
-  }));
-  return (placements: readonly IAutoMovieMotionHumanColliders.IPlaced[]) => {
-    // Each placement is read by its own shapes: a placement keeps the
-    // segments' order and may leave some out, so its segment is the next one
-    // with its shapes; one that no segment gives is framed from its own.
-    let k: number = 0;
-    const prepared: IHumanColliderDistanceShapeReading[] = placements.flatMap(
-      ({ pose, shapes }): IHumanColliderDistanceShapeReading[] => {
-        while (k < shaped.length && shaped[k]!.shapes !== shapes) ++k;
-        return (k < shaped.length ? shaped[k++]!.framed : frame(shapes)).map(
-          ({ shape, sphere }): IHumanColliderDistanceShapeReading => ({
-            bound: sphere(pose),
-            distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(pose),
-          }),
-        );
-      },
-    );
-    return (
-      a: IAutoMovieVector3,
-      b: IAutoMovieVector3,
-      taper?: readonly [number, number],
-    ): IAutoMovieMotionHumanColliders.IDistance =>
-      HumanColliderDistance(
-        placements,
-        a,
-        b,
-        taper,
-        taper === undefined ? 0 : Math.max(taper[0], taper[1]),
-        prepared,
-      );
-  };
+  widest?: number,
+) => IAutoMovieMotionHumanColliders.IDistance;
+
+/*
+ * Keep each body's segment geometry with its placement, even when missing
+ * bones leave some segments out.
+ */
+export function prepareHumanColliderDistanceBody(
+  body: IAutoMovieMotionHumanBody,
+): (bones: IAutoMovieResolvedBones) => IDistance {
+  const place = prepareHumanColliderPlacementPlace(
+    body.colliders.segments,
+    ({ shapes }): IShapes => shapes.map(prepareHumanColliderDistanceShape),
+  );
+  return (bones: IAutoMovieResolvedBones): IDistance =>
+    prepareDistance(place(bones));
+}
+
+/*
+ * Distance queries on a placement whose shapes are first given with its pose.
+ */
+export function prepareHumanColliderDistance(
+  placements: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+): IDistance {
+  return prepareDistance(
+    placements.map((placement): IHumanColliderPlacementPlaced<IShapes> => ({
+      ...placement,
+      prepared: placement.shapes.map(prepareHumanColliderDistanceShape),
+    })),
+  );
+}
+
+function prepareDistance(
+  placements: readonly IHumanColliderPlacementPlaced<IShapes>[],
+): IDistance {
+  const distance = prepareHumanPlacedColliderDistance(
+    placements,
+    (metres, bone): IAutoMovieMotionHumanColliders.IDistance => ({
+      distance: metres,
+      bone,
+    }),
+  );
+  return (
+    a,
+    b,
+    taper,
+    widest = taper === undefined ? 0 : Math.max(taper[0], taper[1]),
+  ) => distance(a, b, taper, widest);
 }

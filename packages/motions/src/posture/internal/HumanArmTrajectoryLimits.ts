@@ -242,15 +242,25 @@ function prepareSkin(
   point: IAutoMovieVector3,
 ) => IHumanArmTrajectoryLimitsRead {
   // The hand's and the digits' colliders alone, placed with the arm.
-  const colliders: ReturnType<typeof HumanArmShapes.prepareColliders> =
-    HumanArmShapes.prepareColliders({
+  const colliders = HumanArmShapes.prepareColliders(
+    {
       ...frame,
       colliders: frame.colliders.filter(
         (
           collider: IAutoMovieMotionHumanArmGeometry.IFrameCollider,
         ): boolean => collider.owner === "hand",
       ),
-    });
+    },
+    (collider, shape) => {
+      const bounded = HumanArmShapes.prepareBounded(
+        collider.bone,
+        collider.part,
+        shape,
+      );
+      const nearest = prepareNearest(shape);
+      return (pose) => ({ ...bounded(pose), nearest });
+    },
+  );
   const allowance: number = Math.max(
     0,
     1000 * bound - HUMAN_ARM_TRAJECTORY_TOLERANCE,
@@ -267,12 +277,11 @@ function prepareSkin(
           nearest.distance
       )
         continue;
-      const read: IAutoMoviePhysicalShapeNearest.IResult =
-        AutoMovieEnginePhysics.preparePhysicalShapeNearest(placed.shape)(
-          placed.pose,
-          point,
-          point,
-        );
+      const read: IAutoMoviePhysicalShapeNearest.IResult = placed.nearest(
+        placed.pose,
+        point,
+        point,
+      );
       if (nearest === undefined || read.distance < nearest.distance)
         nearest = read;
     }
@@ -285,4 +294,16 @@ function prepareSkin(
       allowance,
     };
   };
+}
+
+function prepareNearest(
+  shape: Parameters<typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest>[0],
+): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest> {
+  try {
+    return AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape);
+  } catch (error) {
+    return (): never => {
+      throw error;
+    };
+  }
 }

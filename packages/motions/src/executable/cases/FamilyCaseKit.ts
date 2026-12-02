@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
-  IAutoMoviePose,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -135,7 +134,7 @@ export namespace FamilyCaseKit {
         (e: IAutoMovieMotionEvent): boolean => e.name === name,
       );
       if (found !== undefined)
-        return segment.start + found.ratio * segment.motion.end;
+        return segment.offset + found.ratio * segment.motion.end;
     }
     throw new Error(`${subject} has no event ${name}`);
   }
@@ -370,9 +369,9 @@ interface IEventSegment {
   name: IAutoMovieMotionHumanSegment["name"];
 
   /*
-   * Film seconds it starts.
+   * Film second of the motion's time zero.
    */
-  start: IAutoMovieMotionHumanSegment["offset"];
+  offset: IAutoMovieMotionHumanSegment["offset"];
 
   /*
    * Its events and end.

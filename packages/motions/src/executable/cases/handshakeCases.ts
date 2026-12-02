@@ -13,6 +13,8 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { FamilyCaseKit } from "./FamilyCaseKit";
 import { handshake } from "../../handling/internal/handshake";
 import { handshakeStance } from "../../handling/internal/handshakeStance";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -67,8 +69,10 @@ export function handshakeCases(): IMotionCaptureCase[] {
       handshake.gap(a, b) +
       handshakeStance(a, "right").sternum +
       handshakeStance(b, "right").sternum;
-    const performance: IAutoMovieMotionHumanPerformance.IView =
-      new AutoMovieMotionHumanPerformance({
+    const name = `handling-handshake-${first}-${second}`;
+    let performance: IAutoMovieMotionHumanPerformance.IView;
+    try {
+      performance = new AutoMovieMotionHumanPerformance({
         seed: `handling-handshake-${first}-${second}`,
         performers: [
           {
@@ -86,11 +90,26 @@ export function handshakeCases(): IMotionCaptureCase[] {
             proficiency: { type: "level", level: "trained" },
           },
         ],
-        composition: AutoMovieMotionHumanChain.pair(
-          AutoMovieMotionHumanChain.subject("a").stand({ hold: 0.4 }),
-          AutoMovieMotionHumanChain.subject("b").stand({ hold: 0.4 }),
-        ).handshake().node,
+        composition: AutoMovieMotionHumanChain.together(
+          (["a", "b"] as const).map((subject) => ({
+            chain: AutoMovieMotionHumanChain.subject(subject).play({
+              name: "stand",
+              template: AutoMovieMotionHumanEveryday.stand,
+              params: { hold: 0.4 },
+            }),
+            playing: {
+              name: "handshake" as const,
+              params: { partner: subject === "a" ? "b" : "a" },
+              template: () => {
+                throw new Error("Handshake capture requires a prepared handshake template.");
+              },
+            },
+          })),
+        ).node,
       });
+    } catch (error) {
+      return FamilyCaseKit.refused(name, error);
+    }
     const segment = performance
       .segments("a")
       .find((x) => x.name === "handshake")!;
@@ -196,7 +215,7 @@ export function handshakeCases(): IMotionCaptureCase[] {
         ),
     );
     return {
-      name: `handling-handshake-${first}-${second}`,
+      name,
       times: [
         { time: segment.entryTime, label: "start" },
         {

@@ -191,8 +191,9 @@ export namespace groupDanceConga {
     // The member ahead, read at the plan where the refusal below reads it.
     const partner: ReturnType<typeof context.performer> | undefined =
       ahead === undefined ? undefined : context.performer(ahead);
+    const partnerShoulders = partner?.prepareBones(HUMAN_BONES_SHOULDERS);
     function shoulders(t: number): IAutoMovieResolvedBones {
-      return partner!.bones(context.offset + t, HUMAN_BONES_SHOULDERS);
+      return partnerShoulders!(context.offset + t);
     }
     function shoulder(
       bones: IAutoMovieResolvedBones,

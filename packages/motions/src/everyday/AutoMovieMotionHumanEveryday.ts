@@ -2,14 +2,21 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanBrace,
   IAutoMovieMotionHumanCrouch,
   IAutoMovieMotionHumanGaze,
+  IAutoMovieMotionHumanGesture,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanHeadTilt,
+  IAutoMovieMotionHumanKneel,
   IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanShiftStandingWeight,
+  IAutoMovieMotionHumanSit,
   IAutoMovieMotionHumanStand,
+  IAutoMovieMotionHumanTypeText,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
@@ -19,22 +26,193 @@ import { AutoMovieMotionHumanBalance } from "../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBearing } from "../authoring/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanGesture } from "../authoring/AutoMovieMotionHumanGesture";
+import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanLook } from "../authoring/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../authoring/AutoMovieMotionHumanVariation";
 import { placeHumanRoot } from "../compose/internal/placeHumanRoot";
+import { planHumanAction } from "../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { STAND_SECONDS } from "../compose/locomotion/stand";
 import { STAND_SETTLE } from "../compose/locomotion/STAND_SETTLE";
+import { gesture as gesturing } from "./internal/gesture";
+import { kneel as kneeling } from "./internal/kneel";
+import { sit as sitting } from "./internal/sit";
 
 /**
- * Everyday action templates: a quiet stand, a look, a head tilt and a planted
- * weight shift. Each prepares its motion once as data; its descriptor is its
- * row in `AutoMovieMotionHumanEverydayTable`.
+ * Everyday action templates for stance, seated posture, gestures and tasks.
  */
 export namespace AutoMovieMotionHumanEveryday {
+  /**
+   * Set a lowered, staggered stance with the palms raised toward an expected force.
+   *
+   * The rear foot lands at `set`, 0.5 seconds after the start, and the stance
+   * holds for the remainder of the action. The force comes from `target` or
+   * from straight ahead.
+   *
+   * @param context The performer, force source, kind of brace and total duration.
+   * @returns The prepared brace with its `set` event and foot contacts.
+   * @throws {AutoMovieMotionHumanRefusal} When the entry or balance request is inadmissible.
+   */
+  export function brace(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBrace.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    const { hold = BRACE_SECONDS, kind }: IAutoMovieMotionHumanBrace.IParams =
+      context.params;
+    const phases: IAutoMovieMotionHumanPhases<
+      "start" | "prepare" | "set" | "end"
+    > = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "prepare", length: BRACE_SET, fixed: true, event: false },
+        {
+          name: "set",
+          length: Math.max(BRACE_HELD, hold - BRACE_SET),
+          fixed: true,
+        },
+      ],
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base: AutoMovieMotionHumanBase.brace(
+        context,
+        { phases, time: "set", ...(kind === undefined ? {} : { kind }) },
+        context.params,
+      ),
+      parts: [],
+      interrupts: {
+        stand: [
+          {
+            window: { start: 0, end: 1 },
+            kind: "inertialize",
+            entry: 0,
+            blend: AutoMovieMotionHumanCut.blend("deliberate"),
+          },
+        ],
+      },
+    });
+  }
+
+  /**
+   * Lower onto the requested knee support, hold, and rise if requested.
+   *
+   * @param context The performer, support, kneeling style and hold.
+   * @returns The prepared kneel and its settling events.
+   * @throws {AutoMovieMotionHumanRefusal} When the entry, support, or hold cannot be admitted.
+   */
+  export function kneel(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKneel.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    const plan = kneeling.plan(context);
+    const motion = planHumanAction(plan, context);
+    const phases: IAutoMovieMotionHumanPhases<string> =
+      AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [{ name: "kneel", length: motion.end, fixed: true, event: false }],
+      });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: { ...phases, events: () => [] },
+      base: prepareHumanPlan(motion),
+      parts: [],
+      interrupts: kneeling.interrupts,
+      balance: kneeling.balance,
+      ...(motion.decisive === undefined ? {} : { decisive: motion.decisive }),
+      ...(plan.yields === undefined ? {} : { yields: plan.yields }),
+    });
+  }
+
+  /**
+   * Prepare a gesture on the entry support or over a carrier.
+   *
+   * The chosen gesture supplies its preparation, stroke, hold and retraction.
+   * The carrier continues to write the channels the gesture leaves free.
+   *
+   * @param context The performer, gesture kind, effort and optional target.
+   * @returns The prepared gesture and its named stroke boundaries.
+   * @throws {AutoMovieMotionHumanRefusal} When the gesture's count, hold, bow
+   *   depth, target or aimed hand shape is inadmissible, or a hand path fails.
+   */
+  export function gesture(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGesture.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    const stroke: IAutoMovieMotionHumanGesture.IPreparedStroke =
+      AutoMovieMotionHumanGesture.prepareStroke(context, context.params);
+    const motion: IAutoMovieMotionHumanGesture.IBoundStroke = stroke.bind(
+      stroke.phases,
+    );
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      // The prepared posture part supplies the gesture's event list.
+      phases: { ...stroke.phases, events: () => [] },
+      base: motion.part,
+      parts: [],
+      interrupts: gesturing.interrupts,
+      overlay: gesturing.overlay,
+      ...(motion.balanceWindow === undefined
+        ? {}
+        : { balanceWindow: motion.balanceWindow }),
+    });
+  }
+
+  /**
+   * Sit on the declared seat and hold the resulting posture.
+   *
+   * The seat takes the body at `seatContact`, the decisive event. A high or
+   * astride seat uses the mount's contacts and the seat may move on a carrier.
+   *
+   * @param context The performer, seat, requested back, legs and hold.
+   * @returns The prepared sit, ending on the seated base.
+   * @throws {AutoMovieMotionHumanRefusal} When the seat, entry, supports or
+   *   limb paths cannot admit the requested sit.
+   */
+  export function sit(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    const seating: IAutoMovieMotionHumanBase.IPreparedSeating =
+      AutoMovieMotionHumanBase.prepareSeating(context, context.params);
+    const phases: IAutoMovieMotionHumanPhases<string> =
+      AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [{ name: "sit", length: seating.end, fixed: true, event: false }],
+      });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: { ...phases, events: () => [] },
+      base: seating.part,
+      parts: [],
+      interrupts: sitting.interrupts,
+      ...(seating.decisive === undefined ? {} : { decisive: seating.decisive }),
+    });
+  }
+
+  /**
+   * Type the text with both index fingers from the entry posture.
+   *
+   * The performer keeps the entry supports. The typing skill and seeded
+   * timing set `press1` onward, with any requested pause between presses.
+   *
+   * @param context The performer, keyboard, text and optional pause.
+   * @returns The prepared typing posture, supports and key events.
+   * @throws {AutoMovieMotionHumanRefusal} When the text or pause is invalid,
+   *   the keyboard is out of reach or a cover crosses the fingertip path.
+   */
+  export function typeText(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTypeText.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    const typing: IAutoMovieMotionHumanHand.IPreparedTyping =
+      AutoMovieMotionHumanHand.prepareTyping(context, context.params);
+    const phases: IAutoMovieMotionHumanPhases<string> =
+      AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [
+          { name: "typing", length: typing.end, fixed: true, event: false },
+        ],
+      });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: { ...phases, events: () => [] },
+      base: typing.part,
+      parts: [],
+    });
+  }
+
   /**
    * Stand quietly for `hold` seconds (1.5 when absent): both feet planted
    * where the entry left them (or landed beside each other from the air), the
@@ -595,6 +773,17 @@ export namespace AutoMovieMotionHumanEveryday {
     });
   }
 }
+
+/*
+ * The time before the expected force at which the stance is set. Early
+ * postural adjustments begin 400 to 500 ms before a predictable impact
+ * (Krishnan, Latash and Aruin 2012, Clin Neurophysiol 123:1016).
+ */
+const BRACE_SET: number = 0.5;
+
+/* The minimum visible hold and the default total duration, seconds. */
+const BRACE_HELD: number = 0.2;
+const BRACE_SECONDS: number = 1.5;
 
 /*
  * A crouch's knee flexion at the lowest pose by depth, degrees (Escamilla

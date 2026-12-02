@@ -17,6 +17,7 @@ import type { IAutoMovieMotionHumanClimbStairs } from "./IAutoMovieMotionHumanCl
 import type { IAutoMovieMotionHumanEffectorGoal } from "./IAutoMovieMotionHumanEffectorGoal";
 import type { IAutoMovieMotionHumanGuard } from "./IAutoMovieMotionHumanGuard";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanWalkGait } from "./IAutoMovieMotionHumanWalkGait";
 import type { IAutoMovieMotionHumanWalkParams } from "./IAutoMovieMotionHumanWalkParams";
 
@@ -29,12 +30,21 @@ import type { IAutoMovieMotionHumanCrossing } from "./IAutoMovieMotionHumanCross
  */
 export namespace IAutoMovieMotionHumanStep {
   /** A gait and any support that carries its whole route. */
-  export interface IGait {
-    /** The speed, footprints, stance, swing and upper-body gait. */
-    gait: IAutoMovieMotionHumanWalkGait;
+  export interface IGait<
+    Gait extends IAutoMovieMotionHumanWalkGait | IAutoMovieMotionHumanGait.RunPace =
+      IAutoMovieMotionHumanWalkGait | IAutoMovieMotionHumanGait.RunPace,
+  > {
+    /** The custom gait or a named running pace. */
+    gait: Gait;
 
     /** The support prop; the fixed ground when absent. */
     on?: IAutoMovieMotionHumanWalkParams.IOn;
+  }
+
+  /** A complete gait and the time its action clock must reach. */
+  export interface IGaitPart extends IAutoMovieMotionHumanPreparedPart {
+    /** The gait's end in seconds from its start. */
+    end: number;
   }
 
   /**
@@ -501,7 +511,7 @@ export namespace IAutoMovieMotionHumanStep {
     turn?: "step" | "pivot" | "spin";
 
     /** Whether the body enters already travelling; from rest when absent. */
-    start?: "rest" | "moving";
+    entry?: "rest" | "moving";
 
     /** Whether the body leaves travelling; to rest when absent. */
     stop?: "rest" | "moving";
@@ -539,13 +549,23 @@ export namespace IAutoMovieMotionHumanStep {
     | IAutoMovieMotionHumanStepLocomoted
     | IAutoMovieMotionHumanMeasureFailure;
 
+  /** A foot schedule prepared before the surrounding clock is placed. */
+  export interface IPreparedLocomotion {
+    /** The schedule's last landing, in seconds from the first lift. */
+    end: number;
+
+    /** Place this schedule in the action's clock. */
+    place<Instant extends string>(
+      window: ILocomoteWindow<Instant>,
+    ): IAutoMovieMotionHumanPreparedPart;
+  }
+
   /**
-   * A locomotion between two instants (`AutoMovieMotionHumanStep.locomote`).
+   * The clock window of a prepared locomotion.
    *
    * @template Instant The instants the phases name.
    */
-  export interface ILocomote<Instant extends string = IAutoMovieMotionHumanPhases.Instant>
-    extends IMeasureLocomote {
+  export interface ILocomoteWindow<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
     /** The act's phases. */
     phases: IAutoMovieMotionHumanPhases<Instant>;
 
@@ -555,6 +575,10 @@ export namespace IAutoMovieMotionHumanStep {
     /** The last foot has landed. */
     end: Instant;
   }
+
+  /** A locomotion request with an existing action clock. */
+  export interface ILocomote<Instant extends string = IAutoMovieMotionHumanPhases.Instant>
+    extends IMeasureLocomote, ILocomoteWindow<Instant> {}
 
   /**
    * A step onto a support that moves, or off one

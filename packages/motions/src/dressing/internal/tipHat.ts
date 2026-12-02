@@ -3,9 +3,8 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTipHat,
@@ -40,33 +39,9 @@ import { requireHatHand } from "./requireHatHand";
  * `affordance` on `prop` for a hat not worn on this performer's head; the
  * grip's refusals of a missing brim grip and a brim out of reach.
  */
-export const tipHat: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTipHat> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "tipHat",
-    interrupts: {
-      stand: [
-        {
-          window: { start: "relax", end: 1 },
-          kind: "inertialize",
-          entry: 0,
-          blend: 0.3,
-        },
-      ],
-      walk: [
-        {
-          window: { start: "relax", end: 1 },
-          kind: "inertialize",
-          entry: 0,
-          blend: 0.3,
-        },
-      ],
-    },
-    plan: planTipHat,
-  });
-
-function planTipHat(
+export function tipHat(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTipHat>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const params: IAutoMovieMotionHumanTipHat = context.params;
   const side: AutoMovieHumanSide = params.hand ?? "right";
   requireHatHand(
@@ -131,7 +106,26 @@ function planTipHat(
       ],
       names: { relax: "strokeEnd" },
     });
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    family: "tipHat",
+    interrupts: {
+      stand: [
+        {
+          window: { start: "relax", end: 1 },
+          kind: "inertialize",
+          entry: 0,
+          blend: 0.3,
+        },
+      ],
+      walk: [
+        {
+          window: { start: "relax", end: 1 },
+          kind: "inertialize",
+          entry: 0,
+          blend: 0.3,
+        },
+      ],
+    },
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -163,5 +157,5 @@ function planTipHat(
       }),
     ],
     decisive: "stroke",
-  };
+  });
 }

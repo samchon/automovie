@@ -11,6 +11,7 @@ import { walkRootDistalShare } from "./walkRoot";
 import type { IWalkReachPelvis } from "./walkReach";
 import { WALK_LEG_ROCKER } from "./walkLeg";
 import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
+import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
 
 /*
  * Limit the walking pelvis's rise above the two adjacent double-support
@@ -29,6 +30,7 @@ export function prepareWalkSupportHeight(
   lift: number,
   pelvis: (t: number) => readonly [number, number, number],
   claim: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number,
+  swings: readonly IWalkLocomoteSwingsSwing[],
 ): ISupport {
   const times: number[] = plan.stances
     .map(
@@ -136,25 +138,22 @@ export function prepareWalkSupportHeight(
       ];
     },
   );
-  return {
-    root: rootAt,
-    prepareLanding: (side: AutoMovieHumanSide): ((t: number) => number) => {
-      // A second two of its footfalls land at is the later one's.
-      const own: readonly ILanding[] = landings
-        .filter((landing: ILanding): boolean => landing.side === side)
-        .reverse();
-      return (t: number): number => {
-        const landing: ILanding | undefined = own.find(
-          (landing: ILanding): boolean => landing.time === t,
-        );
-        if (landing === undefined)
-          throw new Error(
-            `walkSupportHeight: no ${side} footfall lands at ${t} s.`,
-          );
-        return landing.lowering;
-      };
-    },
+  const lowering: Record<AutoMovieHumanSide, (number | undefined)[]> = {
+    left: [],
+    right: [],
   };
+  // A second two footfalls of one side land at is the later one's.
+  for (const { side, place, on } of swings) {
+    let selected: ILanding | undefined;
+    for (let i: number = landings.length - 1; i >= 0; --i) {
+      const landing: ILanding = landings[i]!;
+      if (landing.side !== side || landing.time !== on) continue;
+      selected = landing;
+      break;
+    }
+    lowering[side][place] = selected?.lowering;
+  }
+  return { root: rootAt, lowering };
 }
 
 /*
@@ -184,8 +183,7 @@ interface ISupport {
   root: IAutoMovieMotionHumanWalkSteps.IPlan["root"];
 
   /*
-   * A foot's footfalls' residual lowering under that root, metres: the reader at
-   * the second of one's heel strike.
+   * Residual lowering at each footfall, metres, in its foot's schedule.
    */
-  prepareLanding: (side: AutoMovieHumanSide) => (t: number) => number;
+  lowering: Readonly<Record<AutoMovieHumanSide, readonly (number | undefined)[]>>;
 }

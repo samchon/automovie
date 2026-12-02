@@ -18,6 +18,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanFormation } from "./HumanFormation";
 import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { prepareFindEnteredHumanSegment } from "../../perform/internal/findEnteredHumanSegment";
 
 /*
  * Background members handed to the instanced population layer: their places as
@@ -224,7 +225,7 @@ export namespace HumanPopulation {
     from: number,
     samples: number,
   ): IAutoMovieMotionHumanPopulation.ICycle {
-    if (samples <= 0 || samples >= 2 ** 32)
+    if (!Number.isInteger(samples) || samples <= 0 || samples >= 2 ** 32)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         performer: template,
@@ -235,10 +236,13 @@ export namespace HumanPopulation {
       });
     const segments: readonly HumanPopulation.ISegment[] =
       performance.segments(template);
-    const segment: HumanPopulation.ISegment | undefined = segments.find(
-      (s: HumanPopulation.ISegment): boolean =>
-        s.entryTime <= from && from < s.end,
-    );
+    const terminal: HumanPopulation.ISegment | undefined = segments.at(-1);
+    const entered = prepareFindEnteredHumanSegment(segments);
+    const selected: HumanPopulation.ISegment | undefined = entered(from);
+    const segment: HumanPopulation.ISegment | undefined =
+      selected !== undefined && (from < selected.end || (selected === terminal && from === selected.end))
+        ? selected
+        : undefined;
     const settled: IAutoMovieMotionEvent | undefined =
       segment?.motion.events.find(
         (event: IAutoMovieMotionEvent): boolean => event.name === "settled",
@@ -247,17 +251,14 @@ export namespace HumanPopulation {
       segment === undefined || settled === undefined
         ? null
         : segment.offset + settled.ratio * segment.motion.end;
-    // Display treats a successor that starts at the settled instant as the
-    // active action: a segment holds `entryTime <= t < end`.
+    // A successor entering at the event takes over the display. The last
+    // segment can still supply its exact ending pose.
     if (
       segment?.name !== "stand" ||
       t === null ||
       t < segment.entryTime ||
-      t >= segment.end ||
-      segments.some(
-        (next: HumanPopulation.ISegment): boolean =>
-          next.index > segment.index && next.entryTime <= t,
-      ) ||
+      t > segment.end ||
+      entered(t) !== segment ||
       segment.motion.contacts.some(
         (contact: IAutoMovieMotionHumanContactWindow): boolean =>
           contact.support.kind !== "ground",

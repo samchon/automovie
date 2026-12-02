@@ -295,12 +295,12 @@ export namespace AutoMovieEngineCompositionContact {
       const states: firstContactImpact.IScanState[] = [];
       for (const striking of weapons) {
         if (resting(striking)) continue;
-        if (best !== undefined && striking.start > best.time) break;
+        if (striking.start > (best?.time ?? end)) break;
         const scan: firstContactImpact.IScan = striking.scan(
           bodies,
           events,
           Math.max(start, after),
-          end,
+          best?.time ?? end,
         );
         const opened: firstContactImpact.IScanStep = scan.start();
         scans.push(scan);
@@ -318,6 +318,7 @@ export namespace AutoMovieEngineCompositionContact {
           if (states[i]!.next !== step) continue;
           const read: firstContactImpact.IScanStep = scans[i]!.advance(
             states[i]!,
+            best?.time,
           );
           states[i] = read.state;
           best = earlier(best, striking, read.hit);

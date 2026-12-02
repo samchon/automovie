@@ -119,7 +119,9 @@ export function sheatheProp(
     };
   }
   // The carrier's points are keyed by id, as its contract states them.
-  const points: IAutoMovieMotionHumanProp["points"] = { ...carrier.points };
+  const points: Record<string, IAutoMovieMotionHumanProp.IPointsEntry> = {
+    ...carrier.points,
+  };
   for (const affordance of rest)
     points[affordance.id] = {
       point: affordance.frame.translation,

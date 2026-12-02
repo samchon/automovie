@@ -4,7 +4,7 @@ import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePh
 // (computeConvexPolygon2DArea, lineOfSightStartIndex, lineOfSightEndIndex,
 // canObserverSeeEdge, isPoint2DInsideConvexPolygon2D, signed distance and
 // orthogonal projection), and ConvexPolygon2D.scale.
-import { walkSortedPlanarHull } from "../math/internal/walkSortedPlanarHull";
+import { prepareSortedPlanarHull } from "../math/internal/walkSortedPlanarHull";
 import {
   AutoMovieEnginePhysicalPlanarPolygonEdges,
 } from "./AutoMovieEnginePhysicalPlanarPolygonEdges";
@@ -108,7 +108,7 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
 
     // The monotone chain runs counter-clockwise; Euclid's polygons run
     // clockwise.
-    const ccw: IPoint[] = walkSortedPlanarHull(unique, "x", "y");
+    const ccw: IPoint[] = walkFloorHull(unique);
     return ccw.length >= 3 ? ccw.reverse() : unique.slice(0, 2);
   }
 
@@ -264,6 +264,7 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
    */
   export function prepareProject(
     polygon: readonly IPoint[],
+    inside: (point: IPoint) => boolean = prepareInside(polygon),
   ): (point: IPoint) => IPoint {
     const boundary: (
       point: IPoint,
@@ -271,7 +272,6 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
       AutoMovieEnginePhysicalPlanarPolygonEdges.prepareBoundary(polygon);
     if (polygon.length < 3)
       return (point: IPoint): IPoint => boundary(point).nearest;
-    const inside: (point: IPoint) => boolean = prepareInside(polygon);
     return (point: IPoint): IPoint =>
       inside(point) ? { ...point } : boundary(point).nearest;
   }
@@ -289,40 +289,40 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
     first: readonly IPoint[],
     second: readonly IPoint[],
   ): IPoint[] {
-    if (first.length === 0 || second.length === 0) return [];
-    if (second.length < 3) {
-      const inside: (point: IPoint) => boolean = prepareInside(first);
-      return hull(second.filter((p: IPoint): boolean => inside(p)));
-    }
-    if (first.length < 3) {
-      const inside: (point: IPoint) => boolean = prepareInside(second);
-      return hull(first.filter((p: IPoint): boolean => inside(p)));
-    }
-    let out: IPoint[] = [...first];
-    for (let k: number = 0; k < second.length && out.length > 0; k++) {
-      const a: IPoint = second[k]!;
-      const b: IPoint = second[(k + 1) % second.length]!;
+    return prepareIntersect(second)(first);
+  }
 
-      // Inside a clockwise polygon is right of each edge: cross <= 0.
-      const cross: (point: IPoint) => number =
-        AutoMovieEnginePhysicalPlanarPolygonEdges.prepareCross(a, b);
-      function side(p: IPoint): number {
-        return -cross(p);
+  /**
+   * Prepare a clockwise clipping polygon. Each read clips its own subject
+   * by these edges in order, keeping the same point and segment cases.
+   */
+  export function prepareIntersect(
+    second: readonly IPoint[],
+  ): (first: readonly IPoint[]) => IPoint[] {
+    if (second.length === 0) return (): IPoint[] => [];
+    if (second.length < 3)
+      return (first): IPoint[] => {
+        if (first.length === 0) return [];
+        const inside: (point: IPoint) => boolean = prepareInside(first);
+        return hull(second.filter(inside));
+      };
+    const sides = second.map((a, i) => {
+      const cross = AutoMovieEnginePhysicalPlanarPolygonEdges.prepareCross(
+        a,
+        second[(i + 1) % second.length]!,
+      );
+      return (point: IPoint): number => -cross(point);
+    });
+    return (first): IPoint[] => {
+      if (first.length < 3)
+        return hull(first.filter((point) => sides.every((side) => !(side(point) < 0))));
+      let out: IPoint[] = [...first];
+      for (const side of sides) {
+        if (out.length === 0) break;
+        out = clip(out, side);
       }
-      const kept: IPoint[] = [];
-      out.forEach((p: IPoint, i: number): void => {
-        const q: IPoint = out[(i + 1) % out.length]!;
-        const sp: number = side(p);
-        const sq: number = side(q);
-        if (sp >= 0) kept.push({ ...p });
-        if (sp >= 0 !== sq >= 0) {
-          const t: number = sp / (sp - sq);
-          kept.push({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
-        }
-      });
-      out = hull(kept);
-    }
-    return out;
+      return out;
+    };
   }
 
   /**
@@ -391,20 +391,27 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
       function side(p: IPoint): number {
         return -cross(p) / length - distance;
       }
-      const kept: IPoint[] = [];
-      out.forEach((p: IPoint, i: number): void => {
-        const q: IPoint = out[(i + 1) % out.length]!;
-        const sp: number = side(p);
-        const sq: number = side(q);
-        if (sp >= 0) kept.push({ ...p });
-        if (sp >= 0 !== sq >= 0) {
-          const t: number = sp / (sp - sq);
-          kept.push({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
-        }
-      });
-      out = hull(kept);
+      out = clip(out, side);
     }
     return out.length > 0 ? out : [centroid(polygon)];
+  }
+
+  function clip(
+    polygon: readonly IPoint[],
+    side: (point: IPoint) => number,
+  ): IPoint[] {
+    const kept: IPoint[] = [];
+    polygon.forEach((p: IPoint, i: number): void => {
+      const q: IPoint = polygon[(i + 1) % polygon.length]!;
+      const sp: number = side(p);
+      const sq: number = side(q);
+      if (sp >= 0) kept.push({ ...p });
+      if (sp >= 0 !== sq >= 0) {
+        const t: number = sp / (sp - sq);
+        kept.push({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
+      }
+    });
+    return hull(kept);
   }
 
   /**
@@ -498,3 +505,6 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
     b: number;
   }
 }
+
+/* Every polygon here has the same projected coordinate fields. */
+const walkFloorHull = prepareSortedPlanarHull("x", "y");

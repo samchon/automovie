@@ -44,12 +44,14 @@ export namespace AutoMovieEnginePhysicalSupportSole {
    *
    * @param profile The body's profile.
    * @param bone The limb's endpoint bone.
+   * @param limb The limb's place in the support pattern.
    * @returns From the body's readings, the recovery's state and a place for the
    *   limb, world metres, if any, the sole frame, world x and z.
    */
   export function prepareFrame(
     profile: IAutoMoviePhysicalProfile,
     bone: string,
+    limb: number,
   ): (
     sense: AutoMovieEnginePhysicalBalanceTypes.ISense,
     state: Readonly<IAutoMoviePhysicalRecoveryState>,
@@ -72,7 +74,7 @@ export namespace AutoMovieEnginePhysicalSupportSole {
       { x: 0, y: 0, z: 1 },
     );
     const length: number = Math.hypot(turned.x, turned.z);
-    const origin: IAutoMovieVector3 = at ?? sense.actual(bone);
+    const origin: IAutoMovieVector3 = at ?? sense.actual(limb);
     return {
       origin: { x: origin.x, z: origin.z },
       forward:
@@ -88,19 +90,20 @@ export namespace AutoMovieEnginePhysicalSupportSole {
    * (`prepareFrame`) and its contact outline in that frame.
    *
    * @param profile The body's profile.
-   * @param limb The limb.
+   * @param bone The limb's endpoint bone.
+   * @param limb The limb's place in the support pattern.
    * @returns From the body's readings, the recovery's state and the limb's
    *   side, the planted limb.
    */
   export function prepareFoot(
     profile: IAutoMoviePhysicalProfile,
-    limb: AutoMovieEnginePhysicalBalanceTypes.ILimb,
+    bone: string,
+    limb: number,
   ): (
     sense: AutoMovieEnginePhysicalBalanceTypes.ISense,
     state: Readonly<IAutoMoviePhysicalRecoveryState>,
     side: "left" | "right",
   ) => IFoot {
-    const { bone } = limb;
     const frame: (
       sense: AutoMovieEnginePhysicalBalanceTypes.ISense,
       state: Readonly<IAutoMoviePhysicalRecoveryState>,
@@ -108,6 +111,7 @@ export namespace AutoMovieEnginePhysicalSupportSole {
     ) => AutoMovieEnginePhysicalPlanarPolygon.IFrame = prepareFrame(
       profile,
       bone,
+      limb,
     );
     return (
       sense: AutoMovieEnginePhysicalBalanceTypes.ISense,
@@ -145,17 +149,18 @@ export namespace AutoMovieEnginePhysicalSupportSole {
    * authored.
    *
    * @param limbs The body's limbs.
-   * @param bone The limb's endpoint bone.
+   * @param limb The limb's place in the support pattern.
    * @returns From the body's readings, its side.
    */
   export function prepareSide(
     limbs: readonly AutoMovieEnginePhysicalBalanceTypes.ILimb[],
-    bone: string,
+    limb: number,
   ): (sense: AutoMovieEnginePhysicalBalanceTypes.ISense) => "left" | "right" {
-    const others: AutoMovieEnginePhysicalBalanceTypes.ILimb[] = limbs.filter(
-      (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): boolean =>
-        limb.bone !== bone,
+    const bone: string = limbs[limb]!.bone;
+    const others: readonly number[] = limbs.flatMap(
+      (other, index): number[] => (other.bone === bone ? [] : [index]),
     );
+    const share: number = 1 / Math.max(1, others.length);
     return (
       sense: AutoMovieEnginePhysicalBalanceTypes.ISense,
     ): "left" | "right" => {
@@ -166,17 +171,15 @@ export namespace AutoMovieEnginePhysicalSupportSole {
       ),
       { x: 0, y: 0, z: 1 },
     );
-    const at: IAutoMovieVector3 = sense.actual(bone);
+    const at: IAutoMovieVector3 = sense.actual(limb);
 
     const mean: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       others.reduce(
-        (
-          sum: IAutoMovieVector3,
-          limb: AutoMovieEnginePhysicalBalanceTypes.ILimb,
-        ): IAutoMovieVector3 => AutoMovieEngineVector3.add(sum, sense.actual(limb.bone)),
+        (sum: IAutoMovieVector3, index: number): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.add(sum, sense.actual(index)),
         { x: 0, y: 0, z: 0 },
       ),
-      1 / Math.max(1, others.length),
+      share,
     );
     return (at.x - mean.x) * forward.z - (at.z - mean.z) * forward.x >= 0
       ? "left"

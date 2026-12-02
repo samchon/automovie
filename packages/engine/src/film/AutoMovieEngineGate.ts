@@ -94,8 +94,8 @@ export namespace AutoMovieEngineGate {
       if (registry[spec.node] === undefined && AutoMovieEngineProp.forgeProp(spec).success)
         registry[spec.node] = spec;
 
-    const placements: Set<string> = new Set(
-      gate.scene.nodes.map((node: IAutoMovieSceneNode): string => node.id),
+    const placements: string[] = gate.scene.nodes.map((node): string => node.id).filter(
+      (id, index, nodes) => nodes.indexOf(id) === index,
     );
     const staged: string[] = [
       ...placements,
@@ -166,12 +166,12 @@ export namespace AutoMovieEngineGate {
         );
     };
 
-    const ids: Map<string, number> = new Map();
+    const ids: { id: string; index: number }[] = [];
     const times: number[] = [0];
     gate.clips.forEach((clip: IAutoMovieClip, index: number): void => {
       const path: string = `${gate.path}[${index}]`;
       AutoMovieEngineMotionValidation.validateClipArtifact(clip, path, out.items, channelGate);
-      const first: number | undefined = ids.get(clip.id);
+      const first: number | undefined = ids.find((seen) => seen.id === clip.id)?.index;
       if (first !== undefined)
         out.push(
           "type",
@@ -186,7 +186,7 @@ export namespace AutoMovieEngineGate {
           `object motion clip id "${clip.id}" collides with a clip this shot baked`,
           clip.id,
         );
-      else ids.set(clip.id, index);
+      else ids.push({ id: clip.id, index });
 
       clip.tracks.forEach((track: IAutoMovieTrack, trackIndex: number): void => {
         const trackPath: string = `${path}.tracks[${trackIndex}]`;
@@ -238,16 +238,16 @@ export namespace AutoMovieEngineGate {
         ),
       );
     const reported: string[] = [];
-    for (const seconds of [...times].sort(
+    const resolve = AutoMovieEngineResolve.prepareResolveFrame({
+      nodes: lowered,
+      clip: gate.clips,
+      limits: [],
+      profiles,
+    });
+    for (const t of times.sort(
       (left: number, right: number): number => left - right,
     )) {
-      const violations: IAutoMovieResolveViolation[] = AutoMovieEngineResolve.resolveFrame({
-        nodes: lowered,
-        clip: gate.clips,
-        limits: [],
-        profiles,
-        seconds,
-      }).violations;
+      const violations: IAutoMovieResolveViolation[] = resolve(t).violations;
       for (const violation of violations) {
         // One channel, one refusal: a hinge held past its travel breaches at
         // every sampled key, and the author corrects one number.

@@ -65,8 +65,11 @@ export function athleticsCases(
             proficiency: { type: "level", level: "trained" as const },
           },
         ],
-        composition: AutoMovieMotionHumanChain.subject("a").act("athletics", {})
-          .node,
+        composition: AutoMovieMotionHumanChain.subject("a").play({
+          name: "athletics",
+          template: athletics.template,
+          params: {},
+        }).node,
       });
     } catch (error) {
       out.push(FamilyCaseKit.refused(name, error));
@@ -127,7 +130,8 @@ export function athleticsCases(
     }
     const place: ReturnType<
       typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
-    > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(mass);
+    > =
+      AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(mass);
     verdicts.push(
       TouchVerdicts.within(
         "centre of mass behind the start line",

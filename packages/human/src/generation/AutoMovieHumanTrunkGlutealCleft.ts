@@ -37,6 +37,8 @@ export namespace AutoMovieHumanTrunkGlutealCleft {
     cut: IAutoMovieHumanTrunkGlutealCleft.AtCut,
   ): IAutoMovieHumanTrunkGlutealCleft.AtResult {
     const up: number = Math.max(0, rise);
+    const window: (z: number) => number =
+      AutoMovieHumanTrunkSolve.prepareWindow(cut[0], cut[1]);
 
     return AutoMovieHumanTrunkSolve.jet(
       (z: number): number =>
@@ -44,7 +46,7 @@ export namespace AutoMovieHumanTrunkGlutealCleft {
         depth *
         Math.exp(-up / DECAY) *
         Math.exp(-((z / GROOVE) ** 2)) *
-        AutoMovieHumanTrunkSolve.window(z, cut[0], cut[1]),
+        window(z),
     );
   }
 }

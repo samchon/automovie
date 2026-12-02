@@ -206,6 +206,8 @@ function planSwipeTouchscreen(
     });
 
   const elbow: IAutoMovieVector3 = bones[AutoMovieEngineBoneIndex[`${side}LowerArm`]]!.worldPosition;
+  const bend: (ratio: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(elbow, target.bend);
   const weight: (t: number) => number = clock.envelope(
     ["start", "ready"],
     ["relax", "end"],
@@ -222,7 +224,7 @@ function planSwipeTouchscreen(
     ): IAutoMovieMotionHumanArmTarget.ITarget => ({
       ...target,
       point: point(ratio),
-      bend: AutoMovieEngineVector3.prepareLerp(elbow, target.bend)(weight(t)),
+      bend: bend(weight(t)),
     }),
   });
   const entryFingers: IAutoMovieMotionHumanPosture["joints"] =

@@ -45,16 +45,16 @@ export function prepareHumanLimbSeeds(
     body: act.body,
     posture: act.posture,
     limbs: ARMS,
-    span: { start: 0, end: act.duration },
+    span: { start: 0, end: act.end },
     instants: act.events.map(
-      (event: IAutoMovieMotionEvent): number => event.ratio * act.duration,
+      (event: IAutoMovieMotionEvent): number => event.ratio * act.end,
     ),
   });
-  const { legsStill: still, duration }: IHumanFitted = act;
+  const { legsStill: still, end }: IHumanFitted = act;
   function near(
-    time: number,
+    requested: number,
   ): IAutoMovieMotionHumanResolveHumanPosture.INear {
-    const t: number = Math.min(duration, Math.max(0, time));
+    const t: number = Math.min(end, Math.max(0, requested));
     const { leftArm, rightArm }: ReturnType<TrajectoryLimbSwivelsReader> =
       arms(t);
     const { leftLeg, rightLeg }: IHumanLegSeeds =
@@ -132,8 +132,8 @@ function keep(
   const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
     prepareResolveHumanPosture(act.body)(posture, { near });
   return {
-    from: start,
-    to: end,
+    start,
+    end,
     joints: fitted.pose.joints.map(
       (joint: IAutoMovieJointPose): IAutoMovieJointPose | undefined =>
         motionHumanChannel(joint.bone).endsWith("Leg") ? joint : undefined,

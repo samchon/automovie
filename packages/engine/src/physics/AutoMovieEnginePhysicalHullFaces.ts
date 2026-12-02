@@ -6,7 +6,7 @@ import type {
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { physicalHullEdges } from "./internal/physicalHullEdges";
 import { physicalHullFlat } from "./internal/physicalHullFlat";
-import { physicalHullLoop } from "./internal/physicalHullLoop";
+import { preparePhysicalHullLoop } from "./internal/physicalHullLoop";
 import { physicalHullPlanes } from "./internal/physicalHullPlanes";
 import { physicalHullTriangles } from "./internal/physicalHullTriangles";
 
@@ -127,6 +127,8 @@ export namespace AutoMovieEnginePhysicalHullFaces {
      * summary owners.
      */
     const used: boolean[] = points.map((): boolean => false);
+    const readLoop: ReturnType<typeof preparePhysicalHullLoop> =
+      preparePhysicalHullLoop(points);
     const faces: IAutoMoviePhysicalHullFaces.IFace[] = source.faces.map(
       (
         face: IAutoMoviePhysicalHullFaces.IFace,
@@ -141,7 +143,7 @@ export namespace AutoMovieEnginePhysicalHullFaces {
             AutoMovieEngineVector3.dot(normal, point) - face.offset >=
             -source.tolerance,
         );
-        const loop: number[] = physicalHullLoop(points, member, normal);
+        const loop: number[] = readLoop(member, normal);
         for (const index of loop) used[index] = true;
         return {
           normal,
@@ -168,9 +170,9 @@ function summarize(
     (_: IAutoMovieVector3, index: number): boolean => used[index]!,
   );
   const centre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const share: number = 1 / vertices.length;
   for (const vertex of vertices) {
     // Preserve scale's three reads/products before the original ordered sums.
-    const share: number = 1 / vertices.length;
     const x: number = vertex.x * share;
     const y: number = vertex.y * share;
     const z: number = vertex.z * share;

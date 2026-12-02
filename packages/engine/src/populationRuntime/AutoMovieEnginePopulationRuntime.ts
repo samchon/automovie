@@ -41,11 +41,11 @@ import type {
 import { AutoMovieEnginePopulationFormation } from "./AutoMovieEnginePopulationFormation";
 import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineCanonicalJson } from "../text/AutoMovieEngineCanonicalJson";
-import { readSurfaceGround } from "../space/internal/readSurfaceGround";
+import { prepareSurfaceGround } from "../space/internal/readSurfaceGround";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineInstanceChunkSize } from "./AutoMovieEngineInstanceChunkSize";
-import { readGroundHeight } from "../space/world/internal/readGroundHeight";
+import { prepareReadGroundHeight } from "../space/world/internal/readGroundHeight";
 import { productionRuntimeModelId } from "../model/internal/productionRuntimeModelId";
 import { AutoMovieEngineFormationChunkSize } from "./AutoMovieEngineFormationChunkSize";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
@@ -82,6 +82,26 @@ export namespace AutoMovieEnginePopulationRuntime {
         )?.actor ?? null,
       position: AutoMovieEnginePopulationFormation.formationSlotPosition(formation, slot),
     });
+  }
+
+  /** Prepare repeated placement of slots of one compiled formation. */
+  export function prepareCompiledFormationSlot(
+    formation: IAutoMovieCompiledFormation,
+    position: (slot: number) => IAutoMovieVector3 =
+      AutoMovieEnginePopulationFormation.prepareFormationSlotPosition(formation),
+  ): (slot: number) => IAutoMovieFormationSlot {
+    const heroes = new Map<number, string>();
+    for (const hero of formation.heroes)
+      if (!Number.isNaN(hero.slot) && !heroes.has(hero.slot))
+        heroes.set(hero.slot, hero.actor);
+    return (slot) => AutoMovieEnginePopulationFormation.formationSlotRecord(
+      formation,
+      slot,
+      {
+        actor: heroes.get(slot) ?? null,
+        position: position(slot),
+      },
+    );
   }
 
   /**
@@ -181,8 +201,20 @@ export namespace AutoMovieEnginePopulationRuntime {
   ): (slot: number) => IAutoMovieInstanceSlot {
     const seeded: (slot: number) => IAutoMovieQuaternion =
       prepareSeededInstanceRotation(instanceSet);
+    const radians: number = (instanceSet.facingDeg * Math.PI) / 180;
+    const cosine: number = Math.cos(radians);
+    const sine: number = Math.sin(radians);
+    const facing = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      instanceSet.facingDeg,
+    );
+    const ground =
+      instanceSet.layout.kind === "scatter" && instanceSet.layout.ground !== undefined
+        ? prepareSurfaceGround({ height: instanceSet.layout.ground })
+        : undefined;
+    const prototype = prepareSelectInstancePrototype(instanceSet);
+    const point = prepareLocalInstancePoint(instanceSet);
     return (slot: number): IAutoMovieInstanceSlot =>
-      readInstanceSlot(instanceSet, seeded, slot);
+      readInstanceSlot(instanceSet, seeded, cosine, sine, facing, ground, prototype, point, slot);
   }
 
   /*
@@ -192,16 +224,19 @@ export namespace AutoMovieEnginePopulationRuntime {
   function readInstanceSlot(
     instanceSet: IAutoMovieInstanceSetPlacement,
     seeded: (slot: number) => IAutoMovieQuaternion,
+    cosine: number,
+    sine: number,
+    facing: IAutoMovieQuaternion,
+    ground: ((x: number, z: number) => number) | undefined,
+    prototype: ReturnType<typeof prepareSelectInstancePrototype>,
+    pointAt: ReturnType<typeof prepareLocalInstancePoint>,
     slot: number,
   ): IAutoMovieInstanceSlot {
     if (slot < 0 || slot >= instanceSet.count)
       throw new RangeError(
         `Instance set "${instanceSet.id}" slot ${slot} is outside 0..${instanceSet.count - 1}.`,
       );
-    const point: IInstanceSlotPoint = localInstancePoint(instanceSet, slot);
-    const radians: number = (instanceSet.facingDeg * Math.PI) / 180;
-    const cosine: number = Math.cos(radians);
-    const sine: number = Math.sin(radians);
+    const point: IInstanceSlotPoint = pointAt(slot);
     const scaleSample: number = AutoMovieEngineMath.seededValue(
       instanceSet.seed,
       slot,
@@ -231,15 +266,7 @@ export namespace AutoMovieEnginePopulationRuntime {
             y: instanceSet.anchor.y + point.y,
             z: instanceSet.anchor.z - point.x * sine + point.z * cosine,
           };
-    if (
-      instanceSet.layout.kind === "scatter" &&
-      instanceSet.layout.ground !== undefined
-    )
-      position.y += readSurfaceGround(
-        { height: instanceSet.layout.ground },
-        position.x,
-        position.z,
-      );
+    if (ground !== undefined) position.y += ground(position.x, position.z);
     const traits: IInstanceSlotTraits = Object.fromEntries(
       instanceSet.variation.traits.map(
         (
@@ -280,7 +307,7 @@ export namespace AutoMovieEnginePopulationRuntime {
     const selected: Pick<
       IAutoMovieCompiledInstancePrototype,
       "id" | "model" | "weight"
-    > = selectInstancePrototype(instanceSet, slot, explicit?.prototype);
+    > = prototype(slot, explicit?.prototype);
     const base: IInstanceSlotBase = {
       slot,
       node:
@@ -330,10 +357,7 @@ export namespace AutoMovieEnginePopulationRuntime {
           });
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 0, y: 1, z: 0 },
-          instanceSet.facingDeg,
-        ),
+        facing,
         explicit?.rotation ?? seeded(slot),
       ),
     );
@@ -583,31 +607,34 @@ export namespace AutoMovieEnginePopulationRuntime {
     explicit: string | undefined,
   ): | Choice
     | Pick<IAutoMovieCompiledInstancePrototype, "id" | "model" | "weight"> {
+    return prepareSelectInstancePrototype(instanceSet)(slot, explicit);
+  }
+
+  /**
+   * Bind the weighted table for repeated slot reads.
+   * @internal
+   */
+  export function prepareSelectInstancePrototype<Choice extends Pick<
+      IAutoMovieCompiledInstancePrototype,
+      "id" | "model" | "weight"
+    >>(
+    instanceSet: IAutoMovieSelectInstancePrototype.IInstanceSet<Choice>,
+  ): (
+    slot: number,
+    explicit: string | undefined,
+  ) => Choice | Pick<IAutoMovieCompiledInstancePrototype, "id" | "model" | "weight"> {
     const choices: readonly (
       | Choice
       | Pick<IAutoMovieCompiledInstancePrototype, "id" | "model" | "weight">
     )[] = instancePrototypeChoices(instanceSet);
-    if (choices.length === 0)
+    if (choices.length === 0) return (): never => {
       throw new Error(
         `Instance set "${instanceSet.id}" has no prototype choices.`,
       );
-    if (explicit !== undefined) {
-      const selected:
-        | Pick<IAutoMovieCompiledInstancePrototype, "id" | "model" | "weight">
-        | Choice
-        | undefined = choices.find(
-        (
-          choice:
-            | Pick<IAutoMovieCompiledInstancePrototype, "id" | "model" | "weight">
-            | Choice,
-        ): boolean => choice.id === explicit,
-      );
-      if (selected === undefined)
-        throw new Error(
-          `Instance set "${instanceSet.id}" slot ${slot} references missing prototype "${explicit}".`,
-        );
-      return selected;
-    }
+    };
+    const byId = new Map<string, (typeof choices)[number]>();
+    for (const choice of choices)
+      if (!byId.has(choice.id)) byId.set(choice.id, choice);
     const total: number = choices.reduce(
       (
         sum: number,
@@ -617,15 +644,25 @@ export namespace AutoMovieEnginePopulationRuntime {
       ): number => sum + choice.weight,
       0,
     );
-    let sample: number =
-      AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x70726f74) *
-      total;
-    for (let index: number = 0; index < choices.length - 1; ++index) {
-      const choice: (typeof choices)[number] = choices[index]!;
-      if (sample < choice.weight) return choice;
-      sample -= choice.weight;
-    }
-    return choices.at(-1)!;
+    return (slot, explicit) => {
+      if (explicit !== undefined) {
+        const selected = byId.get(explicit);
+        if (selected === undefined)
+          throw new Error(
+            `Instance set "${instanceSet.id}" slot ${slot} references missing prototype "${explicit}".`,
+          );
+        return selected;
+      }
+      let sample =
+        AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x70726f74) *
+        total;
+      for (let index = 0; index < choices.length - 1; ++index) {
+        const choice = choices[index]!;
+        if (sample < choice.weight) return choice;
+        sample -= choice.weight;
+      }
+      return choices.at(-1)!;
+    };
   }
 
   /**
@@ -779,7 +816,7 @@ export namespace AutoMovieEnginePopulationRuntime {
       ): number =>
         Math.hypot(left.x - right.x, left.y - right.y, left.z - right.z),
       groundHeight: (point: ICreateSourceOracleGroundHeightPoint): number =>
-        readGroundHeight(props.world.surfaces, point) ?? 0,
+        prepareReadGroundHeight(props.world.surfaces)(point) ?? 0,
       formationSlot: (id: string, slot: number): IAutoMovieFormationSlot => {
         if (Object.hasOwn(props.formationRuntime, id) === false)
           throw new RangeError(`Formation "${id}" is unavailable.`);
@@ -911,9 +948,9 @@ export namespace AutoMovieEnginePopulationRuntime {
       formation,
       props.surfaces ?? [],
     );
-    function position(slot: number): IAutoMovieVector3 {
-      return AutoMovieEnginePopulationFormation.formationSlotPosition(grounded.formation, slot);
-    }
+    const position = AutoMovieEnginePopulationFormation.prepareFormationSlotPosition(
+      grounded.formation,
+    );
     const heroes: Set<number> = new Set(
       formation.heroOverrides.map(
         (hero: { slot: number; actor: string }): number => hero.slot,
@@ -954,6 +991,9 @@ export namespace AutoMovieEnginePopulationRuntime {
         models: props.models ?? new Map<string, IAutoMovieModel>(),
         projectionRadii: props.projectionRadii ?? new Map<string, number>(),
       });
+    const yaw = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      formation.facingDeg,
+    );
     const core: IMaterializeCompiledFormationCore = {
       version: 1 as const,
       id: formation.id,
@@ -961,6 +1001,9 @@ export namespace AutoMovieEnginePopulationRuntime {
       anonymousCount: formation.count - formation.heroOverrides.length,
       model: formation.model,
       layout: structuredClone(formation.layout),
+      ...(formation.blocks === undefined
+        ? {}
+        : { blocks: structuredClone(formation.blocks) }),
       anchor: structuredClone(formation.anchor),
       ground: structuredClone(grounded.ground),
       facingDeg: formation.facingDeg,
@@ -992,10 +1035,7 @@ export namespace AutoMovieEnginePopulationRuntime {
             actor: hero.actor,
             transform: AutoMovieEngineTransform.of(
               position(hero.slot),
-              AutoMovieEngineQuaternion.fromAxisAngle(
-                { x: 0, y: 1, z: 0 },
-                formation.facingDeg,
-              ),
+              { ...yaw },
             ),
           }),
         ),
@@ -1059,11 +1099,20 @@ export namespace AutoMovieEnginePopulationRuntime {
    * plan, because the route snapshot is already there, so its heading and anchor
    * translation are skipped by the caller.
    */
+  function prepareLocalInstancePoint(
+    instanceSet: IAutoMovieInstanceSetPlacement,
+  ): (slot: number) => ILocalInstancePointResult {
+    const { layout } = instanceSet;
+    return layout.kind === "along-route"
+      ? prepareRoutePoint(instanceSet, layout)
+      : (slot) => localInstancePoint(instanceSet, layout, slot);
+  }
+
   function localInstancePoint(
     instanceSet: IAutoMovieInstanceSetPlacement,
+    layout: Exclude<IAutoMovieInstanceSetLayout, { kind: "along-route" }>,
     slot: number,
   ): ILocalInstancePointResult {
-    const layout: IAutoMovieInstanceSetLayout = instanceSet.layout;
     if (layout.kind === "grid") {
       const row: number = Math.floor(slot / layout.columns);
       const column: number = slot % layout.columns;
@@ -1100,77 +1149,58 @@ export namespace AutoMovieEnginePopulationRuntime {
         z: row * layout.spacing.z,
       };
     }
-    if (layout.kind === "explicit") {
-      const transform: IAutoMovieExplicitInstanceTransform =
-        layout.transforms[slot];
-      if (transform === undefined)
-        throw new Error(
-          `Instance set "${instanceSet.id}" slot ${slot} has no explicit transform.`,
-        );
-      return transform.translation;
-    }
+    const transform: IAutoMovieExplicitInstanceTransform = layout.transforms[slot];
+    if (transform === undefined)
+      throw new Error(
+        `Instance set "${instanceSet.id}" slot ${slot} has no explicit transform.`,
+      );
+    return transform.translation;
+  }
+
+  function prepareRoutePoint(
+    instanceSet: IAutoMovieInstanceSetPlacement,
+    layout: Extract<IAutoMovieInstanceSetLayout, { kind: "along-route" }>,
+  ): (slot: number) => ILocalInstancePointResult {
     const route: IAutoMovieWorldRoute | null = instanceSet.route;
-    if (route === null || route.id !== layout.route || route.waypoints.length < 2)
+    if (route === null || route.id !== layout.route || route.waypoints.length < 2) return (): never => {
       throw new Error(
         `Instance set "${instanceSet.id}" references unavailable route "${layout.route}".`,
       );
-    const segments: ILocalInstancePointSegment[] = route.waypoints.slice(1).map(
-      (
-        right: { x: number; z: number },
-        index: number,
-      ): {
-        left: { x: number; z: number };
-        right: { x: number; z: number };
-        length: number;
-      } => {
-        const left: ILocalInstancePointLeft = route.waypoints[index]!;
-        return {
-          left,
-          right,
-          length: Math.hypot(right.x - left.x, right.z - left.z),
-        };
-      },
-    );
-    const total: number = segments.reduce(
-      (
-        sum: number,
-        segment: {
-          left: { x: number; z: number };
-          right: { x: number; z: number };
-          length: number;
-        },
-      ): number => sum + segment.length,
-      0,
-    );
-    if (total <= 0)
+    };
+    const segments = route.waypoints.slice(1).map((right, index) => {
+      const left = route.waypoints[index]!;
+      const dx = right.x - left.x;
+      const dz = right.z - left.z;
+      return { left, dx, dz, length: Math.hypot(dx, dz) };
+    });
+    const total = segments.reduce((sum, segment) => sum + segment.length, 0);
+    if (total <= 0) return (): never => {
       throw new RangeError(
         `Instance set "${instanceSet.id}" route "${layout.route}" must have non-zero length.`,
       );
-    let remaining: number = ((slot + 0.5) / instanceSet.count) * total;
-    let segment: ILocalInstancePointSegmentShape = segments.at(-1)!;
-    for (const candidate of segments.slice(0, -1)) {
-      if (remaining <= candidate.length) {
-        segment = candidate;
-        break;
-      }
-      remaining -= candidate.length;
-    }
-    const ratio: number = Math.min(1, remaining / segment.length);
-    const tangent: ILocalInstancePointTangent = {
-      x: segment.right.x - segment.left.x,
-      z: segment.right.z - segment.left.z,
     };
-    const tangentLength: number = Math.hypot(tangent.x, tangent.z);
-    const jitter: number =
-      (AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x6a697474) * 2 -
-        1) *
-      layout.lateralJitter;
-    return {
-      x:
-        segment.left.x + tangent.x * ratio - (tangent.z / tangentLength) * jitter,
-      y: 0,
-      z:
-        segment.left.z + tangent.z * ratio + (tangent.x / tangentLength) * jitter,
+    const prefix = segments.slice(0, -1);
+    const last = segments.at(-1)!;
+    return (slot) => {
+      let remaining = ((slot + 0.5) / instanceSet.count) * total;
+      let segment = last;
+      for (const candidate of prefix) {
+        if (remaining <= candidate.length) {
+          segment = candidate;
+          break;
+        }
+        remaining -= candidate.length;
+      }
+      const { left, dx, dz, length } = segment;
+      const ratio = Math.min(1, remaining / length);
+      const jitter =
+        (AutoMovieEngineMath.seededValue(instanceSet.seed, slot, 0x6a697474) * 2 - 1) *
+        layout.lateralJitter;
+      return {
+        x: left.x + dx * ratio - (dz / length) * jitter,
+        y: 0,
+        z: left.z + dz * ratio + (dx / length) * jitter,
+      };
     };
   }
 
@@ -1228,26 +1258,6 @@ export namespace AutoMovieEnginePopulationRuntime {
     z: number;
   }
 
-  interface ILocalInstancePointSegmentLeft {
-    x: number;
-    z: number;
-  }
-
-  interface ILocalInstancePointSegmentRight {
-    x: number;
-    z: number;
-  }
-
-  interface ILocalInstancePointLeft {
-    x: number;
-    z: number;
-  }
-
-  interface ILocalInstancePointTangent {
-    x: number;
-    z: number;
-  }
-
   interface IInstanceSlotBase {
     slot: number;
     node: string;
@@ -1263,28 +1273,6 @@ export namespace AutoMovieEnginePopulationRuntime {
     x: ISeededInstanceRotationRangesX;
     y: ISeededInstanceRotationRangesY;
     z: ISeededInstanceRotationRangesZ;
-  }
-
-  interface ILocalInstancePointSegment {
-    left: ILocalInstancePointSegmentLeft;
-    right: ILocalInstancePointSegmentRight;
-    length: number;
-  }
-
-  interface ILocalInstancePointSegmentLeftShape {
-    x: number;
-    z: number;
-  }
-
-  interface ILocalInstancePointSegmentRightShape {
-    x: number;
-    z: number;
-  }
-
-  interface ILocalInstancePointSegmentShape {
-    left: ILocalInstancePointSegmentLeftShape;
-    right: ILocalInstancePointSegmentRightShape;
-    length: number;
   }
 
   interface IMaterializeCompiledInstanceSetCompilePrototype {
@@ -1405,7 +1393,7 @@ export namespace AutoMovieEnginePopulationRuntime {
     const footprint: IGroundFormationFootprint = summarizeCompiledSlotRange(
       0,
       formation.count,
-      (slot: number): IAutoMovieVector3 => AutoMovieEnginePopulationFormation.formationSlotPosition(flat, slot),
+      AutoMovieEnginePopulationFormation.prepareFormationSlotPosition(flat),
     );
     const ground: IAutoMovieWorldSurface[] = surfaces.filter(
       (surface: IAutoMovieWorldSurface): boolean =>
@@ -1542,6 +1530,7 @@ export namespace AutoMovieEnginePopulationRuntime {
     anonymousCount: number;
     model: string;
     layout: IAutoMovieFormationLayout;
+    blocks?: IAutoMovieFormationDesign["blocks"];
     anchor: IAutoMovieVector3;
     ground: IAutoMovieWorldSurface[];
     facingDeg: number;

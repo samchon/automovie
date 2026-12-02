@@ -12,10 +12,21 @@ import { prepareExerciseKeyBlend } from "./prepareExerciseKeyBlend";
 export function prepareWorkoutBlends(
   spans: readonly IPair[],
 ): ReturnType<typeof prepareExerciseKeyBlend>[] {
-  return spans.map(
-    (span: IPair): ReturnType<typeof prepareExerciseKeyBlend> =>
-      prepareExerciseKeyBlend(span.a, span.b),
-  );
+  type Key = IAutoMovieMotionHumanExerciseKey.IKey;
+  type Blend = ReturnType<typeof prepareExerciseKeyBlend>;
+  const byStart: Map<Key, Map<Key, Blend>> = new Map();
+  return spans.map(({ a, b }: IPair): Blend => {
+    let byEnd: Map<Key, Blend> | undefined = byStart.get(a);
+    if (byEnd === undefined) {
+      byEnd = new Map();
+      byStart.set(a, byEnd);
+    }
+    const kept: Blend | undefined = byEnd.get(b);
+    if (kept !== undefined) return kept;
+    const blend: Blend = prepareExerciseKeyBlend(a, b);
+    byEnd.set(b, blend);
+    return blend;
+  });
 }
 
 /*

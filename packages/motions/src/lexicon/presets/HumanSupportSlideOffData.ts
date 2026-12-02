@@ -1,10 +1,6 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 
-import { HumanSupportContacts } from "./HumanSupportContacts";
-
 export namespace HumanSupportSlideOffData {
-  export const { FEET, on } = HumanSupportContacts;
-
   /*
    * Seated upright on a surface: the hip and the knee at a right angle, the
    * seated reference posture (ANSI/HFES 100-2007), the arms left to hang as the

@@ -66,20 +66,19 @@ function preparePolyline(
       (index: number): number => lengths[index]!,
       "previous",
     );
-  const spans: readonly number[] = lengths
-    .slice(1)
-    .map((length: number, k: number): number => length - lengths[k]!);
+  const segments: readonly IPolylineSegment[] = points.slice(0, -1).map(
+    (point: IAutoMovieVector3, k: number): IPolylineSegment => ({
+      start: lengths[k]!,
+      span: lengths[k + 1]! - lengths[k]!,
+      read: AutoMovieEngineVector3.prepareLerp(point, points[k + 1]!),
+    }),
+  );
   return {
     lengths,
     total: lengths.at(-1)!,
     at(distance: number): IAutoMovieVector3 {
-      const k: number = locate(distance);
-      const span: number = spans[k]!;
-      return AutoMovieEngineVector3.lerp(
-        points[k]!,
-        points[k + 1]!,
-        span > 0 ? (distance - lengths[k]!) / span : 0,
-      );
+      const { start, span, read }: IPolylineSegment = segments[locate(distance)]!;
+      return read(span > 0 ? (distance - start) / span : 0);
     },
   };
 }
@@ -175,19 +174,25 @@ function prepareSegment(
   const t2: number = t1 + knot(p1, p2);
   const t3: number = t2 + knot(p2, p3);
   const span: number = t2 - t1;
-  const early: IBlend = prepareBlend(t0, t1);
-  const own: IBlend = prepareBlend(t1, t2);
-  const late: IBlend = prepareBlend(t2, t3);
+  const early: (u: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(p0, p1);
+  const own: (u: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(p1, p2);
+  const late: (u: number) => IAutoMovieVector3 =
+    AutoMovieEngineVector3.prepareLerp(p2, p3);
+  const earlySpan: number = t1 - t0;
+  const lateSpan: number = t3 - t2;
   const entering: IBlend = prepareBlend(t0, t2);
   const leaving: IBlend = prepareBlend(t1, t3);
+  const join: IBlend = prepareBlend(t1, t2);
   return (u: number): IAutoMovieVector3 => {
     const t: number = t1 + span * u;
-    const a1: IAutoMovieVector3 = early(p0, p1, t);
-    const a2: IAutoMovieVector3 = own(p1, p2, t);
-    const a3: IAutoMovieVector3 = late(p2, p3, t);
+    const a1: IAutoMovieVector3 = early((t - t0) / earlySpan);
+    const a2: IAutoMovieVector3 = own((t - t1) / span);
+    const a3: IAutoMovieVector3 = late((t - t2) / lateSpan);
     const b1: IAutoMovieVector3 = entering(a1, a2, t);
     const b2: IAutoMovieVector3 = leaving(a2, a3, t);
-    return own(b1, b2, t);
+    return join(b1, b2, t);
   };
 }
 
@@ -209,7 +214,14 @@ function prepareBlend(ta: number, tb: number): IBlend {
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
     t: number,
-  ): IAutoMovieVector3 => AutoMovieEngineVector3.lerp(a, b, (t - ta) / span);
+  ): IAutoMovieVector3 =>
+    AutoMovieEngineVector3.add(
+      a,
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(b, a),
+        (t - ta) / span,
+      ),
+    );
 }
 
 function reflect(
@@ -232,4 +244,10 @@ interface IPiece {
   span: number;
   from: number;
   rise: number;
+}
+
+interface IPolylineSegment {
+  start: number;
+  span: number;
+  read: (u: number) => IAutoMovieVector3;
 }

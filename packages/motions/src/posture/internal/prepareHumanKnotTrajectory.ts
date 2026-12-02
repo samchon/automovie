@@ -135,7 +135,7 @@ function moved(
         state: (t: number): IHumanQuinticSegmentState => state(t - start),
       },
     ],
-    end: start + timed.duration,
+    end: start + timed.end,
   };
 }
 

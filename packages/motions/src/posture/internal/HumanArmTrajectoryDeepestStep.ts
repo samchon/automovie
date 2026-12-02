@@ -31,120 +31,114 @@ import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLin
  * Parameter k: The interval's first waypoint, whose frame of the shape the probes
  * are carried into.
  * Parameter shape: The shape, by its index in the frame at `k`.
- * Parameter g0: The step's first waypoint.
- * Parameter g1: The step's last waypoint.
- * Returns: The reader of the deepest probe's sweep past its allowance, or none,
- * at the arm placed at every waypoint, with its collider probes, and the part.
+ * Returns: The reader for a frame step and its relative transforms. The step
+ * reports the deepest sweep at the placed arm and the relevant audit part.
  */
 export function prepareHumanArmTrajectoryDeepestStep(
   c: HumanArmTrajectoryModel.IContext,
   a: number,
   k: number,
   shape: number,
-  g0: number,
-  g1: number,
-): (
-  placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
-  link: IHumanArmTrajectoryLinksLink,
-) => HumanArmTrajectorySweep.ISwept | undefined {
+): (g0: number, g1: number, carry0: Carry, carry1: Carry) => IStep {
   const s: IAutoMovieMotionHumanArmGeometry.IShape =
     c.frames[a]![k]!.shapes[shape]!;
-  const carry0: Carry = HumanArmTrajectoryHalfStep.prepareCarry(
-    c,
-    a,
-    k,
-    g0,
-    shape,
-  );
-  const carry1: Carry = HumanArmTrajectoryHalfStep.prepareCarry(
-    c,
-    a,
-    k,
-    g1,
-    shape,
-  );
-  const point0: Point = HumanArmTrajectoryHalfStep.preparePoint(
-    c.frames[a]![g0]!,
-  );
-  const point1: Point = HumanArmTrajectoryHalfStep.preparePoint(
-    c.frames[a]![g1]!,
-  );
   const sphere: ReturnType<typeof HumanArmTrajectoryHalfStep.prepareSphere> =
     HumanArmTrajectoryHalfStep.prepareSphere(s);
   const nearest: ReturnType<
     typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
-  > = AutoMovieEnginePhysics.preparePhysicalShapeNearest(s.shape);
+  > = prepareNearest(s);
   const box: ReturnType<typeof prepareHumanArmShapeBoxDistance> | undefined =
     s.shape.kind === "hull" ? prepareHumanArmShapeBoxDistance(s) : undefined;
   const planes: ReturnType<typeof preparePlanes> | undefined =
     s.shape.kind === "hull" && s.shape.hull !== undefined
       ? preparePlanes(s, s.shape.hull)
       : undefined;
-  return (
-    placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
-    link: IHumanArmTrajectoryLinksLink,
-  ): HumanArmTrajectorySweep.ISwept | undefined => {
-    let best: HumanArmTrajectorySweep.ISwept | undefined;
-    let deepest: number = 0;
-    for (const probe of link.probes) {
-      const r: number = placed[k]!.probes[probe]![1];
-      const lower: number = Math.min(
-        c.allowed(a, g0, probe, shape),
-        c.allowed(a, g1, probe, shape),
-      );
-      const start: ReturnType<Carry> = carry0(point0(placed[g0]!, probe));
-      const end: ReturnType<Carry> = carry1(point1(placed[g1]!, probe));
+  return (g0: number, g1: number, carry0: Carry, carry1: Carry): IStep => {
+    const point0: Point = HumanArmTrajectoryHalfStep.preparePoint(c.frames[a]![g0]!);
+    const point1: Point = HumanArmTrajectoryHalfStep.preparePoint(c.frames[a]![g1]!);
+    return (
+      placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
+      link: IHumanArmTrajectoryLinksLink,
+    ): HumanArmTrajectorySweep.ISwept | undefined => {
+      let best: HumanArmTrajectorySweep.ISwept | undefined;
+      let deepest: number = 0;
+      for (const probe of link.probes) {
+        const r: number = placed[k]!.probes[probe]![1];
+        const lower: number = Math.min(
+          c.allowed(a, g0, probe, shape),
+          c.allowed(a, g1, probe, shape),
+        );
+        const start: ReturnType<Carry> = carry0(point0(placed[g0]!, probe));
+        const end: ReturnType<Carry> = carry1(point1(placed[g1]!, probe));
 
-      // The chord's least distance the bounding sphere allows: a probe it
-      // shows within its allowance, or no deeper than the deepest so far, is
-      // not read exactly.
-      const bound: number = sphere(start.point, end.point) - r;
-      if (bound >= lower || lower - bound <= deepest) continue;
+        // The chord's least distance the bounding sphere allows: a probe it
+        // shows within its allowance, or no deeper than the deepest so far, is
+        // not read exactly.
+        const bound: number = sphere(start.point, end.point) - r;
+        if (bound >= lower || lower - bound <= deepest) continue;
 
-      // The same for a hull's box, tighter on a long hull than its sphere. The
-      // box's signed distance moves no faster than its point, so along a chord
-      // of length L with end values b0 and b1 it is nowhere below
-      // (b0 + b1 - L) / 2, and the hull lies inside the box. The exact reading
-      // is the distance at a point of the chord, never below that least, so a
-      // chord the box clears would read clear.
-      if (box !== undefined) {
-        const boxed: number =
-          (box(start.point) +
-            box(end.point) -
-            AutoMovieEngineVector3.distance(start.point, end.point)) /
-            2 -
-          r;
-        if (boxed >= lower || lower - boxed <= deepest) continue;
-        if (planes !== undefined) {
-          const faced: number = planes(start.point, end.point) - r;
-          if (faced >= lower || lower - faced <= deepest) continue;
+        // The same for a hull's box, tighter on a long hull than its sphere. The
+        // box's signed distance moves no faster than its point, so along a chord
+        // of length L with end values b0 and b1 it is nowhere below
+        // (b0 + b1 - L) / 2, and the hull lies inside the box. The exact reading
+        // is the distance at a point of the chord, never below that least, so a
+        // chord the box clears would read clear.
+        if (box !== undefined) {
+          const boxed: number =
+            (box(start.point) +
+              box(end.point) -
+              AutoMovieEngineVector3.distance(start.point, end.point)) /
+              2 -
+            r;
+          if (boxed >= lower || lower - boxed <= deepest) continue;
+          if (planes !== undefined) {
+            const faced: number = planes(start.point, end.point) - r;
+            if (faced >= lower || lower - faced <= deepest) continue;
+          }
         }
-      }
-      const reading: IAutoMoviePhysicalShapeNearest.IResult = nearest(
-        s.pose,
-        start.point,
-        end.point,
-      );
+        const reading: IAutoMoviePhysicalShapeNearest.IResult = nearest(
+          s.pose,
+          start.point,
+          end.point,
+        );
 
-      const clear: number = reading.distance - r;
-      if (clear >= lower || lower - clear <= deepest) continue;
-      deepest = lower - clear;
-      best = {
-        probe,
-        shape,
-        from: g0,
-        start: start.point,
-        first: start.turn,
-        other: g1,
-        to: end.point,
-        turn: end.turn,
-        clear,
-        lower,
-        near: reading,
-      };
-    }
-    return best;
+        const clear: number = reading.distance - r;
+        if (clear >= lower || lower - clear <= deepest) continue;
+        deepest = lower - clear;
+        best = {
+          probe,
+          shape,
+          from: g0,
+          start: start.point,
+          first: start.turn,
+          other: g1,
+          to: end.point,
+          turn: end.turn,
+          clear,
+          lower,
+          near: reading,
+        };
+      }
+      return best;
+    };
   };
+}
+
+type IStep = (
+  placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
+  link: IHumanArmTrajectoryLinksLink,
+) => HumanArmTrajectorySweep.ISwept | undefined;
+
+function prepareNearest(
+  shape: IAutoMovieMotionHumanArmGeometry.IShape,
+): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest> {
+  try {
+    return AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape.shape);
+  } catch (error) {
+    return (): never => {
+      throw error;
+    };
+  }
 }
 
 /*

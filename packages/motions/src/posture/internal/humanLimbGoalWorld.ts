@@ -32,7 +32,8 @@ import { humanLimbChain } from "./humanLimbChain";
  * `on`, from the pose that places the attachment bone, before the limb is
  * fitted, the goal, attached or not, and an optional exact FK containing the
  * attachment bone for this body/pose and canonical mappings, shared only
- * within the current fit operation.
+ * within the current fit operation. A caller repeating the placement at
+ * other points can take the same frame's point reader.
  * When the goal is attached to a bone of its own limb's
  * chain, or to a bone the rig lacks.
  */
@@ -43,15 +44,20 @@ export function prepareHumanLimbGoalWorld(
   pose: IAutoMoviePose,
   goal: IAutoMovieHumanLimbGoal,
   readAuthored?: () => IAutoMovieResolvedBones,
+  readPoint?: (place: IPlace) => void,
 ) => IAutoMovieHumanLimbGoal {
   const own: IAutoMoviePlantChain = humanLimbChain(limb);
   return (
     pose: IAutoMoviePose,
     goal: IAutoMovieHumanLimbGoal,
     readAuthored?: () => IAutoMovieResolvedBones,
+    readPoint?: (place: IPlace) => void,
   ): IAutoMovieHumanLimbGoal => {
     const on: AutoMovieHumanoidBone | undefined = goal.on;
-    if (on === undefined) return goal;
+    if (on === undefined) {
+      readPoint?.(worldPoint);
+      return goal;
+    }
     if (on === own.upper || on === own.lower || on === own.effector)
       throw new Error(
         `A ${limb} goal cannot be attached to ${on}, a bone of its own chain`,
@@ -64,7 +70,8 @@ export function prepareHumanLimbGoalWorld(
     if (frame === undefined)
       throw new Error(`A ${limb} goal is attached to ${on}, which the rig lacks`);
     const place = preparePlace(frame);
-    const collider = prepareCollider(frame);
+    const collider = clearanceOnReader(frame, place);
+    readPoint?.(place);
     const { on: _attached, clearanceOn, ...rest }: IAutoMovieHumanLimbGoal =
       goal;
     return {
@@ -91,6 +98,12 @@ export function prepareHumanLimbGoalWorld(
   };
 }
 
+type IPlace = (point: IAutoMovieVector3) => IAutoMovieVector3;
+
+function worldPoint(point: IAutoMovieVector3): IAutoMovieVector3 {
+  return point;
+}
+
 /*
  * A point of a bone's frame in the world.
  */
@@ -107,24 +120,26 @@ function preparePlace(
 /*
  * A collider of a bone's frame in the world.
  */
-function prepareCollider(
+function clearanceOnReader(
   frame: IAutoMovieResolvedBone,
+  place: IPlace,
 ): (
   segment: IAutoMovieMotionHumanColliders.IPlaced,
 ) => IAutoMovieMotionHumanColliders.IPlaced {
-  const place = preparePlace(frame);
-  return (
-    segment: IAutoMovieMotionHumanColliders.IPlaced,
-  ): IAutoMovieMotionHumanColliders.IPlaced => ({
-    ...segment,
-    pose: {
-      position: place(segment.pose.position),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
-          frame.worldRotation,
-          segment.pose.rotation,
+  const placed = new Map<IAutoMovieMotionHumanColliders.IPlaced, IAutoMovieMotionHumanColliders.IPlaced>();
+  return (segment: IAutoMovieMotionHumanColliders.IPlaced): IAutoMovieMotionHumanColliders.IPlaced => {
+    const prior: IAutoMovieMotionHumanColliders.IPlaced | undefined = placed.get(segment);
+    if (prior !== undefined) return prior;
+    const next: IAutoMovieMotionHumanColliders.IPlaced = {
+      ...segment,
+      pose: {
+        position: place(segment.pose.position),
+        rotation: AutoMovieEngineQuaternion.normalize(
+          AutoMovieEngineQuaternion.multiply(frame.worldRotation, segment.pose.rotation),
         ),
-      ),
-    },
-  });
+      },
+    };
+    placed.set(segment, next);
+    return next;
+  };
 }

@@ -11,6 +11,10 @@ export function sprintStartSetChain(
 ): sprintStartSetChain.ISet | undefined {
   const knee: number = (props.knee * Math.PI) / 180;
   const hip: number = (props.hip * Math.PI) / 180;
+  const raiseKnee = prepareTurn(knee);
+  const lowerKnee = prepareTurn(-knee);
+  const turnHip = prepareTurn(hip);
+  const turnBack = prepareTurn(-hip);
 
   // The chain at an elevation of the shank above the run's heading.
   function placed(elevation: number): sprintStartSetChain.ISet & IOfNext {
@@ -25,8 +29,8 @@ export function sprintStartSetChain(
       v: (props.ankle.v - k.v) / props.shank,
     };
     const h: sprintStartSetChain.IPoint = higher(
-      at(k, turned(down, knee), props.thigh),
-      at(k, turned(down, -knee), props.thigh),
+      at(k, raiseKnee(down), props.thigh),
+      at(k, lowerKnee(down), props.thigh),
     );
     // The trunk turned from the hip-to-knee direction by the hip's angle,
     // to the side that puts the shoulders ahead.
@@ -34,16 +38,8 @@ export function sprintStartSetChain(
       u: (k.u - h.u) / props.thigh,
       v: (k.v - h.v) / props.thigh,
     };
-    const a: sprintStartSetChain.IPoint = at(
-      h,
-      turned(thigh, hip),
-      props.trunk,
-    );
-    const b: sprintStartSetChain.IPoint = at(
-      h,
-      turned(thigh, -hip),
-      props.trunk,
-    );
+    const a: sprintStartSetChain.IPoint = at(h, turnHip(thigh), props.trunk);
+    const b: sprintStartSetChain.IPoint = at(h, turnBack(thigh), props.trunk);
     const s: sprintStartSetChain.IPoint = a.u >= b.u ? a : b;
     return {
       hip: h,
@@ -210,13 +206,12 @@ export namespace sprintStartSetChain {
  * A unit direction turned counterclockwise in the plane (toward up from along)
  * by `angle` radians.
  */
-function turned(
-  d: sprintStartSetChain.IPoint,
+function prepareTurn(
   angle: number,
-): sprintStartSetChain.IPoint {
+): (d: sprintStartSetChain.IPoint) => sprintStartSetChain.IPoint {
   const c: number = Math.cos(angle);
   const s: number = Math.sin(angle);
-  return { u: d.u * c - d.v * s, v: d.u * s + d.v * c };
+  return (d) => ({ u: d.u * c - d.v * s, v: d.u * s + d.v * c });
 }
 
 /*

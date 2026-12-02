@@ -12,7 +12,7 @@ import type { IAutoMovieProjectileFlight } from "./IAutoMovieProjectileFlight";
  *
  * Without `drag` the flight is the closed-form constant-acceleration law; with
  * it, the flight is the solution of `dv/dt = gravity - (rho Cd A / 2m) |v| v`
- * read from the engine's one fixed-step integrator (`projectileAt`). Without
+ * read from the engine's one fixed-step integrator (`AutoMovieEngineAir.prepareProjectile`). Without
  * `attitude` a state carries no rotation, so every reader that existed before
  * attitude reads the same record.
  */

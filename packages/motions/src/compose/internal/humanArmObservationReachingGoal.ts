@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
-import { isHumanArmAlone } from "../../posture/internal/isHumanArmAlone";
+import { prepareIsHumanArmAlone } from "../../posture/internal/isHumanArmAlone";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { prepareFitHumanLimb } from "../../posture/internal/fitHumanLimb";
@@ -17,7 +17,7 @@ import { prepareHumanArmObservationReachingPose } from "./humanArmObservationRea
  * reaching from an arm at rest to the arm a posture's solve fits for a
  * goal, with the posture's pose without that arm resolved once for both: the
  * base the arcs are measured on and, where the arm is the last limb the solve
- * fits and fits alone (`isHumanArmAlone`), the pose the goal's arm is fitted
+ * fits and fits alone (`prepareIsHumanArmAlone`), the pose the goal's arm is fitted
  * on.
  * Parameter body: The body.
  * Parameter side: The arm.
@@ -40,6 +40,9 @@ export function prepareHumanArmObservationReachingGoal(
   const limb: "leftArm" | "rightArm" = left ? "leftArm" : "rightArm";
   const without: ReturnType<typeof prepareHumanArmObservationLimbs> =
     prepareHumanArmObservationLimbs(side);
+  const alone: ReturnType<typeof prepareIsHumanArmAlone> =
+    prepareIsHumanArmAlone(side);
+  const placed: readonly AutoMovieHumanSide[] = ["left", "right"];
   const angles: ReturnType<typeof prepareHumanArmAnglesAngles> =
     prepareHumanArmAnglesAngles(side);
   const reaching: ReturnType<typeof prepareHumanArmObservationReachingPose> =
@@ -59,8 +62,8 @@ export function prepareHumanArmObservationReachingGoal(
       ...posture,
       limbs: without(posture.limbs),
     }).pose;
-    const fitted: IAutoMoviePose = isHumanArmAlone(posture.limbs, side)
-      ? fit(base, goal, ["left", "right"]).pose
+    const fitted: IAutoMoviePose = alone(posture.limbs)
+      ? fit(base, goal, placed).pose
       : resolve({
           ...posture,
           limbs: left

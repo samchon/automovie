@@ -55,6 +55,11 @@ export namespace AutoMovieEnginePhysicalRootTracking {
     input: AutoMovieEnginePhysicalRootTracking.IInput,
   ) => AutoMovieEnginePhysicalRootTracking.IResult {
     const { settings, body, bound, base } = prepared;
+    const external = AutoMovieEnginePhysics.preparePhysicalRootExternal({
+      settings,
+      body,
+      dt: prepared.dt,
+    });
     const at: number = bound.ids.indexOf(body.id);
     const segments: readonly AutoMovieEngineXpbdBody[] = bound.segments[at]!;
     const joints: readonly AutoMovieEngineXpbdJoint[] = bound.joints[at]!;
@@ -194,16 +199,13 @@ export namespace AutoMovieEnginePhysicalRootTracking {
       };
     }
     if (rootDynamic && !actuation) {
-      const wrench: ITrackWrench = AutoMovieEnginePhysics.physicalRootExternal({
-        settings,
-        body,
+      const wrench: ITrackWrench = external({
         base,
         rootGoal,
         rootIntent,
         strength,
         orientation: servo.orientation,
         gravity: input.gravity,
-        dt: prepared.dt,
       });
       base.addForce(wrench.force);
       base.addTorque(wrench.torque);
@@ -387,7 +389,7 @@ export namespace AutoMovieEnginePhysicalRootTracking {
      * The second the present seating, or the pending change to it, began, local
      * seconds.
      */
-    since: number;
+    start: number;
     /** The bearing share in [0, 1], ramping toward whether the foot is grounded. */
     bearing?: number;
     /**
@@ -494,6 +496,11 @@ function prepareSubmit(
   wrench: AutoMovieEngineXpbdWorld.IRootTask,
 ) => SupportWrench | undefined {
   const { settings, body } = prepared;
+  const transitions = AutoMovieEnginePhysics.preparePhysicalRootTransitions({
+    pattern: limbs,
+    profile: body.profile,
+    segments,
+  });
   return (
     input: AutoMovieEnginePhysicalRootTracking.IInput,
     places: readonly number[],
@@ -505,10 +512,7 @@ function prepareSubmit(
   );
   const task: AutoMovieEngineXpbdWorld.IRootTask = {
     ...wrench,
-    ...AutoMovieEnginePhysics.physicalRootTransitions({
-      pattern: limbs,
-      profile: body.profile,
-      segments,
+    ...transitions({
       stance,
       requested: input.requested ?? [],
       lifted: input.recoveryBones ?? [],

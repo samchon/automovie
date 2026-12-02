@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { gestureStrokeTables } from "../../everyday/internal/gestureStrokeTables";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -91,11 +92,15 @@ export function everydayGestureCases(
   };
   for (const kind of kinds) {
     const performance: IAutoMovieMotionHumanPerformance.IView = one(
-      AutoMovieMotionHumanChain.subject("a").gesture({
-        kind,
-        ...(kind === "point"
-          ? { target: { kind: "point", at: goal, frame: "world" } }
-          : {}),
+      AutoMovieMotionHumanChain.subject("a").play({
+        name: "gesture",
+        template: AutoMovieMotionHumanEveryday.gesture,
+        params: {
+          kind,
+          ...(kind === "point"
+            ? { target: { kind: "point", at: goal, frame: "world" } }
+            : {}),
+        },
       }),
     );
     const s: number = event(performance, "a", 0, "strokeStart");

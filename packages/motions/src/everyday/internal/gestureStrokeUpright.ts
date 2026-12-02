@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanTarget,
   IAutoMovieMotionHumanTargetGrid,
+  IAutoMovieMotionHumanTargetGridGrid,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -16,7 +17,7 @@ import { gestureSignal } from "./gestureSignal";
 import { gestureStroke } from "./gestureStroke";
 import { gestureTouch } from "./gestureTouch";
 import { prepareSolveHumanHandDirection } from "../../posture/internal/solveHumanHandDirection";
-import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
 /*
@@ -68,7 +69,7 @@ export function prepareGestureStrokeUpright(
     origin: input.base.root,
     yaw: input.base.yaw,
   };
-  const transform: IHumanFramePrepared = humanFramePrepare({
+  const transform: IHumanFramePrepared = prepareHumanFrame({
     origin: { x: 0, y: 0, z: 0 },
     yaw: frame.yaw,
   });
@@ -284,7 +285,7 @@ export function namedPlace(
  * The wave's place: the open palm beside the head, at eye height, outside the
  * shoulder and near.
  */
-const WAVE_PLACE: IAutoMovieMotionHumanTargetGrid.Place = {
+const WAVE_PLACE: IAutoMovieMotionHumanTargetGridGrid = {
   height: "eye",
   lateral: "outside",
   distance: "near",
@@ -293,7 +294,7 @@ const WAVE_PLACE: IAutoMovieMotionHumanTargetGrid.Place = {
 /*
  * The stop palm's place: at shoulder height, inside the shoulder and far.
  */
-const STOP_PLACE: IAutoMovieMotionHumanTargetGrid.Place = {
+const STOP_PLACE: IAutoMovieMotionHumanTargetGridGrid = {
   height: "shoulder",
   lateral: "inside",
   distance: "far",

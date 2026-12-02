@@ -50,13 +50,16 @@ export function physicalHullTriangles(
   if (span <= tolerance) return [];
   const a: IAutoMovieVector3 = points[first]!;
   const b: IAutoMovieVector3 = points[second]!;
+  const dx: number = b.x - a.x;
+  const dy: number = b.y - a.y;
+  const dz: number = b.z - a.z;
   let third: number = -1;
   let far: number = tolerance * span;
   for (let i: number = 0; i < count; i++) {
     const p: IAutoMovieVector3 = points[i]!;
-    const x: number = (b.y - a.y) * (p.z - a.z) - (b.z - a.z) * (p.y - a.y);
-    const y: number = (b.z - a.z) * (p.x - a.x) - (b.x - a.x) * (p.z - a.z);
-    const z: number = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+    const x: number = dy * (p.z - a.z) - dz * (p.y - a.y);
+    const y: number = dz * (p.x - a.x) - dx * (p.z - a.z);
+    const z: number = dx * (p.y - a.y) - dy * (p.x - a.x);
     const area: number = Math.sqrt(x * x + y * y + z * z);
     if (area > far) {
       far = area;
@@ -66,22 +69,25 @@ export function physicalHullTriangles(
   if (third < 0) return [];
   const base: ITriangle = triangle(points, first, second, third);
   let fourth: number = -1;
+  let fourthDistance: number = 0;
   let height: number = tolerance;
   for (let i: number = 0; i < count; i++) {
-    const d: number = Math.abs(distance(base, points[i]!));
+    const signed: number = distance(base, points[i]!);
+    const d: number = Math.abs(signed);
     if (d > height) {
       height = d;
       fourth = i;
+      fourthDistance = signed;
     }
   }
   if (fourth < 0) return [];
 
   // Wind the base away from the fourth point, then close the three sides.
-  const flipped: boolean = distance(base, points[fourth]!) > 0;
+  const flipped: boolean = fourthDistance > 0;
   const u: number = flipped ? second : first;
   const v: number = flipped ? first : second;
   const faces: ITriangle[] = [
-    triangle(points, u, v, third),
+    flipped ? triangle(points, u, v, third) : base,
     triangle(points, v, u, fourth),
     triangle(points, third, v, fourth),
     triangle(points, u, third, fourth),

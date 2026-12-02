@@ -20,6 +20,16 @@ export function readsOwnFrame(
     case "offset":
     case "ring":
       return readsOwnFrame(target.of, subject);
+    case "surfacePatch":
+      return (
+        ("kind" in target.of
+          ? target.of.kind === "none" ||
+            target.of.frame !== "world" ||
+            target.of.normal === undefined
+          : readsOwnFrame(target.of, subject)) ||
+        (target.placement.type === "nearest" &&
+          readsOwnFrame(target.placement.toward, subject))
+      );
     case "mirror":
       return (
         readsOwnFrame(target.of, subject) ||

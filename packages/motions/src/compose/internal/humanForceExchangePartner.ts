@@ -11,5 +11,7 @@ export function prepareHumanForceExchangePartner(
 ): (t: number) => IHumanForceExchangeStance {
   const stance: ReturnType<typeof prepareHumanForceExchangeStance> =
     prepareHumanForceExchangeStance(reader.body);
-  return (t: number): IHumanForceExchangeStance => stance(reader.bones(t));
+  const bones: ReturnType<IAutoMovieMotionHumanPerformerReader["prepareBones"]> =
+    reader.prepareBones();
+  return (t: number): IHumanForceExchangeStance => stance(bones(t));
 }

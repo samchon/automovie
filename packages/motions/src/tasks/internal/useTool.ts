@@ -1,51 +1,62 @@
 import type {
-  AutoMovieMotionHumanActionName,
+  AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanUseTool,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import type { IHumanPlanOver } from "../../compose/prepared/IHumanPlanOver";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { motionHumanToolCycles } from "../../compose/tool/motionHumanToolCycles";
 
-/* Register the one-handed tool cycles and keep the stock cut table. */
-export namespace useTool {
-  /*
-   * The action's name.
-   */
-  export const name: AutoMovieMotionHumanActionName = "useTool";
-
-  /*
-   * Cancel table: work stops between cycles.
-   */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
-    stand: [
-      {
-        window: { start: "recover", end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: AutoMovieMotionHumanCut.blend("deliberate"),
+/* Prepare the one-handed tool cycles with their own clock and cut windows. */
+export function useTool(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanUseTool.IParams>,
+): IAutoMovieMotionHumanPrepared {
+  const plan: IAutoMovieMotionHumanUseTool.IPlan = motionHumanToolCycles(context);
+  const motion = planHumanAction(plan, context);
+  const side: AutoMovieHumanSide = plan.wields!.side;
+  const over: IHumanPlanOver | undefined =
+    context.carrier === undefined
+      ? undefined
+      : {
+          name: "tool",
+          channels: [`${side}Hand`, `${side}Arm`],
+          start: 0,
+          end: motion.end,
+        };
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [{ name: "work", length: motion.end, fixed: true, event: false }],
+  });
+  const prepared: IAutoMovieMotionHumanPrepared =
+    AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: { ...phases, events: () => [] },
+      base: prepareHumanPlan(motion, over),
+      parts: [],
+      overlay: true,
+      ...(motion.decisive === undefined ? {} : { decisive: motion.decisive }),
+      interrupts: {
+        stand: [
+          {
+            window: { start: "recover", end: 1 },
+            kind: "inertialize",
+            entry: 0,
+            blend: AutoMovieMotionHumanCut.blend("deliberate"),
+          },
+        ],
+        putDown: [
+          {
+            window: { start: "recover", end: 1 },
+            kind: "inertialize",
+            entry: 0,
+            blend: AutoMovieMotionHumanCut.blend("deliberate"),
+          },
+        ],
       },
-    ],
-    putDown: [
-      {
-        window: { start: "recover", end: 1 },
-        kind: "inertialize",
-        entry: 0,
-        blend: AutoMovieMotionHumanCut.blend("deliberate"),
-      },
-    ],
-  };
-
-  /*
-   * May be performed over a carrier, such as seated or while another action
-   * carries the body: it claims only the parts it moves.
-   */
-  export const overlay: boolean = true;
-
-  export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanUseTool.IParams>,
-  ): IAutoMovieMotionHumanUseTool.IPlan {
-    return motionHumanToolCycles(context);
-  }
+    });
+  return { ...prepared, offers: plan.offers };
 }

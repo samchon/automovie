@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedHold,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionPropHold,
 } from "@automovie/interface";
 
@@ -31,9 +32,13 @@ export function prepareHumanPlan(
     over?.channels ?? HUMAN_CHANNEL_ORDER;
   const name: string = over?.name ?? "base";
   const start: number = over?.start ?? 0;
-  const end: number = over?.end ?? plan.end;
+  const motionEnd: number = plan.end;
+  const end: number = over?.end ?? motionEnd;
   const left: boolean = moves(plan, "left", "leftHand");
   const right: boolean = moves(plan, "right", "rightHand");
+  const preparePosture: IHumanPlan["preparePosture"] = plan.preparePosture;
+  const enteredChannels: IHumanPlan["enteredChannels"] =
+    plan.enteredChannels?.filter((channel) => channels.includes(channel));
   return prepareHumanPart({
     tracks: [
       {
@@ -41,26 +46,43 @@ export function prepareHumanPlan(
         name,
         slot: 0,
         over: over !== undefined,
-        start: start,
-        end: end,
+        start,
+        end,
         channels,
         driven: channels.filter(
           (channel: AutoMovieMotionHumanChannel): boolean =>
             ((channel !== "leftArm" && channel !== "leftHand") || left) &&
             ((channel !== "rightArm" && channel !== "rightHand") || right),
         ),
+        ...(enteredChannels === undefined ? {} : { enteredChannels }),
         ...(plan.legsStill === undefined ? {} : { legsStill: plan.legsStill }),
         ...(plan.follows === undefined ? {} : { follows: plan.follows }),
         ...(plan.still === undefined ? {} : { still: plan.still }),
+        ...(over !== undefined || plan.balanceWindow === undefined
+          ? {}
+          : { balanceWindow: plan.balanceWindow }),
+        ...(over !== undefined || plan.physicalWindow === undefined
+          ? {}
+          : { physicalWindow: plan.physicalWindow }),
         ...(plan.placed === undefined ? {} : { placed: plan.placed }),
+        ...(plan.preparePlaced === undefined
+          ? {}
+          : { preparePlaced: plan.preparePlaced }),
         ...(plan.stop === undefined ? {} : { stop: plan.stop }),
         ...(plan.verifyDisplayed === undefined
           ? {}
           : { verifyDisplayed: plan.verifyDisplayed }),
-        read: (t: number): IAutoMovieMotionHumanPosture =>
-          plan.posture(Math.min(plan.end, Math.max(0, t))),
+        read: clamped(plan.posture.bind(plan)),
+        ...(preparePosture === undefined
+          ? {}
+          : {
+              prepareRead: (
+                channels: readonly AutoMovieMotionHumanChannel[],
+              ): IAutoMovieMotionHumanPreparedPosture["read"] =>
+                clamped(preparePosture.call(plan, channels)),
+            }),
       },
-      { type: "goals", of: name, slot: 0, start: start, end: end },
+      { type: "goals", of: name, slot: 0, start, end },
     ],
     events: plan.events,
     contacts: plan.contacts.map(
@@ -68,6 +90,9 @@ export function prepareHumanPlan(
         window: IAutoMovieMotionHumanContactWindow,
       ): IAutoMovieMotionHumanPreparedContact => ({ ...window }),
     ),
+    claims: plan.claims ?? [],
+    mounts: plan.mounts ?? [],
+    wears: plan.wears ?? [],
     holds: (plan.holds ?? []).map(
       ({
         capture,
@@ -83,6 +108,15 @@ export function prepareHumanPlan(
     variations: plan.variations ?? [],
     ...(plan.base === undefined ? {} : { ends: plan.base }),
   });
+
+  function clamped(
+    read: IAutoMovieMotionHumanPreparedPosture["read"],
+  ): IAutoMovieMotionHumanPreparedPosture["read"] {
+    return (
+      ...[t, projection, evaluation]: Parameters<typeof read>
+    ): IAutoMovieMotionHumanPosture =>
+      read(Math.min(motionEnd, Math.max(0, t)), projection, evaluation);
+  }
 }
 
 /*

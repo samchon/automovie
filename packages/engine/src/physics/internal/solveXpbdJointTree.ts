@@ -1,5 +1,4 @@
 import type {
-  IAutoMoviePhysicalJointAxis,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -12,9 +11,6 @@ import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArti
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
-import { readXpbdJointCoordinate } from "./readXpbdJointCoordinate";
-import { readXpbdJointDirections } from "./readXpbdJointDirections";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 
 /*
  * The joints' position pass over one articulation at once: every joint's anchor
@@ -57,33 +53,30 @@ export namespace solveXpbdJointTree {
   /*
    * Prepare the projection of one tree's joints onto their anchors and admitted
    * rotations.
-   * Parameter h: The substep, seconds.
-   * Returns: The stage of a tree, given its root node
-   * (`AutoMovieEngineXpbdArticulation.forest`), which holds while no body of it
+   * Parameter top: The root node of the tree
+   * (`solveXpbdArticulation.forest`), which holds while no body of it
    * turns dynamic or kinematic; its reader projects the tree at its present
-   * poses, at one substep.
+   * poses, given the substep's fourth power.
    */
   export function prepareProject(
-    h: number,
-  ): (top: AutoMovieEngineXpbdArticulation.INode) => () => void {
-    const acceleration: number = h ** 4;
-    return (top: AutoMovieEngineXpbdArticulation.INode): (() => void) => {
-      const order: IVisit[] = visit(top);
-      const rowsOf: (() => IJointRows)[] = order.map(prepareRowsOf);
-      const prepareStep: () => (rows: readonly IJointRows[]) => IStep | null =
-        prepareSolve(top, order);
-      return (): void => {
-        const solve: (rows: readonly IJointRows[]) => IStep | null =
-          prepareStep();
-        for (let iteration: number = 0; iteration < ITERATIONS; ++iteration) {
-          const step: IStep | null = solve(
-            rowsOf.map((read: () => IJointRows): IJointRows => read()),
-          );
-          if (step === null) return;
-          if (step.decrement / acceleration < TOLERANCE) return;
-          step.apply();
-        }
-      };
+    top: AutoMovieEngineXpbdArticulation.INode,
+  ): (acceleration: number) => void {
+    const order: IVisit[] = visit(top);
+    const prepareRows = order.map(prepareRowsOf);
+    const prepareStep: () => (rows: readonly IJointRows[]) => IStep | null =
+      prepareSolve(top, order);
+    return (acceleration): void => {
+      const rowsOf: (() => IJointRows)[] = prepareRows.map((prepare) => prepare());
+      const solve: (rows: readonly IJointRows[]) => IStep | null =
+        prepareStep();
+      for (let iteration: number = 0; iteration < ITERATIONS; ++iteration) {
+        const step: IStep | null = solve(
+          rowsOf.map((read: () => IJointRows): IJointRows => read()),
+        );
+        if (step === null) return;
+        if (step.decrement / acceleration < TOLERANCE) return;
+        step.apply();
+      }
     };
   }
 
@@ -194,133 +187,127 @@ function visit(
  */
 function prepareRowsOf(
   v: solveXpbdJointTree.IVisit,
-): () => solveXpbdJointTree.IJointRows {
+): () => () => solveXpbdJointTree.IJointRows {
   const { joint, parent, child } = v;
-  const { range, swingTwist } = joint.joint;
+  const { range } = joint.joint;
   const parentRotation: IAutoMovieQuaternion = joint.parentFrame().rotation;
   const childRotation: IAutoMovieQuaternion = joint.childFrame().rotation;
-  const parentOffset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    joint.parentFrame().position,
-    parent.centerOfMass,
-  );
-  const childOffset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    joint.childFrame().position,
-    child.centerOfMass,
-  );
-  return (): solveXpbdJointTree.IJointRows => {
-    // The world anchor arms, from each body's centre of mass.
-    const rp: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      parent.orientation,
-      parentOffset,
-    );
-    const rc: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      child.orientation,
-      childOffset,
-    );
-    const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.add(parent.center, rp),
-      AutoMovieEngineVector3.add(child.center, rc),
-    );
-    const base: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      parent.orientation,
-      parentRotation,
-    );
-    const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(base),
-        AutoMovieEngineQuaternion.multiply(child.orientation, childRotation),
-      ),
-    );
-    const boxed: IAutoMovieQuaternion =
-      AutoMovieEnginePhysics.projectPhysicalJointRotation(joint.joint, relative);
-    const e: IAutoMovieVector3 = AutoMovieEnginePhysicalRotationVector.log(
-      AutoMovieEngineQuaternion.multiply(
-        boxed,
-        AutoMovieEngineQuaternion.inverse(relative),
-      ),
-    );
-    const turns: ITurnRow[] = [];
-    if (range !== undefined) {
-      const turn: number = AutoMovieEngineVector3.length(e);
-      if (turn > 0)
-        turns.push({
-          local: AutoMovieEngineVector3.scale(e, 1 / turn),
-          value: turn,
-        });
-    } else {
-      const basis: IAutoMovieVector3[] = readXpbdJointDirections(
-        joint.joint,
-        relative,
+  const parentAnchor: IAutoMovieVector3 = joint.parentFrame().position;
+  const childAnchor: IAutoMovieVector3 = joint.childFrame().position;
+  return () => {
+    const parentOffset: IAutoMovieVector3 =
+      AutoMovieEngineVector3.subtract(parentAnchor, parent.centerOfMass);
+    const childOffset: IAutoMovieVector3 =
+      AutoMovieEngineVector3.subtract(childAnchor, child.centerOfMass);
+    return (): solveXpbdJointTree.IJointRows => {
+      // The world anchor arms, from each body's centre of mass.
+      const rp: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        parent.orientation,
+        parentOffset,
       );
-      const dual: IAutoMovieVector3[] | null = inverse(basis);
-      if (dual !== null)
-        for (const [i, local] of dual.entries()) {
-          const declared: IAutoMoviePhysicalJointAxis | undefined =
-            joint.joint.axes[i];
-          if (declared !== undefined) {
-            const q: number | null = readXpbdJointCoordinate(
-              joint.joint,
-              relative,
-              declared,
-            );
-            if (q === null || (q >= declared.minimum && q <= declared.maximum))
-              continue;
+      const rc: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        child.orientation,
+        childOffset,
+      );
+      const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        AutoMovieEngineVector3.add(parent.center, rp),
+        AutoMovieEngineVector3.add(child.center, rc),
+      );
+      const base: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        parent.orientation,
+        parentRotation,
+      );
+      const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(
+          AutoMovieEngineQuaternion.inverse(base),
+          AutoMovieEngineQuaternion.multiply(child.orientation, childRotation),
+        ),
+      );
+      const boxed: IAutoMovieQuaternion = joint.project(relative);
+      const e: IAutoMovieVector3 = AutoMovieEnginePhysicalRotationVector.log(
+        AutoMovieEngineQuaternion.multiply(
+          boxed,
+          AutoMovieEngineQuaternion.inverse(relative),
+        ),
+      );
+      const turns: ITurnRow[] = [];
+      if (range !== undefined) {
+        const turn: number = AutoMovieEngineVector3.length(e);
+        if (turn > 0)
+          turns.push({
+            local: AutoMovieEngineVector3.scale(e, 1 / turn),
+            value: turn,
+          });
+      } else {
+        const angles: readonly number[] | undefined =
+          joint.chart?.nearest(relative);
+        const basis: IAutoMovieVector3[] = joint.directions(relative, angles);
+        const dual: IAutoMovieVector3[] | null = inverse(basis);
+        if (dual !== null)
+          for (const [i, local] of dual.entries()) {
+            const axis: AutoMovieEngineXpbdJoint.IAxis | undefined = joint.axes[i];
+            if (axis !== undefined) {
+              const { declared } = axis;
+              const q: number | null = axis.coordinate(relative, angles);
+              if (q === null || (q >= declared.minimum && q <= declared.maximum))
+                continue;
+            }
+            turns.push({ local, value: AutoMovieEngineVector3.dot(local, e) });
           }
-          turns.push({ local, value: AutoMovieEngineVector3.dot(local, e) });
-        }
-    }
-    if (swingTwist !== undefined) {
-      const turned: IAutoMovieVector3 =
-        AutoMovieEnginePhysicalRotationVector.log(
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEnginePhysics.limitPhysicalSwingTwist(swingTwist, boxed),
-            AutoMovieEngineQuaternion.inverse(boxed),
-          ),
-        );
-      const turn: number = AutoMovieEngineVector3.length(turned);
-      if (turn > 0)
-        turns.push({
-          local: AutoMovieEngineVector3.scale(turned, 1 / turn),
-          value: turn,
-        });
-    }
-    const normals: IAutoMovieVector3[] = turns.map(
-      (turn: ITurnRow): IAutoMovieVector3 =>
-        AutoMovieEngineQuaternion.rotateVector(base, turn.local),
-    );
-    return {
-      parent: [
-        [1, 0, 0, 0, rp.z, -rp.y],
-        [0, 1, 0, -rp.z, 0, rp.x],
-        [0, 0, 1, rp.y, -rp.x, 0],
-        ...normals.map((n: IAutoMovieVector3): number[] => [
-          0,
-          0,
-          0,
-          -n.x,
-          -n.y,
-          -n.z,
-        ]),
-      ],
-      child: [
-        [-1, 0, 0, 0, -rc.z, rc.y],
-        [0, -1, 0, rc.z, 0, -rc.x],
-        [0, 0, -1, -rc.y, rc.x, 0],
-        ...normals.map((n: IAutoMovieVector3): number[] => [
-          0,
-          0,
-          0,
-          n.x,
-          n.y,
-          n.z,
-        ]),
-      ],
-      right: [
-        -gap.x,
-        -gap.y,
-        -gap.z,
-        ...turns.map((turn: ITurnRow): number => turn.value),
-      ],
+      }
+      if (joint.limit !== undefined) {
+        const turned: IAutoMovieVector3 =
+          AutoMovieEnginePhysicalRotationVector.log(
+            AutoMovieEngineQuaternion.multiply(
+              joint.limit(boxed),
+              AutoMovieEngineQuaternion.inverse(boxed),
+            ),
+          );
+        const turn: number = AutoMovieEngineVector3.length(turned);
+        if (turn > 0)
+          turns.push({
+            local: AutoMovieEngineVector3.scale(turned, 1 / turn),
+            value: turn,
+          });
+      }
+      const normals: IAutoMovieVector3[] = turns.map(
+        (turn: ITurnRow): IAutoMovieVector3 =>
+          AutoMovieEngineQuaternion.rotateVector(base, turn.local),
+      );
+      return {
+        parent: [
+          [1, 0, 0, 0, rp.z, -rp.y],
+          [0, 1, 0, -rp.z, 0, rp.x],
+          [0, 0, 1, rp.y, -rp.x, 0],
+          ...normals.map((n: IAutoMovieVector3): number[] => [
+            0,
+            0,
+            0,
+            -n.x,
+            -n.y,
+            -n.z,
+          ]),
+        ],
+        child: [
+          [-1, 0, 0, 0, -rc.z, rc.y],
+          [0, -1, 0, rc.z, 0, -rc.x],
+          [0, 0, -1, -rc.y, rc.x, 0],
+          ...normals.map((n: IAutoMovieVector3): number[] => [
+            0,
+            0,
+            0,
+            n.x,
+            n.y,
+            n.z,
+          ]),
+        ],
+        right: [
+          -gap.x,
+          -gap.y,
+          -gap.z,
+          ...turns.map((turn: ITurnRow): number => turn.value),
+        ],
+      };
     };
   };
 }

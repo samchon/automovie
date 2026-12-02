@@ -14,8 +14,6 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedGait } from "../AutoMovieArchetypeQuadrupedGait";
-import { AutoMovieArchetypeQuadrupedMotion } from "../AutoMovieArchetypeQuadrupedMotion";
-import type { QuadrupedRideClock } from "./QuadrupedRideClock";
 import type { QuadrupedRidePose } from "./QuadrupedRidePose";
 import type { QuadrupedStridePlan } from "./QuadrupedStridePlan";
 import { QuadrupedSwingChord } from "./QuadrupedSwingChord";
@@ -33,6 +31,10 @@ export namespace QuadrupedHoofTrack {
      * Fraction of a stride between this hoof's landing and lifting.
      */
     duty: number;
+    /** Film second when the hoof lands. */
+    touchdown: number;
+    /** Film second when the stance releases. */
+    release: number;
     /*
      * Body state at touchdown, including its rigid world placement.
      */
@@ -89,7 +91,6 @@ export namespace QuadrupedHoofTrack {
    */
   export function stances(
     plan: AutoMovieArchetypeTrajectory.IPlan,
-    clock: QuadrupedRideClock.IClock,
     timeAt: (phase: number) => number,
     body?: (
       state: AutoMovieArchetypeTrajectory.IState,
@@ -99,24 +100,26 @@ export namespace QuadrupedHoofTrack {
     crossing?: Crossing,
   ): (
     phase: number,
-    stride: QuadrupedStridePlan.IStride,
+    stride: QuadrupedStridePlan.IPreparedStride,
     fore: boolean,
   ) => IStance {
     return (
       phase: number,
-      stride: QuadrupedStridePlan.IStride,
+      stride: QuadrupedStridePlan.IPreparedStride,
       fore: boolean,
     ): IStance => {
       const t: number = timeAt(phase);
       const route: AutoMovieArchetypeTrajectory.IState = onward(plan, t);
-      const timing: AutoMovieArchetypeQuadrupedGait.ITiming = clock.prepareTiming(stride.gait)(t);
+      const timing: AutoMovieArchetypeQuadrupedGait.ITiming = stride.timing(t);
       const observed: number = fore
         ? timing.duty
         : (timing.hindDuty ?? timing.duty);
       const duty: number = stride.reinBack ? Math.max(0.5, observed) : observed;
       const release: number = timeAt(phase + duty);
-      const travel: number = onward(plan, release).progress - route.progress;
-      if (body === undefined) return { duty, landed: route, travel };
+      const released: AutoMovieArchetypeTrajectory.IState = onward(plan, release);
+      const travel: number = released.progress - route.progress;
+      if (body === undefined)
+        return { duty, touchdown: t, release, landed: route, travel };
       const across: ICross | undefined = crossing?.(
         t,
         release,
@@ -125,9 +128,11 @@ export namespace QuadrupedHoofTrack {
       );
       return {
         duty,
+        touchdown: t,
+        release,
         landed: { ...route, placement: body(route, t, fore) },
         travel,
-        lifted: body(onward(plan, release), release, fore),
+        lifted: body(released, release, fore),
         ...(across === undefined ? {} : { across }),
       };
     };
@@ -257,213 +262,167 @@ export namespace QuadrupedHoofTrack {
     });
   }
 
-  /*
-   * Prepare the reader of the current planted anchor or its independently
-   * sampled swing.
-   * Parameter standing: Starting placement when the rider requests a stand.
-   * Returns: The reader of the current stride coordinate, with trajectory start
-   * at zero, the previous contact phase, which can precede trajectory start,
-   * the next real contact phase and the predicted ordinary stance with its
-   * admitted duty: the chosen anchor, contact state, and normalized swing
-   * displacement/height.
-   */
-  export function prepareStep(
-    standing: AutoMovieArchetypeTrajectory.IState | undefined,
-  ): StepReader {
-    const swinging: (u: number) => AutoMovieArchetypeQuadrupedMotion.ISwingResult =
-      AutoMovieArchetypeQuadrupedMotion.prepareSwing();
-    return (
-      phase: number,
-      landed: number,
-      coming: number,
-      current: IStance,
-    ): IStepResult => {
-      const initial: boolean = standing !== undefined && landed <= 0;
-      const local: number = phase - landed;
-      const liftOff: number = initial
-        ? Math.max(-landed, current.duty)
-        : current.duty;
-      const planted: boolean = local < liftOff;
-      const swing: number = planted
-        ? 0
-        : (local - liftOff) / (coming - landed - liftOff);
-      return {
-        from: initial ? { ...current, landed: standing!, travel: 0 } : current,
-        planted,
-        ...swinging(swing),
-      };
-    };
+  /** The fixed foothold for a straight stance. */
+  interface IStraightAnchor {
+    kind: "straight";
+    local: number;
+    progress: number;
+    travel: number;
   }
 
-  /** The reader `prepareStep` returns. */
-  export type StepReader = (
-    phase: number,
-    landed: number,
-    coming: number,
-    current: IStance,
-  ) => IStepResult;
+  /** The fixed foothold and attitude on a world-anchored stance. */
+  interface IWorldAnchor {
+    kind: "world";
+    point: IAutoMovieVector3;
+    rotation: IAutoMovieQuaternion;
+    landed: IAutoMovieTransform;
+    released: IAutoMovieTransform;
+    ground: AutoMovieArchetypeQuadrupedFooting.ILanding | undefined;
+  }
 
-  /*
-   * Convert the fixed world footprint or world swing to the current body frame.
-   * Parameter state: Current trajectory state, including the body's world placement.
-   * Parameter rest: Neutral hoof endpoints in model metres.
-   * Parameter from: Last committed stance.
-   * Parameter to: The next committed stance during swing. Omitted during stance.
-   * Parameter amount: The smooth swing progression from zero to one.
-   * Parameter worldAnchors: Whether turns or a standing start require world
-   * anchoring.
-   * Parameter footing: Optional independently placed world surfaces and authored
-   * obstacles.
-   * Parameter under: The model fore-aft position the hoof is centred toward
-   * (`footprint`'s).
-   * Parameter clear: Moves a world foothold clear of the footing's concave edges
-   * (`QuadrupedCorner`); footholds stand where the trajectory puts them when
-   * absent.
-   * Returns: Model-space coordinates in metres. The world-anchor path also
-   * returns the relative terminal axis rotation.
-   */
-  export function target(
-    state: AutoMovieArchetypeTrajectory.IState,
+  interface IUncoveredAnchor {
+    kind: "uncovered";
+    refusal: AutoMovieArchetypeRefusal;
+  }
+
+  export type Anchor = IStraightAnchor | IWorldAnchor | IUncoveredAnchor;
+
+  /** Prepare the committed stance's foothold, including any authored surface. */
+  export function prepareAnchor(
     rest: IAutoMovieVector3,
-    from: IStance,
-    to: IStance | undefined,
-    amount: number,
+    stance: IStance,
+    under: number,
     worldAnchors: boolean,
-    footing?: AutoMovieArchetypeQuadrupedFooting.IPlan,
-    under?: number,
-    clear?: (point: IAutoMovieVector3) => IAutoMovieVector3,
-  ): Pick<QuadrupedRidePose.IGoal, "x" | "z" | "orientation" | "surface"> {
+    footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
+    clear: (point: IAutoMovieVector3) => IAutoMovieVector3,
+  ): Anchor {
     if (!worldAnchors && footing === undefined) {
-      // Each stance's centre moves toward the attachment by at most half its travel, as the footprint places it.
-      function centre(support: IStance): number {
-        return (
-          rest.z +
-          Math.max(
-            -Math.abs(support.travel) / 2,
-            Math.min(Math.abs(support.travel) / 2, (under ?? rest.z) - rest.z),
-          )
-        );
-      }
-      if (to === undefined)
-        return {
-          z:
-            centre(from) +
-            from.travel / 2 -
-            (state.progress - from.landed.progress),
-        };
-      // The ground path and the body path, blended as a world-anchored swing's (`QuadrupedSwingChord.blend`): at rest at both ends.
-      const lifting: number =
-        from.landed.progress + centre(from) + from.travel / 2;
-      const landing: number = to.landed.progress + centre(to) + to.travel / 2;
+      const reach: number = Math.abs(stance.travel) / 2;
+      const local: number =
+        rest.z + Math.max(-reach, Math.min(reach, under - rest.z));
       return {
-        z: QuadrupedSwingChord.blend(
-          lifting + (landing - lifting) * amount - state.progress,
-          centre(from) -
-            from.travel / 2 +
-            (centre(to) + to.travel / 2 - centre(from) + from.travel / 2) *
-              amount,
-          amount,
-        ),
+        kind: "straight",
+        local,
+        progress: stance.landed.progress,
+        travel: stance.travel,
       };
     }
-    function placed(stance: IStance): IAutoMovieVector3 {
-      const point: IAutoMovieVector3 = footprint(rest, stance, under);
-      return clear === undefined ? point : clear(point);
+    const landed: IAutoMovieTransform = stance.landed.placement;
+    const foot: IAutoMovieVector3 = clear(footprint(rest, stance, under));
+    let ground: AutoMovieArchetypeQuadrupedFooting.ILanding | undefined;
+    try {
+      ground = footing?.landing(foot, landed.rotation);
+    } catch (error) {
+      // Missing terrain refuses when a read actually needs this foothold.
+      if (error instanceof AutoMovieArchetypeRefusal)
+        return { kind: "uncovered", refusal: error };
+      throw error;
     }
-    const foot: IAutoMovieVector3 = placed(from);
-    const landed: IAutoMovieQuaternion = from.landed.placement.rotation;
-    const oldGround: AutoMovieArchetypeQuadrupedFooting.ILanding | undefined =
-      footing?.landing(foot, landed);
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      state.placement.rotation,
-    );
-    const nextFoot: IAutoMovieVector3 | undefined =
-      to === undefined ? undefined : placed(to);
-    const nextGround: AutoMovieArchetypeQuadrupedFooting.ILanding | undefined =
-      nextFoot === undefined
-        ? undefined
-        : footing?.landing(nextFoot, to!.landed.placement.rotation);
-    const beginning: IAutoMovieVector3 = oldGround?.point ?? foot;
-    const arrival: IAutoMovieVector3 | undefined =
-      nextFoot === undefined ? undefined : (nextGround?.point ?? nextFoot);
-
-    // A swing travels under the body between its footholds as the one-dimensional track's does (`QuadrupedSwingChord`).
-    const chord: IAutoMovieVector3 =
-      arrival === undefined
-        ? beginning
-        : QuadrupedSwingChord.carried(
-            state.placement,
-            beginning,
-            QuadrupedSwingChord.release(from),
-            arrival,
-            to!.landed.placement,
-            amount,
-          );
-    // A swinging hoof rises above the ground beneath it, not only above the chord between its footholds, which passes under a crest between them.
-    const beneath: AutoMovieArchetypeQuadrupedFooting.ILanding | undefined =
-      arrival === undefined || footing === undefined
-        ? undefined
-        : covered(footing, chord, landed);
-    const raised: boolean = beneath !== undefined && beneath.point.y > chord.y;
-    const world: IAutoMovieVector3 = raised
-      ? { ...chord, y: beneath!.point.y }
-      : chord;
-    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(world, state.placement.translation),
-    );
-    // A body pitched against the ground (a lean or a tilt) sees the level ground as a plane through the hoof's world point.
-    const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      {
-        x: 0,
-        y: 1,
-        z: 0,
-      },
-    );
     return {
-      x: local.x,
-      z: local.z,
-      orientation: AutoMovieEngineQuaternion.multiply(
-        inverse,
-        to === undefined
-          ? (oldGround?.rotation ?? landed)
-          : AutoMovieEngineQuaternion.prepareSlerp(
-              oldGround?.rotation ?? landed,
-              nextGround?.rotation ?? to.landed.placement.rotation,
-            )(amount),
-      ),
-      ...(oldGround === undefined
-        ? up.y === 1
-          ? {}
-          : { surface: { point: local, normal: up } }
-        : {
-            surface: {
-              point: local,
-              normal: AutoMovieEngineQuaternion.rotateVector(
-                inverse,
-                raised
-                  ? beneath!.normal
-                  : nextGround === undefined
-                    ? oldGround.normal
-                    : AutoMovieEngineVector3.normalize(
-                        AutoMovieEngineVector3.prepareLerp(
-                          oldGround.normal,
-                          nextGround.normal,
-                        )(amount),
-                      ),
-              ),
-            },
-          }),
+      kind: "world",
+      point: ground?.point ?? foot,
+      rotation: ground?.rotation ?? landed.rotation,
+      landed,
+      released: QuadrupedSwingChord.release(stance),
+      ground,
     };
   }
 
-  /** The result of `step`. */
-  export interface IStepResult {
-    from: IStance;
-    planted: boolean;
-    along: number;
-    rise: number;
+  export type Aim = Pick<QuadrupedRidePose.IGoal, "x" | "z" | "orientation" | "surface">;
+  export type Target = (
+    state: AutoMovieArchetypeTrajectory.IState,
+    amount: number,
+    share?: number,
+  ) => Aim;
+
+  /** Prepare the local aim of a planted hoof or its swing to the next anchor. */
+  export function prepareTarget(
+    from: Anchor,
+    to: Anchor | undefined,
+    footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
+  ): Target {
+    if (from.kind === "uncovered") return unavailable(from.refusal);
+    if (to?.kind === "uncovered") return unavailable(to.refusal);
+    if (from.kind === "straight") {
+      const planted: number = from.local + from.travel / 2;
+      if (to?.kind !== "straight")
+        return (state: AutoMovieArchetypeTrajectory.IState): Aim => ({
+          z: planted - (state.progress - from.progress),
+        });
+      const lifting: number = from.progress + from.local + from.travel / 2;
+      const landing: number = to.progress + to.local + to.travel / 2;
+      const groundTravel: number = landing - lifting;
+      const localStart: number = from.local - from.travel / 2;
+      const localTravel: number =
+        to.local + to.travel / 2 - from.local + from.travel / 2;
+      return (
+        state: AutoMovieArchetypeTrajectory.IState,
+        amount: number,
+        share: number = QuadrupedSwingChord.weight(amount),
+      ): Aim => ({
+        z: QuadrupedSwingChord.blend(
+          lifting + groundTravel * amount - state.progress,
+          localStart + localTravel * amount,
+          share,
+        ),
+      });
+    }
+
+    const next: IWorldAnchor | undefined = to?.kind === "world" ? to : undefined;
+    const path: ReturnType<typeof QuadrupedSwingChord.prepareCarried> | undefined =
+      next === undefined
+        ? undefined
+        : QuadrupedSwingChord.prepareCarried(from.point, from.released, next.point, next.landed);
+    const turned: ((amount: number) => IAutoMovieQuaternion) | undefined =
+      next === undefined
+        ? undefined
+        : AutoMovieEngineQuaternion.prepareSlerp(from.rotation, next.rotation);
+    const fromNormal: IAutoMovieVector3 | undefined = from.ground?.normal;
+    const toNormal: IAutoMovieVector3 | undefined = next?.ground?.normal;
+    const normalAt: ((amount: number) => IAutoMovieVector3) | undefined =
+      fromNormal === undefined || toNormal === undefined
+        ? undefined
+        : AutoMovieEngineVector3.prepareLerp(fromNormal, toNormal);
+    return (state: AutoMovieArchetypeTrajectory.IState, amount: number, share?: number): Aim => {
+      const chord: IAutoMovieVector3 = path?.(state.placement, amount, share) ?? from.point;
+      // Crests between footholds use the actual height at the moving hoof.
+      const beneath: AutoMovieArchetypeQuadrupedFooting.ILanding | undefined =
+        path === undefined || footing === undefined
+          ? undefined
+          : covered(footing, chord, from.landed.rotation);
+      const raised: boolean = beneath !== undefined && beneath.point.y > chord.y;
+      const world: IAutoMovieVector3 = raised
+        ? { ...chord, y: beneath!.point.y }
+        : chord;
+      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(state.placement.rotation);
+      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(world, state.placement.translation),
+      );
+      const normal: IAutoMovieVector3 =
+        fromNormal === undefined
+          ? UP
+          : raised
+            ? beneath!.normal
+            : normalAt === undefined
+              ? fromNormal
+              : AutoMovieEngineVector3.normalize(normalAt(amount));
+      const localNormal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(inverse, normal);
+      return {
+        x: local.x,
+        z: local.z,
+        orientation: AutoMovieEngineQuaternion.multiply(inverse, turned?.(amount) ?? from.rotation),
+        ...(fromNormal === undefined && localNormal.y === 1
+          ? {}
+          : { surface: { point: local, normal: localNormal } }),
+      };
+    };
+  }
+
+  function unavailable(refusal: AutoMovieArchetypeRefusal): Target {
+    return (): never => {
+      throw refusal;
+    };
   }
 
   /*
@@ -482,3 +441,5 @@ export namespace QuadrupedHoofTrack {
     }
   }
 }
+
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

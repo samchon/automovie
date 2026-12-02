@@ -50,14 +50,13 @@ export function fitSeatedAnkleCross(
   const chain = AutoMovieEngineMotionPlanting.prepareChainPlant(
     {
       skeleton: body.skeleton,
-      pose: entry.pose,
       chain: { upper, lower, effector: foot },
       topology: body.topology,
       jointAxes: body.poseResolution.jointAxes,
       restFrames: AutoMovieEngineHumanoidRestFrame,
     },
     body.poseResolution,
-  );
+  )(entry.pose);
   const range = chain?.upperDomain.constraint;
   const hinge = chain?.lowerDomain.constraint?.flexion;
   if (
@@ -110,15 +109,13 @@ export function fitSeatedAnkleCross(
     body,
     moving,
   );
-  const standingFoot = readMoving(before).filter(({ bone }) => bone === foot);
+  const neutral = readMoving(before);
+  const standingFoot = neutral.filter(({ bone }) => bone === foot);
   if (!surface || standingFoot.length === 0) return undefined;
   const outlineHeight =
     before[AutoMovieEngineBoneIndex[foot]]!.worldPosition.y -
     Math.min(
-      ...standingFoot.map(
-        ({ pose, shape }) =>
-          AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose).min.y,
-      ),
+      ...standingFoot.map(({ bounds }) => bounds.min.y),
     );
   if (outlineHeight <= 0) return undefined;
 
@@ -199,10 +196,6 @@ export function fitSeatedAnkleCross(
       max: hinge.max * FitSeatedAnkleCrossData.RAD,
     },
   };
-  // Bound after narrowing: the hoisted `at` below reads the prepared plant.
-  const planted: NonNullable<
-    ReturnType<typeof AutoMovieEngineMotionPlanting.prepareChainPlant>
-  > = chain;
   const swivelOf: ReturnType<
     ReturnType<typeof AutoMovieEngineHingedArmSwivel.prepare>
   > = AutoMovieEngineHingedArmSwivel.prepare({
@@ -216,14 +209,14 @@ export function fitSeatedAnkleCross(
   > = AutoMovieEngineKinematics.prepareDecomposeJointRotation(
     upperAxes,
     AutoMovieEngineHumanoidRestFrame[upper],
-    planted.upperDomain,
+    chain.upperDomain,
   );
   const kneeOf: ReturnType<
     typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation
   > = AutoMovieEngineKinematics.prepareDecomposeJointRotation(
     lowerAxes,
     AutoMovieEngineHumanoidRestFrame[lower],
-    planted.lowerDomain,
+    chain.lowerDomain,
   );
   function at(target: IAutoMovieVector3, swivel: number): ILegPose | undefined {
     const aimed = swivelOf.target(target, geometry.range);
@@ -257,7 +250,6 @@ export function fitSeatedAnkleCross(
       Math.max(Math.abs(min.z - frame.z), Math.abs(max.z - frame.z)),
     );
   }
-  const neutral = readMoving(before);
   const ankleAtEntry = before[AutoMovieEngineBoneIndex[foot]]!.worldPosition;
   const footRadius = Math.max(
     ...neutral

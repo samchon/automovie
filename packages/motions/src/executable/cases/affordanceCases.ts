@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { operateState } from "../../affordance/internal/operateState";
+import { AutoMovieMotionHumanAffordance } from "../../affordance/AutoMovieMotionHumanAffordance";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -88,8 +89,10 @@ export function affordanceCases(
         FamilyCaseKit.perform(
           "affordance",
           [{ subject: "a", body: who.body }],
-          AutoMovieMotionHumanChain.subject("a").act("operate", {
-            kind: mechanism,
+          AutoMovieMotionHumanChain.subject("a").play({
+            name: "operate",
+            template: AutoMovieMotionHumanAffordance.operate,
+            params: { kind: mechanism },
           }).node,
         );
       const ready: number = FamilyCaseKit.event(performance, "ready");

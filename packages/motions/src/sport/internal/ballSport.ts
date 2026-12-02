@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlaced,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionManner,
@@ -22,26 +23,26 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { humanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
-import { humanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
-import { humanPlacedShoulders } from "../../compose/internal/humanPlacedShoulders";
-import { humanTouchEffectorLocal } from "../../compose/internal/humanTouchEffectorLocal";
+import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { prepareHumanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
+import { prepareHumanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
+import { prepareHumanPlacedShoulders } from "../../compose/internal/humanPlacedShoulders";
+import { prepareHumanTouchEffectorLocal } from "../../compose/internal/humanTouchEffectorLocal";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionManner } from "../../compose/internal/motionManner";
-import { ballCourt } from "./ballCourt";
+import { ballCourt, BALL_SPORT_INTERRUPTS } from "./ballCourt";
 import { courtStroke } from "./courtStroke";
 import { throwInRelease } from "./throwInRelease";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
-import { humanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot";
+import { prepareHumanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot";
 import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Team ball skills. The original stationary dribble, volleyball dig and set,
@@ -88,14 +89,7 @@ export namespace ballSport {
    * left the hands: a dribbler gathers the rebound, a passer takes the return.
    */
   export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanCut.table({
-      rows: [
-        { target: "stand", window: "fromRelax", blend: "smooth" },
-        { target: "ballSport", window: "fromRelax", blend: "smooth" },
-        { target: "walk", window: "fromRelax", blend: "smooth" },
-        { target: "stageCatch", window: "fromStroke", blend: "smooth" },
-      ],
-    });
+    BALL_SPORT_INTERRUPTS;
 
   /*
    * Dribble bounces per second (provisional).
@@ -169,7 +163,7 @@ export namespace ballSport {
    */
   export function plan(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
+  ): IAutoMovieMotionHumanActionPlan | IAutoMovieMotionHumanPrepared {
     const p: IAutoMovieMotionHumanBallSport.IParams = context.params;
     switch (p.kind) {
       case "dribbleRelease":
@@ -259,15 +253,15 @@ export namespace ballSport {
       posture: IAutoMovieMotionHumanPosture,
       v: IAutoMovieVector3,
     ): IAutoMovieVector3 {
-      return humanFramePoint(
-        { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-        v,
-      );
+      return prepareHumanFramePoint({
+        origin: { x: 0, y: 0, z: 0 },
+        yaw: posture.yaw,
+      })(v);
     }
     function rest(
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanArmAngles.IAngles {
-      return humanArmAnglesAngles(context.entry.pose, side);
+      return prepareHumanArmAnglesAngles(side)(context.entry.pose);
     }
     // Each arm's group: the clock is the law's own, lengthened by a slower
     // tempo, so a trajectory too fast for its pace is handed back at once.
@@ -302,13 +296,20 @@ export namespace ballSport {
     switch (p.kind) {
       case "dribble": {
         const side: AutoMovieHumanSide = p.hand ?? "right";
+        const waist = prepareHumanPlacedGrid(body, side, {
+          height: "waist",
+          lateral: "outside",
+          distance: "near",
+        });
+        const depth: number = 0.25 * arm * modifiers.extent;
+        const phase: number = Math.PI * count;
         primitives.push(
           crouch(0.05, 15),
-          ...AutoMovieMotionHumanPlaced.arm({
+          ...humanPlacedArm({
             body,
             side,
-            from: 0,
-            to: clock.end,
+            start: 0,
+            end: clock.end,
             rest: rest(side),
             weight: into,
             span,
@@ -319,21 +320,8 @@ export namespace ballSport {
             bend: "forward",
             place: (posture: IAutoMovieMotionHumanPosture, t: number) => {
               const u: number = strokeLinear(t);
-              const down: number =
-                0.25 *
-                arm *
-                modifiers.extent *
-                Math.sin(Math.PI * count * u) ** 2;
-              const at: IAutoMovieVector3 = humanPlacedGrid(
-                body,
-                posture,
-                side,
-                {
-                  height: "waist",
-                  lateral: "outside",
-                  distance: "near",
-                },
-              );
+              const down: number = depth * Math.sin(phase * u) ** 2;
+              const at: IAutoMovieVector3 = waist(posture);
               return {
                 point: { ...at, y: at.y - down },
                 facing: { x: 0, y: -1, z: 0 },
@@ -347,18 +335,19 @@ export namespace ballSport {
         // The palms meet solid to solid on the platform's line: each stands
         // its hand's reach past the palm off that line (`palmExtent`), so the
         // hands touch rather than pass into each other.
-        const pad: Record<AutoMovieHumanSide, number> = {
-          left: palmExtent(body, "left"),
-          right: palmExtent(body, "right"),
-        };
+        const shoulders = prepareHumanPlacedShoulders(body);
+        const reach: number = REACH * arm;
         primitives.push(crouch(0.08, 25));
-        for (const side of ["left", "right"] as const)
+        for (const side of ["left", "right"] as const) {
+          const sign: number = side === "left" ? 1 : -1;
+          const pad: IAutoMovieVector3 = { x: sign * palmExtent(body, side), y: 0, z: 0 };
+          const facing: IAutoMovieVector3 = { x: -sign, y: 0, z: 0 };
           primitives.push(
-            ...AutoMovieMotionHumanPlaced.arm({
+            ...humanPlacedArm({
               body,
               side,
-              from: 0,
-              to: clock.end,
+              start: 0,
+              end: clock.end,
               rest: rest(side),
               weight: into,
               span,
@@ -378,101 +367,98 @@ export namespace ballSport {
                 return {
                   point: AutoMovieEngineVector3.add(
                     AutoMovieEngineVector3.add(
-                      humanPlacedShoulders(
-                        body,
-                        posture,
-                      ),
-                      AutoMovieEngineVector3.scale(along, REACH * arm),
+                      shoulders(posture),
+                      AutoMovieEngineVector3.scale(along, reach),
                     ),
-                    local(posture, {
-                      x: (side === "left" ? 1 : -1) * pad[side],
-                      y: 0,
-                      z: 0,
-                    }),
+                    local(posture, pad),
                   ),
-                  facing: local(posture, {
-                    x: side === "left" ? -1 : 1,
-                    y: 0,
-                    z: 0,
-                  }),
+                  facing: local(posture, facing),
                   forward: along,
                 };
               },
               bend: "forward",
             }),
           );
+        }
         break;
       }
-      case "set":
+      case "set": {
         primitives.push(crouch(0.05, 5));
-        for (const side of ["left", "right"] as const)
+        for (const side of ["left", "right"] as const) {
+          const crown = prepareHumanPlacedGrid(body, side, {
+            height: "crown",
+            lateral: "inside",
+            distance: "close",
+          });
+          const overhead = prepareHumanPlacedGrid(body, side, {
+            height: "overhead",
+            lateral: "inside",
+            distance: "close",
+          });
           primitives.push(
-            ...AutoMovieMotionHumanPlaced.arm({
+            ...humanPlacedArm({
               body,
               side,
-              from: 0,
-              to: clock.end,
+              start: 0,
+              end: clock.end,
               rest: rest(side),
               weight: into,
               span,
               together: stretching(),
               place: (posture: IAutoMovieMotionHumanPosture, t: number) => ({
-                point: AutoMovieEngineVector3.lerp(
-                  humanPlacedGrid(body, posture, side, {
-                    height: "crown",
-                    lateral: "inside",
-                    distance: "close",
-                  }),
-                  humanPlacedGrid(body, posture, side, {
-                    height: "overhead",
-                    lateral: "inside",
-                    distance: "close",
-                  }),
-                  stroke(t),
-                ),
+                point: AutoMovieEngineVector3.prepareLerp(
+                  crown(posture),
+                  overhead(posture),
+                )(stroke(t)),
                 facing: { x: 0, y: 1, z: 0 },
                 forward: local(posture, { x: 0, y: 0, z: 1 }),
               }),
               bend: "raised",
             }),
           );
+        }
         break;
-      case "ready":
+      }
+      case "ready": {
         // Volleyball's ready stance: the dribble's crouch, and each open hand
         // before the waist in front of its shoulder, the palms facing each
         // other and the forearms forward, apart and gripping nothing. The
         // hands stand at the grid's far distance: at its middle one, the
         // crouch's forward lean brought the abdomen onto the forearms.
         primitives.push(crouch(0.05, 15));
-        for (const side of ["left", "right"] as const)
+        for (const side of ["left", "right"] as const) {
+          const waist = prepareHumanPlacedGrid(body, side, {
+            height: "waist",
+            lateral: "shoulder",
+            distance: "far",
+          });
+          const facing: IAutoMovieVector3 = {
+            x: side === "left" ? -1 : 1,
+            y: 0,
+            z: 0,
+          };
           primitives.push(
-            ...AutoMovieMotionHumanPlaced.arm({
+            ...humanPlacedArm({
               body,
               side,
-              from: 0,
-              to: clock.end,
+              start: 0,
+              end: clock.end,
               rest: rest(side),
               weight: into,
               span,
               together: stretching(),
               shape: "relaxed",
               place: (posture: IAutoMovieMotionHumanPosture) => ({
-                point: humanPlacedGrid(body, posture, side, {
-                  height: "waist",
-                  lateral: "shoulder",
-                  distance: "far",
-                }),
-                facing: local(posture, {
-                  x: side === "left" ? -1 : 1,
-                  y: 0,
-                  z: 0,
-                }),
+                point: waist(posture),
+                facing: local(posture, facing),
                 forward: local(posture, { x: 0, y: 0, z: 1 }),
               }),
               bend: "forward",
             }),
           );
+        }
         break;
+      }
       case "throwIn": {
         primitives.push(
           humanTrunkPoseSway({
@@ -486,15 +472,13 @@ export namespace ballSport {
           }),
         );
         const heading: IAutoMovieVector3 = local(entry, { x: 0, y: 0, z: 1 });
+        const pivot = prepareHumanTrunkPosePivot(body);
         function tilted(pitch: number): IAutoMovieMotionHumanPosture {
-          return humanTrunkPosePivot(body, entry, {
-            pitch,
-            roll: 0,
-          });
+          return pivot(entry, { pitch, roll: 0 });
         }
         // Behind the head as the arched trunk carries it, at the head's middle.
         const drawn: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          humanPlacedJoint(body, tilted(-ARCH), "head"),
+          prepareHumanPlacedJoint(body, "head")(tilted(-ARCH)),
           AutoMovieEngineVector3.add(
             AutoMovieEngineVector3.scale(heading, -BEHIND * arm),
             {
@@ -512,7 +496,7 @@ export namespace ballSport {
         );
         const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           drawn,
-          humanPlacedShoulders(body, tilted(FLEX)),
+          prepareHumanPlacedShoulders(body)(tilted(FLEX)),
         );
         const b: number = AutoMovieEngineVector3.dot(from, line);
         const travel: number =
@@ -531,6 +515,7 @@ export namespace ballSport {
         );
 
         thrown = throwInRelease(p, clock, released, RELEASE);
+        const delivery = AutoMovieEngineVector3.prepareLerp(drawn, released);
         for (const side of ["left", "right"] as const) {
           const beside: IAutoMovieVector3 = local(entry, {
             x: (side === "left" ? 1 : -1) * BALL,
@@ -543,18 +528,18 @@ export namespace ballSport {
             z: 0,
           });
           primitives.push(
-            ...AutoMovieMotionHumanPlaced.arm({
+            ...humanPlacedArm({
               body,
               side,
-              from: 0,
-              to: clock.end,
+              start: 0,
+              end: clock.end,
               rest: rest(side),
               weight: into,
               span,
               together: stretching(),
               place: (_posture: IAutoMovieMotionHumanPosture, t: number) => ({
                 point: AutoMovieEngineVector3.add(
-                  AutoMovieEngineVector3.lerp(drawn, released, stroke(t)),
+                  delivery(stroke(t)),
                   beside,
                 ),
                 facing,
@@ -594,7 +579,7 @@ export namespace ballSport {
  * How far a hand's solid reaches past its palm along the palm's normal,
  * metres: the farthest any collider of the hand lies along that normal from
  * the palm's point, read in the hand's rest frame by the collider's support
- * mapping (`AutoMovieEnginePhysics.physicalShapeSupport`, Gilbert, Johnson
+ * mapping (`AutoMovieEnginePhysics.preparePhysicalShapeSupport`, Gilbert, Johnson
  * and Keerthi 1988). Two palms laid face to face, each this far from the plane
  * between them, meet solid to solid there; laid on one point, the solids of
  * two hands pass into each other by twice it. Zero for a hand without
@@ -608,7 +593,7 @@ function palmExtent(
   side: AutoMovieHumanSide,
 ): number {
   const palm: IAutoMovieMotionHumanTouchEffector.ILocalResult =
-    humanTouchEffectorLocal(body, side, {
+    prepareHumanTouchEffectorLocal(body, side)({
       surface: "palm",
       shape: "flat",
     });
@@ -619,21 +604,21 @@ function palmExtent(
       position: segment.offset,
       rotation: segment.rotation,
     };
-    for (const shape of segment.shapes)
+    for (const shape of segment.shapes) {
+      const support: ReturnType<
+        typeof AutoMovieEnginePhysics.preparePhysicalShapeSupport
+      > = AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape);
       extent = Math.max(
         extent,
         AutoMovieEngineVector3.dot(
           AutoMovieEngineVector3.subtract(
-            AutoMovieEnginePhysics.physicalShapeSupport(
-              pose,
-              shape,
-              palm.normal,
-            ),
+            support(pose, palm.normal),
             palm.point,
           ),
           palm.normal,
         ),
       );
+    }
   }
   return extent;
 }

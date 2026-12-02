@@ -1,6 +1,7 @@
 import { AutoMovieEngineScheduleCut } from "@automovie/engine";
 import type {
   IAutoMovieHumanForceSite,
+  IAutoMovieIntent,
   IAutoMovieMotionHumanForceImpulseInput,
   IAutoMovieMotionHumanImpulse,
 } from "@automovie/interface";
@@ -121,11 +122,31 @@ export namespace PlaygroundAddress {
       ...action,
       ...(action.until === undefined
         ? {}
-        : { until: AutoMovieEngineScheduleCut.normalize(action.until) }),
+        : { until: savedCut(action.until) }),
       ...(action.over === undefined
         ? {}
         : { over: action.over.map(normalizeAction) }),
     };
+  }
+
+  /** Convert the shapes saved by the website before the SDK required tagged cuts. */
+  function savedCut(value: unknown): IAutoMovieIntent.IUntil {
+    if (record(value)) {
+      const keys: string[] = Object.keys(value);
+      if (keys.length === 1 && !("type" in value)) {
+        if ("share" in value)
+          return AutoMovieEngineScheduleCut.normalize({ type: "share", ratio: value.share });
+        if ("event" in value)
+          return AutoMovieEngineScheduleCut.normalize({ type: "event", event: value.event });
+        if ("proximity" in value)
+          return AutoMovieEngineScheduleCut.normalize({ type: "proximity", proximity: value.proximity });
+      }
+      if (!("type" in value) && "of" in value && "event" in value)
+        return AutoMovieEngineScheduleCut.normalize({ ...value, type: "anchor-event" });
+      if (keys.length === 2 && value.type === "share" && "share" in value)
+        return AutoMovieEngineScheduleCut.normalize({ type: "share", ratio: value.share });
+    }
+    return AutoMovieEngineScheduleCut.normalize(value);
   }
 
   /**
@@ -217,7 +238,7 @@ export namespace PlaygroundAddress {
       record(value) &&
       value.kind === "impulse" &&
       token(value.subject) &&
-      numeric(value.seconds) &&
+      (numeric(value.time) ? value.seconds === undefined : value.time === undefined && numeric(value.seconds)) &&
       site(value.at) &&
       vector(value.impulse)
     );
@@ -243,11 +264,12 @@ export namespace PlaygroundAddress {
     forces: readonly IAutoMovieMotionHumanForceImpulseInput[],
   ): IAutoMovieMotionHumanImpulse[] {
     return forces.map(
-      (
-        force: IAutoMovieMotionHumanForceImpulseInput,
-      ): IAutoMovieMotionHumanImpulse => ({
+      ({
+        seconds, time, at, ...force
+      }: IAutoMovieMotionHumanForceImpulseInput & { seconds?: number }): IAutoMovieMotionHumanImpulse => ({
         ...force,
-        at: taggedSite(force.at),
+        time: time ?? seconds!,
+        at: taggedSite(at),
       }),
     );
   }

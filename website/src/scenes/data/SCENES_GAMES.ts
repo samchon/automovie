@@ -44,7 +44,7 @@ export const SCENES_GAMES: readonly IScene[] = [
             hand: "left",
             prop: "tennis-ball",
             at: { x: -0.81, y: 1.28, z: 0.55 },
-            flightSeconds: 0.85,
+            flightDuration: 0.85,
           },
           { anchor: "tennis-feed" },
         ),
@@ -613,7 +613,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(1, 0) },
           {
             anchor: "rl-leg1",
-            over: [act("relayIncoming", { partner: "r2", at: 4.3 })],
+            over: [act("relayIncoming", { partner: "r2", time: 4.3 })],
           },
         ),
         act("jog", { to: to(2.5, -1.4), face: 90 }),
@@ -629,7 +629,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(2, 0.6) },
           {
             sync: { of: "rl-leg1", event: "start" },
-            over: [act("relayOutgoing", { partner: "r1", at: 4.3 })],
+            over: [act("relayOutgoing", { partner: "r1", time: 4.3 })],
           },
         ),
         act(
@@ -637,7 +637,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(10, 0.6) },
           {
             anchor: "rl-leg2",
-            over: [act("relayIncoming", { partner: "r3", at: 6.5 })],
+            over: [act("relayIncoming", { partner: "r3", time: 6.5 })],
           },
         ),
         act("jog", { to: to(11.5, 2), face: 90 }),
@@ -653,7 +653,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(11, 0) },
           {
             sync: { of: "rl-leg2", event: "start" },
-            over: [act("relayOutgoing", { partner: "r2", at: 6.5 })],
+            over: [act("relayOutgoing", { partner: "r2", time: 6.5 })],
           },
         ),
         act(
@@ -661,7 +661,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(19, 0) },
           {
             anchor: "rl-leg3",
-            over: [act("relayIncoming", { partner: "r4", at: 8.7 })],
+            over: [act("relayIncoming", { partner: "r4", time: 8.7 })],
           },
         ),
         act("jog", { to: to(20.5, -1.4), face: 90 }),
@@ -677,7 +677,7 @@ export const SCENES_GAMES: readonly IScene[] = [
           { to: to(26, 0.6) },
           {
             sync: { of: "rl-leg3", event: "start" },
-            over: [act("relayOutgoing", { partner: "r3", at: 8.7 })],
+            over: [act("relayOutgoing", { partner: "r3", time: 8.7 })],
           },
         ),
         act("fistPump", { count: 2 }),

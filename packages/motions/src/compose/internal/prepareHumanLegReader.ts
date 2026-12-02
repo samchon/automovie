@@ -10,7 +10,6 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { formHumanLegGoal } from "./formHumanLegGoal";
-import { prepareHumanLegGoalAt } from "./humanLegGoalAt";
 
 /*
  * Genuine fixed-rotation producer shared by both actual prepared-placement
@@ -37,27 +36,23 @@ export function prepareHumanLegReader(
     : undefined;
   const knee: ReturnType<typeof AutoMovieMotionHumanBend.prepareKnee> =
     AutoMovieMotionHumanBend.prepareKnee(body, side);
-  const cold: ReturnType<typeof prepareHumanLegGoalAt> = prepareHumanLegGoalAt(
-    body,
-    side,
-  );
   return (
     posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
     point: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
     planted: boolean,
   ): IAutoMovieHumanLimbGoal => {
-    if (
-      !Object.is(rotation.x, x) ||
-      !Object.is(rotation.y, y) ||
-      !Object.is(rotation.z, z) ||
-      !Object.is(rotation.w, w)
-    )
-      return cold(posture, point, rotation, planted);
+    const current: number =
+      Object.is(rotation.x, x) &&
+      Object.is(rotation.y, y) &&
+      Object.is(rotation.z, z) &&
+      Object.is(rotation.w, w)
+        ? heading
+        : humanFootHeading(rotation);
     return formHumanLegGoal(
       point,
       rotation,
-      knee(posture, heading),
+      knee(posture, current),
       planted && contact !== undefined ? { ...contact } : undefined,
     );
   };

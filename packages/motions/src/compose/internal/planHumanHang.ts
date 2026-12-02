@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionFrameTargetSurface,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPerformanceAim,
@@ -27,6 +28,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
+import { planHumanAction } from "../prepared/planHumanAction";
 
 /*
  * A hang's plan: its stances' holds staged by name and solved by the support
@@ -74,7 +76,7 @@ export function planHumanHang(
           target: IAutoMovieMotionTarget,
         ): ((t: number) => IAutoMovieMotionHumanPerformanceAim.IResult) => {
           if (target.kind !== "prop") return context.prepareAim(target);
-          const place: IStaged | undefined = stagedAt(staged, target.point);
+          const place: IStaged | undefined = stagedAt(staged, target.subject, target.point);
           if (place === undefined) return context.prepareAim(target);
           return (t: number): IAutoMovieMotionHumanPerformanceAim.IResult => {
             const frame: IAutoMovieRigidTransform = place.frame(
@@ -134,10 +136,10 @@ interface IStanced {
 /*
  * A hold's place, staged under its own name and read by the frame owner, so a
  * rung, a rail, a branch (an affordance) or a point offset from one is aimed at
- * like a named contact point; its outward normal is +Y. The last hold staged
- * under a name gives its place.
+ * like a named contact point; its outward normal is +Y.
  */
 interface IStaged {
+  subject: string;
   name: string;
   frame: (t: number) => IAutoMovieRigidTransform;
 }
@@ -147,13 +149,10 @@ interface IStaged {
  */
 function stagedAt(
   staged: readonly IStaged[],
+  subject: string,
   name: string,
 ): IStaged | undefined {
-  return staged.reduce(
-    (held: IStaged | undefined, next: IStaged): IStaged | undefined =>
-      next.name === name ? next : held,
-    undefined,
-  );
+  return staged.find((place) => place.subject === subject && place.name === name);
 }
 
 /*
@@ -193,9 +192,8 @@ function stanced(
       });
     const holds: readonly IHeld[] = stance.holds.map(
       (hold: IAutoMovieMotionHumanBase.IHold, j: number): IHeld =>
-        held(context, hold, `stances[${i}].holds[${j}].target`),
+        held(context, hold, `stances[${i}].holds[${j}].target`, staged),
     );
-    for (const { place } of holds) if (place !== undefined) staged.push(place);
     stances.push({
       contacts: holds.map(
         ({ contact }: IHeld): IAutoMovieMotionHumanSupport.IContact => contact,
@@ -216,7 +214,6 @@ function stanced(
 /* A hold as the support law's contact, and the place staged for it. */
 interface IHeld {
   contact: IAutoMovieMotionHumanSupport.IContact;
-  place?: IStaged;
 }
 
 /*
@@ -228,6 +225,7 @@ function held(
   context: IAutoMovieMotionHumanActionContext,
   hold: IAutoMovieMotionHumanBase.IHold,
   axis: string,
+  staged: IStaged[],
 ): IHeld {
   const kind: "grip" | "bear" =
     hold.kind ?? (hold.effector.type === "hand" ? "grip" : "bear");
@@ -261,16 +259,18 @@ function held(
       fix: "name the entity whose rung, rail, branch or rope the hold takes",
     });
   const name: string = stagedName(anchor.site, target);
+  if (stagedAt(staged, anchor.entity, name) === undefined)
+    staged.push({
+      subject: anchor.entity,
+      name,
+      frame: AutoMovieMotionHumanFrame.prepareAt(context, { target }),
+    });
   return {
     contact: {
       part: holdPart(hold.effector),
       target: { kind: "prop", subject: anchor.entity, point: name },
       kind,
       ...(hold.step === true ? { step: true } : {}),
-    },
-    place: {
-      name,
-      frame: AutoMovieMotionHumanFrame.prepareAt(context, { target }),
     },
   };
 }
@@ -291,9 +291,10 @@ function bracedStances(
     let rightHand: IHangBracedHold | undefined;
     let leftFoot: IHangBracedHold | undefined;
     let rightFoot: IHangBracedHold | undefined;
-    for (const { effector, target } of stance.holds) {
+    for (const hold of stance.holds) {
+      const { effector } = hold;
       if (effector.type !== "hand" && effector.type !== "foot") return null;
-      const held: IHangBracedHold = bracedHold(context, target, staged);
+      const held: IHangBracedHold = bracedHold(context, hold, staged);
       if (effector.type === "hand")
         if (effector.side === "left") leftHand = held;
         else rightHand = held;
@@ -320,14 +321,15 @@ function bracedStances(
  */
 function bracedHold(
   context: IAutoMovieMotionHumanActionContext,
-  target: IAutoMovieMotionHumanBase.IHoldTarget,
+  hold: IAutoMovieMotionHumanBase.IHold,
   staged: readonly IStaged[],
 ): IHangBracedHold {
+  const { target } = hold;
   const anchor: HoldAnchor = holdAnchor(target);
   const name: string | undefined =
     anchor.type === "site" ? stagedName(anchor.site, target) : undefined;
   const place: IStaged | undefined =
-    name === undefined ? undefined : stagedAt(staged, name);
+    anchor.type === "site" ? stagedAt(staged, anchor.entity!, name!) : undefined;
   const frame: IAutoMovieRigidTransform = (
     place?.frame ?? AutoMovieMotionHumanFrame.prepareAt(context, { target })
   )(0);
@@ -340,6 +342,8 @@ function bracedHold(
       z: 0,
     }),
     floor: target.type === "surface",
+    kind: hold.kind ?? (hold.effector.type === "hand" ? "grip" : "bear"),
+    step: hold.step === true,
     support:
       anchor.type === "surface"
         ? { kind: "ground" }
@@ -348,16 +352,15 @@ function bracedHold(
 }
 
 /*
- * A hold place's staged name: the site id, with an offset's translation for a
- * point offset from it, so one place keeps one name from stance to stance.
+ * A hold place's staged name, including the complete offset when given.
  */
 function stagedName(
   site: string,
   place: IAutoMovieMotionHumanBase.IHoldTarget,
 ): string {
   if (place.type !== "offset") return site;
-  const at: IAutoMovieVector3 = place.transform.position;
-  return `${site}@${at.x},${at.y},${at.z}:${place.axes ?? "of"}`;
+  const { position, rotation } = place.transform;
+  return `${site}@${position.x},${position.y},${position.z}:${rotation.x},${rotation.y},${rotation.z},${rotation.w}:${place.axes ?? "of"}`;
 }
 
 type HoldAnchor =
@@ -413,7 +416,7 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 function frictional(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBase.IHang<string>,
-  plan: IHumanPlan,
+  plan: IAutoMovieMotionHumanActionPlan,
 ): IHumanPlan {
   const rubbing: readonly IRubbing[] = props.stances.flatMap(
     (
@@ -438,7 +441,7 @@ function frictional(
               ],
       ),
   );
-  if (rubbing.length === 0) return plan;
+  if (rubbing.length === 0) return planHumanAction(plan, context);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(context.body);
   const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
@@ -504,7 +507,7 @@ function frictional(
         fix: "set the hold nearer under the hips, or bear on a rougher surface",
       });
   }
-  return plan;
+  return planHumanAction(plan, context);
 }
 
 /*

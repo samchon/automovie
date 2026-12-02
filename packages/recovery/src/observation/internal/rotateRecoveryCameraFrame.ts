@@ -20,10 +20,9 @@ export function rotateRecoveryCameraFrame(
       ? (radians / Math.PI) * 180
       : (radians * 180) / Math.PI;
   const increment: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.fromAxisAngle(
+    AutoMovieEngineQuaternion.prepareAxisAngle(
       { x: step[0]!, y: step[1]!, z: step[2]! },
-      degrees,
-    );
+    )(degrees);
   const rotation: number[] = new Array<number>(9);
   for (let column: number = 0; column < 3; column++) {
     const value: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

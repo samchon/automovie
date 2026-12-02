@@ -1,3 +1,4 @@
+import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionHumanArmClearance } from "./IAutoMovieMotionHumanArmClearance";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
@@ -44,7 +45,12 @@ export namespace IAutoMovieMotionHumanArmTrajectory {
    * A planned arm and its hand's finger state at any second of the span, as its
    * plan plays them (`IPlayed`).
    */
-  export type Played = (t: number) => IPlayed;
+  export interface Played {
+    (t: number): IPlayed;
+
+    /** The admitted goal movement this trajectory was laid on. */
+    readonly choice?: IAutoMovieHumanLimbGoal.Choice;
+  }
 
   /**
    * A solved trajectory as plan data: what a later solve of the same action (a

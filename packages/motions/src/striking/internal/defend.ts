@@ -2,7 +2,6 @@ import type {
   AutoMovieHumanoidRegion,
   AutoMovieHumanSide,
   AutoMovieMotionHumanActionName,
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
@@ -67,8 +66,8 @@ import type { IMotionPreparedValue } from "../../compose/internal/IMotionPrepare
  *   into the kick, the foot dorsiflexed (the toes-up variant).
  *
  * The defence holds until just after the strike's contact and returns to the
- * guard over one hand recovery. The geometry itself is built by
- * defendGeometry on the first posture after the read.
+ * guard over one hand recovery. The incoming line is observed for the placed
+ * plan, after its fixed body geometry and movement timing have been prepared.
  */
 export namespace defend {
   /*
@@ -214,20 +213,8 @@ export namespace defend {
       timing,
       checking,
     );
-    // Before the read the defender only holds the guard, and nothing reads
-    // the attacker: every read of another performer then looks back in time,
-    // so two performers reading each other never recurse at one instant.
-    // The geometry the plan solved when it was prepared; before that, each
-    // read builds it cold on the performance as placed so far.
-    const shape: IMotionPreparedValue<defendGeometry.IGeometry> =
-      motionPrepared(
-        (): defendGeometry.IGeometry =>
-          defendGeometry.build(context, timing, support),
-        (): Error => strikingReadBack("defend", context.subject),
-      );
-    function geometry(): defendGeometry.IGeometry {
-      return shape.read();
-    }
+    // Before the read the defender holds the guard without sampling the
+    // attacker. The observation looks back in time.
     const contacts: IAutoMovieMotionHumanContactWindow[] =
       defendGeometry.windows(checking, timing, support);
     const waiting: IAutoMovieMotionHumanActionPlan["posture"] = prepareIdle(
@@ -235,24 +222,40 @@ export namespace defend {
       lead,
       support,
     );
-    const out: IAutoMovieMotionHumanActionPlan = {
-      end,
-      events,
-      contacts,
-      posture: (
+    const observe = defendGeometry.prepare(context, timing, support);
+    const shape: IMotionPreparedValue<IAutoMovieMotionHumanActionPlan.Read> =
+      motionPrepared(
+        observe,
+        (): Error => strikingReadBack("defend", context.subject),
+      );
+    function preparePosture(
+      read: IAutoMovieMotionHumanActionPlan.Read,
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      return (
         t: number,
-        channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         // The last instant of the defence is read by clamping.
         const clamped: number = Math.min(end, Math.max(0, t));
         return clamped < begin
-          ? waiting(clamped, channels, projection)
-          : geometry().posture(clamped, channels, projection);
+          ? waiting(clamped, projection)
+          : read(clamped, projection);
+      };
+    }
+    return {
+      end,
+      events,
+      contacts,
+      posture: preparePosture((t, projection) => shape.read()(t, projection)),
+      prepare: (): IAutoMovieMotionHumanActionPlan => {
+        return {
+          end,
+          events,
+          contacts,
+          posture: preparePosture(shape.read()),
+        };
       },
-      prepare: (): void => void shape.prepare(),
     };
-    return out;
   }
 
   /*
@@ -271,15 +274,18 @@ export namespace defend {
       );
     const guard: ReturnType<typeof StrikingStance.prepareGuard> =
       StrikingStance.prepareGuard(context.body, { lead });
+    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
+    const joints: IAutoMovieMotionHumanPosture["joints"] = {
+      ...entry.joints,
+      ...StrikingStance.joints(entry.joints),
+    };
     return (
       t: number,
-      _channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
-      const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
       const posture: IAutoMovieMotionHumanPosture = {
         ...entry,
-        joints: { ...entry.joints, ...StrikingStance.joints(entry.joints) },
+        joints: { ...joints },
         limbs: support?.legs(t) ?? legs(),
       };
       return {

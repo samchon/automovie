@@ -21,7 +21,6 @@ import type {
   IAutoMovieMotionHumanRepeatTrace,
   IAutoMovieMotionHumanVariation,
   IAutoMoviePose,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
@@ -31,9 +30,7 @@ import type {
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
-import { placeHumanKeys } from "../compose/prepared/placeHumanKeys";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
-import { prepareHumanPathError } from "../compose/prepared/prepareHumanPathError";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPose } from "./AutoMovieMotionHumanPose";
@@ -42,10 +39,16 @@ import { humanFrameScope } from "./internal/humanFrameScope";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
+import {
+  humanReachPathKeys,
+  prepareHumanReachPath,
+} from "../compose/internal/humanReachTrajectory";
 import { prepareHumanReachTrajectoryArm } from "../compose/internal/humanReachTrajectoryArm";
 import type { IHumanStrokeClock } from "../compose/internal/IHumanStrokeClock";
-import type { IHumanStrokeStroked } from "../compose/internal/IHumanStrokeStroked";
-import { humanStrokeArm } from "../compose/internal/humanStrokeArm";
+import {
+  humanStrokeArm,
+  humanStrokeStops,
+} from "../compose/internal/humanStrokeArm";
 import { humanStrokeClock } from "../compose/internal/humanStrokeClock";
 import { humanStrokeDecisive } from "../compose/internal/humanStrokeDecisive";
 import { humanStrokeMeetingFrame } from "../compose/internal/humanStrokeMeetingFrame";
@@ -255,19 +258,8 @@ export namespace AutoMovieMotionHumanRepeat {
 }
 
 /*
- * Each cycle's ends and turn, seconds, in order: the keys a stroke rests at.
- */
-function rests(clock: IHumanStrokeClock): number[] {
-  return clock.bounds.flatMap((time: number, c: number): number[] =>
-    c === clock.amplitudes.length
-      ? [time]
-      : [time, (time + clock.bounds[c + 1]!) / 2],
-  );
-}
-
-/*
- * An arm stroke: one limb track on the arm, its goal fitted at each cycle's
- * ends and turn on the entry posture, where the stroke rests.
+ * An arm stroke: one limb track on the arm, with rests at each cycle's
+ * boundaries and passes that preserve the path between them.
  */
 function arm<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
@@ -287,7 +279,7 @@ function arm<Instant extends string>(
   const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
   // The draws a goal's reaching reads (a partner's reaction time).
   const reactions: IAutoMovieMotionHumanVariation.IUse[] = [];
-  const stroked: IHumanStrokeStroked = humanStrokeArm(context, {
+  const stroked: ReturnType<typeof humanStrokeArm> = humanStrokeArm(context, {
     stroke: props.stroke,
     ...(props.effector === undefined ? {} : { effector: props.effector }),
     count: props.count,
@@ -308,41 +300,14 @@ function arm<Instant extends string>(
         variations: reactions,
       }),
   });
-  // The stroke rests at each cycle's ends and turn; between two rests its
-  // path (a trace's loop, a pivot's arc, a slide's line) is keyed as
-  // closely as the film's refinement needs, the keys placed on the path read
-  // over the entry posture and each key then fitted on the body beneath at
-  // its second, whose goal a twist or an aim turns.
-  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const rested: IAutoMovieQuaternion = held(entry).rotation!;
-  function path(t: number): IAutoMovieRigidTransform {
-    const goal: IAutoMovieHumanLimbGoal = stroked.hold.read(entry, t);
-    return {
-      position: goal.point,
-      rotation: goal.rotation ?? rested,
-    };
-  }
-  const stops: readonly number[] = rests(stroked.clock);
-  const error: ReturnType<typeof prepareHumanPathError> =
-    prepareHumanPathError(path);
-  const times: readonly IStrokeTime[] = stops.flatMap(
-    (time: number, i: number): IStrokeTime[] =>
-      i + 1 === stops.length
-        ? [{ type: "stop", time }]
-        : placeHumanKeys({
-            times: [time, stops[i + 1]!],
-            error,
-          })
-            .slice(0, -1)
-            .map(
-              (time: number, j: number): IStrokeTime => ({
-                type: j === 0 ? "stop" : "pass",
-                time,
-              }),
-            ),
-  );
   const under: (t: number) => IAutoMovieMotionHumanPosture =
     prepareHumanBeneath(context);
+  const path: (t: number) => IAutoMovieRigidTransform = prepareHumanReachPath(
+    stroked.hold.read,
+    under,
+    held(context.entry.posture).rotation!,
+  );
+  const times: readonly IStrokeTime[] = humanReachPathKeys(path, stroked.stops);
   const resolve: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
     AutoMovieMotionHumanPose.prepareResolve(context);
   return prepareHumanPart({
@@ -443,7 +408,7 @@ function joint<Instant extends string>(
     end,
     ...(props.envelope === undefined ? {} : { envelope: props.envelope }),
   });
-  const times: number[] = rests(clock);
+  const times: number[] = humanStrokeStops(clock);
   return prepareHumanPart({
     tracks: (
       Object.entries(stroke.angles) as [

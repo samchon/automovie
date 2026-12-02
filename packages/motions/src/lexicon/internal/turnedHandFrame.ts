@@ -24,15 +24,14 @@ export function prepareTurnedHandFrame(
   frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
   degrees: number,
 ) => IAutoMovieMotionHumanStrikingHeld.IHandFrame {
+  const turnAboutAxis: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
   return (
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
     degrees: number,
   ): IAutoMovieMotionHumanStrikingHeld.IHandFrame => {
     if (degrees === 0) return frame;
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      axis,
-      degrees,
-    );
+    const turn: IAutoMovieQuaternion = turnAboutAxis(degrees);
     return {
       point: AutoMovieEngineVector3.add(
         through,

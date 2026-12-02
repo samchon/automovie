@@ -262,7 +262,9 @@ export namespace IAutoMovieMotionHumanAuthoring {
         | "family"
         | "overlay"
         | "physical"
+        | "physicalWindow"
         | "balance"
+        | "balanceWindow"
       >
     > {
     /** The motion's phases. */

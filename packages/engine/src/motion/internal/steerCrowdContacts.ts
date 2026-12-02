@@ -13,11 +13,9 @@ import { steerAutoMovieCrowdGeometry } from "./steerAutoMovieCrowdGeometry";
  * and an obstacle, is a contact when the two overlap at two successive knots,
  * reported at the first of them with its depth there.
  *
- * Moved unchanged out of `steerCrowd` to keep that file under the
- * repository's 500-line limit.
  * Parameter seated: The agents in the order given, each with its index in the
  * stacked state's canonical order.
- * Parameter obstacles: The obstacles.
+ * Parameter obstacleDistances: The obstacle distance readers by knot time.
  * Parameter trajectory: The integrated crowd.
  * Parameter start: The interval's first second.
  * Parameter end: The interval's last second.
@@ -26,7 +24,7 @@ import { steerAutoMovieCrowdGeometry } from "./steerAutoMovieCrowdGeometry";
  */
 export function steerCrowdContacts(
   seated: readonly steerCrowdContacts.ISeated[],
-  obstacles: readonly IAutoMovieCrowdAgent.IObstacle[],
+  obstacleDistances: readonly steerCrowdContacts.DistanceAt[],
   trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory,
   start: number,
   end: number,
@@ -34,8 +32,6 @@ export function steerCrowdContacts(
   const n: number = seated.length;
 
   // The crowd and each obstacle's distance reader at every knot.
-  const footprints: readonly ((t: number) => IAutoMovieVector3[])[] =
-    obstacles.map(steerAutoMovieCrowdGeometry.prepareFootprint);
   const knots: readonly IKnot[] = Array.from(
     { length: trajectory.knots },
     (_: unknown, s: number): IKnot => {
@@ -43,13 +39,8 @@ export function steerCrowdContacts(
       return {
         time,
         x: trajectory.at(time).x,
-        distances: footprints.map(
-          (
-            footprint: (t: number) => IAutoMovieVector3[],
-          ): ((px: number, pz: number) => number) =>
-            steerAutoMovieCrowdGeometry.prepareSignedDistance(
-              steerAutoMovieCrowdGeometry.edgesOf(footprint(time)),
-            ),
+        distances: obstacleDistances.map(
+          (read: steerCrowdContacts.DistanceAt): steerCrowdContacts.Distance => read(time),
         ),
       };
     },
@@ -104,7 +95,7 @@ export function steerCrowdContacts(
           { kind: "agent", index: j },
         );
       }
-      for (let k: number = 0; k < obstacles.length; ++k)
+      for (let k: number = 0; k < obstacleDistances.length; ++k)
         touch(
           s,
           ({ x, distances }: IKnot): number =>
@@ -138,13 +129,16 @@ interface IKnot {
   /*
    * Each obstacle's signed distance from a point.
    */
-  distances: readonly ((px: number, pz: number) => number)[];
+  distances: readonly steerCrowdContacts.Distance[];
 }
 
 /*
  * Companion types of steerCrowdContacts.
  */
 export namespace steerCrowdContacts {
+  export type Distance = (px: number, pz: number) => number;
+  export type DistanceAt = (t: number) => Distance;
+
   /*
    * An agent with its index in the stacked state's canonical order.
    */

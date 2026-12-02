@@ -15,7 +15,7 @@ import { readMaterialShaderPatches } from "../../internal/readMaterialShaderPatc
 import { sampleFormationCycleMatrix } from "../../internal/sampleFormationCycleMatrix";
 import type { readCollisionMesh } from "./readCollisionMesh";
 import { readCollisionTopology } from "./readCollisionTopology";
-import { readDisplayedBox } from "./readDisplayedBox";
+import { placeDisplayedBox, readDisplayedBox } from "./readDisplayedBox";
 
 /*
  * Read each drawn instance of a batch, named by the generator's slot when it
@@ -43,14 +43,8 @@ export function readCollisionInstances(
     mesh.userData.automovieFormationCycle;
   const take: IAutoMovieRenderFormationCycleTake | undefined = cycle?.active;
   const admitted: boolean = admits(mesh, cycle !== undefined);
-  const topology: readCollisionTopology.ITopology | null =
-    readCollisionTopology(mesh.geometry);
-  const local: THREE.Box3 | null =
-    topology === null
-      ? null
-      : cycle === undefined || take === undefined
-        ? topology.bounds
-        : cycleBounds(mesh.geometry, topology, cycle, take);
+  let localBox: THREE.Box3 | null | undefined;
+  let surface: IInstanceSurface | undefined;
   const instance: THREE.Matrix4 = new THREE.Matrix4();
   for (let index: number = 0; index < mesh.count; ++index) {
     if (budget.parts !== undefined && budget.parts <= 0) return;
@@ -78,11 +72,9 @@ export function readCollisionInstances(
       continue;
     }
     if (cycle === undefined) {
-      const box: IAutoMoviePreparePhysicalGeometry.ICollider | null = readDisplayedBox(
-        mesh,
-        id,
-        placement,
-      );
+      if (localBox === undefined) localBox = readDisplayedBox(mesh.geometry);
+      const box: IAutoMoviePreparePhysicalGeometry.ICollider | null =
+        localBox === null ? null : placeDisplayedBox(id, localBox, placement);
       if (box !== null) {
         add({
           ...owner,
@@ -91,6 +83,18 @@ export function readCollisionInstances(
         continue;
       }
     }
+    if (surface === undefined) {
+      const topology: readCollisionTopology.ITopology | null =
+        readCollisionTopology(mesh.geometry);
+      const local: THREE.Box3 | null =
+        topology === null
+          ? null
+          : cycle === undefined || take === undefined
+            ? topology.bounds
+            : cycleBounds(mesh.geometry, topology, cycle, take);
+      surface = { topology, local };
+    }
+    const { topology, local }: IInstanceSurface = surface;
     const bounds: IAutoMovieSubjectBox | null =
       local === null ? null : readCollisionTopology.worldBox(local, placement);
     if (topology === null || bounds === null) {
@@ -126,6 +130,11 @@ export function readCollisionInstances(
       },
     );
   }
+}
+
+interface IInstanceSurface {
+  readonly topology: readCollisionTopology.ITopology | null;
+  readonly local: THREE.Box3 | null;
 }
 
 /*

@@ -160,13 +160,11 @@ function plan(
   // the figure. A beat is a delivered stroke, so the arm is traced at the
   // goal's own peak speed (`trajectoryArmAtPace`), not a reach's pace.
   const limb: AutoMovieHumanLimb = side === "left" ? "leftArm" : "rightArm";
-  const goals: IAutoMovieMotionHumanActionPlan = {
-    ...composed,
-    posture: (
-      t: number,
-      ...rest: PostureRest
-    ): IAutoMovieMotionHumanPosture => {
-      const at: IAutoMovieMotionHumanPosture = composed.posture(t, ...rest);
+  function prepareGoal(
+    read: IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+      const at: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
       const goal: IAutoMovieHumanLimbGoal = {
         point: AutoMovieEngineVector3.subtract(tip(t), lever),
         rotation,
@@ -174,8 +172,27 @@ function plan(
         bend,
       };
       return { ...at, limbs: { ...at.limbs, [limb]: goal } };
-    },
-  };
+    };
+  }
+  function addGoal(
+    source: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanActionPlan {
+    const { prepare, preparePosture, ...plain } = source;
+    return {
+      ...plain,
+      posture: prepareGoal(source.posture),
+      ...(preparePosture === undefined
+        ? {}
+        : {
+            preparePosture: (channels) =>
+              prepareGoal(preparePosture.call(source, channels)),
+          }),
+      ...(prepare === undefined
+        ? {}
+        : { prepare: () => addGoal(prepare.call(source)) }),
+    };
+  }
+  const goals: IAutoMovieMotionHumanActionPlan = addGoal(composed);
   const traced: IAutoMovieMotionHumanActionPlan = trajectoryArmAtPace(
     context,
     goals,
@@ -187,21 +204,19 @@ function plan(
       end: clock.end,
     },
   );
-  return {
-    ...traced,
-    hands: [side],
-    contacts: [...traced.contacts, humanHeldGrip(held)],
-    holds: [...(traced.holds ?? []), { ...kept, start: 1 }],
-  };
+  function placeHold(
+    source: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanActionPlan {
+    const { prepare, ...plain } = source;
+    return {
+      ...plain,
+      hands: [side],
+      contacts: [...source.contacts, humanHeldGrip(held)],
+      holds: [...(source.holds ?? []), { ...kept, start: 1 }],
+      ...(prepare === undefined
+        ? {}
+        : { prepare: () => placeHold(prepare.call(source)) }),
+    };
+  }
+  return placeHold(traced);
 }
-
-/*
- * The posture reader's arguments after the second.
- */
-type PostureRest =
-  Parameters<IAutoMovieMotionHumanActionPlan["posture"]> extends [
-    number,
-    ...infer R,
-  ]
-    ? R
-    : never;

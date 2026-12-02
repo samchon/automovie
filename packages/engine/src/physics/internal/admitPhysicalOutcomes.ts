@@ -36,5 +36,6 @@ export function admitPhysicalOutcomes(
   for (const [body, time] of Object.entries(input.observedFalls))
     if (!name(body) || time < 0)
       throw new Error("Invalid observed physical fall time");
-  for (const receipt of input.contacts) AutoMovieEnginePhysics.samplePhysicalContactEvents(receipt, 0);
+  for (const receipt of input.contacts)
+    AutoMovieEnginePhysics.prepareSamplePhysicalContactEvents(receipt)(0);
 }

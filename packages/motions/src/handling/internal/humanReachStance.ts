@@ -71,9 +71,10 @@ export function humanReachStance(
   return humanReachStance.choose(context, side, {
     lower: farthest,
     nearer: NEARER.map((ratio: number): number => ratio * arm),
+    entry: { stance: humanReachStance.entered(context.entry.posture), result: false },
+    probe: (stance: pickUpPosture.IStance): boolean => reachesAll(stance.posture),
     toward: (): IAutoMovieVector3 => farthest,
-    reaches: (stance: pickUpPosture.IStance): boolean =>
-      reachesAll(stance.posture),
+    reaches: (tested: boolean): boolean => tested,
   }).stance;
 }
 
@@ -82,10 +83,17 @@ export function humanReachStance(
  * gives it.
  */
 export namespace humanReachStance {
+  /* A stance holding the entered posture. */
+  export function entered(
+    posture: IAutoMovieMotionHumanPosture,
+  ): pickUpPosture.IStance {
+    return { posture, at: () => posture, lower: (lowered) => lowered };
+  }
+
   /*
    * What a law's reach asks of the chooser.
    */
-  export interface IChoice {
+  export interface IChoice<Result> {
     /*
      * The place the body is lowered toward, world metres.
      */
@@ -98,31 +106,44 @@ export namespace humanReachStance {
      */
     nearer: readonly (number | undefined)[];
 
+    /* The law's already evaluated entry stance. */
+    entry: ITested<Result>;
+
+    /* Evaluate a new stance once when its reach is needed. */
+    probe(stance: pickUpPosture.IStance, previous: Result): Result;
+
     /*
      * The place the body turns and steps toward from a stance, world metres.
      */
-    toward(stance: pickUpPosture.IStance): IAutoMovieVector3;
+    toward(tested: Result): IAutoMovieVector3;
 
     /*
      * Whether the law's hand reaches what it must from a stance.
      */
-    reaches(stance: pickUpPosture.IStance): boolean;
+    reaches(tested: Result): boolean;
+  }
+
+  /* A tested stance with the law's result at that stance. */
+  interface ITested<Result> {
+    stance: pickUpPosture.IStance;
+    result: Result;
   }
 
   /*
    * The stance chosen and the one a step left from.
    */
-  export interface IChosen {
+  export interface IChosen<Result> {
     /*
      * The stance the body lowered, turned or stepped into; null where the
      * entry's reaches; the last tried where none reaches.
      */
     stance: pickUpPosture.IStance | null;
 
-    /*
-     * The stance before any step: the chosen one where no step was taken.
-     */
-    before: pickUpPosture.IStance | null;
+    /* The already tested result of the chosen stance, where the choice needed it. */
+    tested: Result | undefined;
+
+    /* The result of the stance before any step. */
+    before: Result;
   }
 
   /*
@@ -143,21 +164,16 @@ export namespace humanReachStance {
    * Parameter choice: The law's places, reaches and admission.
    * Returns: The stance and the one a step left from.
    */
-  export function choose(
+  export function choose<Result>(
     context: IAutoMovieMotionHumanActionContext<object>,
     side: AutoMovieHumanSide,
-    choice: IChoice,
-  ): IChosen {
-    const entry: pickUpPosture.IStance = {
-      posture: context.entry.posture,
-      at: (): IAutoMovieMotionHumanPosture => context.entry.posture,
-      lower: (
-        posture: IAutoMovieMotionHumanPosture,
-      ): IAutoMovieMotionHumanPosture => posture,
-    };
-    if (choice.reaches(entry)) return { stance: null, before: null };
+    choice: IChoice<Result>,
+  ): IChosen<Result> {
+    const { entry }: IChoice<Result> = choice;
+    if (choice.reaches(entry.result))
+      return { stance: null, tested: entry.result, before: entry.result };
     const standing: boolean = context.entry.base.kind === "standing";
-    let stance: pickUpPosture.IStance | null = null;
+    let base: ITested<Result> = entry;
     for (const reach of choice.nearer) {
       function lowering(grip: IAutoMovieVector3): pickUpPosture.IStance {
         return pickUpPosture.lowered(context, side, grip, reach);
@@ -166,24 +182,24 @@ export namespace humanReachStance {
         ? (prepareAttemptHumanTouchStance(lowering)(choice.lower) ?? null)
         : lowering(choice.lower);
       if (tried === null) break;
-      stance = tried;
-      if (choice.reaches(stance)) return { stance, before: stance };
+      const result: Result = choice.probe(tried, base.result);
+      if (choice.reaches(result))
+        return { stance: tried, tested: result, before: result };
+      base = { stance: tried, result };
     }
-    const base: pickUpPosture.IStance = stance ?? entry;
     const turned: pickUpPosture.IStance = pickUpAdjust.turned(
       context,
       side,
-      choice.toward(base),
-      base,
+      choice.toward(base.result),
+      base.stance,
     );
-    if (choice.reaches(turned) || !standing)
-      return { stance: turned, before: turned };
-    return {
-      stance:
-        pickUpAdjustStepped(context, side, choice.toward(turned), turned) ??
-        turned,
-      before: turned,
-    };
+    const result: Result = choice.probe(turned, base.result);
+    if (choice.reaches(result) || !standing)
+      return { stance: turned, tested: result, before: result };
+    const stepped = pickUpAdjustStepped(context, side, choice.toward(result), turned);
+    return stepped === null
+      ? { stance: turned, tested: result, before: result }
+      : { stance: stepped, tested: undefined, before: result };
   }
 }
 

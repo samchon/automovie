@@ -19,6 +19,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanThrowObject,
   IAutoMovieMotionHumanThrowObjectForm,
+  IAutoMovieMotionHumanThrowObjectLaunch,
   IAutoMovieMotionHumanThrowObjectParams,
   IAutoMovieMotionManner,
   IAutoMovieProjectile,
@@ -132,17 +133,6 @@ export namespace throwObject {
    * carries the body: it claims only the parts it moves.
    */
   export const overlay: boolean = true;
-
-  /*
-   * Seconds before and after the release through which the hand carries its
-   * launch velocity (`throwObjectForm.CARRY`).
-   */
-  export const CARRY: number = throwObjectForm.CARRY;
-
-  /*
-   * A launch's drag-free path (`throwObjectLaunch.preparePath`).
-   */
-  export const preparePath = throwObjectLaunch.preparePath;
 
   /*
    * Plan a throw.
@@ -261,6 +251,7 @@ export namespace throwObject {
       style === "windmill"
         ? precisionThrow.prepareWindmill(frame, arm, chamber)
         : undefined;
+    const windup = circle === undefined ? swing.prepareWindup(chamber) : undefined;
     const chambering = prepareMotionClock(clock, "windup", "cocked").progress;
     const recovering = prepareMotionClock(clock, "recover", "end").progress;
     const followed = prepareMotionClock(
@@ -279,7 +270,7 @@ export namespace throwObject {
         return {
           point:
             circle === undefined
-              ? swing.windup(posture, rest.point, chamber, ratio)
+              ? windup!(posture, rest.point, ratio)
               : circle(rest.point, ratio),
           rotation: AutoMovieEngineQuaternion.prepareSlerp(
             rest.rotation,
@@ -289,7 +280,7 @@ export namespace throwObject {
       }
       if (t < carryStart)
         return {
-          point: accelerateCurve((t - cockedAt) / accelerating),
+          point: accelerateCurve(t - cockedAt),
           rotation: cocking,
         };
       const carried: number = t - releasedAt;
@@ -304,14 +295,16 @@ export namespace throwObject {
           rotation:
             carried <= 0
               ? lever.rotation(carried)
-              : AutoMovieEngineQuaternion.prepareSlerp(
-                  lever.rotation(carried),
-                  finished,
-                )(jerk(followed(t))),
+              : (implement === undefined
+                  ? turning
+                  : AutoMovieEngineQuaternion.prepareSlerp(
+                      lever.rotation(carried),
+                      finished,
+                    ))(jerk(followed(t))),
         };
       if (t < followedAt)
         return {
-          point: followCurve((carried - throwObjectForm.CARRY) / following),
+          point: followCurve(carried - throwObjectForm.CARRY),
           rotation: turning(jerk(followed(t))),
         };
       const rest: GripFrame = restAt(posture);
@@ -422,6 +415,16 @@ export namespace throwObject {
       contact: "release",
       primitives: [trunk, throwing, ...throwObjectBalance(context, clock)],
     });
+    const launch: IAutoMovieMotionHumanThrowObjectLaunch.ILaunch = {
+      point: lever.point,
+      velocity: AutoMovieEngineVector3.add(
+        lever.velocity,
+        HumanSupportFrame.prepareAt(context)(context.offset + releasedAt)
+          .velocity,
+      ),
+      time: releasedAt,
+      target,
+    };
     return {
       ...composed,
       ...(style === "windmill"
@@ -436,27 +439,11 @@ export namespace throwObject {
         ? {}
         : { holds: [{ side, prop: implement.prop, start: 1 }] }),
       physicalWindow: { start: cockedAt, end: carryEnd },
-      launch: {
-        point: lever.point,
-        velocity: lever.velocity,
-        time: releasedAt,
-        target,
-      },
-      // The prop leaves the lever's end with the support's velocity added
-      //, turning as asked or at the act's chosen spin.
+      launch,
       launches: precisionThrow.launches(
         context,
         style,
-        throwObjectLaunch.launches(prop, attitude, {
-          point: lever.point,
-          velocity: AutoMovieEngineVector3.add(
-            lever.velocity,
-            HumanSupportFrame.prepareAt(context)(context.offset + releasedAt)
-              .velocity,
-          ),
-          time: releasedAt,
-          target,
-        }),
+        throwObjectLaunch.launches(prop, attitude, launch),
       ),
     };
   }

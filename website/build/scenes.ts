@@ -106,8 +106,13 @@ async function main(): Promise<void> {
   if (at !== -1 && /^[1-9][0-9]*$/.test(asked) === false)
     throw new Error("--jobs requires a whole number of workers");
   const started: number = performance.now();
+  const dependencies = sceneChecks.dependencies();
+  const held: string[] = sceneChecks.PLAYED.filter((id) => dependencies.has(id));
+  for (const id of held)
+    console.log(`WAIT ${id}: ${dependencies.get(id)!.join(", ")}`);
+  const playing: string[] = sceneChecks.PLAYED.filter((id) => !dependencies.has(id));
   const takes: ISceneJob.ITake[] = checkSceneTakes
-    .list(sceneChecks.PLAYED)
+    .list(playing)
     .map(
       (take: checkSceneTakes.ITakeJob): ISceneJob.ITake => ({
         kind: "take",
@@ -121,6 +126,7 @@ async function main(): Promise<void> {
     for (const { scene, takes: read } of readers)
       for (const index of read)
         if (
+          !dependencies.has(scene) &&
           takes.some(
             ({ take }: ISceneJob.ITake): boolean =>
               take.id === scene && take.index === index,
@@ -157,10 +163,10 @@ async function main(): Promise<void> {
   const jobs: ISceneJob[] = [
     ...sceneChecks.CHECKS.flatMap(
       (
-        { name, probe }: sceneChecks.ICheck,
+        { name, probe, probeScene }: sceneChecks.ICheck,
         index: number,
       ): ISceneJob.ICheck[] =>
-        probe === null
+        probe === null || (probeScene !== undefined && dependencies.has(probeScene))
           ? []
           : [{ kind: "check", key: `check ${index}`, id: name, index }],
     ),
@@ -201,7 +207,7 @@ async function main(): Promise<void> {
   if (passed !== total) process.exitCode = 1;
   else
     console.log(
-      `${sceneChecks.PLAYED.length} scenes play every take; their contacts hold.`,
+      `${playing.length} scenes played every take. ${held.length} scenes await package dependencies.`,
     );
 }
 

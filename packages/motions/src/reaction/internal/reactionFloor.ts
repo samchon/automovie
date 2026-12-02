@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
@@ -17,17 +16,13 @@ export function prepareReactionFloor(
 ): (entry: IAutoMovieMotionHumanEntryState) => number {
   const ankleHeight: number = body.measure.ankleHeight;
   return (entry: IAutoMovieMotionHumanEntryState): number => {
-    const sides: readonly AutoMovieHumanSide[] = (
-      ["left", "right"] as const
-    ).filter((side: AutoMovieHumanSide): boolean => entry.feet[side].planted);
-    const read: readonly AutoMovieHumanSide[] =
-      sides.length === 0 ? ["left", "right"] : sides;
-    return (
-      Math.min(
-        ...read.map(
-          (side: AutoMovieHumanSide): number => entry.feet[side].ankle.y,
-        ),
-      ) - ankleHeight
-    );
+    const { left, right }: IAutoMovieMotionHumanEntryState["feet"] = entry.feet;
+    const leftPlanted: boolean = left.planted;
+    const rightPlanted: boolean = right.planted;
+    const ankle: number =
+      leftPlanted === rightPlanted
+        ? Math.min(left.ankle.y, right.ankle.y)
+        : (leftPlanted ? left : right).ankle.y;
+    return ankle - ankleHeight;
   };
 }

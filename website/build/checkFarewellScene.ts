@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -11,14 +12,13 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanSegment,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import { AutoMovieMotionHumanHandFrame, AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
 import { AutoMovieMotionHumanAuditPartner } from "../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditPartner";
-import { HumanHand } from "../../packages/motions/src/posture/internal/HumanHand";
 import { PlaygroundPerformance } from "../src/playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
 import { SCENES_DAILY } from "../src/scenes/data/SCENES_DAILY";
@@ -151,7 +151,7 @@ function checkTake(
       name + " brings both displayed fists together",
     );
     assert(
-      gap(Math.min(a.start, b.start)) > TOUCH &&
+      gap(Math.min(a.entryTime, b.entryTime)) > TOUCH &&
         gap(Math.max(a.end, b.end)) > TOUCH,
       name + " separates on the way in and out",
     );
@@ -159,7 +159,13 @@ function checkTake(
   for (const [a, b] of PAIRS) {
     const audit: IAutoMovieMotionHumanAuditMeasure =
       AutoMovieMotionHumanAuditPartner.measure(
-        film,
+        {
+          end: film.end,
+          bones: (subject) => film.bones(subject),
+          segments: (subject) => film.segments(subject).map((segment) => ({
+            ...segment, plan: segment.motion,
+          })),
+        },
         { subject: a, body: body(film, a) },
         { subject: b, body: body(film, b) },
       ).worst;
@@ -174,11 +180,11 @@ function checkTake(
   named(uli, "comfort");
   assert.equal(tia.at(-1)?.name, "trudge");
   assert.equal(val.at(-1)?.name, "handOnHeart");
-  assert(Math.abs(film.duration - named(tia, "trudge").end) < 1e-9);
+  assert(Math.abs(film.end - named(tia, "trudge").end) < 1e-9);
   for (const { subject } of composition.performers) {
     for (const segment of film.segments(subject))
-      continuous(film, subject, segment.start, segment.end);
-    assert(film.bones(subject)(film.end).has("head"));
+      continuous(film, subject, segment.entryTime, segment.end);
+    assert(film.bones(subject)(film.end)[AutoMovieEngineBoneIndex.head]);
   }
 }
 
@@ -188,22 +194,18 @@ function checkShoulder(
   pat: IAutoMovieMotionHumanSegment,
   heart: IAutoMovieMotionHumanSegment,
 ): void {
-  assert(pat.start >= heart.end, "the shoulder approach follows hand release");
+  assert(pat.entryTime >= heart.end, "the shoulder approach follows hand release");
   const seconds: number = at(pat, "ready");
   const bonesAtContact = film.bones("uli")(seconds);
-  const palm: IAutoMovieVector3 = HumanHand.frame(
-    body(film, "uli"),
-    bonesAtContact,
-    "left",
-    "palm",
-  ).point;
+  const palm: IAutoMovieVector3 = AutoMovieMotionHumanHandFrame.prepareOf(
+    body(film, "uli"), "left", "palm",
+  )(bonesAtContact).point;
   const shoulder: IAutoMovieHumanoidSurfaces.IFrame = body(film, "val").surfaces
     .regions.shoulderLeft;
   const radius: number | undefined = shoulder.radius;
   assert(radius !== undefined, "Val's left shoulder supplies a contact radius");
-  const site = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-    shoulder,
-    film.bones("val")(seconds).get(shoulder.bone)!,
+  const site = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(shoulder)(
+    film.bones("val")(seconds)[AutoMovieEngineBoneIndex[shoulder.bone]]!,
   );
   const gap: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     palm,
@@ -221,9 +223,9 @@ function checkShoulder(
     tangent <= radius,
     `the palm lies outside the shoulder by ${tangent - radius} m`,
   );
-  const entry = film.bones("uli")(pat.start);
+  const entry = film.bones("uli")(pat.entryTime);
   const observed = [
-    film.bones("uli")((pat.start + seconds) / 2),
+    film.bones("uli")((pat.entryTime + seconds) / 2),
     bonesAtContact,
   ];
   for (const toe of ["leftToes", "rightToes"] as const)
@@ -231,8 +233,8 @@ function checkShoulder(
       observed.every(
         (frame) =>
           AutoMovieEngineVector3.distance(
-            entry.get(toe)!.worldPosition,
-            frame.get(toe)!.worldPosition,
+            entry[AutoMovieEngineBoneIndex[toe]]!.worldPosition,
+            frame[AutoMovieEngineBoneIndex[toe]]!.worldPosition,
           ) <= TOUCH,
       ),
       toe + " retains its world support at the sampled approach frames",
@@ -272,7 +274,7 @@ function kiss(
     name + " meets " + region + " through the hold",
   );
   assert(
-    gap(segment.start) > FACE && gap(segment.end) > FACE,
+    gap(segment.entryTime) > FACE && gap(segment.end) > FACE,
     name + " separates at entry and exit",
   );
   return part;
@@ -293,11 +295,11 @@ function named(
 
 /** The film second of a named action event. */
 function at(segment: IAutoMovieMotionHumanSegment, name: string): number {
-  const event: IAutoMovieMotionEvent | undefined = segment.plan.events.find(
+  const event: IAutoMovieMotionEvent | undefined = segment.motion.events.find(
     (candidate: IAutoMovieMotionEvent): boolean => candidate.name === name,
   );
   assert(event, segment.name + " supplies " + name);
-  return segment.start + event.share * segment.plan.duration;
+  return segment.offset + event.ratio * segment.motion.end;
 }
 
 /** A performer's body. */
@@ -317,10 +319,9 @@ function skin(
 ): IAutoMovieVector3 {
   const frame: IAutoMovieHumanoidSurfaces.IFrame = body(film, subject).surfaces
     .regions[region];
-  return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-    frame,
-    film.bones(subject)(seconds).get(frame.bone)!,
-  ).point;
+  return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame)(
+    film.bones(subject)(seconds)[AutoMovieEngineBoneIndex[frame.bone]]!,
+  );
 }
 
 /** The contact surface of the closed right hand. */
@@ -329,13 +330,9 @@ function fist(
   subject: string,
   seconds: number,
 ): IAutoMovieVector3 {
-  return HumanHand.frame(
-    body(film, subject),
-    film.bones(subject)(seconds),
-    "right",
-    "fist",
-    "fist",
-  ).point;
+  return AutoMovieMotionHumanHandFrame.prepareAt(
+    film, subject, "right", "fist", "fist",
+  )(seconds).point;
 }
 
 /** No landmark jumps across a segment boundary inside the film. */
@@ -347,15 +344,15 @@ function continuous(
 ): void {
   for (const seconds of [entry, exit]) {
     if (seconds <= 0 || seconds >= film.end) continue;
-    const prior: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+    const prior: IAutoMovieResolvedBones =
       film.bones(subject)(seconds - STEP);
-    const next: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = film.bones(
+    const next: IAutoMovieResolvedBones = film.bones(
       subject,
     )(seconds + STEP);
     for (const site of LANDMARKS) {
       const distance: number = AutoMovieEngineVector3.distance(
-        prior.get(site)!.worldPosition,
-        next.get(site)!.worldPosition,
+        prior[AutoMovieEngineBoneIndex[site]]!.worldPosition,
+        next[AutoMovieEngineBoneIndex[site]]!.worldPosition,
       );
       assert(
         distance <= FACE,

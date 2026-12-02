@@ -2,8 +2,8 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMoviePhysicalRecoveryState } from "./IAutoMoviePhysicalRecoveryState";
 
 /**
- * Recovery policy, checkpoint state and one tick's plain controller result. The
- * controller mutates its caller-owned state; results share that same state.
+ * Recovery policy, checkpoint state and one tick's plain controller result.
+ * The caller retains the next state returned by the controller.
  */
 export namespace IAutoMovieAdvancePhysicalBalance {
   /**
@@ -25,8 +25,8 @@ export namespace IAutoMovieAdvancePhysicalBalance {
      */
     rootShift?: IAutoMovieVector3;
     /**
-     * Same mutable input state after this tick's swing/landing/ownership
-     * updates.
+     * State after this tick's swing, landing and ownership updates. Unchanged
+     * data may be shared with the input.
      */
     state: IAutoMoviePhysicalRecoveryState;
     /**

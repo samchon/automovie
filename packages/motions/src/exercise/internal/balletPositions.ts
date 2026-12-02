@@ -19,6 +19,7 @@ import type {
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { ExerciseKey } from "./ExerciseKey";
+import { danceGrooveEnvelope } from "./danceGrooveEnvelope";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
@@ -223,7 +224,8 @@ export namespace balletPositions {
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement
     > = feet(context, p.position ?? 1, turnout, front);
-    const arrive: number = beats.at(1);
+    const first: number = beats.at(1);
+    const arrive: number = danceGrooveEnvelope.setupEnd(beats);
     const end: number = beats.at(beats.count) + beats.period;
 
     const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
@@ -233,7 +235,7 @@ export namespace balletPositions {
       if (movement === "hold" || t <= arrive) return 0;
       const k: number = Math.min(
         beats.count,
-        Math.floor((t - arrive) / beats.period) + 1,
+        Math.floor((t - first) / beats.period) + 1,
       );
       const from: number = k % 2 === 0 ? 1 : 0;
       const at: number = beats.at(k);

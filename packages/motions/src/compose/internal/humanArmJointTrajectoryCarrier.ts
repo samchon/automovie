@@ -3,15 +3,15 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { motionHumanArmJointCarry } from "./motionHumanArmJointCarry";
+import { prepareHumanArmJointCarry } from "./motionHumanArmJointCarry";
 import type { IHumanArmJointTrajectoryInput } from "./IHumanArmJointTrajectoryInput";
 import type { HumanArmJointTrajectoryReader } from "./HumanArmJointTrajectoryReader";
 import type { IHumanArmJointTrajectoryCarrier } from "./IHumanArmJointTrajectoryCarrier";
-import { motionHumanArmJointTrajectory } from "./motionHumanArmJointTrajectory";
+import { prepareHumanArmJointTrajectory } from "./motionHumanArmJointTrajectory";
 
 /*
  * A plan's joint-space carrier: a plan that carries its arms by
- * `motionHumanArmJointCarry` inside its posture carries them through
+ * `prepareHumanArmJointCarry` inside its posture carries them through
  * this instead. Its `prepare` solves the knot trajectory from the plan's own
  * carry inputs over the stretches the law carries on, and the posture takes its
  * reader, which reads no held angles; without it every carry is the joint-space
@@ -22,12 +22,13 @@ import { motionHumanArmJointTrajectory } from "./motionHumanArmJointTrajectory";
 export function prepareHumanArmJointTrajectoryCarrier(
   body: IAutoMovieMotionHumanBody,
 ): IHumanArmJointTrajectoryCarrier {
+  const carry: ReturnType<typeof prepareHumanArmJointCarry> =
+    prepareHumanArmJointCarry(body);
   return {
     carry: (
       input: IHumanArmJointTrajectoryInput,
     ): IAutoMovieMotionHumanPosture =>
-      motionHumanArmJointCarry(
-        body,
+      carry(
         input.posture,
         input.held,
         input.weight,
@@ -47,9 +48,9 @@ export function prepareHumanArmJointTrajectoryCarrier(
         first === undefined
           ? []
           : (input((first[0] + first[1]) / 2)?.sides ?? []);
-      return motionHumanArmJointTrajectory(
+      return prepareHumanArmJointTrajectory(
         body,
-        stretches,
+        stretches.map(([start, end]) => ({ start, end })),
         (t: number): IHumanArmJointTrajectoryInput =>
           input(t) ?? { posture: shown(t), sides, held: {}, weight: 1 },
       );

@@ -19,9 +19,9 @@ import { AutoMovieEnginePhysicalStanceHip } from "./AutoMovieEnginePhysicalStanc
 import { AutoMovieEnginePhysicalStancePressure } from "./AutoMovieEnginePhysicalStancePressure";
 import { AutoMovieEnginePhysicalStanceSupport } from "./AutoMovieEnginePhysicalStanceSupport";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import { physicalSupportFootprint } from "./internal/physicalSupportFootprint";
 import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
+import { preparePhysicalSupportFootprint } from "./internal/physicalSupportFootprint";
 
 /**
  * The stance's support wrench for one balance step
@@ -184,7 +184,13 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
     prepared: IPrepareInput,
   ): (input: IInput) => IResult | undefined {
     const { settings, body, limbs } = prepared;
+    const supportPoints = limbs.map((limb) =>
+      AutoMovieEnginePhysics.preparePhysicalSupportPoint(limb.localPoint),
+    );
     const floor: number = settings.floor;
+    const footprints = limbs.map((limb) =>
+      preparePhysicalSupportFootprint(body.profile, limb, floor),
+    );
     const gravity: number =
       AutoMovieEngineVector3.length(settings.gravity) *
       (body.mode.kind === "exaggerated" ? body.mode.gravity : 1);
@@ -260,18 +266,12 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
         (foot: IInputFoot): IDemandOutline => ({
           foot,
           outline: hullOf(
-            physicalSupportFootprint(
-              body.profile,
-              (bone: string): IAutoMovieRigidTransform | undefined =>
-                input.planted[bone],
-              limbs[foot.limb]!,
-              floor,
-            ),
+            footprints[foot.limb]!((bone) => input.planted[bone]),
           ),
         }),
       )
       .filter((entry: IDemandOutline): boolean => entry.outline.length > 0);
-    if (outlines.length === 0) return undefined;
+    if (!outlines.some(({ foot }) => foot.bearing > 0)) return undefined;
     // The reference lies on the planted polygon; the command on what can bear
     // now (`support`).
     const planted: IAutoMovieVector3[] = shrink(
@@ -279,22 +279,6 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
         outlines.flatMap((entry: IDemandOutline) => entry.outline),
       ),
     );
-    const bearable: AutoMovieEnginePhysicalStanceSupport.ISupportResult<IInputFoot> =
-      support(
-        outlines
-          .filter(({ foot }: IDemandOutline): boolean => foot.bearing > 0)
-          .map(({ foot, outline }: IDemandOutline) => ({
-            limb: foot,
-            outline,
-            bearing: foot.bearing,
-            flat: foot.flat,
-            ankle: { ...foot.ankle, y: floor },
-            ...(foot.edge ? { edge: foot.edge } : {}),
-          })),
-      );
-    const bearing: IDemandBearingItem[] = bearable.feet;
-    if (bearing.length === 0) return undefined;
-    const polygon: IAutoMovieVector3[] = bearable.polygon;
     let center: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     let velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     for (const [index, segment] of body.profile.segments.entries()) {
@@ -333,12 +317,6 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
           y: floor,
           z: input.center.z + input.velocity.z / omega,
         });
-    const command: IAutoMovieVector3 =
-      AutoMovieEnginePhysicalStanceAllocation.law(
-        capture,
-        reference,
-        input.bias,
-      );
     const lift: number = Math.max(
       lowest,
       Math.min(
@@ -357,51 +335,52 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
     // support cascade's torsional rows carry within their levers' cones
     // (`AutoMovieEngineXpbdSupportRows`).
 
+    function allocateStance(): AutoMovieEnginePhysicalStanceAllocation.IAllocateResult {
+    const bearable: AutoMovieEnginePhysicalStanceSupport.ISupportResult<IInputFoot> =
+      support(
+        outlines
+          .filter(({ foot }: IDemandOutline): boolean => foot.bearing > 0)
+          .map(({ foot, outline }: IDemandOutline) => ({
+            limb: foot,
+            outline,
+            bearing: foot.bearing,
+            flat: foot.flat,
+            ankle: { ...foot.ankle, y: floor },
+            ...(foot.edge ? { edge: foot.edge } : {}),
+          })),
+      );
+    const bearing: IDemandBearingItem[] = bearable.feet;
     // No foot is asked for more of the weight than its leg's joints hold at
     // its present pose (`AutoMovieEnginePhysicalLegCapacity`): the command's region is the
     // support cut to where every foot's share stays within its capacity.
-    const capacity: IAutoMovieVector3[] | undefined =
-      AutoMovieEnginePhysicalLegCapacity.region(
-        bearing.map(({ limb, points }) => {
-          const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-            points.reduce(
-              (
-                sum: IAutoMovieVector3,
-                p: IAutoMovieVector3,
-              ): IAutoMovieVector3 => AutoMovieEngineVector3.add(sum, p),
-              { x: 0, y: 0, z: 0 },
-            ),
-            1 / Math.max(1, points.length),
-          );
-          return {
-            points,
-            share:
-              capacities[limb.limb]!({
-                segments,
-                point: { ...middle, y: floor },
-              }) / lift,
-          };
-        }),
+    const limits = bearing.map(({ limb, points }) => {
+      const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        points.reduce(
+          (sum: IAutoMovieVector3, p: IAutoMovieVector3): IAutoMovieVector3 =>
+            AutoMovieEngineVector3.add(sum, p),
+          { x: 0, y: 0, z: 0 },
+        ),
+        1 / Math.max(1, points.length),
       );
+      const point: IAutoMovieVector3 = { ...middle, y: floor };
+      return {
+        limb,
+        point,
+        points,
+        share: capacities[limb.limb]!({ segments, point }) / lift,
+      };
+    });
+    const capacity: IAutoMovieVector3[] | undefined =
+      AutoMovieEnginePhysicalLegCapacity.region(limits);
     // Each bearing foot's present load at its bearing points' middle: its
     // measured floor load, or its bearing share of the lift without one.
     const shares: number = bearing.reduce(
       (sum: number, { limb }): number => sum + limb.bearing,
       0,
     );
-    const carried: IDemandCarriedItem[] = bearing.map(({ limb, points }) => ({
+    const carried: IDemandCarriedItem[] = limits.map(({ limb, point }) => ({
       limb: limb.limb,
-      point: {
-        ...AutoMovieEngineVector3.scale(
-          points.reduce(
-            (sum: IAutoMovieVector3, p: IAutoMovieVector3): IAutoMovieVector3 =>
-              AutoMovieEngineVector3.add(sum, p),
-            { x: 0, y: 0, z: 0 },
-          ),
-          1 / Math.max(1, points.length),
-        ),
-        y: floor,
-      },
+      point,
       force:
         limb.load ?? (lift * limb.bearing) / Math.max(1e-9, shares),
     }));
@@ -413,62 +392,39 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
         AutoMovieEnginePhysicalLegCapacity.intersect(outline, capacity);
       return cut.length >= 3 ? cut : outline;
     }
-    // A two-support body's centre of pressure and pivot are IHMC's
-    // capture-point feedback controller's (`AutoMovieEnginePhysicalBipedPressure`); the
-    // law's command, the allocation and the trunk's offset are not used.
-    const icp: AutoMovieEnginePhysicalBipedPressure.IResult | undefined =
-      input.icp
-        ? biped({
-            state: input.icp.state,
-            outlines: outlines.map(
-              (entry: IDemandOutline): IAutoMovieVector3[] => entry.outline,
-            ),
-            ...(input.icp.desired ? { desired: input.icp.desired } : {}),
-            authored: { center: input.center, velocity: input.velocity },
-            center,
-            velocity,
-            omega,
-          })
-        : undefined;
-    const room: ((axis: IAutoMovieVector3) => number) | undefined = icp
-      ? undefined
-      : hipRoom({ segments, stance: carried });
+    const room: (axis: IAutoMovieVector3) => number =
+      hipRoom({ segments, stance: carried });
     const strategyOf:
       | ((
           direction: IAutoMovieVector3,
         ) => AutoMovieEnginePhysicalStanceHip.IHipResult | undefined)
       | undefined =
-      !icp && input.intended
+      input.intended
         ? hip({
             segments,
             stance: input.stance.map((foot: IInputFoot): number => foot.limb),
             intended: input.intended,
           })
         : undefined;
-    const {
-      pressure,
-      pivot,
-      clamped,
-      strategy,
-    }: AutoMovieEnginePhysicalStanceAllocation.IAllocateResult = icp
-      ? { pressure: icp.pressure, pivot: icp.pivot, clamped: !icp.converged }
-      : allocate({
+    return allocate({
           capture,
           reference,
-          command,
+          command: AutoMovieEnginePhysicalStanceAllocation.law(
+            capture, reference, input.bias,
+          ),
           offset: {
             x: input.torque.z / lift,
             y: 0,
             z: -input.torque.x / lift,
           },
-          shrunken: capped(polygon),
+          shrunken: capped(bearable.polygon),
           support: capped(bearable.hull),
           // The bearing feet's hips deliver the ground's moment on the body
           // with the room their feet's forces leave them (`hipRoom`): the
           // pivot's offset along d turns the body about the axis across it,
           // (d_z, 0, -d_x).
           bound: (direction: IAutoMovieVector3): number =>
-            room!({ x: direction.z, y: 0, z: -direction.x }) / lift,
+            room({ x: direction.z, y: 0, z: -direction.x }) / lift,
           ...(strategyOf
             ? {
                 hip: (direction: IAutoMovieVector3): number | undefined => {
@@ -489,6 +445,25 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
               }
             : {}),
         });
+    }
+    const icp: AutoMovieEnginePhysicalBipedPressure.IResult | undefined =
+      input.icp
+        ? biped({
+            state: input.icp.state,
+            outlines: outlines.map(
+              (entry: IDemandOutline): IAutoMovieVector3[] => entry.outline,
+            ),
+            ...(input.icp.desired ? { desired: input.icp.desired } : {}),
+            authored: { center: input.center, velocity: input.velocity },
+            center,
+            velocity,
+            omega,
+          })
+        : undefined;
+    const { pressure, pivot, clamped, strategy }: AutoMovieEnginePhysicalStanceAllocation.IAllocateResult =
+      icp
+        ? { pressure: icp.pressure, pivot: icp.pivot, clamped: !icp.converged }
+        : allocateStance();
     const aimed: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       {
         x: mass * omega * omega * (center.x - pivot.x),
@@ -502,12 +477,10 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
     // the body's maximum root force, as the root's other tasks hold theirs
     // (`physicalRootExternal`, `physicalCentroidalTask`).
     const most: number = body.maximumRootForce * input.strength;
+    const size: number = icp ? AutoMovieEngineVector3.length(aimed) : 0;
     const force: IAutoMovieVector3 =
-      icp && AutoMovieEngineVector3.length(aimed) > most
-        ? AutoMovieEngineVector3.scale(
-            aimed,
-            most / AutoMovieEngineVector3.length(aimed),
-          )
+      icp && size > most
+        ? AutoMovieEngineVector3.scale(aimed, most / size)
         : aimed;
     const reaction: IAutoMovieVector3 = {
       x: -(pressure.z - pivot.z) * lift,
@@ -533,10 +506,7 @@ export namespace AutoMovieEnginePhysicalStanceDemand {
               const limb: IAutoMovieFootfallPattern.ILimb = limbs[foot.limb]!;
               return {
                 limb: foot.limb,
-                origin: AutoMovieEnginePhysics.physicalSupportPoint(
-                  input.planted[limb.bone]!,
-                  limb.localPoint,
-                ),
+                origin: supportPoints[foot.limb]!(input.planted[limb.bone]!),
                 outline,
               };
             },

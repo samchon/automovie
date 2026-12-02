@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanWireFlight,
   IAutoMovieQuaternion,
@@ -20,9 +21,8 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 
 /*
  * A wire flight's touches (`IAutoMovieMotionHumanWireFlight.ITouch`): each hand
@@ -74,6 +74,10 @@ export namespace wireFlightTouches {
   ): IAutoMovieMotionHumanActionPlan {
     const window: number = Math.min(TOUCH, duration / 4);
     const plateau: number = window / 4;
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(context.body);
     const admitted: readonly IAdmitted[] = touches.map(
       (touch: IAutoMovieMotionHumanWireFlight.ITouch, k: number): IAdmitted => {
         if (touch.ratio < 0 || touch.ratio > 1)
@@ -137,6 +141,7 @@ export namespace wireFlightTouches {
         held,
         duration,
         p.part,
+        resolve,
       );
       const start: IRampKey = key(p.time - plateau - window);
       const reached: IRampKey = key(p.time - plateau);
@@ -149,9 +154,8 @@ export namespace wireFlightTouches {
       };
     });
 
-    const contacts: IAutoMovieMotionHumanContactWindow[] = [
-      ...held.contacts,
-      ...placed.flatMap((p: IPlaced): IAutoMovieMotionHumanContactWindow[] =>
+    const contacts: IAutoMovieMotionHumanContactWindow[] =
+      placed.flatMap((p: IPlaced): IAutoMovieMotionHumanContactWindow[] =>
         p.touch.target.kind === "prop"
           ? [
               {
@@ -163,23 +167,19 @@ export namespace wireFlightTouches {
               },
             ]
           : [],
-      ),
-    ];
-    return {
-      ...held,
-      contacts,
-      physicalWindow: null,
-      posture: (
+      );
+    function prepareRead(
+      read: IAutoMovieMotionHumanActionPlan.Read,
+      touches: readonly IPlaced[],
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      if (touches.length === 0) return read;
+      return (
         t: number,
-        channels?: readonly AutoMovieMotionHumanChannel[],
         projection?: IAutoMovieMotionHumanPosture.Projection,
+        evaluation?: IAutoMovieMotionHumanEvaluation,
       ): IAutoMovieMotionHumanPosture => {
-        let posture: IAutoMovieMotionHumanPosture = held.posture(
-          t,
-          channels,
-          projection,
-        );
-        for (const { part, time, point, bend, coming, going } of placed) {
+        let posture: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
+        for (const { part, time, point, bend, coming, going } of touches) {
           // Full on its surface for the plateau the contact spans, ramping in
           // and out over `window` on either side of it.
           const w: number = Math.min(
@@ -192,20 +192,67 @@ export namespace wireFlightTouches {
           // would leap onto the surface as the ramp starts. Where the flight
           // writes no goal of its own for the limb, its shaped joints place
           // the joint and the knee or elbow the ramp leaves (`ramped`).
-          if (part.read(posture) === undefined && w < 1)
-            posture = part.write(
-              posture,
-              t < time ? coming(posture, w) : going(posture, 1 - w),
-            );
-          posture = mixHumanPosture(
-            posture,
-            part.write(posture, { point, bend, planted: w >= 1 }),
-            AutoMovieEngineMotionSampling.minimumJerkShare(w),
-          );
+          const own: IAutoMovieHumanLimbGoal | undefined = part.read(posture);
+          const from: IAutoMovieHumanLimbGoal | undefined = own ?? (w < 1
+            ? (t < time ? coming(posture, w) : going(posture, 1 - w))
+            : undefined);
+          const weight: number = share(w);
+          if (weight <= 0) {
+            if (own === undefined && from !== undefined) posture = part.write(posture, from);
+            continue;
+          }
+          posture = part.write(posture, weight >= 1 || from === undefined
+            ? { point, bend, planted: w >= 1 }
+            : {
+                ...from,
+                point: toward(from.point, point, weight),
+                bend: toward(from.bend, bend, weight),
+              });
         }
         return posture;
-      },
-    };
+      };
+    }
+    function preparePlan(
+      plan: IAutoMovieMotionHumanActionPlan,
+    ): IAutoMovieMotionHumanActionPlan {
+      const { prepare, preparePosture, ...source } = plan;
+      return {
+        ...source,
+        contacts: [...plan.contacts, ...contacts],
+        physicalWindow: null,
+        posture: prepareRead(plan.posture, placed),
+        ...(preparePosture === undefined
+          ? {}
+          : {
+              preparePosture: (
+                channels: readonly AutoMovieMotionHumanChannel[],
+              ): IAutoMovieMotionHumanActionPlan.Read => {
+                const selected: readonly IPlaced[] = placed.filter(({ part }) =>
+                  channels.includes(part.channel),
+                );
+                const demand: readonly AutoMovieMotionHumanChannel[] =
+                  selected.length === 0
+                    ? channels
+                    : [...channels, "root", "trunk"];
+                return prepareRead(preparePosture.call(plan, demand), selected);
+              },
+            }),
+        ...(prepare === undefined
+          ? {}
+          : {
+              prepare: (): IAutoMovieMotionHumanActionPlan =>
+                preparePlan(prepare.call(plan)),
+            }),
+      };
+    }
+    return preparePlan(held);
+  }
+
+  function toward(a: IAutoMovieVector3, b: IAutoMovieVector3, share: number): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      a,
+      AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(b, a), share),
+    );
   }
 
   /*
@@ -217,8 +264,11 @@ export namespace wireFlightTouches {
     held: IAutoMovieMotionHumanActionPlan,
     duration: number,
     { read, end, middle }: ITouching,
+    resolve: ReturnType<typeof prepareResolveHumanPosture>,
   ): (t: number) => IRampKey {
     const bones: readonly AutoMovieHumanoidBone[] = [end, middle];
+    const poseOf: ReturnType<typeof preparePoseBones> =
+      preparePoseBones(context.body, bones);
     const endIndex: number = AutoMovieEngineBoneIndex[end];
     const middleIndex: number = AutoMovieEngineBoneIndex[middle];
     return (t: number): IRampKey => {
@@ -236,11 +286,7 @@ export namespace wireFlightTouches {
       const own: IAutoMovieHumanLimbGoal | undefined = read(posture);
       if (own !== undefined)
         return { point: local(own.point), bend: local(own.bend) };
-      const shown: IAutoMovieResolvedBones = poseBones(
-        context.body,
-        resolveHumanPosture(context.body, posture).pose,
-        bones,
-      );
+      const shown: IAutoMovieResolvedBones = poseOf(resolve(posture).pose);
       return {
         point: local(shown[endIndex]!.worldPosition),
         bend: local(shown[middleIndex]!.worldPosition),
@@ -294,6 +340,8 @@ export namespace wireFlightTouches {
    * The limb a hand or foot touches with.
    */
   interface ITouching {
+    /* The channel the touch writes. */
+    readonly channel: AutoMovieMotionHumanChannel;
     /*
      * Whether a foot touches.
      */
@@ -323,6 +371,7 @@ export namespace wireFlightTouches {
   ): ITouching {
     if (part === "leftFoot")
       return {
+        channel: "leftLeg",
         leg: true,
         end: "leftFoot",
         middle: "leftLowerLeg",
@@ -334,6 +383,7 @@ export namespace wireFlightTouches {
       };
     if (part === "rightFoot")
       return {
+        channel: "rightLeg",
         leg: true,
         end: "rightFoot",
         middle: "rightLowerLeg",
@@ -345,6 +395,7 @@ export namespace wireFlightTouches {
       };
     if (part === "leftHand")
       return {
+        channel: "leftArm",
         leg: false,
         end: "leftHand",
         middle: "leftLowerArm",
@@ -355,6 +406,7 @@ export namespace wireFlightTouches {
         }),
       };
     return {
+      channel: "rightArm",
       leg: false,
       end: "rightHand",
       middle: "rightLowerArm",
@@ -431,4 +483,4 @@ export namespace wireFlightTouches {
 /*
  * The flight stage and its typed target reader.
  */
-type TouchContext = "body" | "prepareAim" | "start";
+type TouchContext = "body" | "prepareAim" | "offset";

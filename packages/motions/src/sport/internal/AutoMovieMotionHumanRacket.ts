@@ -21,13 +21,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { humanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
-import { humanPlacedShoulders } from "../../compose/internal/humanPlacedShoulders";
+import { prepareHumanPlacedGrid } from "../../compose/internal/humanPlacedGrid";
+import { prepareHumanPlacedShoulders } from "../../compose/internal/humanPlacedShoulders";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionManner } from "../../compose/internal/motionManner";
@@ -40,7 +40,7 @@ import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouc
 import { prepareMotionClockWave } from "../../compose/internal/prepareMotionClockWave";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Racket stroke dispatch and the original solo racket or golf positions. The
@@ -143,13 +143,14 @@ export namespace AutoMovieMotionHumanRacket {
       posture: IAutoMovieMotionHumanPosture,
       v: IAutoMovieVector3,
     ): IAutoMovieVector3 {
-      return humanFramePoint(
-        { origin: { x: 0, y: 0, z: 0 }, yaw: posture.yaw },
-        v,
-      );
+      return prepareHumanFramePoint({
+        origin: { x: 0, y: 0, z: 0 },
+        yaw: posture.yaw,
+      })(v);
     }
     const leftward: IAutoMovieVector3 = local(entry, { x: 1, y: 0, z: 0 });
     const arm: number = m.upperArm + m.forearm;
+    const shoulders = prepareHumanPlacedShoulders(body);
     const primitives: IAutoMovieMotionHumanPrimitive[] = [];
     let held: IAutoMovieMotionHumanHeld.IHeld | undefined;
     let contacts: IAutoMovieMotionHumanContactWindow[] =
@@ -162,12 +163,13 @@ export namespace AutoMovieMotionHumanRacket {
       ) => IAutoMovieVector3,
       bend: PlanGripBend,
     ): IAutoMovieMotionHumanPrimitive[] {
+      const facing: IAutoMovieVector3 = { x: hand === "left" ? 1 : -1, y: 0, z: 0 };
       return humanPlacedArm({
         body,
         side: hand,
         start: 0,
         end: clock.end,
-        rest: humanArmAnglesAngles(context.entry.pose, hand),
+        rest: prepareHumanArmAnglesAngles(hand)(context.entry.pose),
         weight: into,
         span,
         // The clock is the law's own and a slower tempo lengthens it, except
@@ -181,7 +183,7 @@ export namespace AutoMovieMotionHumanRacket {
         shape: "fist",
         place: (posture: IAutoMovieMotionHumanPosture, t: number) => ({
           point: place(posture, t),
-          facing: local(posture, { x: hand === "left" ? 1 : -1, y: 0, z: 0 }),
+          facing: local(posture, facing),
           forward: local(posture, { x: 0, y: 0, z: 1 }),
         }),
         bend,
@@ -205,18 +207,18 @@ export namespace AutoMovieMotionHumanRacket {
         limbs: {},
       };
       const handle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        humanPlacedGrid(body, standing, side, {
+        prepareHumanPlacedGrid(body, side, {
           height: "waist",
           lateral: "centre",
           distance: "mid",
-        }),
-        humanPlacedShoulders(body, standing),
+        })(standing),
+        shoulders(standing),
       );
       function racketPlace(
         posture: IAutoMovieMotionHumanPosture,
       ): IAutoMovieVector3 {
         return AutoMovieEngineVector3.add(
-          humanPlacedShoulders(body, posture),
+          shoulders(posture),
           AutoMovieEngineQuaternion.rotateVector(
             humanPostureHeading(posture),
             handle,
@@ -266,29 +268,32 @@ export namespace AutoMovieMotionHumanRacket {
         2,
       );
       const waggle: number = 0.05 * arm;
-      for (const hand of ["left", "right"] as const)
+      const below: number = arm * HANG;
+      for (const hand of ["left", "right"] as const) {
+        const beside: IAutoMovieVector3 = {
+          x: (hand === "left" ? 0.5 : -0.5) * m.hand * 0.3,
+          y: hand === side ? -m.hand * 0.4 : 0,
+          z: 0,
+        };
         primitives.push(
           ...grip(
             hand,
             (posture: IAutoMovieMotionHumanPosture, t: number) => {
               // Hanging below the shoulders: their midpoint dropped by `HANG` of the arm, which leaves the lower hand's wrist inside the arm's reach through the waggle.
               const shoulder: IAutoMovieVector3 =
-                humanPlacedShoulders(body, posture);
+                shoulders(posture);
               return AutoMovieEngineVector3.add(
-                { x: shoulder.x, y: shoulder.y - arm * HANG, z: shoulder.z },
+                { x: shoulder.x, y: shoulder.y - below, z: shoulder.z },
                 AutoMovieEngineVector3.add(
                   local(posture, { x: 0, y: 0, z: waggle * wave(t) }),
-                  local(posture, {
-                    x: (hand === "left" ? 0.5 : -0.5) * m.hand * 0.3,
-                    y: hand === side ? -m.hand * 0.4 : 0,
-                    z: 0,
-                  }),
+                  local(posture, beside),
                 ),
               );
             },
             "forward",
           ),
         );
+      }
     }
     const plan: IAutoMovieMotionHumanActionPlan = {
       ...composeMotionHumanAction({

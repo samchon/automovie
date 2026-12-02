@@ -12,7 +12,7 @@ import { HumanArmSeed } from "./HumanArmSeed";
 import { HumanArmTrajectory } from "./HumanArmTrajectory";
 import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 import { prepareReadHumanArmTrajectoryAdmission } from "./readHumanArmTrajectoryAdmission";
-import { HumanArmTrajectoryContactCircle } from "./HumanArmTrajectoryContactCircle";
+import { prepareHumanArmTrajectoryContactCircle } from "./HumanArmTrajectoryContactCircle";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
 import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
@@ -23,7 +23,7 @@ import { readHumanArmFrameGrid } from "./readHumanArmFrameGrid";
 import { prepareTraceHumanArmWaypoints } from "./traceHumanArmWaypoints";
 import { HumanArmTrajectoryPaced } from "./HumanArmTrajectoryPaced";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { HumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
+import { prepareHumanArmTrajectoryPlayback } from "./HumanArmTrajectoryPlayback";
 import { HumanArmTrajectoryRetime } from "./HumanArmTrajectoryRetime";
 import { HumanArmTrajectoryStretch } from "./HumanArmTrajectoryStretch";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
@@ -32,7 +32,7 @@ import { prepareNameArmTrajectoryPair } from "./nameArmTrajectoryPair";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { prepareHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
 import { windowHumanArmTrajectoryContext } from "./HumanArmTrajectoryContext";
-import { HumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate";
 
 /*
  * The work of `HumanArmTrajectory.solve`: one solve per span. A refused
@@ -67,7 +67,8 @@ export function planHumanArmTrajectory(
   const grid: readonly number[] =
     trajectory?.read.context.times ??
     readHumanArmFrameGrid(times[0]!, times[times.length - 1]!);
-  const snapped: number[] = HumanArmTrajectoryStretch.snap(grid, times);
+  const snap = HumanArmTrajectoryStretch.prepareSnap(grid);
+  const snapped: number[] = snap(times);
   const first: HumanArmTrajectory.IProblem = read(
     snapped.map((g: number): number => grid[g]!),
   );
@@ -103,6 +104,8 @@ export function planHumanArmTrajectory(
     problem,
   );
   if (inside !== undefined) throw inside;
+  const evaluate = prepareHumanArmTrajectoryEvaluate(fine);
+  const bounded = HumanArmTrajectoryKnots.prepareBounded(fine);
 
   // A laid trajectory whose worst term is its speed has the transports its
   // reading fails retimed along their own paths (TOPP-RA,
@@ -121,23 +124,22 @@ export function planHumanArmTrajectory(
     trajectory.read.evaluation !== undefined
   ) {
     const span: number = fine.times[fine.n - 1]! - fine.times[0]!;
-    const retimed: HumanArmTrajectoryRetime.ITransports = HumanArmTrajectoryRetime.transports(
-      fine,
+    const retimed: HumanArmTrajectoryRetime.ITransports = HumanArmTrajectoryRetime.prepareTransports(fine)(
       trajectory.read.x,
       trajectory.read.evaluation.failing,
     );
     if (retimed.ratio <= 1) {
       const x: number[][][] = retimed.x;
-      const evaluation: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryEvaluate(fine, x);
+      const evaluation: HumanArmTrajectoryModel.IEvaluation = evaluate(x);
       if (evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
-        const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.bounded(fine, x);
+        const rates: HumanArmTrajectoryKnots.IRates = bounded(x);
         return {
           trajectories: problem.arms.map(
             (
               _: HumanArmTrajectory.IArm,
               a: number,
             ): IAutoMovieMotionHumanArmTrajectory.Trajectory =>
-              HumanArmTrajectoryPlayback(fine.setups, fine.times, x, a, rates),
+              prepareHumanArmTrajectoryPlayback(fine.setups, fine.times, x, a, rates),
           ),
           state: { times: [...fine.times], x, penalty: 0 },
         };
@@ -197,13 +199,12 @@ export function planHumanArmTrajectory(
       }
       for (; k < fine.n && prescribed(k); ++k) {
         for (let a: number = 0; a < x.length; ++a) {
-          const next: number[] | undefined = HumanArmTrajectoryContactCircle(
+          const next: number[] | undefined = prepareHumanArmTrajectoryContactCircle(
             fine,
             a,
             k,
-            x[a]![k - 1]!,
             k - 1,
-          )[0];
+          )(x[a]![k - 1]!)[0];
           // None clears the exact asked pose, or none within a step of the
           // frame before: the trajectory stays as laid.
           if (next === undefined) return laid;
@@ -214,18 +215,18 @@ export function planHumanArmTrajectory(
       g = k;
     }
     if (!changed.some((c: boolean): boolean => c)) return laid;
-    const evaluation: HumanArmTrajectoryModel.IEvaluation = HumanArmTrajectoryEvaluate(fine, x, {
+    const evaluation: HumanArmTrajectoryModel.IEvaluation = evaluate(x, {
       reading: verdict,
       laid: changed,
     });
-    const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.bounded(fine, x);
+    const rates: HumanArmTrajectoryKnots.IRates = bounded(x);
     return {
       trajectories: problem.arms.map(
         (
           _: HumanArmTrajectory.IArm,
           a: number,
         ): IAutoMovieMotionHumanArmTrajectory.Trajectory =>
-          HumanArmTrajectoryPlayback(fine.setups, fine.times, x, a, rates),
+          prepareHumanArmTrajectoryPlayback(fine.setups, fine.times, x, a, rates),
       ),
       admitted: evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE,
       refused:
@@ -253,23 +254,24 @@ export function planHumanArmTrajectory(
   if (warm !== undefined && warm.x.length === problem.arms.length) {
     const knotted: HumanArmTrajectoryStretch.IKnots = HumanArmTrajectoryStretch.on(
       whole,
-      HumanArmTrajectoryStretch.snap(grid, warm.times),
+      snap(warm.times),
     );
     const c: HumanArmTrajectoryModel.IContext = knotted.context;
     const seed: number[][][] = warm.x.map(
       (arm: readonly (readonly number[])[], a: number): number[][] => {
         const curve: ReturnType<typeof prepareHumanArmHermite> =
           prepareHumanArmHermite(warm.times, arm);
+        const ranged = HumanArmTrajectoryModel.prepareRanged(c, a);
         return knotted.knots.map((g: number, k: number): number[] =>
           k === 0
             ? [...c.rest[a]!]
             : k === c.n - 1 && !c.open
               ? [...c.back[a]!]
-              : HumanArmTrajectoryModel.ranged(c, a, curve(grid[g]!).coordinates),
+              : ranged(curve(grid[g]!).coordinates),
         );
       },
     );
-    const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.bounded(c, seed);
+    const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.prepareBounded(c)(seed);
     const played: IHumanArmTrajectoryReading =
       prepareReadHumanArmTrajectoryAdmission(c, fine)(seed, rates);
     earlier = {
@@ -295,6 +297,8 @@ export function planHumanArmTrajectory(
           problem,
           laidTrajectory,
           trajectory === laidTrajectory ? undefined : trajectory?.read.x,
+          evaluate,
+          bounded,
         );
   if (repaired !== undefined) return repaired;
 
@@ -306,13 +310,12 @@ export function planHumanArmTrajectory(
     trajectory === undefined
       ? undefined
       : prepareTraceHumanArmWaypoints(from.context)(trajectory.trajectories);
-  const pinned: HumanArmSeed.IHolds = HumanArmSeed.holds(
+  const pinned: HumanArmSeed.IHolds = HumanArmSeed.prepareHolds(
     from.problem,
     from.context,
-    earlier?.x ?? laid,
-  );
+  )(earlier?.x ?? laid);
   const seed: number[][][] =
-    earlier?.x ?? HumanArmSeed.seed(from.context, pinned, fine);
+    earlier?.x ?? HumanArmSeed.prepareSeed(from.context, fine)(pinned);
   const solved: HumanArmTrajectoryStretch.ISolved = HumanArmTrajectoryStretch.optimise(
     whole,
     from,
@@ -324,12 +327,17 @@ export function planHumanArmTrajectory(
     const paceOnly: boolean =
       solved.played.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE &&
       solved.played.evaluation.worst.axis === "duration";
-    const paced: AutoMovieMotionHumanRefusal | undefined =
+    const paced =
       stretches && paceOnly
-        ? HumanArmTrajectoryPaced(whole, solved, told)
+        ? HumanArmTrajectoryPaced(whole, solved)
         : undefined;
-    if (paced !== undefined) throw paced;
-    throw HumanArmTrajectoryStretch.refused(whole, solved, told);
+    if (paced !== undefined) {
+      told.state = paced.state;
+      throw paced.refusal;
+    }
+    const { refusal, state } = HumanArmTrajectoryStretch.refused(whole, solved);
+    if (state !== undefined) told.state = state;
+    throw refusal;
   }
   return HumanArmTrajectoryStretch.played(solved);
 }
@@ -345,6 +353,8 @@ function repair(
   problem: HumanArmTrajectory.IProblem,
   trajectory: HumanArmTrajectoryLaid.IAdmitted,
   tracked: number[][][] | undefined,
+  evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate>,
+  bounded: ReturnType<typeof HumanArmTrajectoryKnots.prepareBounded>,
 ): HumanArmTrajectory.ISolved | undefined {
   const failed: readonly boolean[] | undefined =
     trajectory.read.evaluation?.failing;
@@ -416,8 +426,7 @@ function repair(
               arm[to]!,
             ])
           : x.map((arm: number[][]): number[][] => arm.slice(from, to + 1));
-      const answer: ReturnType<typeof HumanArmOptimiser.optimise> =
-        HumanArmOptimiser.optimise(local, seed);
+      const answer = HumanArmOptimiser.prepareOptimise(local)(seed);
       if (answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
         complete = false;
         break;
@@ -426,15 +435,15 @@ function repair(
         for (let k: number = from + 1; k < to; ++k)
           x[a]![k] = answer.x[a]![k - from]!;
     }
-    if (!complete || HumanArmTrajectoryEvaluate(fine, x).worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
-    const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.bounded(fine, x);
+    if (!complete || evaluate(x).worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) continue;
+    const rates: HumanArmTrajectoryKnots.IRates = bounded(x);
     return {
       trajectories: problem.arms.map(
         (
           _: HumanArmTrajectory.IArm,
           a: number,
         ): IAutoMovieMotionHumanArmTrajectory.Trajectory =>
-          HumanArmTrajectoryPlayback(fine.setups, fine.times, x, a, rates),
+          prepareHumanArmTrajectoryPlayback(fine.setups, fine.times, x, a, rates),
       ),
       state: { times: [...fine.times], x, penalty: 0 },
     };
@@ -455,6 +464,8 @@ function restInside(
   problem: HumanArmTrajectory.IProblem,
 ): AutoMovieMotionHumanRefusal | undefined {
   const at: string = c.times[0]!.toFixed(3);
+  const namePair: ReturnType<typeof prepareNameArmTrajectoryPair> =
+    prepareNameArmTrajectoryPair(c);
   const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = c.rest.map(
     (rest: number[], a: number): IAutoMovieMotionHumanArmGeometry.IPlaced =>
       preparePlaceHumanArm(c.setups[a]!, true)(c.frames[a]![0]!)(rest),
@@ -474,14 +485,14 @@ function restInside(
     });
   }
   for (let a: number = 0; a < placed.length; ++a) {
-    for (const pair of HumanArmTrajectoryPairs.deepest(c, a, 0, placed[a]!, 0).values())
+    for (const pair of HumanArmTrajectoryPairs.prepareDeepest(c, a, 0)(0)(placed[a]!))
       if (!pair.rested && pair.short - HUMAN_ARM_TRAJECTORY_SKIN > HUMAN_ARM_TRAJECTORY_TOLERANCE)
         return refuse(
           a,
           pair.short,
-          `${prepareNameArmTrajectoryPair(c, a, 0)(pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep`,
+          `${namePair(a, 0, pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep`,
         );
-    for (const pair of HumanArmTrajectoryOverlap.embedded(c, a, 0, placed[a]!, 0).values())
+    for (const pair of HumanArmTrajectoryOverlap.prepareEmbedded(c, a, 0)(0)(placed[a]!))
       if (!pair.rested && pair.short - HUMAN_ARM_TRAJECTORY_SKIN > HUMAN_ARM_TRAJECTORY_TOLERANCE)
         return refuse(
           a,
@@ -490,7 +501,7 @@ function restInside(
         );
   }
   if (placed.length === 2)
-    for (const pair of HumanArmTrajectoryOverlap.crossing(c, 0, placed[0]!, placed[1]!, 0).values())
+    for (const pair of HumanArmTrajectoryOverlap.prepareCrossing(c, 0)(0)(placed[0]!, placed[1]!))
       if (!pair.rested && pair.short - HUMAN_ARM_TRAJECTORY_SKIN > HUMAN_ARM_TRAJECTORY_TOLERANCE)
         return refuse(
           pair.a,
@@ -542,7 +553,7 @@ function prepareEntered(
     const own: readonly number[] = x[a]![k]!;
     let best: number[] | undefined;
     let least: number = Infinity;
-    for (const q of HumanArmTrajectoryContactCircle(c, a, k, own)) {
+    for (const q of prepareHumanArmTrajectoryContactCircle(c, a, k)(own)) {
       let d: number = 0;
       for (let i: number = 0; i < q.length; ++i) d += (q[i]! - own[i]!) ** 2;
       if (d < least) {

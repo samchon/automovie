@@ -141,9 +141,14 @@ export namespace AutoMovieHumanBodySurface {
       }
     }
 
+    const contacts: AutoMovieHumanBodySurfaceContact.IEmitted = {
+      webs: [],
+      pinned: new Set(),
+    };
+    const domes: AutoMovieHumanBodySurfacePoles.DomeNormals = new Map();
     // 1-2. Contact rings and the boundaries they define on both sides.
     for (const event of calibration.events)
-      AutoMovieHumanBodySurfaceContact.contact(context, event);
+      AutoMovieHumanBodySurfaceContact.contact(context, event, contacts);
 
     // 3. Every chain between its two boundaries; bases leave their root
     // loops open.
@@ -151,7 +156,7 @@ export namespace AutoMovieHumanBodySurface {
       AutoMovieHumanBodySurfaceSolids.names(calibration);
     for (const target of calibration.chains)
       if (!solids.has(target.name))
-        AutoMovieHumanBodySurfaceLoft.loft(context, target);
+        AutoMovieHumanBodySurfaceLoft.loft(context, target, domes);
 
     // 3a. The solids: every chain a merge names, drawn as trimmed faces and
     // blends with their rails shared.
@@ -173,9 +178,7 @@ export namespace AutoMovieHumanBodySurface {
           calibration.events,
         ),
       );
-    construction.push(
-      ...(AutoMovieHumanBodySurfaceContact.WEBS.get(context.mesh) ?? []),
-    );
+    construction.push(...contacts.webs);
 
     const faces: number[] = AutoMovieHumanLoftMesh.normals(context.mesh);
     return {
@@ -183,9 +186,9 @@ export namespace AutoMovieHumanBodySurface {
       construction,
       rims: context.rims,
       normals: AutoMovieHumanBodySurfacePoles.domed(
-        context.mesh,
+        domes,
         AutoMovieHumanBodySurfaceContact.held(
-          context.mesh,
+          contacts.pinned,
           faces,
           AutoMovieHumanBodySurfaceNormals.ringBlend(
             calibration,

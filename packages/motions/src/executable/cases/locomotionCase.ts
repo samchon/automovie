@@ -6,9 +6,11 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanSegment,
   IAutoMovieMotionHumanWalkParams,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
@@ -16,6 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -41,15 +44,15 @@ export function locomotionCase(
   names.forEach((_, i: number): void => {
     const one: AutoMovieMotionHumanChain =
       gait.law === "walk"
-        ? AutoMovieMotionHumanChain.subject(`w${i}`).walk({
-            to: goals[i]!,
-            pace: gait.pace,
-            ...extra,
+        ? AutoMovieMotionHumanChain.subject(`w${i}`).play({
+            name: "walk",
+            template: AutoMovieMotionHumanGait.walk,
+            params: { to: goals[i]!, pace: gait.pace, ...extra },
           })
-        : AutoMovieMotionHumanChain.subject(`w${i}`).run({
-            to: goals[i]!,
-            pace: gait.pace,
-            ...extra,
+        : AutoMovieMotionHumanChain.subject(`w${i}`).play({
+            name: "run",
+            template: AutoMovieMotionHumanGait.run,
+            params: { to: goals[i]!, pace: gait.pace, ...extra },
           });
     chain = chain === undefined ? one : chain.with(one);
   });
@@ -66,6 +69,18 @@ export function locomotionCase(
       composition: chain!.node,
     });
   const end: number = performance.end;
+  const segments: IAutoMovieMotionHumanSegment[] = names.map(
+    (_, i: number): IAutoMovieMotionHumanSegment => {
+      const segment: IAutoMovieMotionHumanSegment =
+        performance.segments(`w${i}`)[0]!;
+      return gait.law === "walk"
+        ? {
+            ...segment,
+            motion: { ...segment.motion, events: walkingEvents(segment.motion) },
+          }
+        : segment;
+    },
+  );
   const trails: ILocomotionCaseTrailsItem[] = [];
   const drift: ILocomotionCaseDriftItem[] = [];
   let slip: ILocomotionCasePop = {
@@ -96,13 +111,9 @@ export function locomotionCase(
   names.forEach((_, i: number): void => {
     const subject: string = `w${i}`;
     const body: IAutoMovieMotionHumanBody = bodies[i]!;
-    const segment = performance.segments(subject)[0]!;
-    function at(name: string): number {
-      return (
-        segment.offset +
-        segment.motion.events.find((e) => e.name === name)!.ratio *
-          segment.motion.end
-      );
+    const segment: IAutoMovieMotionHumanSegment = segments[i]!;
+    function at(event: IAutoMovieMotionEvent): number {
+      return segment.offset + event.ratio * segment.motion.end;
     }
     const stances = segment.motion.contacts.map((c) => ({
       part: c.part,
@@ -285,7 +296,7 @@ export function locomotionCase(
     // Steady speed: the pelvis between the first and the last left heel strike after it.
     const strikes: number[] = segment.motion.events
       .filter((e) => /^leftHeelStrike\d+$/.test(e.name))
-      .map((e) => at(e.name));
+      .map(at);
     const a: IAutoMovieVector3 = bonesOf(strikes[0]!)[
       AutoMovieEngineBoneIndex.hips
     ]!.worldPosition;
@@ -321,7 +332,7 @@ export function locomotionCase(
     }
     for (const e of segment.motion.events) {
       if (!/HeelStrike|ToeOff/.test(e.name)) continue;
-      const t: number = at(e.name);
+      const t: number = at(e);
       if (t <= 1e-3 || t >= end - 1e-3) continue;
       const before: IChannel[] = channels(t - 1e-6);
       const after: IChannel[] = channels(t + 1e-6);
@@ -337,7 +348,7 @@ export function locomotionCase(
   });
   return {
     name: `${gait.law}-${label}-${who}`,
-    times: locomotionCaseInstants(performance, end),
+    times: locomotionCaseInstants({ segments: () => [segments[0]!] }, end),
     performers: names.map(
       (_, i: number): IMotionCaptureCase.IPerformer => ({
         id: `w${i}`,
@@ -422,6 +433,41 @@ export function locomotionCase(
         : []),
     ],
   };
+}
+
+/*
+ * The walk publishes strikes. A prior plant's end is its toe-off, or time
+ * zero for the first swing when the leading foot leaves on entry.
+ */
+function walkingEvents(
+  motion: IAutoMovieMotionHumanSegment["motion"],
+): readonly IAutoMovieMotionEvent[] {
+  const toeOffs: IAutoMovieMotionEvent[] = [];
+  for (const side of ["left", "right"] as const) {
+    const strikes: readonly IAutoMovieMotionEvent[] = motion.events.filter(
+      (event: IAutoMovieMotionEvent): boolean =>
+        event.name.startsWith(`${side}HeelStrike`),
+    );
+    const releases: number[] = motion.contacts
+      .filter(
+        (contact): boolean =>
+          contact.part === `${side}Foot` &&
+          contact.kind === "plant" &&
+          contact.end < 1,
+      )
+      .map((contact): number => contact.end);
+    // The leading foot's first plant has zero length and is omitted.
+    if (releases.length < strikes.length) releases.unshift(0);
+    toeOffs.push(
+      ...releases.map(
+        (ratio: number, index: number): IAutoMovieMotionEvent => ({
+          name: `${side}ToeOff${index + 1}`,
+          ratio,
+        }),
+      ),
+    );
+  }
+  return [...motion.events, ...toeOffs].sort((a, b): number => a.ratio - b.ratio);
 }
 
 /*

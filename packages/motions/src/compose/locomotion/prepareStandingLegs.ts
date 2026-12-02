@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { humanFramePreparePoint } from "../../posture/internal/humanFramePreparePoint";
+import { prepareHumanFrameFixedPoint } from "../../posture/internal/humanFramePreparePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
@@ -68,9 +68,9 @@ function prepareFoot(
   return (yaw: number) => {
     const heading: number = yaw + turn;
     const rest: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
-      humanFramePreparePoint(yaw, knee);
+      prepareHumanFrameFixedPoint(yaw, knee);
     const ahead: (origin: IAutoMovieVector3) => IAutoMovieVector3 =
-      humanFramePreparePoint(heading, { x: 0, y: 0, z: 1 });
+      prepareHumanFrameFixedPoint(heading, { x: 0, y: 0, z: 1 });
     const rotation: IAutoMovieQuaternion = humanFrameTurn(heading);
     return (root, ankle) => ({
       point: ankle,

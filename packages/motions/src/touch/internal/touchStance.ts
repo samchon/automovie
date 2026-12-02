@@ -13,6 +13,7 @@ import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchS
 import { prepareHumanTouchStanceReaches } from "../../compose/internal/humanTouchStanceReaches";
 import { solveHumanTouchStance } from "../../compose/internal/solveHumanTouchStance";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
+import { pickUpAdjustStepped } from "../../handling/internal/pickUpAdjustStepped";
 import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
@@ -135,18 +136,17 @@ function stepped(
   };
   function candidate(
     posture: IAutoMovieMotionHumanPosture,
-    heels?: IAutoMovieMotionHumanTouchStance.IProps["heels"],
+    prepareHeels?: IAutoMovieMotionHumanTouchStance.IProps["prepareHeels"],
   ): IAutoMovieMotionHumanTouchStance.IStance {
     return solveHumanTouchStance({
       ...shared,
       standing: posture,
       feet: placements(posture),
-      ...(heels === undefined ? {} : { heels }),
+      ...(prepareHeels === undefined ? {} : { prepareHeels }),
     });
   }
-  const reaches: ReturnType<typeof prepareHumanTouchStanceReaches> =
-    prepareHumanTouchStanceReaches(candidate);
-  const stride: pickUpPosture.IStance | null = pickUpAdjust.stepped(
+  const reaches = prepareHumanTouchStanceReaches(candidate);
+  const stride: pickUpPosture.IStance | null = pickUpAdjustStepped(
     { body },
     side,
     wrist(standing, 0),
@@ -172,24 +172,23 @@ function stepped(
       fix: "move the target nearer the performer",
     });
   const landed: number = stride.step.on;
+  const { share: jerk }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const plants = pickUpAdjust.preparePlants(stride);
   const stance: IAutoMovieMotionHumanTouchStance.IStance = candidate(
     stride.posture,
-    (clock: IAutoMovieMotionClock, t: number): number => {
+    (clock: IAutoMovieMotionClock): ((t: number) => number) => {
       // A foot rolls onto the forefoot after it lands, and returns flat
       // before the reverse swing leaves the ground.
       const ready: number = clock.time("ready");
       const relax: number = clock.time("relax");
-      const up: number =
-        clock.time("start") + (ready - clock.time("start")) * landed;
+      const start: number = clock.time("start");
+      const up: number = start + (ready - start) * landed;
       const flat: number = relax + (clock.time("end") - relax) * (1 - landed);
-      return (
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          (t - up) / (ready - up),
-        ) -
-        AutoMovieEngineMotionSampling.minimumJerkShare(
-          (t - relax) / (flat - relax),
-        )
-      );
+      const lift: number = ready - up;
+      const lower: number = flat - relax;
+      return (t: number): number =>
+        jerk((t - up) / lift) - jerk((t - relax) / lower);
     },
   );
   return {
@@ -207,14 +206,13 @@ function stepped(
       return {
         end: clock.end,
         events: [],
-        contacts: pickUpAdjust.plants(
-          stride,
+        contacts: plants(
           ready,
           relax,
           clock.end - relax,
           1,
         ),
-        posture: (t, _channels): IAutoMovieMotionHumanPosture =>
+        posture: (t): IAutoMovieMotionHumanPosture =>
           stride.at(weight(t)),
       };
     },

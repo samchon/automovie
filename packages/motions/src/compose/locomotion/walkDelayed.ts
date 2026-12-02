@@ -1,10 +1,9 @@
 import type {
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+import { prepareWalkClockPosture } from "./walkTempo";
 
 /*
  * A stepping plan begun after a wait in its own first posture, as a follower
@@ -24,7 +23,7 @@ export function walkDelayed(
 ): IAutoMovieMotionHumanActionPlan {
   const duration: number = wait + plan.end;
   function ratio(was: number): number {
-    return was <= 1e-12 ? 0 : (wait + was * plan.end) / duration;
+    return (wait + was * plan.end) / duration;
   }
   return {
     ...plan,
@@ -43,21 +42,12 @@ export function walkDelayed(
         c: IAutoMovieMotionHumanContactWindow,
       ): IAutoMovieMotionHumanContactWindow => ({
         ...c,
-        start: ratio(c.start),
+        start: c.start <= 1e-12 ? 0 : ratio(c.start),
         end: ratio(c.end),
       }),
     ),
     // The contact is one of the events, moved with them.
     ...(plan.contact === undefined ? {} : { contact: plan.contact }),
-    posture: (
-      t: number,
-      channels?: readonly AutoMovieMotionHumanChannel[],
-      projection?: IAutoMovieMotionHumanPosture.Projection,
-    ): IAutoMovieMotionHumanPosture =>
-      plan.posture(
-        Math.max(0, t - wait),
-        channels,
-        projection,
-      ),
+    ...prepareWalkClockPosture(plan, (t) => Math.max(0, t - wait)),
   };
 }

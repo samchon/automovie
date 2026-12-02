@@ -25,31 +25,42 @@ export function prepareProjectSoftBodyTethers(
   inverseMass: Float64Array<ArrayBufferLike>,
   lambda: Float64Array<ArrayBufferLike>,
 ) => void {
-  const tethered: number[] = [];
+  const tethered: {
+    particle: number;
+    start: number;
+    anchor: number;
+    limit: number;
+    limitSquared: number;
+  }[] = [];
   for (let particle: number = 0; particle < root.length; ++particle)
-    if (root[particle] >= 0) tethered.push(particle);
+    if (root[particle] >= 0) {
+      const limit = length[particle];
+      tethered.push({
+        particle,
+        start: particle * 3,
+        anchor: root[particle] * 3,
+        limit,
+        limitSquared: limit * limit,
+      });
+    }
   return (
     predicted: Float64Array<ArrayBufferLike>,
     inverseMass: Float64Array<ArrayBufferLike>,
     lambda: Float64Array<ArrayBufferLike>,
   ): void => {
-    for (const particle of tethered) {
+    for (const { particle, start, anchor, limit, limitSquared } of tethered) {
       if (inverseMass[particle] === 0) continue;
-      const anchor: number = root[particle];
-      const dx: number = predicted[particle * 3] - predicted[anchor * 3];
-      const dy: number =
-        predicted[particle * 3 + 1] - predicted[anchor * 3 + 1];
-      const dz: number =
-        predicted[particle * 3 + 2] - predicted[anchor * 3 + 2];
+      const dx: number = predicted[start] - predicted[anchor];
+      const dy: number = predicted[start + 1] - predicted[anchor + 1];
+      const dz: number = predicted[start + 2] - predicted[anchor + 2];
       const squared: number = dx * dx + dy * dy + dz * dz;
-      const limit: number = length[particle];
-      if (squared <= limit * limit) continue;
+      if (squared <= limitSquared) continue;
       const distance: number = Math.sqrt(squared);
       const scale: number = limit / distance;
       lambda[particle] -= (distance - limit) / inverseMass[particle];
-      predicted[particle * 3] = predicted[anchor * 3] + dx * scale;
-      predicted[particle * 3 + 1] = predicted[anchor * 3 + 1] + dy * scale;
-      predicted[particle * 3 + 2] = predicted[anchor * 3 + 2] + dz * scale;
+      predicted[start] = predicted[anchor] + dx * scale;
+      predicted[start + 1] = predicted[anchor + 1] + dy * scale;
+      predicted[start + 2] = predicted[anchor + 2] + dz * scale;
     }
   };
 }

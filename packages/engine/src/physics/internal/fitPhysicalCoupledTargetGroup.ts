@@ -13,6 +13,7 @@ import { preparePlanPhysicalCoupledTargets } from "./planPhysicalCoupledTargets"
 export function prepareFitPhysicalCoupledTargetGroup(
   interval: IAutoMoviePhysicalCoupledTargetFit.IInterval,
   fixed: Parameters<typeof preparePlanPhysicalCoupledTargets>[0],
+  admission: Parameters<typeof preparePlanPhysicalCoupledTargets>[2],
 ): (
   moment: Parameters<ReturnType<typeof preparePlanPhysicalCoupledTargets>>[0],
 ) => IFitPhysicalCoupledTargetGroupResult {
@@ -22,7 +23,7 @@ export function prepareFitPhysicalCoupledTargetGroup(
     members: interval.members,
   };
   const plan: ReturnType<typeof preparePlanPhysicalCoupledTargets> =
-    preparePlanPhysicalCoupledTargets(fixed);
+    preparePlanPhysicalCoupledTargets(fixed, interval.members, admission);
   return (input) => {
     const active: string[] = input.members.map(
       (member: (typeof input.members)[number]): string => member.body,

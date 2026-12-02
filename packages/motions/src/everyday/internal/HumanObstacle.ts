@@ -143,4 +143,4 @@ export namespace HumanObstacle {
 /*
  * The alternatives of `OfContext`'s site.
  */
-type OfContext = "prop" | "start";
+type OfContext = "prop" | "offset";

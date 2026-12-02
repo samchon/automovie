@@ -1,6 +1,5 @@
 import { AutoMovieEngineLoftChain } from "@automovie/engine";
 import type {
-  IAutoMovieHumanLoftMesh,
   IAutoMovieHumanSurfaceBoundary,
   IAutoMovieHumanSurfaceContext,
   IAutoMovieHumanSurfacePole,
@@ -40,6 +39,7 @@ export namespace AutoMovieHumanBodySurfacePoles {
     target: IAutoMovieLoftChain,
     end: "top" | "bottom",
     ring: number[],
+    domes: DomeNormals,
   ): void {
     const tip: number | null = AutoMovieHumanBodySurfacePolesData.capHeight(target, end);
     const y: number = tip ?? AutoMovieHumanBodySurfacePolesData.endHeight(target, end);
@@ -117,9 +117,6 @@ export namespace AutoMovieHumanBodySurfacePoles {
           ),
         ),
       );
-      const own: Map<number, [number, number, number]> =
-        DOMES.get(context.mesh) ?? new Map();
-      DOMES.set(context.mesh, own);
       const n: number = corners.length;
       for (let i: number = 1; i < count; i++) {
         const a: number = (Math.PI / 2) * (i / count);
@@ -156,7 +153,7 @@ export namespace AutoMovieHumanBodySurfacePoles {
           ];
           const length: number = Math.hypot(...normal);
           if (length > 1e-12)
-            own.set(v, [
+            domes.set(v, [
               normal[0] / length,
               normal[1] / length,
               normal[2] / length,
@@ -261,23 +258,18 @@ export namespace AutoMovieHumanBodySurfacePoles {
   /** Largest turn of a dome's profile between two of its rings, radians. */
   export const DOME_TURN: number = (6 * Math.PI) / 180;
 
-  /** Each mesh's dome normals, by vertex, oriented when the mesh's are known. */
-  export const DOMES: WeakMap<
-    IAutoMovieHumanLoftMesh.IContext,
-    Map<number, [number, number, number]>
-  > = new WeakMap();
+  /** The dome normals emitted for this body's vertices. */
+  export type DomeNormals = Map<number, [number, number, number]>;
 
   /**
    * Normals with the domes' own in place of the faceted mesh's, facing the same
    * way.
    */
   export function domed(
-    mesh: IAutoMovieHumanLoftMesh.IContext,
+    own: Readonly<DomeNormals>,
     normals: number[],
   ): number[] {
-    const own: Map<number, [number, number, number]> | undefined =
-      DOMES.get(mesh);
-    if (own === undefined) return normals;
+    if (own.size === 0) return normals;
     const out: number[] = [...normals];
     for (const [v, n] of own) {
       const sign: number =
@@ -442,16 +434,23 @@ export namespace AutoMovieHumanBodySurfacePoles {
 
     // A loop winding round the cap pole leaves out the chart beyond it.
     const toward: number = target.pole?.end === "bottom" ? -1 : 1;
+    const paths = roots.map((root) => {
+      if (root.appendage?.winding === undefined)
+        return { root, inside: AutoMovieHumanBodyRoots.prepareInside(root.loop) };
+      const station = AutoMovieHumanBodyRoots.prepareStation(root.loop);
+      return {
+        root,
+        inside: (s: number, t: number): boolean => toward * (s - station(t)) > 0,
+      };
+    });
     return (corners: readonly [number, number][]): string | null => {
-      for (const r of roots)
+      for (const { root, inside } of paths)
         if (
           corners.some(([s, t]: [number, number]): boolean =>
-            r.appendage?.winding !== undefined
-              ? AutoMovieHumanBodyRoots.beyond(r.loop, s, t, toward)
-              : AutoMovieHumanBodyRoots.inside(r.loop, s, t),
+            inside(s, t),
           )
         )
-          return r.span ?? target.name;
+          return root.span ?? target.name;
       return null;
     };
   }

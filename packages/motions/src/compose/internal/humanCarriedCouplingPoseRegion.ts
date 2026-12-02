@@ -27,6 +27,8 @@ export function prepareHumanCarriedCouplingPoseRegion(
   const frame: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
     body.surfaces.regions[name];
   const index: number = AutoMovieEngineBoneIndex[frame.bone];
+  const place =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame);
   return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => {
     const bone: IAutoMovieResolvedBone | undefined = bones[index];
     if (bone === undefined)
@@ -37,9 +39,6 @@ export function prepareHumanCarriedCouplingPoseRegion(
         reason: `the rig has no bone ${frame.bone} for the region ${name}`,
         fix: "carry on a body of the canonical humanoid rig",
       });
-    return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-      frame,
-      bone,
-    );
+    return place(bone);
   };
 }

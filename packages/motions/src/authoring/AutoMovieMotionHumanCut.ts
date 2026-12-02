@@ -136,7 +136,7 @@ export namespace AutoMovieMotionHumanCut {
         AutoMovieMotionHumanActionKey | "any",
         IAutoMovieMotionHumanInterruptRow[]
       >
-    > = {};
+    > = Object.create(null);
     props.rows.forEach((cut: IAutoMovieMotionHumanCut.IRow, i: number): void => {
       const read: IAutoMovieMotionHumanInterruptRow = row(cut);
       const earlier: IAutoMovieMotionHumanInterruptRow[] =
@@ -153,7 +153,8 @@ export namespace AutoMovieMotionHumanCut {
           reason: `two rows cut into ${cut.target} over overlapping windows`,
           fix: "give the target one row per window, or windows that do not overlap",
         });
-      rows[cut.target] = [...earlier, read];
+      earlier.push(read);
+      rows[cut.target] = earlier;
     });
     return rows;
   }

@@ -71,10 +71,12 @@ export function capturePhysicalSimulationCheckpoint(
     released: bound.ids.filter(
       (_: string, body: number): boolean => bound.released[body] === true,
     ),
-    contactReleased: [...bound.contactReleased],
-    balanceTargets: structuredClone(byName(bound.ids, bound.planned)),
-    supportTargets: structuredClone(byName(bound.ids, bound.supportPlanned)),
-    contactTargets: structuredClone(byName(bound.ids, bound.contactTargets)),
+    contactReleased: bound.contactReleaseOrder.map(
+      (body): string => typeof body === "number" ? bound.ids[body]! : body,
+    ),
+    balanceTargets: structuredClone(byName(bound.ids, bound.planned.map((entry) => entry?.plan))),
+    supportTargets: structuredClone(byName(bound.ids, bound.supportPlanned.map((entry) => entry?.plan))),
+    contactTargets: structuredClone(byName(bound.ids, bound.contactTargets.map((entry) => entry?.plan))),
     handoffs: structuredClone(
       byName(
         bound.ids,
@@ -86,6 +88,14 @@ export function capturePhysicalSimulationCheckpoint(
             transitions && byName(bound.bones[body]!, transitions),
         ),
       ),
+    ),
+    spanPlayback: bound.ids.flatMap(
+      (body, at): [body: string, started: boolean, handed: boolean][] => {
+        const held = bound.spans?.[at];
+        return held === undefined || held.input !== cache.recovery[body]?.span
+          ? []
+          : [[body, held.started === true, held.handed === true]];
+      },
     ),
     ownershipCount: cache.ownership.length,
     settled: structuredClone(byName(bound.ids, bound.settled)),

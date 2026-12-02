@@ -49,13 +49,15 @@ export function humanLegPhraseSwing(
     props.stance,
     lowest,
   );
+  const end: number = clock.end;
   return {
     ...placeHumanLeg({
       body: props.body,
       side: props.side,
       start: 0,
-      end: clock.end,
+      end,
       placement: (posture: IAutoMovieMotionHumanPosture, t: number) => {
+        if (t <= 0 || t >= end) return props.stance;
         const chamber: IAutoMovieMotionHumanFoot.IPlacement = props.chamber(
           posture,
           t,
@@ -73,7 +75,7 @@ export function humanLegPhraseSwing(
         );
       },
       // The foot stands on its stance outside the swing.
-      planted: (t: number): boolean => !(0 <= t && t < clock.end),
+      planted: (t: number): boolean => t <= 0 || t >= end,
     }),
     contacts: humanLegPhraseBearing(props, "stroke", "relax"),
     ...(props.weapons === undefined ? {} : { weapons: props.weapons }),

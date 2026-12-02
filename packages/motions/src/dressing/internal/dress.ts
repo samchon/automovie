@@ -9,10 +9,9 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDress,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -54,34 +53,9 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
  * Refusals: the place's refusals of a hand not holding the item and a head
  * beyond reach.
  */
-export const dress: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanDress.IParams> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "dress",
-    overlay: true,
-    interrupts: {
-      stand: [
-        {
-          window: { start: "relax", end: 1 },
-          kind: "inertialize",
-          entry: 0,
-          blend: AutoMovieMotionHumanCut.blend("deliberate"),
-        },
-      ],
-      walk: [
-        {
-          window: { start: "relax", end: 1 },
-          kind: "inertialize",
-          entry: 0,
-          blend: AutoMovieMotionHumanCut.blend("deliberate"),
-        },
-      ],
-    },
-    plan: planDress,
-  });
-
-function planDress(
+export function dress(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDress.IParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const params: IAutoMovieMotionHumanDress.IParams = context.params;
   const holder: AutoMovieHumanSide =
     params.hand ??
@@ -167,7 +141,27 @@ function planDress(
       ],
       names: { strokeStart: "ready" },
     });
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    family: "dress",
+    interrupts: {
+      stand: [
+        {
+          window: { start: "relax", end: 1 },
+          kind: "inertialize",
+          entry: 0,
+          blend: AutoMovieMotionHumanCut.blend("deliberate"),
+        },
+      ],
+      walk: [
+        {
+          window: { start: "relax", end: 1 },
+          kind: "inertialize",
+          entry: 0,
+          blend: AutoMovieMotionHumanCut.blend("deliberate"),
+        },
+      ],
+    },
+    overlay: true,
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -240,7 +234,7 @@ function planDress(
           }),
     ],
     decisive: "stroke",
-  };
+  });
 }
 
 /*

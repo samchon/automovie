@@ -20,10 +20,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { composeMotionHumanAction } from "../internal/composeMotionHumanAction";
+import { humanBaseStill } from "../internal/humanBaseStill";
 import { prepareHumanTrunkRegion } from "../internal/solveHumanTrunkRegion";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanArmPhraseSwing } from "../internal/humanArmPhraseSwing";
@@ -80,6 +80,7 @@ interface IProps {
   entry: IAutoMovieMotionHumanPosture;
   water: number;
   prone: boolean;
+  stationary?: boolean;
   cycles: number;
   modifiers: IAutoMovieMotionManner.IModifiers;
 }
@@ -153,7 +154,14 @@ export function planSurfaceSwimCycle(
       start: 0,
       end: duration,
       write: prone
-        ? prepareProne(body, entry, water, modifiers.tempo, period)
+        ? prepareProne(
+            body,
+            entry,
+            water,
+            modifiers.tempo,
+            period,
+            props.stationary === true,
+          )
         : prepareUpright(body, entry, water),
     },
     ...prepareKicks(prone, duration, period, modifiers.extent),
@@ -173,31 +181,32 @@ export function planSurfaceSwimCycle(
           humanArmPhraseSwing("left", 0, duration, prepareScull(period)),
         ]),
   ];
-  return AutoMovieMotionHumanAuthoring.act(context, {
-    phases,
-    base: AutoMovieMotionHumanBase.entered(
-      {
-        ...context,
-        carrier: undefined,
-        entry: { ...context.entry, posture: entry, supports: [] },
-      },
-      { phases },
-    ),
-    parts: [
-      AutoMovieMotionHumanAuthoring.part({
-        primitives,
-        events: surfaceSwimCycleInstants(prone, cycles, period, lag).map(
-          (instant: IAutoMovieMotionClockInstant): IAutoMovieMotionEvent => ({
-            name: instant.name,
-            ratio: instant.time / duration,
-          }),
-        ),
-        ...(coordination === undefined
-          ? {}
-          : { variations: [coordination.use] }),
+  const events: IAutoMovieMotionEvent[] = [
+    ...phases.events(),
+    ...surfaceSwimCycleInstants(prone, cycles, period, lag).map(
+      ({
+        name,
+        time,
+      }: IAutoMovieMotionClockInstant): IAutoMovieMotionEvent => ({
+        name,
+        ratio: time / duration,
       }),
-    ],
+    ),
+  ];
+  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base: humanBaseStill(phases.end, entry),
+    clock: phases.clock,
+    primitives,
   });
+  const variations: IAutoMovieMotionHumanVariation.IUse[] = [
+    ...(phases.uses ?? []),
+    ...(coordination === undefined ? [] : [coordination.use]),
+  ];
+  return {
+    ...composed,
+    events,
+    ...(variations.length === 0 ? {} : { variations }),
+  };
 }
 
 /*
@@ -243,11 +252,14 @@ function prepareProne(
   water: number,
   tempo: number,
   period: number,
+  stationary: boolean,
 ): IAutoMovieMotionHumanPrimitive["write"] {
-  const forward: IAutoMovieVector3 = prepareHumanFramePoint({
-    origin: { x: 0, y: 0, z: 0 },
-    yaw: entry.yaw,
-  })({ x: 0, y: 0, z: 1 });
+  const forward: IAutoMovieVector3 | undefined = stationary
+    ? undefined
+    : prepareHumanFramePoint({
+        origin: { x: 0, y: 0, z: 0 },
+        yaw: entry.yaw,
+      })({ x: 0, y: 0, z: 1 });
   const heading: IAutoMovieQuaternion = humanPostureHeading({
     ...entry,
     pitch: 90,
@@ -270,10 +282,13 @@ function prepareProne(
     posture: IAutoMovieMotionHumanPosture,
     t: number,
   ): IAutoMovieMotionHumanPosture => {
-    const hips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      start,
-      AutoMovieEngineVector3.scale(forward, (1.0 * t) / tempo),
-    );
+    const hips: IAutoMovieVector3 =
+      forward === undefined
+        ? start
+        : AutoMovieEngineVector3.add(
+            start,
+            AutoMovieEngineVector3.scale(forward, t / tempo),
+          );
     return {
       ...posture,
       pitch: 90,
@@ -324,10 +339,7 @@ function crawlDepth(
       },
       rotation: { about: hips, turn: turn(-SURFACE_SWIM_CYCLE_ROLL) },
     }).point.y - hips.y;
-  return Math.min(
-    body.measure.chestDepth / 2,
-    rise - SURFACE_SWIM_CYCLE_CLEAR,
-  );
+  return Math.min(body.measure.chestDepth / 2, rise - SURFACE_SWIM_CYCLE_CLEAR);
 }
 
 /*
@@ -448,11 +460,7 @@ function prepareCrawl(period: number, offset: number): Swing {
     const w: number = (u - SURFACE_SWIM_CYCLE_PULL) / recovery;
     const sine: number = Math.sin(Math.PI * w);
     return {
-      upper: [
-        -20 * sine,
-        180 * (0.5 - 0.5 * Math.cos(Math.PI * w)),
-        45 * sine,
-      ],
+      upper: [-20 * sine, 180 * (0.5 - 0.5 * Math.cos(Math.PI * w)), 45 * sine],
       elbow: 90 * sine,
     };
   };

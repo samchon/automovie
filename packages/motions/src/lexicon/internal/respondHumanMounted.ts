@@ -70,6 +70,8 @@ export function prepareRespondHumanMounted(
   const chestAbduction: (value: number) => number = prepareClamp(
     chest?.abduction,
   );
+  const reachLean: ReturnType<typeof HumanMountRider.prepareLean> =
+    HumanMountRider.prepareLean(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
     start: IAutoMovieQuaternion,
@@ -110,7 +112,7 @@ export function prepareRespondHumanMounted(
       ? leant
       : HumanMountRider.leant(
           leant,
-          reach * HumanMountRider.lean(body, leant, grips),
+          reach * reachLean(leant, grips),
         );
   };
 }

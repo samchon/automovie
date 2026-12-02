@@ -60,7 +60,7 @@ export namespace AutoMovieHumanFootToeLines {
           half *
           t.depth *
           (1 - AutoMovieHumanFootPrior.PRIOR.toeDorsal) *
-          AutoMovieHumanFootToeTaper.at(k, length, shaft, PAD * length)[1];
+          AutoMovieHumanFootToeTaper.prepareTaper(k, length, shaft)(PAD * length)[1];
         const joint: number = t.joints[t.joints.length - 1]! * length;
         const middle: number = (joint + length) / 2;
         const plantar: number =

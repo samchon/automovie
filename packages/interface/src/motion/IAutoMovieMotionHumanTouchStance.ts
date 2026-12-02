@@ -74,7 +74,7 @@ export namespace IAutoMovieMotionHumanTouchStance {
      * The heel rise's share when a step has to finish before its foot rolls
      * onto the toes.
      */
-    heels?: (clock: IAutoMovieMotionClock, t: number) => number;
+    prepareHeels?: (clock: IAutoMovieMotionClock) => (t: number) => number;
 
     /** The working hand. */
     side: AutoMovieHumanSide;

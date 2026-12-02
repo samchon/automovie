@@ -1,5 +1,4 @@
-import type { IAutoMovieFormationPlacement } from "@automovie/interface";
-import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import { FORMATION_GROUND_SUPPORT_DIRECTIONS } from "./FORMATION_GROUND_SUPPORT_DIRECTIONS";
 import type { IFormationMemberPoint } from "./IFormationMemberPoint";
 import type { IPlanDirection } from "./IPlanDirection";
@@ -20,7 +19,8 @@ import type { IPlanDirection } from "./IPlanDirection";
  * Each call measures the placement afresh; no row outlives the call.
  */
 export function formationGroundMembers(
-  formation: IAutoMovieFormationPlacement,
+  count: number,
+  position: (slot: number) => IAutoMovieVector3,
 ): IFormationMemberPoint[] {
   const looks: IPlanDirection[] = Array.from(
     { length: FORMATION_GROUND_SUPPORT_DIRECTIONS },
@@ -38,10 +38,10 @@ export function formationGroundMembers(
   // thousand members is asked for each of them once. A member outermost in
   // several directions is the same object in each, which is what the set below
   // dedupes on.
-  for (let slot: number = 0; slot < formation.count; ++slot) {
+  for (let slot: number = 0; slot < count; ++slot) {
     const member: IFormationMemberPoint = {
       slot,
-      point: AutoMovieEnginePopulationFormation.formationSlotPosition(formation, slot),
+      point: position(slot),
     };
     for (let index: number = 0; index < looks.length; ++index) {
       const look: IPlanDirection = looks[index]!;

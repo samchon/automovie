@@ -21,7 +21,7 @@ import { walkCarriage } from "./walkCarriage";
 import { walkClear } from "./walkClear";
 import { walkClock } from "./walkClock";
 import { prepareWalkHorizontalRoot } from "./walkHorizontalRoot";
-import { walkLocomoteSwings } from "./walkLocomoteSwings";
+import { walkLocomoteSwingPlaces, walkLocomoteSwings } from "./walkLocomoteSwings";
 import { prepareWalkPosture } from "./walkPosture";
 import { walkStepsTempo } from "./walkStepsTempo";
 import { prepareWalkSupportHeight } from "./walkSupportHeight";
@@ -43,12 +43,14 @@ import { walkPoleCarriageKept } from "./walkPoleCarriage";
 import { prepareWalkPoleCarriageWrite } from "./walkPoleCarriage";
 import { prepareCarryHumanArmSwing } from "../../posture/internal/HumanArmSwing";
 import { WALK_POSTURE_PELVIS } from "./walkPosture";
-import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
+import type {
+  IWalkLocomoteSwingPlaces,
+  IWalkLocomoteSwingsSwing,
+} from "./walkLocomoteSwings";
 import type { IWalkFootEnd } from "./walkFoot";
 import type { IWalkLocomoteGroundGround } from "./walkLocomoteGround";
 import type { IWalkPoleCarriageHold } from "./walkPoleCarriage";
 import type { IWalkStationPlan } from "./walkStation";
-import { WALK_REACH_SIDES } from "./walkReach";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { WALK_STRIDE_RANGE } from "./WALK_STRIDE_RANGE";
 import { WALK_ARM_SWING_RANGE } from "./WALK_ARM_SWING_RANGE";
@@ -151,13 +153,14 @@ export function walkLocomote(
   // Every swing of the schedule, so each swing's constants are prepared as
   // the walk is planned rather than on the first second that reads them.
   const swings: IWalkLocomoteSwingsSwing[] = walkLocomoteSwings(steps);
+  const places: IWalkLocomoteSwingPlaces = walkLocomoteSwingPlaces(swings);
 
   // The foot schedule and the swing both carry the original heel-strike time.
-  const closing: NonNullable<Parameters<typeof walkSwing>[4]> = prepareClosing(
+  const closing: NonNullable<Parameters<typeof walkSwing>[5]> = prepareClosing(
     steps.lastLanding,
   );
   // A flight gait's steps in place are a walk's (`walkStepsFootprints`).
-  const stepped: NonNullable<Parameters<typeof walkSwing>[5]> = prepareStepped(
+  const stepped: NonNullable<Parameters<typeof walkSwing>[6]> = prepareStepped(
     steps.walked,
   );
   const scheduledAt: ReturnType<typeof walkSwing> = walkSwing(
@@ -166,6 +169,7 @@ export function walkLocomote(
     (side: AutoMovieHumanSide, t: number): IWalkFootEnd =>
       walkLocomoteGroundScheduled(steps.foot(side, t)),
     swings,
+    places,
     closing,
     stepped,
   );
@@ -174,7 +178,7 @@ export function walkLocomote(
     gait.swing < 1 && gait.bob === undefined && steps.inPlace !== true;
   const support: ReturnType<typeof prepareWalkSupportHeight> | undefined =
     walking
-      ? prepareWalkSupportHeight(steps, body, gait.lift, pelvis, claim)
+      ? prepareWalkSupportHeight(steps, body, gait.lift, pelvis, claim, swings)
       : undefined;
   const ground: IWalkLocomoteGroundGround = prepareWalkLocomoteGround(
     {
@@ -189,6 +193,7 @@ export function walkLocomote(
       rockers: steps.rockers,
     },
     swings,
+    places,
   );
   // A swing joins the stance it left and the stance it lands in, each
   // settled at the swing's own two ends: constants of the step, settled once
@@ -206,21 +211,24 @@ export function walkLocomote(
         steps,
         pelvis,
         ground,
-        reached: walkSwing(body, gait, ground.end, swings, closing, stepped),
+        reached: walkSwing(body, gait, ground.end, swings, places, closing, stepped),
       },
       swings,
+      places,
     ),
     swings,
+    places,
   );
 
   // The swinging arms are carried clear of the body, the hands passing the
   // thighs no nearer than they hang beside them, by one abduction read
   // over one of its strides (`walkCarriage`), once for the plan.
+  const full: ReturnType<typeof unswung> = unswung();
   const carried: Record<AutoMovieHumanSide, number> = walkCarriage(
     body,
     steps.events,
     duration,
-    (t: number): IAutoMovieMotionHumanPosture => unswung(t),
+    full,
   );
 
   // A hand carrying a long prop is driven by the walk, which takes the prop
@@ -239,8 +247,9 @@ export function walkLocomote(
       ? {}
       : { holds: walkPoleCarriageKept(context, poles) }),
     horizontalRoot: prepareWalkHorizontalRoot(body, gait, steps),
-    posture: preparePosture(
+    ...preparePosture(
       unswung,
+      full,
       prepareCarryHumanArmSwing(carried),
       prepareWalkPoleCarriageWrite(body, poles),
     ),
@@ -322,24 +331,25 @@ function prepareStepped(
  */
 function preparePosture(
   unswung: ReturnType<typeof prepareWalkPosture>,
+  full: ReturnType<ReturnType<typeof prepareWalkPosture>>,
   carry: ReturnType<typeof prepareCarryHumanArmSwing>,
   hold: ReturnType<typeof prepareWalkPoleCarriageWrite>,
-): (
-  t: number,
-  channels?: readonly AutoMovieMotionHumanChannel[],
-) => IAutoMovieMotionHumanPosture {
-  return (
-    t: number,
-    channels?: readonly AutoMovieMotionHumanChannel[],
-  ): IAutoMovieMotionHumanPosture => {
-    if (channels === undefined)
-      return hold(carry(unswung(t, WALK_REACH_SIDES, channels)), t);
-    const legs: AutoMovieHumanSide[] = [];
-    if (channels.includes("leftLeg")) legs.push("left");
-    if (channels.includes("rightLeg")) legs.push("right");
-    const posture: IAutoMovieMotionHumanPosture = unswung(t, legs, channels);
-    return channels.includes("leftArm") || channels.includes("rightArm")
-      ? hold(carry(posture), t)
-      : posture;
+): Pick<IAutoMovieMotionHumanActionPlan, "posture" | "preparePosture"> {
+  function held(
+    read: ReturnType<ReturnType<typeof prepareWalkPosture>>,
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    return (t: number): IAutoMovieMotionHumanPosture => hold(carry(read(t)), t);
+  }
+  return {
+    posture: held(full),
+    preparePosture: (channels: readonly AutoMovieMotionHumanChannel[]) => {
+      const legs: AutoMovieHumanSide[] = [];
+      if (channels.includes("leftLeg")) legs.push("left");
+      if (channels.includes("rightLeg")) legs.push("right");
+      const read: ReturnType<typeof unswung> = unswung(legs, channels);
+      return channels.includes("leftArm") || channels.includes("rightArm")
+        ? held(read)
+        : read;
+    },
   };
 }

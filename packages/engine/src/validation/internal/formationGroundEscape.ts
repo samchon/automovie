@@ -24,17 +24,15 @@ import type { IFormationCarry } from "./IFormationCarry";
  * Only a small fault description returns; space and point references are not
  * retained.
  */
-export function formationGroundEscape(
+export function prepareFormationGroundEscape(
   space: IAutoMovieSpace,
-  place: IAutoMovieVector3,
-): IFormationCarry | null {
-  const carried: number | null = AutoMovieEngineSpace.heightAt(
-    space,
-    place.x,
-    place.z,
-  );
-  if (carried === null) return { carried: null };
-  return place.y < carried - FORMATION_GROUND_SINK_TOLERANCE_METRES
-    ? { carried }
-    : null;
+): (place: IAutoMovieVector3) => IFormationCarry | null {
+  const height = AutoMovieEngineSpace.prepareHeightAt(space);
+  return (place): IFormationCarry | null => {
+    const carried = height(place.x, place.z);
+    if (carried === null) return { carried: null };
+    return place.y < carried - FORMATION_GROUND_SINK_TOLERANCE_METRES
+      ? { carried }
+      : null;
+  };
 }

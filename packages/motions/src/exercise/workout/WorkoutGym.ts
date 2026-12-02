@@ -56,7 +56,8 @@ export namespace WorkoutGym {
     const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const arms = (["left", "right"] as const).map((side) => {
-      const bone = side === "left" ? "leftUpperArm" : "rightUpperArm";
+      const bone: "leftUpperArm" | "rightUpperArm" =
+        side === "left" ? "leftUpperArm" : "rightUpperArm";
       const axes = AutoMovieEngineHumanoidJointAxes[bone]!;
       const frame = AutoMovieEngineHumanoidRestFrame[bone];
       const direction = { x: side === "left" ? 1 : -1, y: 0, z: 0 };

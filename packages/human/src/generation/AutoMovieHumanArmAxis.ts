@@ -174,6 +174,7 @@ export namespace AutoMovieHumanArmAxis {
   ): IAutoMovieHumanArmAxis.IAxis {
     const u: AutoMovieVector3Tuple = bones.upper;
     const l: AutoMovieVector3Tuple = bones.lower;
+    const smooth = AutoMovieEngineEnvelope.prepareSmooth();
 
     // The heading turns from the humerus' direction onto the forearm's by a
     // smoothstep share over 2 soft, centred at `middle`.
@@ -225,6 +226,11 @@ export namespace AutoMovieHumanArmAxis {
     const end: AutoMovieVector3Tuple = points[count]!;
     const start: number = middle - soft;
     const finish: number = middle + soft;
+    const h: number = (2 * soft) / count;
+    const tangents: readonly AutoMovieVector3Tuple[] = points.map(
+      (_point, index): AutoMovieVector3Tuple =>
+        scale(blend(start + index * h, middle), h),
+    );
 
     // The forearm's run past the turn: from the turn's end along the forearm,
     // measured from the elbow centre, which the corner has been placed on.
@@ -238,17 +244,13 @@ export namespace AutoMovieHumanArmAxis {
 
       // Inside the turn the axis is the cubic Hermite of its samples with the
       // heading as their derivative, so it is C1 with the straight runs.
-      const h: number = (2 * soft) / count;
       const x: number = (s - start) / h;
       const i: number = Math.min(count - 1, Math.floor(x));
       const t: number = x - i;
       const a: AutoMovieVector3Tuple = points[i]!;
       const b: AutoMovieVector3Tuple = points[i + 1]!;
-      const ta: AutoMovieVector3Tuple = scale(blend(start + i * h, middle), h);
-      const tb: AutoMovieVector3Tuple = scale(
-        blend(start + (i + 1) * h, middle),
-        h,
-      );
+      const ta: AutoMovieVector3Tuple = tangents[i]!;
+      const tb: AutoMovieVector3Tuple = tangents[i + 1]!;
       const h00: number = 2 * t ** 3 - 3 * t ** 2 + 1;
       const h10: number = t ** 3 - 2 * t ** 2 + t;
       const h01: number = -2 * t ** 3 + 3 * t ** 2;
@@ -310,10 +312,6 @@ function cornerAlong(
   const q: number = dot(u, w);
   const r: number = dot(l, w);
   return (p * r - q) / (1 - p * p);
-}
-
-function smooth(x: number): number {
-  return AutoMovieEngineEnvelope.smooth(x);
 }
 
 function sub(

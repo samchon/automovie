@@ -19,28 +19,30 @@ import * as THREE from "three";
  * later narrow to Float32, while chunk-centre culling keeps double values;
  * sharing one placement law avoids independently rounded coordinates.
  */
-export function formationSpacingOffset(
-  point: IFormationSpacingOffsetPoint,
+export function prepareFormationSpacingOffset(
   anchor: IAutoMovieCompiledFormation["anchor"],
-  spacing: IFormationSpacingOffsetSpacing,
   baseFacingDeg: number,
-): THREE.Vector3 {
-  const placed: IAutoMovieVector3 =
-    AutoMovieEnginePopulationFormation.transformFormationPoint(
-      {
+): (spacing: IFormationSpacingOffsetSpacing) =>
+  (point: IAutoMovieVector3) => THREE.Vector3 {
+  const place = AutoMovieEnginePopulationFormation.prepareTransformFormationPoints(
+      ROOT_ORIGIN,
+      baseFacingDeg,
+  );
+  return (spacing) => {
+    const offset = place({
+      translation: ROOT_ORIGIN,
+      facingOffsetDeg: 0,
+      spacingScale: spacing,
+    });
+    return (point) => {
+      const placed = offset({
         x: point.x - anchor.x,
         y: point.y - anchor.y,
         z: point.z - anchor.z,
-      },
-      ROOT_ORIGIN,
-      {
-        translation: ROOT_ORIGIN,
-        facingOffsetDeg: 0,
-        spacingScale: spacing,
-      },
-      baseFacingDeg,
-    );
-  return new THREE.Vector3(placed.x, placed.y, placed.z);
+      });
+      return new THREE.Vector3(placed.x, placed.y, placed.z);
+    };
+  };
 }
 
 /*
@@ -51,12 +53,6 @@ export function formationSpacingOffset(
  * either slot would move the origin of every crowd at the same time.
  */
 const ROOT_ORIGIN: IAutoMovieVector3 = Object.freeze({ x: 0, y: 0, z: 0 });
-
-interface IFormationSpacingOffsetPoint {
-  x: number;
-  y: number;
-  z: number;
-}
 
 interface IFormationSpacingOffsetSpacing {
   lateral: number;

@@ -4,6 +4,7 @@ import {
   AutoMovieEngineHumanoidRestFrame,
   AutoMovieEngineKinematics,
   AutoMovieEnginePhysicalSimulation,
+  AutoMovieEnginePhysicsCache,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
@@ -15,7 +16,9 @@ import type {
   IAutoMovieMotionHumanSimulationWindow,
   IAutoMoviePerformanceMode,
   IAutoMoviePhysicalProfile,
+  IAutoMoviePhysicalOwnershipEvent,
   IAutoMoviePhysicalSegment,
+  IAutoMoviePhysicalSegmentState,
   IAutoMoviePhysicalSimulation,
   IAutoMoviePhysicalSimulationInput,
   IAutoMoviePose,
@@ -69,6 +72,12 @@ export namespace HumanPerformanceSimulation {
      */
     record: IAutoMovieMotionHumanSimulation;
 
+    /** Prepared segment history over the baked cache. */
+    owned: (
+      subject: string,
+      bone: string,
+    ) => (t: number) => IAutoMoviePhysicalOwnershipEvent["kind"];
+
     /*
      * Where the window ends, film seconds, on the grid.
      */
@@ -110,7 +119,13 @@ export namespace HumanPerformanceSimulation {
      * The pose of a solved frame laid over a kinematic one.
      */
     read: ReturnType<typeof prepareReadHumanSimulatedPose>;
+
+    /* Read this member's baked frames. */
+    frame: Frame;
   }
+
+  /* A simulated performer's segments at a local second of the window. */
+  type Frame = (t: number) => Record<string, IAutoMoviePhysicalSegmentState>;
 
   /*
    * Bake a window.
@@ -225,10 +240,11 @@ export namespace HumanPerformanceSimulation {
 
     // Kinematic motion follows a window that ends before the film does, so
     // the solver hands every segment back over the last handoff interval.
-    const end: number =
-      window.start + duration < performance.end - 1e-9
-        ? count + 1 - Math.ceil(planHumanSimulationBody.HANDOFF * RATE)
-        : count + 1;
+    const windowEnd: number = window.start + duration;
+    const last: boolean = windowEnd >= performance.end - 1e-9;
+    const end: number = last
+      ? count + 1
+      : count + 1 - Math.ceil(planHumanSimulationBody.HANDOFF * RATE);
     // Kinematic mode shows the authored motion, whose grips already close,
     // so it asks the solver for no binding fit.
     const grips: bindHumanSimulationGrips.IGrip[] =
@@ -297,29 +313,41 @@ export namespace HumanPerformanceSimulation {
     };
     const simulation: IAutoMoviePhysicalSimulation =
       await AutoMovieEnginePhysicalSimulation.compute(input);
+    const cache = simulation.cache;
+    const native = cache instanceof AutoMovieEnginePhysicsCache ? cache : null;
     return {
       record: {
         window: structuredClone(window),
         mode: structuredClone(mode),
         simulation,
       },
-      end: window.start + duration,
-      last: end === count,
+      owned:
+        native === null
+          ? (subject, bone) => (t) => cache.ownershipAt(subject, bone, t)
+          : native.prepareCompletedOwnership(),
+      end: windowEnd,
+      last,
       performers: members.map(
-        ({ subject, body, profile }: IHumanSimulationMember): IPerformer => ({
-          subject,
-          body,
-          profile,
-          read: prepareReadHumanSimulatedPose(
+        ({ subject, body, profile }: IHumanSimulationMember): IPerformer => {
+          return {
+            subject,
             body,
-            AutoMovieEngineKinematics.preparePoseJointCodec({
-              skeleton: body.skeleton,
-              jointAxes: AutoMovieEngineHumanoidJointAxes,
-              restFrames: AutoMovieEngineHumanoidRestFrame,
-            }),
             profile,
-          ),
-        }),
+            read: prepareReadHumanSimulatedPose(
+              body,
+              AutoMovieEngineKinematics.preparePoseJointCodec({
+                skeleton: body.skeleton,
+                jointAxes: AutoMovieEngineHumanoidJointAxes,
+                restFrames: AutoMovieEngineHumanoidRestFrame,
+              }),
+              profile,
+            ),
+            frame:
+              native === null
+                ? (t: number) => cache.at(t).bodies[subject]!
+                : native.prepareCompletedBodyAt(subject),
+          };
+        },
       ),
     };
   }
@@ -327,15 +355,14 @@ export namespace HumanPerformanceSimulation {
   /*
    * Whether a reading shows a performer at a film second.
    * Parameter reading: The baked window.
-   * Parameter subject: The performer.
+   * Parameter member: The resolved performer, if the window solves them.
    * Returns: The reader: true inside the window for a simulated performer.
    */
   export function prepareCovers(
     reading: IReading,
-    subject: string,
+    member: IPerformer | undefined,
   ): (t: number) => boolean {
-    if (performer(reading, subject) === undefined)
-      return (): boolean => false;
+    if (member === undefined) return (): boolean => false;
     const { end, last }: IReading = reading;
     const start: number = reading.record.window.start;
     return last
@@ -358,28 +385,29 @@ export namespace HumanPerformanceSimulation {
   /*
    * A performer's displayed pose inside a baked window.
    * Parameter reading: The baked window.
-   * Parameter subject: The performer, simulated by the window.
+   * Parameter member: The performer simulated by the window.
    * Returns: The reader at a film second inside the window, with the pose the
    * performance shows there without it: the solver's bones where it owns them,
    * the kinematic pose's elsewhere.
    */
   export function preparePose(
     reading: IReading,
-    subject: string,
+    { subject, profile, read, frame }: IPerformer,
   ): (t: number, kinematic: IAutoMoviePose) => IAutoMoviePose {
-    const { profile, read }: IPerformer = performer(reading, subject)!;
     const cache: IAutoMovieMotionHumanSimulation["simulation"]["cache"] =
       reading.record.simulation.cache;
+    const ownership = profile.segments.map(
+      ({ bone }: IAutoMoviePhysicalSegment) => reading.owned(subject, bone),
+    );
     const start: number = reading.record.window.start;
     return (t: number, kinematic: IAutoMoviePose): IAutoMoviePose => {
       const time: number = Math.min(cache.end, Math.max(0, t - start));
-      const owned: readonly boolean[] = profile.segments.map(
-        ({ bone }: IAutoMoviePhysicalSegment): boolean =>
-          cache.ownershipAt(subject, bone, time) !== "authored",
+      const owned: readonly boolean[] = ownership.map(
+        (read): boolean => read(time) !== "authored",
       );
       return owned.every((own: boolean): boolean => !own)
         ? kinematic
-        : read(kinematic, cache.at(time).bodies[subject]!, owned);
+        : read(kinematic, frame(time), owned);
     };
   }
 

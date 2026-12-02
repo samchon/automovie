@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAuditTangleModel,
@@ -9,10 +10,9 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangleMargin } from "../../audit/internal/AutoMovieMotionHumanAuditTangleMargin";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * How deep an embracing body's trunk, head and legs lie in the partner at the
@@ -50,9 +50,14 @@ export function embraceTrunkClear(
   const theirs: IAutoMovieMotionHumanAuditTangleModel.IModel =
     partner.body.tangle;
   const own: (number | undefined)[] = [];
+  const arm: boolean[] = [];
   mine.parts.forEach(
     (part: IAutoMovieMotionHumanAuditTangleModel.IPart, i: number): void => {
-      own[AutoMovieEngineBoneIndex[part.bone]] = i;
+      const index = AutoMovieEngineBoneIndex[part.bone];
+      own[index] = i;
+      arm[index] = ARMS.test(
+        AutoMovieMotionHumanAuditTangleModel.group(part.bone),
+      );
     },
   );
   const other: (number | undefined)[] = [];
@@ -64,16 +69,28 @@ export function embraceTrunkClear(
   const count: number = theirs.parts.length;
   const requested: readonly AutoMovieHumanoidBone[] =
     partner.body.colliders.bones;
-  const placed: IAutoMovieMotionHumanColliders.IPlaced[][] = times.map(
-    (t: number): IAutoMovieMotionHumanColliders.IPlaced[] =>
-      HumanColliderPlacement(partner.body, partner.bones(t, requested)),
+  const partnerBones = partner.prepareBones(requested);
+  const placePartner = prepareHumanColliderPlacement(partner.body);
+  const placeTheirs =
+    AutoMovieMotionHumanAuditTangleMargin.prepareEnteringFrame(theirs);
+  const placeMine =
+    AutoMovieMotionHumanAuditTangleMargin.prepareEnteringFrame(mine);
+  const out = AutoMovieMotionHumanAuditTangleMargin.prepareEnteringReadings(
+    mine,
+    theirs,
   );
+  const into = AutoMovieMotionHumanAuditTangleMargin.prepareEnteringReadings(
+    theirs,
+    mine,
+  );
+  const placed = times.map((t) => placeTheirs(placePartner(partnerBones(t))));
+  const place = prepareHumanColliderPlacement(body);
+  const bones = preparePoseBones(body);
+  const resolve = prepareResolveHumanPosture(body);
   return (posture: IAutoMovieMotionHumanPosture, head: boolean): number[] => {
     const segments: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliderPlacement(
-        body,
-        poseBones(body, resolveHumanPosture(body, posture).pose),
-      );
+      place(bones(resolve(posture).pose));
+    const ownFrame = placeMine(segments);
     const deepest: number[] = new Array<number>(mine.parts.length * count).fill(
       0,
     );
@@ -89,44 +106,23 @@ export function embraceTrunkClear(
     // its row order for the solver, with zero in pairs outside this mask.
     const enabled: boolean[] = segments.map(
       ({ bone }): boolean =>
-        !ARMS.test(AutoMovieMotionHumanAuditTangleModel.group(bone)) &&
-        (head || !HEAD.test(bone)),
+        !arm[AutoMovieEngineBoneIndex[bone]] &&
+        (head || (bone !== "neck" && bone !== "head")),
     );
-    function heard(): void {}
-    const incoming: NonNullable<
-      Parameters<typeof AutoMovieMotionHumanAuditTangleMargin.entering>[4]
-    > = {
-      due: (index: number): boolean =>
-        enabled[index % segments.length] === true,
-      heard,
-    };
+    const incoming: AutoMovieMotionHumanAuditTangleMargin.Due = (
+      index: number,
+    ): boolean => enabled[index % segments.length] === true;
+    const outgoing: AutoMovieMotionHumanAuditTangleMargin.Due = (
+      index: number,
+    ): boolean => enabled[Math.floor(index / count)] === true;
     for (const frame of placed) {
-      const outgoing: NonNullable<
-        Parameters<typeof AutoMovieMotionHumanAuditTangleMargin.entering>[4]
-      > = {
-        due: (index: number): boolean =>
-          enabled[Math.floor(index / frame.length)] === true,
-        heard,
-      };
-      for (const pair of AutoMovieMotionHumanAuditTangleMargin.entering(
-        mine,
-        segments,
-        theirs,
-        frame,
-        outgoing,
-      ))
-      {
+      for (const { pair } of out(ownFrame, frame, outgoing)) {
+        if (pair === undefined) continue;
         const k: number = row(pair.a, pair.b);
         deepest[k] = Math.max(deepest[k]!, pair.depth);
       }
-      for (const pair of AutoMovieMotionHumanAuditTangleMargin.entering(
-        theirs,
-        frame,
-        mine,
-        segments,
-        incoming,
-      ))
-      {
+      for (const { pair } of into(frame, ownFrame, incoming)) {
+        if (pair === undefined) continue;
         const k: number = row(pair.b, pair.a);
         deepest[k] = Math.max(deepest[k]!, pair.depth);
       }
@@ -140,8 +136,3 @@ export function embraceTrunkClear(
  * the hand with its fingers.
  */
 const ARMS: RegExp = /^(left|right)(UpperArm|LowerArm|Hand)$/;
-
-/*
- * The embracer's head and neck.
- */
-const HEAD: RegExp = /^(neck|head)$/;

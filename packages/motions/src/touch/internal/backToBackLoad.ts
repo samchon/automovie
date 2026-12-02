@@ -13,7 +13,7 @@ export function prepareBackToBackLoad(
 ): (pitch: number) => number {
   const trunk: number = body.massModel.segments
     .filter((s: backToBackLoad.ISegment): boolean =>
-      backToBackLoad.TRUNK.includes(s.bone),
+      backToBackLoad.TRUNK[s.bone] === true,
     )
     .reduce(
       (sum: number, s: backToBackLoad.ISegment): number => sum + s.mass,
@@ -31,13 +31,13 @@ export namespace backToBackLoad {
   /*
    * The trunk's segments above the pelvis.
    */
-  export const TRUNK: readonly string[] = [
-    "spine",
-    "chest",
-    "upperChest",
-    "neck",
-    "head",
-  ];
+  export const TRUNK: Readonly<Partial<Record<ISegment["bone"], true>>> = {
+    spine: true,
+    chest: true,
+    upperChest: true,
+    neck: true,
+    head: true,
+  };
 
   /*
    * A segment's bone and mass.

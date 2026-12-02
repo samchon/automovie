@@ -80,6 +80,12 @@ export namespace EquineHoofRows {
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const swept: (ratio: number) => IAutoMovieVector3 =
       AutoMovieEngineVector3.prepareLerp(front, back);
+    const lift: (share: number) => IAutoMovieVector3 =
+      EquineStanceSupport.prepareArc(place, back, PAW.lift / 2);
+    const advance: (share: number) => IAutoMovieVector3 =
+      EquineStanceSupport.prepareArc(back, front, PAW.lift);
+    const load: ReturnType<typeof EquineStanceSupport.prepareBlend> =
+      EquineStanceSupport.prepareBlend(start.trunk, loaded);
     const time: number =
       AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(LOAD);
     return {
@@ -94,21 +100,10 @@ export namespace EquineHoofRows {
       goal: (share: number): EquineBodyPose.IGoal =>
         share <= LOAD
           ? {
-              trunk: EquineStanceSupport.blend(
-                start.trunk,
-                loaded,
-                share / LOAD,
-              ),
+              trunk: load(share / LOAD),
               limbs: EquineStanceSupport.placed(start.anchors),
             }
-          : placed(
-              EquineStanceSupport.arc(
-                place,
-                back,
-                eased((share - LOAD) / (1 - LOAD)),
-                PAW.lift / 2,
-              ),
-            ),
+          : placed(lift(eased((share - LOAD) / (1 - LOAD)))),
       hold: (t: number): EquineBodyPose.IGoal => {
         const k: number = Math.min(
           cue.strokes - 1,
@@ -117,12 +112,7 @@ export namespace EquineHoofRows {
         const u: number = Math.min(1, t / period - k);
         return placed(
           u < 0.5
-            ? EquineStanceSupport.arc(
-                back,
-                front,
-                eased(u / 0.5),
-                PAW.lift,
-              )
+            ? advance(eased(u / 0.5))
             : swept(eased((u - 0.5) / 0.5)),
         );
       },
@@ -153,6 +143,8 @@ export namespace EquineHoofRows {
     });
     const lifting: (ratio: number) => IAutoMovieVector3 =
       AutoMovieEngineVector3.prepareLerp(place, raised);
+    const load: ReturnType<typeof EquineStanceSupport.prepareBlend> =
+      EquineStanceSupport.prepareBlend(start.trunk, loaded);
     const time: number =
       AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(LOAD);
     return {
@@ -167,11 +159,7 @@ export namespace EquineHoofRows {
       goal: (share: number): EquineBodyPose.IGoal =>
         share <= LOAD
           ? {
-              trunk: EquineStanceSupport.blend(
-                start.trunk,
-                loaded,
-                share / LOAD,
-              ),
+              trunk: load(share / LOAD),
               limbs: EquineStanceSupport.placed(start.anchors),
             }
           : {
@@ -210,6 +198,8 @@ export namespace EquineHoofRows {
       anchor: start.anchors[limb],
       fold: 0,
     });
+    const load: ReturnType<typeof EquineStanceSupport.prepareBlend> =
+      EquineStanceSupport.prepareBlend(start.trunk, loaded);
     const time: number =
       AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(LOAD);
     return {
@@ -224,11 +214,7 @@ export namespace EquineHoofRows {
       goal: (share: number): EquineBodyPose.IGoal =>
         share <= LOAD
           ? {
-              trunk: EquineStanceSupport.blend(
-                start.trunk,
-                loaded,
-                share / LOAD,
-              ),
+              trunk: load(share / LOAD),
               limbs: EquineStanceSupport.placed(start.anchors),
             }
           : {

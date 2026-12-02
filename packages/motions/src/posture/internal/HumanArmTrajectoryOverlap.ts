@@ -48,6 +48,7 @@ interface ICrossingArm {
   ) => readonly IAutoMovieVector3[];
   links: (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+    colliders?: HumanArmShapes.IPlacedColliders,
   ) => IHumanArmTrajectoryLinksLink[];
 }
 
@@ -60,7 +61,7 @@ interface IClusterPart {
   offset: number;
   certify: ReturnType<typeof prepareHumanLinkCertificateCertify>;
   related: readonly boolean[];
-  shapes: readonly number[];
+  shapes: readonly ReturnType<typeof HumanArmShapes.prepareFixedSolid>[];
 }
 
 /*
@@ -173,6 +174,7 @@ export namespace HumanArmTrajectoryOverlap {
     first: IAutoMovieMotionHumanArmGeometry.IPlaced,
     second: IAutoMovieMotionHumanArmGeometry.IPlaced,
     excess?: IHumanArmExcess,
+    colliders?: readonly HumanArmShapes.IPlacedColliders[],
   ) => ICrossing[] {
     const floor: number = cut / 1000;
     const certifies: boolean = floor < Infinity;
@@ -182,6 +184,7 @@ export namespace HumanArmTrajectoryOverlap {
       first: IAutoMovieMotionHumanArmGeometry.IPlaced,
       second: IAutoMovieMotionHumanArmGeometry.IPlaced,
       excess?: IHumanArmExcess,
+      colliders?: readonly HumanArmShapes.IPlacedColliders[],
     ) => ICrossing[]) => {
       const arms: readonly ICrossingArm[] = [0, 1].map(
         (a: number): ICrossingArm => {
@@ -203,6 +206,7 @@ export namespace HumanArmTrajectoryOverlap {
         first: IAutoMovieMotionHumanArmGeometry.IPlaced,
         second: IAutoMovieMotionHumanArmGeometry.IPlaced,
         excess?: IHumanArmExcess,
+        colliders?: readonly HumanArmShapes.IPlacedColliders[],
       ): ICrossing[] => {
         const out: ICrossing[] = [];
         const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = [
@@ -212,9 +216,8 @@ export namespace HumanArmTrajectoryOverlap {
         for (let a: number = 0; a < 2; ++a) {
           const arm: ICrossingArm = arms[a]!;
           const { frame, owners }: ICrossingArm = arm;
-          const other: HumanArmShapes.IPlacedColliders = arm.place(
-            placed[1 - a]!,
-          );
+          const other: HumanArmShapes.IPlacedColliders =
+            colliders?.[1 - a] ?? arm.place(placed[1 - a]!);
           const theirs: readonly IAutoMovieMotionHumanArmGeometry.IShape[] =
             other.shapes;
           const own: IAutoMovieMotionHumanArmGeometry.IPlaced = placed[a]!;
@@ -254,7 +257,7 @@ export namespace HumanArmTrajectoryOverlap {
           const places: readonly number[][] = OWNERS.map((): number[] =>
             theirs.map((): number => -1),
           );
-          for (const link of arm.links(own)) {
+          for (const link of arm.links(own, colliders?.[a])) {
             const l: number = indexOf(link.owner);
             const mine: readonly boolean[] = screened[l]!;
             const gaps: readonly number[] = spaced[l]!;
@@ -367,7 +370,7 @@ export namespace HumanArmTrajectoryOverlap {
                     continue;
                   }
                   const distance: number =
-                    AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(shape.pose)(p, p);
+                    other.distance(i)(p, p);
                   const short: number = 1000 * (allowance - (distance - r));
                   noteExact(
                     excess,
@@ -425,6 +428,7 @@ export namespace HumanArmTrajectoryOverlap {
   ) => (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     excess?: IHumanArmExcess,
+    existing?: HumanArmShapes.IPlacedColliders,
   ) => IEmbedded[] {
     const model: IAutoMovieMotionHumanAuditTangleModel.IModel =
       c.setups[a]!.body.tangle;
@@ -443,6 +447,7 @@ export namespace HumanArmTrajectoryOverlap {
     ): ((
       placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
       excess?: IHumanArmExcess,
+      existing?: HumanArmShapes.IPlacedColliders,
     ) => IEmbedded[]) => {
       const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
       const place: (
@@ -528,8 +533,10 @@ export namespace HumanArmTrajectoryOverlap {
               (collider) => frame.related[part]?.[collider.part] === true,
             ),
             shapes: modelled
-              ? frame.shapes.flatMap((shape, index): number[] =>
-                  shape.part === part ? [index] : [],
+              ? frame.shapes.flatMap((shape, index) =>
+                  shape.part === part
+                    ? [HumanArmShapes.prepareFixedSolid(frame, index)]
+                    : [],
                 )
               : [],
           };
@@ -538,9 +545,10 @@ export namespace HumanArmTrajectoryOverlap {
       return (
         placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
         excess?: IHumanArmExcess,
+        existing?: HumanArmShapes.IPlacedColliders,
       ): IEmbedded[] => {
         const out: IEmbedded[] = [];
-        const colliding: HumanArmShapes.IPlacedColliders = place(placed);
+        const colliding: HumanArmShapes.IPlacedColliders = existing ?? place(placed);
         const mine: readonly IAutoMovieMotionHumanArmGeometry.IShape[] =
           colliding.shapes;
         // Where each obstacle part's pair with each of the arm's shapes lies
@@ -643,7 +651,7 @@ export namespace HumanArmTrajectoryOverlap {
             return;
           }
           const distance: number =
-            AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape.shape)(shape.pose)(corner.point, corner.point);
+            colliding.distance(j)(corner.point, corner.point);
           const short: number = 1000 * (allowance - distance);
           noteExact(excess, held[j]!, short, distance);
           if (known === undefined || short > known.short) {
@@ -782,9 +790,7 @@ export namespace HumanArmTrajectoryOverlap {
             );
             const body: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] =
               reached.some((met: boolean): boolean => met)
-                ? part.shapes.map((shape: number) =>
-                    HumanArmShapes.prepareFixedSolid(frame, shape),
-                  )
+                ? part.shapes.map((solid) => solid())
                 : [];
             const certificates: (number | undefined)[] = reached.map(
               (met: boolean, j: number): number | undefined =>

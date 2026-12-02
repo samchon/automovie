@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanCare } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 
 /*
  * Kneel on both knees beside the partner and stay down for the care that
@@ -16,10 +17,9 @@ export function kneelBeside<Chain extends AutoMovieMotionHumanChainCore>(
   chain: Chain,
   params: IAutoMovieMotionHumanCare.IKneelBeside,
 ): Chain {
-  return chain.act("kneel", {
-    kind: "both",
-    hold: 0,
-    rise: false,
-    at: params.at,
+  return chain.play({
+    name: "kneel",
+    template: AutoMovieMotionHumanEveryday.kneel,
+    params: { kind: "both", hold: 0, rise: false, at: params.at },
   });
 }

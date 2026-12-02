@@ -536,12 +536,11 @@ export namespace workout {
           sample: (
             ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
           ): IAutoMovieMotionHumanPlayback.ISample => {
-            const [t, demand] = args;
+            const [t] = args;
             return {
               posture:
                 result !== finished ||
-                kind.hands === true ||
-                demand !== undefined
+                kind.hands === true
                   ? result.posture(...args)
                   : merge(standing, hung(standing, t, undefined, undefined)),
             };

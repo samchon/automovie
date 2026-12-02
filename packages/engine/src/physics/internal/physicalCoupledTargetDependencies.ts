@@ -14,6 +14,7 @@ export function physicalCoupledTargetDependencies(
 ): boolean {
   const forward: number[][] = members.map((): number[] => []);
   const reverse: number[][] = members.map((): number[] => []);
+  const adjustable = members.map(prepareAdjustableAncestry);
   for (const [index, member] of members.entries())
     for (const binding of member.plan.bindings) {
       const peer: number = members.findIndex(
@@ -23,7 +24,7 @@ export function physicalCoupledTargetDependencies(
         binding.weight === 0 ||
         peer < 0 ||
         peer === index ||
-        !adjustableAncestry(members[peer]!, binding.target.bone)
+        !adjustable[peer]!(binding.target.bone)
       )
         continue;
       forward[index]!.push(peer);
@@ -48,31 +49,29 @@ export function physicalCoupledTargetDependencies(
 type Member = {
   readonly body: string;
   readonly bones: readonly string[];
-  readonly plan: Pick<
-    IAutoMoviePlanPhysicalContactTargets.IInput,
-    "profiles" | "bindings"
-  >;
+  readonly profile: IAutoMoviePhysicalProfile;
+  readonly plan: Pick<IAutoMoviePlanPhysicalContactTargets.IInput, "bindings">;
 };
 
 /*
  * Determine whether a probe can change the receiver's displayed placement.
  */
-function adjustableAncestry(member: Member, bone: string): boolean {
-  const { joints }: IAutoMoviePhysicalProfile =
-    member.plan.profiles[member.body]!;
-  function carrier(child: string): IAutoMoviePhysicalJoint | undefined {
-    return joints.find(
-      (joint: IAutoMoviePhysicalJoint): boolean => joint.child === child,
-    );
-  }
-  for (let joint = carrier(bone); joint; joint = carrier(joint.parent))
-    if (
+function prepareAdjustableAncestry(member: Member): (bone: string) => boolean {
+  const { joints }: IAutoMoviePhysicalProfile = member.profile;
+  const links = joints.map((joint: IAutoMoviePhysicalJoint) => ({
+    bone: joint.child,
+    parent: joints.findIndex((other): boolean => other.child === joint.parent),
+    adjustable:
       member.bones.includes(joint.child) &&
       joint.axes.some(
         (axis: IAutoMoviePhysicalJointAxis): boolean =>
           axis.maximum > axis.minimum,
-      )
-    )
-      return true;
-  return false;
+      ),
+  }));
+  return (bone: string): boolean => {
+    let at: number = links.findIndex((link): boolean => link.bone === bone);
+    for (; at >= 0; at = links[at]!.parent)
+      if (links[at]!.adjustable) return true;
+    return false;
+  };
 }

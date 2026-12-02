@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { typeText } from "../../../everyday/internal/typeText";
+import { HumanTypingPassage } from "../../../compose/internal/HumanTypingPassage";
 
 /*
  * A keyboard as a prop: a home row contact at its origin and a key field as
@@ -32,7 +32,7 @@ export function everydayTypeCaseBoard(
         kind: "surface",
         frame: AutoMovieEngineTransform.identity(),
         extent: null,
-        width: typeText.WIDTH,
+        width: HumanTypingPassage.WIDTH,
       },
     ],
   };

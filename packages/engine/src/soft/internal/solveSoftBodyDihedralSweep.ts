@@ -37,7 +37,11 @@ export function prepareSolveSoftBodyDihedralSweep(
     const x2: number = bends[at * 4 + 2];
     const x3: number = bends[at * 4 + 3];
     folds.push({
-      vertices: [x0, x1, x2, x3],
+      vertices: [x0, x1, x2, x3].map((particle, index) => ({
+        particle,
+        position: particle * 3,
+        gradient: index * 3,
+      })),
       rest: restAngle[at],
       angle: prepareSoftBodyDihedralAngle(x0, x1, x2, x3),
       gradient: prepareSoftBodyDihedralGradient(x0, x1, x2, x3),
@@ -57,19 +61,19 @@ export function prepareSolveSoftBodyDihedralSweep(
       else if (c < -Math.PI) c += 2 * Math.PI;
 
       let denominator: number = tilde;
-      for (const [k, vertex] of fold.vertices.entries())
+      for (const { particle, gradient: index } of fold.vertices)
         denominator +=
-          inverseMass[vertex] *
-          (gradient[k * 3]! * gradient[k * 3]! +
-            gradient[k * 3 + 1]! * gradient[k * 3 + 1]! +
-            gradient[k * 3 + 2]! * gradient[k * 3 + 2]!);
+          inverseMass[particle] *
+          (gradient[index]! * gradient[index]! +
+            gradient[index + 1]! * gradient[index + 1]! +
+            gradient[index + 2]! * gradient[index + 2]!);
       if (denominator < 1e-12) continue;
       const delta: number = (-c - tilde * lambda[at]) / denominator;
       lambda[at] += delta;
-      for (const [k, vertex] of fold.vertices.entries()) {
-        const share: number = inverseMass[vertex] * delta;
+      for (const { particle, position, gradient: index } of fold.vertices) {
+        const share: number = inverseMass[particle] * delta;
         for (let axis: number = 0; axis < 3; ++axis)
-          predicted[vertex * 3 + axis] += share * gradient[k * 3 + axis]!;
+          predicted[position + axis] += share * gradient[index + axis]!;
       }
     }
   };
@@ -82,7 +86,7 @@ interface IFold {
   /*
    * Its four particles, the shared edge first.
    */
-  vertices: readonly number[];
+  vertices: readonly { particle: number; position: number; gradient: number }[];
 
   /*
    * Its rest angle, radians.

@@ -20,7 +20,7 @@ export function prepareCastHumanTrunk(
     b: IAutoMovieVector3,
   ) => IAutoMovieMotionHumanColliders.IDistance = prepareHumanColliderDistance(
     reading.colliders,
-  )(reading.colliders);
+  );
   const distance: (
     point: IAutoMovieVector3,
   ) => IAutoMovieMotionHumanColliders.IDistance = (

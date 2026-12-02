@@ -8,14 +8,13 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  AutoMovieMotionHumanActionName,
   IAutoMovieAffordance,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFrame,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTypeText,
@@ -30,12 +29,13 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { prepareHumanArmChainContinued } from "../../compose/internal/AutoMovieMotionHumanArmChain";
 import { prepareHumanArmTargetSurfaceGoal } from "../../compose/internal/prepareHumanArmTargetSurfaceGoal";
+import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { easeHumanArms } from "./easeHumanArms";
-import { prepareTypeTextPresses } from "./typeTextPresses";
+import { easeHumanArms } from "../../everyday/internal/easeHumanArms";
+import { prepareTypeTextPresses } from "../../everyday/internal/typeTextPresses";
 import { typeTextTiming } from "./typeTextTiming";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
@@ -78,17 +78,7 @@ import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
  * its floor and a seated body on its seat. No action cuts a typing. Events
  * `press1` to `pressN`, one per key.
  */
-export namespace typeText {
-  /*
-   * The action's name.
-   */
-  export const name: AutoMovieMotionHumanActionName = "typeText";
-
-  /*
-   * Cancel table: none; a typing runs through its last press.
-   */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {};
-
+export namespace HumanTypingPassage {
   /*
    * The keyboard a prop declares, where it stands at the action's start: its
    * `homeRow` contact's place, and the heading that faces it from its `+Z`
@@ -103,7 +93,14 @@ export namespace typeText {
     context: Pick<IAutoMovieMotionHumanActionContext, BoardContext>,
     subject: string,
   ): IAutoMovieMotionHumanTypeText.IBoard {
-    const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
+    return placeBoard(context.prop(subject), subject, context.offset);
+  }
+
+  function placeBoard(
+    read: IAutoMovieMotionHumanPropReader,
+    subject: string,
+    offset: number,
+  ): IAutoMovieMotionHumanTypeText.IBoard {
     const affordances: readonly IAutoMovieAffordance[] =
       read.prop.affordances ?? [];
     function declared(id: string): IAutoMovieAffordance {
@@ -135,7 +132,7 @@ export namespace typeText {
         reason: `${subject}'s key field is ${(keys.width ?? 0).toFixed(3)} m wide, narrower than the ${WIDTH.toFixed(3)} m its letter rows span`,
         fix: "type on a keyboard whose key field spans the letter rows",
       });
-    const frame: IAutoMovieRigidTransform = read.frame(context.offset);
+    const frame: IAutoMovieRigidTransform = read.frame(offset);
     const away: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       frame.rotation,
       {
@@ -218,21 +215,29 @@ export namespace typeText {
   }
 
   /*
-   * Plan typing.
-   * Parameter context: The action's context.
-   * Returns: The plan.
+   * Prepare the keyboard geometry and the chosen hands' keystrokes.
+   * Parameter context: The typing's entry and variation streams.
+   * Parameter props: The keyboard, text, pause, hands and support ownership.
+   * Returns: The assigned keystrokes and the resulting posture reader.
    * On an unknown key, an empty text, or a keyboard too
    * high, low or far for the body.
    */
-  export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTypeText.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
+  export function prepare(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanHand.IPrepareTyping,
+  ): IHumanPlan {
     const body: IAutoMovieMotionHumanBody = context.body;
     const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-    const text: string = context.params.text;
-    const keyboard: IAutoMovieMotionHumanTypeText.IBoard = board(
-      context,
-      context.params.keyboard,
+    const { text }: IAutoMovieMotionHumanHand.IPrepareTyping = props;
+    const only: AutoMovieHumanSide | undefined =
+      props.hands === "both" ? undefined : props.hands;
+    const sides: readonly AutoMovieHumanSide[] =
+      only === undefined ? ["left", "right"] : [only];
+    const read: IAutoMovieMotionHumanPropReader = context.prop(props.keyboard);
+    const keyboard: IAutoMovieMotionHumanTypeText.IBoard = placeBoard(
+      read,
+      props.keyboard,
+      context.offset,
     );
     if (text.length === 0)
       throw new AutoMovieMotionHumanRefusal({
@@ -243,8 +248,10 @@ export namespace typeText {
         fix: "give a text of at least one letter",
       });
     const keys: IAutoMovieMotionHumanTypeText.IKeyResult[] = [...text].map(
-      (letter: string): IAutoMovieMotionHumanTypeText.IKeyResult =>
-        typeText.key(letter),
+      (letter: string): IAutoMovieMotionHumanTypeText.IKeyResult => {
+        const keyAt: IAutoMovieMotionHumanTypeText.IKeyResult = key(letter);
+        return only === undefined ? keyAt : { ...keyAt, side: only };
+      },
     );
     const hold: IAutoMovieMotionHumanPosture = context.entry.posture;
     const frame: IAutoMovieMotionHumanFrame = {
@@ -265,7 +272,9 @@ export namespace typeText {
       right: bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
     };
     const elbow: number =
-      (shoulders.left.y + shoulders.right.y) / 2 - m.upperArm;
+      (only === undefined
+        ? (shoulders.left.y + shoulders.right.y) / 2
+        : shoulders[only].y) - m.upperArm;
     if (Math.abs(keyboard.at.y - elbow) > HEIGHT)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
@@ -280,11 +289,15 @@ export namespace typeText {
         reason: `the keyboard stands ${(keyboard.at.y - elbow).toFixed(3)} m from the elbows' height; place it within ${HEIGHT} m of ${elbow.toFixed(3)} m`,
         fix: `place the keyboard within ${HEIGHT} m of the elbows' height`,
       });
+    const home: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
+      left: key("f").at,
+      right: key("j").at,
+    };
     if (
-      (["left", "right"] as const).some(
+      sides.some(
         (side: AutoMovieHumanSide): boolean =>
           AutoMovieEngineVector3.distance(
-            framePoint(typeText.key(side === "left" ? "f" : "j").at),
+            framePoint(home[side]),
             shoulders[side],
           ) >
           REACH * (m.upperArm + m.forearm + m.hand),
@@ -298,19 +311,15 @@ export namespace typeText {
         fix: "place the keyboard nearer, or approach it first",
       });
 
-    const home: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: typeText.key("f").at,
-      right: typeText.key("j").at,
-    };
     prepareKeyboardClearance(
-      context.prop(context.params.keyboard),
-      frame,
+      read,
+      framePoint,
       keys,
-      home,
+      sides.map((side: AutoMovieHumanSide): IAutoMovieVector3 => home[side]),
     )(context.offset);
 
     const { duration, events, interval, times, use } = typeTextTiming(
-      context,
+      { ...context, params: props },
       keys.length,
     );
 
@@ -339,60 +348,54 @@ export namespace typeText {
       const fingers: IAutoMovieVector3 = { ...planar, y: FINGER_SLOPE };
       return rotate({ fingers, palm: { x: 0, y: -1, z: 0 } });
     }
-    const hands: Record<AutoMovieHumanSide, IAutoMovieQuaternion> = {
-      left: handRotation("left"),
-      right: handRotation("right"),
-    };
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...hold.joints,
-      ...HumanHandShape("left", "point"),
-      ...HumanHandShape("right", "point"),
+      ...(only === "right" ? {} : HumanHandShape("left", "point")),
+      ...(only === "left" ? {} : HumanHandShape("right", "point")),
     };
 
-    // The entry posture is held, so each elbow hangs at one place.
-    const leftBend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
-      body,
-      "left",
-      OUT,
-    )(hold);
-    const rightBend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
-      body,
-      "right",
-      OUT,
-    )(hold);
-    const goalAt: Record<
-      AutoMovieHumanSide,
-      ReturnType<typeof prepareHumanArmTargetSurfaceGoal>
-    > = {
-      left: prepareHumanArmTargetSurfaceGoal(body, "left", "indexTip", "point"),
-      right: prepareHumanArmTargetSurfaceGoal(
+    function prepareHand(
+      side: AutoMovieHumanSide,
+    ): (t: number) => IAutoMovieHumanLimbGoal {
+      const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
         body,
-        "right",
-        "indexTip",
-        "point",
-      ),
-    };
+        side,
+        OUT,
+      )(hold);
+      const rotation: IAutoMovieQuaternion = handRotation(side);
+      const goal: ReturnType<typeof prepareHumanArmTargetSurfaceGoal> =
+        prepareHumanArmTargetSurfaceGoal(body, side, "indexTip", "point");
+      const tip: (t: number) => IAutoMovieVector3 = tips[side];
+      return (t: number): IAutoMovieHumanLimbGoal =>
+        goal({ point: tip(t), rotation: { ...rotation }, bend: { ...bend } });
+    }
+    const left: ReturnType<typeof prepareHand> | undefined =
+      only === "right" ? undefined : prepareHand("left");
+    const right: ReturnType<typeof prepareHand> | undefined =
+      only === "left" ? undefined : prepareHand("right");
 
     // The body holds the posture it is entered in: a planted foot stays on
     // the floor it stands on, and a seated body stays on its seat.
     const contacts: IAutoMovieMotionHumanContactWindow[] = [];
-    for (const side of ["left", "right"] as const)
-      if (context.entry.feet[side].planted)
+    if (props.placement !== "overlay") {
+      for (const side of ["left", "right"] as const)
+        if (context.entry.feet[side].planted)
+          contacts.push({
+            part: `${side}Foot`,
+            kind: "plant",
+            start: 0,
+            end: 1,
+            support: HumanSupportFrame.contact(context, `${side}Foot`),
+          });
+      if (context.entry.base.kind === "seated")
         contacts.push({
-          part: `${side}Foot`,
-          kind: "plant",
+          part: "seat",
+          kind: "seat",
           start: 0,
           end: 1,
-          support: HumanSupportFrame.contact(context, `${side}Foot`),
+          support: HumanSupportFrame.contact(context, "seat"),
         });
-    if (context.entry.base.kind === "seated")
-      contacts.push({
-        part: "seat",
-        kind: "seat",
-        start: 0,
-        end: 1,
-        support: HumanSupportFrame.contact(context, "seat"),
-      });
+    }
     // Each fingertip's goal at a second is fitted along the typing's trajectory,
     // each second continuing the swivel the trajectory chose before it, so an
     // elbow does not change its side between two key presses. Every press
@@ -409,20 +412,12 @@ export namespace typeText {
             joints: { ...joints },
             limbs: {
               ...hold.limbs,
-              leftArm: goalAt.left({
-                point: tips.left(at),
-                rotation: { ...hands.left },
-                bend: { ...leftBend },
-              }),
-              rightArm: goalAt.right({
-                point: tips.right(at),
-                rotation: { ...hands.right },
-                bend: { ...rightBend },
-              }),
+              ...(left === undefined ? {} : { leftArm: left(at) }),
+              ...(right === undefined ? {} : { rightArm: right(at) }),
             },
           };
         },
-        ["left", "right"],
+        sides,
         undefined,
         times,
       );
@@ -454,6 +449,7 @@ export namespace typeText {
       events,
       variations: [use],
       contacts,
+      ...(props.placement === "overlay" ? { hands: sides } : {}),
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         const at: IAutoMovieMotionHumanPosture = typing(t);
         if (eased === undefined || t >= lead) return at;
@@ -492,9 +488,9 @@ export namespace typeText {
  */
 function prepareKeyboardClearance(
   read: IAutoMovieMotionHumanPropReader,
-  keyboard: IAutoMovieMotionHumanFrame,
+  framePoint: ReturnType<typeof prepareHumanFramePoint>,
   keys: readonly IAutoMovieMotionHumanTypeText.IKeyResult[],
-  home: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
+  home: readonly IAutoMovieVector3[],
 ): (t: number) => void {
   // A moving cover can obstruct a stroke. The fixed deck is the intended
   // bearing surface and the modeled key travel goes below its face.
@@ -507,12 +503,10 @@ function prepareKeyboardClearance(
         list.indexOf(value) === at,
     );
   if (driven.length === 0) return (): void => {};
-  const framePoint: ReturnType<typeof prepareHumanFramePoint> =
-    prepareHumanFramePoint(keyboard);
   const planned: IKeyboardStroke[] = keys.map(
     (key: (typeof keys)[number]): IKeyboardStroke => ({
-      from: framePoint({ ...key.at, y: typeText.HOVER }),
-      to: framePoint({ ...key.at, y: -typeText.TRAVEL }),
+      from: framePoint({ ...key.at, y: HumanTypingPassage.HOVER }),
+      to: framePoint({ ...key.at, y: -HumanTypingPassage.TRAVEL }),
     }),
   );
   const { prop } = read;
@@ -535,17 +529,18 @@ function prepareKeyboardClearance(
     if (covers.length === 0) return;
 
     // The fingertips hover over their home keys while the covers are read.
-    const resting: IAutoMovieVector3[] = [home.left, home.right].map(
+    const resting: IAutoMovieVector3[] = home.map(
       (position: IAutoMovieVector3): IAutoMovieVector3 =>
-        framePoint({ ...position, y: typeText.HOVER }),
+        framePoint({ ...position, y: HumanTypingPassage.HOVER }),
     );
     const propFrame: IAutoMovieRigidTransform =
       snapshot?.frame ?? read.frame(t);
     const roundoff: number = 1e-9;
     for (const shape of covers) {
-      const distance: ReturnType<
-        typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
-      > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(propFrame);
+      const distance: AutoMovieEnginePhysics.ISegmentDistance =
+        AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(
+          propFrame,
+        );
       if (
         resting.some(
           (point: IAutoMovieVector3): boolean =>

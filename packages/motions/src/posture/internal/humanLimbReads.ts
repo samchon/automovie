@@ -1,4 +1,7 @@
-import { AutoMovieEngineMotionPlanting } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionPlanting,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -36,11 +39,13 @@ export function humanLimbReads(
     >
   >,
 ): IAutoMovieMotionHumanLimbReads.IReads {
+  const bones: (IAutoMovieBone | undefined)[] = [];
+  for (const bone of skeleton.bones)
+    bones[AutoMovieEngineBoneIndex[bone.bone]] ??= bone;
   // A bone's ancestors, nearest first, each name resolved to its record once.
   function ancestors(name: AutoMovieHumanoidBone): AutoMovieHumanoidBone[] {
-    const parent: AutoMovieHumanoidBone | null | undefined = (
-      skeleton.bones as readonly IAutoMovieBone[]
-    ).find((bone: IAutoMovieBone): boolean => bone.bone === name)?.parent;
+    const parent: AutoMovieHumanoidBone | null | undefined =
+      bones[AutoMovieEngineBoneIndex[name]]?.parent;
     return parent === null || parent === undefined
       ? []
       : [parent, ...ancestors(parent)];

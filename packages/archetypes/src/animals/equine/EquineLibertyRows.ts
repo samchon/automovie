@@ -408,50 +408,47 @@ export namespace EquineLibertyRows {
   ): (share: number) => EquineBodyPose.IGoal {
     const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const feet: Record<AutoMovieArchetypeQuadrupedBody.Limb, EquineBodyPose.Limb> =
+      EquineStanceSupport.placed(start.anchors);
+    function prepareLimb(
+      limb: AutoMovieArchetypeQuadrupedBody.Limb,
+    ): (share: number, stepped: number) => EquineBodyPose.Limb {
+      const goal: EquineBodyPose.Limb = target[limb];
+      if (goal.kind === "folded")
+        return (share: number): EquineBodyPose.IFolded =>
+          EquineStanceSupport.folded(goal.chain, goal.turns, eased(Math.max(0, Math.min(1, 2 * share))));
+      if (AutoMovieEngineVector3.distance(goal.anchor, start.anchors[limb]) === 0)
+        return (): EquineBodyPose.Limb => feet[limb];
+      const flat: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        body.chains[limb][4]!,
+        body.chains[limb][3]!,
+      );
+      const arc: (share: number) => IAutoMovieVector3 =
+        EquineStanceSupport.prepareArc(start.anchors[limb], goal.anchor, 0.05);
+      const turn: (share: number) => IAutoMovieQuaternion =
+        AutoMovieEngineQuaternion.prepareSlerp(
+          { x: 0, y: 0, z: 0, w: 1 },
+          AutoMovieEngineMath.rotationBetween(flat, goal.direction ?? flat),
+        );
+      return (_share: number, stepped: number): EquineBodyPose.IPlaced => ({
+        kind: "placed",
+        anchor: arc(stepped),
+        fold: goal.fold * stepped,
+        direction: AutoMovieEngineQuaternion.rotateVector(turn(stepped), flat),
+      });
+    }
+    const leftFore: ReturnType<typeof prepareLimb> = prepareLimb("leftFore");
+    const rightFore: ReturnType<typeof prepareLimb> = prepareLimb("rightFore");
+    const leftHind: ReturnType<typeof prepareLimb> = prepareLimb("leftHind");
+    const rightHind: ReturnType<typeof prepareLimb> = prepareLimb("rightHind");
     return (share: number): EquineBodyPose.IGoal => {
       const s: number = eased(Math.max(0, Math.min(1, share)));
-      const limbs: Record<
-        AutoMovieArchetypeQuadrupedBody.Limb,
-        EquineBodyPose.Limb
-      > = EquineStanceSupport.placed(start.anchors);
-      for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
-        const goal: EquineBodyPose.Limb = target[limb];
-        // A folded limb tucks over the first half, before the body comes down onto it.
-        if (goal.kind === "folded")
-          limbs[limb] = EquineStanceSupport.folded(
-            goal.chain,
-            goal.turns,
-            eased(Math.max(0, Math.min(1, 2 * share))),
-          );
-        else if (
-          AutoMovieEngineVector3.distance(goal.anchor, start.anchors[limb]) > 0
-        ) {
-          const flat: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-            body.chains[limb][4]!,
-            body.chains[limb][3]!,
-          );
-          limbs[limb] = {
-            kind: "placed",
-            anchor: EquineStanceSupport.arc(
-              start.anchors[limb],
-              goal.anchor,
-              s,
-              0.05,
-            ),
-            fold: goal.fold * s,
-            direction: AutoMovieEngineQuaternion.rotateVector(
-              AutoMovieEngineQuaternion.prepareSlerp(
-                { x: 0, y: 0, z: 0, w: 1 },
-                AutoMovieEngineMath.rotationBetween(
-                  flat,
-                  goal.direction ?? flat,
-                ),
-              )(s),
-              flat,
-            ),
-          };
-        }
-      }
+      const limbs: EquineBodyPose.IGoal["limbs"] = {
+        leftFore: leftFore(share, s),
+        rightFore: rightFore(share, s),
+        leftHind: leftHind(share, s),
+        rightHind: rightHind(share, s),
+      };
       return { trunk: trunk(s), limbs, tail: tail * s };
     };
   }

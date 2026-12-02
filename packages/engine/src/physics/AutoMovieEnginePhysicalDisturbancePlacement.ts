@@ -1,6 +1,6 @@
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalDisturbanceForm } from "./AutoMovieEnginePhysicalDisturbanceForm";
-import { AutoMovieEnginePhysicalDisturbanceResponse } from "./AutoMovieEnginePhysicalDisturbanceResponse";
+import type { AutoMovieEnginePhysicalDisturbanceResponse } from "./AutoMovieEnginePhysicalDisturbanceResponse";
 import { AutoMovieEnginePhysicalFootstepAdjustor } from "./AutoMovieEnginePhysicalFootstepAdjustor";
 import { AutoMovieEnginePhysicalIcpPlanner } from "./AutoMovieEnginePhysicalIcpPlanner";
 import type {
@@ -32,27 +32,35 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
    * (`AutoMovieEnginePhysicalSupportSpanContacts.prepareCaptureRegion`).
    */
   export function prepareReachable(
-    scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse,
-    stance: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[],
+    scope: Pick<AutoMovieEnginePhysicalDisturbanceResponse.IResponse, "input" | "omega">,
     swing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
-  ): (remaining: number) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] {
-    const reach: AutoMovieEnginePhysicalSupportSpanContacts.IReach[] = [
+    support: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
+  ): (state: AutoMovieEnginePhysicalDisturbanceForm.IState) =>
+    (remaining: number) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] {
+    const reach: AutoMovieEnginePhysicalSupportSpanContacts.IReachAt<
+      AutoMovieEnginePhysicalDisturbanceForm.IState
+    >[] = [
       { center: AutoMovieEnginePhysicalDisturbanceForm.toLocal(swing.frame.origin), radius: scope.input.maximumStep },
     ];
-    if (swing.leg && swing.leg.length > swing.leg.height)
+    const { leg } = swing;
+    if (leg !== undefined && leg.length > leg.height)
       reach.push({
-        center: AutoMovieEnginePhysicalDisturbanceForm.toLocal(AutoMovieEnginePhysicalDisturbanceForm.add(scope.state.c, swing.leg.hip)),
+        center: ({ c }) => AutoMovieEnginePhysicalDisturbanceForm.toLocal(
+          AutoMovieEnginePhysicalDisturbanceForm.add(c, leg.hip),
+        ),
         radius: Math.sqrt(
-          swing.leg.length * swing.leg.length -
-            swing.leg.height * swing.leg.height,
+          leg.length * leg.length - leg.height * leg.height,
         ),
       });
-    return AutoMovieEnginePhysicalSupportSpanContacts.prepareCaptureRegion({
-      polygon: AutoMovieEnginePhysicalDisturbanceResponse.supportOf(stance),
-      capture: AutoMovieEnginePhysicalDisturbanceForm.toLocal(scope.state.xi),
-      omega: scope.omega,
+    const capture = AutoMovieEnginePhysicalSupportSpanContacts.prepareCaptureRegionAt(
+      support,
+      scope.omega,
       reach,
-    });
+    );
+    return (state) => capture(
+      AutoMovieEnginePhysicalDisturbanceForm.toLocal(state.xi),
+      state,
+    );
   }
 
   /**
@@ -61,19 +69,23 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
    * (`AutoMovieEnginePhysicalPushRecovery.preferredSwingTime`,
    * `computePreferredSwingTimeForRecovering` l.197-220).
    */
-  export function preparePreferred(
+  export function preferred(
     reachable: (
       remaining: number,
     ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
-  ): (remaining: number) => number {
-    return (remaining: number): number => {
-      if (remaining <= AutoMovieEnginePhysicalDisturbanceForm.ZULU.controlDt) return remaining;
-      const step: number = remaining / 10;
-      let t: number = remaining;
-      for (; t >= 0; t -= step)
-        if (AutoMovieEnginePhysicalPlanarPolygon.area(reachable(t)) > 0) break;
-      return t;
-    };
+    remaining: number,
+    swingTimes: readonly number[],
+  ): AutoMovieEnginePhysicalPushRecovery.ISwingTime {
+    return AutoMovieEnginePhysicalPushRecovery.selectSwingTime(
+      remaining === AutoMovieEnginePhysicalDisturbanceForm.ZULU.swingTime
+        ? swingTimes
+        : AutoMovieEnginePhysicalPushRecovery.swingTimes(
+            remaining,
+            AutoMovieEnginePhysicalDisturbanceForm.ZULU.controlDt,
+          ),
+      reachable,
+      (polygon) => AutoMovieEnginePhysicalPlanarPolygon.area(polygon) > 0,
+    );
   }
 
   /**
@@ -84,35 +96,29 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
    */
   export function preparePlace(
     scope: AutoMovieEnginePhysicalDisturbanceResponse.IResponse,
-    stance: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[],
     swing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
+    support: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
+    reachable: (remaining: number) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
   ): (
     from: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
     remaining: number,
   ) => IPlaceResult {
     const { recovery }: AutoMovieEnginePhysicalDisturbanceResponse.IResponse =
       scope;
-    const reachable: (
-      remaining: number,
-    ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = prepareReachable(
-      scope,
-      stance,
-      swing,
-    );
-    const preferred: (remaining: number) => number =
-      preparePreferred(reachable);
+    const center = AutoMovieEnginePhysicalPlanarPolygon.centroid(support);
     return (
       from: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
       remaining: number,
     ): IPlaceResult => {
-      const t: number = preferred(remaining);
+      const { time: t, region: candidate } = preferred(reachable, remaining, scope.swingTimes);
       const region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =
-        t > 0 ? reachable(t) : [];
+        t > 0 ? (candidate ?? reachable(t)) : [];
       const kept: IPlaceResult = {
         target: from,
         viable: region.length > 0,
         adjusted: false,
         preferred: t,
+        region,
         recovery,
       };
       if (
@@ -124,7 +130,7 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
         return kept;
       const adjusted: AutoMovieEnginePhysicalFootstepAdjustor.IResult =
         AutoMovieEnginePhysicalFootstepAdjustor.prepareAdjust({
-          support: AutoMovieEnginePhysicalPlanarPolygon.centroid(AutoMovieEnginePhysicalDisturbanceResponse.supportOf(stance)),
+          support: center,
           region,
         })({
           position: AutoMovieEnginePhysicalDisturbanceForm.toLocal(from),
@@ -140,6 +146,7 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
         viable: true,
         adjusted: true,
         preferred: t,
+        region,
         recovery: { ...recovery, recovering: true },
       };
     };
@@ -154,8 +161,10 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
     target: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
     duration: number,
   ) => AutoMovieEnginePhysicalIcpPlanner.ISinglePlan {
-    const { omega }: AutoMovieEnginePhysicalDisturbanceResponse.IResponse =
-      scope;
+    const plan = AutoMovieEnginePhysicalIcpPlanner.prepareSingleSupport({
+      support,
+      omega: scope.omega,
+    });
     return (
       target: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
       duration: number,
@@ -165,12 +174,7 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
           ...swing,
           frame: { origin: target, forward: swing.frame.forward },
         };
-      return AutoMovieEnginePhysicalIcpPlanner.singleSupport({
-        support,
-        footstep: landing,
-        omega,
-        parameters: { swing: duration },
-      });
+      return plan(landing, duration);
     };
   }
 
@@ -188,11 +192,10 @@ export namespace AutoMovieEnginePhysicalDisturbancePlacement {
     /** The preferred swing time, seconds; not positive when there is none. */
     preferred: number;
 
+    /** The capture region at the preferred time before minimum-swing clamping. */
+    region: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
+
     /** The push recovery's state after it. */
     recovery: AutoMovieEnginePhysicalPushRecovery.IState;
   }
 }
-
-/*
- * The closed forms a placement reads.
- */

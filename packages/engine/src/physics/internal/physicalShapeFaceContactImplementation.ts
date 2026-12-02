@@ -12,7 +12,7 @@ import type { AutoMovieEnginePhysicsGjkTypes } from "../AutoMovieEnginePhysicsGj
 import { PhysicalShapeFaceContactImplementationData } from "./PhysicalShapeFaceContactImplementationData";
 import { AutoMovieEngineDrawing } from "../../drawing/AutoMovieEngineDrawing";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import { preparePlaceShapeSupport } from "./placeShapeSupport";
+import { preparePhysicalShapeFrame } from "./physicalShapeFrame";
 import { prepareReadShapeSupport } from "./readShapeSupport";
 
 /*
@@ -66,12 +66,9 @@ function preparePhysicalShapeFaceContact(
     (sides) => prepareRoundPrism(sides, axis, project),
   );
   return (shape) => {
-    const own: IAutoMovieRigidTransform = shape.transform;
-    const supportAt: (
-      parent: IAutoMovieRigidTransform,
-      at: IAutoMovieVector3,
-      q: IAutoMovieQuaternion,
-    ) => AutoMovieEnginePhysicsGjkTypes.Support = prepareSupport(shape);
+    const frameAt: ReturnType<typeof preparePhysicalShapeFrame> =
+      preparePhysicalShapeFrame(shape);
+    const supportAt: ReturnType<typeof prepareSupport> = prepareSupport(shape);
     const loops: readonly (readonly IAutoMovieVector3[])[] | undefined =
       shape.kind === "box"
         ? box(shape.halfExtents)
@@ -80,15 +77,15 @@ function preparePhysicalShapeFaceContact(
               ({ loop }) => loop,
             )
           : undefined;
-    const clipped: readonly ((place: Place) => Contact)[] | undefined =
-      loops === undefined
-        ? undefined
-        : polytopes.map((polytope) => polytope(loops));
+    const sphereRadiusSquared: number | undefined =
+      shape.kind === "sphere" && orthogonal
+        ? shape.radius * shape.radius
+        : undefined;
     const balls:
       | readonly ((centre: IAutoMovieVector3) => Contact)[]
       | undefined =
-      shape.kind === "sphere" && orthogonal
-        ? spheres.map((sphere) => sphere(shape.radius))
+      sphereRadiusSquared !== undefined
+        ? spheres.map((sphere) => sphere(sphereRadiusSquared))
         : undefined;
     const capsule: ICapsule | undefined =
       shape.kind === "capsule" && shape.halfLength > 0
@@ -102,59 +99,34 @@ function preparePhysicalShapeFaceContact(
         ),
         rotation: AutoMovieEngineQuaternion.multiply(inverse, pose.rotation),
       };
-      const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        parent.position,
-        AutoMovieEngineQuaternion.rotateVector(parent.rotation, own.position),
-      );
-      const q: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        parent.rotation,
-        own.rotation,
-      );
+      const { centre: at, rotation: q } = frameAt(parent);
       function place(point: IAutoMovieVector3): IAutoMovieVector3 {
         return AutoMovieEngineVector3.add(
           at,
           AutoMovieEngineQuaternion.rotateVector(q, point),
         );
       }
-      const support: AutoMovieEnginePhysicsGjkTypes.Support = supportAt(
-        parent,
-        at,
-        q,
-      );
+      const support: AutoMovieEnginePhysicsGjkTypes.Support = supportAt(at, q);
       const bottom: IAutoMovieVector3 = support({ x: 0, y: -1, z: 0 });
       const minimum: IAutoMovieVector3 = project(bottom);
-      const tangent: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        q,
-        PhysicalShapeFaceContactImplementationData.UP,
-      );
+      const ends: readonly [IAutoMovieVector3, IAutoMovieVector3] | undefined =
+        capsule === undefined
+          ? undefined
+          : projectTangent(at, q, capsule, project);
+      const placed: readonly (readonly IAutoMovieVector3[])[] | undefined =
+        loops?.map((loop) => loop.map(place));
       function read(piece: number): Contact {
-        if (clipped !== undefined) return clipped[piece]!(place);
-        if (
-          capsule !== undefined &&
-          Math.abs(tangent.y) <= 8 * Number.EPSILON
-        ) {
-          const lowest: IAutoMovieVector3 = { ...at, y: at.y - capsule.radius };
+        if (placed !== undefined) return polytopes[piece]!(placed);
+        if (ends !== undefined) {
           const interval:
             | readonly [IAutoMovieVector3, IAutoMovieVector3]
-            | undefined = clips[piece]!(
-            project(
-              AutoMovieEngineVector3.addScaled(
-                lowest,
-                tangent,
-                -capsule.halfLength,
-              ),
-            ),
-            project(
-              AutoMovieEngineVector3.addScaled(
-                lowest,
-                tangent,
-                capsule.halfLength,
-              ),
-            ),
-          );
+            | undefined = clips[piece]!(ends[0], ends[1]);
           if (interval !== undefined)
             return {
-              point: AutoMovieEngineVector3.lerp(interval[0], interval[1], 0.5),
+              point: AutoMovieEngineVector3.prepareLerp(
+                interval[0],
+                interval[1],
+              )(0.5),
               clearance: bottom.y,
               ...(AutoMovieEngineVector3.distance(interval[0], interval[1]) > 0
                 ? { patch: interval }
@@ -189,26 +161,49 @@ function preparePhysicalShapeFaceContact(
   };
 }
 
+/** The lowest capsule axis projected once for every piece of the face. */
+function projectTangent(
+  centre: IAutoMovieVector3,
+  rotation: IAutoMovieQuaternion,
+  capsule: ICapsule,
+  project: (point: IAutoMovieVector3) => IAutoMovieVector3,
+): readonly [IAutoMovieVector3, IAutoMovieVector3] | undefined {
+  const tangent: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    rotation,
+    PhysicalShapeFaceContactImplementationData.UP,
+  );
+  if (!(Math.abs(tangent.y) <= 8 * Number.EPSILON)) return undefined;
+  const lowest: IAutoMovieVector3 = { ...centre, y: centre.y - capsule.radius };
+  return [
+    project(
+      AutoMovieEngineVector3.addScaled(lowest, tangent, -capsule.halfLength),
+    ),
+    project(AutoMovieEngineVector3.addScaled(lowest, tangent, capsule.halfLength)),
+  ];
+}
+
 /*
  * A solid's support in face space at its placed frame.
  */
 function prepareSupport(
   shape: AutoMovieEnginePhysicsFaceContactTypes.Shape,
 ): (
-  parent: IAutoMovieRigidTransform,
   at: IAutoMovieVector3,
   q: IAutoMovieQuaternion,
 ) => AutoMovieEnginePhysicsGjkTypes.Support {
   if ("id" in shape) {
-    const place: ReturnType<typeof preparePlaceShapeSupport> =
-      preparePlaceShapeSupport(shape);
     const read: ReturnType<typeof prepareReadShapeSupport> =
       prepareReadShapeSupport(shape);
-    return (parent) => read(place(parent));
+    return (centre, rotation) =>
+      read({
+        centre,
+        rotation,
+        inverse: AutoMovieEngineQuaternion.inverse(rotation),
+      });
   }
   const round: ReturnType<typeof prepareRoundSupport> =
     prepareRoundSupport(shape);
-  return (_parent, at, q) => round(at, q);
+  return round;
 }
 
 /*
@@ -309,10 +304,8 @@ function prepareClipSegment(
       if (db < 0) to = Math.min(to, da / (da - db));
       if (from > to) return undefined;
     }
-    return [
-      AutoMovieEngineVector3.lerp(a, b, from),
-      AutoMovieEngineVector3.lerp(a, b, to),
-    ];
+    const sample = AutoMovieEngineVector3.prepareLerp(a, b);
+    return [sample(from), sample(to)];
   };
 }
 
@@ -321,14 +314,14 @@ function prepareClipSegment(
  */
 function prepareSphere(
   sides: readonly ISide[],
-): (radius: number) => (centre: IAutoMovieVector3) => Contact {
+): (radiusSquared: number) => (centre: IAutoMovieVector3) => Contact {
   const edges: readonly IAutoMovieVector3[] = sides.map(({ a, b }) =>
     AutoMovieEngineVector3.subtract(b, a),
   );
   const squares: readonly number[] = edges.map((edge) =>
     AutoMovieEngineVector3.dot(edge, edge),
   );
-  return (radius) => (centre) => {
+  return (radiusSquared) => (centre) => {
     let squared: number = Infinity;
     let point: IAutoMovieVector3 | undefined;
     for (const [index, { a }] of sides.entries()) {
@@ -355,9 +348,9 @@ function prepareSphere(
         point = candidate;
       }
     }
-    return point === undefined || squared > radius * radius
+    return point === undefined || squared > radiusSquared
       ? undefined
-      : { point, clearance: centre.y - Math.sqrt(radius * radius - squared) };
+      : { point, clearance: centre.y - Math.sqrt(radiusSquared - squared) };
   };
 }
 
@@ -369,12 +362,12 @@ function preparePolytope(
   project: (point: IAutoMovieVector3) => IAutoMovieVector3,
 ): (
   loops: readonly (readonly IAutoMovieVector3[])[],
-) => (place: Place) => Contact {
-  return (loops) => (place) => {
+) => Contact {
+  return (loops) => {
     let best: IAutoMovieVector3 | undefined;
     const candidates: IAutoMovieVector3[] = [];
     for (const loop of loops) {
-      let clipped: IAutoMovieVector3[] = loop.map(place);
+      let clipped: readonly IAutoMovieVector3[] = loop;
       for (const side of sides) {
         const next: IAutoMovieVector3[] = [];
         let previous: IAutoMovieVector3 | undefined = clipped.at(-1);
@@ -384,9 +377,7 @@ function preparePolytope(
           const current: number = side.offset(project(point));
           if ((current < 0 && prior > 0) || (current > 0 && prior < 0))
             next.push(
-              AutoMovieEngineVector3.lerp(
-                previous,
-                point,
+              AutoMovieEngineVector3.prepareLerp(previous, point)(
                 prior / (prior - current),
               ),
             );
@@ -586,11 +577,6 @@ interface ISide {
  * A solid's contact with the face; none where they do not meet.
  */
 type Contact = AutoMovieEnginePhysicsFaceContactTypes.IContact | undefined;
-
-/*
- * A solid's own point in face space.
- */
-type Place = (point: IAutoMovieVector3) => IAutoMovieVector3;
 
 /*
  * A capsule with an axis.

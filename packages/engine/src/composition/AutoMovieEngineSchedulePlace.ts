@@ -30,6 +30,7 @@ export namespace AutoMovieEngineSchedulePlace {
    *
    * @param walk The walk.
    * @param intent The intent.
+   * @param reserveIndex The index allocator shared by a reentrant walk.
    * @returns The placement at where it starts, film seconds: where it ends, film
    *   seconds. It writes what it places on the walk.
    * @throws {AutoMovieEngineScheduleError} When its duration is negative, its
@@ -39,6 +40,7 @@ export namespace AutoMovieEngineSchedulePlace {
   export function prepareIntent(
     walk: IAutoMovieScheduleWalk.IWalk,
     intent: IAutoMovieIntent,
+    reserveIndex: () => number = (): number => walk.entries.length,
   ): (start: number) => number {
     const who: Pick<IAutoMovieScheduleError.IProps, "subject" | "capability"> =
       {
@@ -90,10 +92,10 @@ export namespace AutoMovieEngineSchedulePlace {
     );
     const length: number =
       cut === undefined ? timing.duration : cut.ratio * timing.duration;
-    // The index is read after the timing, since a law's demand may have
-    // placed another part's entries meanwhile (`IAutoMovieScheduleContext.demand`).
+    // Timing may place dependencies before this draft. Reserve the draft's
+    // index before outcome and state, which can place dependencies too.
     const draft: IAutoMovieScheduleEntry = {
-      index: walk.entries.length,
+      index: reserveIndex(),
       subject: intent.subject,
       intent,
       start,

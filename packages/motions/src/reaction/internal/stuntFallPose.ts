@@ -289,13 +289,47 @@ export namespace stuntFallPose {
   export function prepareBlend(
     from: IAutoMovieMotionHumanPosture,
     to: IAutoMovieMotionHumanPosture,
-    jointsAt: (
-      w: number,
-    ) => IAutoMovieMotionHumanPosture["joints"] = prepareHumanShapeBlend(
-      from.joints,
-      to.joints,
-    ),
-  ): (w: number) => IAutoMovieMotionHumanPosture {
+    jointsAt: (weight: number) => IAutoMovieMotionHumanPosture["joints"] =
+      prepareHumanShapeBlend(from.joints, to.joints),
+  ): (weight: number) => IAutoMovieMotionHumanPosture {
+    const blend: ReturnType<typeof prepareBlendLive<undefined>> =
+      prepareBlendLive<undefined>(from, to, { jointsAt });
+    return (weight: number): IAutoMovieMotionHumanPosture =>
+      blend(weight, undefined);
+  }
+
+  /*
+   * Blend two fixed shapes placed on the same moving hips point. Each offset
+   * is measured from its shape's root to the hips.
+   */
+  export function prepareBlendAt(
+    from: IAutoMovieMotionHumanPosture,
+    to: IAutoMovieMotionHumanPosture,
+    fromOffset: IAutoMovieVector3,
+    toOffset: IAutoMovieVector3,
+  ): (hips: IAutoMovieVector3, weight: number) => IAutoMovieMotionHumanPosture {
+    // Place both roots before blending to preserve world-space rounding.
+    const blend: ReturnType<typeof prepareBlendLive<IAutoMovieVector3>> =
+      prepareBlendLive<IAutoMovieVector3>(from, to, {
+        fromRoot: (hips): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.subtract(hips, fromOffset),
+        toRoot: (hips): IAutoMovieVector3 =>
+          AutoMovieEngineVector3.subtract(hips, toOffset),
+      });
+    return (
+      hips: IAutoMovieVector3,
+      weight: number,
+    ): IAutoMovieMotionHumanPosture => blend(weight, hips);
+  }
+
+  /*
+   * Blend postures whose named placement fields vary as the action runs.
+   */
+  export function prepareBlendLive<Input>(
+    from: IAutoMovieMotionHumanPosture,
+    to: IAutoMovieMotionHumanPosture,
+    live: ILiveBlend<Input>,
+  ): (weight: number, input: Input) => IAutoMovieMotionHumanPosture {
     // An explicit rotation is the attitude the blended yaw, pitch and roll
     // carry, so it is left out rather than taken whole from either end.
     const {
@@ -303,24 +337,60 @@ export namespace stuntFallPose {
       digits: _digits,
       ...shape
     }: IAutoMovieMotionHumanPosture = to;
-    const rootAt: (w: number) => IAutoMovieVector3 =
-      AutoMovieEngineVector3.prepareLerp(from.root, to.root);
-    const turn: number = AutoMovieEngineMath.wrapDegrees(to.yaw - from.yaw);
-    const pitch: number = to.pitch - from.pitch;
-    const roll: number = to.roll - from.roll;
-    return (w: number): IAutoMovieMotionHumanPosture => {
+    const rootAt: (weight: number, input: Input) => IAutoMovieVector3 =
+      prepareBlendRoot(from.root, to.root, live);
+    const yawAt: (weight: number, input: Input) => number = prepareBlendYaw(
+      from.yaw,
+      to.yaw,
+      live,
+    );
+    const pitchAt: (weight: number, input: Input) => number = prepareBlendAngle(
+      from.pitch,
+      to.pitch,
+      live.fromPitch,
+      live.toPitch,
+    );
+    const rollAt: (weight: number, input: Input) => number = prepareBlendAngle(
+      from.roll,
+      to.roll,
+      undefined,
+      live.toRoll,
+    );
+    const jointsAt: NonNullable<ILiveBlend<Input>["jointsAt"]> =
+      live.jointsAt ?? prepareHumanShapeBlend(from.joints, to.joints);
+    return (
+      weight: number,
+      input: Input,
+    ): IAutoMovieMotionHumanPosture => {
       const fingers: IAutoMovieMotionHumanPosture["digits"] =
-        w < 0.5 ? from.digits : to.digits;
+        weight < 0.5 ? from.digits : to.digits;
       return {
         ...shape,
         ...(fingers === undefined ? {} : { digits: fingers }),
-        root: rootAt(w),
-        yaw: from.yaw + turn * w,
-        pitch: from.pitch + pitch * w,
-        roll: from.roll + roll * w,
-        joints: jointsAt(w),
+        root: rootAt(weight, input),
+        yaw: yawAt(weight, input),
+        pitch: pitchAt(weight, input),
+        roll: rollAt(weight, input),
+        joints: jointsAt(weight, input),
       };
     };
+  }
+
+  /*
+   * Describe the moving endpoints. Omitted fields come from the fixed shapes.
+   */
+  export interface ILiveBlend<Input> {
+    fromRoot?: (input: Input) => IAutoMovieVector3;
+    toRoot?: (input: Input) => IAutoMovieVector3;
+    heading?: (input: Input) => number;
+    toYaw?: (input: Input) => number;
+    fromPitch?: (input: Input) => number;
+    toPitch?: (input: Input) => number;
+    toRoll?: (input: Input) => number;
+    jointsAt?: (
+      weight: number,
+      input: Input,
+    ) => IAutoMovieMotionHumanPosture["joints"];
   }
 
   /*
@@ -352,6 +422,63 @@ export namespace stuntFallPose {
      */
     right: IFoot;
   }
+}
+
+function prepareBlendRoot<Input>(
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+  { fromRoot, toRoot }: stuntFallPose.ILiveBlend<Input>,
+): (weight: number, input: Input) => IAutoMovieVector3 {
+  if (fromRoot === undefined && toRoot === undefined)
+    return AutoMovieEngineVector3.prepareLerp(from, to);
+  const startAt: (input: Input) => IAutoMovieVector3 = fromRoot ?? (() => from);
+  const endAt: (input: Input) => IAutoMovieVector3 = toRoot ?? (() => to);
+  return (weight, input): IAutoMovieVector3 => {
+    const start: IAutoMovieVector3 = startAt(input);
+    const end: IAutoMovieVector3 = endAt(input);
+    return AutoMovieEngineVector3.addScaled(
+      start,
+      AutoMovieEngineVector3.subtract(end, start),
+      weight,
+    );
+  };
+}
+
+function prepareBlendYaw<Input>(
+  from: number,
+  to: number,
+  { heading, toYaw }: stuntFallPose.ILiveBlend<Input>,
+): (weight: number, input: Input) => number {
+  if (toYaw !== undefined)
+    return (weight, input): number =>
+      from + AutoMovieEngineMath.wrapDegrees(toYaw(input) - from) * weight;
+  if (heading === undefined) {
+    const turn: number = AutoMovieEngineMath.wrapDegrees(to - from);
+    return (weight): number => from + turn * weight;
+  }
+  return (weight, input): number => {
+    const yaw: number = heading(input);
+    // Coincident headings reduce the wrapped delta to zero or NaN.
+    return yaw + (yaw - yaw) * weight;
+  };
+}
+
+function prepareBlendAngle<Input>(
+  from: number,
+  to: number,
+  fromAngle: ((input: Input) => number) | undefined,
+  toAngle: ((input: Input) => number) | undefined,
+): (weight: number, input: Input) => number {
+  if (fromAngle === undefined && toAngle === undefined) {
+    const rise: number = to - from;
+    return (weight): number => from + rise * weight;
+  }
+  const startAt: (input: Input) => number = fromAngle ?? (() => from);
+  const endAt: (input: Input) => number = toAngle ?? (() => to);
+  return (weight, input): number => {
+    const start: number = startAt(input);
+    return start + (endAt(input) - start) * weight;
+  };
 }
 
 /*

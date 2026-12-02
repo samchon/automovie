@@ -6,10 +6,9 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanHookSet,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -39,41 +38,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * `duration` below 1 ms; `affordance` on `prop` for a rod the hand does not
  * hold (`AutoMovieMotionHumanCustody.move`).
  */
-export const hookSet: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanHookSet> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "hookSet",
-    interrupts: {
-      any: [
-        { window: { start: "set", end: 1 }, kind: "inertialize", entry: 0 },
-      ],
-    },
-    plan: planHookSet,
-  });
-
-/*
- * How long the set tip is held, seconds.
- */
-const HOLD: IAutoMovieMotionHumanVariation.IRange = {
-  key: "hookSet.hold",
-  novice: 0.3,
-  elite: 0.3,
-  unit: "s",
-  axis: "timing",
-  source: {
-    type: "provisional",
-    missing: "how long an angler holds a hook set before playing the fish",
-  },
-};
-
-/*
- * The most a hook set lifts the tip, degrees: from a rod held level to
- * upright.
- */
-const LIFT: number = 90;
-
-function planHookSet(
+export function hookSet(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHookSet>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const params: IAutoMovieMotionHumanHookSet = context.params;
   AutoMovieMotionHumanRefusal.Bound.within(
     "angle",
@@ -138,7 +105,7 @@ function planHookSet(
       ],
       names: { end: "relax" },
     });
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -151,5 +118,31 @@ function planHookSet(
       }),
     ],
     decisive: "set",
-  };
+    interrupts: {
+      any: [
+        { window: { start: "set", end: 1 }, kind: "inertialize", entry: 0 },
+      ],
+    },
+  });
 }
+
+/*
+ * How long the set tip is held, seconds.
+ */
+const HOLD: IAutoMovieMotionHumanVariation.IRange = {
+  key: "hookSet.hold",
+  novice: 0.3,
+  elite: 0.3,
+  unit: "s",
+  axis: "timing",
+  source: {
+    type: "provisional",
+    missing: "how long an angler holds a hook set before playing the fish",
+  },
+};
+
+/*
+ * The most a hook set lifts the tip, degrees: from a rod held level to
+ * upright.
+ */
+const LIFT: number = 90;

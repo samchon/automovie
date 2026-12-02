@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 
 /*
  * A cued or voluntary look-back answered by one explicit body choice. The
@@ -37,15 +39,35 @@ export function sceneLookBack<Chain extends AutoMovieMotionHumanChainCore>(
     ...(look.hold === undefined ? {} : { duration: look.hold }),
   };
   function lead(overlay: Chain): AutoMovieMotionHumanChainCore {
-    return overlay.act("look", { ...gaze, recruit: "head" });
+    return overlay.play({
+      name: "look",
+      template: AutoMovieMotionHumanEveryday.look,
+      params: { ...gaze, recruit: "head" },
+    });
   }
   switch (look.type) {
     case "planted":
-      return chain.act("look", { ...gaze, recruit: look.recruit ?? "auto" });
+      return chain.play({
+        name: "look",
+        template: AutoMovieMotionHumanEveryday.look,
+        params: { ...gaze, recruit: look.recruit ?? "auto" },
+      });
     case "glance":
       return look.travel.kind === "walk"
-        ? chain.act("walk", look.travel.params).over(lead)
-        : chain.act("run", look.travel.params).over(lead);
+        ? chain
+            .play({
+              name: "walk",
+              template: AutoMovieMotionHumanGait.walk,
+              params: look.travel.params,
+            })
+            .over(lead)
+        : chain
+            .play({
+              name: "run",
+              template: AutoMovieMotionHumanGait.run,
+              params: look.travel.params,
+            })
+            .over(lead);
     case "stepTurn": {
       const turn: IAutoMovieMotionHumanWalkParams = {
         to: look.at,
@@ -54,12 +76,20 @@ export function sceneLookBack<Chain extends AutoMovieMotionHumanChainCore>(
       };
       // The settling look is willed: the target now lies ahead.
       return chain
-        .act("walk", turn)
+        .play({
+          name: "walk",
+          template: AutoMovieMotionHumanGait.walk,
+          params: turn,
+        })
         .over(lead)
-        .act("look", {
-          target: look.target,
-          recruit: "auto",
-          ...(look.hold === undefined ? {} : { duration: look.hold }),
+        .play({
+          name: "look",
+          template: AutoMovieMotionHumanEveryday.look,
+          params: {
+            target: look.target,
+            recruit: "auto",
+            ...(look.hold === undefined ? {} : { duration: look.hold }),
+          },
         });
     }
   }

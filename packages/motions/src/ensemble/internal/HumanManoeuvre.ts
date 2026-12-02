@@ -1,16 +1,25 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanEnsemble,
   IAutoMovieMotionHumanFormation,
   IAutoMovieMotionHumanManoeuvre,
   IAutoMovieMotionHumanManoeuvreWheel,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanWalkParams,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanGait } from "../../lexicon/internal/HumanGait";
+import { HumanGait, run, walk } from "../../lexicon/internal/HumanGait";
 import { HUMAN_MANOEUVRES } from "./HUMAN_MANOEUVRES";
 import { HumanFormation } from "./HumanFormation";
 import { manoeuvreCrossings } from "./manoeuvreCrossings";
@@ -274,35 +283,66 @@ export namespace HumanManoeuvre {
     part: IAutoMovieMotionHumanManoeuvre.IPart,
     manoeuvre: IAutoMovieMotionHumanManoeuvre,
   ): C {
-    const gait: string =
+    const gait =
       manoeuvre.gait === "double"
-        ? "doubleTime"
+        ? HumanGait.doubleTime
         : manoeuvre.gait === "walk"
-          ? "walk"
+          ? walk
           : manoeuvre.gait === "run"
-            ? "run"
-            : "march";
+            ? run
+            : HumanGait.march;
     const to: IAutoMovieVector3 = part.via[part.via.length - 1]!;
     const travelled: C = chain
-      .registered(
-        gait,
-        part.station === undefined
-          ? {
-              to,
-              ...(part.via.length > 2 ? { via: part.via.slice(1, -1) } : {}),
-              face: part.face,
-            }
-          : { to, face: part.face, station: part.station },
-      )
+      .play({
+        name: gait.name,
+        template: (
+          context: IAutoMovieMotionHumanActionContext<IManoeuvreTravel>,
+        ): IAutoMovieMotionHumanPrepared => {
+          const plan: IAutoMovieMotionHumanActionPlan = gait.plan(context);
+          const motion = planHumanAction(plan, context);
+          const phases = AutoMovieMotionHumanPhases.sequence(context, {
+            phases: [
+              { name: "travel", length: motion.end, fixed: true, event: false },
+            ],
+          });
+          const yields = plan.yields ?? gait.yields;
+          return AutoMovieMotionHumanAuthoring.prepare(context, {
+            phases: { ...phases, events: () => [] },
+            base: prepareHumanPlan(motion),
+            parts: [],
+            interrupts: gait.interrupts,
+            ...(gait.family === undefined ? {} : { family: gait.family }),
+            ...(yields === undefined ? {} : { yields }),
+            ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
+          });
+        },
+        params:
+          part.station === undefined
+            ? {
+                to,
+                ...(part.via.length > 2 ? { via: part.via.slice(1, -1) } : {}),
+                face: part.face,
+              }
+            : { to, face: part.face, station: part.station },
+      })
       .sync({
         ...manoeuvre.on,
         offset: (manoeuvre.on.offset ?? 0) + part.delay,
       });
     return part.arrive === "kneel"
-      ? travelled.registered("kneel", { rise: false })
+      ? travelled.play({
+          name: "kneel",
+          template: AutoMovieMotionHumanEveryday.kneel,
+          params: { rise: false },
+        })
       : travelled;
   }
 }
+
+type IManoeuvreTravel = Pick<
+  IAutoMovieMotionHumanWalkParams,
+  "to" | "via" | "face" | "station"
+>;
 
 /*
  * A member's walk with its way, and the block and rank it stands in.

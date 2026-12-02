@@ -54,8 +54,8 @@ export function diveContacts(
           {
             part: toLeft > 0 ? ("leftHand" as const) : ("rightHand" as const),
             kind: "plant" as const,
-            from: ratio(crouch + travel),
-            to: 1,
+            start: ratio(crouch + travel),
+            end: 1,
             support: { kind: "ground" as const },
           },
         ]

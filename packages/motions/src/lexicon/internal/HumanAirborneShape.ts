@@ -110,7 +110,7 @@ export namespace HumanAirborneShape {
    */
   export function prepareLayer(
     shape: IAutoMovieMotionHumanAirborneShape.Shape,
-  ): IAutoMovieMotionHumanLayer {
+  ): IShapeLayer {
     const definition: IDefinition = prepareShape(shape);
     return {
       name: shape,
@@ -139,6 +139,22 @@ export namespace HumanAirborneShape {
     weight: number,
     assembly?: IAutoMovieMotionHumanPosture.ReceiveAssembly,
   ) => IAutoMovieMotionHumanPosture;
+
+  /*
+   * A shape needs the underlying posture and fade weight at the same second
+   * to move held goals along the joint arc.
+   */
+  interface IShapeLayer {
+    name: IAutoMovieMotionHumanAirborneShape.Shape;
+    channels: readonly AutoMovieHumanLimb[];
+    blend: ShapeBlend;
+    lend: ShapeBlend;
+    apply(
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+      context: IAutoMovieMotionHumanLayer.IContext,
+    ): IAutoMovieMotionHumanPosture;
+  }
 
   /*
    * The limb channels and posture blend for one airborne shape.

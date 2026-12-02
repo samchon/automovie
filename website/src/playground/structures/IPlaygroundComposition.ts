@@ -1,6 +1,7 @@
 import type { AutoMovieArchetypeTrajectory } from "@automovie/archetypes";
 import type {
   IAutoMovieIntent,
+  IAutoMovieMotionHumanChainCore,
   IAutoMovieMotionHumanImpulse,
 } from "@automovie/interface";
 
@@ -134,7 +135,7 @@ export namespace IPlaygroundComposition {
      * once its last occupant is in. Until it begins the vehicle holds at its
      * start.
      */
-    trajectory?: Omit<AutoMovieArchetypeTrajectory.ITrajectory, "start" | "at"> & {
+    trajectory?: Omit<AutoMovieArchetypeTrajectory.ITrajectory, "start" | "time"> & {
       /** When it begins; film second 0 when absent. */
       at?: IPlaygroundComposition.Seconds;
     };
@@ -333,7 +334,7 @@ export namespace IPlaygroundComposition {
      * The instant the action is timed to, as `AutoMovieMotionHumanChain.sync`
      * takes it; untimed when absent.
      */
-    sync?: Record<string, unknown>;
+    sync?: IAutoMovieMotionHumanChainCore.ISync;
 
     /**
      * Actions performed over this one on other parts of the body; none when

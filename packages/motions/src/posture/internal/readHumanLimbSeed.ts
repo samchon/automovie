@@ -50,6 +50,7 @@ export function prepareReadHumanLimbSeed(
   const read: ReturnType<typeof prepareHumanLimbView> = prepareHumanLimbView(
     body,
     limb,
+    humanLimbChain(limb),
   );
   return (pose: IAutoMoviePose): IAutoMovieSwivelSeed | null => {
     // Read on the records the chain's frames depend on
@@ -57,18 +58,22 @@ export function prepareReadHumanLimbSeed(
     // pose is admitted first.
     admit(pose);
     const view: IHumanLimbView = read(pose, NOWHERE, []);
+    const [upperAt, lowerAt]: NonNullable<IHumanLimbView["seed"]> = view.seed!;
     const image: IAutoMoviePose = left
       ? mirrorHumanPose(view.pose)
       : view.pose;
     const end: IAutoMovieResolvedBone | undefined = bones(image)[effector];
     if (end === undefined) return null;
-    return AutoMovieEngineMotionKinematics.readHingedChainSeed(
+    const seed = AutoMovieEngineMotionKinematics.prepareReadHingedChainSeed(
       request(image, {
         point: end.worldPosition,
         bend: end.worldPosition,
       }),
-      upper(image),
-      lower(image),
+    );
+    return seed(
+      end.worldPosition,
+      upper(image.joints[upperAt]),
+      lower(image.joints[lowerAt]),
     );
   };
 }
@@ -78,17 +83,9 @@ export function prepareReadHumanLimbSeed(
  */
 function prepareJoint(
   bone: AutoMovieHumanoidBone,
-): (image: IAutoMoviePose) => IAutoMovieJointPose {
-  return (image: IAutoMoviePose): IAutoMovieJointPose => {
-    let found: IAutoMovieJointPose = {
-      bone,
-      flexion: 0,
-      abduction: 0,
-      twist: 0,
-    };
-    for (const j of image.joints) if (j.bone === bone) found = j;
-    return found;
-  };
+): (joint: IAutoMovieJointPose | undefined) => IAutoMovieJointPose {
+  return (joint: IAutoMovieJointPose | undefined): IAutoMovieJointPose =>
+    joint ?? { bone, flexion: 0, abduction: 0, twist: 0 };
 }
 
 /*

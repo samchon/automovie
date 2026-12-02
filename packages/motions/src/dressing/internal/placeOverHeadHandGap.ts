@@ -317,6 +317,7 @@ function probes(
   const wrist: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
     bones[hand]!,
   );
+  const relative = AutoMovieEngineRigidTransform.prepareRelative(wrist);
   return prepareHumanColliderPlacement(body)(bones).flatMap(
     (
       part: IAutoMovieMotionHumanColliders.IPlaced,
@@ -324,8 +325,7 @@ function probes(
     ): IAutoMovieVector3[] => {
       if (AutoMovieMotionHumanAuditTangleModel.group(part.bone) !== name)
         return [];
-      const local: IAutoMovieRigidTransform =
-        AutoMovieEngineRigidTransform.relative(wrist, part.pose);
+      const local: IAutoMovieRigidTransform = relative(part.pose);
       const model: IAutoMovieMotionHumanAuditTangleModel.IPart =
         body.tangle.parts[i]!;
       return model.probes.map(
@@ -365,7 +365,5 @@ interface IObstacle {
 interface IShapeReading {
   min: IAutoMovieVector3;
   max: IAutoMovieVector3;
-  distance: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
-  >;
+  distance: AutoMovieEnginePhysics.ISegmentDistance;
 }

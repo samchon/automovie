@@ -59,20 +59,19 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
         state: pushed.recovery,
         capture: AutoMovieEnginePhysicalDisturbanceForm.toLocal(pushed.state.xi),
         desired: AutoMovieEnginePhysicalDisturbanceForm.toLocal(
-          AutoMovieEnginePhysicalDisturbanceForm.prepareEvaluate(pushed.reference, omega)(t).position,
+          pushed.motion.at(t).position,
         ),
       }),
     };
-    const from: AutoMovieEnginePhysicalIcpPlannerTools.IState = AutoMovieEnginePhysicalDisturbanceFollow.prepareSwingAt(
-      checked.swings,
-      s.limb,
-      s.swing.bone,
-    )(t);
+    const from: AutoMovieEnginePhysicalIcpPlannerTools.IState =
+      s.flight.at(t);
+    const reachable = s.reachable(checked.state);
     const moved: AutoMovieEnginePhysicalDisturbancePlacement.IPlaceResult =
       AutoMovieEnginePhysicalDisturbancePlacement.preparePlace(
         checked,
-        s.stance,
         s.swing,
+        checked.support.polygon,
+        reachable,
       )(from.position, s.touchdown - t);
     const { recovery } = moved;
     if (!moved.viable)
@@ -86,31 +85,28 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
         fallen: t,
       };
     if (!moved.adjusted) return { ...checked, recovery };
+    const flight = AutoMovieEnginePhysicalDisturbanceFollow.prepareSwing({
+      limb: s.limb,
+      start: t,
+      end: s.touchdown,
+      from,
+      to: moved.target,
+    });
     const step: AutoMovieEnginePhysicalDisturbanceResponse.IStep = {
       ...s,
+      flight,
       target: moved.target,
       viable: moved.viable,
-      plan: AutoMovieEnginePhysicalDisturbancePlacement.preparePlan(
-        checked,
-        s.support,
-        s.swing,
-      )(moved.target, s.touchdown - t),
+      plan: s.planAt(moved.target, s.touchdown - t),
     };
     return {
-      ...checked,
+      ...AutoMovieEnginePhysicalDisturbanceResponse.withReference(
+        checked,
+        AutoMovieEnginePhysicalDisturbanceForm.segmented(t, step.plan),
+      ),
       recovery,
       step,
-      reference: AutoMovieEnginePhysicalDisturbanceForm.segmented(t, step.plan),
-      swings: [
-        ...checked.swings,
-        {
-          limb: s.limb,
-          start: t,
-          end: s.touchdown,
-          from,
-          to: step.target,
-        },
-      ],
+      swings: [...checked.swings, flight],
       footstep: {
         bone: s.swing.bone,
         position: step.target,
@@ -137,16 +133,28 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
     const stance: Foot[] = planted.map(
       (place: number): Foot => scope.placed[place]!,
     );
-    const support: Foot = AutoMovieEnginePhysicalDisturbanceResponse.merge(stance, swing);
+    const geometry = AutoMovieEnginePhysicalDisturbanceResponse.prepareSupport(stance, scope.omega);
+    const support: Foot = AutoMovieEnginePhysicalDisturbanceResponse.merge(
+      stance,
+      swing,
+      geometry.polygon,
+    );
     const falling: AutoMovieEnginePhysicalDisturbanceResponse.IResponse = {
       ...scope,
       recovery: AutoMovieEnginePhysicalPushRecovery.fall(scope.recovery),
     };
+    const reach = AutoMovieEnginePhysicalDisturbancePlacement.prepareReachable(
+      falling,
+      swing,
+      geometry.polygon,
+    );
+    const reachable = reach(falling.state);
     const placedAt: AutoMovieEnginePhysicalDisturbancePlacement.IPlaceResult =
       AutoMovieEnginePhysicalDisturbancePlacement.preparePlace(
         falling,
-        stance,
         swing,
+        geometry.polygon,
+        reachable,
       )(
         swing.frame.origin,
         AutoMovieEnginePhysicalDisturbanceForm.ZULU.swingTime,
@@ -184,11 +192,8 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
     // capture point reaches, as the reference checks the footstep against
     // the capture point through the swing (`WalkingSingleSupportState`
     // l.136-163); the plan is laid again toward it.
-    const region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalDisturbancePlacement.prepareReachable(
-      scope,
-      stance,
-      swing,
-    )(duration);
+    const region: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =
+      duration === placedAt.preferred ? placedAt.region : reachable(duration);
     const plan: (
       target: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
       duration: number,
@@ -205,7 +210,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
           t,
           plan(placedAt.target, duration),
         ),
-        support: AutoMovieEnginePhysicalDisturbanceResponse.supportOf(stance),
+        support: geometry.polygon,
         start: t,
         end: t + duration,
         xi: scope.state.xi,
@@ -246,19 +251,32 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
         : region.length >= 3
           ? AutoMovieEnginePhysicalDisturbanceForm.toWorld(AutoMovieEnginePhysicalPlanarPolygon.prepareProject(region)(AutoMovieEnginePhysicalDisturbanceForm.toLocal(trial.xi)))
           : placedAt.target;
+    const flight = AutoMovieEnginePhysicalDisturbanceFollow.prepareSwing({
+      limb,
+      start: t,
+      end: t + duration,
+      from: { position: swing.frame.origin, velocity: { x: 0, z: 0 } },
+      to: under,
+    });
     const step: AutoMovieEnginePhysicalDisturbanceResponse.IStep = {
       support,
       stance,
+      flight,
       planted,
       swing,
       limb,
       target: under,
-      touchdown: t + duration,
+      touchdown: flight.end,
       plan: plan(under, duration),
+      planAt: plan,
+      reachable: reach,
       viable: placedAt.viable,
     };
     return {
-      ...falling,
+      ...AutoMovieEnginePhysicalDisturbanceResponse.withReference(
+        { ...falling, support: geometry },
+        AutoMovieEnginePhysicalDisturbanceForm.segmented(t, step.plan),
+      ),
       recovery,
       step,
       footstep: {
@@ -266,22 +284,15 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
         position: under,
         viable: placedAt.viable,
       },
-      swings: [
-        ...falling.swings,
-        {
-          limb,
-          start: t,
-          end: step.touchdown,
-          from: { position: swing.frame.origin, velocity: { x: 0, z: 0 } },
-          to: under,
-        },
+      swings: [...falling.swings, flight],
+      contacts: [
+        ...falling.contacts,
+        { start: t, feet: planted, outlines: geometry.outlines },
       ],
-      contacts: [...falling.contacts, { start: t, feet: planted }],
       branches: [
         ...falling.branches,
         { kind: "trigger", time: t, bone: swing.bone },
       ],
-      reference: AutoMovieEnginePhysicalDisturbanceForm.segmented(t, step.plan),
       mode: "single",
       trigger: undefined,
       outside: undefined,
@@ -305,23 +316,29 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
       ...s.swing,
       frame: { origin: s.target, forward: s.swing.frame.forward },
     };
-    const last: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.prepareEvaluate(
-      scope.reference,
-      scope.omega,
-    )(t).position;
+    const last: AutoMovieEnginePhysicalIcpPlannerTools.IFloor =
+      scope.motion.at(t).position;
     const left: Foot = s.support.side === "left" ? s.support : landing;
     const right: Foot = s.support.side === "left" ? landing : s.support;
+    const support = AutoMovieEnginePhysicalDisturbanceResponse.prepareSupport(
+      [...s.stance, landing],
+      scope.omega,
+    );
     const landed: AutoMovieEnginePhysicalDisturbanceResponse.IResponse = {
       ...scope,
       placed: scope.placed.map(
         (foot: Foot, place: number): Foot => (place === s.limb ? landing : foot),
       ),
-      contacts: [...scope.contacts, { start: t, feet: [...s.planted, s.limb] }],
+      contacts: [
+        ...scope.contacts,
+        { start: t, feet: [...s.planted, s.limb], outlines: support.outlines },
+      ],
       branches: [
         ...scope.branches,
         { kind: "touchdown", time: t, bone: landing.bone },
       ],
-      pair: { left, right },
+      pair: AutoMovieEnginePhysicalDisturbanceResponse.preparePair(left, right),
+      support,
     };
     const reference: AutoMovieEnginePhysicalDisturbanceForm.IReference = AutoMovieEnginePhysicalDisturbanceForm.transfer(
       t,
@@ -334,10 +351,8 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
       AutoMovieEnginePhysicalDisturbanceResponse.soles(landed),
     );
     return AutoMovieEnginePhysicalDisturbanceResponse.test({
-      ...landed,
-      reference,
+      ...AutoMovieEnginePhysicalDisturbanceResponse.withReference(landed, reference),
       hold: {
-        reference,
         done: t + AutoMovieEnginePhysicalIcpPlanner.DEFAULTS.finalTransfer,
         checked: false,
       },
@@ -358,10 +373,8 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
   ): AutoMovieEnginePhysicalDisturbanceResponse.IResponse {
     const { t } = scope;
     const hold: NonNullable<AutoMovieEnginePhysicalDisturbanceResponse.IResponse["hold"]> = scope.hold!;
-    const point: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.prepareEvaluate(
-      hold.reference,
-      scope.omega,
-    )(t).position;
+    const point: AutoMovieEnginePhysicalIcpPlannerTools.IFloor =
+      scope.motion.at(t).position;
     const error: number = Math.hypot(
       scope.state.xi.x - point.x,
       scope.state.xi.z - point.z,
@@ -370,7 +383,6 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
       return {
         ...scope,
         hold: {
-          reference: hold.reference,
           checked: true,
           done:
             t + Math.log(error / scope.tolerance) / (scope.omega * scope.across),
@@ -378,17 +390,17 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
       };
     const soles: AutoMovieEnginePhysicalIcpPlanner.ISoles =
       AutoMovieEnginePhysicalDisturbanceResponse.soles(scope);
-    return AutoMovieEnginePhysicalDisturbanceResponse.test({
-      ...scope,
-      reference: AutoMovieEnginePhysicalDisturbanceForm.transfer(
-        t,
-        AutoMovieEnginePhysicalIcpPlanner.standing({
-          soles,
-          from: { position: point, velocity: { x: 0, z: 0 } },
-          to: AutoMovieEnginePhysicalDisturbanceResponse.target(scope),
-        }),
+    const reference = AutoMovieEnginePhysicalDisturbanceForm.transfer(
+      t,
+      AutoMovieEnginePhysicalIcpPlanner.standing({
         soles,
-      ),
+        from: { position: point, velocity: { x: 0, z: 0 } },
+        to: AutoMovieEnginePhysicalDisturbanceResponse.target(scope),
+      }),
+      soles,
+    );
+    return AutoMovieEnginePhysicalDisturbanceResponse.test({
+      ...AutoMovieEnginePhysicalDisturbanceResponse.withReference(scope, reference),
       branches: [...scope.branches, { kind: "standing", time: t }],
       standingEnd:
         t + AutoMovieEnginePhysicalIcpPlanner.DEFAULTS.finalTransfer,
@@ -409,9 +421,14 @@ export namespace AutoMovieEnginePhysicalDisturbanceBranches {
   ): AutoMovieEnginePhysicalDisturbanceResponse.IResponse {
     const { t } = scope;
     return AutoMovieEnginePhysicalDisturbanceResponse.test({
-      ...scope,
+      ...AutoMovieEnginePhysicalDisturbanceResponse.withReference(
+        scope,
+        AutoMovieEnginePhysicalDisturbanceForm.constant(
+          t,
+          AutoMovieEnginePhysicalDisturbanceResponse.target(scope).position,
+        ),
+      ),
       branches: [...scope.branches, { kind: "end", time: t }],
-      reference: AutoMovieEnginePhysicalDisturbanceForm.constant(t, AutoMovieEnginePhysicalDisturbanceResponse.target(scope).position),
       mode: "after",
       standingEnd: undefined,
     });

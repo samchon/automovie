@@ -14,7 +14,7 @@ export function addSequenceBoundaries(
     );
   const cycles: number =
     sequence.loop !== "none" ? Math.ceil(shotDuration / sequence.duration) : 1;
-  if (cycles < 0)
+  if (!Number.isSafeInteger(cycles) || cycles < 0)
     throw new Error(
       "camera clearance cannot enumerate a motion sequence whose cycle count is not a non-negative safe integer",
     );

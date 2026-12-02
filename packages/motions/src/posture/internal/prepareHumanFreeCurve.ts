@@ -18,8 +18,8 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { HumanFreeCurveFit } from "./HumanFreeCurveFit";
-import { HumanFreeCurveIntervals } from "./HumanFreeCurveIntervals";
+import { prepareHumanFreeCurveFit } from "./HumanFreeCurveFit";
+import { prepareHumanFreeCurveIntervals } from "./HumanFreeCurveIntervals";
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 import type { IHumanFreeCurveFitFits } from "./IHumanFreeCurveFitFits";
 import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
@@ -95,7 +95,7 @@ export function prepareHumanFreeCurve(
             ),
       );
   }
-  const { cold, observe, correct }: IHumanFreeCurveFitFits = HumanFreeCurveFit(
+  const { cold, observe, correct }: IHumanFreeCurveFitFits = prepareHumanFreeCurveFit(
     { body, at, tolerance, radians, legality },
   );
   const prepared: IPrepared | undefined =
@@ -192,18 +192,17 @@ function prepareKnots(
     pivot = 0.5;
   }
   if (origin === undefined) return undefined;
-  function chain(to: number): IHumanFreeCurveIntervalsKnot[] {
-    return HumanFreeCurveIntervals({
-      at,
-      correct,
-      from: pivot,
-      to,
+  const intervals = prepareHumanFreeCurveIntervals({ at, correct });
+  function chain(end: number): IHumanFreeCurveIntervalsKnot[] {
+    return intervals({
+      start: pivot,
+      end,
       origin: origin!,
     });
   }
   const knots: IHumanFreeCurveIntervalsKnot[] = [
     ...(pivot > 0 ? chain(0).reverse() : []),
-    { share: pivot, anchor: origin },
+    { ratio: pivot, anchor: origin },
     ...chain(1),
   ];
 
@@ -248,7 +247,7 @@ function prepareKnots(
   return {
     pivot,
     ratios: knots.map(
-      (knot: IHumanFreeCurveIntervalsKnot): number => knot.share,
+      (knot: IHumanFreeCurveIntervalsKnot): number => knot.ratio,
     ),
     anchors: knots.map(
       (knot: IHumanFreeCurveIntervalsKnot): IHumanFreeCurveFitAnchor =>
@@ -270,7 +269,7 @@ function prepareKnots(
       {
         kind: "fixed",
         times: knots.map(
-          (knot: IHumanFreeCurveIntervalsKnot): number => knot.share,
+          (knot: IHumanFreeCurveIntervalsKnot): number => knot.ratio,
         ),
       },
     ),

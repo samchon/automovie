@@ -10,6 +10,7 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBend,
@@ -34,6 +35,7 @@ import { prepareHumanBendTrunk } from "../compose/internal/prepareHumanBendTrunk
 import { prepareHumanBendSide } from "../compose/internal/prepareHumanBendSide";
 import { prepareHumanBendSweep } from "../compose/internal/motionHumanBendSweep";
 import { prepareStandPosture } from "../compose/locomotion/stand";
+import { prepareResolveHumanTrunk } from "../compose/internal/resolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { prepareAlignHumanHandSurface } from "../posture/internal/alignHumanHandSurface";
@@ -67,6 +69,85 @@ import { STAND_ELBOW } from "../compose/locomotion/STAND_ELBOW";
  * a comment.
  */
 export namespace AutoMovieMotionHumanBend {
+  /**
+   * Place elbows on the two-bone circles of the hands' current goals, toward
+   * directions in the chest frame. A wrist outside its reach keeps its hint.
+   *
+   * @param body The performer.
+   * @param arms The arms and their requested directions, in read order.
+   * @param surface The hand surface stated by the goals.
+   * @returns A posture reader that replaces the eligible elbow hints.
+   */
+  export function preparePlacedElbows(
+    body: IAutoMovieMotionHumanBody,
+    arms: readonly IPlacedElbow[],
+    surface: IAutoMovieMotionHumanHand.Surface,
+  ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
+    const elbowOn = prepareElbowCircle(body.measure.upperArm, body.measure.forearm);
+    const resolveTrunk = prepareResolveHumanTrunk(body);
+    const reaches = arms.map(({ side, direction }: IPlacedElbow) => ({
+      limb: side === "left" ? "leftArm" as const : "rightArm" as const,
+      shoulder: side === "left" ? AutoMovieEngineBoneIndex.leftUpperArm : AutoMovieEngineBoneIndex.rightUpperArm,
+      place: HumanHand.preparePlace(body, side, surface, "relaxed"),
+      direction,
+    }));
+    return (posture: IAutoMovieMotionHumanPosture): IAutoMovieMotionHumanPosture => {
+      const trunk: IAutoMovieResolvedBones = resolveTrunk(posture);
+      const chest: IAutoMovieQuaternion = trunk[AutoMovieEngineBoneIndex.chest]!.worldRotation;
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+      for (const reach of reaches) {
+        const goal: IAutoMovieHumanLimbGoal | undefined = limbs[reach.limb];
+        if (goal === undefined || goal.rotation === undefined) continue;
+        const shoulder: IAutoMovieVector3 = trunk[reach.shoulder]!.worldPosition;
+        const wrist: IAutoMovieVector3 = reach.place(goal.point, goal.rotation).point;
+        const outward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+          AutoMovieEngineQuaternion.rotateVector(chest, reach.direction),
+        );
+        const elbow: IAutoMovieVector3 | undefined = elbowOn(shoulder, wrist, outward);
+        if (elbow !== undefined)
+          limbs[reach.limb] = { ...goal, bend: elbow, elbow: "placed" };
+      }
+      return { ...posture, limbs };
+    };
+  }
+
+  /** An arm and the chest-local direction of its placed elbow. */
+  export interface IPlacedElbow {
+    side: AutoMovieHumanSide;
+    direction: IAutoMovieVector3;
+  }
+
+  /* The nearest point on a two-bone elbow circle toward a given direction. */
+  function prepareElbowCircle(
+    upper: number,
+    fore: number,
+  ): (
+    shoulder: IAutoMovieVector3,
+    wrist: IAutoMovieVector3,
+    toward: IAutoMovieVector3,
+  ) => IAutoMovieVector3 | undefined {
+    const reach: number = upper + fore;
+    const slack: number = Math.abs(upper - fore);
+    const upperSquare: number = upper * upper;
+    const foreSquare: number = fore * fore;
+    return (shoulder, wrist, toward): IAutoMovieVector3 | undefined => {
+      const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(wrist, shoulder);
+      const d: number = AutoMovieEngineVector3.length(span);
+      if (d <= 1e-9 || d >= reach || d <= slack) return undefined;
+      const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(span, 1 / d);
+      const along: number = (d * d + upperSquare - foreSquare) / (2 * d);
+      const radius: number = Math.sqrt(Math.max(0, upperSquare - along * along));
+      const square: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(toward,
+        AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(toward, axis)),
+      );
+      if (AutoMovieEngineVector3.length(square) <= 1e-9) return undefined;
+      return AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.add(shoulder, AutoMovieEngineVector3.scale(axis, along)),
+        AutoMovieEngineVector3.scale(AutoMovieEngineVector3.normalize(square), radius),
+      );
+    };
+  }
+
   /**
    * Fold both arms across the chest: where each palm lies on the other upper
    * arm, and the elbow each arm bends toward, set together for a body.
@@ -696,7 +777,6 @@ export namespace AutoMovieMotionHumanBend {
         pitch: 0,
         roll: 0,
         joints: {},
-        limbs: {},
       }),
     );
     if (chain === null) return null;

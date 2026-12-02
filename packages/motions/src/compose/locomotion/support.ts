@@ -2,8 +2,10 @@ import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
@@ -64,6 +66,7 @@ type Point = IAutoMovieVector3 | null;
  * Parameter braced: Whether both hands brace on a rigid aid frame throughout,
  * as on a walker, so every key keeps the body's roll (`supportKey.solved`);
  * unbraced when absent.
+ * Parameter eventsOf: Optional extension of the solved events by stance.
  * Returns: The plan.
  * When there is no stance, a stance's seconds are not
  * positive, or a key posture leaves a contact more than `MISS` off its
@@ -73,12 +76,17 @@ export function planSupport(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,
   trajectory?: ISupportTrajectoryTrajectory,
   braced: boolean = false,
+  eventsOf?: (
+    events: readonly IAutoMovieMotionEvent[],
+    stances: readonly IAutoMovieMotionHumanBase.ISupportStanceEvents[],
+  ) => IAutoMovieMotionEvent[],
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   // Each contact marked by the stance it was set down in.
   const authored: readonly IAutoMovieMotionHumanSupport.IStance[] =
     context.params.stances;
   const stances: readonly ISupportContactStance[] =
+    trajectory?.placements ??
     supportContactPlacements(
       context.params.assist === undefined || authored.length === 0
         ? authored
@@ -140,16 +148,13 @@ export function planSupport(
   // forward); every other target is read once at the start, a partner's
   // pose being unsettled while the schedule is still being placed.
   const on: IAutoMovieMotionTarget | undefined = context.params.on;
+  const contacts: ReturnType<typeof supportContactsByIdentity> =
+    supportContactsByIdentity(stances.flatMap(({ contacts }) => contacts));
   const surfaces: readonly (
     | ReturnType<typeof prepareSupportContactOnSurface>
     | undefined
   )[] = Array.from(
-    supportContactsByIdentity(
-      stances.flatMap(
-        (stance: ISupportContactStance): readonly ISupportContactPlaced[] =>
-          stance.contacts,
-      ),
-    ),
+    contacts,
     (contact: ISupportContactPlaced | undefined) =>
       contact?.target === "on"
         ? prepareSupportContactOnSurface(body, contact)
@@ -160,12 +165,7 @@ export function planSupport(
     | ReturnType<typeof context.prepareAim>
     | undefined
   )[] = Array.from(
-    supportContactsByIdentity(
-      stances.flatMap(
-        (stance: ISupportContactStance): readonly ISupportContactPlaced[] =>
-          stance.contacts,
-      ),
-    ),
+    contacts,
     (contact: ISupportContactPlaced | undefined) => {
       if (contact?.target === undefined || contact.target === "on")
         return undefined;
@@ -259,6 +259,8 @@ export function planSupport(
   // The floor places so far, which every key's place reads.
   let laid: SupportFloorLaid = floor.laid;
   let time: number = 0;
+  const events: IAutoMovieMotionHumanBase.ISupportStanceEvents[] | undefined =
+    eventsOf === undefined ? undefined : [];
   for (let i: number = 0; i < stances.length; ++i) {
     const stance: ISupportContactStance = stances[i]!;
     const move: number = stance.duration ?? SUPPORT_SECONDS;
@@ -302,6 +304,7 @@ export function planSupport(
         ),
     );
     const prefer: ReturnType<typeof preference> = preference(stance);
+    let bear: number | undefined;
     if (i > 0 && moved.length > 0) {
       // The lift still stands in the stance it leaves: it keeps that
       // stance's posture and starts from the key before; the set-down
@@ -325,6 +328,7 @@ export function planSupport(
         move,
       });
       keys.push(...stepped.keys);
+      if (events !== undefined) bear = keys.length - 2;
       laid = stepped.laid;
       time = stepped.time;
     } else if (
@@ -358,6 +362,7 @@ export function planSupport(
         located: midway,
         legs: [],
       });
+      if (events !== undefined) bear = keys.length - 2;
       laid = floor.record(laid, posture, union);
       time += move / 2;
     } else time += move;
@@ -391,10 +396,11 @@ export function planSupport(
       located,
       legs: [],
     });
+    events?.push({ stance: keys.length - 2, bear });
     laid = floor.record(laid, posture, stance.contacts);
   }
   const places: SupportFloorLaid = laid;
-  return supportPlan(
+  const plan: IAutoMovieMotionHumanActionPlan = supportPlan(
     context,
     keys.map(
       ({ located, ...key }: ISupportStepKey): ISupportPlanKey => ({
@@ -406,4 +412,7 @@ export function planSupport(
     entry,
     trajectory,
   );
+  return events === undefined
+    ? plan
+    : { ...plan, events: eventsOf!(plan.events, events) };
 }

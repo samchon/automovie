@@ -2,14 +2,15 @@ import type {
   IAutoMovieRealizeShotContractProps,
   IAutoMovieSampledChannel,
   IAutoMovieShotContractSubjectReader,
+  IAutoMovieSampledFormationMotion,
 } from "@automovie/interface";
 import {
   IAutoMovieCompiledFormation,
   IAutoMovieModel,
   IAutoMovieMotion,
-  IAutoMoviePose,
   IAutoMovieSceneNode,
   IAutoMovieShotPerformance,
+  IAutoMovieShotPredicateJointAngle,
   IAutoMovieShotSpatialSelector,
   IAutoMovieSkeleton,
   IAutoMovieSubjectBox,
@@ -23,112 +24,140 @@ import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineBeat } from "../AutoMovieEngineBeat";
 import { AutoMovieEngineFraming } from "../AutoMovieEngineFraming";
-import type { IInterval } from "./IInterval";
-import { IDENTITY_ROTATION } from "./IDENTITY_ROTATION";
 import { IDENTITY_SCALE } from "./IDENTITY_SCALE";
-import { indexFirst } from "./indexFirst";
 
 /**
  * Build the subject reader one {@link realizeShotContract} call grades
  * through.
  *
  * The compiled scene nodes, models, formations, shot performances, motions
- * and world landmarks are each indexed once by id, keeping the first record
- * of a repeated id. Three results are cached for the life of the reader
- * because the grade asks for them repeatedly with identical inputs: the
- * object-motion channels sampled at one shot-local second, shared by every
- * node placed at that second; a node subject's model-space extent, which
- * walks its model's rest geometry; and a formation's member extent. The
+ * and world landmarks are resolved by id, keeping the first record
+ * of a repeated id. The reader prepares skeletal clips and locates each node's
+ * object-motion channels once. Model-space and member extents are retained
+ * because the grade asks for them at each camera sample. The
  * caller must keep compiled artifacts, world landmarks and fallback rig
  * lookup answers stable for this one grading call. This reader is not a live
  * view across edits; changed inputs require a new reader.
  *
  * @param props The grading inputs; read, never mutated.
- * @returns A reader over `props` that holds its indexes and caches until the
- *   caller drops it.
+ * @returns A reader over `props` that holds its prepared actor readers.
  */
 export function createShotContractSubjectReader(
   props: IAutoMovieRealizeShotContractProps,
 ): IAutoMovieShotContractSubjectReader {
   const compiled: IAutoMovieRealizeShotContractProps["compiled"] =
     props.compiled;
-  const nodes: ReadonlyMap<string, IAutoMovieSceneNode> = indexFirst(
-    compiled.scene.nodes,
-    (node: IAutoMovieSceneNode): string => node.id,
-  );
-  const models: ReadonlyMap<string, IAutoMovieModel> = indexFirst(
-    compiled.models ?? [],
-    (model: IAutoMovieModel): string => model.id,
-  );
-  const formations: ReadonlyMap<string, IAutoMovieCompiledFormation> =
-    indexFirst(
-      compiled.formations ?? [],
-      (formation: IAutoMovieCompiledFormation): string => formation.id,
-    );
-  const performances: ReadonlyMap<string, IAutoMovieShotPerformance> =
-    indexFirst(
-      compiled.shot.performances,
-      (performance: IAutoMovieShotPerformance): string => performance.node,
-    );
-  const motions: ReadonlyMap<string, IAutoMovieMotion> = indexFirst(
-    compiled.motions,
-    (motion: IAutoMovieMotion): string => motion.id,
-  );
-  const landmarks: ReadonlyMap<string, IAutoMovieWorldLandmark> = indexFirst(
-    props.world?.landmarks ?? [],
-    (landmark: IAutoMovieWorldLandmark): string => landmark.id,
-  );
+  const models: readonly IAutoMovieModel[] = compiled.models ?? [];
+  const formations: readonly IAutoMovieCompiledFormation[] = compiled.formations ?? [];
+  const performances: readonly IAutoMovieShotPerformance[] = compiled.shot.performances;
+  const landmarks: readonly IAutoMovieWorldLandmark[] = props.world?.landmarks ?? [];
 
-  const objects: AutoMovieEngineSequence.ISampleClipSequence =
-    AutoMovieEngineSequence.prepareSampleClipSequence(
-      compiled.shot.objectMotions,
-    );
+  const objects: AutoMovieEngineSequence.ISampleClipSequence = prepareObjects();
+
+  function prepareObjects(): AutoMovieEngineSequence.ISampleClipSequence {
+    try {
+      return AutoMovieEngineSequence.prepareSampleClipSequence(compiled.shot.objectMotions);
+    } catch (error) {
+      return {
+        keys: [],
+        sample: (): never => {
+          // A malformed object track is reported by the subject that needs it.
+          throw error;
+        },
+      };
+    }
+  }
+  const sceneNodes: INodeReading[] = compiled.scene.nodes.map((node): INodeReading => {
+    const performance: IAutoMovieShotPerformance | undefined = performances.find((entry) => entry.node === node.id);
+    const channelPlace = (path: "translation" | "rotation" | "scale"): number =>
+      objects.keys.indexOf(AutoMovieEngineResolve.channelKey({ kind: "node", node: node.id, path }));
+    return {
+      node,
+      motion: performance === undefined ? node.motion : performance.motion,
+      startOffset: performance?.startOffset,
+      translation: channelPlace("translation"),
+      rotation: channelPlace("rotation"),
+      scale: channelPlace("scale"),
+    };
+  });
+  const motions: IMotionReading[] = compiled.motions
+      .filter((motion, index) => sceneNodes.some((entry) => entry.motion === motion.id) &&
+        compiled.motions.findIndex((entry) => entry.id === motion.id) === index)
+      .map((motion): IMotionReading => {
+        try {
+          return { motion, rootAt: AutoMovieEngineMotionSampling.prepareSampleRoot(motion) };
+        } catch (error) {
+          // Preserve the grading catch boundary and the first matching clip.
+          return { motion, rootAt: (): never => { throw error; } };
+        }
+      });
 
   function skeleton(node: IAutoMovieSceneNode): IAutoMovieSkeleton | null {
-    const model: IAutoMovieModel | undefined = models.get(node.model);
-    return model === undefined
-      ? (props.skeleton?.(node.id) ?? null)
-      : model.skeleton;
+    return skeletonOf(node, models.find((entry) => entry.id === node.model));
   }
 
-  function poseAt(node: IAutoMovieSceneNode, time: number): IAutoMoviePose {
-    const performance: IAutoMovieShotPerformance | undefined = performances.get(
-      node.id,
-    );
-    const rig: IAutoMovieSkeleton | null = skeleton(node);
-    if (rig === null) throw new Error(`node "${node.id}" has no skeleton`);
-    const motionId: string | null =
-      performance === undefined ? node.motion : performance.motion;
-    if (motionId === null)
-      return node.pose ?? { skeleton: rig.id, root: null, joints: [] };
-    const motion: IAutoMovieMotion | undefined = motions.get(motionId);
-    if (motion === undefined) throw new Error(`motion "${motionId}" is absent`);
-    return AutoMovieEngineMotionSampling.prepareSamplePose(motion)(
-      performance === undefined
-        ? time
-        : Math.max(0, time - performance.startOffset),
-    );
+  function skeletonOf(
+    node: IAutoMovieSceneNode,
+    model: IAutoMovieModel | undefined,
+  ): IAutoMovieSkeleton | null {
+    return model === undefined ? (props.skeleton?.(node.id) ?? null) : model.skeleton;
   }
 
-  function transformAt(actor: string, time: number): IAutoMovieTransform {
-    const node: IAutoMovieSceneNode | undefined = nodes.get(actor);
-    if (node === undefined) throw new Error(`node "${actor}" is absent`);
-    const pose: IAutoMoviePose | null =
-      skeleton(node) === null ? null : poseAt(node, time);
-    const sampled: (IAutoMovieSampledChannel | undefined)[] =
-      objects.sample(time);
-    function channel(
-      path: "translation" | "rotation" | "scale",
-    ): number[] | undefined {
-      return sampled[
-        objects.keys.indexOf(
-          AutoMovieEngineResolve.channelKey({ kind: "node", node: actor, path }),
-        )
-      ]?.value;
+  function prepareJointAngle(
+    actor: string,
+    bone: IAutoMovieShotPredicateJointAngle["bone"],
+    axis: IAutoMovieShotPredicateJointAngle["axis"],
+  ): (t: number) => number {
+    const entry: INodeReading | undefined = sceneNodes.find((item) => item.node.id === actor);
+    if (entry === undefined) throw new Error(`node "${actor}" is absent`);
+    const rig: IAutoMovieSkeleton | null = skeleton(entry.node);
+    if (rig === null || !rig.bones.some((item) => item.bone === bone))
+      throw new Error(`node "${actor}" has no bone "${bone}"`);
+    if (entry.motion === null) {
+      const held: number = entry.node.pose?.joints.find((joint) => joint.bone === bone)?.[axis] ?? 0;
+      return () => held;
     }
-    const translation: number[] | undefined = channel("translation");
-    const rotation: number[] | undefined = channel("rotation");
-    const scale: number[] | undefined = channel("scale");
+    const motion: IMotionReading | undefined = motions.find((item) => item.motion.id === entry.motion);
+    if (motion === undefined) throw new Error(`motion "${entry.motion}" is absent`);
+    const angle: (t: number) => number = AutoMovieEngineMotionSampling.prepareSampleJointAngle(motion.motion, bone, axis);
+    const offset: number | undefined = entry.startOffset;
+    return offset === undefined ? angle : (t) => angle(Math.max(0, t - offset));
+  }
+
+  function prepareNodeRoot(entry: INodeReading): (t: number) => IAutoMovieTransform | null {
+    const motionId: string | null = entry.motion;
+    if (motionId === null) {
+      const held: IAutoMovieTransform | null = entry.node.pose?.root ?? null;
+      return () => held;
+    }
+    const motion: IMotionReading | undefined = motions.find((item) => item.motion.id === motionId);
+    if (motion === undefined) throw new Error(`motion "${motionId}" is absent`);
+    const offset: number | undefined = entry.startOffset;
+    return offset === undefined
+      ? motion.rootAt
+      : (t: number): IAutoMovieTransform | null => motion.rootAt(Math.max(0, t - offset));
+  }
+
+  function prepareNodeTransform(actor: string) {
+    const entry: INodeReading | undefined = sceneNodes.find((item) => item.node.id === actor);
+    if (entry === undefined) throw new Error(`node "${actor}" is absent`);
+    return preparePlacedNode(entry, skeleton(entry.node));
+  }
+
+  function preparePlacedNode(
+    entry: INodeReading,
+    rig: IAutoMovieSkeleton | null,
+  ): (t: number, sampleObjects?: SampleObjects) => IAutoMovieTransform {
+    const node: IAutoMovieSceneNode = entry.node;
+    const rootAt: (t: number) => IAutoMovieTransform | null = rig === null
+      ? (): null => null
+      : prepareNodeRoot(entry);
+    return (t: number, sampleObjects: SampleObjects = objects.sample): IAutoMovieTransform => {
+    const root: IAutoMovieTransform | null = rootAt(t);
+    const sampled: readonly (IAutoMovieSampledChannel | undefined)[] = sampleObjects(t);
+    const translation: number[] | undefined = sampled[entry.translation]?.value;
+    const rotation: number[] | undefined = sampled[entry.rotation]?.value;
+    const scale: number[] | undefined = sampled[entry.scale]?.value;
     const placed: IAutoMovieTransform = {
       translation:
         translation === undefined
@@ -148,111 +177,187 @@ export function createShotContractSubjectReader(
           ? node.transform.scale
           : { x: scale[0]!, y: scale[1]!, z: scale[2]! },
     };
-    return pose === null || pose.root === null
+    return root === null
       ? placed
-      : AutoMovieEngineBeat.foldRoot(placed, { ...pose.root, scale: IDENTITY_SCALE });
+      : AutoMovieEngineBeat.foldRoot(placed, { ...root, scale: IDENTITY_SCALE });
+    };
   }
 
-  function spatialAt(
+  function prepareSpatial(
     selector: IAutoMovieShotSpatialSelector,
-    time: number,
-  ): IAutoMovieVector3 {
-    if (selector.kind === "point") return selector.position;
+  ): (t: number, sampleObjects?: SampleObjects) => IAutoMovieVector3 {
+    if (selector.kind === "point") return () => selector.position;
     if (selector.kind === "landmark") {
-      const landmark: IAutoMovieWorldLandmark | undefined = landmarks.get(
-        selector.id,
-      );
+      const landmark: IAutoMovieWorldLandmark | undefined = landmarks.find((item) => item.id === selector.id);
       if (landmark === undefined)
         throw new Error(`landmark "${selector.id}" is absent`);
-      return landmark.position;
+      return () => landmark.position;
     }
-    if (selector.kind === "node")
-      return transformAt(selector.id, time).translation;
-    const formation: IAutoMovieCompiledFormation | undefined = formations.get(
-      selector.id,
-    );
+    if (selector.kind === "node") {
+      const transform: ReturnType<typeof prepareNodeTransform> = prepareNodeTransform(selector.id);
+      return (t: number, sampleObjects?: SampleObjects): IAutoMovieVector3 => transform(t, sampleObjects).translation;
+    }
+    const formation: IAutoMovieCompiledFormation | undefined = formations.find((item) => item.id === selector.id);
     if (formation === undefined)
       throw new Error(`formation "${selector.id}" has no slots`);
-    return AutoMovieEnginePopulationFormation.transformFormationPoint(
-      formation.centroid,
-      formation.anchor,
-      AutoMovieEnginePopulationFormation.sampleFormationMotion(
+    const motion: (t: number) => IAutoMovieSampledFormationMotion =
+      AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(
         compiled.formationMotions ?? [],
         formation.id,
-        time,
-      ),
+      );
+    const point = prepareFormationPoint(formation);
+    return (t: number): IAutoMovieVector3 => point(motion(t));
+  }
+
+  function prepareSpatialPair(
+    from: IAutoMovieShotSpatialSelector,
+    to: IAutoMovieShotSpatialSelector,
+  ): (t: number) => [IAutoMovieVector3, IAutoMovieVector3] {
+    const readFrom = prepareOrRefuse(() => prepareSpatial(from));
+    const readTo = prepareOrRefuse(() => prepareSpatial(to));
+    const needsObjects: boolean = from.kind === "node" || to.kind === "node";
+    return (t: number): [IAutoMovieVector3, IAutoMovieVector3] => {
+      const channels: SampleObjects | undefined = needsObjects ? readSceneChannels(t) : undefined;
+      return [readFrom(t, channels), readTo(t, channels)];
+    };
+  }
+
+  function prepareFormationPoint(formation: IAutoMovieCompiledFormation) {
+    return AutoMovieEnginePopulationFormation.prepareTransformFormationPoint(
+      formation.centroid,
+      formation.anchor,
       formation.facingDeg,
     );
   }
 
-  const nodeExtents: Map<string, IAutoMovieSubjectBox> = new Map();
-  function nodeExtent(subject: string): IAutoMovieSubjectBox {
-    const cached: IAutoMovieSubjectBox | undefined = nodeExtents.get(subject);
-    if (cached !== undefined) return cached;
-    const node: IAutoMovieSceneNode | undefined = nodes.get(subject);
-    const model: IAutoMovieModel | undefined =
-      node === undefined ? undefined : models.get(node.model);
-    const rig: IAutoMovieSkeleton | null =
-      node === undefined ? null : skeleton(node);
+  function readSceneChannels(t: number): SampleObjects {
+    let channels: ReturnType<SampleObjects> | undefined;
+    return (): ReturnType<SampleObjects> => {
+      channels ??= objects.sample(t);
+      return channels;
+    };
+  }
+
+  function nodeExtent(
+    model: IAutoMovieModel | undefined,
+    rig: IAutoMovieSkeleton | null,
+  ): IAutoMovieSubjectBox {
     // A rig span and the stand-in height are both measured from the
     // placement itself: neither states a floor or a width, so neither may
     // invent one.
-    const extent: IAutoMovieSubjectBox = AutoMovieEngineFraming.nodeSubjectExtent(
+    return AutoMovieEngineFraming.nodeSubjectExtent(
       model === undefined ? null : AutoMovieEngineFraming.computeModelRestExtent(model),
       rig === null ? null : AutoMovieEngineFraming.computeRestHeight(rig),
     );
-    nodeExtents.set(subject, extent);
-    return extent;
   }
 
-  const memberExtents: Map<
-    string,
-    IInterval
-  > = new Map();
-  function memberExtent(
-    formation: IAutoMovieCompiledFormation,
-  ): IInterval {
-    const cached: IInterval | undefined =
-      memberExtents.get(formation.id);
-    if (cached !== undefined) return cached;
-    const extent: IInterval =
-      AutoMovieEngineFraming.formationMemberExtent(formation, compiled.models);
-    memberExtents.set(formation.id, extent);
-    return extent;
+  function prepareCameraSubjects(
+    subjects: readonly string[],
+  ): ReturnType<IAutoMovieShotContractSubjectReader["prepareCameraSubjects"]> {
+    const readingsById: { id: string; reading: ICameraSubjectReading }[] = [];
+    const prepared: ICameraSubjectReading[] = subjects.map((id) => {
+      const existing = readingsById.find((entry) => entry.id === id);
+      if (existing !== undefined) return existing.reading;
+      const subject: ICameraSubjectReading = prepareCameraSubject(id);
+      readingsById.push({ id, reading: subject });
+      return subject;
+    });
+    const needsObjects: boolean = prepared.some((subject) => subject.needsObjects);
+    return (t: number): IAutoMovieShotContractSubjectReader.ICameraSubject[] => {
+      const frameChannels: SampleObjects | undefined = needsObjects ? readSceneChannels(t) : undefined;
+      return prepared.map((subject) => () => subject.placement(t, frameChannels));
+    };
+  }
+
+  function prepareCameraSubject(id: string): ICameraSubjectReading {
+    if (props.formations.has(id)) {
+      const formation: IAutoMovieCompiledFormation | undefined = formations.find((item) => item.id === id);
+      if (formation === undefined)
+        return { needsObjects: false, placement: () => { throw new Error(`formation "${id}" has no slots`); } };
+      const motion = prepareOrRefuse(() =>
+        AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(
+          compiled.formationMotions ?? [], formation.id,
+        ),
+      );
+      const box = prepareOrRefuse(() => AutoMovieEngineFraming.prepareFormationSubjectBox(
+        formation,
+        AutoMovieEngineFraming.formationMemberExtent(formation, compiled.models),
+      ));
+      const point = prepareOrRefuse(() => prepareFormationPoint(formation));
+      return {
+        needsObjects: false,
+        placement: (t) => {
+          const placed: IAutoMovieSampledFormationMotion = motion(t);
+          point(placed);
+          const boxTime: number = Math.max(0, t);
+          return () => box(Object.is(t, boxTime) ? placed : motion(boxTime));
+        },
+      };
+    }
+    const entry: INodeReading | undefined = sceneNodes.find((item) => item.node.id === id);
+    if (entry === undefined)
+      return { needsObjects: false, placement: () => { throw new Error(`node "${id}" is absent`); } };
+    const readIdentity = prepareOrRefuse(() => {
+      const model = models.find((item) => item.id === entry.node.model);
+      const rig = skeletonOf(entry.node, model);
+      return () => ({ model, rig });
+    });
+    const placement = prepareOrRefuse(() => preparePlacedNode(entry, readIdentity().rig));
+    const extent = prepareOrRefuse(() => {
+      const { model, rig } = readIdentity();
+      const value: IAutoMovieSubjectBox = nodeExtent(model, rig);
+      return () => value;
+    });
+    return {
+      needsObjects: true,
+      placement: (t, channels) => {
+        const transform: IAutoMovieTransform = placement(t, channels);
+        return () => AutoMovieEngineFraming.nodeSubjectBox(transform, extent());
+      },
+    };
   }
 
   return {
-    node: (id: string): IAutoMovieSceneNode | undefined => nodes.get(id),
+    node: (id: string): IAutoMovieSceneNode | undefined => sceneNodes.find((item) => item.node.id === id)?.node,
     formation: (id: string): IAutoMovieCompiledFormation | undefined =>
-      formations.get(id),
+      formations.find((item) => item.id === id),
     performance: (node: string): IAutoMovieShotPerformance | undefined =>
-      performances.get(node),
+      performances.find((item) => item.node === node),
     skeleton,
-    poseAt,
-    spatialAt,
-    placementAt: (subject: string, time: number): IAutoMovieTransform =>
-      props.formations.has(subject)
-        ? {
-            translation: spatialAt({ kind: "formation", id: subject }, time),
-            rotation: IDENTITY_ROTATION,
-            scale: IDENTITY_SCALE,
-          }
-        : transformAt(subject, time),
-    subjectBox: (
-      subject: string,
-      placement: IAutoMovieTransform,
-      time: number,
-    ): IAutoMovieSubjectBox => {
-      const formation: IAutoMovieCompiledFormation | undefined =
-        props.formations.has(subject) ? formations.get(subject) : undefined;
-      return formation === undefined
-        ? AutoMovieEngineFraming.nodeSubjectBox(placement, nodeExtent(subject))
-        : AutoMovieEngineFraming.formationSubjectBox({
-            formation,
-            motions: compiled.formationMotions ?? [],
-            member: memberExtent(formation),
-            seconds: time,
-          });
-    },
+    prepareJointAngle,
+    prepareSpatial,
+    prepareSpatialPair,
+    prepareCameraSubjects,
   };
+}
+
+interface INodeReading {
+  node: IAutoMovieSceneNode;
+  motion: string | null;
+  startOffset: number | undefined;
+  translation: number;
+  rotation: number;
+  scale: number;
+}
+
+interface IMotionReading {
+  motion: IAutoMovieMotion;
+  rootAt: (t: number) => IAutoMovieTransform | null;
+}
+
+interface ICameraSubjectReading {
+  needsObjects: boolean;
+  placement: (t: number, sampleObjects?: SampleObjects) => () => IAutoMovieSubjectBox;
+}
+
+type SampleObjects = (t: number) => readonly (IAutoMovieSampledChannel | undefined)[];
+
+function prepareOrRefuse<Args extends unknown[], Result>(
+  prepare: () => (...args: Args) => Result,
+): (...args: Args) => Result {
+  try {
+    return prepare();
+  } catch (error) {
+    return (): never => { throw error; };
+  }
 }

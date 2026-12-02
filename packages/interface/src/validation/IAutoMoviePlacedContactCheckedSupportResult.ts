@@ -1,12 +1,16 @@
+import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieConstraintViolation } from "./IAutoMovieConstraintViolation";
 
-/** A measured support contact, tagged by `status` and then `kind`. */
+/** A measured support contact, tagged by `success` and then `kind`. */
 export interface IAutoMoviePlacedContactCheckedSupportResult {
   /** The contact was measured. */
   readonly success: true;
 
   /** A support contact. */
   readonly kind: "support";
+
+  /** Observed contact point in the support's rigid frame, in metres. */
+  readonly local: IAutoMovieVector3;
 
   /**
    * Signed normal gap in metres. Positive values put the point above its

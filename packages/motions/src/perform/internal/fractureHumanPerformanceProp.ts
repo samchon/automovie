@@ -2,7 +2,6 @@ import type {
   IAutoMovieInteractionEvent,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPropFracture,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanPerformance } from "../AutoMovieMotionHumanPerformance";

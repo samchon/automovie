@@ -196,7 +196,7 @@ function prepareFrames(
       if (who !== subject) return source.bones(who);
       return (t: number): IAutoMovieResolvedBones => {
         // An instant of the grid is its place in it.
-        const place: number = Math.round(t * rate);
+        const place: number = t === source.end ? times.length - 1 : Math.round(t * rate);
         return times[place] === t ? frames[place]! : own(t);
       };
     },

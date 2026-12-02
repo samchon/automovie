@@ -1,10 +1,8 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanFieldThrow,
-  IAutoMovieMotionHumanJoints,
 } from "@automovie/interface";
 
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
@@ -101,46 +99,5 @@ export namespace fieldThrowKeys {
      * Relaxed standing.
      */
     stand: IAutoMovieMotionHumanExerciseKey.IKey;
-  }
-
-  /*
-   * Prepare the blend of two keys.
-   * Parameter a: The key at progress 0.
-   * Parameter b: The key at progress 1.
-   * Returns: A reader of the progress `u`, in [0, 1], giving the blended key:
-   * each angle and the tilt and lift linearly, a joint one key leaves out
-   * taken as zero.
-   */
-  export function prepareBlend(
-    a: IAutoMovieMotionHumanExerciseKey.IKey,
-    b: IAutoMovieMotionHumanExerciseKey.IKey,
-  ): (u: number) => IAutoMovieMotionHumanExerciseKey.IKey {
-    const ends: readonly {
-      bone: AutoMovieHumanoidBone;
-      x: readonly [number, number, number];
-      y: readonly [number, number, number];
-    }[] = (
-      Object.keys({ ...a.joints, ...b.joints }) as AutoMovieHumanoidBone[]
-    ).map((bone: AutoMovieHumanoidBone) => ({
-      bone,
-      x: a.joints[bone] ?? [0, 0, 0],
-      y: b.joints[bone] ?? [0, 0, 0],
-    }));
-    return (u: number): IAutoMovieMotionHumanExerciseKey.IKey => {
-      const joints: IAutoMovieMotionHumanJoints.Angles = {};
-      for (const { bone, x, y } of ends)
-        joints[bone] = [
-          x[0] + (y[0] - x[0]) * u,
-          x[1] + (y[1] - x[1]) * u,
-          x[2] + (y[2] - x[2]) * u,
-        ];
-      return {
-        pitch: a.pitch + (b.pitch - a.pitch) * u,
-        roll: a.roll + (b.roll - a.roll) * u,
-        yaw: a.yaw + (b.yaw - a.yaw) * u,
-        lift: a.lift + (b.lift - a.lift) * u,
-        joints,
-      };
-    };
   }
 }

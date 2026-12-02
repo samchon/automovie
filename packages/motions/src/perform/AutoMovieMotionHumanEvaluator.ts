@@ -14,7 +14,7 @@ import type { IPreparedPostureLaid } from "./internal/IPreparedPostureLaid";
 import { prepareClosePreparedPosture } from "./internal/closePreparedPosture";
 import { prepareLayPreparedAim } from "./internal/layPreparedAim";
 import { prepareLayPreparedCompression } from "./internal/layPreparedCompression";
-import { prepareLayPreparedJoint } from "./internal/layPreparedJoint";
+import { prepareWritePreparedJoint } from "./internal/layPreparedJoint";
 import { prepareLayPreparedLevel } from "./internal/layPreparedLevel";
 import { prepareLayPreparedLimb } from "./internal/layPreparedLimb";
 import { prepareLayPreparedPosture } from "./internal/layPreparedPosture";
@@ -280,12 +280,12 @@ function prepareStep(
       });
     }
     case "joint": {
-      const lay: ReturnType<typeof prepareLayPreparedJoint> =
-        prepareLayPreparedJoint(body, track);
-      return (read: IRead, t: number): IRead => ({
-        ...read,
-        posture: lay(t, read.posture),
-      });
+      const write: ReturnType<typeof prepareWritePreparedJoint> =
+        prepareWritePreparedJoint(body, track);
+      return (read: IRead, t: number): IRead => {
+        write(t, read.posture.joints);
+        return read;
+      };
     }
     case "aim": {
       const lay: ReturnType<typeof prepareLayPreparedAim> =
@@ -298,10 +298,10 @@ function prepareStep(
     case "level": {
       const lay: ReturnType<typeof prepareLayPreparedLevel> =
         prepareLayPreparedLevel(body, track);
-      return (read: IRead, t: number): IRead => ({
-        ...read,
-        posture: lay(t, read.posture),
-      });
+      return (read: IRead, t: number): IRead => {
+        lay(t, read.posture);
+        return read;
+      };
     }
     case "limb": {
       const lay: ReturnType<typeof prepareLayPreparedLimb> =

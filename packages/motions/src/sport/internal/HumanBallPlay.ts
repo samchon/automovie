@@ -15,8 +15,8 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanPerformanceRead } from "../../perform/internal/HumanPerformanceRead";
 import { HumanPropFlight } from "../../perform/internal/HumanPropFlight";
+import { prepareReadHumanGrips } from "../../perform/internal/readHumanGrips";
 
 /*
  * Read one ball's play from a placed performance and test it against the gates
@@ -43,34 +43,34 @@ export namespace HumanBallPlay {
     // A possession is one performer's unbroken custody: hand grips by the
     // same performer that overlap or touch (a pickup handing over to a
     // two-hand pass hold) join into one span.
-    const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] = [
-      ...HumanPerformanceRead.grips(self, ball),
-    ]
-      .filter(
-        (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-          grip.bone === undefined && grip.mount === undefined,
-      )
-      .sort(
-        (
-          a: IAutoMovieMotionHumanPerformanceState.IGrip,
-          b: IAutoMovieMotionHumanPerformanceState.IGrip,
-        ): number => a.start - b.start,
-      );
+    const grips: IAutoMovieMotionHumanPerformanceState.IGrip[] =
+      prepareReadHumanGrips(self, ball)()
+        .filter(
+          (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
+            grip.bone === undefined && grip.mount === undefined,
+        )
+        .sort(
+          (
+            a: IAutoMovieMotionHumanPerformanceState.IGrip,
+            b: IAutoMovieMotionHumanPerformanceState.IGrip,
+          ): number => a.start - b.start,
+        );
     // A launch ends a possession: a grip that closes after the ball left the
     // hand begins a new one, however the hands' windows overlap (a dribbler
     // releasing and gathering the bounce).
-    const flights: ReturnType<typeof HumanPropFlight.flights> =
-      HumanPropFlight.flights(self, ball);
+    const flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[] =
+      HumanPropFlight.prepareFlights(self, ball)();
+    let flight: number = 0;
+    let latestLaunch: number = -Infinity;
     let open: IAutoMovieMotionHumanBallPlayHold | undefined;
     for (const grip of grips) {
+      while (flight < flights.length && flights[flight]!.launch <= grip.start)
+        latestLaunch = flights[flight++]!.launch;
       if (
         open !== undefined &&
         open.subject === grip.subject &&
         grip.start <= open.end &&
-        !flights.some(
-          (flight: (typeof flights)[number]): boolean =>
-            flight.launch > open!.start && flight.launch <= grip.start,
-        )
+        latestLaunch <= open.start
       ) {
         open.end = Math.max(open.end, grip.end);
         if (!open.hands.includes(grip.side)) open.hands.push(grip.side);
@@ -82,7 +82,7 @@ export namespace HumanBallPlay {
         hands: [grip.side],
         start: grip.start,
         end: grip.end,
-        caught: grip.capture !== undefined,
+        caught: grip.caught !== undefined,
       };
       events.push(open);
     }
@@ -97,7 +97,7 @@ export namespace HumanBallPlay {
         kind: "launch",
         time: flight.launch,
         subject: flight.source.subject,
-        action: flight.source.law.name,
+        action: flight.source.name,
         point: flight.projectile.origin,
         velocity: flight.projectile.velocity,
       });
@@ -255,7 +255,8 @@ export namespace HumanBallPlay {
   function prepareInside(
     gate: IAutoMovieMotionHumanBallPlay.IGate,
   ): (at: IAutoMovieVector3) => boolean {
-    if (gate.kind === "disc")
+    if (gate.kind === "disc") {
+      const radiusSquared: number = gate.radius ** 2 + 1e-12;
       return (at: IAutoMovieVector3): boolean => {
         const local: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           at,
@@ -264,9 +265,10 @@ export namespace HumanBallPlay {
         const along: number = AutoMovieEngineVector3.dot(local, gate.normal);
         return (
           AutoMovieEngineVector3.length(local) ** 2 - along ** 2 <=
-          gate.radius ** 2 + 1e-12
+          radiusSquared
         );
       };
+    }
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
       gate.up,
       gate.normal,
@@ -287,12 +289,12 @@ export namespace HumanBallPlay {
    * A flight or leg contact as a play event.
    */
   function contact(
-    seconds: number,
+    t: number,
     met: IAutoMovieMotionHumanPropFlight.IContact,
   ): IAutoMovieMotionHumanBallPlayContact {
     return {
       kind: "contact",
-      time: seconds,
+      time: t,
       struck: met.struck,
       point: met.point,
       outcome: met.outcome,

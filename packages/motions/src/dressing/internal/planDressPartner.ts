@@ -23,7 +23,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function planDressPartner(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanDressPartner>,
   bond?: IAutoMovieMotionHumanCustody.IBond,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanAuthoring.IPrepare {
   const params: IAutoMovieMotionHumanDressPartner = context.params;
   if (params.partner === context.subject)
     throw new AutoMovieMotionHumanRefusal({

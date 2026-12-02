@@ -9,7 +9,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
@@ -27,10 +27,11 @@ export function crawlDownTiming(
   keys: readonly IAutoMovieMotionHumanPosture[],
   sit: number,
 ): number[] {
-  const frames: IHumanPoseBones = preparePoseBones(body, DEMAND);
+  const frames: IHumanPoseBones = preparePoseBones(body, TRAVELLING);
+  const resolve = prepareResolveHumanPosture(body);
   const bones: IAutoMovieResolvedBones[] = keys.map(
     (key: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
-      frames(resolveHumanPosture(body, key).pose),
+      frames(resolve(key).pose),
   );
   const travel: number[] = [0];
   for (let i: number = 1; i < bones.length; i++)
@@ -66,8 +67,3 @@ const TRAVELLING: readonly AutoMovieHumanoidBone[] = (
   `${side}LowerArm`,
   `${side}Hand`,
 ]);
-
-/*
- * FK returns the same twelve travel joints used by the ordered reduction.
- */
-const DEMAND: readonly AutoMovieHumanoidBone[] = TRAVELLING;

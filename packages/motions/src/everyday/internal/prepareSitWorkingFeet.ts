@@ -22,6 +22,7 @@ import { seated } from "./seated";
 import { sitPlace } from "./sitPlace";
 import { prepareWalkFootSwing } from "../../compose/locomotion/walkFoot";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
 import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 import { prepareStandRoot } from "../../compose/locomotion/standRoot";
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
@@ -147,10 +148,8 @@ export function prepareSitWorkingFeet(
     right: AutoMovieEngineVector3.add(initial.right, displacement),
   };
   const yaw: number = entry.posture.yaw;
-  const legs: ReturnType<typeof prepareStandingLegs> = prepareStandingLegs(
-    body,
-    yaw,
-  );
+  const legs: ReturnType<ReturnType<typeof prepareStandingLegs>> =
+    prepareStandingLegs(body)(yaw);
   const rootOf: ReturnType<typeof prepareStandRoot> = prepareStandRoot(body);
   const fromRoot: IAutoMovieVector3 = rootOf(initial, yaw);
   const toRoot: IAutoMovieVector3 = rootOf(feet, yaw);
@@ -228,7 +227,7 @@ export function prepareSitWorkingFeet(
       end: duration,
       events: [],
       contacts,
-      posture: (t, _channels): IAutoMovieMotionHumanPosture => {
+      posture: (t): IAutoMovieMotionHumanPosture => {
         if (t <= 0) return entry.posture;
         if (t >= duration) return next;
         const index: number = Math.floor(t / step);
@@ -301,26 +300,54 @@ export namespace prepareSitWorkingFeet {
     prefix: IAutoMovieMotionHumanActionPlan,
     lowering: IAutoMovieMotionHumanActionPlan,
   ): IAutoMovieMotionHumanActionPlan {
-    const duration: number = prefix.end + lowering.end;
-    function ratio(at: number): number {
-      return (prefix.end + at * lowering.end) / duration;
+    return mapHumanActionPlan(lowering, (source) => join(prefix, source));
+  }
+
+  function join(
+    prefix: IAutoMovieMotionHumanActionPlan,
+    lowering: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanActionPlan {
+    const prefixEnd: number = prefix.end;
+    const duration: number = prefixEnd + lowering.end;
+    function ratio(u: number): number {
+      return (prefixEnd + u * lowering.end) / duration;
+    }
+    function read(
+      before: IAutoMovieMotionHumanActionPlan.Read,
+      after: IAutoMovieMotionHumanActionPlan.Read,
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      return (t, projection, evaluation) =>
+        t < prefixEnd
+          ? before(t, projection, evaluation)
+          : after(t - prefixEnd, projection, evaluation);
+    }
+    function shift<Span extends { start: number; end: number }>(
+      span: Span,
+    ): Span {
+      return {
+        ...span,
+        start: prefixEnd + span.start,
+        end: prefixEnd + span.end,
+      };
     }
     return {
       ...lowering,
       end: duration,
-      contact:
-        lowering.contact === undefined
-          ? undefined
-          : lowering.contact + prefix.end,
-      events: lowering.events.map((event) => ({
-        ...event,
-        ratio: ratio(event.ratio),
-      })),
+      events: [
+        ...prefix.events.map((event) => ({
+          ...event,
+          ratio: (event.ratio * prefixEnd) / duration,
+        })),
+        ...lowering.events.map((event) => ({
+          ...event,
+          ratio: ratio(event.ratio),
+        })),
+      ],
       contacts: [
         ...prefix.contacts.map((contact) => ({
           ...contact,
-          start: (contact.start * prefix.end) / duration,
-          end: (contact.end * prefix.end) / duration,
+          start: (contact.start * prefixEnd) / duration,
+          end: (contact.end * prefixEnd) / duration,
         })),
         ...lowering.contacts.map((contact) => ({
           ...contact,
@@ -328,10 +355,22 @@ export namespace prepareSitWorkingFeet {
           end: ratio(contact.end),
         })),
       ],
-      posture: (t, ...loan) =>
-        t < prefix.end
-          ? prefix.posture(t, ...loan)
-          : lowering.posture(t - prefix.end, ...loan),
+      ...(lowering.legsStill === undefined
+        ? {}
+        : { legsStill: shift(lowering.legsStill) }),
+      ...(lowering.still === undefined ? {} : { still: shift(lowering.still) }),
+      ...(lowering.follows === undefined
+        ? {}
+        : { follows: lowering.follows.map(shift) }),
+      posture: read(
+        prefix.posture.bind(prefix),
+        lowering.posture.bind(lowering),
+      ),
+      preparePosture: (channels) =>
+        read(
+          prefix.preparePosture?.(channels) ?? prefix.posture.bind(prefix),
+          lowering.preparePosture?.(channels) ?? lowering.posture.bind(lowering),
+        ),
     };
   }
 }

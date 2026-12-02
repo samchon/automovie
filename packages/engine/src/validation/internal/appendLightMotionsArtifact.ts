@@ -72,10 +72,10 @@ function appendLightValueBounds(
   path: string,
   violations: IAutoMovieConstraintViolation[],
 ): void {
-  const { bounds }: IAutoMovieLightChannelProperty =
+  const { bounds, valueType }: IAutoMovieLightChannelProperty =
     AutoMovieEngineLightChannelProperties[property];
   if (track.interpolation === "cubicspline") {
-    appendCubicLightValueBounds(track, property, path, violations);
+    appendCubicLightValueBounds(track, property, bounds, valueType, path, violations);
     return;
   }
   track.values.forEach((value: number, k: number): void => {
@@ -145,17 +145,10 @@ function appendLightKeyValueFaults(
 /*
  * A finite scalar lies inside one light property's documented range.
  */
-function lightValueInBounds(
-  value: number,
-  property: AutoMovieLightProperty,
-): boolean {
-  const {
-    min,
-    max,
-    inclusiveMin,
-  }: { min: number; max: number; inclusiveMin: boolean } =
-    AutoMovieEngineLightChannelProperties[property].bounds;
-  return (inclusiveMin ? value >= min : value > min) && value <= max;
+function prepareLightValueInBounds(
+  { min, max, inclusiveMin }: IAutoMovieLightChannelProperty["bounds"],
+): (value: number) => boolean {
+  return (value) => (inclusiveMin ? value >= min : value > min) && value <= max;
 }
 
 /*
@@ -191,6 +184,8 @@ function interiorQuadraticRoots(a: number, b: number, c: number): number[] {
 function appendCubicLightValueBounds(
   track: IAutoMovieTrack,
   property: AutoMovieLightProperty,
+  bounds: IAutoMovieLightChannelProperty['bounds'],
+  valueType: IAutoMovieLightChannelProperty['valueType'],
   path: string,
   violations: IAutoMovieConstraintViolation[],
 ): void {
@@ -212,19 +207,20 @@ function appendCubicLightValueBounds(
     return;
 
   let keysInBounds: boolean = true;
+  const inBounds = prepareLightValueInBounds(bounds);
   for (let key: number = 0; key < times.length; ++key)
     for (let component: number = 0; component < width; ++component) {
       const index: number = key * stride + width + component;
       const value: number = values[index]!;
-      if (!lightValueInBounds(value, property)) keysInBounds = false;
+      if (!inBounds(value)) keysInBounds = false;
       AutoMovieEngineValidation.validateRange(
         value,
         `${path}.values[${index}]`,
-        AutoMovieEngineLightChannelProperties[property].bounds.min,
-        AutoMovieEngineLightChannelProperties[property].bounds.max,
+        bounds.min,
+        bounds.max,
         `light ${property}`,
         violations,
-        AutoMovieEngineLightChannelProperties[property].bounds.inclusiveMin,
+        bounds.inclusiveMin,
       );
     }
   appendLightKeyValueFaults(track, property, path, true, violations);
@@ -238,7 +234,7 @@ function appendCubicLightValueBounds(
   // themselves are still judged above, because the sampler returns a boundary
   // key VERBATIM, without that renormalization.
   if (
-    AutoMovieEngineLightChannelProperties[property].valueType === "quaternion"
+    valueType === "quaternion"
   )
     return;
 
@@ -257,16 +253,16 @@ function appendCubicLightValueBounds(
       const b: number =
         -6 * left - 4 * span * outTangent + 6 * right - 2 * span * inTangent;
       const c: number = span * outTangent;
+      const read = AutoMovieEngineMath.prepareCubicHermiteValue(
+        left,
+        outTangent,
+        right,
+        inTangent,
+        span,
+      );
       for (const t of interiorQuadraticRoots(a, b, c)) {
-        const value: number = AutoMovieEngineMath.cubicHermiteValue(
-          left,
-          outTangent,
-          right,
-          inTangent,
-          span,
-          t,
-        );
-        if (lightValueInBounds(value, property)) continue;
+        const value: number = read(t);
+        if (inBounds(value)) continue;
         pushViolation(
           violations,
           "range",

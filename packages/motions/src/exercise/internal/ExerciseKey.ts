@@ -101,7 +101,11 @@ export namespace ExerciseKey {
       joints.leftLowerLeg = [a.knee ?? 0, 0, 0];
       joints.leftFoot = [a.ankle ?? 0, 0, 0];
       joints.leftToes = [a.toes ?? 0, 0, 0];
-      joints.leftUpperArm = [a.shoulder ?? 0, a.raise ?? leftArm[1], a.twist ?? 0];
+      joints.leftUpperArm = [
+        a.shoulder ?? 0,
+        a.raise ?? leftArm[1],
+        a.twist ?? 0,
+      ];
       joints.leftLowerArm = [a.elbow ?? leftElbow[0], 0, 0];
       joints.leftHand = [a.wrist ?? 0, 0, 0];
       joints.leftShoulder = [0, a.shrug ?? 0, 0];
@@ -110,7 +114,11 @@ export namespace ExerciseKey {
       joints.rightLowerLeg = [b.knee ?? 0, 0, 0];
       joints.rightFoot = [b.ankle ?? 0, 0, 0];
       joints.rightToes = [b.toes ?? 0, 0, 0];
-      joints.rightUpperArm = [b.shoulder ?? 0, b.raise ?? rightArm[1], b.twist ?? 0];
+      joints.rightUpperArm = [
+        b.shoulder ?? 0,
+        b.raise ?? rightArm[1],
+        b.twist ?? 0,
+      ];
       joints.rightLowerArm = [b.elbow ?? rightElbow[0], 0, 0];
       joints.rightHand = [b.wrist ?? 0, 0, 0];
       joints.rightShoulder = [0, b.shrug ?? 0, 0];
@@ -282,11 +290,30 @@ export namespace ExerciseKey {
     place: IAutoMovieVector3,
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieMotionHumanPosture {
+    const posedAt: ReturnType<typeof preparePinnedHeading> =
+      preparePinnedHeading(body, pin, requested);
+    return (key, place, projection) => posedAt(key, yaw, place, projection);
+  }
+
+  /*
+   * Bind the same body and pin geometry when the heading follows the path.
+   */
+  export function preparePinnedHeading(
+    body: IAutoMovieMotionHumanBody,
+    pin: readonly IAutoMovieMotionHumanExerciseKey.Pin[],
+    requested?: readonly AutoMovieHumanoidBone[],
+  ): (
+    key: IAutoMovieMotionHumanExerciseKey.IKey,
+    yaw: number,
+    place: IAutoMovieVector3,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+  ) => IAutoMovieMotionHumanPosture {
     const mean: ReturnType<typeof prepareMean> = prepareMean(body, pin);
     const trunk: ReturnType<typeof StrikingBody.prepareTrunk> =
       StrikingBody.prepareTrunk(body, requested);
     return (
       key: IAutoMovieMotionHumanExerciseKey.IKey,
+      yaw: number,
       place: IAutoMovieVector3,
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {

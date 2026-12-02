@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineRomTolerance,
 } from "@automovie/engine";
@@ -8,7 +9,6 @@ import type {
   IAutoMovieClampPose,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
@@ -16,14 +16,17 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareHumanDigitHanging } from "../../posture/internal/prepareHumanDigitHanging";
+import {
+  type IHumanDigitColliderPlacement,
+  type PlaceHumanDigitColliders,
+  prepareHumanDigitColliders,
+} from "../../posture/internal/readHumanDigitNearBody";
 import { prepareTestHumanDigitPenetration } from "../../posture/internal/testHumanDigitPenetration";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareStandStance } from "./standStance";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
-import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 import { STAND_ELBOW } from "./STAND_ELBOW";
 
 /*
@@ -45,8 +48,10 @@ export function standRelaxedSolve(
     0,
     {},
   );
+  const digitColliders: ReturnType<typeof prepareHumanDigitColliders> =
+    prepareHumanDigitColliders(body);
   const penetrates: ReturnType<typeof prepareTestHumanDigitPenetration> =
-    prepareTestHumanDigitPenetration(body);
+    prepareTestHumanDigitPenetration(body, digitColliders());
   const hanging: ReturnType<typeof prepareHanging> = prepareHanging(
     HumanHandShape("left", "relaxed"),
     HumanHandShape("right", "relaxed"),
@@ -78,7 +83,7 @@ export function standRelaxedSolve(
     standing.limbs.rightArm === undefined &&
     standing.joints.leftUpperArm === undefined &&
     standing.joints.rightUpperArm === undefined
-      ? prepareHangingParts(body)(first.bones)
+      ? prepareHangingParts(body, digitColliders)(first.bones)
       : undefined;
 
   // The upper arms' places among the first candidate's joints.
@@ -168,6 +173,9 @@ function prepareHangingResolved(
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const digits: boolean[] = [];
+  for (const { bone } of body.skeleton.bones)
+    digits[AutoMovieEngineBoneIndex[bone]] = DIGIT.test(bone);
   return (abduction: number): IHangingResolved => {
     const joints: IJoints = hanging(abduction);
     const resolved: IAutoMoviePose = resolve({
@@ -180,7 +188,7 @@ function prepareHangingResolved(
         (j: IAutoMovieJointPose): IAutoMovieJointPose => {
           const a: readonly [number, number, number] | undefined =
             joints[j.bone];
-          return a === undefined || !DIGIT.test(j.bone)
+          return a === undefined || !digits[AutoMovieEngineBoneIndex[j.bone]]
             ? j
             : { bone: j.bone, flexion: a[0], abduction: a[1], twist: a[2] };
         },
@@ -197,21 +205,14 @@ function prepareHangingResolved(
  */
 function prepareHangingParts(
   body: IAutoMovieMotionHumanBody,
+  digits: ReturnType<typeof prepareHumanDigitColliders>,
 ): (bones: IAutoMovieResolvedBones) => IHangingParts {
   const carried: readonly AutoMovieHumanoidBone[] = below(body, [
     "leftUpperArm",
     "rightUpperArm",
   ]);
-  const placeCarried: (
-    bones: IAutoMovieResolvedBones,
-  ) => IHumanColliderPlacementPlaced[] = prepareHumanCollidersPlaced(
-    body,
-    carried,
-  );
-  const placeStill: (
-    bones: IAutoMovieResolvedBones,
-  ) => IHumanColliderPlacementPlaced[] = prepareHumanCollidersPlaced(
-    body,
+  const placeCarried: PlaceHumanDigitColliders = digits(carried);
+  const placeStill: PlaceHumanDigitColliders = digits(
     [...body.colliders.bones].filter(
       (bone: AutoMovieHumanoidBone): boolean => !carried.includes(bone),
     ),
@@ -223,9 +224,8 @@ function prepareHangingParts(
   const clearanceOf: ReturnType<typeof prepareHumanDigitHanging> =
     prepareHumanDigitHanging(body, left, right);
   return (bones: IAutoMovieResolvedBones): IHangingParts => {
-    const still: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
-      placeStill(bones);
-    const placed: IAutoMovieMotionHumanColliders.IPlaced[] = [
+    const still: readonly IHumanDigitColliderPlacement[] = placeStill(bones);
+    const placed: IHumanDigitColliderPlacement[] = [
       ...still,
       ...placeCarried(bones),
     ];
@@ -292,15 +292,13 @@ interface IHangingParts {
   /*
    * The colliders the upper arms do not carry, placed once.
    */
-  still: readonly IAutoMovieMotionHumanColliders.IPlaced[];
-  placeCarried: (
-    bones: IAutoMovieResolvedBones,
-  ) => IHumanColliderPlacementPlaced[];
+  still: readonly IHumanDigitColliderPlacement[];
+  placeCarried: PlaceHumanDigitColliders;
 
   /*
    * Every collider of the first candidate.
    */
-  placed: IAutoMovieMotionHumanColliders.IPlaced[];
+  placed: IHumanDigitColliderPlacement[];
   clearance:
     | ((shoulders: IAutoMovieResolvedBones) => boolean | undefined)
     | undefined;

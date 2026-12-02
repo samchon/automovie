@@ -2,6 +2,7 @@ import type {
   IAutoMovieFormationPlacement,
   IAutoMovieModelColumn,
 } from "@automovie/interface";
+import type { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import type { IFormationMemberPoint } from "./IFormationMemberPoint";
 
 /*
@@ -39,6 +40,10 @@ export interface IFormationOverlapUnit {
    * Where each measured member stands at rest, with the slot it is.
    */
   members: ReadonlyArray<IFormationMemberPoint>;
+
+  /** Unit motion and grounded placements, held together. */
+  motion: AutoMovieEnginePopulationFormation.IFormationMotionReader;
+  slots: AutoMovieEnginePopulationFormation.IFormationSlots;
 
   /*
    * Columns of every runtime one of its members may be drawn as.

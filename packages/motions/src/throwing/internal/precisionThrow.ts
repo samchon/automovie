@@ -66,18 +66,15 @@ export namespace precisionThrow {
     if (style !== "bowling" || context.carrier !== undefined) return undefined;
     const { body, entry } = context;
     const depth: number = 0.2 * (body.measure.thigh + body.measure.shank);
-    const planted = prepareHumanTrunkPosePlanted(
-      body,
-      prepareHumanTrunkPoseFooting(body)(entry.posture),
-      ["left", "right"],
-    );
+    const feet = prepareHumanTrunkPoseFooting(body)(entry.posture);
+    const planted = prepareHumanTrunkPosePlanted(body, ["left", "right"]);
     return (
       posture: IAutoMovieMotionHumanPosture,
       ratio: number,
     ): IAutoMovieMotionHumanPosture =>
       ratio === 0
         ? posture
-        : planted({
+        : planted(feet, {
             ...posture,
             root: { ...posture.root, y: posture.root.y - depth * ratio },
           });

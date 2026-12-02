@@ -5,6 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { recoverRotation } from "../../math/internal/readRotatedVector";
+
 /*
  * Prepare one rooted rig for the composition of every bone's frame from its
  * articulations, on numeric tables: one parent-first pass with no name lookup and no
@@ -115,9 +117,20 @@ export function prepareComposePoseFrames(
       const tx: number = 2 * (py * vz - pz * vy);
       const ty: number = 2 * (pz * vx - px * vz);
       const tz: number = 2 * (px * vy - py * vx);
-      const rx: number = vx + pw * tx + (py * tz - pz * ty);
-      const ry: number = vy + pw * ty + (pz * tx - px * tz);
-      const rz: number = vz + pw * tz + (px * ty - py * tx);
+      let rx: number = vx + pw * tx + (py * tz - pz * ty);
+      let ry: number = vy + pw * ty + (pz * tx - px * tz);
+      let rz: number = vz + pw * tz + (px * ty - py * tx);
+      if (!(Math.max(Math.abs(rx), Math.abs(ry), Math.abs(rz)) < Infinity)) {
+        const recovered: IAutoMovieVector3 | null = recoverRotation(
+          { x: px, y: py, z: pz, w: pw },
+          { x: vx, y: vy, z: vz },
+        );
+        if (recovered !== null) {
+          if (!(Math.abs(rx) < Infinity)) rx = recovered.x;
+          if (!(Math.abs(ry) < Infinity)) ry = recovered.y;
+          if (!(Math.abs(rz) < Infinity)) rz = recovered.z;
+        }
+      }
       place[v] = ox + rx;
       place[v + 1] = oy + ry;
       place[v + 2] = oz + rz;

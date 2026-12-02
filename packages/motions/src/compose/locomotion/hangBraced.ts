@@ -80,6 +80,10 @@ export interface IHangBracedHold {
    */
   floor: boolean;
 
+  kind: "grip" | "bear";
+
+  step: boolean;
+
   /*
    * The support the contact window names.
    */
@@ -155,48 +159,42 @@ function windows(
 ): IAutoMovieMotionHumanContactWindow[] {
   function held(
     part: HangBracedLimb,
-    kind: "grip" | "plant",
     holds: readonly IHangBracedHold[],
   ): IAutoMovieMotionHumanContactWindow[] {
     const out: IAutoMovieMotionHumanContactWindow[] = [];
-    let start: number = 0;
+    const first: IHangBracedHold = holds[0]!;
+    let reached: number = first.floor && !first.step ? 0 : stances[0]!.time;
     for (let i: number = 0; i < stances.length; ++i) {
       const hold: IHangBracedHold = holds[i]!;
-      const next: IHangBracedStance | undefined = stances[i + 1];
-      if (next !== undefined && same(hold, holds[i + 1]!)) continue;
-      const reached: number =
-        i === 0 ? (hold.floor ? 0 : stances[i]!.time) : start;
+      const next: IHangBracedHold | undefined = holds[i + 1];
+      if (next !== undefined && same(hold, next)) continue;
       const leaves: number = next === undefined ? duration : stances[i]!.time;
       out.push({
         part,
-        kind,
+        kind: hold.kind === "grip" ? "grip" : "plant",
         support: hold.support,
         start: Math.min(1, reached / duration),
         end: Math.min(1, leaves / duration),
       });
-      start = next === undefined ? duration : next.time;
+      if (next !== undefined) reached = stances[i + 1]!.time;
     }
     return out;
   }
   return [
     ...held(
       "leftHand",
-      "grip",
       stances.map((s: IHangBracedStance) => s.holds.leftHand),
     ),
     ...held(
       "rightHand",
-      "grip",
       stances.map((s: IHangBracedStance) => s.holds.rightHand),
     ),
     ...held(
       "leftFoot",
-      "plant",
       stances.map((s: IHangBracedStance) => s.holds.leftFoot),
     ),
     ...held(
       "rightFoot",
-      "plant",
       stances.map((s: IHangBracedStance) => s.holds.rightFoot),
     ),
   ];
@@ -207,8 +205,17 @@ function windows(
  */
 function same(a: IHangBracedHold, b: IHangBracedHold): boolean {
   return (
+    !b.step &&
+    a.kind === b.kind &&
+    a.floor === b.floor &&
+    a.support.kind === b.support.kind &&
+    (a.support.kind !== "prop" ||
+      (b.support.kind === "prop" &&
+        a.support.subject === b.support.subject &&
+        a.support.point === b.support.point)) &&
     AutoMovieEngineVector3.distance(a.point, b.point) < 1e-6 &&
-    a.floor === b.floor
+    AutoMovieEngineVector3.distance(a.normal, b.normal) < 1e-6 &&
+    AutoMovieEngineVector3.distance(a.along, b.along) < 1e-6
   );
 }
 
@@ -308,7 +315,10 @@ export function planHangBraced(
         return {
           start,
           length: time - start,
-          moves: k === 0 || !same(holds[k - 1]!, holds[k]!),
+          moves:
+            k === 0
+              ? !holds[0]!.floor || holds[0]!.step
+              : !same(holds[k - 1]!, holds[k]!),
         };
       },
     );

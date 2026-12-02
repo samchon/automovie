@@ -80,7 +80,7 @@ export function prepareTravelHumanBone(
       : prepareTravelHumanBone(body, tracks, speeds, own.parent);
   return (span: IHumanTravelSpan): IHumanTravel => {
     for (const closing of closings)
-      if (closing.start <= span.end && span.start <= closing.end)
+      if (closing.start <= span.end && span.start < closing.end)
         return closing.travel(span);
     const parent: IHumanTravel = carried(span);
     return {

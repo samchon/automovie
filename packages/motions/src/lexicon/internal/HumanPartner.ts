@@ -1,16 +1,18 @@
 import type {
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanLexiconParams,
   IAutoMovieMotionHumanMutual,
+  IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 
 import { approach } from "../../everyday/internal/approach";
 
+import { AutoMovieMotionHumanGrapple } from "../../grappling/AutoMovieMotionHumanGrapple";
 import { clinch } from "../../grappling/internal/clinch";
-import { kuzushi } from "../../grappling/internal/kuzushi";
 import { relayPass } from "../../handling/internal/relayPass";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { touch } from "../../touch/internal/touch";
+import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 import { HUMAN_GRAPPLE_JUDO_GRIP } from "../presets/HUMAN_GRAPPLE_JUDO_GRIP";
 import { HUMAN_TOUCH_PARTNER_DANCE_HOLD } from "../presets/HUMAN_TOUCH_PARTNER_DANCE_HOLD";
 import { walk } from "./HumanGait";
@@ -83,13 +85,16 @@ export namespace HumanPartner {
    * walking is coupled travel, not staged here: a speed-matching follower lags
    * while the leader walks.
    */
-  export const danceHold: IAutoMovieMotionHumanActionLaw<
-    IAutoMovieMotionHumanLexiconParams["social"]["danceHold"]
-  > = AutoMovieMotionHumanActionRow.of(
-    "danceHold",
-    touch,
-    HUMAN_TOUCH_PARTNER_DANCE_HOLD,
-  );
+  export function danceHold(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconParams["social"]["danceHold"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanTouch.touch({
+      ...context,
+      params: { ...context.params, ...HUMAN_TOUCH_PARTNER_DANCE_HOLD },
+    });
+  }
 
   /*
    * Judo's grip (kumikata) for a throw: the right hand on the partner's left
@@ -108,9 +113,16 @@ export namespace HumanPartner {
    * The receiver of a judo throw drawn off balance forward (`kuzushi`), the
    * body tipped about the ankles over the toes and held a second.
    */
-  export const judoBroken: IAutoMovieMotionHumanActionLaw<
-    IAutoMovieMotionHumanLexiconParams["social"]["judoBroken"]
-  > = AutoMovieMotionHumanActionRow.of("judoBroken", kuzushi, {});
+  export function judoBroken(
+    context: IAutoMovieMotionHumanActionContext<
+      IAutoMovieMotionHumanLexiconParams["social"]["judoBroken"]
+    >,
+  ): IAutoMovieMotionHumanPrepared {
+    return {
+      ...AutoMovieMotionHumanGrapple.kuzushi(context),
+      family: "kuzushi",
+    };
+  }
 
   /*
    * A judo throw's first half: the thrower (`tori`) takes the grip and the

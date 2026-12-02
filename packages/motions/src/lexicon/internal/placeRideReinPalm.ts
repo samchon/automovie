@@ -18,20 +18,18 @@ import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanH
  */
 export function preparePlaceRideReinPalm(
   palm: IAutoMovieMotionHumanHand.IFrame,
-): (
-  grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
-  fingers: IAutoMovieVector3,
-  cross?: number,
-) => IAutoMovieMotionHumanHand.IWrist {
+): IPreparedRideReinPalm {
   const place: ReturnType<typeof preparePlaceHumanHandSurface> =
     preparePlaceHumanHandSurface(palm.point);
   const align: ReturnType<typeof prepareAlignHumanHandSurface> =
     prepareAlignHumanHandSurface(palm);
-  return (
+  return { frame: palm, wrist };
+
+  function wrist(
     grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
     fingers: IAutoMovieVector3,
     cross?: number,
-  ): IAutoMovieMotionHumanHand.IWrist => {
+  ): IAutoMovieMotionHumanHand.IWrist {
     const point: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
       grip.point,
       grip.normal,
@@ -41,16 +39,25 @@ export function preparePlaceRideReinPalm(
       normal: AutoMovieEngineVector3.scale(grip.normal, -1),
       forward: fingers,
     });
-    // The line crosses the palm at the hold's own angle, a turn about the outward normal (`crossRideReinGrip`).
     const rotation: IAutoMovieQuaternion =
       cross === undefined
         ? square
         : AutoMovieEngineQuaternion.normalize(
             AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineQuaternion.fromAxisAngle(grip.normal, cross),
+              AutoMovieEngineQuaternion.prepareAxisAngle(grip.normal)(cross),
               square,
             ),
           );
     return place(point, rotation);
-  };
+  }
+}
+
+/* The hand's fixed palm frame and its placement on a live grip. */
+export interface IPreparedRideReinPalm {
+  readonly frame: IAutoMovieMotionHumanHand.IFrame;
+  wrist(
+    grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
+    fingers: IAutoMovieVector3,
+    cross?: number,
+  ): IAutoMovieMotionHumanHand.IWrist;
 }

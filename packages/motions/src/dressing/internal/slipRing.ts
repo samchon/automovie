@@ -13,11 +13,10 @@ import type {
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanCustodyWear,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSlipRing,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -59,16 +58,9 @@ import { wardrobeHands } from "./wardrobeHands";
  * `finger` for a finger the partner's rig lacks; the place's and the reach's
  * refusals of a ring not held and a hand beyond reach.
  */
-export const slipRing: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSlipRing> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "slipRing",
-    interrupts: {},
-    plan: planSlipRing,
-  });
-
-function planSlipRing(
+export function slipRing(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSlipRing>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const params: IAutoMovieMotionHumanSlipRing = context.params;
   if (params.partner === context.subject)
     throw new AutoMovieMotionHumanRefusal({
@@ -201,7 +193,9 @@ function planSlipRing(
       ],
       names: { strokeStart: "ready" },
     });
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    family: "slipRing",
+    interrupts: {},
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -246,7 +240,7 @@ function planSlipRing(
       }),
     ],
     decisive: "strokeEnd",
-  };
+  });
 }
 
 type Face = NonNullable<IAutoMovieMotionFrameTargetSegment["face"]>;

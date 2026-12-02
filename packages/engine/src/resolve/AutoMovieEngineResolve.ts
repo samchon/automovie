@@ -44,12 +44,13 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionRootNodeId } from "./AutoMovieEngineMotionRootNodeId";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
-import { slerpChannelValues } from "./internal/slerpChannelValues";
+import { prepareSlerpChannelValues } from "./internal/slerpChannelValues";
 import { lerpChannelValues } from "./internal/lerpChannelValues";
 import { AutoMovieEngineSequence } from "./AutoMovieEngineSequence";
 import { AutoMovieEngineLightChannelProperties } from "./AutoMovieEngineLightChannelProperties";
@@ -125,34 +126,54 @@ export namespace AutoMovieEngineResolve {
     nodes: IAutoMovieNode[],
     localOverrides?: Map<string, IAutoMovieTransform>,
   ): Map<string, number[]> {
-    const byId: Map<string, IComposeSceneByIdEntry> = indexNodes(nodes);
-    const world: Map<string, number[]> = new Map<string, number[]>();
-    const resolving: Set<string> = new Set<string>();
+    const compose = prepareSceneComposition(nodes);
+    return compose(nodes.map((node) => localOverrides?.get(node.id)));
+  }
 
-    function resolve(id: string): number[] {
-      const cached: number[] | undefined = world.get(id);
-      if (cached !== undefined) return cached;
-      if (resolving.has(id))
-        throw new Error(`node parent cycle includes "${id}"`);
-      resolving.add(id);
-      const node: IAutoMovieNode = byId.get(id)!.node;
-      const t: IAutoMovieTransform = localOverrides?.get(id) ?? node.transform;
-      const local: number[] = AutoMovieEngineMatrix4.compose(
-        t.translation,
-        t.rotation,
-        t.scale,
-      );
-      const m: number[] =
-        node.parent === null
-          ? local
-          : AutoMovieEngineMatrix4.multiply(resolve(node.parent), local);
-      world.set(id, m);
-      resolving.delete(id);
-      return m;
+  function prepareSceneComposition(
+    nodes: readonly IAutoMovieNode[],
+  ): (locals: readonly (IAutoMovieTransform | undefined)[]) => Map<string, number[]> {
+    const byId = indexNodes(nodes);
+    const entries = nodes.map((node, index) => ({
+      node,
+      index,
+      parent: node.parent === null ? -1 : byId.get(node.parent)!.index,
+      rest: deferPreparation(() => AutoMovieEngineMatrix4.compose(
+        node.transform.translation,
+        node.transform.rotation,
+        node.transform.scale,
+      )),
+    }));
+    const order: (typeof entries)[number][] = [];
+    const colour = new Uint8Array(entries.length);
+    function visit(index: number): void {
+      if (colour[index] === 2) return;
+      const entry = entries[index]!;
+      if (colour[index] === 1)
+        throw new Error(`node parent cycle includes "${entry.node.id}"`);
+      colour[index] = 1;
+      if (entry.parent !== -1) visit(entry.parent);
+      colour[index] = 2;
+      order.push(entry);
     }
+    for (const { index } of entries) visit(index);
 
-    for (const node of nodes) resolve(node.id);
-    return world;
+    return (locals): Map<string, number[]> => {
+      const matrices: number[][] = [];
+      const world = new Map<string, number[]>();
+      for (const { node, index, parent, rest } of order) {
+        const transform = locals[index];
+        const local = transform === undefined
+          ? rest()
+          : AutoMovieEngineMatrix4.compose(transform.translation, transform.rotation, transform.scale);
+        const matrix = parent === -1
+          ? (transform === undefined ? [...local] : local)
+          : AutoMovieEngineMatrix4.multiply(matrices[parent]!, local);
+        matrices[index] = matrix;
+        world.set(node.id, matrix);
+      }
+      return world;
+    };
   }
 
   /**
@@ -231,110 +252,128 @@ export namespace AutoMovieEngineResolve {
    * drivers precede direct inputs. World drivers then update matrices. A later
    * failure can follow earlier matrix writes.
    */
-  export function resolveFrame(
-    input: IAutoMovieResolveInput,
-  ): IAutoMovieResolveOutput {
-    const sampled: Map<string, IAutoMovieSampledChannel> = new Map();
-    if (input.clip !== null) {
-      const source: AutoMovieEngineSequence.ISampleClipSequence | AutoMovieEngineSequence.ISampleClip =
-        Array.isArray(input.clip)
+  export function resolveFrame(input: IAutoMovieResolveInput): IAutoMovieResolveOutput {
+    return prepareResolveFrame(input)(input.seconds);
+  }
+
+  /** Prepare the scene graph, their clip channels and resolution policy. */
+  export function prepareResolveFrame(
+    input: Omit<IAutoMovieResolveInput, "seconds">,
+  ): (t: number) => IAutoMovieResolveOutput {
+    const nodesById = new Map(input.nodes.map((node) => [node.id, node] as const));
+    const children = childrenIndex(input.nodes);
+    const readClip = deferPreparation(() =>
+      input.clip === null
+        ? null
+        : Array.isArray(input.clip)
           ? AutoMovieEngineSequence.prepareSampleClipSequence(input.clip)
-          : AutoMovieEngineSequence.prepareSampleClip(input.clip as IAutoMovieClip);
-      const channels: (IAutoMovieSampledChannel | undefined)[] =
-        source.sample(input.seconds);
-      source.keys.forEach((key: string, place: number): void => {
-        const channel: IAutoMovieSampledChannel | undefined = channels[place];
-        if (channel !== undefined) sampled.set(key, channel);
+          : AutoMovieEngineSequence.prepareSampleClip(input.clip as IAutoMovieClip),
+    );
+
+    // Profiles precede direct inputs. Prepare the policy independently so a
+    // preparation failure is raised at the same read stage as its old call.
+    const readPolicy = deferPreparation(() => {
+      const limits: ILimitEntry[] = [];
+      const drivers: IAutoMovieDriver[] = [];
+      for (const application of input.profiles ?? []) {
+        const bound = bindProfile(application);
+        for (const limit of bound.limits) limits.push({ limit, profile: application.profile.id });
+        drivers.push(...bound.drivers);
+      }
+      for (const limit of input.limits) limits.push({ limit, profile: null });
+      drivers.push(...(input.drivers ?? []));
+      const channel: ValueDriver[] = [];
+      const world: IAutoMovieDriver[] = [];
+      for (const driver of drivers)
+        if (driver.type === "copy" || driver.type === "driven") channel.push(driver);
+        else world.push(driver);
+      return {
+        limits: limits.map((entry) => ({
+          ...entry,
+          key: deferPreparation(() => channelKey(entry.limit.channel)),
+        })),
+        channel: orderValueDrivers(channel).map((driver) =>
+          driver.type === "copy"
+            ? prepareApplyCopy(driver, nodesById)
+            : prepareApplyDriven(driver),
+        ),
+        world,
+        driveWorld: prepareResolveWorldDrivers(world, children),
+      };
+    });
+    const readComposition = deferPreparation(() => prepareSceneComposition(input.nodes));
+    const entries = input.nodes.map((node) => ({
+      node,
+      translation: `node:${node.id}:translation`,
+      rotation: `node:${node.id}:rotation`,
+      scale: `node:${node.id}:scale`,
+      weights: `node:${node.id}:weights`,
+    }));
+
+    return (t): IAutoMovieResolveOutput => {
+      const sampled = new Map<string, IAutoMovieSampledChannel>();
+      const source = readClip();
+      if (source !== null) {
+        const values = source.sample(t);
+        for (const [place, key] of source.keys.entries()) {
+          const channel = values[place];
+          if (channel !== undefined) sampled.set(key, channel);
+        }
+      }
+
+      const policy = readPolicy();
+      for (const drive of policy.channel) drive(sampled);
+      validateSampledNodeChannels(sampled, nodesById);
+
+      const violations: IAutoMovieResolveViolation[] = [];
+      for (const entry of policy.limits) {
+        const key = entry.key();
+        const hit = sampled.get(key);
+        if (hit === undefined) continue;
+        const outcome = applyKeyedChannelLimit(hit.value, entry.limit, key);
+        hit.value = outcome.value;
+        for (const v of outcome.violations)
+          violations.push(
+            entry.profile === null
+              ? { ...v, channel: key }
+              : { ...v, channel: key, profile: entry.profile },
+          );
+      }
+
+      const weights = new Map<string, number[]>();
+      const local = entries.map(({ node, translation, rotation, scale, weights: key }) => {
+        const t = sampled.get(translation);
+        const r = sampled.get(rotation);
+        const s = sampled.get(scale);
+        const w = sampled.get(key);
+        if (w !== undefined) weights.set(node.id, w.value);
+        return t === undefined && r === undefined && s === undefined
+          ? undefined
+          : {
+              translation: t ? toVec3(t.value) : node.transform.translation,
+              rotation: r ? toQuat(r.value) : node.transform.rotation,
+              scale: s ? toVec3(s.value) : node.transform.scale,
+            };
       });
+      const world = readComposition()(local);
+      if (policy.world.length === 0)
+        return { world, weights, violations, deferredDrivers: [] };
+
+      const localById = new Map(
+        entries.map(({ node }, at) => [node.id, local[at] ?? node.transform] as const),
+      );
+      const deferredDrivers = policy.driveWorld(world, localById);
+      return { world, weights, violations, deferredDrivers };
+    };
+  }
+
+  function deferPreparation<Value>(prepare: () => Value): () => Value {
+    try {
+      const value = prepare();
+      return () => value;
+    } catch (error) {
+      return (): never => { throw error; };
     }
-
-    // Bind applied profiles and merge: profile-bound limits/drivers first, the
-    // caller's direct inputs after (the caller's word is final: a direct limit
-    // clamps last; direct world drivers apply after profile-bound ones).
-    const limitEntries: ILimitEntry[] = [];
-    const drivers: IAutoMovieDriver[] = [];
-    for (const application of input.profiles ?? []) {
-      const bound: IAutoMovieBoundProfile = bindProfile(application);
-      for (const limit of bound.limits)
-        limitEntries.push({ limit, profile: application.profile.id });
-      drivers.push(...bound.drivers);
-    }
-    for (const limit of input.limits) limitEntries.push({ limit, profile: null });
-    drivers.push(...(input.drivers ?? []));
-
-    // DRIVE (channel-space): resolve copy/driven into the sampled map; collect the
-    // world-space drivers the post-compose pass owns.
-    const nodesById: Map<string, IAutoMovieNode> = new Map(
-      input.nodes.map((n: IAutoMovieNode): [string, IAutoMovieNode] => [n.id, n]),
-    );
-    const worldSpaceDrivers: IAutoMovieDriver[] =
-      drivers.length > 0 ? resolveDrivers(drivers, sampled, nodesById) : [];
-    validateSampledNodeChannels(sampled, nodesById);
-
-    // CONSTRAIN: clamp each sampled channel that carries a limit, in place.
-    const violations: IAutoMovieResolveViolation[] = [];
-    for (const entry of limitEntries) {
-      const key: string = channelKey(entry.limit.channel);
-      const hit: IAutoMovieSampledChannel | undefined = sampled.get(key);
-      if (hit === undefined) continue;
-      const outcome: IAutoMovieClampOutcome = applyChannelLimit(
-        hit.value,
-        entry.limit,
-      );
-      hit.value = outcome.value;
-      for (const v of outcome.violations)
-        violations.push(
-          entry.profile === null
-            ? { ...v, channel: key }
-            : { ...v, channel: key, profile: entry.profile },
-        );
-    }
-
-    // Fold node-targeting samples into per-node transform overrides + weights.
-    const overrides: Map<string, IAutoMovieTransform> = new Map<
-      string,
-      IAutoMovieTransform
-    >();
-    const weights: Map<string, number[]> = new Map<string, number[]>();
-    for (const node of input.nodes) {
-      const t: IAutoMovieSampledChannel | undefined = sampled.get(
-        `node:${node.id}:translation`,
-      );
-      const r: IAutoMovieSampledChannel | undefined = sampled.get(
-        `node:${node.id}:rotation`,
-      );
-      const s: IAutoMovieSampledChannel | undefined = sampled.get(
-        `node:${node.id}:scale`,
-      );
-      if (t !== undefined || r !== undefined || s !== undefined)
-        overrides.set(node.id, {
-          translation: t ? toVec3(t.value) : node.transform.translation,
-          rotation: r ? toQuat(r.value) : node.transform.rotation,
-          scale: s ? toVec3(s.value) : node.transform.scale,
-        });
-      const w: IAutoMovieSampledChannel | undefined = sampled.get(
-        `node:${node.id}:weights`,
-      );
-      if (w !== undefined) weights.set(node.id, w.value);
-    }
-
-    // COMPOSE, then the WORLD-SPACE DRIVE pass (aim/parent/analytic + iterative
-    // IK) over the composed hierarchy.
-    const world: Map<string, number[]> = composeScene(input.nodes, overrides);
-    const localById: Map<string, IAutoMovieTransform> = new Map<
-      string,
-      IAutoMovieTransform
-    >();
-    for (const node of input.nodes)
-      localById.set(node.id, overrides.get(node.id) ?? node.transform);
-    const deferredDrivers: IAutoMovieDriver[] = resolveWorldDrivers(
-      worldSpaceDrivers,
-      world,
-      localById,
-      childrenIndex(input.nodes),
-    );
-
-    return { world, weights, violations, deferredDrivers };
   }
 
   /**
@@ -411,17 +450,36 @@ export namespace AutoMovieEngineResolve {
     localById: Map<string, IAutoMovieTransform>,
     childrenById: Map<string, string[]>,
   ): IAutoMovieDriver[] {
+    return prepareResolveWorldDrivers(drivers, childrenById)(world, localById);
+  }
+
+  function prepareResolveWorldDrivers(
+    drivers: readonly IAutoMovieDriver[],
+    childrenById: Map<string, string[]>,
+  ): (
+    world: Map<string, number[]>,
+    localById: Map<string, IAutoMovieTransform>,
+  ) => IAutoMovieDriver[] {
+    type Drive = (
+      world: Map<string, number[]>,
+      localById: Map<string, IAutoMovieTransform>,
+    ) => void;
+    const read: Drive[] = [];
     const deferred: IAutoMovieDriver[] = [];
     for (const d of drivers)
-      if (d.type === "aim") applyAim(d, world, localById, childrenById);
+      if (d.type === "aim")
+        read.push((world, local) => applyAim(d, world, local, childrenById));
       else if (d.type === "parent")
-        applyParent(d, world, localById, childrenById);
+        read.push((world, local) => applyParent(d, world, local, childrenById));
       else if (d.type === "ik" && d.solver === "twoBone" && d.chain.length === 3)
-        applyTwoBoneIK(d, world, localById, childrenById);
+        read.push((world, local) => applyTwoBoneIK(d, world, local, childrenById));
       else if (d.type === "ik" && (d.solver === "ccd" || d.solver === "fabrik"))
-        applyIterativeIK(d, world, localById, childrenById);
+        read.push((world, local) => applyIterativeIK(d, world, local, childrenById));
       else deferred.push(d);
-    return deferred;
+    return (world, local) => {
+      for (const drive of read) drive(world, local);
+      return [...deferred];
+    };
   }
 
   /**
@@ -538,7 +596,14 @@ export namespace AutoMovieEngineResolve {
     value: number[],
     limit: IAutoMovieChannelLimit,
   ): IAutoMovieClampOutcome {
-    const key: string = channelKey(limit.channel);
+    return applyKeyedChannelLimit(value, limit, channelKey(limit.channel));
+  }
+
+  function applyKeyedChannelLimit(
+    value: number[],
+    limit: IAutoMovieChannelLimit,
+    key: string,
+  ): IAutoMovieClampOutcome {
     validateBoundWidth(limit.min, key, "min", value.length);
     validateBoundWidth(limit.max, key, "max", value.length);
     validateOrderedBounds(limit.min, limit.max, key);
@@ -750,22 +815,42 @@ export namespace AutoMovieEngineResolve {
     source: number | undefined,
     curve: IAutoMovieDrivenCurve,
   ): number {
-    validateDrivenCurve(curve);
-    const points: IAutoMovieDrivenCurvePoint[] = curve.points;
-    const x: number = source ?? points[0]!.source;
-    if (x <= points[0]!.source) return points[0]!.output;
-    for (let i: number = 1; i < points.length; ++i) {
-      const next: IAutoMovieDrivenCurvePoint = points[i]!;
-      if (x <= next.source) {
-        const prev: IAutoMovieDrivenCurvePoint = points[i - 1]!;
-        return (
-          prev.output +
-          (next.output - prev.output) *
-            ((x - prev.source) / (next.source - prev.source))
-        );
-      }
-    }
-    return points[points.length - 1]!.output;
+    return prepareEvaluateDrivenCurve(curve)(source);
+  }
+
+  /** Prepare fixed driven keys and spans, deferring an invalid curve to use. */
+  export function prepareEvaluateDrivenCurve(
+    curve: IAutoMovieDrivenCurve,
+  ): (source: number | undefined) => number {
+    const prepared = deferPreparation(() => {
+      validateDrivenCurve(curve);
+      const { points } = curve;
+      const from = points[0]!.source;
+      const initial = points[0]!.output;
+      const final = points[points.length - 1]!.output;
+      const spans = points.slice(1).map(({ source, output }, i) => {
+        const before = points[i]!;
+        const span = source - before.source;
+        const change = output - before.output;
+        const start = before.source;
+        const value = before.output;
+        return {
+          source,
+          read: (x: number) => value + change * ((x - start) / span),
+        };
+      });
+      const next = AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+        spans.length,
+        (i) => spans[i]!.source,
+      );
+      return (source: number | undefined): number => {
+        const x = source ?? from;
+        if (x <= from) return initial;
+        if (Number.isNaN(x)) return final;
+        return spans[next(x)]?.read(x) ?? final;
+      };
+    });
+    return (source) => prepared()(source);
   }
 
   /**
@@ -1238,11 +1323,6 @@ export namespace AutoMovieEngineResolve {
     return byId;
   }
 
-  interface IComposeSceneByIdEntry {
-    node: IAutoMovieNode;
-    index: number;
-  }
-
   interface IIndexNodesResultEntry {
     node: IAutoMovieNode;
     index: number;
@@ -1270,10 +1350,37 @@ export namespace AutoMovieEngineResolve {
     sampled: Map<string, IAutoMovieSampledChannel>,
     nodesById: Map<string, IAutoMovieNode>,
   ): void {
-    validateCopyInfluence(d.influence);
-    if (d.translation) writeBlend(d, "translation", false, sampled, nodesById);
-    if (d.rotation) writeBlend(d, "rotation", true, sampled, nodesById);
-    if (d.scale) writeBlend(d, "scale", false, sampled, nodesById);
+    prepareApplyCopy(d, nodesById)(sampled);
+  }
+
+  function prepareApplyCopy(
+    d: IAutoMovieCopyDriver,
+    nodesById: Map<string, IAutoMovieNode>,
+  ): (sampled: Map<string, IAutoMovieSampledChannel>) => void {
+    const paths = ["translation", "rotation", "scale"] as const;
+    const influence = d.influence;
+    const admit = deferPreparation(() => validateCopyInfluence(influence));
+    const writes = paths.filter((path) => d[path]).map((path) => {
+      const key = `node:${d.owner}:${path}`;
+      const owner = prepareReadTRS(d.owner, key, "owner", path, nodesById);
+      const source = prepareReadTRS(
+        d.source,
+        `node:${d.source}:${path}`,
+        "source",
+        path,
+        nodesById,
+      );
+      const channel: IAutoMovieChannel = { kind: "node", node: d.owner, path };
+      const blend = path === "rotation"
+        ? (a: number[], b: number[]) => prepareSlerpChannelValues(a, b)(influence)
+        : (a: number[], b: number[]) => lerpChannelValues(a, b, influence);
+      return (sampled: Map<string, IAutoMovieSampledChannel>): void =>
+        setChannel(sampled, key, channel, blend(owner(sampled), source(sampled)));
+    });
+    return (sampled): void => {
+      admit();
+      for (const write of writes) write(sampled);
+    };
   }
 
   function validateCopyInfluence(influence: number): void {
@@ -1287,58 +1394,35 @@ export namespace AutoMovieEngineResolve {
       );
   }
 
-  function writeBlend(
-    d: IAutoMovieCopyDriver,
-    path: "translation" | "rotation" | "scale",
-    isRotation: boolean,
-    sampled: Map<string, IAutoMovieSampledChannel>,
-    nodesById: Map<string, IAutoMovieNode>,
-  ): void {
-    const owner: number[] = readTRS(d.owner, "owner", path, sampled, nodesById);
-    const source: number[] = readTRS(
-      d.source,
-      "source",
-      path,
-      sampled,
-      nodesById,
-    );
-    const result: number[] = isRotation
-      ? slerpChannelValues(owner, source, d.influence)
-      : lerpChannelValues(owner, source, d.influence);
-    setChannel(
-      sampled,
-      `node:${d.owner}:${path}`,
-      { kind: "node", node: d.owner, path },
-      result,
-    );
-  }
-
   /*
    * Current value of a node TRS channel: the sampled override, else rest pose.
    */
-  function readTRS(
+  function prepareReadTRS(
     node: string,
+    key: string,
     role: "owner" | "source",
     path: "translation" | "rotation" | "scale",
-    sampled: Map<string, IAutoMovieSampledChannel>,
     nodesById: Map<string, IAutoMovieNode>,
-  ): number[] {
+  ): (sampled: Map<string, IAutoMovieSampledChannel>) => number[] {
     const nodeDef: IAutoMovieNode | undefined = nodesById.get(node);
     if (nodeDef === undefined)
-      throw new Error(`copy driver ${role} node "${node}" was not provided`);
-    const hit: IAutoMovieSampledChannel | undefined = sampled.get(
-      `node:${node}:${path}`,
-    );
-    if (hit !== undefined) {
+      return (): never => {
+        throw new Error(`copy driver ${role} node "${node}" was not provided`);
+      };
+    const rest = deferPreparation(() => {
+      const t = nodeDef.transform;
+      if (path === "translation")
+        return [t.translation.x, t.translation.y, t.translation.z];
+      if (path === "rotation")
+        return [t.rotation.x, t.rotation.y, t.rotation.z, t.rotation.w];
+      return [t.scale.x, t.scale.y, t.scale.z];
+    });
+    return (sampled) => {
+      const hit = sampled.get(key);
+      if (hit === undefined) return rest();
       validateCopySampledValue(role, path, hit.value);
       return hit.value;
-    }
-    const t: IAutoMovieTransform = nodeDef.transform;
-    if (path === "translation")
-      return [t.translation.x, t.translation.y, t.translation.z];
-    if (path === "rotation")
-      return [t.rotation.x, t.rotation.y, t.rotation.z, t.rotation.w];
-    return [t.scale.x, t.scale.y, t.scale.z];
+    };
   }
 
   function validateCopySampledValue(
@@ -1365,17 +1449,23 @@ export namespace AutoMovieEngineResolve {
     d: IAutoMovieDrivenDriver,
     sampled: Map<string, IAutoMovieSampledChannel>,
   ): void {
-    validateDrivenOutputChannel(d.output, sampled);
-    const src: IAutoMovieSampledChannel | undefined = sampled.get(
-      channelKey(d.source),
-    );
-    const source: number | undefined =
-      src !== undefined ? readDrivenSourceValue(src.value) : undefined;
-    const y: number =
-      d.curve !== null && d.curve !== undefined
-        ? evaluateDrivenCurve(source, d.curve)
-        : remapDriven(d, source);
-    setChannel(sampled, channelKey(d.output), d.output, [y]);
+    prepareApplyDriven(d)(sampled);
+  }
+
+  function prepareApplyDriven(
+    d: IAutoMovieDrivenDriver,
+  ): (sampled: Map<string, IAutoMovieSampledChannel>) => void {
+    const input = channelKey(d.source);
+    const output = channelKey(d.output);
+    const evaluate = d.curve !== null && d.curve !== undefined
+      ? prepareEvaluateDrivenCurve(d.curve)
+      : prepareRemapDriven(d);
+    return (sampled): void => {
+      validateDrivenOutputChannel(d.output, output, sampled);
+      const src = sampled.get(input);
+      const source = src === undefined ? undefined : readDrivenSourceValue(src.value);
+      setChannel(sampled, output, d.output, [evaluate(source)]);
+    };
   }
 
   /*
@@ -1394,6 +1484,7 @@ export namespace AutoMovieEngineResolve {
    */
   function validateDrivenOutputChannel(
     output: IAutoMovieChannel,
+    key: string,
     sampled: Map<string, IAutoMovieSampledChannel>,
   ): void {
     if (output.kind === "node") {
@@ -1402,7 +1493,7 @@ export namespace AutoMovieEngineResolve {
           `driven driver output must be a scalar channel, but addressed node "${output.node}" ${output.path}; a width-1 write into a TRS channel would NaN-poison the composed world matrices`,
         );
       const existing: IAutoMovieSampledChannel | undefined = sampled.get(
-        channelKey(output),
+        key,
       );
       if (existing !== undefined && existing.value.length !== 1)
         throw new Error(
@@ -1428,32 +1519,27 @@ export namespace AutoMovieEngineResolve {
       );
   }
 
-  function remapDriven(
+  function prepareRemapDriven(
     d: IAutoMovieDrivenDriver,
-    source: number | undefined,
-  ): number {
+  ): (source: number | undefined) => number {
     const { inRange, outRange }: IAutoMovieDrivenDriver = d;
     if (inRange === undefined || outRange === undefined)
-      throw new Error(
-        "driven driver without a curve requires inRange and outRange",
-      );
-    return remap(
-      source ?? inRange.from,
-      [inRange.from, inRange.to],
-      [outRange.from, outRange.to],
-      d.clamp ?? false,
-    );
-  }
-
-  function remap(
-    x: number,
-    [i0, i1]: [number, number],
-    [o0, o1]: [number, number],
-    clamp: boolean,
-  ): number {
-    const t: number = i1 === i0 ? 0 : (x - i0) / (i1 - i0);
-    const tc: number = clamp ? Math.min(1, Math.max(0, t)) : t;
-    return o0 + (o1 - o0) * tc;
+      return (): never => {
+        throw new Error(
+          "driven driver without a curve requires inRange and outRange",
+        );
+      };
+    const start = inRange.from;
+    const span = inRange.to - start;
+    const constant = inRange.to === start;
+    const output = outRange.from;
+    const change = outRange.to - output;
+    const clamp = d.clamp ?? false;
+    return (source) => {
+      const t = constant ? 0 : ((source ?? start) - start) / span;
+      const tc = clamp ? Math.min(1, Math.max(0, t)) : t;
+      return output + change * tc;
+    };
   }
 
   // shared

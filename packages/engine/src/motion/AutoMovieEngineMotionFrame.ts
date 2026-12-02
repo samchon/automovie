@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionEntityReader,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetSurfacePatch,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -13,6 +14,10 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionTrajectory } from "./AutoMovieEngineMotionTrajectory";
 import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import {
+  prepareMotionFrameSurfaceNearest,
+  prepareMotionFrameSurfaceOffset,
+} from "./internal/motionFrameSurfacePatch";
 
 /**
  * Frames named by what carries them, read at film seconds with their motion:
@@ -32,6 +37,24 @@ export namespace AutoMovieEngineMotionFrame {
   export const STEP: number =
     AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
 
+  /** An entity reader that can use an input supplied with each timed read. */
+  export interface IReader<Input> extends IAutoMovieMotionEntityReader {
+    root(t: number, input?: Input): IAutoMovieRigidTransform;
+    link(link: string): IAt<IAutoMovieRigidTransform, Input>;
+    site(site: string): IAt<IAutoMovieRigidTransform, Input>;
+    segment(
+      ...args: Parameters<IAutoMovieMotionEntityReader["segment"]>
+    ): IAt<IAutoMovieRigidTransform, Input>;
+    rate(
+      target: IAutoMovieMotionEntityReader.ITarget,
+    ): IAt<IAutoMovieMotionFrameSample | null, Input>;
+  }
+
+  /** The frame readers that accept the caller's optional timed input. */
+  export interface IScope<Input> extends IAutoMovieMotionEntityReader.IScope {
+    reader(entity: string): IReader<Input>;
+  }
+
   /**
    * Prepare a target's world frame.
    *
@@ -45,6 +68,9 @@ export namespace AutoMovieEngineMotionFrame {
    * turn about that normal before and a half turn about its own X after,
    * `q_n·q·q_x`, which is the reflected axes with X negated again: a proper
    * rotation.
+   * A `surfacePatch` translates its base in the plane perpendicular to the
+   * base's +Y, keeping its rotation. A nearest placement projects the other
+   * origin onto that plane and limits the displacement to the stated radius.
    *
    * It is made in two stages: the scope and the target's shape, which no read
    * changes (what each node is and which entity, link or site its leaves
@@ -57,20 +83,20 @@ export namespace AutoMovieEngineMotionFrame {
    * @param scope The performance's entities and the acting one.
    * @param shape The target's shape.
    * @returns The reader of the values of a read, giving the reader of a film
-   *   second: the frame, world metres. It throws where the entity has no such
-   *   link or site, as its reader throws.
-   * @throws {Error} When the scope has no such entity.
+   *   second: the frame, world metres. The timed read passes its optional
+   *   input to the entity readers and throws for an unknown entity, link or
+   *   site when it reaches that leaf.
    */
-  export function prepareTransform(
-    scope: IAutoMovieMotionEntityReader.IScope,
+  export function prepareTransform<Input = unknown>(
+    scope: IScope<Input>,
     shape: IAutoMovieMotionFrameTarget.IEntity,
   ): (
     values: IAutoMovieMotionFrameTarget.IEntity,
-  ) => (t: number) => IAutoMovieRigidTransform {
+  ) => IAt<IAutoMovieRigidTransform, Input> {
     if (shape.type === "world")
       return (
         values: IAutoMovieMotionFrameTarget.IEntity,
-      ): ((t: number) => IAutoMovieRigidTransform) => {
+      ): IAt<IAutoMovieRigidTransform, Input> => {
         const fixed: IAutoMovieRigidTransform = (
           values as Extract<IAutoMovieMotionFrameTarget.IEntity, { type: "world" }>
         ).transform;
@@ -79,13 +105,13 @@ export namespace AutoMovieEngineMotionFrame {
     if (shape.type === "offset") {
       const of: (
         values: IAutoMovieMotionFrameTarget.IEntity,
-      ) => (t: number) => IAutoMovieRigidTransform = prepareTransform(
+      ) => IAt<IAutoMovieRigidTransform, Input> = prepareTransform(
         scope,
         shape.of,
       );
       return (
         values: IAutoMovieMotionFrameTarget.IEntity,
-      ): ((t: number) => IAutoMovieRigidTransform) => {
+      ): IAt<IAutoMovieRigidTransform, Input> => {
         const offset: Extract<
           IAutoMovieMotionFrameTarget.IEntity,
           { type: "offset" }
@@ -93,34 +119,59 @@ export namespace AutoMovieEngineMotionFrame {
           IAutoMovieMotionFrameTarget.IEntity,
           { type: "offset" }
         >;
-        const base: (t: number) => IAutoMovieRigidTransform = of(offset.of);
+        const base: IAt<IAutoMovieRigidTransform, Input> = of(offset.of);
         const composed: (
           base: IAutoMovieRigidTransform,
         ) => IAutoMovieRigidTransform = prepareCompose(
           offset.transform,
           offset.axes ?? "of",
         );
-        return (t: number): IAutoMovieRigidTransform => composed(base(t));
+        return (t: number, input?: Input): IAutoMovieRigidTransform =>
+          composed(base(t, input));
+      };
+    }
+    if (shape.type === "surfacePatch") {
+      const of = prepareTransform(scope, shape.of);
+      const toward =
+        shape.placement.type === "nearest"
+          ? prepareTransform(scope, shape.placement.toward)
+          : undefined;
+      return (
+        values: IAutoMovieMotionFrameTarget.IEntity,
+      ): IAt<IAutoMovieRigidTransform, Input> => {
+        const patch = values as IAutoMovieMotionFrameTargetSurfacePatch<
+          IAutoMovieMotionFrameTarget.IEntity
+        >;
+        const base: IAt<IAutoMovieRigidTransform, Input> = of(patch.of);
+        if (patch.placement.type === "offset") {
+          const offset = prepareMotionFrameSurfaceOffset(patch.placement);
+          return (t, input) => offset(base(t, input));
+        }
+        const origin: IAt<IAutoMovieRigidTransform, Input> = toward!(
+          patch.placement.toward,
+        );
+        const nearest = prepareMotionFrameSurfaceNearest(patch.placement.radius);
+        return (t, input) => nearest(base(t, input), origin(t, input).position);
       };
     }
     if (shape.type === "mirror") {
       const of: (
         values: IAutoMovieMotionFrameTarget.IEntity,
-      ) => (t: number) => IAutoMovieRigidTransform = prepareTransform(
+      ) => IAt<IAutoMovieRigidTransform, Input> = prepareTransform(
         scope,
         shape.of,
       );
       const plane:
         | ((
             values: IAutoMovieMotionFrameTarget.IEntity,
-          ) => (t: number) => IAutoMovieRigidTransform)
+          ) => IAt<IAutoMovieRigidTransform, Input>)
         | null =
         shape.plane.type === "world"
           ? null
           : prepareTransform(scope, shape.plane);
       return (
         values: IAutoMovieMotionFrameTarget.IEntity,
-      ): ((t: number) => IAutoMovieRigidTransform) => {
+      ): IAt<IAutoMovieRigidTransform, Input> => {
         const mirror: Extract<
           IAutoMovieMotionFrameTarget.IEntity,
           { type: "mirror" }
@@ -128,46 +179,47 @@ export namespace AutoMovieEngineMotionFrame {
           IAutoMovieMotionFrameTarget.IEntity,
           { type: "mirror" }
         >;
-        const base: (t: number) => IAutoMovieRigidTransform = of(mirror.of);
+        const base: IAt<IAutoMovieRigidTransform, Input> = of(mirror.of);
         if (mirror.plane.type === "world") {
           const reflected: (
             frame: IAutoMovieRigidTransform,
           ) => IAutoMovieRigidTransform = prepareReflect(
             mirror.plane.transform,
           );
-          return (t: number): IAutoMovieRigidTransform => reflected(base(t));
+          return (t: number, input?: Input): IAutoMovieRigidTransform =>
+            reflected(base(t, input));
         }
-        const glass: (t: number) => IAutoMovieRigidTransform = plane!(
+        const glass: IAt<IAutoMovieRigidTransform, Input> = plane!(
           mirror.plane,
         );
-        return (t: number): IAutoMovieRigidTransform => {
-          const frame: IAutoMovieRigidTransform = base(t);
-          return prepareReflect(glass(t))(frame);
+        return (t: number, input?: Input): IAutoMovieRigidTransform => {
+          const frame: IAutoMovieRigidTransform = base(t, input);
+          return prepareReflect(glass(t, input))(frame);
         };
       };
     }
     if (shape.type === "turn") {
       const of: (
         values: IAutoMovieMotionFrameTarget.IEntity,
-      ) => (t: number) => IAutoMovieRigidTransform = prepareTransform(
+      ) => IAt<IAutoMovieRigidTransform, Input> = prepareTransform(
         scope,
         shape.of,
       );
       const from: (
         values: IAutoMovieMotionFrameTarget.IEntity,
-      ) => (t: number) => IAutoMovieRigidTransform = prepareTransform(
+      ) => IAt<IAutoMovieRigidTransform, Input> = prepareTransform(
         scope,
         shape.from,
       );
       const to: (
         values: IAutoMovieMotionFrameTarget.IEntity,
-      ) => (t: number) => IAutoMovieRigidTransform = prepareTransform(
+      ) => IAt<IAutoMovieRigidTransform, Input> = prepareTransform(
         scope,
         shape.to,
       );
       return (
         values: IAutoMovieMotionFrameTarget.IEntity,
-      ): ((t: number) => IAutoMovieRigidTransform) => {
+      ): IAt<IAutoMovieRigidTransform, Input> => {
         const turn: Extract<
           IAutoMovieMotionFrameTarget.IEntity,
           { type: "turn" }
@@ -175,30 +227,40 @@ export namespace AutoMovieEngineMotionFrame {
           IAutoMovieMotionFrameTarget.IEntity,
           { type: "turn" }
         >;
-        const base: (t: number) => IAutoMovieRigidTransform = of(turn.of);
-        const tail: (t: number) => IAutoMovieRigidTransform = from(turn.from);
-        const head: (t: number) => IAutoMovieRigidTransform = to(turn.to);
+        const base: IAt<IAutoMovieRigidTransform, Input> = of(turn.of);
+        const tail: IAt<IAutoMovieRigidTransform, Input> = from(turn.from);
+        const head: IAt<IAutoMovieRigidTransform, Input> = to(turn.to);
         const turned: (
           frame: IAutoMovieRigidTransform,
           from: IAutoMovieVector3,
           to: IAutoMovieVector3,
         ) => IAutoMovieRigidTransform = prepareTurnAbout(turn.degrees);
-        return (t: number): IAutoMovieRigidTransform =>
-          turned(base(t), tail(t).position, head(t).position);
+        return (t: number, input?: Input): IAutoMovieRigidTransform =>
+          turned(
+            base(t, input),
+            tail(t, input).position,
+            head(t, input).position,
+          );
       };
     }
-    const reader: IAutoMovieMotionEntityReader = scope.reader(
-      shape.entity ?? scope.actor,
-    );
-    const read: (t: number) => IAutoMovieRigidTransform =
-      shape.type === "root"
-        ? (t: number): IAutoMovieRigidTransform => reader.root(t)
-        : shape.type === "link"
-          ? reader.link(shape.link)
-          : shape.type === "segment"
-            ? reader.segment(shape.link, shape.share, shape.face)
-            : reader.site(shape.site);
-    return (): ((t: number) => IAutoMovieRigidTransform) => read;
+    const target = { ...shape };
+    const entity: string = target.entity ?? scope.actor;
+    const bind = (): IAt<IAutoMovieRigidTransform, Input> => {
+      const reader: IReader<Input> = scope.reader(entity);
+      if (target.type === "root")
+        return (t: number, input?: Input): IAutoMovieRigidTransform =>
+          input === undefined ? reader.root(t) : reader.root(t, input);
+      if (target.type === "link") return reader.link(target.link);
+      if (target.type === "segment")
+        return reader.segment(target.link, target.share, target.face);
+      return reader.site(target.site);
+    };
+    let read: IAt<IAutoMovieRigidTransform, Input> | undefined;
+    const frame = (t: number, input?: Input): IAutoMovieRigidTransform => {
+      const bound: IAt<IAutoMovieRigidTransform, Input> = (read ??= bind());
+      return input === undefined ? bound(t) : bound(t, input);
+    };
+    return (): IAt<IAutoMovieRigidTransform, Input> => frame;
   }
 
   /**
@@ -220,8 +282,10 @@ export namespace AutoMovieEngineMotionFrame {
    * quaternions taken on the same hemisphere.
    *
    * It is made in two stages as {@link prepareTransform}: the scope and the
-   * target's shape, then the values of one read; a target no read changes
-   * passes itself as both.
+   * target's shape, then fixed values or a provider of values of that shape.
+   * A provider receives each stencil second and the timed input, because its
+   * values can contribute to every rate. Center values are requested before
+   * any neighboring reads so their refusal takes precedence.
    *
    * @param scope The performance's entities and the acting one.
    * @param shape The target's shape.
@@ -230,32 +294,46 @@ export namespace AutoMovieEngineMotionFrame {
    *   does.
    * @throws {Error} As {@link prepareTransform} does.
    */
-  export function prepareSample(
-    scope: IAutoMovieMotionEntityReader.IScope,
+  export function prepareSample<Input = unknown>(
+    scope: IScope<Input>,
     shape: IAutoMovieMotionFrameTarget.IEntity,
   ): (
-    values: IAutoMovieMotionFrameTarget.IEntity,
-  ) => (t: number) => IAutoMovieMotionFrameSample {
-    const analytic: ReturnType<typeof prepareAnalytic> = prepareAnalytic(
-      scope,
-      shape,
-    );
-    const difference: (
-      values: IAutoMovieMotionFrameTarget.IEntity,
-    ) => (t: number) => IAutoMovieMotionFrameSample = prepareDifference(
-      scope,
-      shape,
-    );
+    values:
+      | IAutoMovieMotionFrameTarget.IEntity
+      | IAt<IAutoMovieMotionFrameTarget.IEntity, Input>,
+  ) => IAt<IAutoMovieMotionFrameSample, Input> {
+    const analytic: ReturnType<typeof prepareAnalytic<Input>> =
+      prepareAnalytic(scope, shape);
+    const transform: ReturnType<typeof prepareTransform<Input>> =
+      prepareTransform(scope, shape);
+    const step: number = STEP;
+    const difference: ReturnType<typeof prepareDifference> =
+      prepareDifference(step);
     return (
-      values: IAutoMovieMotionFrameTarget.IEntity,
-    ): ((t: number) => IAutoMovieMotionFrameSample) => {
-      const nearby: (t: number) => IAutoMovieMotionFrameSample =
-        difference(values);
-      if (analytic === null) return nearby;
-      const exact: (t: number) => IAutoMovieMotionFrameSample | null =
-        analytic(values);
-      return (t: number): IAutoMovieMotionFrameSample =>
-        exact(t) ?? nearby(t);
+      values:
+        | IAutoMovieMotionFrameTarget.IEntity
+        | IAt<IAutoMovieMotionFrameTarget.IEntity, Input>,
+    ): IAt<IAutoMovieMotionFrameSample, Input> => {
+      if (typeof values === "function") {
+        const at = (t: number, input?: Input): IAutoMovieRigidTransform =>
+          transform(values(t, input))(t, input);
+        return (t: number, input?: Input): IAutoMovieMotionFrameSample => {
+          const center: IAt<IAutoMovieRigidTransform, Input> = transform(
+            values(t, input),
+          );
+          return difference(
+            at(t - step, input),
+            center(t, input),
+            at(t + step, input),
+          );
+        };
+      }
+      const at: IAt<IAutoMovieRigidTransform, Input> = transform(values);
+      const exact: IAt<IAutoMovieMotionFrameSample | null, Input> | undefined =
+        analytic?.(values);
+      return (t: number, input?: Input): IAutoMovieMotionFrameSample =>
+        exact?.(t, input) ??
+        difference(at(t - step, input), at(t, input), at(t + step, input));
     };
   }
 
@@ -331,24 +409,26 @@ export namespace AutoMovieEngineMotionFrame {
   }
 }
 
+type IAt<Value, Input> = (t: number, input?: Input) => Value;
+
 const STILL: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /*
  * The exact sample where every step of the target carries its derivatives
  * unchanged or from a reader; null as soon as one step cannot.
  */
-function prepareAnalytic(
-  scope: IAutoMovieMotionEntityReader.IScope,
+function prepareAnalytic<Input>(
+  scope: AutoMovieEngineMotionFrame.IScope<Input>,
   shape: IAutoMovieMotionFrameTarget.IEntity,
 ):
   | ((
       values: IAutoMovieMotionFrameTarget.IEntity,
-    ) => (t: number) => IAutoMovieMotionFrameSample | null)
+    ) => IAt<IAutoMovieMotionFrameSample | null, Input>)
   | null {
   if (shape.type === "world")
     return (
       values: IAutoMovieMotionFrameTarget.IEntity,
-    ): ((t: number) => IAutoMovieMotionFrameSample | null) => {
+    ): IAt<IAutoMovieMotionFrameSample | null, Input> => {
       const fixed: IAutoMovieRigidTransform = (
         values as Extract<IAutoMovieMotionFrameTarget.IEntity, { type: "world" }>
       ).transform;
@@ -361,14 +441,14 @@ function prepareAnalytic(
     };
   if (shape.type === "offset") {
     if ((shape.axes ?? "of") !== "world") return null;
-    const of: ReturnType<typeof prepareAnalytic> = prepareAnalytic(
+    const of: ReturnType<typeof prepareAnalytic<Input>> = prepareAnalytic(
       scope,
       shape.of,
     );
     if (of === null) return null;
     return (
       values: IAutoMovieMotionFrameTarget.IEntity,
-    ): ((t: number) => IAutoMovieMotionFrameSample | null) => {
+    ): IAt<IAutoMovieMotionFrameSample | null, Input> => {
       const offset: Extract<
         IAutoMovieMotionFrameTarget.IEntity,
         { type: "offset" }
@@ -376,14 +456,14 @@ function prepareAnalytic(
         IAutoMovieMotionFrameTarget.IEntity,
         { type: "offset" }
       >;
-      const base: (t: number) => IAutoMovieMotionFrameSample | null = of(
+      const base: IAt<IAutoMovieMotionFrameSample | null, Input> = of(
         offset.of,
       );
       const composed: (
         base: IAutoMovieRigidTransform,
       ) => IAutoMovieRigidTransform = prepareCompose(offset.transform, "world");
-      return (t: number): IAutoMovieMotionFrameSample | null => {
-        const here: IAutoMovieMotionFrameSample | null = base(t);
+      return (t: number, input?: Input): IAutoMovieMotionFrameSample | null => {
+        const here: IAutoMovieMotionFrameSample | null = base(t, input);
         return here === null
           ? null
           : { ...here, transform: composed(here.transform) };
@@ -392,17 +472,17 @@ function prepareAnalytic(
   }
   // A turn about a moving line has no carried rates: its sample is read by
   // differences of the transform.
-  if (shape.type === "turn") return null;
+  if (shape.type === "turn" || shape.type === "surfacePatch") return null;
   if (shape.type === "mirror") {
     if (shape.plane.type !== "world") return null;
-    const of: ReturnType<typeof prepareAnalytic> = prepareAnalytic(
+    const of: ReturnType<typeof prepareAnalytic<Input>> = prepareAnalytic(
       scope,
       shape.of,
     );
     if (of === null) return null;
     return (
       values: IAutoMovieMotionFrameTarget.IEntity,
-    ): ((t: number) => IAutoMovieMotionFrameSample | null) => {
+    ): IAt<IAutoMovieMotionFrameSample | null, Input> => {
       const mirror: Extract<
         IAutoMovieMotionFrameTarget.IEntity,
         { type: "mirror" }
@@ -416,7 +496,7 @@ function prepareAnalytic(
           { type: "world" }
         >
       ).transform;
-      const base: (t: number) => IAutoMovieMotionFrameSample | null = of(
+      const base: IAt<IAutoMovieMotionFrameSample | null, Input> = of(
         mirror.of,
       );
       const normal: IAutoMovieVector3 = facing(plane);
@@ -432,8 +512,8 @@ function prepareAnalytic(
           ),
         );
       }
-      return (t: number): IAutoMovieMotionFrameSample | null => {
-        const here: IAutoMovieMotionFrameSample | null = base(t);
+      return (t: number, input?: Input): IAutoMovieMotionFrameSample | null => {
+        const here: IAutoMovieMotionFrameSample | null = base(t, input);
         if (here === null) return null;
         return {
           transform: reflected(here.transform),
@@ -447,9 +527,7 @@ function prepareAnalytic(
       };
     };
   }
-  const reader: IAutoMovieMotionEntityReader = scope.reader(
-    shape.entity ?? scope.actor,
-  );
+  const entity: string = shape.entity ?? scope.actor;
   const rated: IAutoMovieMotionEntityReader.ITarget =
     shape.type === "root"
       ? { type: "root" }
@@ -463,10 +541,13 @@ function prepareAnalytic(
               ...(shape.face === undefined ? {} : { face: shape.face }),
             }
           : { type: "site", site: shape.site };
-  const rate: ((t: number) => IAutoMovieMotionFrameSample | null) | null =
-    reader.rate(rated);
-  if (rate === null) return null;
-  return (): ((t: number) => IAutoMovieMotionFrameSample | null) => rate;
+  let rate: IAt<IAutoMovieMotionFrameSample | null, Input> | undefined;
+  const sample = (t: number, input?: Input): IAutoMovieMotionFrameSample | null => {
+    const bound: IAt<IAutoMovieMotionFrameSample | null, Input> = (rate ??=
+      scope.reader(entity).rate(rated));
+    return input === undefined ? bound(t) : bound(t, input);
+  };
+  return (): IAt<IAutoMovieMotionFrameSample | null, Input> => sample;
 }
 
 /*
@@ -516,48 +597,37 @@ function prepareTurnAbout(
  * radians per second.
  */
 function prepareDifference(
-  scope: IAutoMovieMotionEntityReader.IScope,
-  shape: IAutoMovieMotionFrameTarget.IEntity,
+  step: number,
 ): (
-  values: IAutoMovieMotionFrameTarget.IEntity,
-) => (t: number) => IAutoMovieMotionFrameSample {
-  const step: number = AutoMovieEngineMotionFrame.STEP;
+  before: IAutoMovieRigidTransform,
+  here: IAutoMovieRigidTransform,
+  after: IAutoMovieRigidTransform,
+) => IAutoMovieMotionFrameSample {
   const perSpan: number = 1 / (2 * step);
   const perSquare: number = 1 / (step * step);
-  const transformOf: (
-    values: IAutoMovieMotionFrameTarget.IEntity,
-  ) => (t: number) => IAutoMovieRigidTransform =
-    AutoMovieEngineMotionFrame.prepareTransform(scope, shape);
   const turnRate: (
     from: IAutoMovieQuaternion,
     to: IAutoMovieQuaternion,
   ) => IAutoMovieVector3 = prepareTurnRate(2 * step);
   return (
-    values: IAutoMovieMotionFrameTarget.IEntity,
-  ): ((t: number) => IAutoMovieMotionFrameSample) => {
-    const transform: (t: number) => IAutoMovieRigidTransform =
-      transformOf(values);
-    return (t: number): IAutoMovieMotionFrameSample => {
-      const before: IAutoMovieRigidTransform = transform(t - step);
-      const here: IAutoMovieRigidTransform = transform(t);
-      const after: IAutoMovieRigidTransform = transform(t + step);
-      return {
-        transform: here,
-        velocity: AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.subtract(after.position, before.position),
-          perSpan,
-        ),
-        angularVelocity: turnRate(before.rotation, after.rotation),
-        acceleration: AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.subtract(after.position, here.position),
-            AutoMovieEngineVector3.subtract(before.position, here.position),
-          ),
-          perSquare,
-        ),
-      };
-    };
-  };
+    before: IAutoMovieRigidTransform,
+    here: IAutoMovieRigidTransform,
+    after: IAutoMovieRigidTransform,
+  ): IAutoMovieMotionFrameSample => ({
+    transform: here,
+    velocity: AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.subtract(after.position, before.position),
+      perSpan,
+    ),
+    angularVelocity: turnRate(before.rotation, after.rotation),
+    acceleration: AutoMovieEngineVector3.scale(
+      AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.subtract(after.position, here.position),
+        AutoMovieEngineVector3.subtract(before.position, here.position),
+      ),
+      perSquare,
+    ),
+  });
 }
 
 /*

@@ -99,6 +99,21 @@ export namespace EquineEncounterRows {
           });
     const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const contacts = moving.map((limb: AutoMovieArchetypeQuadrupedBody.Limb) => {
+      const contact: AutoMovieArchetypeEquineEncounterCue.IContact = targets[limb]!;
+      const neutral: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        body.chains[limb][4]!,
+        body.chains[limb][3]!,
+      );
+      return {
+        limb,
+        arc: EquineStanceSupport.prepareArc(start.anchors[limb], contact.point, LIFT),
+        direction: AutoMovieEngineVector3.prepareLerp(
+          neutral,
+          AutoMovieEngineVector3.scale(contact.normal, -AutoMovieEngineVector3.length(neutral)),
+        ),
+      };
+    });
     return {
       cue,
       start,
@@ -122,29 +137,12 @@ export namespace EquineEncounterRows {
           AutoMovieArchetypeQuadrupedBody.Limb,
           EquineBodyPose.Limb
         > = EquineStanceSupport.placed(start.anchors);
-        for (const limb of moving)
+        for (const { limb, arc, direction } of contacts)
           limbs[limb] = {
             kind: "placed",
-            anchor: EquineStanceSupport.arc(
-              start.anchors[limb],
-              targets[limb]!.point,
-              s,
-              LIFT,
-            ),
+            anchor: arc(s),
             fold: 0,
-            direction: AutoMovieEngineVector3.prepareLerp(
-              AutoMovieEngineVector3.subtract(
-                body.chains[limb][4]!,
-                body.chains[limb][3]!,
-              ),
-              AutoMovieEngineVector3.scale(
-                targets[limb]!.normal,
-                -AutoMovieEngineVector3.distance(
-                  body.chains[limb][4]!,
-                  body.chains[limb][3]!,
-                ),
-              ),
-            )(s),
+            direction: direction(s),
           };
         if (folded !== undefined && chain !== undefined)
           limbs[folded] = EquineStanceSupport.folded(chain, TUCK, s);

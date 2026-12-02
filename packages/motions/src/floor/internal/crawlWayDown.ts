@@ -31,7 +31,7 @@ export function crawlWayDown(
     context,
     period,
     kneeling,
-    print,
+    first,
     pitch,
     tucks,
     bear,
@@ -52,7 +52,7 @@ export function crawlWayDown(
         ): IAutoMovieMotionHumanPosture =>
           kneeling(
             posture,
-            (limb: IAutoMovieMotionHumanCrawl.Limb) => print(limb)(0),
+            first,
             0,
             back,
             lean,
@@ -103,7 +103,7 @@ export namespace crawlWayDown {
      */
     kneeling: (
       posture: IAutoMovieMotionHumanPosture,
-      at: (limb: IAutoMovieMotionHumanCrawl.Limb) => IAutoMovieVector3,
+      at: Readonly<Record<IAutoMovieMotionHumanCrawl.Limb, IAutoMovieVector3>>,
       level: number,
       back: number,
       lean: number,
@@ -113,9 +113,7 @@ export namespace crawlWayDown {
     /*
      * The `print` `crawl.plan` prepared.
      */
-    print: (
-      limb: IAutoMovieMotionHumanCrawl.Limb,
-    ) => (j: number) => IAutoMovieVector3;
+    first: Readonly<Record<IAutoMovieMotionHumanCrawl.Limb, IAutoMovieVector3>>;
 
     /*
      * The `pitch` `crawl.plan` prepared.

@@ -7,19 +7,23 @@ import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanWardrobe,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { wardrobeCollar } from "./wardrobeCollar";
 import { wardrobeFoot } from "./wardrobeFoot";
 import { wardrobeHands } from "./wardrobeHands";
@@ -42,73 +46,77 @@ import { wardrobeZip } from "./wardrobeZip";
  * https://sites.cc.gatech.edu/gvu/people/faculty/greg.turk/paper_pages/2015_animating_human_dressing/index.html.
  * The jacket here uses explicit short openings and imposes staged rigid poses.
  */
-export const wardrobe: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWardrobe> =
-  {
-    name: "wardrobe",
-    interrupts: {
-      any: [
-        { window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 },
-      ],
-    },
-    accepts: {
-      sit: [
-        { window: { start: "seated", end: 1 }, kind: "inertialize", entry: 0 },
-      ],
-      pickUp: [
-        {
-          window: { start: "lifted", end: 1 },
-          kind: "inertialize",
-          entry: 0,
-          keep: ["grip"],
-        },
-      ],
-    },
-    plan: planWardrobe,
-  };
-
-/*
- * Put coarse stage wearables onto or take them off a real performer.
- *
- * A previously held open-front jacket is carried into position while the other
- * hand passes into its named sleeve. It transfers from the grasping hand to the
- * chest. The remaining sleeve can be threaded, and either sleeve can be
- * cleared, with the pose on that same jacket. The zip moves with the hand on
- * its actual slider. Its travel is retained by the native prop drive. The
- * seated footwear modes reuse a chair and an opposite foot plant while
- * transferring the shell onto or out of the raised foot.
- *
- * Clegg et al. describe independent alignment and sleeve passage phases in
- * Animating Human Dressing (2015),
- * https://sites.cc.gatech.edu/gvu/people/faculty/greg.turk/paper_pages/2015_animating_human_dressing/index.html.
- * The jacket here uses explicit short openings and imposes staged rigid poses.
- */
-function planWardrobe(
+export function wardrobe(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWardrobe>,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieMotionHumanPrepared {
   const params: IAutoMovieMotionHumanWardrobe = context.params;
   const side: AutoMovieHumanSide =
     params.kind === "jacketOn" ? (params.hand ?? "right") : params.side;
+  let plan: IAutoMovieMotionHumanActionPlan;
   switch (params.kind) {
     case "jacketOn":
-      return jacket(context, side);
+      plan = jacket(context, side);
+      break;
     case "sleeveIn":
     case "sleeveOut":
-      return thread(
+      plan = thread(
         context,
         side,
         params.kind === "sleeveOut",
         params.held === true,
       );
+      break;
     case "closeZip":
     case "openZip":
-      return wardrobeZip(context, side, params.kind === "openZip");
+      return AutoMovieMotionHumanAuthoring.prepare(context, {
+        ...wardrobeZip(context, side, params.kind === "openZip"),
+        ...METADATA,
+      });
     case "footwearOn":
     case "footwearOff": {
       const hand: AutoMovieHumanSide = params.hand ?? opposite(side);
-      return wardrobeFoot(context, side, hand, params.kind === "footwearOff");
+      plan = wardrobeFoot(context, side, hand, params.kind === "footwearOff");
+      break;
     }
   }
+  const motion = planHumanAction(plan, context);
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    ...METADATA,
+    phases: AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "wardrobe", length: motion.end, fixed: true, event: false },
+      ],
+    }),
+    base: prepareHumanPlan(motion),
+    parts: [],
+    ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
+  });
 }
+
+const METADATA: Pick<
+  IAutoMovieMotionHumanPrepared,
+  "family" | "interrupts" | "accepts"
+> = {
+  family: "wardrobe",
+  interrupts: {
+    any: [
+      { window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 },
+    ],
+  },
+  accepts: {
+    sit: [
+      { window: { start: "seated", end: 1 }, kind: "inertialize", entry: 0 },
+    ],
+    pickUp: [
+      {
+        window: { start: "lifted", end: 1 },
+        kind: "inertialize",
+        entry: 0,
+        keep: ["grip"],
+      },
+    ],
+  },
+};
 
 /*
  * Transport the held jacket and thread the free hand before attaching it.
@@ -186,23 +194,9 @@ function jacket(
     finish,
   ];
   const carry: ReturnType<typeof wardrobeHands.prepareArm> =
-    wardrobeHands.prepareArm(
-      body,
-      baseAt,
-      hand,
-      holding,
-      end,
-      knots,
-    );
+    wardrobeHands.prepareArm(body, baseAt, hand, holding, end, knots);
   const sleeve: ReturnType<typeof wardrobeHands.prepareArm> =
-    wardrobeHands.prepareArm(
-      body,
-      baseAt,
-      side,
-      inSleeve,
-      end,
-      knots,
-    );
+    wardrobeHands.prepareArm(body, baseAt, side, inSleeve, end, knots);
   function posture(t: number): IAutoMovieMotionHumanPosture {
     return sleeve(carry(entry.posture, t), t);
   }
@@ -376,12 +370,16 @@ function thread(
   );
   const place: ReturnType<typeof wardrobeHands.prepareArmGrip> =
     wardrobeHands.prepareArmGrip(body, side);
-  function posture(
-    t: number,
+  const limb: "leftArm" | "rightArm" = side === "left" ? "leftArm" : "rightArm";
+  function preparePosture(
     channels?: readonly AutoMovieMotionHumanChannel[],
-  ): IAutoMovieMotionHumanPosture {
-    return place(entry.posture, t > total ? home : crossing(t), channels);
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    return channels !== undefined && !channels.includes(limb)
+      ? (): IAutoMovieMotionHumanPosture => entry.posture
+      : (t: number): IAutoMovieMotionHumanPosture =>
+          place(entry.posture, t > total ? home : crossing(t));
   }
+  const posture: IAutoMovieMotionHumanActionPlan.Read = preparePosture();
   const verify: ReturnType<typeof wardrobeHands.prepareVerify> =
     wardrobeHands.prepareVerify(context, side, wardrobeHands.MISS);
   verify(posture(prepare), first);
@@ -409,6 +407,7 @@ function thread(
       ],
       hands: [side],
       posture,
+      preparePosture,
     },
   });
 }

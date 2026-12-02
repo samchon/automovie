@@ -171,13 +171,21 @@ export namespace AutoMovieArchetypeEquineCare {
         pastern.radius,
       );
     }
-    const rest: Map<string, IAutoMovieTransform> = new Map(
-      [...new Set(bound.values())].map(
-        (id: string): [string, IAutoMovieTransform] => [
-          id,
-          parts.get(id)!.transform!,
-        ],
-      ),
+    const bindings: Map<string, IBinding> = new Map(
+      affordances.map((record): [string, IBinding] => {
+        const part: string = bound.get(record.id)!;
+        const was: IAutoMovieTransform = parts.get(part)!.transform!;
+        return [
+          record.id,
+          {
+            part,
+            index: animal.parts.findIndex((candidate) => candidate.id === part),
+            record,
+            origin: { ...was.translation },
+            inverse: AutoMovieEngineQuaternion.inverse(was.rotation),
+          },
+        ];
+      }),
     );
     return {
       affordances,
@@ -185,11 +193,8 @@ export namespace AutoMovieArchetypeEquineCare {
         sample: AutoMovieArchetypeRide.IPose<string, string>,
         id: string,
       ): IAutoMovieTransform => {
-        const part: string | undefined = bound.get(id);
-        const record: IAutoMovieAffordance | undefined = affordances.find(
-          (affordance: IAutoMovieAffordance): boolean => affordance.id === id,
-        );
-        if (part === undefined || record === undefined)
+        const binding: IBinding | undefined = bindings.get(id);
+        if (binding === undefined)
           throw new AutoMovieArchetypeRefusal({
             kind: "parameter",
             archetype: "equid",
@@ -199,13 +204,16 @@ export namespace AutoMovieArchetypeEquineCare {
             reason: `no care point ${id}`,
             fix: "name one of the equid's care points",
           });
-        const now: IAutoMovieTransform = sample.archetype.parts.find(
-          (candidate: IAutoMovieModelPart): boolean => candidate.id === part,
-        )!.transform!;
-        const was: IAutoMovieTransform = rest.get(part)!;
+        const posed: readonly IAutoMovieModelPart[] = sample.archetype.parts;
+        const indexed: IAutoMovieModelPart | undefined = posed[binding.index];
+        const now: IAutoMovieTransform = (
+          indexed?.id === binding.part
+            ? indexed
+            : posed.find((candidate) => candidate.id === binding.part)!
+        ).transform!;
         const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
           now.rotation,
-          AutoMovieEngineQuaternion.inverse(was.rotation),
+          binding.inverse,
         );
         return AutoMovieArchetypeFrame.compose(
           sample.placement,
@@ -214,14 +222,22 @@ export namespace AutoMovieArchetypeEquineCare {
               rotation: turn,
               translation: AutoMovieEngineVector3.subtract(
                 now.translation,
-                AutoMovieEngineQuaternion.rotateVector(turn, was.translation),
+                AutoMovieEngineQuaternion.rotateVector(turn, binding.origin),
               ),
             },
-            record.frame,
+            binding.record.frame,
           ),
         );
       },
     };
+  }
+
+  interface IBinding {
+    part: string;
+    index: number;
+    record: IAutoMovieAffordance;
+    origin: IAutoMovieVector3;
+    inverse: IAutoMovieQuaternion;
   }
 
   /*

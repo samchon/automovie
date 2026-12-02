@@ -154,29 +154,12 @@ function prepareAnchor(
   binding: IAutoMovieSoftAnchorBinding,
 ): Anchored {
   if (gripped.includes(particle)) {
-    const sockets: readonly IGripSocket[] = grips.map(
-      (grip: HumanPerformanceSoftBoundary.IGripAnchor): IGripSocket => ({
-        grip,
-        place: HumanPerformanceSoftBoundary.prepareGripSocket(
-          state,
-          bones,
-          grip.person,
-          grip.side,
-        ),
-      }),
-    );
     const owner: ReturnType<typeof HumanPerformanceSoftBoundary.prepareOwner> =
       HumanPerformanceSoftBoundary.prepareOwner(grips, particle);
-    return (k: number, t: number): IPlaced => {
-      const own: HumanPerformanceSoftBoundary.IGripAnchor | undefined =
-        owner(t);
-      return {
-        particle,
-        position: sockets
-          .find(({ grip }: IGripSocket): boolean => grip === own)
-          ?.place(k),
-      };
-    };
+    return (k: number, t: number): IPlaced => ({
+      particle,
+      position: owner(t)?.place(k),
+    });
   }
   if (binding.kind === "node") {
     const first: boolean = particle === 0;
@@ -244,6 +227,9 @@ export namespace HumanPerformanceSoftBoundary {
      * The grip's last film second.
      */
     end: number;
+
+    /* The world point of its hand's socket by replay step. */
+    place: (k: number) => IAutoMovieVector3;
   }
 
   /*
@@ -343,20 +329,23 @@ export namespace HumanPerformanceSoftBoundary {
     const own: readonly IGripAnchor[] = grips.filter(
       (g: IGripAnchor): boolean => g.particle === particle,
     );
-    return (t: number): IGripAnchor | undefined =>
-      own
-        .filter((g: IGripAnchor): boolean => t >= g.start && t < g.end)
-        .reduce<IGripAnchor | undefined>(
-          (last: IGripAnchor | undefined, g: IGripAnchor): IGripAnchor =>
-            last === undefined || g.start >= last.start ? g : last,
-          undefined,
-        );
+    return (t: number): IGripAnchor | undefined => {
+      let last: IGripAnchor | undefined;
+      for (const grip of own)
+        if (
+          grip.start <= t &&
+          t < grip.end &&
+          (last === undefined || grip.start >= last.start)
+        )
+          last = grip;
+      return last;
+    };
   }
 
   /*
    * A hand's grip socket in the world at a step.
    */
-  export function prepareGripSocket(
+  function prepareGripSocket(
     state: IAutoMovieMotionHumanPerformanceState,
     bones: BoneReader,
     person: string,
@@ -378,6 +367,21 @@ export namespace HumanPerformanceSoftBoundary {
         ),
       );
     };
+  }
+
+  /* Prepare each hand's fixed socket and bone reader once for all replays. */
+  export function prepareGripSockets(
+    state: IAutoMovieMotionHumanPerformanceState,
+    bones: BoneReader,
+    windows: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
+  ): (person: string, side: AutoMovieHumanSide) => (k: number) => IAutoMovieVector3 {
+    const hands = new Map<string, Map<AutoMovieHumanSide, (k: number) => IAutoMovieVector3>>();
+    for (const { subject, side } of windows) {
+      let own = hands.get(subject);
+      if (own === undefined) hands.set(subject, (own = new Map()));
+      if (!own.has(side)) own.set(side, prepareGripSocket(state, bones, subject, side));
+    }
+    return (person, side) => hands.get(person)!.get(side)!;
   }
 
   /*
@@ -542,17 +546,6 @@ interface IPlaced {
 
   /* The world point. */
   position: IAutoMovieVector3 | undefined;
-}
-
-/*
- * A grip and its hand's socket by step.
- */
-interface IGripSocket {
-  /* The grip. */
-  grip: HumanPerformanceSoftBoundary.IGripAnchor;
-
-  /* The socket. */
-  place: (k: number) => IAutoMovieVector3;
 }
 
 /*

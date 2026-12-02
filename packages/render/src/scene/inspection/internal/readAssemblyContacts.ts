@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderCollisionSource } from "../../AutoMovieRenderCollisionSource";
+import type { AutoMovieRenderCollisionSource } from "../../AutoMovieRenderCollisionSource";
 import type { AutoMovieRenderInspectionGeometry } from "../../AutoMovieRenderInspectionGeometry";
 import { findCollisionWitness } from "./findCollisionWitness";
 import { readCollisionTopology } from "./readCollisionTopology";
@@ -23,56 +23,12 @@ import { readCollisionTopology } from "./readCollisionTopology";
  * placement relative to the root, so the reading does not depend on where the
  * model stands or what it has done since. Parts whose built bounds overlap are
  * searched both ways for a drawn vertex or edge within `TOUCH` of the other's
- * solid or inside it (`findCollisionWitness`). It is read once per model, at
- * its first collection, and kept for the model's record: the built pose never
- * changes, and binding the model again gives a new record.
- * Parameter root: The model root.
- * Returns: Each touching pair as `uuid|uuid`, the smaller first; empty when the
- * model has no built record.
+ * solid or inside it (`findCollisionWitness`). The assembly binding prepares
+ * these pairs from the built geometry for later checks between rigid groups.
+ * Parameter built: The parts and their built placements.
+ * Returns: Each touching pair as `uuid|uuid`, the smaller first.
  */
 export function readAssemblyContacts(
-  root: THREE.Object3D,
-): ReadonlySet<string> {
-  const built: AutoMovieRenderCollisionSource.IAssemblyBuilt | undefined =
-    AutoMovieRenderCollisionSource.assemblyBuilt(root);
-  if (built === undefined) return EMPTY;
-  const known: ReadonlySet<string> | undefined = CONTACTS.get(built.record);
-  if (known !== undefined) return known;
-  const contacts: ReadonlySet<string> = touching(built);
-  CONTACTS.set(built.record, contacts);
-  return contacts;
-}
-
-export namespace readAssemblyContacts {
-  /*
-   * How near two built parts' drawn surfaces come to count as touching,
-   * metres: a millimetre, below what a camera resolves of a model, so faces
-   * built flush, which rounding can leave a hair apart, count as joined.
-   */
-  export const TOUCH: number = 0.001;
-
-  /*
-   * The key of a pair of parts by their uuids.
-   * Parameter a: One part's uuid.
-   * Parameter b: The other's.
-   * Returns: `uuid|uuid`, the smaller first.
-   */
-  export function key(a: string, b: string): string {
-    return a < b ? `${a}|${b}` : `${b}|${a}`;
-  }
-}
-
-/*
- * Each record's touching pairs, read once.
- */
-const CONTACTS: WeakMap<object, ReadonlySet<string>> = new WeakMap();
-
-const EMPTY: ReadonlySet<string> = new Set();
-
-/*
- * The touching pairs of a built assembly's plain closed meshes.
- */
-function touching(
   built: AutoMovieRenderCollisionSource.IAssemblyBuilt,
 ): ReadonlySet<string> {
   const budget: readCollisionTopology.ILazySurfaceBudget = {
@@ -125,17 +81,23 @@ function touching(
         pair: { first: boxes[i]!.id, second: boxes[j]!.id },
         surfaces,
         solidOf,
-        allowance: (): number => -readAssemblyContacts.TOUCH,
+        allowance: (): number => -TOUCH,
         budget: {
           comparisons: Number.MAX_SAFE_INTEGER,
           surfaceTriangles: Number.MAX_SAFE_INTEGER,
         },
       });
-      if (outcome.success && outcome.type === "witness")
-        found.add(readAssemblyContacts.key(boxes[i]!.id, boxes[j]!.id));
+      if (outcome.success && outcome.type === "witness") {
+        const a: string = boxes[i]!.id;
+        const b: string = boxes[j]!.id;
+        found.add(a < b ? `${a}|${b}` : `${b}|${a}`);
+      }
     }
   return found;
 }
+
+/* Built faces a millimetre apart count as joined. */
+const TOUCH: number = 0.001;
 
 /*
  * A box grown by the touching distance on every side.
@@ -143,14 +105,14 @@ function touching(
 function grown(box: IAutoMovieSubjectBox): IAutoMovieSubjectBox {
   return {
     min: {
-      x: box.min.x - readAssemblyContacts.TOUCH,
-      y: box.min.y - readAssemblyContacts.TOUCH,
-      z: box.min.z - readAssemblyContacts.TOUCH,
+      x: box.min.x - TOUCH,
+      y: box.min.y - TOUCH,
+      z: box.min.z - TOUCH,
     },
     max: {
-      x: box.max.x + readAssemblyContacts.TOUCH,
-      y: box.max.y + readAssemblyContacts.TOUCH,
-      z: box.max.z + readAssemblyContacts.TOUCH,
+      x: box.max.x + TOUCH,
+      y: box.max.y + TOUCH,
+      z: box.max.z + TOUCH,
     },
   };
 }

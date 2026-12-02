@@ -145,7 +145,7 @@ export function prepareHumanPostureTrajectory(
     ],
   );
   const times: number[] = knots.map(
-    (knot: IPrepareHumanPostureTrajectoryKnot): number => knot.seconds,
+    (knot: IPrepareHumanPostureTrajectoryKnot): number => knot.time,
   );
   const trajectory: IPrepareHumanKnotTrajectoryTrajectory = prepareHumanKnotTrajectory(
     positions.map(

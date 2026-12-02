@@ -50,6 +50,9 @@ export namespace crutchWalkTrajectory {
      */
     end: number;
 
+    /* Seconds from lift to plant. */
+    duration: number;
+
     /*
      * The floor frames before and after.
      */
@@ -276,6 +279,7 @@ export namespace crutchWalkTrajectory {
         return {
           start: lift,
           end: plant,
+          duration: plant - lift,
           floor: [before, next],
           position: AutoMovieEngineVector3.prepareLerp(
             before.position,
@@ -321,7 +325,7 @@ export namespace crutchWalkTrajectory {
         const done: number = ended(t);
         return done === 0 ? start : moves[done - 1]!.floor[1];
       }
-      const ratio: number = (t - move.start) / (move.end - move.start);
+      const ratio: number = (t - move.start) / move.duration;
       return advancing(move, ratio, share(ratio));
     };
   }
@@ -350,7 +354,7 @@ export namespace crutchWalkTrajectory {
     return (t: number): IAutoMovieVector3 => {
       const leg: IGripped | undefined = holding(t);
       if (leg === undefined) return STILL;
-      const ratio: number = (t - leg.start) / (leg.end - leg.start);
+      const ratio: number = (t - leg.start) / leg.duration;
       const blend: number = share(ratio);
       return AutoMovieEngineVector3.subtract(
         placePoint(advancing(leg, ratio, blend), grip),

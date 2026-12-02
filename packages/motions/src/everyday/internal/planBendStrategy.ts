@@ -414,19 +414,18 @@ export function planBendStrategy(
   // body with both hands placed. The reaching and returning trajectories
   // meet on this single key regardless of how long it is held.
   const held: IAutoMovieMotionHumanPosture = braced ?? trajectory.posture(down);
-  const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-    t,
-    channels,
-    projection,
-  ) =>
-    t < down || down + hold <= t
-      ? trajectory.posture(t < down ? t : t - hold, channels, projection)
-      : held;
+  const withHold = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read =>
+    (t, projection, evaluation) =>
+      t < down || down + hold <= t
+        ? read(t < down ? t : t - hold, projection, evaluation)
+        : held;
   return {
     ...trajectory,
     ...HumanPhysics.declared(context.params, window),
     end: duration,
     events: clock.events(),
-    posture,
+    posture: withHold(trajectory.posture),
+    preparePosture: (channels) =>
+      withHold(trajectory.preparePosture?.(channels) ?? trajectory.posture),
   };
 }

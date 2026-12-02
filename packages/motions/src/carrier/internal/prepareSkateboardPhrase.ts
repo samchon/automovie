@@ -410,11 +410,13 @@ export function prepareSkateboardPhrase(
         right: rightGoal.point,
       },
     );
-    // A foot is planted inside any of its contact windows.
+    // Interior windows are half-open. The board still bears both feet at
+    // the terminal pose, where the final landing windows end together.
     const planted = (part: "leftFoot" | "rightFoot"): boolean =>
       contacts.some(
         (window: IAutoMovieMotionHumanContactWindow): boolean =>
-          window.part === part && window.start <= ratio && ratio < window.end,
+          window.part === part && window.start <= ratio &&
+          (ratio < window.end || (ratio === 1 && window.end === 1)),
       );
     limbs.leftLeg = {
       ...limbs.leftLeg!,

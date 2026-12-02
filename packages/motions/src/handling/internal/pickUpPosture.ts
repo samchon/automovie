@@ -15,7 +15,7 @@ import type {
 import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
 import { bend } from "../../everyday/internal/bend";
 import { prepareBendLowerLateralTilt } from "../../compose/internal/bendLowerLateralTilt";
-import { prepareBendLower } from "../../compose/internal/prepareBendLower";
+import { prepareBendLowerLower } from "../../compose/internal/bendLowerLower";
 import { prepareBendLowerFold } from "../../everyday/internal/bendLowerFold";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { pickUpPostureLeaned } from "./pickUpPostureLeaned";
@@ -199,7 +199,7 @@ export namespace pickUpPosture {
         fix: "step closer to the prop first",
       });
     }
-    const prepare: ReturnType<typeof prepareBendLower> = prepareBendLower(
+    const prepare: ReturnType<typeof prepareBendLowerLower> = prepareBendLowerLower(
       context.body,
       solved.strategy,
     );

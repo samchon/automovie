@@ -3,11 +3,10 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanTurnOver,
   IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
@@ -37,16 +36,6 @@ import { LIE_DOWN_POSES_POSES } from "../../compose/floor/lieDownPoses";
  * Events: `turning` at the start, the position turned to (`supine`,
  * `lateralLeft`, `prone` or `lateralRight`) and `settled` when the turn ends.
  */
-export const turnOver: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTurnOver> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "turnOver",
-    interrupts: {
-      any: [
-        { window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 },
-      ],
-    },
-    plan: act,
-  });
 
 /*
  * Seconds of each quarter turn, read at the performer's skill and scattered
@@ -96,9 +85,9 @@ const KEYS: readonly IAutoMovieMotionHumanPosture["joints"][] = [
  * When the hold is negative, the body is not lying, or the support names no
  * lying surface of its prop.
  */
-function act(
+export function turnOver(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTurnOver>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanTurnOver = context.params;
   const hold: number = AutoMovieMotionHumanRefusal.Bound.least("hold", p.hold ?? 0, 0, "s");
   if (context.entry.base.kind !== "lying")
@@ -136,10 +125,9 @@ function act(
   // Each quarter's key: the entry as it lay, then the side postures turned
   // to on the way, the last exactly at the position named; every key places
   // the pelvis where it lay.
-  const pelvis: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+  const pelvis: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: { type: "link", link: "hips" },
-    seconds: 0,
-  }).position;
+  })(0).position;
   const keys: IAutoMovieMotionHumanPose.IKey<string>[] = Array.from(
     { length: quarters + 1 },
     (_: unknown, k: number): IAutoMovieMotionHumanPose.IKey<string> => ({
@@ -159,7 +147,12 @@ function act(
       },
     }),
   );
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    interrupts: {
+      any: [
+        { window: { start: "settled", end: 1 }, kind: "inertialize", entry: 0 },
+      ],
+    },
     phases,
     base: AutoMovieMotionHumanBase.lie(context, { phases }),
     decisive: p.to,
@@ -180,7 +173,7 @@ function act(
         pivot: "hips",
       }),
     ],
-  };
+  });
 }
 
 /*

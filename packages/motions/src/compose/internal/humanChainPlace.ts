@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
-  IAutoMovieJointAxes,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -14,7 +13,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
-  IAutoMovieRestFrame,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -46,8 +44,10 @@ export function prepareHumanChainPlace(
   const links: readonly ILink[] = chain.bones.map(
     (bone: AutoMovieHumanoidBone): ILink => ({
       index: AutoMovieEngineBoneIndex[bone],
-      axes: axesOf(bone),
-      rest: AutoMovieEngineHumanoidRestFrame[bone],
+      compose: AutoMovieEngineKinematics.prepareJointToQuaternion(
+        axesOf(bone),
+        AutoMovieEngineHumanoidRestFrame[bone],
+      ),
     }),
   );
   const parent: number | undefined =
@@ -65,12 +65,8 @@ export function prepareHumanChainPlace(
       parent === undefined ? undefined : bones[parent];
     return {
       base: links.map(
-        ({ index, axes, rest }: ILink): IAutoMovieQuaternion =>
-          AutoMovieEngineKinematics.jointToQuaternion(
-            records[index] ?? REST_JOINT,
-            axes,
-            rest,
-          ),
+        ({ index, compose }: ILink): IAutoMovieQuaternion =>
+          compose(records[index] ?? REST_JOINT),
       ),
       parent:
         root === undefined
@@ -93,8 +89,7 @@ export function prepareHumanChainPlace(
  */
 interface ILink {
   index: number;
-  axes: IAutoMovieJointAxes | undefined;
-  rest: IAutoMovieRestFrame | undefined;
+  compose: ReturnType<typeof AutoMovieEngineKinematics.prepareJointToQuaternion>;
 }
 
 /*

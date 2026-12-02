@@ -77,14 +77,16 @@ export namespace AutoMovieHumanHandDigitBones {
           AutoMovieHumanHandDigitLaw.linePoint(d, d.cap),
         ),
       );
+    const widthAt = AutoMovieHumanMonotoneCubic.prepareInterpolate(width);
+    const depthAt = AutoMovieHumanMonotoneCubic.prepareInterpolate(depth);
     function size(s: number): [number, number] {
       const f: number = Math.min(
         d.cap,
         Math.min(1, Math.max(0, (s - rootAt) / (length - rootAt))) * formEnd,
       );
       return [
-        AutoMovieHumanMonotoneCubic.interpolate(width, f) * hand.across,
-        AutoMovieHumanMonotoneCubic.interpolate(depth, f) * hand.through,
+        widthAt(f) * hand.across,
+        depthAt(f) * hand.through,
       ];
     }
     function radius(s: number): number {
@@ -109,11 +111,15 @@ export namespace AutoMovieHumanHandDigitBones {
 
     // The form's own section, its palmar half's share of the depth by phalanx:
     // the thumb's base, and the root every finger's span law scales to.
-    function formBase(s: number): [number, number, number] {
-      const [w, h] = size(s);
-      const r: number = AutoMovieHumanDigitPalmarShare.at(s, joints, length);
+    function prepareFormBase(): (s: number) => [number, number, number] {
+      const palmarShare: (s: number) => number =
+        AutoMovieHumanDigitPalmarShare.prepareShare(joints, length);
 
-      return [w, (2 * h * r) / (1 + r), (2 * h) / (1 + r)];
+      return (s: number): [number, number, number] => {
+        const [w, h] = size(s);
+        const r: number = palmarShare(s);
+        return [w, (2 * h * r) / (1 + r), (2 * h) / (1 + r)];
+      };
     }
 
     // The form's cap, the end of the distal span: where its radius reaches
@@ -125,7 +131,7 @@ export namespace AutoMovieHumanHandDigitBones {
     });
     const thumb: boolean = rootAt === 0;
     const base: (s: number) => [number, number, number] = thumb
-      ? formBase
+      ? prepareFormBase()
       : AutoMovieHumanDigitProfile.span(size(rootAt), [
           rootAt,
           joints[0]!,

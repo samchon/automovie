@@ -38,22 +38,22 @@ export namespace AutoMovieEnginePhysicalSwingReference {
   ): (
     moment: AutoMovieEnginePhysicalSwingReference.IInput,
   ) => IAutoMovieRigidTransform[] {
+    const children: Record<string, number | undefined> = Object.create(null);
     const links: IComputeLink[] = joints.map(
-      (joint: IAutoMoviePhysicalJoint, index: number): IComputeLink => ({
-        parent: joints
-          .slice(0, index)
-          .findLastIndex(
-            (earlier: IAutoMoviePhysicalJoint): boolean =>
-              earlier.child === joint.parent,
+      (joint: IAutoMoviePhysicalJoint, index: number): IComputeLink => {
+        const parent: number = children[joint.parent] ?? -1;
+        children[joint.child] = index;
+        return {
+          parent,
+          relative:
+            AutoMovieEnginePhysics.preparePhysicalJointRelativeRotation(joint),
+          parentFrame: joint.parentFrame,
+          childPosition: joint.childFrame.position,
+          childInverse: AutoMovieEngineQuaternion.inverse(
+            joint.childFrame.rotation,
           ),
-        relative:
-          AutoMovieEnginePhysics.preparePhysicalJointRelativeRotation(joint),
-        parentFrame: joint.parentFrame,
-        childPosition: joint.childFrame.position,
-        childInverse: AutoMovieEngineQuaternion.inverse(
-          joint.childFrame.rotation,
-        ),
-      }),
+        };
+      },
     );
     return (
       moment: AutoMovieEnginePhysicalSwingReference.IInput,
@@ -62,11 +62,10 @@ export namespace AutoMovieEnginePhysicalSwingReference {
       const out: IAutoMovieRigidTransform[] = [];
       for (const link of links) {
         const parent: IAutoMovieRigidTransform = out[link.parent] ?? moment.base;
-        const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
+        const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareSlerp(
           link.relative(moment.actual),
           link.relative(moment.fit),
-          share,
-        );
+        )(share);
         const rotation: IAutoMovieQuaternion =
           AutoMovieEngineQuaternion.normalize(
             AutoMovieEngineQuaternion.multiply(
@@ -193,18 +192,27 @@ export namespace AutoMovieEnginePhysicalSwingReference {
     const { profile, chain, localPoint, iterations, tolerance } = fixed;
     const root: string = chain[0]!;
     const foot: string = chain[chain.length - 1]!;
+    const first: IAutoMoviePhysicalJoint | undefined = profile.joints.find(
+      (joint) => joint.child === root,
+    );
+    const children: Map<string, IAutoMoviePhysicalJoint[]> = new Map();
+    for (const joint of profile.joints) {
+      const next: IAutoMoviePhysicalJoint[] | undefined = children.get(joint.parent);
+      if (next === undefined) children.set(joint.parent, [joint]);
+      else next.push(joint);
+    }
     const joints: IAutoMoviePhysicalJoint[] = [];
-    for (const joint of profile.joints)
-      if (
-        joint.child === root ||
-        joint.parent === root ||
-        joints.some(
-          (earlier: IAutoMoviePhysicalJoint): boolean =>
-            earlier.child === joint.child || earlier.child === joint.parent,
-        )
-      )
+    const seen: Set<string> = new Set([root]);
+    if (first !== undefined) joints.push(first);
+    // Composition needs the parent pose even when joints are declared out of order.
+    const subtree: string[] = [root];
+    for (const parent of subtree)
+      for (const joint of children.get(parent) ?? []) {
+        if (seen.has(joint.child)) continue;
+        seen.add(joint.child);
         joints.push(joint);
-    const first: IAutoMoviePhysicalJoint | undefined = joints[0];
+        subtree.push(joint.child);
+      }
     const ankle: IAutoMoviePhysicalJoint | undefined = joints.find(
       (joint: IAutoMoviePhysicalJoint): boolean => joint.child === foot,
     );
@@ -216,19 +224,16 @@ export namespace AutoMovieEnginePhysicalSwingReference {
         );
       };
     const { parent } = first;
-    const subtree: string[] = [
-      root,
-      ...joints.map((joint: IAutoMoviePhysicalJoint): string => joint.child),
-    ];
+    const chainBones: ReadonlySet<string> = new Set(chain);
     const composeChain: ICompose = prepareCompose(
       joints.filter((joint: IAutoMoviePhysicalJoint): boolean =>
-        chain.includes(joint.child),
+        chainBones.has(joint.child),
       ),
     );
     const composeBelow: ICompose = prepareCompose(
       joints.filter(
         (joint: IAutoMoviePhysicalJoint): boolean =>
-          !chain.includes(joint.child),
+          !chainBones.has(joint.child),
       ),
     );
     const ankleOf: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3 =
@@ -252,6 +257,21 @@ export namespace AutoMovieEnginePhysicalSwingReference {
     const lacked: "x" | "y" | "z" | undefined =
       lacks.length === 1 ? lacks[0] : undefined;
     const above: string[] = chain.slice(0, -1);
+    let solve: ReturnType<
+      typeof AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets
+    >;
+    try {
+      solve = AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets({
+        profile,
+        bones: above,
+      });
+    } catch (error) {
+      // Report an invalid forest after the pose's earlier reads, as before.
+      solve = () => {
+        throw error;
+      };
+    }
+    const endpoint: IAutoMovieVector3 = localPoint ?? { x: 0, y: 0, z: 0 };
     return (
       moment: Omit<
         IPoseInput,
@@ -270,7 +290,7 @@ export namespace AutoMovieEnginePhysicalSwingReference {
       moment.goal,
       AutoMovieEngineQuaternion.rotateVector(
         moment.rotation,
-        localPoint ?? { x: 0, y: 0, z: 0 },
+        endpoint,
       ),
     );
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -281,17 +301,15 @@ export namespace AutoMovieEnginePhysicalSwingReference {
       ),
     );
     // The joints above the ankle bring the shank's ankle anchor to it.
-    const solved: IAutoMovieSolvePhysicalArticulationTargets.IResult =
-      AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets({ profile, bones: above })({ targets: start, measure: (
-          poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-        ): number[] => {
-          const anchor: IAutoMovieVector3 = ankleOf(poses[ankle.parent]!);
-          return [
-            anchor.x - centre.x,
-            anchor.y - centre.y,
-            anchor.z - centre.z,
-          ];
-        }, iterations, tolerance });
+    const solved: IAutoMovieSolvePhysicalArticulationTargets.IResult = solve({
+      targets: start,
+      measure: (poses): number[] => {
+        const anchor: IAutoMovieVector3 = ankleOf(poses[ankle.parent]!);
+        return [anchor.x - centre.x, anchor.y - centre.y, anchor.z - centre.z];
+      },
+      iterations,
+      tolerance,
+    });
     let out: Record<string, IAutoMovieRigidTransform> = {
       ...solved.targets,
     };
@@ -356,7 +374,8 @@ export namespace AutoMovieEnginePhysicalSwingReference {
       // The secant method from the seed's swivel, zero.
       let a: number = 0;
       let b: number = 0.05;
-      let fa: number = missing(a);
+      const seedError: number = missing(a);
+      let fa: number = seedError;
       let fb: number = missing(b);
       for (let i: number = 0; i < 12 && Math.abs(fb) > 1e-12; i++) {
         if (Math.abs(fb - fa) <= 1e-15) break;
@@ -365,7 +384,7 @@ export namespace AutoMovieEnginePhysicalSwingReference {
         b = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, next));
         fb = missing(b);
       }
-      if (Math.abs(fb) < Math.abs(missing(0))) out = swivel(b);
+      if (Math.abs(fb) < Math.abs(seedError)) out = swivel(b);
     }
     // The ankle takes the planned foot's rotation relative to the shank,
     // admitted to its axes and limits; the foot hangs from the anchor.
@@ -392,8 +411,9 @@ export namespace AutoMovieEnginePhysicalSwingReference {
       rotation: turned,
     };
     out = composeBelow({ ...out, [foot]: standing }, moment.authored);
-    const result: Record<string, IAutoMovieRigidTransform> = {};
-    for (const bone of subtree) if (out[bone]) result[bone] = out[bone]!;
+    const result: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
+      subtree.filter((bone) => Object.hasOwn(out, bone)).map((bone) => [bone, out[bone]!]),
+    );
     const reached: IAutoMovieVector3 = tipOf(out[foot]!);
     return {
       targets: result,

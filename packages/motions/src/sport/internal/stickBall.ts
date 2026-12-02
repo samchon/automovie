@@ -11,6 +11,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanPlaced,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanPropReader,
@@ -26,21 +27,22 @@ import type {
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { humanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
-import { humanPlacedShoulders } from "../../compose/internal/humanPlacedShoulders";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { prepareHumanPlacedJoint } from "../../compose/internal/humanPlacedJoint";
+import { prepareHumanPlacedShoulders } from "../../compose/internal/humanPlacedShoulders";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanGripFingers } from "../../compose/internal/humanGripFingers";
+import { prepareHumanGripFingers } from "../../compose/internal/humanGripFingers";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { throwObjectCurve } from "../../throwing/internal/throwObjectCurve";
-import { admitPuckContact } from "./admitPuckContact";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareThrowObjectCurve } from "../../throwing/internal/throwObjectCurve";
+import { prepareAdmitPuckContact } from "./admitPuckContact";
 import { stickBallClock } from "./stickBallClock";
 import { stickBallModel } from "./stickBallModel";
 import { stickBallPoint } from "./stickBallPoint";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { humanTimingAimed } from "../../compose/internal/humanTimingAimed";
+import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
@@ -131,7 +133,10 @@ export namespace stickBall {
         ),
       );
     }
-
+    const gripsAt: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
+      left: gripOf("left"),
+      right: gripOf("right"),
+    };
     // A hand that does not hold the stick at the entry (`entry.holds`) takes
     // its grip first, timed as a reach-to-grasp onto the shaft (McIntosh,
     // Mon-Williams and Tresilian 2018, `humanTimingAimed`),
@@ -141,23 +146,32 @@ export namespace stickBall {
       (hand: AutoMovieHumanSide): boolean =>
         context.entry.holds[hand] !== params.stick,
     );
+    const initialPoints:
+      | Record<AutoMovieHumanSide, IAutoMovieVector3>
+      | undefined =
+      reaching.length === 0
+        ? undefined
+        : {
+            left: stickBallModel.world(initial, gripsAt.left),
+            right: stickBallModel.world(initial, gripsAt.right),
+          };
     let taken: number = 0;
+    const aimTime = prepareHumanTimingAimed(shaft.width ?? 0);
     for (const hand of reaching) {
-      const bones: IAutoMovieResolvedBones = poseBones(
+      const bones: IAutoMovieResolvedBones = preparePoseBones(
         body,
-        context.entry.pose,
         HumanHand.frameBones(body, hand, "grip"),
-      );
+      )(context.entry.pose);
+      const frame = HumanHand.prepareFrame(body, hand, "grip");
       taken = Math.max(
         taken,
-        humanTimingAimed(
+        aimTime(
           AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(
-              stickBallModel.world(initial, gripOf(hand)),
-              HumanHand.frame(body, bones, hand, "grip").point,
+              initialPoints![hand],
+              frame(bones).point,
             ),
           ),
-          shaft.width ?? 0,
         ),
       );
     }
@@ -171,11 +185,11 @@ export namespace stickBall {
     const cue: IAutoMovieMotionHumanPosture = base.posture(time);
 
     const ballFrame: IAutoMovieRigidTransform = ball.frame(filmTime);
-    const ballShape: HumanBall.IBall = HumanBall.placed(
+    const ballMaterial: HumanBall.IPlaced = HumanBall.preparePlaced(
       ball.prop,
-      () => ballFrame,
       "ball",
     );
+    const ballShape: HumanBall.IBall = ballMaterial.read(ballFrame);
     const scoop: boolean = params.kind === "lacrosseScoop";
     const pocketPass: boolean = params.kind === "lacrossePass";
     const pocket: boolean = scoop || pocketPass;
@@ -246,8 +260,10 @@ export namespace stickBall {
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       humanFrameTurn(yaw),
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(stickBallModel.SIDE, pitch),
-        AutoMovieEngineQuaternion.fromAxisAngle(stickBallModel.FORWARD, roll),
+        AutoMovieEngineQuaternion.prepareAxisAngle(stickBallModel.SIDE)(pitch),
+        AutoMovieEngineQuaternion.prepareAxisAngle(stickBallModel.FORWARD)(
+          roll,
+        ),
       ),
     );
     const rim: IAutoMovieAffordance | undefined = ice
@@ -264,7 +280,7 @@ export namespace stickBall {
           );
     const strokePoint: IAutoMovieVector3 = pocketPass
       ? AutoMovieEngineVector3.add(
-          humanPlacedShoulders(body, cue),
+          prepareHumanPlacedShoulders(body)(cue),
           AutoMovieEngineVector3.scale(line, 0.4 * arm),
         )
       : scoop
@@ -298,20 +314,22 @@ export namespace stickBall {
       travel,
       1 / followSpan,
     );
-    const approachPath: (ratio: number) => IAutoMovieVector3 = throwObjectCurve(
-      initial.position,
-      stickBallModel.REST,
-      impact.position,
-      through,
-      time - taken,
-    );
-    const followPath: (ratio: number) => IAutoMovieVector3 = throwObjectCurve(
-      impact.position,
-      through,
-      AutoMovieEngineVector3.add(impact.position, travel),
-      stickBallModel.REST,
-      followSpan,
-    );
+    const approachPath: (t: number) => IAutoMovieVector3 =
+      prepareThrowObjectCurve(
+        initial.position,
+        stickBallModel.REST,
+        impact.position,
+        through,
+        time - taken,
+      );
+    const followPath: (t: number) => IAutoMovieVector3 =
+      prepareThrowObjectCurve(
+        impact.position,
+        through,
+        AutoMovieEngineVector3.add(impact.position, travel),
+        stickBallModel.REST,
+        followSpan,
+      );
     const approach: ReturnType<typeof prepareMotionClock> = prepareMotionClock(
       clock,
       "gripped",
@@ -328,7 +346,10 @@ export namespace stickBall {
     // 6:225), so the working point runs on along the travel while the top
     // hand stays where the stroke left it. Translated whole instead, the
     // stick would carry the top hand across the body, through the other arm.
-    const pivot: IAutoMovieVector3 = stickBallModel.world(impact, gripOf(rear));
+    const pivot: IAutoMovieVector3 = stickBallModel.world(
+      impact,
+      gripsAt[rear],
+    );
     const outward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       stickBallModel.world(impact, workingPoint),
       pivot,
@@ -341,13 +362,12 @@ export namespace stickBall {
     const lever: number = AutoMovieEngineVector3.length(outward);
     const levered: boolean =
       AutoMovieEngineVector3.length(hinge) > 1e-6 * lever && lever > 0;
-    const turnAbout:
-      | ((angle: number) => IAutoMovieQuaternion)
-      | undefined = levered
-      ? AutoMovieEngineQuaternion.prepareAxisAngle(
-          AutoMovieEngineVector3.normalize(hinge),
-        )
-      : undefined;
+    const turnAbout: ((angle: number) => IAutoMovieQuaternion) | undefined =
+      levered
+        ? AutoMovieEngineQuaternion.prepareAxisAngle(
+            AutoMovieEngineVector3.normalize(hinge),
+          )
+        : undefined;
     const approachTurn: (ratio: number) => IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareSlerp(initial.rotation, impact.rotation);
     const arm0: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -361,10 +381,9 @@ export namespace stickBall {
       posture: IAutoMovieMotionHumanPosture,
       t: number,
     ): IAutoMovieRigidTransform {
-      if (t < taken) return initial;
       if (t < time)
         return {
-          position: approachPath(approach.linear(t)),
+          position: approachPath(t - taken),
           rotation: approachTurn(approach.progress(t)),
         };
       const carried: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -372,7 +391,7 @@ export namespace stickBall {
         follow.progress(t),
       );
       const moved: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        followPath(follow.linear(t)),
+        followPath(Math.min(followSpan, t - time)),
         impact.position,
       );
       if (turnAbout === undefined)
@@ -384,10 +403,9 @@ export namespace stickBall {
           rotation: impact.rotation,
         };
       // The working point's advance along the travel is an arc of the lever.
-      const turn: IAutoMovieQuaternion =
-        turnAbout(
-          (AutoMovieEngineVector3.dot(moved, along) / lever) * (180 / Math.PI),
-        );
+      const turn: IAutoMovieQuaternion = turnAbout(
+        (AutoMovieEngineVector3.dot(moved, along) / lever) * (180 / Math.PI),
+      );
       return {
         position: AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.add(
@@ -407,8 +425,15 @@ export namespace stickBall {
     const holds: IAutoMovieMotionPropHold[] = [];
     const taking: ReturnType<typeof prepareMotionClock> | undefined =
       taken > 0 ? prepareMotionClock(clock, "start", "gripped") : undefined;
+    const initialForward: IAutoMovieVector3 | undefined =
+      taking === undefined
+        ? undefined
+        : AutoMovieEngineQuaternion.rotateVector(
+            initial.rotation,
+            stickBallModel.FORWARD,
+          );
     for (const hand of [head, rear]) {
-      const grip: IAutoMovieVector3 = gripOf(hand);
+      const grip: IAutoMovieVector3 = gripsAt[hand];
       const takes: boolean =
         taking !== undefined && context.entry.holds[hand] !== params.stick;
       const weight: (t: number) => number =
@@ -417,11 +442,21 @@ export namespace stickBall {
         stickBallModel.SIDE,
         hand === "left" ? -1 : 1,
       );
-      const shoulder: IAutoMovieVector3 = humanPlacedJoint(
+      const initialPlace: IAutoMovieMotionHumanPlaced.IPlace | undefined =
+        initialForward === undefined
+          ? undefined
+          : {
+              point: initialPoints![hand],
+              facing: AutoMovieEngineQuaternion.rotateVector(
+                initial.rotation,
+                facing,
+              ),
+              forward: initialForward,
+            };
+      const shoulder: IAutoMovieVector3 = prepareHumanPlacedJoint(
         body,
-        cue,
         `${hand}UpperArm`,
-      );
+      )(cue);
       const reach: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
           stickBallModel.world(impact, grip),
@@ -429,7 +464,7 @@ export namespace stickBall {
         ),
       );
       const handOffset: number = AutoMovieEngineVector3.length(
-        HumanHand.offset(body, hand, "grip", "fist").point,
+        HumanHand.prepareOffset(body, hand, "grip", "fist")().point,
       );
       if (reach > arm + handOffset)
         throw new AutoMovieMotionHumanRefusal({
@@ -440,16 +475,17 @@ export namespace stickBall {
           fix: "bring the ball within reach of the body on the declared support or change the heading",
         });
       primitives.push(
-        ...AutoMovieMotionHumanPlaced.arm({
+        ...humanPlacedArm({
           body,
           side: hand,
-          from: 0,
-          to: clock.end,
-          rest: humanArmAnglesAngles(context.entry.pose, hand),
+          start: 0,
+          end: clock.end,
+          rest: prepareHumanArmAnglesAngles(hand)(context.entry.pose),
           weight,
           surface: "grip",
           shape: "fist",
           place: (posture: IAutoMovieMotionHumanPosture, t: number) => {
+            if (initialPlace !== undefined && t < taken) return initialPlace;
             const frame: IAutoMovieRigidTransform = tool(posture, t);
             return {
               point: stickBallModel.world(frame, grip),
@@ -478,7 +514,7 @@ export namespace stickBall {
         start: takes ? taken / clock.end : 0,
         fingers: takes
           ? HumanHandShape(hand, "fist")
-          : humanGripFingers(context.entry.pose, hand),
+          : prepareHumanGripFingers(hand)(context.entry.pose),
       });
     }
 
@@ -489,16 +525,14 @@ export namespace stickBall {
       primitives,
     });
     if (ice)
-      admitPuckContact(
+      prepareAdmitPuckContact(
         context,
         action,
         initial,
         working,
         strokePoint,
         line,
-        time,
-        taken,
-      );
+      )(time, taken);
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
       ...action.contacts,
       ...grips,
@@ -545,7 +579,7 @@ export namespace stickBall {
         ? {
             sphere: {
               radius: ballShape.radius,
-              centre: stickBallPoint(ball, "grip").frame.translation,
+              centre: ballMaterial.grip,
             },
           }
         : {}),

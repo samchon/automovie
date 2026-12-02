@@ -3,7 +3,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { displayHumanPosture } from "../../posture/internal/displayHumanPosture";
+import { prepareDisplayHumanPosture } from "../../posture/internal/displayHumanPosture";
 import type { IHumanGoalKey } from "./IHumanGoalKey";
 
 /*
@@ -12,12 +12,14 @@ import type { IHumanGoalKey } from "./IHumanGoalKey";
 export function prepareDisplayHumanGoalKey(
   context: IAutoMovieMotionHumanActionContext,
 ): (key: IHumanGoalKey) => IAutoMoviePose {
+  const display: ReturnType<typeof prepareDisplayHumanPosture> =
+    prepareDisplayHumanPosture(context.body, context.entry.pose);
   return (key: IHumanGoalKey): IAutoMoviePose => {
     context.work?.({
       kind: "fit",
       operation: "displayHumanPosture",
       command: "prepareHumanGoalTracks",
     });
-    return displayHumanPosture(context.body, key.posture, context.entry.pose);
+    return display(key.posture);
   };
 }

@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
@@ -32,21 +32,21 @@ export function prepareCrawlDownResolution(
     HUMAN_BONES_SHOULDERS,
   );
   const knees: IHumanPoseBones = preparePoseBones(body, KNEES);
+  const resolve = prepareResolveHumanPosture(body);
 
   /*
    * Project and fit each actual candidate before reading its requested frames.
    */
   function pose(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
-    return resolveHumanPosture(body, posture).pose;
+    return resolve(posture).pose;
   }
   return {
     shoulders: (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
       const bones: IAutoMovieResolvedBones = shoulders(pose(posture));
-      return AutoMovieEngineVector3.lerp(
+      return AutoMovieEngineVector3.prepareLerp(
         bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
         bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
-        0.5,
-      );
+      )(0.5);
     },
     knees: (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
       knees(pose(posture)),

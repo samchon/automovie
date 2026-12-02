@@ -92,7 +92,7 @@ export namespace exerciseLunge {
     const sink: number = Math.max(0, hip.y - low) * extent;
     const heel: number =
       90 - (prepareHumanRangeLimit(LEGS[trail].foot)("flexion") ?? 0);
-    const pivot: ReturnType<ReturnType<ReturnType<typeof prepareHumanFootPivot>>> =
+    const pivot: ReturnType<ReturnType<typeof prepareHumanFootPivot>> =
       prepareHumanFootPivot(
         body,
         trail,

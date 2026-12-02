@@ -207,22 +207,46 @@ export namespace HumanArmMotionBound {
    * Returns: The reader at a configuration: null where it is invalid; its
    * reading otherwise.
    */
-  export function prepareRead(
+  export function prepareStates(
     c: HumanArmTrajectoryModel.IContext,
     waypoints: readonly IWaypoint[],
-  ): (state: IState) => IRead | null {
+  ): {
+    read: (state: IState) => IRead | null;
+    compared: (state: IState) => ICompared;
+  } {
     const chains: ReturnType<typeof prepareChains> = prepareChains(c);
-    return (state: IState): IRead | null => {
-      const excess: IHumanArmExcess = createHumanArmExcess();
-      const { approach, hold }: IWaypoint = waypoints[state.k]!;
-      if (
-        !(
-          (state.tasks ? hold : approach)(state.q, excess).value <=
-          HUMAN_ARM_TRAJECTORY_TOLERANCE
+    const coordinates: readonly ReturnType<
+      typeof prepareHumanArmCoordinateExcess
+    >[] = c.setups.map(
+      (
+        _: IAutoMovieMotionHumanArmGeometry.ISetup,
+        a: number,
+      ): ReturnType<typeof prepareHumanArmCoordinateExcess> =>
+        prepareHumanArmCoordinateExcess(c, a),
+    );
+    return {
+      read: (state: IState): IRead | null => {
+        const excess: IHumanArmExcess = createHumanArmExcess();
+        const { approach, hold }: IWaypoint = waypoints[state.k]!;
+        if (
+          !(
+            (state.tasks ? hold : approach)(state.q, excess).value <=
+            HUMAN_ARM_TRAJECTORY_TOLERANCE
+          )
         )
-      )
-        return null;
-      return { k: state.k, chains: chains(state), margins: margins(excess) };
+          return null;
+        return { k: state.k, chains: chains(state), margins: margins(excess) };
+      },
+      compared: (state: IState): ICompared => ({
+        ...state,
+        chains: chains(state),
+        ranged: state.q.every((v: readonly number[], a: number): boolean =>
+          coordinates[a]!(v).every(
+            (term: IHumanArmViolation): boolean =>
+              !(term.value > HUMAN_ARM_TRAJECTORY_TOLERANCE),
+          ),
+        ),
+      }),
     };
   }
 
@@ -236,65 +260,15 @@ export namespace HumanArmMotionBound {
   ): IWaypoint[] {
     const invalid: ReturnType<typeof prepareHumanArmTrajectoryInvalid> =
       prepareHumanArmTrajectoryInvalid(c);
-    return c.times.map(
-      (_: number, k: number): IWaypoint => ({
-        approach: invalid(k, false, false),
-        hold: invalid(k, false, true),
-      }),
-    );
+    return c.times.map((_: number, k: number): IWaypoint => invalid(k));
   }
 
   /*
    * A waypoint's validity, with and without the hold's task points.
    */
-  export interface IWaypoint {
-    /*
-     * Without them.
-     */
-    approach: Validity;
-
-    /*
-     * With them.
-     */
-    hold: Validity;
-  }
-
-  /*
-   * A waypoint's validity.
-   */
-  type Validity = ReturnType<
+  export type IWaypoint = ReturnType<
     ReturnType<typeof prepareHumanArmTrajectoryInvalid>
   >;
-
-  /*
-   * A configuration with what its certificates read of it.
-   * Parameter c: The context.
-   * Returns: The reader at a configuration.
-   */
-  export function prepareCompared(
-    c: HumanArmTrajectoryModel.IContext,
-  ): (state: IState) => ICompared {
-    const chains: ReturnType<typeof prepareChains> = prepareChains(c);
-    const coordinates: readonly ReturnType<
-      typeof prepareHumanArmCoordinateExcess
-    >[] = c.setups.map(
-      (
-        _: IAutoMovieMotionHumanArmGeometry.ISetup,
-        a: number,
-      ): ReturnType<typeof prepareHumanArmCoordinateExcess> =>
-        prepareHumanArmCoordinateExcess(c, a),
-    );
-    return (state: IState): ICompared => ({
-      ...state,
-      chains: chains(state),
-      ranged: state.q.every((v: readonly number[], a: number): boolean =>
-        coordinates[a]!(v).every(
-          (term: IHumanArmViolation): boolean =>
-            !(term.value > HUMAN_ARM_TRAJECTORY_TOLERANCE),
-        ),
-      ),
-    });
-  }
 
   /*
    * The margins a pair reading leaves, millimetres by bucket: how far below
@@ -408,17 +382,13 @@ export namespace HumanArmMotionBound {
   function prepareChains(
     c: HumanArmTrajectoryModel.IContext,
   ): (state: IState) => IChain[] {
-    const resolves: readonly ReturnType<typeof prepareResolveHumanArmChain>[] =
-      c.setups.map(
-        (
-          setup: IAutoMovieMotionHumanArmGeometry.ISetup,
-        ): ReturnType<typeof prepareResolveHumanArmChain> =>
-          prepareResolveHumanArmChain(setup),
-      );
+    const resolves = c.setups.map((setup, a: number) =>
+      c.frames[a]!.map(prepareResolveHumanArmChain(setup)),
+    );
     return (state: IState): IChain[] =>
       state.q.map(
         (v: readonly number[], a: number): IChain =>
-          resolves[a]!(c.frames[a]![state.k]!)(v),
+          resolves[a]![state.k]!(v),
       );
   }
 }

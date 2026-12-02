@@ -6,20 +6,30 @@ import type {
   IAutoMovieComposition,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanActionPlanCaught,
+  IAutoMovieMotionHumanCatchObject,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanTemplate,
   IAutoMovieMotionHumanThrowObjectForm,
   IAutoMovieMotionHumanThrowObjectLaunch,
+  IAutoMovieMotionHumanThrowObjectParams,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { catchObject } from "../../throwing/internal/catchObject";
-import { throwObject } from "../../throwing/internal/throwObject";
+import { throwObjectLaunch } from "../../throwing/internal/throwObjectLaunch";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { prepareMotionCaseSocket } from "./internal/motionCaseSocket";
+
+const THROW_TEMPLATE:
+  | IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanThrowObjectParams>
+  | undefined = undefined;
+const CATCH_TEMPLATE:
+  | IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanCatchObject.IParams>
+  | undefined = undefined;
 
 /*
  * Capture cases of the throw and catch family: performer `a` throws to
@@ -67,14 +77,24 @@ export function throwCases(
     ],
   };
   for (const id of bodies) {
-    const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
-    const m = who.body.measure;
     const styles: [IAutoMovieMotionHumanThrowObjectForm.Style, number][] = [
       ["overarm", 6],
       ["underarm", 4],
       ["toss", 2.5],
     ];
+    if (THROW_TEMPLATE === undefined || CATCH_TEMPLATE === undefined) {
+      for (const [style] of styles)
+        out.push(
+          FamilyCaseKit.refused(
+            `throw-${style}${suffix}`,
+            "throwObject and catchObject require prepared templates",
+          ),
+        );
+      continue;
+    }
+    const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
+    const m = who.body.measure;
     for (const [style, distance] of styles) {
       const target: IAutoMovieVector3 = {
         x: 0,
@@ -84,14 +104,19 @@ export function throwCases(
       const composition: IAutoMovieComposition = {
         type: "parallel",
         parts: [
-          AutoMovieMotionHumanChain.subject("a").act(
-            "throwObject",
-            { target: { kind: "point", at: target, frame: "world" }, style },
-            "t1",
-          ).node,
-          AutoMovieMotionHumanChain.subject("b").act("catchObject", {
-            partner: "t1",
-            ball: "ball",
+          AutoMovieMotionHumanChain.subject("a").play({
+            name: "throwObject",
+            template: THROW_TEMPLATE,
+            params: {
+              target: { kind: "point", at: target, frame: "world" },
+              style,
+            },
+            anchor: "t1",
+          }).node,
+          AutoMovieMotionHumanChain.subject("b").play({
+            name: "catchObject",
+            template: CATCH_TEMPLATE,
+            params: { partner: "t1", ball: "ball" },
           }).node,
         ],
       };
@@ -129,8 +154,8 @@ export function throwCases(
         AutoMovieEngineVector3.subtract(grip(release + h), grip(release - h)),
         1 / (2 * h),
       );
-      const displayed: ReturnType<typeof throwObject.preparePath> =
-        throwObject.preparePath({ ...launch, point: from, velocity });
+      const displayed: ReturnType<typeof throwObjectLaunch.preparePath> =
+        throwObjectLaunch.preparePath({ ...launch, point: from, velocity });
       let miss: number = Infinity;
       for (let u: number = 0; u <= 3; u += 1 / 2400)
         miss = Math.min(
@@ -171,8 +196,8 @@ export function throwCases(
       for (let t: number = contact; t <= held + 1e-9; t += 1 / 24)
         kept = Math.max(kept, palmGap(t));
 
-      const plannedPath: ReturnType<typeof throwObject.preparePath> =
-        throwObject.preparePath(launch);
+      const plannedPath: ReturnType<typeof throwObjectLaunch.preparePath> =
+        throwObjectLaunch.preparePath(launch);
       const trail: IAutoMovieVector3[] = [];
       for (let u: number = 0; u <= contact - release + 1e-9; u += 0.02)
         trail.push(plannedPath(u));

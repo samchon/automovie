@@ -7,7 +7,7 @@ import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { AutoMovieEnginePhysicalCoupledTargetError } from "../AutoMovieEnginePhysicalCoupledTargetError";
 import { PHYSICAL_COUPLED_RELATIONSHIP_LIMIT } from "./PHYSICAL_COUPLED_RELATIONSHIP_LIMIT";
 import { PHYSICAL_TARGET_LIMITS } from "./PHYSICAL_TARGET_LIMITS";
-import { physicalContactTargetBones } from "./physicalContactTargetBones";
+import { preparePhysicalContactTargetBones } from "./physicalContactTargetBones";
 import { physicalCoupledTargetDependencies } from "./physicalCoupledTargetDependencies";
 import type { IAutoMovieEnginePhysicalBinding } from "../IAutoMovieEnginePhysicalBinding";
 
@@ -59,13 +59,7 @@ export function preparePhysicalCoupledTargetSchedule(
     }
   if (steps.length === 0) return undefined;
 
-  const profiles: Readonly<Record<string, IAutoMoviePhysicalProfile>> =
-    Object.fromEntries(
-      input.bodies.map((body: Body): [string, IAutoMoviePhysicalProfile] => [
-        body.id,
-        body.profile,
-      ]),
-    );
+
   return steps.map(
     (
       groups: IDeclaredGroup[] | undefined,
@@ -80,7 +74,7 @@ export function preparePhysicalCoupledTargetSchedule(
             label,
             bodies,
           }: IDeclaredGroup): IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup =>
-            admitGroup(step, label, bodies, profiles),
+            admitGroup(step, label, bodies),
         ),
   );
 }
@@ -103,7 +97,6 @@ function admitGroup(
   step: number,
   group: string,
   bodies: Body[],
-  profiles: Readonly<Record<string, IAutoMoviePhysicalProfile>>,
 ): IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup {
   bodies.sort((a: Body, b: Body): number =>
     AutoMovieEngineText.compareCodeUnits(a.id, b.id),
@@ -144,14 +137,16 @@ function admitGroup(
             reason: "membership",
             detail: body.id + ": " + refusal,
           });
-        const plan: Parameters<typeof physicalContactTargetBones>[0] = {
+        const bindings = target.bindings ?? [];
+        return {
           body: body.id,
-          profiles,
-          bindings: target.bindings ?? [],
-          pointBounds: target.pointBounds,
-          selfAvoidance: body.selfAvoidance,
+          profile: body.profile,
+          bones: preparePhysicalContactTargetBones(body.profile, body.selfAvoidance)({
+            bindings,
+            pointBounds: target.pointBounds,
+          }),
+          plan: { bindings },
         };
-        return { body: body.id, bones: physicalContactTargetBones(plan), plan };
       },
     );
   let relationships: number = 0;

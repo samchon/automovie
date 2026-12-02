@@ -16,6 +16,7 @@ import type {
   IAutoMovieMotionHumanGrapple,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieResolvedBones,
   IAutoMovieMotionHumanPrimitive,
   IAutoMoviePose,
   IAutoMovieVector3,
@@ -27,14 +28,12 @@ import { humanHandForm } from "../../compose/internal/humanHandForm";
 import { prepareHumanHandMovingTarget } from "../../posture/internal/HumanHandTarget";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionClock } from "../../compose/internal/motionClock";
-import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerception } from "../../law/internal/HumanPerception";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { touchHold } from "../../touch/internal/touchHold";
 import { clinch } from "./clinch";
-import type { IMotionPreparedValue } from "../../compose/internal/IMotionPreparedValue";
 
 /*
  * The initiator's hands of a staged grapple laid on the partner as one arm
@@ -117,11 +116,17 @@ export function grappleArms(
   function prepareGoal(
     side: AutoMovieHumanSide,
     region: AutoMovieHumanoidRegion,
-  ): (posture: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieHumanLimbGoal {
+  ): (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ) => IAutoMovieHumanLimbGoal {
     const others: ReturnType<typeof touchHold.prepareOthers> =
       touchHold.prepareOthers(context, { subject: p.partner, region }, held);
-    const placeOn: ReturnType<typeof clinch.preparePlace> =
-      clinch.preparePlace(partner.body, region, 0);
+    const placeOn: ReturnType<typeof clinch.preparePlace> = clinch.preparePlace(
+      partner.body,
+      region,
+      0,
+    );
     const palm: ReturnType<typeof prepareHumanHandMovingTarget>["target"] =
       prepareHumanHandMovingTarget(body, side, {
         surface: "palm",
@@ -194,7 +199,8 @@ export function grappleArms(
         ),
       );
       if (take <= t && t < release) {
-        const at: IAutoMovieVector3 = trunk(posture)[upperArmIndex]!.worldPosition;
+        const at: IAutoMovieVector3 =
+          trunk(posture)[upperArmIndex]!.worldPosition;
         const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           laid.point,
           at,
@@ -220,36 +226,66 @@ export function grappleArms(
   );
 
   // The floor with the fingers shaped: the trajectory is laid on it.
-  const base: IAutoMovieMotionHumanActionPlan = {
-    ...floor,
-    posture: (
-      ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-    ): IAutoMovieMotionHumanPosture => {
-      let posture: IAutoMovieMotionHumanPosture = floor.posture(...args);
-      for (const form of forms) posture = form.write(posture, args[0]);
-      return posture;
-    },
-  };
-  const goals: IAutoMovieMotionHumanActionPlan = {
-    ...base,
-    posture: (
-      ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-    ): IAutoMovieMotionHumanPosture => {
-      const posture: IAutoMovieMotionHumanPosture = base.posture(...args);
-      const t: number = args[0];
-      // The trajectory's seams read the plan's own arm at the reach's start and
-      // the return's end (`trajectoryArmGoal`): there the floor's arm, not the
-      // hand already laid on the partner.
-      if (t <= reach || t >= rest) return posture;
-      let limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
-      for (const { side, goal } of arms)
-        limbs =
-          side === "left"
-            ? { ...limbs, leftArm: goal(posture, t) }
-            : { ...limbs, rightArm: goal(posture, t) };
-      return { ...posture, limbs };
-    },
-  };
+  function prepareGoals(source: IAutoMovieMotionHumanActionPlan): IGoals {
+    const { prepare: _prepare, preparePosture, ...prepared } = source;
+    function prepareForm(
+      read: IAutoMovieMotionHumanActionPlan.Read,
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+        let posture: IAutoMovieMotionHumanPosture = read(
+          t,
+          projection,
+          evaluation,
+        );
+        for (const form of forms) posture = form.write(posture, t);
+        return posture;
+      };
+    }
+    const base: IAutoMovieMotionHumanActionPlan = {
+      ...prepared,
+      posture: prepareForm(source.posture),
+      ...(preparePosture === undefined
+        ? {}
+        : {
+            preparePosture: (channels) =>
+              prepareForm(preparePosture.call(source, channels)),
+          }),
+    };
+    function prepareArmGoals(
+      read: IAutoMovieMotionHumanActionPlan.Read,
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+        const posture: IAutoMovieMotionHumanPosture = read(
+          t,
+          projection,
+          evaluation,
+        );
+        // The trajectory's seams read the plan's own arm at the reach's start and
+        // the return's end (`trajectoryArmGoal`): there the floor's arm, not the
+        // hand already laid on the partner.
+        if (t <= reach || t >= rest) return posture;
+        let limbs: IAutoMovieMotionHumanPosture["limbs"] = { ...posture.limbs };
+        for (const { side, goal } of arms)
+          limbs =
+            side === "left"
+              ? { ...limbs, leftArm: goal(posture, t) }
+              : { ...limbs, rightArm: goal(posture, t) };
+        return { ...posture, limbs };
+      };
+    }
+    const goals: IAutoMovieMotionHumanActionPlan = {
+      ...base,
+      posture: prepareArmGoals(base.posture),
+      ...(base.preparePosture === undefined
+        ? {}
+        : {
+            preparePosture: (channels) =>
+              prepareArmGoals(base.preparePosture!(channels)),
+          }),
+    };
+    return { base, goals };
+  }
+  const initial: IGoals = prepareGoals(floor);
   // The plan's goals as the scene places the partner at each second, under
   // the perception delays `seen` reads them through. This is the one
   // exception to planning on the partner as perceived when the reach starts
@@ -267,13 +303,16 @@ export function grappleArms(
   // The arms leave the floor's own arms as the reach starts, the angles
   // shown before it; the entry's were not, and the reach jumped from them.
   const begun: IAutoMoviePose = prepareResolveHumanPosture(body)(
-    base.posture(reach),
+    initial.base.posture(reach),
   ).pose;
   const angles: IAutoMovieMotionHumanArmAngles.IAngles[] = arms.map(
     ({ side }: IArm): IAutoMovieMotionHumanArmAngles.IAngles =>
       prepareHumanArmAnglesAngles(side)(begun),
   );
-  function lay(end: number): IAutoMovieMotionHumanActionPlan {
+  function lay(
+    { base, goals }: IGoals,
+    end: number,
+  ): IAutoMovieMotionHumanActionPlan {
     // Composition prepares the constrained trajectory before returning it.
     return trajectoryArmGoal({
       context,
@@ -301,9 +340,9 @@ export function grappleArms(
   // states the least seconds the action needs at its pace, and the return,
   // the one phase no partner's beat fixes, is stretched by that ratio within
   // the scene.
-  function laid(): IAutoMovieMotionHumanActionPlan {
+  function laid(readers: IGoals): IAutoMovieMotionHumanActionPlan {
     try {
-      return lay(rest);
+      return lay(readers, rest);
     } catch (error: unknown) {
       const stretch: number | undefined = grappleArms.stretched(
         error,
@@ -312,28 +351,49 @@ export function grappleArms(
         rest,
       );
       if (stretch === undefined) throw error;
-      return lay(stretch);
+      return lay(readers, stretch);
     }
   }
   // The trajectory is laid when the plan is prepared; a read before lays it
   // afresh and keeps nothing.
-  const traced: IMotionPreparedValue<IAutoMovieMotionHumanActionPlan> =
-    motionPrepared(laid);
-  const plan: IAutoMovieMotionHumanActionPlan = {
-    ...floor,
+  const { preparePosture: _demand, ...provisional } = floor;
+  return {
+    ...provisional,
     posture: (
       ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
     ): IAutoMovieMotionHumanPosture =>
       arms.length === 0
-        ? base.posture(...args)
-        : traced.read().posture(...args),
-    prepare: (): void => {
-      floor.prepare?.();
-      if (arms.length !== 0) traced.prepare().prepare?.();
+        ? initial.base.posture(...args)
+        : laid(initial).posture(...args),
+    prepare: (): IAutoMovieMotionHumanActionPlan => {
+      const source: IAutoMovieMotionHumanActionPlan =
+        floor.prepare?.() ?? floor;
+      const readers: IGoals = prepareGoals(source);
+      const {
+        prepare: _prepare,
+        preparePosture: _demand,
+        ...prepared
+      } = source;
+      const traced: IAutoMovieMotionHumanActionPlan =
+        arms.length === 0 ? readers.base : laid(readers);
+      const shown: IAutoMovieMotionHumanActionPlan =
+        traced.prepare?.() ?? traced;
+      return {
+        ...prepared,
+        posture: shown.posture,
+        ...(shown.preparePosture === undefined
+          ? {}
+          : { preparePosture: shown.preparePosture }),
+        goals: readers.goals,
+      };
     },
-    goals,
+    goals: initial.goals,
   };
-  return plan;
+}
+
+interface IGoals {
+  base: IAutoMovieMotionHumanActionPlan;
+  goals: IAutoMovieMotionHumanActionPlan;
 }
 
 /*
@@ -352,9 +412,10 @@ function prepareSeen(
   start: number,
   take: number,
   release: number,
-): (t: number) => ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> {
-  return (t: number): ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> =>
-    partner.bones(
+): (t: number) => IAutoMovieResolvedBones {
+  const read = partner.prepareBones(needed);
+  return (t: number): IAutoMovieResolvedBones =>
+    read(
       Math.max(
         0,
         start +
@@ -363,7 +424,6 @@ function prepareSeen(
             ? HumanPerception.HELD
             : HumanPerception.REACTION),
       ),
-      needed,
     );
 }
 
@@ -434,7 +494,8 @@ export namespace grappleArms {
       feasible.minimum <= end
     )
       return undefined;
-    const stretch: number = release + ((rest - release) * feasible.minimum) / end;
+    const stretch: number =
+      release + ((rest - release) * feasible.minimum) / end;
     return stretch <= end ? stretch : undefined;
   }
   /*

@@ -48,7 +48,7 @@ import { AutoMovieEngineStaging } from "../film/AutoMovieEngineStaging";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { modelRestParts } from "../film/internal/modelRestParts";
 import { modelRestFaces } from "../film/internal/modelRestFaces";
-import { propSupportProbes } from "../film/internal/propSupportProbes";
+import { preparePropSupportProbes } from "../film/internal/propSupportProbes";
 import { prepareSurfaceGround } from "../space/internal/readSurfaceGround";
 import { AutoMovieEngineSupportTolerance } from "./AutoMovieEngineSupportTolerance";
 import { AutoMovieEngineSpace } from "../space";
@@ -282,42 +282,40 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
       .map(
         (surface: IAutoMovieSurface): IEnvironmentSupportReportFace => ({
           id: surface.id,
-          face: {
+          readGap: prepareGap(AutoMovieEngineProp.preparePropSupportGap, {
             polygon: AutoMovieEngineSpace.surfaceFootprint(surface),
             height: surface,
-          },
+          }),
         }),
       );
 
     // Every measurable piece once, so each is both a subject and a candidate.
     // Each model's parts are realized once for all its occurrences, and each
     // piece's faces are read only when some other piece stands over it.
-    const rests: (IModelRest | undefined)[] = [];
+    const needed = new Set(props.set.map((piece) => piece.model));
+    const rests = new Map<string, IModelRest | null>();
+    for (const model of props.models) {
+      if (!needed.has(model.id) || rests.has(model.id)) continue;
+      const parts: modelRestParts.IPart[] = modelRestParts(model);
+      const extent: IAutoMoviePropBox | null = modelRestPartsExtent(parts);
+      const corners: IAutoMovieVector3[] = [];
+      if (extent !== null)
+        for (const x of [extent.min.x, extent.max.x])
+          for (const y of [extent.min.y, extent.max.y])
+            for (const z of [extent.min.z, extent.max.z]) corners.push({ x, y, z });
+      rests.set(model.id, extent === null ? null : { parts, corners });
+    }
     const measured: (IMeasured | undefined)[] = [];
     props.set.forEach((piece: IAutoMovieStageSetPiece, index: number): void => {
-      const place: number = props.models.findIndex(
-        (candidate: IAutoMovieModel): boolean => candidate.id === piece.model,
-      );
-      const model: IAutoMovieModel | undefined = props.models[place];
-      if (model === undefined) return;
-      let rest: IModelRest | undefined = rests[place];
-      if (rest === undefined) {
-        const parts: modelRestParts.IPart[] = modelRestParts(model);
-        rest = { parts, extent: modelRestPartsExtent(parts) };
-        rests[place] = rest;
-      }
-      if (rest.extent === null) return;
+      const rest: IModelRest | null | undefined = rests.get(piece.model);
+      if (rest === undefined || rest === null) return;
       const matrix: number[] = AutoMovieEngineStaging.setPieceMatrix(piece);
-      const corners: IAutoMovieVector3[] = [];
-      for (const x of [rest.extent.min.x, rest.extent.max.x])
-        for (const y of [rest.extent.min.y, rest.extent.max.y])
-          for (const z of [rest.extent.min.z, rest.extent.max.z])
-            corners.push(
-              AutoMovieEngineMatrix4.transformPoint(matrix, { x, y, z }),
-            );
+      const corners: IAutoMovieVector3[] = rest.corners.map(
+        (point): IAutoMovieVector3 => AutoMovieEngineMatrix4.transformPoint(matrix, point),
+      );
       measured[index] = {
         node: piece.node,
-        box: AutoMovieEngineMath.prepareTransformedBoxBounds(rest.extent)(matrix),
+        box: AutoMovieEngineBuiltEnvironment.pointBounds(corners)!,
         corners,
         parts: rest.parts,
         matrix,
@@ -358,8 +356,15 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
     for (const hosts of hostsOf)
       for (const host of hosts ?? []) host.hosting = true;
     for (const piece of pieces)
-      if (piece.hosting)
-        piece.faces = modelRestFaces(piece.parts, piece.matrix, tolerance);
+      if (piece.hosting) {
+        const faces = modelRestFaces(piece.parts, piece.matrix, tolerance);
+        piece.faces = {
+          upward: faces.upward.map((face) =>
+            prepareGap(AutoMovieEngineProp.preparePropSupportGap, face),
+          ),
+          downward: faces.downward.map((face) => prepareGap(prepareUndersideGap, face)),
+        };
+      }
 
     return props.set.map(
       (piece: IAutoMovieStageSetPiece, index: number): IAutoMovieSetPieceSupport => {
@@ -374,19 +379,13 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
         // Every face under or over the underside, the highest at or below it
         // plus the tolerance, and the one nearest it on either side.
         const candidates: ICandidate[] = [];
-        for (const { id, face } of surfaces) {
-          const gap: number | null = AutoMovieEngineProp.propSupportGap({
-            face,
-            bounds: subject.box,
-          });
+        for (const { id, readGap } of surfaces) {
+          const gap: number | null = readGap(subject.box);
           if (gap !== null) candidates.push({ id, surface: true, gap });
         }
         for (const host of hosts)
-          for (const face of host.faces!.upward) {
-            const gap: number | null = AutoMovieEngineProp.propSupportGap({
-              face,
-              bounds: subject.box,
-            });
+          for (const readGap of host.faces!.upward) {
+            const gap: number | null = readGap(subject.box);
             if (gap !== null)
               candidates.push({ id: host.node, surface: false, gap });
           }
@@ -437,8 +436,8 @@ export namespace AutoMovieEngineBuiltEnvironmentWorkflow {
         // The lowest underside at or above the top minus the tolerance.
         let hung: ICandidate | null = null;
         for (const host of hosts)
-          for (const face of host.faces!.downward) {
-            const gap: number | null = undersideGap(face, subject.box);
+          for (const readGap of host.faces!.downward) {
+            const gap: number | null = readGap(subject.box);
             if (gap === null || gap < -tolerance) continue;
             const candidate: ICandidate = { id: host.node, surface: false, gap };
             if (hung === null || precedes(candidate, hung, gap, hung.gap))
@@ -1173,9 +1172,9 @@ interface IModelRest {
   parts: modelRestParts.IPart[];
 
   /*
-   * Their model-space box, or null when no part has a vertex.
+   * The corners of their model-space box.
    */
-  extent: IAutoMoviePropBox | null;
+  corners: IAutoMovieVector3[];
 }
 
 /*
@@ -1211,7 +1210,7 @@ interface IMeasured {
   /*
    * Its faces under that matrix, once some piece stands over or under it.
    */
-  faces: modelRestFaces.IFaces | null;
+  faces: { upward: ReadSupportGap[]; downward: ReadSupportGap[] } | null;
 
   /*
    * Does some piece stand over or under it, so its faces are read?
@@ -1257,23 +1256,36 @@ function precedes(
 
 /*
  * How far a downward face stands above a piece's box top, in metres, read at
- * the deepest of propSupportProbes's points, or null when no probe lies under
+ * the deepest of the prepared contact probes, or null when no probe lies under
  * the face.
  */
-function undersideGap(
+function prepareUndersideGap(face: IAutoMoviePropSupportFace): ReadSupportGap {
+  const height: (x: number, z: number) => number = prepareSurfaceGround(face.height);
+  const probes = preparePropSupportProbes(face);
+  return (bounds): number | null => {
+    let gap: number | null = null;
+    for (const probe of probes(bounds)) {
+      const rise: number = height(probe.x, probe.z) - bounds.max.y;
+      gap = gap === null ? rise : Math.min(gap, rise);
+    }
+    return gap;
+  };
+}
+
+type ReadSupportGap = (bounds: IAutoMovieSubjectBox) => number | null;
+
+/* Keep invalid face errors at the original candidate read. */
+function prepareGap(
+  prepare: (face: IAutoMoviePropSupportFace) => ReadSupportGap,
   face: IAutoMoviePropSupportFace,
-  bounds: IAutoMovieSubjectBox,
-): number | null {
-  let gap: number | null = null;
-  const height: (x: number, z: number) => number = prepareSurfaceGround(
-    face.height,
-  );
-  for (const probe of propSupportProbes(face, bounds)) {
-    const rise: number =
-      height(probe.x, probe.z) - bounds.max.y;
-    gap = gap === null ? rise : Math.min(gap, rise);
+): ReadSupportGap {
+  try {
+    return prepare(face);
+  } catch (error) {
+    return (): never => {
+      throw error;
+    };
   }
-  return gap;
 }
 
 /*
@@ -1346,9 +1358,9 @@ interface IEnvironmentSupportReportFace {
   id: string;
 
   /*
-   * Its footprint and height rule.
+   * Its prepared footprint and height read.
    */
-  face: IAutoMoviePropSupportFace;
+  readGap: ReadSupportGap;
 }
 
 /*

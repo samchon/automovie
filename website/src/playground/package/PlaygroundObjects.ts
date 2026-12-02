@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionObstacleAperture,
 } from "@automovie/interface";
 import * as motions from "@automovie/motions";
+import { MotionInventory } from "../../motions/package/MotionInventory";
 import { SceneArchetype } from "../../scenes/package/SceneArchetype";
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
 import { PlaygroundBodies } from "./PlaygroundBodies";
@@ -75,14 +76,10 @@ export namespace PlaygroundObjects {
           object.subject,
           rest,
           placed,
-          aid === undefined
-            ? travel?.placement
-            : motions.AutoMovieMotionHumanGait.aidWalk.track(
-                motions.AutoMovieMotionHumanObject.frame(placed),
-                aid,
-              ),
+          aid === undefined ? travel?.placement : MotionInventory.aidTrack(placed, aid),
           travel?.contact,
           travel?.tracks,
+          travel?.model,
         );
         return object.worn === undefined
           ? prop
@@ -104,7 +101,7 @@ export namespace PlaygroundObjects {
             `The blade ${object.subject} is sheathed in ${object.sheath.carrier}, which the composition does not place`,
           );
         const staged: IAutoMovieMotionHumanSheath.IStaging =
-          motions.AutoMovieMotionHumanDress.stageSheath(
+          motions.AutoMovieMotionProp.sheathe(
             made[carrier]!,
             made[index]!,
             {
@@ -162,16 +159,15 @@ export namespace PlaygroundObjects {
             affordance.kind === "seat" &&
             (id === undefined || affordance.id === id),
         );
-        return motions.AutoMovieMotionHumanObject.seat(
+        return motions.AutoMovieMotionHumanObject.prepareSeat(
           rest,
-          placement(object),
           id,
           object.trajectory !== undefined ||
             declared?.footrests !== undefined ||
             declared?.handholds !== undefined
             ? object.subject
             : undefined,
-        );
+        )(placement(object));
       }
       if (typeof record["$aperture"] === "string")
         return aperture(
@@ -193,7 +189,7 @@ export namespace PlaygroundObjects {
 
   /**
    * The opening an object declares, placed where the composition puts it, as
-   * `AutoMovieMotionHumanObject.apertures` reads it from the archetype's own
+   * `AutoMovieMotionHumanObject.prepareApertures` reads it from the archetype's own
    * `aperture` affordances.
    */
   function aperture(
@@ -209,8 +205,7 @@ export namespace PlaygroundObjects {
         `An aperture names the object ${subject}, which the composition does not place; it places ${objects.map((o: IPlaygroundComposition.IObject): string => o.subject).join(", ") || "none"}`,
       );
     const openings: IAutoMovieMotionObstacleAperture[] =
-      motions.AutoMovieMotionHumanObject.apertures(
-        model(object),
+      motions.AutoMovieMotionHumanObject.prepareApertures(model(object))(
         placement(object),
       );
     const found: IAutoMovieMotionObstacleAperture | undefined =
@@ -230,7 +225,7 @@ export namespace PlaygroundObjects {
   /**
    * An object's wear as the performance takes it: a carrier that hangs at its
    * wearer's hip (`IWorn.hip`) placed on that performer's own body
-   * (`AutoMovieMotionHumanDress.hangSheath`), any other wear as given.
+   * (`AutoMovieMotionProp.hang`), any other wear as given.
    */
   function wear(
     worn: IPlaygroundComposition.IWorn,
@@ -252,7 +247,7 @@ export namespace PlaygroundObjects {
     return {
       subject: worn.subject,
       bone,
-      offset: motions.AutoMovieMotionHumanDress.hangSheath(
+      offset: motions.AutoMovieMotionProp.hang(
         PlaygroundBodies.get(wearer.body).body,
         { ...worn.hip, rotation: worn.offset.rotation },
       ),

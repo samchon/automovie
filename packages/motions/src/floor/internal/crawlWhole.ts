@@ -8,7 +8,7 @@ import type {
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { CrawlData } from "./CrawlData";
 import { crawlDown } from "./crawlDown";
-import { floorEntryDown } from "../../compose/floor/floorEntry";
+import { prepareFloorEntryDown } from "../../compose/floor/floorEntry";
 import type { IFloorEntryStart } from "../../compose/floor/floorEntry";
 
 /*
@@ -35,7 +35,16 @@ export function crawlWhole(
     clock,
     standing,
   }: crawlWhole.IPrepared = prepared;
-  const lowering: (t: number) => number = clock.ratio("start", "down");
+  const write = down === null
+    ? prepareFloorEntryDown(
+        body,
+        entered,
+        CrawlData.DOWN,
+        clock.ratio("start", "down"),
+        crawling,
+        standing,
+      )
+    : prepareDescent(down, downAt, window, crawling);
   return {
     channels: [
       "root",
@@ -50,28 +59,20 @@ export function crawlWhole(
     ],
     start: 0,
     end: duration,
-    write:
-      down !== null
-        ? (
-            posture: IAutoMovieMotionHumanPosture,
-            t: number,
-          ): IAutoMovieMotionHumanPosture =>
-            t < downAt
-              ? down.write(
-                  posture,
-                  t,
-                  window?.by === "hips" ? HumanPhysics.weightAt(window, t) : 0,
-                )
-              : crawling(posture, t)
-        : floorEntryDown(
-            body,
-            entered,
-            CrawlData.DOWN,
-            lowering,
-            crawling,
-            standing,
-          ),
+    write,
   };
+}
+
+/* The standing entry's descent and stride, with hip balance on its window. */
+function prepareDescent(
+  down: crawlDown.IDown,
+  downAt: number,
+  window: IAutoMovieMotionHumanBalance.Window,
+  crawl: crawlWhole.IPrepared["crawling"],
+): IAutoMovieMotionHumanPrimitive["write"] {
+  const weight = HumanPhysics.prepareWeightAt(window?.by === "hips" ? window : null);
+  return (posture, t): IAutoMovieMotionHumanPosture =>
+    t < downAt ? down.write(posture, t, weight(t)) : crawl(posture, t);
 }
 
 /*

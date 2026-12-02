@@ -225,7 +225,7 @@ export function supportContactPlacements(
         p.part === c.part &&
         p.kind === c.kind &&
         (p.inset ?? 0) === (c.inset ?? 0) &&
-        JSON.stringify(p.target) === JSON.stringify(c.target);
+        sameTarget(p.target, c.target);
       const was: ISupportContactPlaced | undefined =
         c.step === true ? undefined : before.find(alike);
       const known: ISupportContactPlaced | undefined =
@@ -243,6 +243,48 @@ export function supportContactPlacements(
     out.push({ ...stances[i]!, contacts });
   }
   return out;
+}
+
+function sameTarget(
+  a: IAutoMovieMotionHumanSupport.IContact["target"],
+  b: IAutoMovieMotionHumanSupport.IContact["target"],
+): boolean {
+  if (a === b) return true;
+  if (a === undefined || b === undefined || a === "on" || b === "on")
+    return false;
+  switch (a.kind) {
+    case "person":
+      return (
+        b.kind === a.kind && a.subject === b.subject && a.region === b.region
+      );
+    case "self":
+      return b.kind === a.kind && a.region === b.region;
+    case "prop":
+      return b.kind === a.kind && a.subject === b.subject && a.point === b.point;
+    case "point":
+      return (
+        b.kind === a.kind &&
+        a.frame === b.frame &&
+        sameVector(a.at, b.at) &&
+        sameVector(a.normal, b.normal)
+      );
+    case "none":
+      return b.kind === a.kind && a.line === b.line && a.range === b.range;
+  }
+}
+
+function sameVector(
+  a: IAutoMovieVector3 | undefined,
+  b: IAutoMovieVector3 | undefined,
+): boolean {
+  return (
+    a === b ||
+    (a !== undefined &&
+      b !== undefined &&
+      a.x === b.x &&
+      a.y === b.y &&
+      a.z === b.z)
+  );
 }
 
 /*

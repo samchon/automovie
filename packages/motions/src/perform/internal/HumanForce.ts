@@ -122,7 +122,8 @@ export namespace HumanForce {
    * Returns: The reader on a span, its start and end in film seconds, of the
    * forces, in the order given. The span holds its start and not its end: an
    * impulse at its start is in it, one at its end belongs to the span that
-   * starts there.
+   * starts there. Equal endpoints read the sustained forces active at that
+   * second, including one that starts there.
    */
   export function prepareWithin(
     forces: readonly IAutoMovieMotionHumanForce[],
@@ -131,12 +132,18 @@ export namespace HumanForce {
     const own: readonly IAutoMovieMotionHumanForce[] = forces.filter(
       (f: IAutoMovieMotionHumanForce): boolean => f.subject === subject,
     );
-    return (start: number, end: number): IAutoMovieMotionHumanForce[] =>
-      own.filter((f: IAutoMovieMotionHumanForce): boolean =>
+    return (start: number, end: number): IAutoMovieMotionHumanForce[] => {
+      if (start === end)
+        return own.filter(
+          (f: IAutoMovieMotionHumanForce): boolean =>
+            f.kind === "sustained" && f.start <= start && start < f.end,
+        );
+      return own.filter((f: IAutoMovieMotionHumanForce): boolean =>
         f.kind === "impulse"
           ? start <= f.time && f.time < end
           : start < f.end && f.start < end,
       );
+    };
   }
 
   /*

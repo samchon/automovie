@@ -20,6 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareCarryHumanPosture } from "../../posture/internal/carryHumanPosture";
+import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
 
 /*
  * Carry a low sit in the frame of its moving seat. A high mount has already
@@ -39,32 +40,54 @@ export function sitCarried(
 ): IAutoMovieMotionHumanActionPlan {
   if (declared || seat.carrier === undefined) return plan;
   const subject: string = seat.carrier;
-  const finite: boolean = plan.contacts.some(
-    (contact: IAutoMovieMotionHumanContactWindow): boolean =>
-      contact.part === "seat" && contact.material !== undefined,
-  );
-  const carry: sitCarried.Pose = sitCarried.prepare(
-    context,
-    seat,
-    plan.end,
-    finite ? plan.contacts : undefined,
-  );
-  return {
-    ...plan,
-    contacts: plan.contacts.map(
-      (
-        window: IAutoMovieMotionHumanContactWindow,
-      ): IAutoMovieMotionHumanContactWindow =>
-        !finite &&
-        (window.part === "seat" ||
-          window.part === "leftFoot" ||
-          window.part === "rightFoot")
-          ? { ...window, support: { kind: "prop", subject } }
-          : window,
-    ),
-    posture: (t, channels, projection) =>
-      carry(plan.posture(t, channels, projection), t),
-  };
+  return mapHumanActionPlan(plan, (source) => {
+    const { legsStill: _legsStill, still: _still, ...motion } = source;
+    const finite: boolean = source.contacts.some(
+      (contact: IAutoMovieMotionHumanContactWindow): boolean =>
+        contact.part === "seat" && contact.material !== undefined,
+    );
+    const carry: sitCarried.Pose = sitCarried.prepare(
+      context,
+      seat,
+      source.end,
+      finite ? source.contacts : undefined,
+    );
+    function wrap(
+      read: IAutoMovieMotionHumanActionPlan.Read,
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      return (t, projection, evaluation) =>
+        carry(read(t, projection, evaluation), t);
+    }
+    return {
+      ...motion,
+      contacts: source.contacts.map(
+        (
+          window: IAutoMovieMotionHumanContactWindow,
+        ): IAutoMovieMotionHumanContactWindow =>
+          !finite &&
+          (window.part === "seat" ||
+            window.part === "leftFoot" ||
+            window.part === "rightFoot")
+            ? { ...window, support: { kind: "prop", subject } }
+            : window,
+      ),
+      posture: wrap(source.posture.bind(source)),
+      preparePosture: (channels) => {
+        const read: IAutoMovieMotionHumanActionPlan.Read =
+          source.preparePosture?.(channels) ?? source.posture.bind(source);
+        return channels.some(
+          (channel) =>
+            channel === "root" ||
+            channel === "leftArm" ||
+            channel === "rightArm" ||
+            channel === "leftLeg" ||
+            channel === "rightLeg",
+        )
+          ? wrap(read)
+          : read;
+      },
+    };
+  });
 }
 
 /*
@@ -112,11 +135,7 @@ export namespace sitCarried {
       film: number,
       fallback: IAutoMovieQuaternion,
     ) => IAutoMovieRigidTransform | undefined {
-      if (read.site !== undefined) {
-        const site: IAutoMovieMotionHumanPropReader["site"] = read.site;
-        return (film: number): IAutoMovieRigidTransform | undefined =>
-          site(id, film);
-      }
+      if (read.prepareSite !== undefined) return read.prepareSite(id);
       const at:
         | ReturnType<NonNullable<IAutoMovieMotionHumanProp["point"]>>
         | undefined = read.prop.point?.(id);
@@ -140,6 +159,10 @@ export namespace sitCarried {
       context.offset,
       origin.rotation,
     )?.position;
+    const seatOffset: IAutoMovieVector3 | undefined =
+      began === undefined
+        ? undefined
+        : AutoMovieEngineVector3.subtract(began, origin.position);
     const feet: readonly IFootSupport[] =
       contacts === undefined
         ? []
@@ -261,15 +284,15 @@ export namespace sitCarried {
         else posture.limbs.rightLeg = carriedGoal;
       }
       const moved: IAutoMovieVector3 | undefined =
-        began === undefined || seatAt === undefined
+        seatOffset === undefined || seatAt === undefined
           ? undefined
           : seatAt(film, now.rotation)?.position;
-      if (began === undefined || moved === undefined) return posture;
+      if (seatOffset === undefined || moved === undefined) return posture;
       const carried: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         now.position,
         AutoMovieEngineQuaternion.rotateVector(
           AutoMovieEngineQuaternion.multiply(now.rotation, turned),
-          AutoMovieEngineVector3.subtract(began, origin.position),
+          seatOffset,
         ),
       );
       return {

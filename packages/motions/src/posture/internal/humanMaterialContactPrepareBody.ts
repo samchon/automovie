@@ -1,3 +1,8 @@
+import {
+  AutoMovieEngineRigidTransform,
+  type AutoMovieEnginePhysics,
+  type AutoMovieEnginePhysicsFaceContactTypes,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -5,48 +10,53 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import type { IHumanMaterialContactFace } from "./IHumanMaterialContactFace";
-import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
-import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
-import { AutoMovieEnginePhysics, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { AutoMovieEnginePhysicsFaceContactTypes } from "@automovie/engine";
+
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
+import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
+
+type IContact = ReturnType<
+  typeof AutoMovieEnginePhysics.preparePhysicalShapeFaceContact
+>;
 
 /*
- * Bind the body exterior once. The read places only the selected colliders
- * and returns the lowest eligible contact in the displayed receiving frame.
+ * Bind the measured exterior and its finite receiving outline. A read
+ * places the selected colliders in the current receiving frame.
  */
 export function prepareHumanMaterialContactBody(
   body: IAutoMovieMotionHumanBody,
   names: readonly AutoMovieHumanoidBone[],
+  contact: IContact,
 ): (
   bones: IAutoMovieResolvedBones,
-  face: IHumanMaterialContactFace,
+  frame: IAutoMovieRigidTransform,
 ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
-  const placed: ( bones: IAutoMovieResolvedBones, ) => IHumanColliderPlacementPlaced[] =
-    prepareHumanCollidersPlaced(body, names);
-  return (bones, face) => {
+  const placed = prepareHumanCollidersPlaced(body, names, ({ shapes }) =>
+    shapes.map((shape): ReturnType<IContact> => {
+      try {
+        return contact(shape);
+      } catch (error) {
+        return (): never => {
+          throw error;
+        };
+      }
+    }),
+  );
+  return (bones, frame) => {
+    const segments = placed(bones);
+    if (segments.length === 0) return undefined;
+    const relative = AutoMovieEngineRigidTransform.prepareRelative(frame);
     let best: IAutoMovieMotionHumanContactWindow.IMaterial | undefined;
-    const query: ReturnType<
-      typeof AutoMovieEnginePhysics.preparePhysicalShapeFaceContact
-    > =
-      face.query ??
-      AutoMovieEnginePhysics.preparePhysicalShapeFaceContact(
-        face.frame,
-        face.outline,
-      );
-    for (const segment of placed(bones)) {
-      const pose: IAutoMovieRigidTransform =
-        face.query === undefined
-          ? segment.pose
-          : AutoMovieEngineRigidTransform.relative(face.frame, segment.pose);
-      for (const shape of segment.shapes) {
-        const candidate: AutoMovieEnginePhysicsFaceContactTypes.IContact | undefined = query(shape)(pose);
+    for (const { bone, pose, prepared } of segments) {
+      const inFace: IAutoMovieRigidTransform = relative(pose);
+      for (const query of prepared) {
+        const candidate:
+          | AutoMovieEnginePhysicsFaceContactTypes.IContact
+          | undefined = query(inFace);
         if (
           candidate !== undefined &&
           (best === undefined || candidate.clearance < best.clearance)
         )
-          best = { ...candidate, bone: segment.bone, normal: HUMAN_MATERIAL_CONTACT_NORMAL };
+          best = { ...candidate, bone, normal: HUMAN_MATERIAL_CONTACT_NORMAL };
       }
     }
     return best;

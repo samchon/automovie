@@ -29,7 +29,7 @@ import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { StrikingRollHand } from "../../striking/internal/StrikingRollHand";
 import { StrikingSkill } from "../../striking/internal/StrikingSkill";
 import { HumanSword } from "./HumanSword";
-import { HumanSwordParryAside } from "./HumanSwordParryAside";
+import { prepareHumanSwordParryAside } from "./HumanSwordParryAside";
 import { HumanSwordTiming } from "./HumanSwordTiming";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
@@ -177,10 +177,11 @@ export namespace HumanSwordParry {
         let m: IMeet | undefined;
         let chosen: IParryFound | undefined;
         let least: number = Infinity;
+        const meet = prepareMeet(context, s, held.point);
         for (const weak of context.params.against === undefined
           ? [WEAK]
           : SLIDE) {
-          const meeting: IMeet = meet(context, s, weak, held.point);
+          const meeting: IMeet = meet(weak);
           const found: IParryFound = received(meeting);
           const missed: number = StrikingRoll.prepareMiss(
             context,
@@ -297,12 +298,11 @@ export namespace HumanSwordParry {
    * `hand` is the parrying hand's grip in its entry hold, which divides the
    * high lines from the low.
    */
-  function meet(
+  function prepareMeet(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwordParry.IParry>,
     s: IAutoMovieMotionHumanSword.ISetup,
-    weak: number,
     hand: IAutoMovieVector3,
-  ): IMeet {
+  ): (weak: number) => IMeet {
     const p: IAutoMovieMotionHumanSwordParry.IParry = context.params;
     const forward: IAutoMovieVector3 = s.world({ out: 0, up: 0, forward: 1 });
     if (p.against === undefined) {
@@ -321,7 +321,7 @@ export namespace HumanSwordParry {
         context.body.measure;
       const point: IAutoMovieVector3 = { x: 0, y: high ? 1 : -1, z: 0 };
       const edge: number = (outside * m.chestBreadth) / 2 - m.shoulderHalfWidth;
-      return {
+      return (): IMeet => ({
         at: AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.add(
             s.shoulder,
@@ -338,7 +338,7 @@ export namespace HumanSwordParry {
         stays: 0,
         aside: { x: 0, y: 0, z: 0 },
         sweep: 0,
-      };
+      });
     }
 
     // The attacker's blade where the attack is stopped, at its decisive instant.
@@ -393,10 +393,6 @@ export namespace HumanSwordParry {
       frame.position,
       AutoMovieEngineQuaternion.rotateVector(frame.rotation, tip.point),
     );
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      end,
-      AutoMovieEngineVector3.scale(along, weak * length),
-    );
 
     // A taken blade is carried aside from the end of the attack's
     // follow-through, where it stops waiting on the parry.
@@ -406,6 +402,20 @@ export namespace HumanSwordParry {
     const through: number | undefined = attack.motion.events.find(
       (e: IAutoMovieMotionEvent): boolean => e.name === "strokeEnd",
     )?.ratio;
+    const lead: number = film - context.offset;
+    const sweep: number =
+      attack.offset +
+      (through === undefined ? decisive : through * attack.motion.end) -
+      context.offset;
+    const aside = taken
+      ? prepareHumanSwordParryAside(context, s, [
+          end,
+          AutoMovieEngineVector3.subtract(
+            end,
+            AutoMovieEngineVector3.scale(along, length),
+          ),
+        ])
+      : (): IAutoMovieVector3 => ({ x: 0, y: 0, z: 0 });
 
     // The parrying blade crosses the attacker's, point up for a high line
     // and down for a low one, and sits on the defender's side of it; the
@@ -418,53 +428,43 @@ export namespace HumanSwordParry {
       { x: 0, y: 1, z: 0 },
       AutoMovieEngineVector3.scale(along, along.y),
     );
-    const high: boolean = middle.y >= hand.y;
     const upright: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.length(lifted) < Math.sin((LEAN * Math.PI) / 180)
         ? AutoMovieEngineVector3.cross(along, forward)
         : lifted,
     );
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      upright,
-      upright.y >= 0 === high ? 1 : -1,
-    );
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross(along, point),
-    );
-    const mine: number =
-      AutoMovieEngineVector3.dot(
-        normal,
-        AutoMovieEngineVector3.subtract(s.shoulder, middle),
-      ) >= 0
-        ? 1
-        : -1;
-    return {
-      at: AutoMovieEngineVector3.add(
-        middle,
-        AutoMovieEngineVector3.scale(normal, mine * HumanSword.GAP),
-      ),
-      point,
-      edge: AutoMovieEngineVector3.scale(normal, -mine),
-      lead: film - context.offset,
-      stays,
-      aside: taken
-        ? HumanSwordParryAside(
-            context,
-            s,
-            [
-              end,
-              AutoMovieEngineVector3.subtract(
-                end,
-                AutoMovieEngineVector3.scale(along, length),
-              ),
-            ],
-            middle,
-          )
-        : { x: 0, y: 0, z: 0 },
-      sweep:
-        attack.offset +
-        (through === undefined ? decisive : through * attack.motion.end) -
-        context.offset,
+    return (weak: number): IMeet => {
+      const middle: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        end,
+        AutoMovieEngineVector3.scale(along, weak * length),
+      );
+      const high: boolean = middle.y >= hand.y;
+      const point: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        upright,
+        upright.y >= 0 === high ? 1 : -1,
+      );
+      const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.cross(along, point),
+      );
+      const mine: number =
+        AutoMovieEngineVector3.dot(
+          normal,
+          AutoMovieEngineVector3.subtract(s.shoulder, middle),
+        ) >= 0
+          ? 1
+          : -1;
+      return {
+        at: AutoMovieEngineVector3.add(
+          middle,
+          AutoMovieEngineVector3.scale(normal, mine * HumanSword.GAP),
+        ),
+        point,
+        edge: AutoMovieEngineVector3.scale(normal, -mine),
+        lead,
+        stays,
+        aside: aside(middle),
+        sweep,
+      };
     };
   }
 

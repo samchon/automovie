@@ -13,7 +13,7 @@ import { prepareResolveHumanArmChain } from "./resolveHumanArmChain";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import type { HumanArmSeed } from "./HumanArmSeed";
 import { prepareHumanArmSeedContinuation } from "./HumanArmSeedContinuation";
-import { prepareHumanArmSeedInstant } from "./HumanArmSeedInstant";
+import type { prepareHumanArmSeedInstant } from "./HumanArmSeedInstant";
 import {
   HUMAN_ARM_SEED_RESTARTS_RESTARTS,
   prepareHumanArmSeedRestarts,
@@ -42,6 +42,7 @@ export function prepareHumanArmSeedHold(
   problem: HumanArmSeed.IProblem,
   context: HumanArmTrajectoryModel.IContext,
   k: number,
+  instant: ReturnType<typeof prepareHumanArmSeedInstant>,
 ): (
   given?: readonly (readonly number[])[],
   proposed?: readonly (readonly number[])[],
@@ -52,8 +53,6 @@ export function prepareHumanArmSeedHold(
   const around: number[] = [k - 1, k, Math.min(k + 1, context.n - 1)];
   // The instant's context, its sites the problem's own or, for a
   // continuation (`HumanArmSeedContinuation`), each arm's moved one.
-  const instant: ReturnType<typeof prepareHumanArmSeedInstant> =
-    prepareHumanArmSeedInstant(problem);
   function pointAt(
     moved?: (HumanArmTrajectoryModel.ISite | undefined)[],
   ): HumanArmTrajectoryModel.IContext {

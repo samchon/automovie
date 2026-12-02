@@ -4,6 +4,8 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { prepareMirrorClipTime } from "../../math/internal/normalizeClipTime";
 import { AutoMovieEngineVelocityDt } from "../AutoMovieEngineVelocityDt";
 import { velocityOver } from "./velocityOver";
 
@@ -13,14 +15,14 @@ import { velocityOver } from "./velocityOver";
  * through the node's staged placement.
  *
  * The window ends at `localTime` and spans {@link AutoMovieEngineVelocityDt}
- * where it can. A looping clip's root jumps back at the seam, so the window
+ * where it can. A repeating clip's root can jump at the seam, so the window
  * never crosses it: within a cycle it is the trailing
  * `AutoMovieEngineVelocityDt`, in the cycle's first instants it shrinks to
  * `[0, phase]`, and exactly on the seam it measures the cycle's closing
  * stretch with the clip sampled unlooped, so reading `duration` does not wrap
- * to the cycle start. A one-shot clip sampled at or before its end uses the
- * same trailing window clamped at zero, and a sample after its end answers
- * zero because the pose is held. A window of zero length, such as a one-shot
+ * to the cycle start. A mirror reads the incoming leg at each turn, with its
+ * trailing window confined to that leg. A one-shot uses the trailing window
+ * clamped at zero until its end. The held pose after its end has zero velocity. A window of zero length, such as a one-shot
  * at time zero, answers zero.
  *
  * `resolveBeatSnapshot` stores the result as an actor's `rootVelocity`, the
@@ -50,6 +52,28 @@ export function rootVelocityOf(
       unlooped,
       Math.max(0, clip.duration - AutoMovieEngineVelocityDt),
       clip.duration,
+    );
+  }
+  if (clip.loop === "mirror" && clip.duration > 0 && localTime > 0) {
+    const { time, reversedFromLeft } = prepareMirrorClipTime(clip.duration)(
+      localTime,
+    );
+    const unlooped: IAutoMovieMotion = { ...clip, loop: "none" };
+    if (!reversedFromLeft)
+      return velocityOver(
+        node,
+        unlooped,
+        Math.max(0, time - AutoMovieEngineVelocityDt),
+        time,
+      );
+    return AutoMovieEngineVector3.scale(
+      velocityOver(
+        node,
+        unlooped,
+        time,
+        Math.min(clip.duration, time + AutoMovieEngineVelocityDt),
+      ),
+      -1,
     );
   }
   if (localTime > clip.duration) return { x: 0, y: 0, z: 0 };

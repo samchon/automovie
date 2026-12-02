@@ -886,7 +886,7 @@ export function checkArchetypeAliases(): void {
   )!.composition!;
   assert.match(
     formatSceneChain(carEntry, SceneChainNames.read(carEntry)),
-    /AutoMovieMotionHumanObject\.apertures\(car, carAt\)\.find\(\(o\) => o\.id === "driverAperture"\)/,
+    /AutoMovieMotionHumanObject\.prepareApertures\(car\)\(carAt\)\.find\(\(o\) => o\.id === "driverAperture"\)/,
   );
   const entry = PlaygroundObjects.resolve(
     { through: { $aperture: "car", id: "driverAperture" } },
@@ -899,7 +899,7 @@ export function checkArchetypeAliases(): void {
   )!.composition!;
   assert.match(
     formatSceneChain(sheathed, SceneChainNames.read(sheathed)),
-    /AutoMovieMotionHumanDress\.HumanSheath\(props\[/,
+    /AutoMovieMotionProp\.sheathe\(props\[/,
   );
   const withScabbard = PlaygroundObjects.props(
     sheathed.objects!,
@@ -919,7 +919,7 @@ export function checkArchetypeAliases(): void {
   );
   assert.match(
     mountedCode,
-    /const h0Ride = archetypes\.AutoMovieArchetypeQuadruped\.ride\(h0,/,
+    /declare const h0Ride: \{/,
   );
   assert.match(mountedCode, /cues\["h0:gaits"\] = h0Gaits/);
   assert.match(mountedCode, /^  cues,$/m);
@@ -979,9 +979,9 @@ export function checkArchetypeAliases(): void {
       );
     assert.deepEqual(newRide.instants, oldRide.instants, `${kind} gait events`);
     const landings = newRide.instants.filter(
-      (event) => event.label === "leftForeOn" && event.seconds > 0,
+      (event) => event.label === "leftForeOn" && event.time > 0,
     );
-    const landing = landings[0]!.seconds;
+    const landing = landings[0]!.time;
     const sample = newRide.at(landing);
     assert.deepEqual(
       sample.archetype.parts,
@@ -1002,7 +1002,7 @@ export function checkArchetypeAliases(): void {
       // supplies the pooled mean and standard deviation in seconds.
       const expected = 1.11 + 0.7686978130595332 * 0.13;
       assert(
-        Math.abs(landings[1]!.seconds - landing - expected) <= 1e-9,
+        Math.abs(landings[1]!.time - landing - expected) <= 1e-9,
         "the seeded dog's actual stride uses its recorded tempo",
       );
     }

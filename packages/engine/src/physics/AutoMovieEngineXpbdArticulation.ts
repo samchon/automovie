@@ -2,21 +2,11 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
-import type { AutoMovieEngineXpbdSupportRows } from "./AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import {
   readXpbdArticulationContactResponse,
 } from "./internal/readXpbdArticulationContactResponse";
 import { solveXpbdArticulation } from "./internal/solveXpbdArticulation";
-import {
-  solveXpbdArticulationContacts,
-} from "./internal/solveXpbdArticulationContacts";
-import {
-  solveXpbdArticulationResponse,
-} from "./internal/solveXpbdArticulationResponse";
-import {
-  solveXpbdArticulationTask,
-} from "./internal/solveXpbdArticulationTask";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 
 /**
@@ -184,9 +174,11 @@ export namespace AutoMovieEngineXpbdArticulation {
   export interface IForest {
     /** Every jointed body's node. */
     nodes: readonly INode[];
+    /** Root nodes in body discovery order. */
+    roots: readonly INode[];
 
-    /** The same nodes by their bodies' handles. */
-    byHandle: readonly (INode | undefined)[];
+    /** The root of each jointed body, by its handle. */
+    rootsByHandle: readonly (INode | undefined)[];
     /** The joints outside the forest, in creation order. */
     loops: readonly AutoMovieEngineXpbdJoint[];
   }
@@ -201,6 +193,8 @@ export namespace AutoMovieEngineXpbdArticulation {
     parent?: INode;
     /** Its child nodes, in joint creation order. */
     children: INode[];
+    /** The prepared tree at live poses, present on roots. */
+    readTree?: () => ITree;
   }
 
   /** Inputs for the support impulse room left by contact passes. */
@@ -391,52 +385,6 @@ export namespace AutoMovieEngineXpbdArticulation {
   }
 
   /**
-   * Factor a tree's inward sweep.
-   *
-   * @param tree The tree.
-   * @param h The substep, seconds.
-   * @returns The factor, or null when a joint or root inertia is singular.
-   */
-  export function prepareFactor(h: number): (tree: ITree) => IFactor | null {
-    return solveXpbdArticulationResponse.prepareFactor(h);
-  }
-
-  /**
-   * One right-hand side through a factored tree.
-   *
-   * @param tree The tree.
-   * @param factored Its factor.
-   * @param drive Whether the motors' joint impulses act.
-   * @param external An external impulse on one body, if any.
-   * @param joint A further joint impulse on one axis, if any.
-   * @returns Every body's and axis's velocity change.
-   */
-  export function preparePropagate(
-    tree: ITree,
-    factored: IFactor,
-    drive: boolean,
-  ): (external?: IExternal, joint?: IJointImpulse) => IResponse {
-    return solveXpbdArticulationResponse.preparePropagate(tree, factored, drive);
-  }
-
-  /**
-   * A body's spatial inertia about `origin` in world axes, row-major 6x6 over
-   * (angular, linear): `[[I_c + m [c]x [c]x^T, m [c]x], [m [c]x^T, m E]]` with
-   * `c` its centre relative to `origin` (Featherstone 2008, eq. 2.63); zero for
-   * a kinematic body.
-   *
-   * @param body The body.
-   * @param origin The tree's origin, metres.
-   * @returns 36 numbers, row-major.
-   */
-  export function spatialInertia(
-    body: AutoMovieEngineXpbdBody,
-    origin: IAutoMovieVector3,
-  ): number[] {
-    return solveXpbdArticulationResponse.spatialInertia(body, origin);
-  }
-
-  /**
    * The spatial impulse about the origin of a linear impulse at a point: `(r x
    * f, f)`.
    *
@@ -453,21 +401,6 @@ export namespace AutoMovieEngineXpbdArticulation {
       force,
     );
     return [moment.x, moment.y, moment.z, force.x, force.y, force.z];
-  }
-
-  /**
-   * The velocity change of a point under a body's spatial velocity change:
-   * `dv_O + dw x r`.
-   *
-   * @param change The body's spatial velocity change.
-   * @param point The point relative to the origin, metres.
-   * @returns Metres per second.
-   */
-  export function pointChange(
-    change: readonly number[],
-    point: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    return solveXpbdArticulationResponse.pointChange(change, point);
   }
 
   /**
@@ -513,47 +446,14 @@ export namespace AutoMovieEngineXpbdArticulation {
     body: AutoMovieEngineXpbdBody,
     objective: AutoMovieEngineXpbdWorld.IObjective,
   ): number[] {
-    return readXpbdArticulationContactResponse.objectiveRow(row, point, body, objective);
-  }
-
-  /**
-   * The motors' response with the tree held at its pressed supports.
-   *
-   * @param tree The tree.
-   * @param factored Its factor for this substep.
-   * @param base The motors' response as if the tree floated.
-   * @param contacts The step's contacts.
-   * @param h The substep, seconds.
-   * @param task The root's momentum task, when the supports should meet one.
-   * @param warm The tree's active sets from the previous substep, for the
-   *   task's cascade.
-   * @returns The combined response with the impulses to record; `base` itself,
-   *   recording nothing, when no support takes part or the rows are singular.
-   */
-  export function prepareSolve(
-    h: number,
-  ): (
-    tree: ITree,
-    factored: IFactor,
-    base: IResponse,
-    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
-    task?: AutoMovieEngineXpbdWorld.IRootTask,
-    warm?: AutoMovieEngineXpbdSupportRows.IWarm,
-  ) => IHeld {
-    return solveXpbdArticulationContacts.prepareSolve(h);
-  }
-
-  /**
-   * The base response plus each unknown's response times its impulse, and the
-   * support rows' records.
-   */
-  export function combine(
-    base: IResponse,
-    responses: readonly IResponse[],
-    x: readonly number[],
-    set: ISet,
-  ): IHeld {
-    return readXpbdArticulationContactResponse.combine(base, responses, x, set);
+    const bodies: readonly AutoMovieEngineXpbdBody[] | undefined =
+      objective.pressure?.bodies;
+    const counted: boolean = bodies === undefined || bodies.includes(body);
+    return readXpbdArticulationContactResponse.prepareObjectiveRow(objective)(
+      row,
+      point,
+      counted,
+    );
   }
 
   /**
@@ -578,68 +478,6 @@ export namespace AutoMovieEngineXpbdArticulation {
   }
 
   /**
-   * The supports and the motors solved with the root's task, the whole-body
-   * contact-wrench quadratic program of humanoid control (Herzog, Rotella,
-   * Mason, Grimminger, Schaal and Righetti 2016, "Momentum control with
-   * hierarchical inverse dynamics on a torque-controlled humanoid", eqs. 1 to
-   * 4; Wensing and Orin 2013, "Generation of dynamic humanoid behaviors through
-   * task-space control with conic optimization"), restricted to the root task
-   * and solved in factored form: the operational-space responses come from unit
-   * test impulses through the articulated-body factor, as Lilly and Orin's
-   * direct use of the articulated-body algorithm and Mirtich 1996 compute them
-   * (Wensing, Featherstone and Orin 2012 survey the family), not from the
-   * joint-space mass matrix.
-   *
-   * The unknowns are the support rows' impulses and one joint impulse per
-   * actuated axis between a pressed support, or a stance body the task names,
-   * and the root, each within its motor's cap on either direction. The support
-   * chains' own motor impulses leave the base response; what their PDs ask
-   * becomes motion instead, each axis's rate after the substep at its servo's
-   * speed, with the root's spin at the task's when it asks one. A bounded
-   * group's patches give at most its force over the substep. The cascade first
-   * brings the ground reaction, the contact passes' impulses plus the rows', as
-   * near the task's wrench over the substep as the contacts, cones, caps and
-   * bounds allow, then brings the motion as near its targets as it can without
-   * giving any of that up (`solveXpbdSupportCascade`).
-   *
-   * @returns The response with the impulses to record, or null when the cascade
-   *   has no feasible point.
-   */
-  export function prepareSolveTask(
-    h: number,
-  ): (
-    tree: ITree,
-    factored: IFactor,
-    base: IResponse,
-    set: ISet,
-    task: AutoMovieEngineXpbdWorld.IRootTask,
-    warm: AutoMovieEngineXpbdSupportRows.IWarm,
-  ) => IHeld | null {
-    return solveXpbdArticulationTask.prepareSolveTask(h, preparePropagate);
-  }
-  /**
-   * Solve every motor-driven tree's motors at once and return the joints
-   * outside the forest (closing a loop or with a kinematic child), which the
-   * caller solves pair by pair.
-   *
-   * @param joints The world's joints, in creation order.
-   * @param h The substep, seconds.
-   * @param contacts The step's contacts, for the trees' supports.
-   *   A root body carries the task they should meet and their cascade's warm
-   *   start (`AutoMovieEngineXpbdBody.rootTask`, `activeSet`), which begins
-   *   with its first task.
-   * @returns The joints outside the forest, in creation order.
-   */
-  export function prepareMotors(
-    h: number,
-  ): (
-    joints: readonly AutoMovieEngineXpbdJoint[],
-    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
-  ) => readonly AutoMovieEngineXpbdJoint[] {
-    return solveXpbdArticulation.prepareMotors(h);
-  }
-
-  /**
    * Apply a linear impulse at a point of a body through its whole articulation:
    * the impulse form of the articulated-body algorithm (Featherstone 2008,
    * section 7.5; Mirtich 1996, "Impulse-based dynamic simulation of rigid body
@@ -651,48 +489,17 @@ export namespace AutoMovieEngineXpbdArticulation {
    * position pass to drag them after it. A body no joint attaches is its own
    * tree, and the change is the rigid body's own.
    *
-   * @param joints The world's joints, in creation order.
-   * @param body The struck body.
-   * @param point The world point the impulse acts at, metres.
-   * @param impulse The world linear impulse, newton seconds.
+   * @param forestAt The world's current forest.
+   * @returns A reader of the struck body, world point and world linear impulse.
    * @throws {Error} When the struck body's tree has a singular inertia.
    */
   export function prepareImpulse(
-    joints: readonly AutoMovieEngineXpbdJoint[],
+    forestAt: () => IForest,
   ): (
     body: AutoMovieEngineXpbdBody,
     point: IAutoMovieVector3,
     impulse: IAutoMovieVector3,
   ) => void {
-    return solveXpbdArticulation.prepareImpulse(joints);
-  }
-
-  /**
-   * The world's forest: each joint whose child is dynamic, has no parent edge
-   * yet and lies in another tree than its parent becomes a tree edge.
-   *
-   * @param joints The world's joints, in creation order.
-   * @returns The forest's nodes and the joints outside it.
-   */
-  export function forest(joints: readonly AutoMovieEngineXpbdJoint[]): IForest {
-    return solveXpbdArticulation.forest(joints);
-  }
-
-  /** The node's root. */
-  export function root(node: solveXpbdArticulation.INode): solveXpbdArticulation.INode {
-    /*
-     * The node's root.
-     */
-    let top: solveXpbdArticulation.INode = node;
-    while (top.parent !== undefined) top = top.parent;
-    return top;
-  }
-
-  /**
-   * A tree's states and edges, depth-first from its root so every edge follows
-   * its parent's.
-   */
-  export function build(top: INode): ITree {
-    return solveXpbdArticulation.build(top);
+    return solveXpbdArticulation.prepareImpulse(forestAt);
   }
 }

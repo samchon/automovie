@@ -45,11 +45,7 @@ export function prepareGymnasticsLaunch(
   const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
   return (plan: IAutoMovieMotionHumanActionPlan, t: number): ILaunch => {
     function observe(later: number): IAutoMovieVector3 {
-      const raw: IAutoMovieMotionHumanPosture = plan.posture(
-        later,
-        undefined,
-        projection,
-      );
+      const raw: IAutoMovieMotionHumanPosture = plan.posture(later, projection);
       const pose: IAutoMoviePose = resolve(raw).pose;
       return centreOf(readBones(pose));
     }

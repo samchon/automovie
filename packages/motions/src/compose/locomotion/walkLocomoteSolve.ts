@@ -16,8 +16,12 @@ import { prepareWalkReachSwingPrepareFlexion } from "./prepareWalkReachSwing";
 import { walkLocomoteGroundScheduled } from "./walkLocomoteGround";
 import type { IWalkLocomoteGroundContext } from "./walkLocomoteGround";
 import type { IWalkLocomoteGroundGround } from "./walkLocomoteGround";
-import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
-import { prepareWalkLocomoteSwingPlace } from "./walkLocomoteSwings";
+import type {
+  IWalkLocomoteSwingPlaces,
+  IWalkLocomoteSwingsSwing,
+} from "./walkLocomoteSwings";
+import type { IWalkStepFootFlight, IWalkStepFootScheduled } from "./walkStepFoot";
+import type { IWalkStepsPlanResult } from "./walkSteps";
 import { WALK_LOCOMOTE_LOWERING_TOLERANCE } from "./walkLocomoteLowering";
 import { WALK_REACH_FADE } from "./walkReach";
 import type { IWalkPostureSettled } from "./walkPosture";
@@ -51,7 +55,7 @@ export interface IWalkLocomoteSolveContext {
   /*
    * The walk's step schedule.
    */
-  steps: IAutoMovieMotionHumanWalkSteps.IPlan;
+  steps: IWalkStepsPlanResult;
 
   /*
    * The pelvis's joint angles at a second, its stride phase and amount.
@@ -118,17 +122,14 @@ interface ISwing {
  * its leg's reach moves the stance it leaves, settled at its toe-off.
  * Parameter context: What the legs read of the walk's plan.
  * Parameter swings: Every swing of the plan.
+ * Parameter places: Each footfall's position among the ordered swings.
  * Returns: The solve of the legs at a second.
  */
 export function prepareWalkLocomoteSolve(
   context: IWalkLocomoteSolveContext,
   swings: readonly IWalkLocomoteSwingsSwing[],
-): (
-  t: number,
-  legs: readonly AutoMovieHumanSide[],
-  phase: number,
-  amount: number,
-) => IWalkPostureSettled {
+  places: IWalkLocomoteSwingPlaces,
+): PrepareWalkSolve {
   const { body, gait, steps }: IWalkLocomoteSolveContext = context;
   const leftRanged: Ranged = walkReachPrepareSwing(body, "left");
   const rightRanged: Ranged = walkReachPrepareSwing(body, "right");
@@ -216,43 +217,48 @@ export function prepareWalkLocomoteSolve(
           ),
       }),
     );
-  const left: IReach = prepareReach("left", leftRanged, swings, prepared);
-  const right: IReach = prepareReach("right", rightRanged, swings, prepared);
-  return (
-    t: number,
-    legs: readonly AutoMovieHumanSide[],
-    phase: number,
-    amount: number,
-  ): IWalkPostureSettled => {
-    const feet: Record<
-      AutoMovieHumanSide,
-      IAutoMovieMotionHumanWalkFoot.IScheduled
-    > = {
-      left: steps.foot("left", t),
-      right: steps.foot("right", t),
-    };
-    const hips: readonly [number, number, number] = context.pelvis(
-      t,
-      phase,
-      amount,
-    );
-    const settled: IWalkReachGround = context.ground.settle(
-      t,
-      feet,
-      amount,
-      hips,
-    );
-    return {
-      feet,
-      hips,
-      settled,
-      reached: {
-        left: left(settled, feet.left, legs),
-        right: right(settled, feet.right, legs),
-      },
+  const reachedLeft: IReach = prepareReach(
+    "left", leftRanged, places.left, prepared,
+  );
+  const reachedRight: IReach = prepareReach(
+    "right", rightRanged, places.right, prepared,
+  );
+  const scheduled: IReach = (_settled, foot) => walkLocomoteGroundScheduled(foot);
+  return (legs: readonly AutoMovieHumanSide[]): WalkSolve => {
+    const left: IReach = legs.includes("left") ? reachedLeft : scheduled;
+    const right: IReach = legs.includes("right") ? reachedRight : scheduled;
+    return (t, phase, amount): IWalkPostureSettled => {
+      const feet: Record<AutoMovieHumanSide, IWalkStepFootScheduled> = {
+        left: steps.foot("left", t),
+        right: steps.foot("right", t),
+      };
+      const hips: readonly [number, number, number] = context.pelvis(
+        t,
+        phase,
+        amount,
+      );
+      const settled: IWalkReachGround = context.ground.settle(
+        t,
+        feet,
+        amount,
+        hips,
+      );
+      return {
+        feet,
+        hips,
+        settled,
+        reached: {
+          left: left(settled, feet.left),
+          right: right(settled, feet.right),
+        },
+      };
     };
   };
 }
+
+type PrepareWalkSolve = (legs: readonly AutoMovieHumanSide[]) => WalkSolve;
+
+type WalkSolve = (t: number, phase: number, amount: number) => IWalkPostureSettled;
 
 /*
  * A swing before its lift is solved.
@@ -350,8 +356,7 @@ function prepareFlexion({
  */
 type IReach = (
   settled: IWalkReachGround,
-  foot: IAutoMovieMotionHumanWalkFoot.IScheduled,
-  legs: readonly AutoMovieHumanSide[],
+  foot: IWalkStepFootScheduled,
 ) => IWalkPostureReached;
 
 /*
@@ -360,25 +365,21 @@ type IReach = (
 function prepareReach(
   side: AutoMovieHumanSide,
   ranged: Ranged,
-  swings: readonly IWalkLocomoteSwingsSwing[],
+  places: readonly (number | undefined)[],
   prepared: readonly ISwing[],
 ): IReach {
-  const placeOf: (off: number) => number = prepareWalkLocomoteSwingPlace(
-    swings,
-    side,
-  );
   return (
     settled: IWalkReachGround,
-    foot: IAutoMovieMotionHumanWalkFoot.IScheduled,
-    legs: readonly AutoMovieHumanSide[],
+    foot: IWalkStepFootScheduled,
   ): IWalkPostureReached => {
-    const swing: IAutoMovieMotionHumanWalkFoot.IScheduled["swing"] = foot.swing;
-    if (!legs.includes(side)) return walkLocomoteGroundScheduled(foot);
+    const swing: IWalkStepFootFlight | undefined = foot.swing;
     if (swing === undefined) {
       const { end, contact }: IWalkReachStance = settled.stances[side]();
       return { ...end, contact };
     }
-    const own: ISwing | undefined = prepared[placeOf(swing.off)];
+    const place: number | undefined = places[swing.place];
+    const own: ISwing | undefined =
+      place === undefined ? undefined : prepared[place];
     if (own === undefined)
       throw new Error(
         `walkLocomoteSolve: the ${side} swing from ${swing.off} s is not prepared.`,

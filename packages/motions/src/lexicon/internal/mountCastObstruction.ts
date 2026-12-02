@@ -34,6 +34,8 @@ export function mountCastObstruction(
   precision: number,
   faces?: readonly IAutoMovieVector3[],
 ): Span | undefined {
+  const gjk: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
+    AutoMovieEnginePhysics.preparePhysicalShapeGjk(precision);
   function placed(distance: number): AutoMovieEnginePhysicsGjkTypes.ISolid {
     const delta: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       axis,
@@ -49,7 +51,7 @@ export function mountCastObstruction(
   }
   function clears(solid: AutoMovieEnginePhysicsGjkTypes.ISolid): boolean {
     const result: AutoMovieEnginePhysicsGjkTypes.IBound =
-      AutoMovieEnginePhysics.preparePhysicalShapeGjk(precision)(solid, obstacle);
+      gjk(solid, obstacle);
     if (result.lower >= 0) return true;
     return (
       result.upper > 0 &&
@@ -82,18 +84,13 @@ export function mountCastObstruction(
     to: number,
   ): number {
     if (!clears(end)) return from;
-    let certified: number = from;
-    AutoMovieEngineMath.bracketedBisection(
-      (at: number): boolean => {
-        if (!sweep(end, placed(at))) return false;
-        certified = at;
-        return true;
-      },
+    return AutoMovieEngineMath.bracketedBisection(
+      (distance: number): boolean => sweep(end, placed(distance)),
       from,
       to,
       precision,
+      "lower",
     );
-    return certified;
   }
   const from: number = boundary(first, lo, hi);
   const to: number = boundary(last, hi, lo);

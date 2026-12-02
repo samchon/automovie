@@ -422,11 +422,18 @@ function planHumanUnseat(context: Context): IAutoMovieMotionHumanActionPlan {
     ),
     span: { start: leave, ready: touch, relax: end, end },
   });
+  const prepareRelease = (
+    before: IAutoMovieMotionHumanActionPlan.Read,
+    after: IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan.Read =>
+    (t, projection, evaluation) => (t < leave ? before : after)(t, projection, evaluation);
   return {
     ...traced,
-    posture: (
-      ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-    ) => (args[0] < leave ? goals.posture(...args) : traced.posture(...args)),
+    posture: prepareRelease(goals.posture, traced.posture),
+    preparePosture: (channels) => prepareRelease(
+      goals.preparePosture?.(channels) ?? goals.posture,
+      traced.preparePosture?.(channels) ?? traced.posture,
+    ),
   };
 }
 

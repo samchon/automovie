@@ -6,6 +6,8 @@ import type {
 
 import type { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanEveryday } from "../AutoMovieMotionHumanEveryday";
+import { rise } from "./rise";
 
 /*
  * Sit on a fixed bed's long edge, pause, then stand. Enter facing away from the
@@ -38,7 +40,17 @@ export function bedsidePerch(
       bed,
       side === "left" ? "leftSide" : "rightSide",
     )(placement);
-  return chain.sit({ seat: edge, hold: duration }).rise();
+  return chain
+    .play({
+      name: "sit",
+      template: AutoMovieMotionHumanEveryday.sit,
+      params: { seat: edge, hold: duration },
+    })
+    .play({
+      name: "rise",
+      template: rise.template,
+      params: {},
+    });
 }
 
 /*

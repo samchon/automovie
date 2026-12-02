@@ -20,9 +20,8 @@ export function prepareMixPreparedJoint(
   angles: readonly [number, number, number],
   weight: number,
 ) => readonly [number, number, number] {
-  const blend: ReturnType<typeof prepareBlendHumanJoint> | undefined = mixes
-    ? prepareBlendHumanJoint(body, bone)
-    : undefined;
+  const blend: ReturnType<ReturnType<typeof prepareBlendHumanJoint>> | undefined =
+    mixes ? prepareBlendHumanJoint(body)(bone) : undefined;
   return (
     beneath: readonly [number, number, number] | undefined,
     angles: readonly [number, number, number],
@@ -32,8 +31,7 @@ export function prepareMixPreparedJoint(
     const mixed: readonly [number, number, number] = blend(
       beneath ?? [0, 0, 0],
       angles,
-      weight,
-    );
+    )(weight);
     const kept: IAutoMovieJointPose = body.projection.values(
       bone,
       mixed[0],

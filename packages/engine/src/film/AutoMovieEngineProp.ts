@@ -40,7 +40,7 @@ import { AutoMovieEngineStaging } from "./AutoMovieEngineStaging";
 import { AutoMovieEngineSpace } from "../space";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { prepareSurfaceGround } from "../space/internal/readSurfaceGround";
-import { propSupportProbes } from "./internal/propSupportProbes";
+import { preparePropSupportProbes } from "./internal/propSupportProbes";
 import { AutoMovieEngineBuiltEnvironmentWorkflow } from "../architecture/AutoMovieEngineBuiltEnvironmentWorkflow";
 import { AutoMovieEngineBuiltEnvironment } from "../architecture/AutoMovieEngineBuiltEnvironment";
 import type { Environments } from "./internal/Environments";
@@ -415,17 +415,22 @@ export namespace AutoMovieEngineProp {
       (space: IAutoMovieBuiltSpace): boolean => included.includes(space.id),
     );
     if (!subtree.some(AutoMovieEngineBuiltEnvironment.spaceStatesVolume)) return true;
+    const contains = subtree.map((space) => {
+      try {
+        return AutoMovieEngineBuiltEnvironment.prepareSpaceContainsPoint(space);
+      } catch (error) {
+        // An earlier space can contain the corner without visiting this one.
+        return (): never => {
+          throw error;
+        };
+      }
+    });
     const min: IAutoMovieVector3 = props.bounds.min;
     const max: IAutoMovieVector3 = props.bounds.max;
     for (const x of [min.x, max.x])
       for (const y of [min.y, max.y])
         for (const z of [min.z, max.z])
-          if (
-            !subtree.some((space: IAutoMovieBuiltSpace): boolean =>
-              AutoMovieEngineBuiltEnvironment.spaceContainsPoint(space, { x, y, z }),
-            )
-          )
-            return false;
+          if (!contains.some((read) => read({ x, y, z }))) return false;
     return true;
   }
 
@@ -556,16 +561,23 @@ export namespace AutoMovieEngineProp {
   export function propSupportGap(
     props: IAutoMoviePropSupportGap.IProps,
   ): number | null {
-    const bounds: IAutoMoviePropBox = props.bounds;
-    let gap: number | null = null;
-    const ground: (x: number, z: number) => number = prepareSurfaceGround(
-      props.face.height,
-    );
-    for (const probe of propSupportProbes(props.face, bounds)) {
-      const rise: number = bounds.min.y - ground(probe.x, probe.z);
-      gap = gap === null ? rise : Math.min(gap, rise);
-    }
-    return gap;
+    return preparePropSupportGap(props.face)(props.bounds);
+  }
+
+  /** Prepare the face's height and footprint for prop occupancy reads. */
+  export function preparePropSupportGap(
+    face: IAutoMoviePropSupportFace,
+  ): (bounds: IAutoMoviePropBox) => number | null {
+    const ground: (x: number, z: number) => number = prepareSurfaceGround(face.height);
+    const probes = preparePropSupportProbes(face);
+    return (bounds): number | null => {
+      let gap: number | null = null;
+      for (const probe of probes(bounds)) {
+        const rise: number = bounds.min.y - ground(probe.x, probe.z);
+        gap = gap === null ? rise : Math.min(gap, rise);
+      }
+      return gap;
+    };
   }
 
   /**

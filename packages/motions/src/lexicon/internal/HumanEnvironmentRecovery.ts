@@ -1,9 +1,8 @@
 import type {
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanEnvironmentRecovery,
+  IAutoMovieMotionHumanTemplate,
 } from "@automovie/interface";
 
-import { perturb } from "../../reaction/internal/perturb";
 import { planEnvironmentRecovery } from "../../reaction/internal/planEnvironmentRecovery";
 
 /*
@@ -23,12 +22,6 @@ export namespace HumanEnvironmentRecovery {
    * Respond to a staged walking trip or slip. It accepts the perturbation's
    * entries, cancels nothing and leaves no channel to overlays.
    */
-  export const environmentalRecovery: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanEnvironmentRecovery.IParams> =
-    {
-      name: "environmentalRecovery",
-      accepts: perturb.accepts,
-      interrupts: {},
-      yields: [],
-      plan: planEnvironmentRecovery,
-    };
+  export const environmentalRecovery: IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanEnvironmentRecovery.IParams> =
+    planEnvironmentRecovery;
 }

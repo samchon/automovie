@@ -1,12 +1,13 @@
 import { placeHumanArmFamily } from "./placeHumanArmFamily";
 import type {
-  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClockInstant,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
+  IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanArmPlanned,
+  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMoviePose,
@@ -30,6 +31,7 @@ import type { TrajectoryArmGoalBone } from "./TrajectoryArmGoalBone";
 import { trajectoryArmGoalBones } from "./trajectoryArmGoalBones";
 import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 import type { ITrajectoryArmGoalProps } from "./ITrajectoryArmGoalProps";
+import type { ITrajectoryArmGoalEndings } from "./ITrajectoryArmGoalBaseScope";
 import { trajectoryArmGoalKnotted } from "./trajectoryArmGoalKnotted";
 import { trajectoryArmGoalRest } from "./trajectoryArmGoalRest";
 
@@ -102,30 +104,22 @@ export function trajectoryArmGoal(
   }
   const initial: IAutoMovieMotionHumanActionPlan = chain(props, later);
   if (families.length === 0) return initial;
-  let traced: IAutoMovieMotionHumanActionPlan = initial;
   return {
     ...initial,
-    posture: (
-      ...read: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-    ) => traced.posture(...read),
     // The choice is the planner's own search over every trajectory's families at
     // once (`motionHumanArmPlannedChoice`), a choice admitted where every
     // trajectory, laid in turn from the arm the one before left, is admitted by
     // its planner's own admission (`IHumanArmPlannedDecision`);
     // the trajectories are then laid at it and solved.
-    prepare: (): void => {
+    prepare: (): IAutoMovieMotionHumanActionPlan => {
       const values: readonly (readonly number[])[] =
         motionHumanArmPlannedChoice(
           families,
           (choice: readonly (readonly number[])[]): true | undefined => {
             for (const [place, family] of families.entries())
-              family.choose(choice[place]!);
+              if ("choose" in family) family.choose(choice[place]!);
             try {
-              chain(props, later, {
-                families,
-                values: choice,
-                trial: true,
-              }).prepare?.();
+              selected(choice, true).prepare?.();
               return true;
             } catch (error: unknown) {
               if (error instanceof AutoMovieMotionHumanRefusal) return undefined;
@@ -134,11 +128,23 @@ export function trajectoryArmGoal(
           },
         ).values;
       for (const [place, family] of families.entries())
-        family.choose(values[place]!);
-      traced = chain(props, later, { families, values, trial: false });
-      traced.prepare?.();
+        if ("choose" in family) family.choose(values[place]!);
+      const traced: IAutoMovieMotionHumanActionPlan = selected(values, false);
+      return traced.prepare?.() ?? traced;
     },
   };
+
+  function selected(
+    values: readonly (readonly number[])[],
+    trial: boolean,
+  ): IAutoMovieMotionHumanActionPlan {
+    const plan = props.prepareSelection?.(families, values);
+    return chain(plan === undefined ? props : { ...props, plan }, later, {
+      families,
+      values,
+      trial,
+    });
+  }
 }
 
 /*
@@ -164,12 +170,9 @@ function chain(
         {
           context: props.context,
           side: props.side,
-          // The goal is the law's own; the preparation runs the trajectories
-          // before this one, each of which runs the law's.
-          plan:
-            before.prepare === undefined
-              ? props.plan
-              : { ...props.plan, prepare: before.prepare },
+          // The goal is the law's own. The base prepares the preceding
+          // transport and reads its returned posture.
+          plan: props.plan,
           base: before,
           span,
           after: i === later.length - 1 ? (props.after ?? "goal") : "angles",
@@ -207,15 +210,14 @@ function lay(
     props.together ?? (arms.length > 1 ? humanArmPlannedTogether() : undefined);
   const beside: IAutoMovieMotionHumanArmPlanned.ITogether | undefined =
     props.beside;
-  const kept: (IAutoMovieMotionHumanPosture["joints"] | undefined)[] = [];
+  const endingOwner: object = {};
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(props.context.body);
   function read(
     t: number,
     projection?: IAutoMovieMotionHumanPosture.Projection,
-    channels?: readonly AutoMovieMotionHumanChannel[],
   ): IAutoMovieMotionHumanPosture {
-    return plan.posture(t, channels, projection);
+    return plan.posture(t, projection);
   }
 
   // Each arm's angles where its trajectory is to end, kept until the composition
@@ -253,9 +255,8 @@ function lay(
     props,
     plan,
     arms,
-    kept,
+    endingOwner,
     returned,
-    read,
     laid: (): boolean => laid,
     composed: (): IAutoMovieMotionHumanActionPlan => composed,
   });
@@ -304,6 +305,25 @@ function lay(
         span.relax,
         span.end,
       );
+      function prepareGoal(
+        readGoal: IAutoMovieMotionHumanActionPlan.Read,
+      ): IAutoMovieMotionHumanArmCarry.ICarry["goal"] {
+        return (
+          _posture: IAutoMovieMotionHumanPosture,
+          t: number,
+          projection?: IAutoMovieMotionHumanPosture.Projection,
+        ): IAutoMovieHumanLimbGoal => {
+          const { limbs }: IAutoMovieMotionHumanPosture = readGoal(t, projection);
+          const goal: IAutoMovieHumanLimbGoal | undefined = left
+            ? limbs.leftArm
+            : limbs.rightArm;
+          if (goal === undefined)
+            throw new Error(
+              `The plan writes no ${left ? "leftArm" : "rightArm"} goal at ${t} s for its trajectory to read`,
+            );
+          return goal;
+        };
+      }
       return humanArmCarryCarried({
         ...(group === undefined ? {} : { together: group }),
         ...(beside === undefined ? {} : { beside }),
@@ -345,22 +365,10 @@ function lay(
           span.relax < span.end
             ? (t: number): number => (t < span.relax ? rise(t) : 1 - fall(t))
             : (t: number): number => (t > span.relax ? 0 : rise(t)),
-        goal: (
-          _posture: IAutoMovieMotionHumanPosture,
-          t: number,
-          projection?: IAutoMovieMotionHumanPosture.Projection,
-        ): IAutoMovieHumanLimbGoal => {
-          const { limbs }: IAutoMovieMotionHumanPosture = read(t, projection);
-          const goal: IAutoMovieHumanLimbGoal | undefined = left
-            ? limbs.leftArm
-            : limbs.rightArm;
-          if (goal === undefined)
-            throw new Error(
-              `The plan writes no ${left ? "leftArm" : "rightArm"} goal at ${t} s for its trajectory to read`,
-            );
-          return goal;
-        },
-      }, decision);
+        goal: prepareGoal(read),
+      }, decision, (base: IAutoMovieMotionHumanActionPlan) =>
+        prepareGoal(base.goals?.posture ?? read),
+      );
     },
   );
   // Read by the base only after the span, once the composition exists.
@@ -389,17 +397,62 @@ function lay(
   const traced: IAutoMovieMotionHumanActionPlan = {
     ...plan,
     posture: composed.posture,
+    ...(composed.armChoices === undefined
+      ? {}
+      : { armChoices: composed.armChoices }),
+    ...(composed.preparePosture === undefined
+      ? {}
+      : { preparePosture: composed.preparePosture }),
     // The composition's preparation runs the law's own and solves the arms'
     // trajectories on it, and then each arm's ending angles the base keeps after
     // its trajectory.
-    prepare: (): void => {
-      composed.prepare?.();
-      kept.length = 0;
-      for (const [a, ended] of endings.entries())
-        kept[a] = ended(composed.posture(spans[a]!.end));
+    prepare: (): IAutoMovieMotionHumanActionPlan => {
+      const solved: IAutoMovieMotionHumanActionPlan =
+        composed.prepare?.() ?? composed;
+      const kept: IAutoMovieMotionHumanPosture["joints"][] = [];
+      const closing: ITrajectoryArmGoalEndings = {
+        owner: endingOwner,
+        read: (a: number): IAutoMovieMotionHumanPosture["joints"] =>
+          kept[a] ?? endings[a]!(solved.posture(spans[a]!.end, undefined, {
+            loan: closing,
+          })),
+      };
+      for (const a of endings.keys()) kept.push(closing.read(a));
+      const loan: ITrajectoryArmGoalEndings = {
+        owner: endingOwner,
+        read: (a: number): IAutoMovieMotionHumanPosture["joints"] => kept[a]!,
+      };
+      function prepareRead(
+        source: IAutoMovieMotionHumanActionPlan.Read,
+      ): IAutoMovieMotionHumanActionPlan.Read {
+        return (
+          t: number,
+          projection?: IAutoMovieMotionHumanPosture.Projection,
+          evaluation?: IAutoMovieMotionHumanEvaluation,
+        ): IAutoMovieMotionHumanPosture =>
+          source(t, projection, { ...evaluation, loan });
+      }
+      const source: IAutoMovieMotionHumanActionPlan = solved.goals ?? plan;
+      const { prepare: _prepare, preparePosture: _preparePosture, ...ready } =
+        source;
+      return {
+        ...ready,
+        posture: prepareRead(solved.posture),
+        goals: source,
+        ...(solved.follows === undefined ? {} : { follows: solved.follows }),
+        ...(solved.armChoices === undefined
+          ? {}
+          : { armChoices: solved.armChoices }),
+        ...(solved.preparePosture === undefined
+          ? {}
+          : {
+              preparePosture: (channels) =>
+                prepareRead(solved.preparePosture!(channels)),
+            }),
+      };
     },
     ...(composed.follows === undefined ? {} : { follows: composed.follows }),
-    goals: plan,
+    goals: composed.goals ?? plan,
   };
   return traced;
 }

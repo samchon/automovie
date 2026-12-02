@@ -1,6 +1,7 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
@@ -32,6 +33,54 @@ export function prepareStand(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
   side: AutoMovieHumanSide = "right",
 ): (duration: number) => IAutoMovieMotionHumanActionPlan {
+  const read = prepareStandReading(context, side);
+  return (duration: number): IAutoMovieMotionHumanActionPlan => {
+    const { posture, preparePosture, stand, settle } = read(duration);
+    const { on } = stand;
+    function plant(
+      part: "leftFoot" | "rightFoot",
+      support: IAutoMovieMotionHumanContactWindow.ISupport,
+    ): IAutoMovieMotionHumanContactWindow {
+      return {
+        part,
+        kind: "plant",
+        start: 0,
+        end: 1,
+        support:
+          on === undefined
+            ? { ...support }
+            : { kind: "prop", subject: on.prop },
+      };
+    }
+    return {
+      end: duration,
+      events: [{ name: "settled", ratio: settle / duration }],
+      // Once settled, without sway or a moving support, every term is constant.
+      ...(stand.sway === 0 && on === undefined && settle < duration
+        ? { still: { start: settle, end: duration } }
+        : {}),
+      contacts: [
+        plant("leftFoot", stand.supports.left),
+        plant("rightFoot", stand.supports.right),
+      ],
+      posture,
+      preparePosture,
+    };
+  };
+}
+
+/* The standing posture before the stance's settle begins. */
+export function standEntry(
+  context: IAutoMovieMotionHumanActionContext,
+): IAutoMovieMotionHumanPosture {
+  return prepareStandReading({ ...context, params: {} }, "right")(1).posture(0);
+}
+
+/* Shared standing geometry and posture readers for a stand or an entry probe. */
+function prepareStandReading(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
+  side: AutoMovieHumanSide,
+): (duration: number) => IStandReading {
   const stand: IHumanStandSettle = settleStand(context);
   const { on }: IHumanStandSettle = stand;
   const admit: ReturnType<typeof prepareRequireStandFloor> =
@@ -50,7 +99,7 @@ export function prepareStand(
   );
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  return (duration: number): IAutoMovieMotionHumanActionPlan => {
+  return (duration: number): IStandReading => {
     AutoMovieMotionHumanRefusal.Bound.above("hold", duration, 0, "s");
     const settle: number = Math.min(STAND_SETTLE, duration);
     admit(settle);
@@ -83,43 +132,29 @@ export function prepareStand(
         carry?.(context.offset + inside),
       );
     }
-    function plant(
-      part: "leftFoot" | "rightFoot",
-      support: IAutoMovieMotionHumanContactWindow.ISupport,
-    ): IAutoMovieMotionHumanContactWindow {
-      return {
-        part,
-        kind: "plant",
-        start: 0,
-        end: 1,
-        support:
-          on === undefined
-            ? { ...support }
-            : { kind: "prop", subject: on.prop },
-      };
+    function cleared(t: number): IAutoMovieMotionHumanPosture {
+      const written: IAutoMovieMotionHumanPosture = write(t);
+      return t >= settle ? written : clear(written);
     }
     return {
-      end: duration,
-      events: [{ name: "settled", ratio: settle / duration }],
-      // Once settled, without sway or a moving support, every term is constant.
-      ...(stand.sway === 0 && on === undefined && settle < duration
-        ? { still: { start: settle, end: duration } }
-        : {}),
-      contacts: [
-        plant("leftFoot", stand.supports.left),
-        plant("rightFoot", stand.supports.right),
-      ],
-      posture: (t, channels): IAutoMovieMotionHumanPosture => {
-        const written: IAutoMovieMotionHumanPosture = write(t);
-        return t >= settle ||
-          (channels !== undefined &&
-            !channels.includes("leftArm") &&
-            !channels.includes("rightArm"))
-          ? written
-          : clear(written);
-      },
+      stand,
+      settle,
+      posture: cleared,
+      preparePosture: (
+        channels: readonly AutoMovieMotionHumanChannel[],
+      ): IAutoMovieMotionHumanActionPlan.Read =>
+        channels.includes("leftArm") || channels.includes("rightArm")
+          ? cleared
+          : write,
     };
   };
+}
+
+interface IStandReading {
+  stand: IHumanStandSettle;
+  settle: number;
+  posture: IAutoMovieMotionHumanActionPlan.Read;
+  preparePosture(channels: readonly AutoMovieMotionHumanChannel[]): IAutoMovieMotionHumanActionPlan.Read;
 }
 
 /*

@@ -103,16 +103,15 @@ export namespace pushSledStance {
     incline?: number,
   ): IStance {
     const standing: IAutoMovieMotionHumanPosture = walk.posture(settle);
+    const readRoot: IAutoMovieMotionHumanActionPlan.Read =
+      walk.preparePosture?.(["root"]) ?? walk.posture;
 
     // The floor under the entry's lower sole, and how far the walk raises
     // the body above where it takes the handles, read at the display rate.
     const floor: number = pushSledStance.floor(body, feet);
     let rise: number = 0;
     for (let t: number = settle; t <= walk.end; t += 1 / RATE)
-      rise = Math.max(
-        rise,
-        walk.posture(t, ROOT_CHANNELS).root.y - standing.root.y,
-      );
+      rise = Math.max(rise, readRoot(t).root.y - standing.root.y);
     const asked: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
       left: HumanHand.prepareReach(body, "left", "grip", "fist")(handles.left)
         .point,
@@ -199,9 +198,3 @@ export namespace pushSledStance {
  * The alternatives of `INCLINESEntryItem`'s site.
  */
 type INCLINESEntryItem = "hip" | "midway" | "shoulder";
-
-/*
- * The display-rate rise observes only the current world's authored root
- * position.
- */
-const ROOT_CHANNELS: readonly ["root"] = ["root"];

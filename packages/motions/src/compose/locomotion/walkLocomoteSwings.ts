@@ -1,9 +1,9 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanWalkFoot,
   IAutoMovieMotionHumanWalkSteps,
 } from "@automovie/interface";
+import type { IWalkStepFootFlight } from "./walkStepFoot";
+import type { IWalkStepsPlanResult } from "./walkSteps";
 
 /*
  * Enumerate every swing of the schedule: the one landing in each stance that
@@ -22,10 +22,17 @@ export function walkLocomoteSwings(
     for (const stance of steps.stances) {
       if (stance.side !== side) continue;
       if (stance.start > 0) {
-        const swing: IAutoMovieMotionHumanWalkFoot.IScheduled["swing"] =
-          steps.foot(side, (left + stance.start) / 2).swing;
+        const swing: IWalkStepFootFlight | undefined = steps.foot(
+          side,
+          (left + stance.start) / 2,
+        ).swing;
         if (swing !== undefined)
-          swings.push({ side, off: swing.off, on: swing.on });
+          swings.push({
+            side,
+            place: swing.place,
+            off: swing.off,
+            on: swing.on,
+          });
       }
       left = stance.end;
     }
@@ -37,44 +44,24 @@ export function walkLocomoteSwings(
 }
 
 /*
- * Prepare the place of a foot's swings among a walk's swings, which stand in
- * toe-off order, by their toe-offs; -1 where the foot has no such swing.
+ * Index prepared swings by each footfall's place in its foot's schedule.
  */
-export function prepareWalkLocomoteSwingPlace(
-  swings: readonly Pick<IWalkLocomoteSwingsSwing, "side" | "off">[],
-  side: AutoMovieHumanSide,
-): (off: number) => number {
-  const own: readonly IPlace[] = swings.flatMap(
-    (
-      swing: Pick<IWalkLocomoteSwingsSwing, "side" | "off">,
-      place: number,
-    ): IPlace[] => (swing.side === side ? [{ off: swing.off, place }] : []),
-  );
-  const from: (off: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
-      own.length,
-      (index: number): number => own[index]!.off,
-    );
-  return (off: number): number => {
-    const found: IPlace | undefined = own[from(off)];
-    return found !== undefined && found.off === off ? found.place : -1;
+export function walkLocomoteSwingPlaces(
+  swings: readonly IWalkLocomoteSwingsSwing[],
+): IWalkLocomoteSwingPlaces {
+  const places: Record<AutoMovieHumanSide, (number | undefined)[]> = {
+    left: [],
+    right: [],
   };
+  swings.forEach(({ side, place }, index) => {
+    places[side][place] ??= index;
+  });
+  return places;
 }
 
-/*
- * A foot's swing, by its place among the walk's.
- */
-interface IPlace {
-  /*
-   * Its toe-off, action seconds.
-   */
-  off: number;
-
-  /*
-   * Its place.
-   */
-  place: number;
-}
+export type IWalkLocomoteSwingPlaces = Readonly<
+  Record<AutoMovieHumanSide, readonly (number | undefined)[]>
+>;
 
 /*
  * The swings of a walk's step schedule, enumerated once as the walk is planned
@@ -97,10 +84,7 @@ export interface IWalkLocomoteSwingsSteps {
   /*
    * A foot's swing at a second, absent while it stands.
    */
-  foot(
-    side: AutoMovieHumanSide,
-    t: number,
-  ): Pick<IAutoMovieMotionHumanWalkFoot.IScheduled, "swing">;
+  foot: IWalkStepsPlanResult["foot"];
 }
 
 /*
@@ -111,6 +95,11 @@ export interface IWalkLocomoteSwingsSwing {
    * The swinging foot.
    */
   side: AutoMovieHumanSide;
+
+  /*
+   * Its place among that foot's footfalls.
+   */
+  place: number;
 
   /*
    * Toe-off instant in action-local seconds.

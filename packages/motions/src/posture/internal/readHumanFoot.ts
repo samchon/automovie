@@ -50,7 +50,7 @@ function prepareSide(
   const sockets = prepareHumanFootSockets(body, side);
   const frames = HumanFootOutline(body, side).map(
     (frame: IAutoMovieHumanoidSurfaces.IFrame) => ({
-      frame,
+      point: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(frame),
       index: AutoMovieEngineBoneIndex[frame.bone],
     }),
   );
@@ -59,11 +59,7 @@ function prepareSide(
     base: (bones: IAutoMovieResolvedBones): IAutoMovieVector3[] => {
       const points: IAutoMovieVector3[] = frames.length
         ? frames.map(
-            ({ frame, index }): IAutoMovieVector3 =>
-              AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
-                frame,
-                bones[index]!,
-              ),
+            ({ point, index }): IAutoMovieVector3 => point(bones[index]!),
           )
         : sockets(bones).map(
             (socket: IAutoMovieMotionHumanFoot.ISocket): IAutoMovieVector3 =>

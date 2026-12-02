@@ -64,6 +64,14 @@ export namespace AutoMovieHumanWristSpan {
     const { forearm, wrist } = inputs.tapes;
     const eighty: number = inputs.axis.fore(0.8 * inputs.stylion);
     const flat: number = inputs.axis.fore(0.95 * inputs.stylion);
+    function girthsAtWrist(wrist: number): readonly number[] {
+      return [
+        AutoMovieHumanForearmBelly.girthAtJunction(forearm, wrist),
+        wrist + FALL_EIGHTY * (forearm - wrist),
+        wrist,
+      ];
+    }
+    const girths: readonly number[] = girthsAtWrist(wrist);
 
     return {
       name: "wrist",
@@ -78,9 +86,10 @@ export namespace AutoMovieHumanWristSpan {
       ],
       knots: [
         near.knot,
-        [eighty, wrist + FALL_EIGHTY * (forearm - wrist)],
+        [eighty, girths[1]!],
         far.knot,
       ],
+      girthsAtWrist,
     };
   }
 

@@ -1,10 +1,11 @@
 import type {
   IAutoMovieMotionEvent,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedDrive,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedPosture,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionPropHold,
@@ -20,16 +21,34 @@ import type {
 export interface IHumanPlan
   extends Pick<
     IAutoMovieMotionHumanPreparedPosture,
-    "legsStill" | "follows" | "still" | "placed" | "stop" | "verifyDisplayed"
+    | "enteredChannels"
+    | "legsStill"
+    | "follows"
+    | "still"
+    | "placed"
+    | "preparePlaced"
+    | "stop"
+    | "verifyDisplayed"
+    | "balanceWindow"
+    | "physicalWindow"
+  >,
+  Partial<
+    Pick<IAutoMovieMotionHumanPreparedPart, "claims" | "mounts" | "wears">
   > {
   /* Its end, seconds. */
   end: number;
 
   /* The posture, with its goals, at a second in [0, end]. */
-  posture: (t: number) => IAutoMovieMotionHumanPosture;
+  posture: IAutoMovieMotionHumanActionPlan.Read;
+
+  /* Prepare a posture reader for a fixed set of channels. */
+  preparePosture?: IAutoMovieMotionHumanActionPlan["preparePosture"];
 
   /* Its named instants, ratios of the end. */
   events: readonly IAutoMovieMotionEvent[];
+
+  /* The decisive event, when the planner names one. */
+  decisive?: string;
 
   /* Its contact windows, ratios of the end. */
   contacts: readonly IAutoMovieMotionHumanContactWindow[];

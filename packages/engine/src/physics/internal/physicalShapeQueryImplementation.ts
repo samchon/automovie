@@ -11,8 +11,12 @@ import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+import { physicalHullFlat } from "./physicalHullFlat";
 import { prepareReadPhysicalHullFacesPoint } from "./readPhysicalHullFacesPoint";
-import { physicalShapeFrame, preparePhysicalShapeFrame } from "./physicalShapeFrame";
+import {
+  preparePhysicalShapeFrame,
+  type physicalShapeFrame,
+} from "./physicalShapeFrame";
 import { prepareSolveHullSegment } from "./solveHullSegment";
 
 /*
@@ -21,7 +25,9 @@ import { prepareSolveHullSegment } from "./solveHullSegment";
 export const physicalShapeQueryImplementation: IPhysicalShapeQueryImplementation =
   {
     prepareDistance,
+    prepareDistanceFromFrame,
     prepareNearest,
+    preparePlacedQuery,
   };
 
 /*
@@ -57,15 +63,19 @@ function prepareRoundEnds(
  */
 function prepareNearest(
   shape: IAutoMoviePhysicalShape,
+  taper?: readonly [number, number],
 ): (
   pose: IAutoMovieRigidTransform,
 ) => (
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
-  taper?: readonly [number, number],
 ) => IAutoMoviePhysicalShapeNearest.IResult {
-  const query: ReturnType<typeof prepareQuery> = prepareQuery(shape);
-  return (pose) => query(pose).nearest;
+  const at = preparePlacedQuery(shape);
+  const widening = taper === undefined ? undefined : prepareWidening(taper);
+  return (pose) => {
+    const { nearest } = at(pose);
+    return (a, b) => nearest(a, b, widening);
+  };
 }
 
 /*
@@ -83,8 +93,27 @@ function prepareDistance(
 ): (
   pose: IAutoMovieRigidTransform,
 ) => AutoMovieEnginePhysics.ISegmentDistance {
+  const at = preparePlacedQuery(shape);
+  return (pose) => at(pose).distance;
+}
+
+/* Prepare both proximity readings over one geometry and placed shape frame. */
+function preparePlacedQuery(
+  shape: IAutoMoviePhysicalShape,
+): (pose: IAutoMovieRigidTransform) => IQuery {
+  const frameAt = preparePhysicalShapeFrame(shape);
+  const query = prepareQuery(shape);
+  return (pose) => query(frameAt(pose));
+}
+
+/** Prepare scalar segment readings for an already composed shape frame. */
+function prepareDistanceFromFrame(
+  shape: IAutoMoviePhysicalShape,
+): (
+  frame: physicalShapeFrame.IFrame,
+) => AutoMovieEnginePhysics.ISegmentDistance {
   const query: ReturnType<typeof prepareQuery> = prepareQuery(shape);
-  return (pose) => query(pose).distance;
+  return (frame) => query(frame).distance;
 }
 
 /*
@@ -92,16 +121,15 @@ function prepareDistance(
  */
 function prepareQuery(
   shape: IAutoMoviePhysicalShape,
-): (pose: IAutoMovieRigidTransform) => IQuery {
-  const frameAt: (pose: IAutoMovieRigidTransform) => physicalShapeFrame.IFrame =
-    preparePhysicalShapeFrame(shape);
+): (frame: physicalShapeFrame.IFrame) => IQuery {
   const radius: number | undefined =
     shape.kind === "sphere" || shape.kind === "capsule"
       ? shape.radius
       : undefined;
-  const roundEnds: ReturnType<typeof prepareRoundEnds> = prepareRoundEnds(
-    shape.kind === "capsule" ? shape.halfLength : 0,
-  );
+  const roundEnds: ReturnType<typeof prepareRoundEnds> | undefined =
+    radius === undefined
+      ? undefined
+      : prepareRoundEnds(shape.kind === "capsule" ? shape.halfLength : 0);
   // The segment search, its probes and the final contact share one hull.
   const hull: IAutoMoviePhysicalHullFaces.IHull | undefined =
     shape.kind === "hull"
@@ -112,12 +140,11 @@ function prepareQuery(
     | undefined =
     hull === undefined ? undefined : prepareSolveHullSegment(hull);
   const solid: ISolid = prepareSolid(shape, hull);
-  return (pose) => {
-    const { centre, rotation }: physicalShapeFrame.IFrame = frameAt(pose);
+  return ({ centre, rotation }) => {
     const inverse: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.inverse(rotation);
     const ends: readonly [IAutoMovieVector3, IAutoMovieVector3] | undefined =
-      radius === undefined ? undefined : roundEnds(centre, rotation);
+      roundEnds?.(centre, rotation);
 
     /*
      * The segment in the shape's frame, located at the parameter its nearest
@@ -126,7 +153,7 @@ function prepareQuery(
     function locate(
       a: IAutoMovieVector3,
       b: IAutoMovieVector3,
-      taper: readonly [number, number] | undefined,
+      widening: Widening | undefined,
     ): ILocated {
       const la: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         inverse,
@@ -146,11 +173,9 @@ function prepareQuery(
       function along(u: number): IAutoMovieVector3 {
         return { x: la.x + dx * u, y: la.y + dy * u, z: la.z + dz * u };
       }
-      function widened(u: number): number {
-        return taper === undefined ? 0 : taper[0] + (taper[1] - taper[0]) * u;
-      }
+      const widened: Widening = widening ?? zeroWidening;
       let parameter: number = 0;
-      if (!point && hullSegment !== undefined && taper === undefined) {
+      if (!point && hullSegment !== undefined && widening === undefined) {
         parameter = hullSegment(la, lb);
       } else if (!point) {
         // The search consumes only a scalar; point and normal construction
@@ -196,11 +221,12 @@ function prepareQuery(
               ends[1],
             ).distance - radius!
           );
-        const at: ILocated = locate(a, b, taper);
+        const widening = taper === undefined ? undefined : prepareWidening(taper);
+        const at: ILocated = locate(a, b, widening);
         return solid.distance(at.point) - at.widened;
       },
-      nearest: (a, b, taper) => {
-        if (taper === undefined && ends !== undefined) {
+      nearest: (a, b, widening) => {
+        if (widening === undefined && ends !== undefined) {
           const closest: ReturnType<
             typeof AutoMovieEngineMath.closestPointsBetweenSegments
           > = AutoMovieEngineMath.closestPointsBetweenSegments(
@@ -233,7 +259,7 @@ function prepareQuery(
             at: closest.pointA,
           };
         }
-        const at: ILocated = locate(a, b, taper);
+        const at: ILocated = locate(a, b, widening);
         const found: ILocal = solid.local(at.point);
         return {
           distance: found.distance - at.widened,
@@ -255,6 +281,13 @@ function prepareQuery(
   };
 }
 
+/** The radius along a tapered segment. */
+function prepareWidening(taper: readonly [number, number]): Widening {
+  const [from, to] = taper;
+  const change: number = to - from;
+  return (u) => from + change * u;
+}
+
 /*
  * A shape's proximity to points of its own frame.
  */
@@ -262,11 +295,17 @@ function prepareSolid(
   shape: IAutoMoviePhysicalShape,
   hull: IAutoMoviePhysicalHullFaces.IHull | undefined,
 ): ISolid {
-  if (shape.kind === "hull")
+  if (shape.kind === "hull") {
+    const source: IAutoMoviePhysicalHullFaces.IHull = hull!;
+    const prepared: IAutoMoviePhysicalHullFaces.IHull =
+      source.flat === undefined && source.faces.length !== 0
+        ? { ...source, flat: physicalHullFlat(source) }
+        : source;
     return {
-      local: prepareReadPhysicalHullFacesPoint(hull!, true),
-      distance: prepareReadPhysicalHullFacesPoint(hull!, false),
+      local: prepareReadPhysicalHullFacesPoint(prepared, true),
+      distance: prepareReadPhysicalHullFacesPoint(prepared, false),
     };
+  }
   if (shape.kind === "box") return prepareBox(shape.halfExtents);
   if (shape.kind === "sphere" || shape.kind === "capsule")
     return prepareRound(
@@ -444,13 +483,21 @@ interface IQuery {
   nearest(
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
-    taper?: readonly [number, number],
+    widening?: Widening,
   ): IAutoMoviePhysicalShapeNearest.IResult;
+}
+
+type Widening = (u: number) => number;
+
+function zeroWidening(): number {
+  return 0;
 }
 
 interface IPhysicalShapeQueryImplementation {
   prepareDistance: typeof prepareDistance;
+  prepareDistanceFromFrame: typeof prepareDistanceFromFrame;
   prepareNearest: typeof prepareNearest;
+  preparePlacedQuery: typeof preparePlacedQuery;
 }
 
 interface IQueryLow {

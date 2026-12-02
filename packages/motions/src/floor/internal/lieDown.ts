@@ -1,10 +1,9 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
@@ -12,6 +11,7 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { lieDownRoutes } from "./lieDownRoutes";
 
 /*
  * Lying down on the floor from standing into a position: supine, prone, on
@@ -34,22 +34,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * (`seatContact`, `kneeContact`, `handsDown`, `supine`, `prone`, `lateral`,
  * `seated`) and `settled`.
  */
-export const lieDown: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanLieDown.IParams> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "lieDown",
-    // The lying body is cut only once settled.
-    interrupts: {
-      crawl: [
-        {
-          window: { start: "settled", end: 1 },
-          kind: "inertialize",
-          entry: 0,
-          blend: 0.4,
-        },
-      ],
-    },
-    plan: act,
-  });
 
 /*
  * Seconds of each stage, read at the performer's skill and scattered per
@@ -70,58 +54,15 @@ const PHASE: IAutoMovieMotionHumanVariation.IRange = {
 };
 
 /*
- * The route of floor postures to each position, after standing, with each
- * arrival's event.
- */
-const ROUTES: Readonly<
-  Record<
-    IAutoMovieMotionHumanLieDown.Position,
-    readonly (readonly [IAutoMovieMotionHumanBase.FloorPosture, string])[]
-  >
-> = {
-  supine: [
-    ["sit", "seatContact"],
-    ["supine", "supine"],
-  ],
-  prone: [
-    ["kneel", "kneeContact"],
-    ["quadruped", "handsDown"],
-    ["prone", "prone"],
-  ],
-  lateralLeft: [
-    ["sit", "seatContact"],
-    ["supine", "supine"],
-    ["lateralLeft", "lateral"],
-  ],
-  lateralRight: [
-    ["sit", "seatContact"],
-    ["supine", "supine"],
-    ["lateralRight", "lateral"],
-  ],
-  sitLong: [
-    ["sit", "seatContact"],
-    ["sitLong", "seated"],
-  ],
-  sitCrossed: [
-    ["sit", "seatContact"],
-    ["sitCrossed", "seated"],
-  ],
-  sitSide: [
-    ["sit", "seatContact"],
-    ["sitSide", "seated"],
-  ],
-};
-
-/*
  * A lie down's act: the route's stages, then the hold, over the floor
  * transition.
  * Parameter context: The authored position, hold and manner.
  * Returns: The act.
  * When the hold is negative, or the entry is a base with no way down.
  */
-function act(
+export function lieDown(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLieDown.IParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const position: IAutoMovieMotionHumanLieDown.Position =
     context.params.kind ?? "supine";
   const hold: number = AutoMovieMotionHumanRefusal.Bound.least("hold", context.params.hold ?? 2, 0, "s");
@@ -129,7 +70,7 @@ function act(
   // the route's kneel.
   const low: boolean = context.entry.base.kind !== "standing";
   const route: readonly (readonly [IAutoMovieMotionHumanBase.FloorPosture, string])[] =
-    ROUTES[position].filter(
+    lieDownRoutes[position].filter(
       ([posture]: readonly [IAutoMovieMotionHumanBase.FloorPosture, string]): boolean =>
         !(low && posture === "kneel"),
     );
@@ -150,19 +91,29 @@ function act(
         { name: "settled", length: hold, still: true },
       ],
     });
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    interrupts: {
+      crawl: [
+        {
+          window: { start: "settled", end: 1 },
+          kind: "inertialize",
+          entry: 0,
+          blend: 0.4,
+        },
+      ],
+    },
     phases,
     base: AutoMovieMotionHumanBase.lieDown(context, {
       phases,
       start: "getDown",
       route: route.map(
-        ([posture, at]: readonly [IAutoMovieMotionHumanBase.FloorPosture, string]): IAutoMovieMotionHumanBase.IFloorStage<string> => ({
+        ([posture, time]: readonly [IAutoMovieMotionHumanBase.FloorPosture, string]): IAutoMovieMotionHumanBase.IFloorStage<string> => ({
           posture,
-          time: at,
+          time,
         }),
       ),
     }),
     decisive: "settled",
     parts: [],
-  };
+  });
 }

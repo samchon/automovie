@@ -11,13 +11,14 @@ export namespace AutoMovieHumanFootToeRootFlare {
   /**
    * The flare's factor at a length along the line.
    *
-   * @param s Length along the line from the metatarsal head, mm.
    * @param length The line's length, mm.
+   * @returns The factor at a length from the metatarsal head, in millimetres.
    */
-  export function factor(s: number, length: number): number {
-    return (
-      1 + FLARE * (1 - AutoMovieEngineEnvelope.smooth(s / (FADE * length)))
-    );
+  export function prepareFactor(length: number): (s: number) => number {
+    const fade: number = FADE * length;
+    const smooth: (ratio: number) => number =
+      AutoMovieEngineEnvelope.prepareSmooth();
+    return (s: number): number => 1 + FLARE * (1 - smooth(s / fade));
   }
 }
 

@@ -42,6 +42,7 @@ export namespace AutoMovieHumanFootBody {
     const line: IAutoMovieHumanFootWebLine.IWebLine = input.line;
     const guides: IAutoMovieHumanFootBody.IGuides = input.guides;
     const corner: number = AutoMovieHumanFootHeelCorner.height(input.frame);
+    const sectionJets = AutoMovieHumanFootSectionJets.prepareJets(corner);
 
     // A broken contract degrades and is recorded once per kind and place.
     const sink: IAutoMovieLoftContract.IDiagnostic[] = input.diagnostics ?? [];
@@ -119,7 +120,7 @@ export namespace AutoMovieHumanFootBody {
 
       // The guides' jets: what both arcs meeting at each point copy.
       const jets: IAutoMovieHumanFootSectionJets.IJets =
-        AutoMovieHumanFootSectionJets.of({
+        sectionJets({
           points: {
             crest: C,
             lateral: X,
@@ -128,7 +129,6 @@ export namespace AutoMovieHumanFootBody {
             medial: M,
           },
           heights: { lateral: world(El)[1], medial: world(Em)[1] },
-          corner,
         });
       const sectors: IAutoMovieHumanFootSectors.ISectors =
         AutoMovieHumanFootSectors.join(

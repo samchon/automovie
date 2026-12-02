@@ -58,7 +58,7 @@ export function actorAt(
     pose:
       motion === undefined
         ? node.pose
-        : AutoMovieEngineMotionSampling.samplePose(motion.motion, localTime),
+        : AutoMovieEngineMotionSampling.prepareSamplePose(motion.motion)(localTime),
     mount: context.mountByNode.get(node.id) ?? null,
     plants: context.plantsByNode.get(node.id),
     world,

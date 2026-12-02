@@ -3,11 +3,10 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPanToss,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanVariation,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -19,6 +18,7 @@ import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -36,12 +36,11 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * its own reading; their values are provisional, missing a measured
  * kinematics of a cook's sauté toss (pan travel, lip angle and toss period).
  */
-export const panToss: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPanToss.IParams> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "panToss",
-    interrupts: {},
-    plan: planPanToss,
-  });
+export function panToss(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPanToss.IParams>,
+): IAutoMovieMotionHumanPrepared {
+  return AutoMovieMotionHumanAuthoring.prepare(context, planPanToss(context));
+}
 
 /*
  * A quantity of the toss read at every skill alike (provisional, missing: a
@@ -121,7 +120,7 @@ const CATCH_TIME: IAutoMovieMotionHumanVariation.IRange = tossed(
 
 function planPanToss(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPanToss.IParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): Parameters<typeof AutoMovieMotionHumanAuthoring.prepare>[1] {
   const params: IAutoMovieMotionHumanPanToss.IParams = context.params;
   const side: AutoMovieHumanSide = params.hand ?? "right";
   const tosses: number = AutoMovieMotionHumanRefusal.Bound.whole(
@@ -179,13 +178,14 @@ function planPanToss(
   const shake: IAutoMovieMotionHumanVariation.IQuantified = read(SHAKE, 0);
   // A pose of the pan moved along the frame's axes and its far lip raised
   // (turned about the frame's +X so the far edge, ahead, rises).
+  const raiseLip: (angle: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   function posed(
     ahead: number,
     up: number,
     lip: number,
   ): IAutoMovieRigidTransform {
-    const raise: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-lip);
+    const raise: IAutoMovieQuaternion = raiseLip(-lip);
     return {
       position: {
         x: rest.position.x,
@@ -229,7 +229,7 @@ function planPanToss(
         frame,
         lead: side,
       }),
-      AutoMovieMotionHumanAuthoring.part({
+      prepareHumanPart({
         variations: [
           ...readings.flatMap(
             ({

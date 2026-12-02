@@ -56,8 +56,12 @@ import type { IAutoMovieMotionHumanGait } from "./IAutoMovieMotionHumanGait";
 import type { IAutoMovieMotionHumanGetUp } from "./IAutoMovieMotionHumanGetUp";
 import type { IAutoMovieMotionHumanLieDown } from "./IAutoMovieMotionHumanLieDown";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanPreparedPosture } from "./IAutoMovieMotionHumanPreparedPosture";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanSeated } from "./IAutoMovieMotionHumanSeated";
+import type { IAutoMovieMotionHumanSupport } from "./IAutoMovieMotionHumanSupport";
+import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 import type { IAutoMovieMotionHumanWalkCadence } from "./IAutoMovieMotionHumanWalkCadence";
 import type { IAutoMovieMotionHumanWalkGait } from "./IAutoMovieMotionHumanWalkGait";
 import type { IAutoMovieMotionHumanWalkParams } from "./IAutoMovieMotionHumanWalkParams";
@@ -806,6 +810,69 @@ export namespace IAutoMovieMotionHumanBase {
     /** The instant the body arrives and keeps the final contacts. */
     arrived: Instant;
   }
+
+  /** Signed seat-bearing clearances at a bounded height correction. */
+  export interface ISeatHeight {
+    /** Lower trial, metres. Its clearance must be zero or negative. */
+    low: ISeatHeightSample;
+
+    /** Upper trial, metres. Its clearance must be positive. */
+    high: ISeatHeightSample;
+
+    /** The seat's signed clearance at a trial height, metres. */
+    clearance(height: number): number;
+
+    /** Height resolution, metres. */
+    tolerance: number;
+  }
+
+  /** One already evaluated support-height trial. */
+  export interface ISeatHeightSample {
+    height: number;
+    clearance: number;
+  }
+
+  /** One prepared descent and its complete clock. */
+  export interface IPreparedSeating {
+    /** Seconds through the end of the seated hold. */
+    end: number;
+
+    /** The committed, bearing and seated instants the prepared motion meets. */
+    times: ISeatTimes;
+
+    /** The approach, descent or mount, and supporting posture. */
+    part: IAutoMovieMotionHumanPreparedPart;
+
+    /** Read the supporting posture at a second on the prepared clock. */
+    read: IAutoMovieMotionHumanPreparedPosture["read"];
+
+    /** The event where the seat first bears the body. */
+    decisive?: string;
+  }
+
+  /** The fitted seat transition's instants, in seconds. */
+  export interface ISeatTimes {
+    commit: number;
+    contact: number;
+    seated: number;
+    end: number;
+  }
+
+  /** An authored placement of the settle and hold on the action's clock. */
+  export interface ISeatClock {
+    /** The second the body finishes settling onto the seat. */
+    seated: number;
+
+    /** The end of the seated hold, in seconds. */
+    end: number;
+
+    /** If given, admit only a transition with this commitment second. */
+    commit?: number;
+
+    /** The requested descent contact, or an assertion for a fitted mount. */
+    contact?: number;
+  }
+
   /** `sitDown`'s inputs. */
   export interface ISitDown<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
@@ -828,11 +895,11 @@ export namespace IAutoMovieMotionHumanBase {
   export interface ISitDownAt<
     Instant extends string = IAutoMovieMotionHumanPhases.Instant,
   > {
-    /** The descent commits: the body leaves its stance. */
-    commit: Instant;
+    /** The transition commits here when given. Otherwise use the fitted time. */
+    commit?: Instant;
 
-    /** The seat bones touch the seat. */
-    contact: Instant;
+    /** The seat bones touch here when given. Otherwise use the fitted time. */
+    contact?: Instant;
 
     /** The body has settled on the seat. */
     seated: Instant;
@@ -1269,6 +1336,24 @@ export namespace IAutoMovieMotionHumanBase {
      * absent.
      */
     friction?: number;
+  }
+
+  /** A support sequence whose stances and transfer times determine the keys. */
+  export interface ISupportStances extends IAutoMovieMotionHumanSupport.IParams {
+    /** The base the final stance enters. */
+    ends?: IAutoMovieMotionHumanBase;
+
+    /** Extend the solved events using the position of each stance's keys. */
+    eventsOf?(
+      events: readonly IAutoMovieMotionEvent[],
+      stances: readonly ISupportStanceEvents[],
+    ): IAutoMovieMotionEvent[];
+  }
+
+  /** Event positions of a stance's final key and its optional set-down key. */
+  export interface ISupportStanceEvents {
+    stance: number;
+    bear: number | undefined;
   }
 
   /** A body part that can support the body. */

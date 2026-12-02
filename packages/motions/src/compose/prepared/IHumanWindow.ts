@@ -7,7 +7,4 @@ export interface IHumanWindow {
 
   /* The last second kept, after `start`. */
   end: number;
-
-  /* The duration of the motion its shares are of, seconds. */
-  duration: number;
 }

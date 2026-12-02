@@ -20,7 +20,7 @@ import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
 import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
 import type { IHumanArmTrajectoryLinksStep } from "./IHumanArmTrajectoryLinksStep";
 import { prepareHumanArmLinkShapes } from "./HumanArmTrajectoryLinks";
-import { prepareCastHumanArmLink } from "./HumanArmTrajectoryLinks";
+import { castHumanArmLink } from "./HumanArmTrajectoryLinks";
 import { prepareHumanLinkCertificateCertify } from "./humanLinkCertificateCertify";
 
 /*
@@ -148,6 +148,7 @@ export namespace HumanArmTrajectorySweep {
   ) => (
     placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
     near: HumanArmTrajectoryHalfStep.INear,
+    colliders?: (at: number) => HumanArmShapes.IPlacedColliders,
   ) => ISwept[] {
     return (
       k: number,
@@ -155,6 +156,7 @@ export namespace HumanArmTrajectorySweep {
     ): ((
       placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
       near: HumanArmTrajectoryHalfStep.INear,
+      colliders?: (at: number) => HumanArmShapes.IPlacedColliders,
     ) => ISwept[]) => {
     const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
     const frames: readonly number[] = [k, ...path];
@@ -174,8 +176,12 @@ export namespace HumanArmTrajectorySweep {
         (part: number, i: number, parts: readonly number[]): boolean =>
           i === 0 || parts[i - 1] !== part,
       );
-    const bounds: readonly ReturnType<typeof prepareHumanArmSweepBound>[] =
-      audited.map((part: number) => prepareHumanArmSweepBound(c, a, k, part));
+    const clock: readonly number[] = frames.map(
+      (at: number): number => Math.abs(c.times[at]! - c.times[k]!),
+    );
+    const certify = audited.map(
+      (part: number) => prepareHumanLinkCertificateCertify(c.setups[a]!.body.tangle.parts[part]!.offset),
+    );
     // Where each part of the model lies among the audited ones, -1 for none.
     const places: number[] = c.setups[a]!.body.tangle.parts.map(
       (): number => -1,
@@ -186,9 +192,19 @@ export namespace HumanArmTrajectorySweep {
     const reachable: readonly IReachable[] = c.reachable[a]![k]!.map(
       (shape: number): IReachable => {
         const s: IAutoMovieMotionHumanArmGeometry.IShape = frame.shapes[shape]!;
+        const carries = frames.map((at: number) =>
+          HumanArmTrajectoryHalfStep.prepareCarry(c, a, k, at, shape),
+        );
+        const readStep = prepareHumanArmTrajectoryDeepestStep(c, a, k, shape);
         return {
+          carries,
+          bound: prepareHumanArmSweepBound(clock, carries),
+          steps: path.map((end, i) =>
+            readStep(frames[i]!, end, carries[i]!, carries[i + 1]!),
+          ),
           index: shape,
           shape: s,
+          fixedSolid: HumanArmShapes.prepareFixedSolid(frame, shape),
           related: audited.map(
             (part: number): boolean => frame.related[part]?.[s.part] === true,
           ),
@@ -198,11 +214,12 @@ export namespace HumanArmTrajectorySweep {
     return (
       placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
       near: HumanArmTrajectoryHalfStep.INear,
+      colliders?: (at: number) => HumanArmShapes.IPlacedColliders,
     ): ISwept[] => {
     const from: IAutoMovieMotionHumanArmGeometry.IPlaced = placed[k]!;
     const out: ISwept[] = [];
     const moving: HumanArmTrajectoryHalfStep.ITravel = travel(from, near);
-    const parts: IHumanArmTrajectoryLinksLink[] = linked(from);
+    const parts: IHumanArmTrajectoryLinksLink[] = linked(from, colliders?.(k));
 
     // The part's sphere screens the shape's over what either travels on the
     // way. Prepare the solids once only when there is a cast to certify.
@@ -235,43 +252,33 @@ export namespace HumanArmTrajectorySweep {
             solids:
               i === 0
                 ? places.map((p: number) => parts[p]?.solids)
-                : shaped[i - 1]!(placed[at]!),
+                : shaped[i - 1]!(placed[at]!, colliders?.(at)),
           }),
         )
       : [];
     for (let p: number = 0; p < parts.length; ++p) {
       const link: IHumanArmTrajectoryLinksLink = parts[p]!;
-      for (const { index: shape, shape: s } of close[p]!) {
+      for (const shape of close[p]!) {
         // A declared rest touches its shape by design: no cast certifies it,
         // and its probes are read on every step.
-        const rested: boolean = c.rested(a, k, link.probes[0]!, s.bone);
+        const rested: boolean = c.rested(a, k, link.probes[0]!, shape.shape.bone);
         const solid: AutoMovieEnginePhysicsGjkTypes.ISolid | undefined =
           rested || link.solids.length === 0
             ? undefined
-            : HumanArmShapes.prepareFixedSolid(frame, shape);
+            : shape.fixedSolid();
 
         // The cast's certified clearance, metres; negative infinity where
         // no cast is read.
-        function certified(
-          from: number,
-          over: readonly IHumanArmTrajectoryLinksStep[],
-        ): number {
+        function certified(from: number, through: number): number {
           return solid === undefined
             ? -Infinity
-            : prepareHumanLinkCertificateCertify(link.offset)(
-                prepareCastHumanArmLink(
-                  c,
-                  a,
-                  k,
-                  link.part,
-                  frames.slice(from, from + over.length),
-                  shape,
-                )(over),
+            : certify[p]!(
+                castHumanArmLink(shape.carries, steps, link.part, from, through),
                 solid,
                 0,
               );
         }
-        if (frames.length > 2 && certified(0, steps) > 0) continue;
+        if (frames.length > 2 && certified(0, frames.length - 1) > 0) continue;
 
         // Conservative advancement over the steps (Mirtich 1996, ch. 3): a
         // step's cast is the hull of the part's solids' points at its two
@@ -282,7 +289,7 @@ export namespace HumanArmTrajectorySweep {
         const bound: AutoMovieEngineMotionBound.IPrepared | undefined =
           solid === undefined || frames.length <= 2
             ? undefined
-            : bounds[p]!(steps, shape);
+            : shape.bound(steps, link.part);
         let anchor: number = -1;
         let margin: number = 0;
         for (let i: number = 0; i + 1 < frames.length; ++i) {
@@ -295,21 +302,14 @@ export namespace HumanArmTrajectorySweep {
           const clearance: number =
             solid === undefined
               ? -Infinity
-              : certified(i, [steps[i]!, steps[i + 1]!]);
+              : certified(i, i + 1);
           if (clearance > 0) {
             anchor = i;
             margin = clearance;
             continue;
           }
           const sweep: ISwept | undefined =
-            prepareHumanArmTrajectoryDeepestStep(
-              c,
-              a,
-              k,
-              shape,
-              frames[i]!,
-              frames[i + 1]!,
-            )(placed, link);
+            shape.steps[i]!(placed, link);
           if (sweep !== undefined) out.push(sweep);
         }
       }
@@ -327,5 +327,9 @@ export namespace HumanArmTrajectorySweep {
 interface IReachable {
   index: number;
   shape: IAutoMovieMotionHumanArmGeometry.IShape;
+  fixedSolid: ReturnType<typeof HumanArmShapes.prepareFixedSolid>;
+  carries: readonly ReturnType<typeof HumanArmTrajectoryHalfStep.prepareCarry>[];
+  bound: ReturnType<typeof prepareHumanArmSweepBound>;
+  steps: readonly ReturnType<ReturnType<typeof prepareHumanArmTrajectoryDeepestStep>>[];
   related: readonly boolean[];
 }

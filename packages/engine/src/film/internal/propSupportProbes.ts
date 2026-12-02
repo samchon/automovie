@@ -20,26 +20,18 @@ import { AutoMovieEngineSpace } from "../../space/index";
  * environmentSupportReport against an underside over one. Empty when the
  * footprint does not stand over the face at all.
  */
-export function propSupportProbes(
+export function preparePropSupportProbes(
   face: IAutoMoviePropSupportFace,
-  bounds: IAutoMoviePropBox,
-): IAutoMovieVector3[] {
+): (bounds: IAutoMoviePropBox) => IAutoMovieVector3[] {
   const contains: (x: number, z: number) => boolean =
     AutoMovieEngineSpace.prepareFootprintContains(face.polygon);
-  return [
-    ...footprintProbes(bounds).filter((probe: IAutoMovieVector3): boolean =>
-      contains(probe.x, probe.z),
-    ),
-    ...[
-      ...face.polygon.outer.points,
-      ...face.polygon.holes.flatMap(
-        (
-          hole: IAutoMoviePropSupportFace["polygon"]["holes"][number],
-        ): readonly IAutoMovieVector3[] => hole.points,
-      ),
-    ].filter((corner: IAutoMovieVector3): boolean =>
-      underFootprint(corner, bounds),
-    ),
+  const corners: IAutoMovieVector3[] = [
+    ...face.polygon.outer.points,
+    ...face.polygon.holes.flatMap((hole) => hole.points),
+  ];
+  return (bounds): IAutoMovieVector3[] => [
+    ...footprintProbes(bounds).filter((probe) => contains(probe.x, probe.z)),
+    ...corners.filter((corner) => underFootprint(corner, bounds)),
   ];
 }
 

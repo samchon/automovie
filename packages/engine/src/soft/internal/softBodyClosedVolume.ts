@@ -91,17 +91,18 @@ function prepareCap(
   sense: number,
 ): (position: ArrayLike<number>) => number {
   // Each column's particle and the next one's, around the row.
-  const here: number[] = [];
-  const next: number[] = [];
+  const rim: IRimEdge[] = [];
   for (let column: number = 0; column < columns; ++column) {
-    here.push(3 * (row * columns + column));
-    next.push(3 * (row * columns + ((column + 1) % columns)));
+    rim.push({
+      a: 3 * (row * columns + column),
+      b: 3 * (row * columns + ((column + 1) % columns)),
+    });
   }
   return (position: ArrayLike<number>): number => {
     let mx: number = 0;
     let my: number = 0;
     let mz: number = 0;
-    for (const a of here) {
+    for (const { a } of rim) {
       mx += position[a]!;
       my += position[a + 1]!;
       mz += position[a + 2]!;
@@ -110,8 +111,7 @@ function prepareCap(
     my /= columns;
     mz /= columns;
     let six: number = 0;
-    for (const [column, a] of here.entries()) {
-      const b: number = next[column]!;
+    for (const { a, b } of rim) {
       // (m × a) · b, the fan triangle m, a, b.
       six +=
         (my * position[a + 2]! - mz * position[a + 1]!) * position[b]! +
@@ -120,4 +120,9 @@ function prepareCap(
     }
     return sense * six;
   };
+}
+
+interface IRimEdge {
+  a: number;
+  b: number;
 }

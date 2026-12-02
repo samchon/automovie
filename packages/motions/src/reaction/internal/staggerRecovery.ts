@@ -9,6 +9,7 @@ import type {
 import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
 import { motionManner } from "../../compose/internal/motionManner";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { ReactionSource } from "./ReactionSource";
 import { staggerBounds } from "./staggerBounds";
@@ -36,16 +37,25 @@ export function staggerRecovery(
 
   // The push, read where its source is as the plan begins, the causal read
   // a reaction makes (`ReactionSource`), and the recovery it asks for.
+  const source: IAutoMovieVector3 = ReactionSource.prepareAt(
+    context,
+    p.target,
+    HUMAN_TARGET_DEFAULTS.ahead,
+  )(context.offset - StrikingTarget.LOOK, entry).point;
+  const away: IAutoMovieVector3 = {
+    x: entry.root.x - source.x,
+    y: 0,
+    z: entry.root.z - source.z,
+  };
+  const heading: IAutoMovieVector3 =
+    AutoMovieEngineVector3.length(away) > 1e-6
+      ? AutoMovieEngineVector3.normalize(away)
+      : prepareHumanFramePoint({
+          origin: { x: 0, y: 0, z: 0 },
+          yaw: entry.yaw,
+        })({ x: 0, y: 0, z: -1 });
   const push: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
-    ...AutoMovieMotionHumanTarget.away(
-      ReactionSource.prepareAt(
-        context,
-        p.target,
-        HUMAN_TARGET_DEFAULTS.ahead,
-      )(context.offset - StrikingTarget.LOOK, entry),
-      entry.root,
-      entry.yaw,
-    ),
+    ...heading,
     y: 0,
   });
   const fixed: staggerRecovery.Fixed = staggerPendulumEntry.prepare(

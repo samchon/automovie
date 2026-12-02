@@ -109,14 +109,16 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
     ] of joints.entries()) {
       if (!dynamic.includes(joint.child)) continue;
       const { parent, child }: AutoMovieEngineXpbdJoint = native;
+      const parentRotation = parent.rotation();
       const parentFrame: IAutoMovieRigidTransform["rotation"] =
         AutoMovieEngineQuaternion.multiply(
-          parent.rotation(),
+          parentRotation,
           joint.parentFrame.rotation,
         );
+      const childRotation = child.rotation();
       const childFrame: IAutoMovieRigidTransform["rotation"] =
         AutoMovieEngineQuaternion.multiply(
-          child.rotation(),
+          childRotation,
           joint.childFrame.rotation,
         );
       // Under internal actuation a stance limb, any limb not lifted for a
@@ -139,13 +141,15 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
       const level: boolean =
         !!actuation &&
         roles.some((role, limb): boolean => swinging[limb]! && role.foot);
+      const parentSpin: IAutoMovieVector3 = parent.angvel();
+      const childSpin: IAutoMovieVector3 = child.angvel();
       const reference: AutoMovieEnginePhysicalStanceJointTarget.IResult =
         referenceOf({
           actual: {
-            parent: parent.rotation(),
-            child: child.rotation(),
-            parentSpin: parent.angvel(),
-            childSpin: child.angvel(),
+            parent: parentRotation,
+            child: childRotation,
+            parentSpin,
+            childSpin,
           },
           goal: {
             parent: goals[joint.parent]!.pose.rotation,
@@ -178,7 +182,7 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
         AutoMovieEngineQuaternion.inverse(parentFrame);
       const rate: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         inv,
-        AutoMovieEngineVector3.subtract(child.angvel(), parent.angvel()),
+        AutoMovieEngineVector3.subtract(childSpin, parentSpin),
       );
       // A lifted swing starts from the leg's present state, its rates as
       // well as its angles: through the fade its joints' reference rates are

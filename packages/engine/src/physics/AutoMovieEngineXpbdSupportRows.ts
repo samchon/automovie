@@ -51,7 +51,7 @@ export namespace AutoMovieEngineXpbdSupportRows {
     torsion: boolean = false,
   ): (
     tree: AutoMovieEngineXpbdArticulation.ITree,
-    contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
+    patches: AutoMovieEngineXpbdWorld.IPatches,
   ) => AutoMovieEngineXpbdArticulation.ISet {
     return readXpbdArticulationSupportRows.prepareCollect(h, torsion);
   }
@@ -248,19 +248,38 @@ export namespace AutoMovieEngineXpbdSupportRows {
   }
 
   /**
-   * The keys of the inequalities each level ended active on.
+   * The inequalities each level ended active on.
    */
   export interface IWarm {
     /**
      * Level one's.
      */
-    first: string[];
+    first: WarmPlace[];
 
     /**
      * Level two's.
      */
-    second: string[];
+    second: WarmPlace[];
   }
+
+  /**
+   * A warm row's position. The first index selects normals, friction,
+   * torsion, actuator caps or grouped bounds in that order. The following
+   * indices select the owning body or edge, its patch or axis, and the row.
+   */
+  export type WarmPlace = [
+    kind: 0 | 1 | 2 | 3 | 4,
+    owner: number,
+    group: number,
+    row: number,
+  ];
+
+  /** One inequality and its identity in the warm start across substeps. */
+  export interface IInequality {
+    place: WarmPlace;
+    row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow;
+  }
+
   /**
    * The strict cascade of hierarchical inverse dynamics (Herzog, Rotella,
    * Mason, Grimminger, Schaal and Righetti 2016, eq. 5) over one tree's support
@@ -317,63 +336,88 @@ export namespace AutoMovieEngineXpbdSupportRows {
    * One level: the warm active-set solve, else the interior-point solve; the
    * warm keys become the level's active set, or none after the fallback.
    */
-  export function level(
+  export function prepareLevel(
+    bounded: readonly IInequality[],
+  ): (
     diagonal: number[],
     linear: number[],
     equalities: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[],
-    inequalities: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[],
-    keys: readonly string[],
-    warm: string[],
-  ): number[] | null {
+    warm: WarmPlace[],
+  ) => number[] | null {
     /*
      * One level: the warm active-set solve, else the interior-point solve; the warm
      * keys become the level's active set, or none after the fallback.
      */
-    const solved: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetResult | null =
-      AutoMovieEnginePhysics.solveXpbdDualActiveSet({
-        diagonal,
-        linear,
-        equalities,
-        inequalities,
-        prefer: keys.flatMap((key: string, i: number): number[] =>
-          warm.includes(key) ? [i] : [],
-        ),
-      });
-    warm.length = 0;
-    if (solved !== null) {
-      for (const i of solved.active) warm.push(keys[i]!);
-      return solved.primal;
-    }
-    const result: IAutoMovieSolveQuadraticProgram.IResult =
-      AutoMovieEngineMath.solveQuadraticProgram({
-        diagonal,
-        linear,
-        rows: [
-          ...equalities.map(
-            (
-              row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow,
-            ): IAutoMovieQuadraticRow => ({
-              indices: row.indices,
-              weights: row.weights,
-              lower: row.value,
-              upper: row.value,
-            }),
-          ),
-          ...inequalities.map(
-            (
-              row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow,
-            ): IAutoMovieQuadraticRow => ({
-              indices: row.indices,
-              weights: row.weights,
-              lower: row.value,
-              upper: null,
-            }),
-          ),
-        ],
-      });
-    return result.status === 1 && result.maximumViolation <= solveXpbdSupportLevels.ACCEPTANCE
-      ? result.primal
-      : null;
+    const inequalities = bounded.map(({ row }) => row);
+    const byPlace = bounded
+      .map(({ place }, index) => ({ place, index }))
+      .sort((a, b) => compareWarmPlace(a.place, b.place));
+    return (diagonal, linear, equalities, warm) => {
+      const previous: WarmPlace[] = [...warm].sort(compareWarmPlace);
+      const prefer: number[] = [];
+      let next: number = 0;
+      for (const { place, index } of byPlace) {
+        while (
+          next < previous.length &&
+          compareWarmPlace(previous[next]!, place) < 0
+        )
+          ++next;
+        if (
+          next < previous.length &&
+          compareWarmPlace(previous[next]!, place) === 0
+        )
+          prefer.push(index);
+      }
+      prefer.sort((a, b) => a - b);
+      const solved: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetResult | null =
+        AutoMovieEnginePhysics.solveXpbdDualActiveSet({
+          diagonal,
+          linear,
+          equalities,
+          inequalities,
+          prefer,
+        });
+      warm.length = 0;
+      if (solved !== null) {
+        for (const i of solved.active) warm.push(bounded[i]!.place);
+        return solved.primal;
+      }
+      const result: IAutoMovieSolveQuadraticProgram.IResult =
+        AutoMovieEngineMath.solveQuadraticProgram({
+          diagonal,
+          linear,
+          rows: [
+            ...equalities.map(
+              (
+                row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow,
+              ): IAutoMovieQuadraticRow => ({
+                indices: row.indices,
+                weights: row.weights,
+                lower: row.value,
+                upper: row.value,
+              }),
+            ),
+            ...inequalities.map(
+              (
+                row: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow,
+              ): IAutoMovieQuadraticRow => ({
+                indices: row.indices,
+                weights: row.weights,
+                lower: row.value,
+                upper: null,
+              }),
+            ),
+          ],
+        });
+      return result.status === 1 &&
+        result.maximumViolation <= solveXpbdSupportLevels.ACCEPTANCE
+        ? result.primal
+        : null;
+    };
+  }
+
+  function compareWarmPlace(a: WarmPlace, b: WarmPlace): number {
+    return a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3];
   }
 
   /**

@@ -15,7 +15,6 @@ import type {
   IAutoMovieMotionPose,
   IAutoMovieMotionProfile,
   IAutoMovieRigidTransform,
-  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -83,13 +82,12 @@ export namespace AutoMovieMotionFixture {
     }
     const band:
       | IAutoMovieMotionConveyor.ISuccess
-      | IAutoMovieMotionConveyor.IFailure = AutoMovieEngineMotionConveyor.prepare(
-      {
+      | IAutoMovieMotionConveyor.IFailure =
+      AutoMovieEngineMotionConveyor.prepare({
         path: props.path,
         travel,
         orientation: { type: "level" },
-      },
-    );
+      });
     if (!band.success)
       return {
         success: false,
@@ -101,8 +99,10 @@ export namespace AutoMovieMotionFixture {
       };
     const prepared: IAutoMovieMotionConveyor.IPrepared = band.value;
     const root: IAutoMovieRigidTransform = props.placement;
-    const tread: (station: number, t: number) => IAutoMovieRigidTransform =
-      prepareTread(props.placement, prepared);
+    const tread: IAutoMovieMotionFixture.IConveyor["tread"] = prepareTread(
+      props.placement,
+      prepared,
+    );
     const readers: IRailReader[] = (props.rails ?? []).map(
       (rail: IAutoMovieMotionFixture.IRail): IRailReader => ({
         name: rail.name,
@@ -118,9 +118,7 @@ export namespace AutoMovieMotionFixture {
         pose: (t: number): IAutoMovieMotionPose<Link> => ({
           root,
           links: {},
-          travels: { [props.band]: travel(t) } as Partial<
-            Record<Link, number>
-          >,
+          travels: { [props.band]: travel(t) } as Partial<Record<Link, number>>,
         }),
         rate: (): null => null,
         cycles: [
@@ -133,11 +131,7 @@ export namespace AutoMovieMotionFixture {
         instants: [],
       },
       tread,
-      rail: (
-        name: string,
-        station: number,
-        t: number,
-      ): IAutoMovieRigidTransform => {
+      rail: (name: string): IAutoMovieMotionFixture.IConveyor["tread"] => {
         const rail: IRailReader | undefined = readers.find(
           (one: IRailReader): boolean => one.name === name,
         );
@@ -145,7 +139,7 @@ export namespace AutoMovieMotionFixture {
           throw new Error(
             `AutoMovieMotionFixture: the conveyor has no rail ${name}`,
           );
-        return rail.read(station, t);
+        return rail.read;
       },
     };
   }
@@ -220,12 +214,12 @@ export namespace AutoMovieMotionFixture {
     }
     function angle(t: number): number {
       if (props.halves === 0) return props.start;
-      const elapsed: number = t - props.epoch;
+      const localTime: number = t - props.epoch;
       const k: number = Math.max(
         0,
-        Math.min(props.halves - 1, Math.floor(elapsed / half)),
+        Math.min(props.halves - 1, Math.floor(localTime / half)),
       );
-      const tau: number = Math.max(0, Math.min(half, elapsed - k * half));
+      const tau: number = Math.max(0, Math.min(half, localTime - k * half));
       const from: number = turns[k]!;
       const to: number = turns[k + 1]!;
       return (from + to) / 2 + ((from - to) / 2) * Math.cos(omega * tau);
@@ -291,7 +285,14 @@ export namespace AutoMovieMotionFixture {
     const root: IAutoMovieRigidTransform = props.placement;
     const refused: IAutoMovieMotionFixture.IFailure | null =
       beamStops(props) ??
-      fixtureAdmission.range("rock", props.rock, 0, null, "s", props.rock > 0) ??
+      fixtureAdmission.range(
+        "rock",
+        props.rock,
+        0,
+        null,
+        "s",
+        props.rock > 0,
+      ) ??
       spaced(props);
     if (refused !== null) return refused;
     const { settle, rock, limit, pushes } = props;
@@ -309,13 +310,16 @@ export namespace AutoMovieMotionFixture {
       rocks.length,
       (index: number): number => rocks[index]!.start,
     );
-    const { share }: ReturnType<
-      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const {
+      share,
+    }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     function angle(t: number): number {
       const phase: IRock | undefined = rocks[rocking(t) - 1];
       if (phase === undefined) return 0;
-      return phase.from + (phase.to - phase.from) * share((t - phase.start) / rock);
+      return (
+        phase.from + (phase.to - phase.from) * share((t - phase.start) / rock)
+      );
     }
     return {
       success: true,
@@ -326,9 +330,7 @@ export namespace AutoMovieMotionFixture {
         pose: (t: number): IAutoMovieMotionPose<Link> => ({
           root,
           links: {},
-          travels: { [props.beam]: angle(t) } as Partial<
-            Record<Link, number>
-          >,
+          travels: { [props.beam]: angle(t) } as Partial<Record<Link, number>>,
         }),
         rate: (): null => null,
         cycles: [],
@@ -542,8 +544,9 @@ export namespace AutoMovieMotionFixture {
     function car(t: number): number {
       return moves[driving(t) - 1]?.at(t).value ?? initialHeight;
     }
-    const doorShare: (start: number, t: number) => number =
-      prepareDoorShare(props.doorDuration);
+    const doorShare: (start: number, t: number) => number = prepareDoorShare(
+      props.doorDuration,
+    );
     function door(t: number): number {
       const move: IDoorMove | undefined = doors[shutting(t) - 1];
       if (move === undefined) return 0;
@@ -576,7 +579,7 @@ export namespace AutoMovieMotionFixture {
 /* A conveyor rail by its name and the reader of its place. */
 interface IRailReader {
   name: string;
-  read: (station: number, t: number) => IAutoMovieRigidTransform;
+  read: IAutoMovieMotionFixture.IConveyor["tread"];
 }
 
 /*
@@ -588,15 +591,15 @@ interface IRailReader {
 function prepareTread(
   placement: IAutoMovieRigidTransform,
   prepared: IAutoMovieMotionConveyor.IPrepared,
-): (station: number, t: number) => IAutoMovieRigidTransform {
+): IAutoMovieMotionFixture.IConveyor["tread"] {
   const point: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
     AutoMovieEngineRigidTransform.preparePoint(placement);
-  return (station: number, t: number): IAutoMovieRigidTransform => {
-    const local: IAutoMovieTransform = prepared.frame(station)(t);
-    return {
-      position: point(local.translation),
+  return (station: number) => {
+    const frame = prepared.frame(station);
+    return (t: number): IAutoMovieRigidTransform => ({
+      position: point(frame(t).translation),
       rotation: placement.rotation,
-    };
+    });
   };
 }
 
@@ -611,18 +614,22 @@ function prepareRail(
   placement: IAutoMovieRigidTransform,
   prepared: IAutoMovieMotionConveyor.IPrepared,
   rail: IAutoMovieMotionFixture.IRail,
-): (station: number, t: number) => IAutoMovieRigidTransform {
+): IAutoMovieMotionFixture.IConveyor["tread"] {
   const point: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
     AutoMovieEngineRigidTransform.preparePoint(placement);
-  return (station: number, t: number): IAutoMovieRigidTransform => {
-    const under: IAutoMovieVector3 = prepared.frame(station)(t).translation;
-    return {
-      position: point({
-        x: under.x + rail.offset,
-        y: under.y + rail.height,
-        z: under.z,
-      }),
-      rotation: placement.rotation,
+  const { offset, height }: IAutoMovieMotionFixture.IRail = rail;
+  return (station: number) => {
+    const frame = prepared.frame(station);
+    return (t: number): IAutoMovieRigidTransform => {
+      const under: IAutoMovieVector3 = frame(t).translation;
+      return {
+        position: point({
+          x: under.x + offset,
+          y: under.y + height,
+          z: under.z,
+        }),
+        rotation: placement.rotation,
+      };
     };
   };
 }
@@ -698,8 +705,9 @@ interface IDoorMove {
 function prepareDoorShare(
   duration: number,
 ): (start: number, t: number) => number {
-  const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const {
+    share,
+  }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (start: number, t: number): number => share((t - start) / duration);
 }

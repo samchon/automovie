@@ -23,8 +23,8 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { touch } from "./touch";
 
 /*
@@ -75,14 +75,20 @@ export namespace lungeGrab {
   export const LIFT: number = 0.05;
 
   /*
-   * Plan a lunge and grab.
+   * Plan a lunge and grab from the squeeze's composed posture and open goals.
+   * The prepared touch entry closes goals in its evaluator. It cannot supply
+   * this reader before the lunge's root and leg changes are applied.
    * Parameter context: The action's context.
+   * Parameter planSqueeze: The squeeze planner on the entry the lunge gives it.
    * Returns: The plan.
    * On `partner` when the victim lies beyond the longest
    * lunge, and whatever the grab refuses.
    */
-  export function plan(
+  export function prepareWithSqueeze(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLungeGrab.IParams>,
+    planSqueeze: (
+      context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
+    ) => IAutoMovieMotionHumanActionPlan,
   ): IAutoMovieMotionHumanActionPlan {
     const params: IAutoMovieMotionHumanLungeGrab.IParams = context.params;
     const side: AutoMovieHumanSide = params.side ?? "right";
@@ -104,11 +110,10 @@ export namespace lungeGrab {
       region,
     })(context.offset).point;
     const shoulderBone: AutoMovieHumanoidBone = `${side}UpperArm`;
-    const shoulder: IAutoMovieVector3 = poseBones(
+    const shoulder: IAutoMovieVector3 = preparePoseBones(
       context.body,
-      entry.pose,
       [shoulderBone],
-    )[AutoMovieEngineBoneIndex[shoulderBone]]!.worldPosition;
+    )(entry.pose)[AutoMovieEngineBoneIndex[shoulderBone]]!.worldPosition;
     const flat: IAutoMovieVector3 = {
       x: target.x - shoulder.x,
       y: 0,
@@ -157,7 +162,7 @@ export namespace lungeGrab {
     const lunged: IAutoMovieMotionHumanEntryState = {
       ...entry,
       posture: arrived,
-      pose: resolveHumanPosture(context.body, arrived, { base: entry.pose }).pose,
+      pose: prepareResolveHumanPosture(context.body)(arrived, { base: entry.pose }).pose,
       feet: {
         ...entry.feet,
         [side]: { ...leading, ankle: to },
@@ -175,7 +180,7 @@ export namespace lungeGrab {
       kind: "squeeze",
       count: 1,
     };
-    const grabbed: IAutoMovieMotionHumanActionPlan = touch.plan({
+    const grabbed: IAutoMovieMotionHumanActionPlan = planSqueeze({
       ...context,
       params: grab,
       entry: lunged,
@@ -216,59 +221,31 @@ export namespace lungeGrab {
     const rearFoot: `${AutoMovieHumanSide}Foot` = `${rear}Foot`;
     const foreRotation: IAutoMovieQuaternion = leading.rotation;
     const rearRotation: IAutoMovieQuaternion = trailing.rotation;
-    // The grab's own stance base stood on the lunged feet from its start;
-    // the lunge's feet are its contacts below, so the base is left out.
-    const { base: _base, ...grabbing }: IAutoMovieMotionHumanActionPlan =
-      grabbed;
-    return {
-      ...grabbing,
-      events: [
-        ...grabbed.events,
-        { name: "lunged", ratio: landing },
-      ],
-      contacts: [
-        ...grabbed.contacts.filter(
-          (c: IAutoMovieMotionHumanContactWindow): boolean =>
-            c.part !== foreFoot && c.part !== rearFoot,
-        ),
-        {
-          part: rearFoot,
-          kind: "plant",
-          start: 0,
-          end: 1,
-          support: { kind: "ground" },
-        },
-        {
-          part: foreFoot,
-          kind: "plant",
-          start: landing,
-          end: 1,
-          support: { kind: "ground" },
-        },
-      ],
-      posture: (
-        t: number,
-        channels?: readonly AutoMovieMotionHumanChannel[],
-        projection?: IAutoMovieMotionHumanPosture.Projection,
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const step = AutoMovieEngineVector3.prepareLerp(from, to);
+    function preparePosture(
+      grasp: IAutoMovieMotionHumanActionPlan.Read,
+    ): IAutoMovieMotionHumanActionPlan.Read {
+      return (
+        ...[t, projection, evaluation]: Parameters<
+          IAutoMovieMotionHumanActionPlan.Read
+        >
       ): IAutoMovieMotionHumanPosture => {
-        const read: number = Math.min(duration, Math.max(0, t));
-        const shown: IAutoMovieMotionHumanPosture = grabbed.posture(
-          read,
-          channels,
+        const time: number = Math.min(duration, Math.max(0, t));
+        const shown: IAutoMovieMotionHumanPosture = grasp(
+          time,
           projection,
+          evaluation,
         );
         // The weight shifts onto the rear foot before the leading foot lifts.
-        const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-          Math.min(1, Math.max(0, (read - SHIFT) / lunge)),
+        const s: number = share(
+          Math.min(1, Math.max(0, (time - SHIFT) / lunge)),
         );
-        const lead: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.lerp(from, to, s),
-          {
-            x: 0,
-            y: Math.sin(Math.PI * s) * LIFT,
-            z: 0,
-          },
-        );
+        const lead: IAutoMovieVector3 = AutoMovieEngineVector3.add(step(s), {
+          x: 0,
+          y: Math.sin(Math.PI * s) * LIFT,
+          z: 0,
+        });
         return {
           ...shown,
           // The hips sink as the feet part, so both legs reach the floor.
@@ -295,7 +272,57 @@ export namespace lungeGrab {
             },
           },
         };
+      };
+    }
+    const plants: readonly IAutoMovieMotionHumanContactWindow[] = [
+      {
+        part: rearFoot,
+        kind: "plant",
+        start: 0,
+        end: 1,
+        support: { kind: "ground" },
       },
-    };
+      {
+        part: foreFoot,
+        kind: "plant",
+        start: landing,
+        end: 1,
+        support: { kind: "ground" },
+      },
+    ];
+    function replaceFeet(
+      grasp: IAutoMovieMotionHumanActionPlan,
+    ): IAutoMovieMotionHumanActionPlan {
+      const {
+        base: _base,
+        prepare,
+        preparePosture: prepareGrasp,
+        ...grabbing
+      }: IAutoMovieMotionHumanActionPlan = grasp;
+      return {
+        ...grabbing,
+        events: [...grasp.events, { name: "lunged", ratio: landing }],
+        contacts: [
+          ...grasp.contacts.filter(
+            (contact: IAutoMovieMotionHumanContactWindow): boolean =>
+              contact.part !== foreFoot && contact.part !== rearFoot,
+          ),
+          ...plants,
+        ],
+        posture: preparePosture(grasp.posture.bind(grasp)),
+        ...(prepareGrasp === undefined
+          ? {}
+          : {
+              preparePosture: (
+                channels: readonly AutoMovieMotionHumanChannel[],
+              ): IAutoMovieMotionHumanActionPlan.Read =>
+                preparePosture(prepareGrasp.call(grasp, channels)),
+            }),
+        ...(prepare === undefined
+          ? {}
+          : { prepare: () => replaceFeet(prepare.call(grasp)) }),
+      };
+    }
+    return replaceFeet(grabbed);
   }
 }

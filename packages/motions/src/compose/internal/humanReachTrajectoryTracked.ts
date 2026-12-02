@@ -21,6 +21,19 @@ export function humanReachTrajectoryTracked(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTarget,
 ): boolean {
+  if (target.type === "offset")
+    return humanReachTrajectoryTracked(context, target.of);
+  if (target.type === "surfacePatch")
+    return (
+      ("kind" in target.of
+        ? target.of.kind === "none" ||
+          target.of.frame !== "world" ||
+          target.of.normal === undefined
+        : target.of.type === "site" ||
+          humanReachTrajectoryTracked(context, target.of)) ||
+      (target.placement.type === "nearest" &&
+        humanReachTrajectoryTracked(context, target.placement.toward))
+    );
   return humanReachTrajectoryLive(context, target) || moving(context, target);
 }
 

@@ -5,7 +5,6 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
@@ -103,7 +102,7 @@ export namespace vehicleFront {
 
   /*
    * Read a car's front.
-   * Parameter context: The action's context.
+   * Parameter reader: The resolved car.
    * Parameter vehicle: The car's subject id.
    * Parameter edge: The affordance at the top of its leading edge, when named.
    * Returns: The front.
@@ -111,11 +110,10 @@ export namespace vehicleFront {
    * affordance of that name.
    */
   export function read(
-    context: IAutoMovieMotionHumanActionContext,
+    reader: IAutoMovieMotionHumanPropReader,
     vehicle: string,
     edge?: string,
   ): IFront {
-    const reader: IAutoMovieMotionHumanPropReader = context.prop(vehicle);
     if (reader.prop.motion === undefined)
       throw refusal(vehicle, `${vehicle} has no trajectory; it never moves`);
     const shapes: readonly IAutoMoviePhysicalShape[] | undefined =
@@ -294,7 +292,11 @@ export namespace vehicleFront {
     const behind: number = front.front - front.length;
     const across: number = front.half + legs.spread;
     return (t: number): boolean => {
-      const q: IAutoMovieVector3 = prepareLocal(reader.frame(t))(legs.hips);
+      const frame: IAutoMovieRigidTransform = reader.frame(t);
+      const q: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(frame.rotation),
+        AutoMovieEngineVector3.subtract(legs.hips, frame.position),
+      );
       return (
         q.z - legs.depth <= front.front &&
         q.z + legs.depth >= behind &&

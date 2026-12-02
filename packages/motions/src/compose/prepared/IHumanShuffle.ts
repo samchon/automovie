@@ -60,8 +60,8 @@ export interface IHumanShuffle {
   /* One step's length, seconds. */
   span: number;
 
-  /* The motion's length, seconds. */
-  duration: number;
+  /* The motion's end, seconds. */
+  end: number;
 }
 
 export namespace IHumanShuffle {

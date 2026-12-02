@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmCarry,
   IAutoMovieMotionHumanArmPlanned,
@@ -25,6 +26,12 @@ export interface ITrajectoryArmGoalProps
    * second the trajectory reads.
    */
   plan: IAutoMovieMotionHumanActionPlan;
+
+  /* Bind a multi-transport plan to the combined choice for a trial or playback. */
+  prepareSelection?: (
+    families: readonly IAutoMovieHumanLimbGoal.IFamily[],
+    values: readonly (readonly number[])[],
+  ) => IAutoMovieMotionHumanActionPlan;
 
   /*
    * The trajectory's instants, seconds since the plan's start: the reach from

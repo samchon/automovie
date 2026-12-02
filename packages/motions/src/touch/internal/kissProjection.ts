@@ -36,6 +36,8 @@ export function prepareKissProjection(
     AutoMovieEngineVector3.subtract(mouth, hip),
   );
   const lateral: number = Math.hypot(held.x, held.y);
+  const lateralSquared: number = lateral * lateral;
+  const rollAtRest: number = Math.atan2(held.x, held.y);
   const degrees: number = 180 / Math.PI;
   return (target: IAutoMovieVector3): IAutoMovieMotionHumanLean.IAngles | null => {
     const goal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -44,9 +46,9 @@ export function prepareKissProjection(
     );
     if (lateral === 0 || Math.abs(goal.x) > lateral) return null;
     const roll: number =
-      Math.atan2(held.x, held.y) - Math.asin(goal.x / lateral);
+      rollAtRest - Math.asin(goal.x / lateral);
     const up: number = Math.sqrt(
-      Math.max(0, lateral * lateral - goal.x * goal.x),
+      Math.max(0, lateralSquared - goal.x * goal.x),
     );
     const sagittal: number = Math.hypot(up, held.z);
     if (sagittal === 0 || Math.abs(goal.z) > sagittal) return null;

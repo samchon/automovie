@@ -30,7 +30,7 @@ import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPos
 import { prepareHumanTrunkPosePivot } from "../../compose/internal/humanTrunkPosePivot";
 import { prepareHumanTrunkPoseIncline } from "../../compose/internal/humanTrunkPoseIncline";
 import { WALK_FOOT_STANCE_RISE } from "../../compose/locomotion/walkFootStance";
-import { humanFramePreparePoint } from "../../posture/internal/humanFramePreparePoint";
+import { prepareHumanFrameFixedPoint } from "../../posture/internal/humanFramePreparePoint";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
@@ -241,24 +241,24 @@ export namespace stepOver {
     // flexed no less than a planted leg's least flexion.
     const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
       prepareLowerHumanPosture(body)();
-    const short: ReturnType<ReturnType<ReturnType<typeof prepareHumanPostureShort>>> =
+    const short: stepOverSwing.IScope["short"] =
       prepareHumanPostureShort(body)(HUMAN_POSTURE_KNEE);
     const pivot: ReturnType<typeof prepareHumanTrunkPosePivot> =
       prepareHumanTrunkPosePivot(body);
     const knees: Record<
       AutoMovieHumanSide,
-      ReturnType<typeof humanFramePreparePoint>
+      ReturnType<typeof prepareHumanFrameFixedPoint>
     > = {
-      left: humanFramePreparePoint(yaw, {
+      left: prepareHumanFrameFixedPoint(yaw, {
         ...body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!,
         z: body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!.z + 1,
       }),
-      right: humanFramePreparePoint(yaw, {
+      right: prepareHumanFrameFixedPoint(yaw, {
         ...body.rest[AutoMovieEngineBoneIndex.rightLowerLeg]!,
         z: body.rest[AutoMovieEngineBoneIndex.rightLowerLeg]!.z + 1,
       }),
     };
-    const contacts: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
+    const plantOffsets: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
       left: prepareHumanFootOffset(body, "left", "mtp")(),
       right: prepareHumanFootOffset(body, "right", "mtp")(),
     };
@@ -328,17 +328,14 @@ export namespace stepOver {
       observe,
       forward,
     });
-    const result: IAutoMovieMotionHumanActionPlan = {
-      end: duration,
-      events: [
+    const events: IAutoMovieMotionHumanActionPlan["events"] = [
         { name: "leadToeOff", ratio: share(windows[lead].start) },
         { name: "leadContact", ratio: share(windows[lead].end) },
         { name: "trailToeOff", ratio: share(windows[trail].start) },
         { name: "trailContact", ratio: share(windows[trail].end) },
-      ],
-      // Each foot plants before its swing on the floor it stands on, and
-      // after it on that floor or on the named landing surface's prop.
-      contacts: [lead, trail].flatMap(
+    ];
+    // Each foot plants before its swing and on the landing surface after it.
+    const contacts: IAutoMovieMotionHumanContactWindow[] = [lead, trail].flatMap(
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow[] => [
           {
             part: `${side}Foot`,
@@ -358,31 +355,36 @@ export namespace stepOver {
                 : { kind: "prop", subject: context.params.onto.prop },
           },
         ],
+    );
+    // Read before the trail's contact, the posture reads no landing pitch.
+    const landed: number = Math.min(
+      0,
+      humanFootPitch(
+        preparePosture(0)(windows[trail].end - CONTACT).limbs[trailLimb]!
+          .rotation!,
       ),
-      // Read before the trail's contact, the posture reads no landing pitch.
-      posture: preparePosture(
-        Math.min(
-          0,
-          humanFootPitch(
-            preparePosture(0)(windows[trail].end - CONTACT).limbs[trailLimb]!
-              .rotation!,
-          ),
-        ),
-      ),
+    );
+    const result: IAutoMovieMotionHumanActionPlan = {
+      end: duration,
+      events,
+      contacts,
+      posture: preparePosture(landed),
+      preparePosture: (channels) => preparePosture(landed, channels),
     };
     return result;
 
     // The plan's posture, once the pitch the trail foot lands with is known.
     function preparePosture(
       landed: number,
+      channels?: readonly AutoMovieMotionHumanChannel[],
     ): IAutoMovieMotionHumanActionPlan["posture"] {
       const trailWindow: (typeof windows)[AutoMovieHumanSide] = windows[trail];
       const trailHeeled: (typeof heeled)[AutoMovieHumanSide] = heeled[trail];
       const leadHeeled: (typeof heeled)[AutoMovieHumanSide] = heeled[lead];
       const trailEnd: IAutoMovieVector3 = end[trail];
+      const correct = swing(channels);
       return (
         t: number,
-        channels?: readonly AutoMovieMotionHumanChannel[],
       ): IAutoMovieMotionHumanPosture => {
         // The last instant of the action is read by clamping.
         const clamped: number = Math.min(duration, Math.max(0, t));
@@ -434,7 +436,7 @@ export namespace stepOver {
             bend: knee,
             rotation: f.placement.rotation,
             ...(f.planted
-              ? { planted: true, contact: { ...contacts[side] } }
+              ? { planted: true, contact: { ...plantOffsets[side] } }
               : {}),
           };
         }
@@ -456,7 +458,7 @@ export namespace stepOver {
             { pitch: inclined.pitch, roll: 0 },
           ),
         );
-        return swing(posture, clamped, footings, toes, channels);
+        return correct(posture, clamped, footings, toes);
       };
     }
   }

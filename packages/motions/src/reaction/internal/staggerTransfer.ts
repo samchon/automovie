@@ -27,6 +27,10 @@ export function prepareStaggerTransfer(
 ): (t: number) => IStaggerTransferResult {
   const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from.p);
   const T: number = Math.max(duration, 1e-12);
+  const T2: number = T ** 2;
+  const T3: number = T ** 3;
+  const T4: number = T ** 4;
+  const fifth: number = 720 / T ** 5;
 
   // The quintic's share and its derivatives in seconds at a time.
   function shares(t: number): number[] {
@@ -34,10 +38,10 @@ export function prepareStaggerTransfer(
     return [
       10 * x ** 3 - 15 * x ** 4 + 6 * x ** 5,
       (30 * x ** 2 - 60 * x ** 3 + 30 * x ** 4) / T,
-      (60 * x - 180 * x ** 2 + 120 * x ** 3) / T ** 2,
-      (60 - 360 * x + 360 * x ** 2) / T ** 3,
-      (-360 + 720 * x) / T ** 4,
-      720 / T ** 5,
+      (60 * x - 180 * x ** 2 + 120 * x ** 3) / T2,
+      (60 - 360 * x + 360 * x ** 2) / T3,
+      (-360 + 720 * x) / T4,
+      fifth,
     ];
   }
 

@@ -361,6 +361,37 @@ export namespace AutoMovieEngineMotionSampling {
     );
   }
 
+  /** Prepare the same angle a sampled pose exposes for one joint axis. */
+  export function prepareSampleJointAngle(
+    motion: IAutoMovieMotion,
+    bone: AutoMovieHumanoidBone,
+    axis: "flexion" | "abduction" | "twist",
+  ): (t: number) => number {
+    const angles = motion.keyframes.map((key) => {
+      // The original pose exposes the first duplicate at endpoints and the last
+      // duplicate when interpolating a segment.
+      let first: IAutoMovieJointPose | undefined;
+      let last: IAutoMovieJointPose | undefined;
+      for (const joint of key.pose.joints) {
+        if (joint.bone !== bone) continue;
+        if (first === undefined) first = joint;
+        last = joint;
+      }
+      return {
+        endpoint: first?.[axis] ?? 0,
+        interior: last?.[axis] ?? null,
+      };
+    });
+    return prepareReadMotion(
+      motion,
+      (_key, index) => angles[index]!.endpoint,
+      (_lo, _hi, index) => {
+        const angle = prepareLerpAxis(angles[index]!.interior, angles[index + 1]!.interior);
+        return (u): number => angle(u) ?? 0;
+      },
+    );
+  }
+
   /**
    * Prepare the root of an admitted motion by clip-local seconds, borrowing
    * endpoint transforms.
@@ -1255,13 +1286,16 @@ const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  */
 function prepareReadMotion<T>(
   motion: IAutoMovieMotion,
-  endpoint: (key: IAutoMovieKeyframe) => T,
+  endpoint: (key: IAutoMovieKeyframe, index: number) => T,
   interior: (
     lo: IAutoMovieKeyframe,
     hi: IAutoMovieKeyframe,
+    index: number,
   ) => (u: number) => T,
 ): (t: number) => T {
-  const frames: IAutoMovieKeyframe[] = motion.keyframes;
+  const frames: readonly IAutoMovieKeyframe[] = motion.keyframes.map(
+    (key: IAutoMovieKeyframe): IAutoMovieKeyframe => ({ ...key }),
+  );
   if (frames.length === 0)
     throw new Error(`motion "${motion.id}" must have keyframes to sample`);
 
@@ -1277,7 +1311,7 @@ function prepareReadMotion<T>(
       prepareSegment(
         frames[k]!,
         frames[k + 1]!,
-        interior(frames[k]!, frames[k + 1]!),
+        interior(frames[k]!, frames[k + 1]!, k),
       ),
     );
   // Precondition: the clip has strictly increasing keyframe times (the contract
@@ -1291,8 +1325,8 @@ function prepareReadMotion<T>(
     );
   return (t: number): T => {
     const local: number = clipTime(t);
-    if (local <= first.time) return endpoint(first);
-    if (local >= last.time) return endpoint(last);
+    if (local <= first.time) return endpoint(first, 0);
+    if (local >= last.time) return endpoint(last, frames.length - 1);
     return segments[segmentOf(local)]!(local);
   };
 }
@@ -1317,9 +1351,10 @@ function prepareSegment<T>(
 function preparePoseAtKey(
   motion: IAutoMovieMotion,
 ): (key: IAutoMovieKeyframe) => IAutoMoviePose {
+  const skeleton: string = motion.skeleton;
   return (key: IAutoMovieKeyframe): IAutoMoviePose => ({
     ...key.pose,
-    skeleton: motion.skeleton,
+    skeleton,
   });
 }
 

@@ -21,23 +21,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { HUMAN_REACH_LEAN_LIMIT } from "../../compose/internal/HUMAN_REACH_LEAN_LIMIT";
-import { humanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
-import { humanTouchLaidBend } from "../../compose/internal/humanTouchLaidBend";
-import { humanTouchLaidLaid } from "../../compose/internal/humanTouchLaidLaid";
-import { humanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
+import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
+import { prepareHumanTouchLaidBend } from "../../compose/internal/humanTouchLaidBend";
+import { prepareHumanTouchLaidLaid } from "../../compose/internal/humanTouchLaidLaid";
+import { prepareHumanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
-import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import type { IHumanTrunkSurface } from "../../compose/internal/IHumanTrunkSurface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareKissBody } from "./kissBody";
 import { prepareKissPitch } from "./kissPitch";
 import { touchReach } from "./touchReach";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { motionMeetingPlace } from "../../compose/internal/motionMeetingPlace";
+import { prepareMotionMeetingPlace } from "../../compose/internal/motionMeetingPlace";
 
 /*
  * One meeting for the two roles of a hand kiss. At the required hand attitude
@@ -74,12 +74,7 @@ export namespace kissHandMeeting {
                 humanTimingTransport(
                   AutoMovieEngineVector3.distance(
                     point,
-                    humanTouchEffectorPoint(
-                      role.body,
-                      role.bones,
-                      side,
-                      hand,
-                    ),
+                    prepareHumanTouchEffectorPoint(role.body, side, hand)(role.bones),
                   ),
                 ),
                 role.entry === undefined
@@ -118,20 +113,17 @@ export namespace kissHandMeeting {
   ): IAutoMovieMotionHumanActionPlan {
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-    const placed: IAutoMovieMotionHumanTarget.IPlace = motionMeetingPlace(
+    const placed: IAutoMovieMotionHumanTarget.IPlace = prepareMotionMeetingPlace(
       meeting,
       "contact",
-      entry,
-    );
-    const bend: IAutoMovieVector3 = humanTouchLaidBend(
+    )(entry);
+    const bend: IAutoMovieVector3 = prepareHumanTouchLaidBend(
       body,
-      entry,
       side,
       hand,
-      placed,
       "across",
       "tangent",
-    );
+    )(entry, placed);
     return composeMotionHumanAction({
       base: humanBaseUnder(context, clock.end),
       clock,
@@ -140,7 +132,7 @@ export namespace kissHandMeeting {
         clock,
         side,
         entry,
-        rest: humanArmAnglesAngles(context.entry.pose, side),
+        rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
         effector: hand,
         region: (): IAutoMovieMotionHumanTarget.IPlace => placed,
         kind: "press",
@@ -148,16 +140,13 @@ export namespace kissHandMeeting {
         tangent: "across",
         lay: "tangent",
         bend,
-        reference: humanTouchLaidLaid(
+        reference: prepareHumanTouchLaidLaid(
           body,
-          entry,
           side,
           hand,
-          placed,
           "across",
-          bend,
           "tangent",
-        ),
+        )(entry, placed, bend),
       }),
       contact: "contact",
     });
@@ -178,10 +167,9 @@ export namespace kissHandMeeting {
   function neutralMouth(role: IAutoMovieMotionMeetingRole): IAutoMovieVector3 {
     const region: IAutoMovieMotionMeetingRole["body"]["surfaces"]["regions"]["mouth"] =
       role.body.surfaces.regions.mouth;
-    return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+    return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       region,
-      role.bones[AutoMovieEngineBoneIndex[region.bone]]!,
-    );
+    )(role.bones[AutoMovieEngineBoneIndex[region.bone]]!);
   }
 
   /*
@@ -194,25 +182,17 @@ export namespace kissHandMeeting {
   ): IAutoMovieMotionMeetingKind.ISurface {
     const start: IAutoMovieVector3 = neutralMouth(kisser);
     const shoulder: IAutoMovieVector3 = presenter.bones[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
+    const laid = prepareHumanTouchLaidRest(presenter.body, side, hand, "across");
     const wrist = (surface: IAutoMovieMotionMeetingKind.ISurface): IAutoMovieVector3 =>
-      humanTouchLaidRest(
-        presenter.body,
-        presenter.posture,
-        side,
-        hand,
-        surface,
-        "across",
-        shoulder,
-      ).point;
+      laid(presenter.posture, surface, shoulder).point;
     const arm: number =
       presenter.body.measure.upperArm + presenter.body.measure.forearm;
     const region: IAutoMovieMotionMeetingRole["body"]["surfaces"]["regions"]["mouth"] =
       kisser.body.surfaces.regions.mouth;
     const initial: IAutoMovieMotionMeetingKind.ISurface =
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
         region,
-        kisser.bones[AutoMovieEngineBoneIndex[region.bone]]!,
-      );
+      )(kisser.bones[AutoMovieEngineBoneIndex[region.bone]]!);
     const first: IAutoMovieVector3 = wrist(initial);
     if (AutoMovieEngineVector3.distance(shoulder, first) <= arm) return initial;
     const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -246,12 +226,9 @@ export namespace kissHandMeeting {
       feet,
       kisser.seated === true,
     );
+    const mouth = prepareHumanTrunkRegion({ body: kisser.body, region: "mouth" });
     function placed(pitch: number): IHumanTrunkSurface {
-      return solveHumanTrunkRegion({
-        body: kisser.body,
-        posture: leaning(entry, { pitch, roll: 0, raise: 0 }, 1),
-        region: "mouth",
-      });
+      return mouth(leaning(entry, { pitch, roll: 0, raise: 0 }, 1));
     }
     const near: IAutoMovieVector3 = wrist(placed(closest));
     if (AutoMovieEngineVector3.distance(shoulder, near) > arm)

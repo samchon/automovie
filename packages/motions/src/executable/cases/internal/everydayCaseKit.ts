@@ -2,8 +2,11 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -150,18 +153,23 @@ export namespace everydayCaseKit {
    */
   export function frame(
     body: IAutoMovieMotionHumanBody,
-  ): Parameters<
-    ReturnType<IAutoMovieMotionHumanPerformance.IView["prepareAim"]>
-  >[1] {
-    const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  ): IAutoMovieMotionHumanPerformanceAim.IOwn {
+    const neutral: IAutoMoviePose = {
+      skeleton: body.skeleton.id,
+      root: null,
+      joints: [],
+    };
     return {
-      root: { x: 0, y: 0, z: 0 },
-      yaw: 0,
       heights: { low: 0, middle: 0, high: 0 },
       range: 1,
       body,
-      bones: () =>
-        bones({ skeleton: body.skeleton.id, root: null, joints: [] }),
+      prepareBones(requested) {
+        const bones: IAutoMovieResolvedBones = preparePoseBones(
+          body,
+          requested,
+        )(neutral);
+        return () => bones;
+      },
     };
   }
 }

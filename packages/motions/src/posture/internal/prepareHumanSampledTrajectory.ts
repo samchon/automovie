@@ -29,12 +29,74 @@ import { humanSampledKnotLimit } from "./humanSampledKnotLimit";
 export function prepareHumanSampledTrajectory(
   props: IPrepareHumanSampledTrajectoryProps,
 ): (t: number) => number[] {
-  const { from: start, to: end }: IPrepareHumanSampledTrajectoryProps = props;
-  const gap: number = HUMAN_SAMPLED_GAP;
-  if (end - start <= gap) {
-    const held: readonly number[] = props.sample(start);
-    return (): number[] => [...held];
+  return lay(props, clock(props));
+}
+
+/*
+ * Prepare independent trajectories that read the same exact state. Each
+ * track retains its own breaks, marks and adaptive tolerances. At a forced
+ * endpoint all tracks starting or ending there share the state.
+ */
+export function prepareHumanSampledTracks<T>(
+  tracks: readonly ISampledTrack<T>[],
+  sample: (t: number) => T,
+): ((t: number) => number[])[] {
+  const clocks: readonly Clock[] = tracks.map(clock);
+  const fixed: number[][][][] = clocks.map((pieces) =>
+    pieces.map((piece) => new Array<number[]>(piece.length)),
+  );
+  const demands = new Map<number, IForcedKnot[]>();
+  for (const [track, pieces] of clocks.entries())
+    for (const [piece, seconds] of pieces.entries())
+      for (const [knot, time] of seconds.entries()) {
+        const demand: IForcedKnot = { track, piece, knot };
+        const readers: IForcedKnot[] | undefined = demands.get(time);
+        if (readers === undefined) demands.set(time, [demand]);
+        else readers.push(demand);
+      }
+  // Put each exact value directly in every trajectory's forced knot slots.
+  for (const [time, readers] of Array.from(demands).sort(
+    ([a], [b]): number => a - b,
+  )) {
+    const state: T = sample(time);
+    let read: number = -1;
+    let position: number[] = [];
+    for (const { track, piece, knot } of readers) {
+      if (track !== read) {
+        position = [...tracks[track]!.value(state)];
+        read = track;
+      }
+      fixed[track]![piece]![knot] = position;
+    }
   }
+  return tracks.map((track, index) =>
+    lay(
+      { ...track, sample: (t) => track.value(sample(t)) },
+      clocks[index]!,
+      fixed[index],
+    ),
+  );
+}
+
+interface ISampledTrack<T>
+  extends Omit<IPrepareHumanSampledTrajectoryProps, "sample"> {
+  value(state: T): number[];
+}
+
+interface IForcedKnot {
+  track: number;
+  piece: number;
+  knot: number;
+}
+
+type Clock = readonly (readonly number[])[];
+
+function clock(
+  props: Omit<IPrepareHumanSampledTrajectoryProps, "sample">,
+): Clock {
+  const { start, end } = props;
+  const gap: number = HUMAN_SAMPLED_GAP;
+  if (end - start <= gap) return [[start]];
   function inside(times: readonly number[]): number[] {
     return times
       .filter((t: number): boolean => t > start + gap && t < end - gap)
@@ -46,41 +108,62 @@ export function prepareHumanSampledTrajectory(
   }
   const breaks: number[] = [start, ...inside(props.breaks ?? []), end];
   const marks: number[] = inside(props.marks ?? []);
-  const pieces: IPiece[] = breaks
-    .slice(1)
-    .map((end: number, i: number): IPiece => {
-      const start: number = breaks[i]!;
-      const forced: number[] = [
-        start,
-        ...marks.filter(
-          (t: number): boolean => t > start + gap && t < end - gap,
-        ),
-        end,
-      ];
-      const knots: IPrepareHumanSampledTrajectoryKnot[] = forced
-        .slice(1)
-        .flatMap(
-          (b: number, j: number): IPrepareHumanSampledTrajectoryKnot[] => {
-            const a: number = forced[j]!;
-            const placed: IPrepareHumanAdaptiveKnotsKnots =
-              prepareHumanAdaptiveKnots({
-                from: a,
-                to: b,
-                evaluate: props.sample,
-                tolerance: props.tolerance,
-                maxKnots: humanSampledKnotLimit(b - a, props.step),
-              });
-            const stretch = placed.times.map(
-              (time: number, k: number): IPrepareHumanSampledTrajectoryKnot => ({
-                seconds: time,
-                position: placed.values[k]!,
-              }),
-            );
-            return j === 0 ? stretch : stretch.slice(1);
-          },
-        );
-      return { end, trajectory: joinHumanSampledKnots(knots) };
-    });
+  return breaks.slice(1).map((end, i): number[] => {
+    const start: number = breaks[i]!;
+    return [
+      start,
+      ...marks.filter(
+        (t: number): boolean => t > start + gap && t < end - gap,
+      ),
+      end,
+    ];
+  });
+}
+
+function lay(
+  props: IPrepareHumanSampledTrajectoryProps,
+  clock: Clock,
+  fixed?: readonly (readonly (readonly number[])[])[],
+): (t: number) => number[] {
+  const { start, end }: IPrepareHumanSampledTrajectoryProps = props;
+  if (clock[0]!.length === 1) {
+    const held: readonly number[] = fixed?.[0]?.[0] ?? [...props.sample(start)];
+    return (): number[] => [...held];
+  }
+  let previous: readonly number[] | undefined;
+  const pieces: IPiece[] = clock.map((forced, i): IPiece => {
+    const knots: IPrepareHumanSampledTrajectoryKnot[] = forced
+      .slice(1)
+      .flatMap(
+        (b: number, j: number): IPrepareHumanSampledTrajectoryKnot[] => {
+          const a: number = forced[j]!;
+          const placed: IPrepareHumanAdaptiveKnotsKnots =
+            prepareHumanAdaptiveKnots({
+              start: a,
+              end: b,
+              evaluate: (t: number): readonly number[] => {
+                if (t === a) {
+                  const start: readonly number[] | undefined = fixed?.[i]?.[j] ?? previous;
+                  if (start !== undefined) return start;
+                }
+                if (t === b && fixed !== undefined) return fixed[i]![j + 1]!;
+                return props.sample(t);
+              },
+              tolerance: props.tolerance,
+              maxKnots: humanSampledKnotLimit(b - a, props.step),
+            });
+          previous = placed.values.at(-1)!;
+          const stretch = placed.times.map(
+            (time: number, k: number): IPrepareHumanSampledTrajectoryKnot => ({
+              time,
+              position: placed.values[k]!,
+            }),
+          );
+          return j === 0 ? stretch : stretch.slice(1);
+        },
+      );
+    return { end: forced.at(-1)!, trajectory: joinHumanSampledKnots(knots) };
+  });
   const last: IPiece = pieces[pieces.length - 1]!;
   // A break belongs to the piece it starts, whose first knot is the value there.
   const find = AutoMovieEngineKeyframeSearch.prepareFirstAfter(

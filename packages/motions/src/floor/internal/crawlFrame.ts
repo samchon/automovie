@@ -8,13 +8,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { prepareCrawlPalms } from "./prepareCrawlPalms";
-import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * The pieces the crawls on the hands share: where a wrist stands over its flat
@@ -75,23 +75,20 @@ export namespace crawlFrame {
     standing: IAutoMovieMotionHumanPosture,
     forward: IAutoMovieVector3,
   ): Record<AutoMovieHumanSide, IAutoMovieVector3> {
+    const local = prepareHumanFrameLocal({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw: standing.yaw,
+    });
     function wrist(side: AutoMovieHumanSide): IAutoMovieVector3 {
-      return humanFrameLocal(
-        { origin: { x: 0, y: 0, z: 0 }, yaw: standing.yaw },
-        HumanHand.reach(
-          body,
-          side,
-          "palm",
-          {
-            point: { x: 0, y: 0, z: 0 },
-            normal: AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.normalize({ x: 0, y: 1, z: 0 }),
-              -1,
-            ),
-            forward,
-          },
-          "flat",
-        ).point,
+      return local(
+        HumanHand.prepareReach(body, side, "palm", "flat")({
+          point: { x: 0, y: 0, z: 0 },
+          normal: AutoMovieEngineVector3.scale(
+            AutoMovieEngineVector3.normalize({ x: 0, y: 1, z: 0 }),
+            -1,
+          ),
+          forward,
+        }).point,
       );
     }
     return { left: wrist("left"), right: wrist("right") };
@@ -151,30 +148,24 @@ export namespace crawlFrame {
       return [
         {
           bone: `${side}UpperArm`,
-          read: blendHumanJointBetween(
+          read: prepareBlendHumanJointBetween(
             body,
             `${side}UpperArm`,
-            held[side].upper,
-            toward[side].upper,
-          ),
+          )(held[side].upper, toward[side].upper),
         },
         {
           bone: `${side}LowerArm`,
-          read: blendHumanJointBetween(
+          read: prepareBlendHumanJointBetween(
             body,
             `${side}LowerArm`,
-            held[side].lower,
-            toward[side].lower,
-          ),
+          )(held[side].lower, toward[side].lower),
         },
         {
           bone: `${side}Hand`,
-          read: blendHumanJointBetween(
+          read: prepareBlendHumanJointBetween(
             body,
             `${side}Hand`,
-            held[side].hand,
-            toward[side].hand,
-          ),
+          )(held[side].hand, toward[side].hand),
         },
       ];
     }
@@ -192,6 +183,7 @@ export namespace crawlFrame {
         (bone: AutoMovieHumanoidBone): IDigit => ({
           bone,
           fixed: held[side].fingers?.[bone],
+          to: FLAT[side][bone]!,
         }),
       );
       const fixed: IAutoMovieMotionHumanPosture["joints"] = {};
@@ -221,27 +213,27 @@ export namespace crawlFrame {
    * back, the arms hanging as the body's relaxed arms (`stand.relaxed`).
    * Parameter body: The body.
    * Parameter yaw: The heading, degrees about +Y.
-   * Parameter degrees: The whole body's forward pitch on the hands, degrees.
-   * Parameter neck: The neck's flexion on the hands, degrees; negative lifts the
-   * gaze.
    * Returns: A reader of the posture at the origin, with no limb goal, from the
-   * ratio of the way down, 0 standing and 1 on the hands, and the hike, the
-   * pelvis's turn about the spine's axis, degrees, positive lifting the left
-   * hip.
+   * whole-body pitch and neck flexion in degrees, the ratio of the way down,
+   * and the pelvis's hike in degrees, positive lifting the left hip.
    */
   export function preparePosed(
     body: IAutoMovieMotionHumanBody,
     yaw: number,
+  ): (
     degrees: number,
     neck: number,
-  ): (ratio: number, hike: number) => IAutoMovieMotionHumanPosture {
-    return (ratio: number, hike: number): IAutoMovieMotionHumanPosture => ({
+    ratio: number,
+    hike: number,
+  ) => IAutoMovieMotionHumanPosture {
+    const relaxed: IAutoMovieMotionHumanPosture["joints"] = body.relaxed;
+    return (degrees, neck, ratio, hike): IAutoMovieMotionHumanPosture => ({
       root: { x: 0, y: 0, z: 0 },
       yaw,
       pitch: degrees * ratio,
       roll: 0,
       joints: {
-        ...body.relaxed,
+        ...relaxed,
         neck: [neck * ratio, 0, 0],
         hips: [0, 0, hike],
         spine: [0, 0, -(1 - CHEST) * hike],
@@ -318,19 +310,19 @@ export namespace crawlFrame {
     tilted: IAutoMovieMotionHumanPosture,
     hips: IAutoMovieVector3,
   ) => IAutoMovieVector3 {
+    const hipJoints = prepareHipJoints(body);
     return (
       tilted: IAutoMovieMotionHumanPosture,
       hips: IAutoMovieVector3,
     ): IAutoMovieVector3 => {
       const joints = hipJoints(
-        body,
         { x: 0, y: 0, z: 0 },
         humanPostureHeading(tilted),
         tilted.joints.hips,
       );
       return AutoMovieEngineVector3.subtract(
         hips,
-        AutoMovieEngineVector3.lerp(joints.left, joints.right, 0.5),
+        AutoMovieEngineVector3.prepareLerp(joints.left, joints.right)(0.5),
       );
     };
   }
@@ -356,13 +348,20 @@ export namespace crawlFrame {
         Object.assign(joints, digits[side].blend(ratio));
       else {
         // A digit the held angles leave out starts from the posture's own.
-        const was: IAutoMovieMotionHumanPosture["joints"] = {};
+        const shown: IAutoMovieMotionHumanPosture["joints"] = {};
+        const missing: IAutoMovieMotionHumanPosture["joints"] = {};
         for (const digit of digits[side].list) {
           const start: readonly [number, number, number] | undefined =
             digit.fixed ?? posture.joints[digit.bone];
-          if (start !== undefined) was[digit.bone] = start;
+          const from: readonly [number, number, number] = start ?? [0, 0, 0];
+          const out = start === undefined ? missing : shown;
+          out[digit.bone] = [
+            from[0] + (digit.to[0] - from[0]) * ratio,
+            from[1] + (digit.to[1] - from[1]) * ratio,
+            from[2] + (digit.to[2] - from[2]) * ratio,
+          ];
         }
-        Object.assign(joints, prepareHumanShapeBlend(was, FLAT[side])(ratio));
+        Object.assign(joints, shown, missing);
       }
     }
     return { ...posture, joints, limbs };
@@ -384,6 +383,7 @@ export namespace crawlFrame {
   interface IDigit {
     bone: AutoMovieHumanoidBone;
     fixed: readonly [number, number, number] | undefined;
+    to: readonly [number, number, number];
   }
 
   /*
@@ -401,7 +401,7 @@ export namespace crawlFrame {
    */
   interface IArmJoint {
     bone: AutoMovieHumanoidBone;
-    read: ReturnType<typeof blendHumanJointBetween>;
+    read: ReturnType<ReturnType<typeof prepareBlendHumanJointBetween>>;
   }
 }
 

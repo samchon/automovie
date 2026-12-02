@@ -161,29 +161,6 @@ export namespace HumanGraspUse {
   ): (
     wrist: IAutoMovieMotionHumanHand.IWrist,
   ) => IAutoMovieMotionHumanGrasp.IKey {
-    // What no candidate wrist changes is read at the first candidate, so a
-    // refusal it gives comes where the search first asks for the use, after
-    // the first candidates' own fits and not before them.
-    let present:
-      | ((wrist: IAutoMovieMotionHumanHand.IWrist) => IAutoMovieMotionHumanGrasp.IKey)
-      | undefined;
-    return (
-      wrist: IAutoMovieMotionHumanHand.IWrist,
-    ): IAutoMovieMotionHumanGrasp.IKey => {
-      present ??= preparePresent(
-        props,
-        HumanGraspUsePreparation(props, closure),
-      );
-      return present(wrist);
-    };
-  }
-
-  function preparePresent(
-    props: HumanGraspUsePreparation.IRequest,
-    prepared: HumanGraspUsePreparation.IPrepared,
-  ): (
-    wrist: IAutoMovieMotionHumanHand.IWrist,
-  ) => IAutoMovieMotionHumanGrasp.IKey {
     const {
       context,
       held,
@@ -195,7 +172,7 @@ export namespace HumanGraspUse {
       ahead,
       socket,
       roll: rollAt,
-    }: HumanGraspUsePreparation.IPrepared = prepared;
+    }: HumanGraspUsePreparation.IPrepared = HumanGraspUsePreparation(props, closure);
 
     // Worn: the key is the thing on the place it is worn (`HumanGraspWorn`).
     if (props.use.line === "worn")

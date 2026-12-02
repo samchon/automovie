@@ -17,6 +17,7 @@ export function prepareClimbStairsWeight(
   moves: readonly IClimbStairsPrintsMove[],
   duration: number,
 ): (t: number) => number {
+  const { share: ease } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const knots: IKnot[] = [
     { time: 0, right: 0.5 },
     ...moves.flatMap(
@@ -33,7 +34,7 @@ export function prepareClimbStairsWeight(
   const segments: readonly ((t: number) => number)[] = knots
     .slice(1)
     .map((to: IKnot, index: number): ((t: number) => number) =>
-      prepareSegment(knots[index]!, to),
+      prepareSegment(knots[index]!, to, ease),
     );
   const find: (t: number) => number =
     AutoMovieEngineKeyframeSearch.prepareSegment(
@@ -47,12 +48,14 @@ export function prepareClimbStairsWeight(
 /*
  * The load from one support boundary to the next.
  */
-function prepareSegment(from: IKnot, to: IKnot): (t: number) => number {
+function prepareSegment(
+  from: IKnot,
+  to: IKnot,
+  ease: (u: number) => number,
+): (t: number) => number {
   if (from.right === to.right) return (): number => from.right;
   const span: number = to.time - from.time;
   const change: number = to.right - from.right;
-  const ease: (u: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
   return (t: number): number =>
     from.right + change * ease((t - from.time) / span);
 }

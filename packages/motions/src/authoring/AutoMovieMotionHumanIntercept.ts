@@ -23,7 +23,6 @@ import type {
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionOscillator,
   IAutoMovieMotionPropLaunch,
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -654,20 +653,17 @@ function prepareArm(
   margin: IAutoMovieMotionGoal.IMargin,
 ): IArm {
   const half: number = flight.width / 2;
+  const measure = AutoMovieMotionHumanReach.prepareMeasurePoint(context, {
+    limb: side === "left" ? "leftArm" : "rightArm",
+    side,
+    effector: { type: "hand", side, surface: "palm" },
+    margin,
+  });
   return {
     side,
     read: (t: number): IReading => {
       const measured: IAutoMovieMotionHumanReach.IMeasured =
-        AutoMovieMotionHumanReach.prepareMeasure(context, {
-          limb: side === "left" ? "leftArm" : "rightArm",
-          side,
-          target: {
-            type: "world",
-            transform: { position: flight.point(t), rotation: IDENTITY },
-          },
-          effector: { type: "hand", side, surface: "palm" },
-          margin,
-        })(t);
+        measure(flight.point(t));
       const travel: number = Math.max(0, measured.travel - half);
       const accurate: IAutoMovieMotionHumanVariation.IAccurate =
         AutoMovieMotionHumanVariation.accuracy(context, {
@@ -914,7 +910,5 @@ const VELOCITY_STEP: number = 1e-3;
  * lets go: the 2 % settling criterion (Ogata, Modern Control Engineering).
  */
 const SETTLED: number = 0.02;
-
-const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

@@ -76,6 +76,7 @@ export type * from "./IAutoMovieMotionFrameTargetRoot";
 export type * from "./IAutoMovieMotionFrameTargetSegment";
 export type * from "./IAutoMovieMotionFrameTargetSite";
 export type * from "./IAutoMovieMotionFrameTargetSurface";
+export type * from "./IAutoMovieMotionFrameTargetSurfacePatch";
 export type * from "./IAutoMovieMotionFrameTargetTurn";
 export type * from "./IAutoMovieMotionFrameTargetWorld";
 export type * from "./IAutoMovieMotionFrameTargetWorn";

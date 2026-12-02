@@ -30,7 +30,6 @@ export function solveXpbdSupportComplementarityImplementation(
   const held: (number | undefined)[] = set.rows.map((): undefined => undefined);
   const sliding: (AutoMovieEngineXpbdArticulation.ISlip | undefined)[] =
     set.patches.map((): undefined => undefined);
-  let lambda: number[] | null = null;
   for (let round: number = 0; round <= 2 * size; ++round) {
     const matrix: number[][] = k.map((line: number[], r: number): number[] =>
       held[r] === undefined ? line : units[r]!,
@@ -49,9 +48,9 @@ export function solveXpbdSupportComplementarityImplementation(
         right[tangent.row] = tangent.capacity * along - tangent.prior;
       }
     }
-    lambda = AutoMovieEngineMath.solveLinearSystem(matrix, right);
-    if (lambda === null) return null;
-    const current: number[] = lambda;
+    const current: number[] | null =
+      AutoMovieEngineMath.solveLinearSystem(matrix, right);
+    if (current === null) return null;
     let changed: boolean = false;
     for (const [r, row] of set.rows.entries()) {
       if (row.lower === undefined) continue;
@@ -78,7 +77,7 @@ export function solveXpbdSupportComplementarityImplementation(
     }
     if (!changed) return current;
   }
-  return lambda;
+  return null;
 }
 
 /*

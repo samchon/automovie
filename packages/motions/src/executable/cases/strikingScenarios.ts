@@ -1,12 +1,17 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanDefend,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanTemplate,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanStrike";
+import { STRIKING_DISCIPLINE } from "../../striking/internal/STRIKING_DISCIPLINE";
+import { kick } from "../../striking/internal/kick";
 import { StrikingLimb } from "./StrikingLimb";
 import type { StrikingVerdicts } from "./StrikingVerdicts";
 import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
@@ -57,19 +62,27 @@ export function strikingScenarios(
     region: "face",
   };
   function guardA(): AutoMovieMotionHumanChain {
-    return AutoMovieMotionHumanChain.subject("a").act("guard", {
-      duration: 0.8,
-      facing: faceB,
+    return AutoMovieMotionHumanChain.subject("a").play({
+      name: "guard",
+      template: AutoMovieMotionHumanStrike.guard,
+      params: { duration: 0.8, facing: faceB },
     });
   }
   function guardB(end: number = 0.8): AutoMovieMotionHumanChain {
-    return AutoMovieMotionHumanChain.subject("b").act("guard", {
-      duration: end,
-      facing: faceA,
+    return AutoMovieMotionHumanChain.subject("b").play({
+      name: "guard",
+      template: AutoMovieMotionHumanStrike.guard,
+      params: { duration: end, facing: faceA },
     });
   }
   function jab(): AutoMovieMotionHumanChain {
-    return guardA().act("punch", { technique: "straight", at: faceB }, "jab");
+    return guardA().play({
+      name: "punch",
+      template: AutoMovieMotionHumanStrike.punch,
+      params: { technique: "straight", at: faceB },
+      anchor: "jab",
+      discipline: STRIKING_DISCIPLINE,
+    });
   }
   function arm(body: IAutoMovieMotionHumanBody): number {
     return StrikingLimb.length(body, "leftHand", false);
@@ -78,31 +91,33 @@ export function strikingScenarios(
     return StrikingLimb.length(body, "leftFoot", false);
   }
   function middle(): AutoMovieMotionHumanChain {
-    return guardA().act(
-      "kick",
-      {
+    return guardA().play({
+      name: "kick",
+      template: kick,
+      params: {
         technique: "round",
         at: { kind: "person", subject: "b", region: "ribsLeft" },
       },
-      "middle",
-    );
+      anchor: "middle",
+    });
   }
   function redirect(ratio: number): AutoMovieMotionHumanChain {
     return middle()
       .until({ type: "share", ratio })
-      .act(
-        "kick",
-        {
+      .play({
+        name: "kick",
+        template: kick,
+        params: {
           technique: "round",
           at: { kind: "person", subject: "b", region: "jawLeft" },
         },
-        "high",
-      );
+        anchor: "high",
+      });
   }
   return {
     "striking-jab-cover": (): strikingScenarios.IScenario => ({
       a: jab(),
-      b: guardB().act("defend", {
+      b: cover(guardB(), {
         kind: "cover",
         against: "jab",
         outcome: "inTime",
@@ -114,7 +129,7 @@ export function strikingScenarios(
     }),
     "striking-observed-cover": (): strikingScenarios.IScenario => ({
       a: jab(),
-      b: guardB().act("defend", { kind: "cover", against: "jab" }),
+      b: cover(guardB(), { kind: "cover", against: "jab" }),
       gap: strikingScenarios.JAB_RANGE * arm(A),
       ghost: undefined,
       late: undefined,
@@ -122,40 +137,50 @@ export function strikingScenarios(
       coverAfterContact: { seed: "striking-jab-cover", strike: "jab" },
     }),
     "striking-crosses": (): strikingScenarios.IScenario => ({
-      a: guardA().act(
-        "punch",
-        { technique: "straight", hand: "rear", at: faceB },
-        "crossA",
-      ),
-      b: guardB().act(
-        "punch",
-        { technique: "straight", hand: "rear", at: faceA },
-        "crossB",
-      ),
+      a: guardA().play({
+        name: "punch",
+        template: AutoMovieMotionHumanStrike.punch,
+        params: { technique: "straight", hand: "rear", at: faceB },
+        anchor: "crossA",
+        discipline: STRIKING_DISCIPLINE,
+      }),
+      b: guardB().play({
+        name: "punch",
+        template: AutoMovieMotionHumanStrike.punch,
+        params: { technique: "straight", hand: "rear", at: faceA },
+        anchor: "crossB",
+        discipline: STRIKING_DISCIPLINE,
+      }),
       gap: strikingScenarios.CROSS_RANGE * Math.min(arm(A), arm(B)),
       ghost: undefined,
       late: undefined,
       meets: {},
     }),
     "striking-kicks": (): strikingScenarios.IScenario => ({
-      a: guardA().act(
-        "kick",
-        {
+      a: guardA().play({
+        name: "kick",
+        template: kick,
+        params: {
           technique: "round",
           at: { kind: "person", subject: "b", region: "ribsLeft" },
         },
-        "kickA",
-      ),
+        anchor: "kickA",
+      }),
       b: AutoMovieMotionHumanChain.subject("b")
-        .act("guard", { duration: 0.8, stance: "southpaw", facing: faceA })
-        .act(
-          "kick",
-          {
+        .play({
+          name: "guard",
+          template: AutoMovieMotionHumanStrike.guard,
+          params: { duration: 0.8, stance: "southpaw", facing: faceA },
+        })
+        .play({
+          name: "kick",
+          template: kick,
+          params: {
             technique: "round",
             at: { kind: "person", subject: "a", region: "ribsRight" },
           },
-          "kickB",
-        ),
+          anchor: "kickB",
+        }),
       gap: strikingScenarios.KICK_RANGE * Math.min(leg(A), leg(B)),
       ghost: undefined,
       late: undefined,
@@ -174,13 +199,21 @@ export function strikingScenarios(
     }),
     "striking-fooled": (): strikingScenarios.IScenario => ({
       a: guardA()
-        .act("punch", { technique: "straight", at: faceB, feint: 0.5 }, "fake")
-        .act(
-          "punch",
-          { technique: "straight", hand: "rear", at: faceB },
-          "real",
-        ),
-      b: guardB().act("defend", {
+        .play({
+          name: "punch",
+          template: AutoMovieMotionHumanStrike.punch,
+          params: { technique: "straight", at: faceB, feint: 0.5 },
+          anchor: "fake",
+          discipline: STRIKING_DISCIPLINE,
+        })
+        .play({
+          name: "punch",
+          template: AutoMovieMotionHumanStrike.punch,
+          params: { technique: "straight", hand: "rear", at: faceB },
+          anchor: "real",
+          discipline: STRIKING_DISCIPLINE,
+        }),
+      b: cover(guardB(), {
         kind: "cover",
         against: "fake",
         outcome: "inTime",
@@ -191,8 +224,11 @@ export function strikingScenarios(
       meets: { real: ["head"] },
     }),
     "striking-knee": (): strikingScenarios.IScenario => ({
-      a: guardA().act("knee", {
-        at: { kind: "person", subject: "b", region: "abdomen" },
+      a: guardA().play({
+        name: "knee",
+        template: AutoMovieMotionHumanStrike.knee,
+        params: { at: { kind: "person", subject: "b", region: "abdomen" } },
+        discipline: STRIKING_DISCIPLINE,
       }),
       b: guardB(2),
       gap: touching(A, B, guardA(), guardB()),
@@ -202,14 +238,24 @@ export function strikingScenarios(
     }),
     "striking-air": (): strikingScenarios.IScenario => ({
       a: AutoMovieMotionHumanChain.subject("a")
-        .act("guard", { duration: 0.8 })
-        .act("punch", {
-          technique: "straight",
-          at: { kind: "none", line: "high" },
+        .play({
+          name: "guard",
+          template: AutoMovieMotionHumanStrike.guard,
+          params: { duration: 0.8 },
         })
-        .act("kick", {
-          technique: "round",
-          at: { kind: "none", line: "high" },
+        .play({
+          name: "punch",
+          template: AutoMovieMotionHumanStrike.punch,
+          params: {
+            technique: "straight",
+            at: { kind: "none", line: "high" },
+          },
+          discipline: STRIKING_DISCIPLINE,
+        })
+        .play({
+          name: "kick",
+          template: kick,
+          params: { technique: "round", at: { kind: "none", line: "high" } },
         }),
       b: undefined,
       gap: 0,
@@ -224,6 +270,11 @@ export function strikingScenarios(
  * family names and the range shares.
  */
 export namespace strikingScenarios {
+  /** The cover scenarios require a prepared defence template. */
+  export const DEFEND:
+    | IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanDefend.IParams>
+    | undefined = undefined;
+
   /*
    * One scenario.
    */
@@ -310,6 +361,17 @@ export namespace strikingScenarios {
     strike: string;
   }
 }
+
+function cover(
+  chain: AutoMovieMotionHumanChain,
+  params: IAutoMovieMotionHumanDefend.IParams,
+): AutoMovieMotionHumanChain {
+  const template = strikingScenarios.DEFEND;
+  if (template === undefined)
+    throw new Error("defend has no prepared template");
+  return chain.play({ name: "defend", template, params });
+}
+
 /*
  * The alternatives of `TouchingExtentSign`'s site.
  */

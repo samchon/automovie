@@ -62,13 +62,14 @@ export function prepareProjectilePlaneDeparture(
     projectile.gravity,
     normal,
   );
+  const at = AutoMovieEngineAir.prepareProjectile(projectile);
   return (
     contact: IAutoMovieResolveContactEvents.IInitialContact,
   ): IAutoMovieResolveContactEvents.IDeparture | undefined => {
     if (contact.end <= contact.start || contact.gap === Infinity)
       return undefined;
     const speed: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineAir.projectileAt(projectile, contact.start).velocity,
+      at(contact.start).velocity,
       normal,
     );
     if (speed < 0 || (speed === 0 && acceleration <= 0)) return undefined;
@@ -81,7 +82,7 @@ export function prepareProjectilePlaneDeparture(
     if (endGap !== Infinity && endGap > 0)
       return { kind: "clearance", time: end };
     const endSpeed: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineAir.projectileAt(projectile, end).velocity,
+      at(end).velocity,
       normal,
     );
 
@@ -97,7 +98,7 @@ export function prepareProjectilePlaneDeparture(
       if (gap !== Infinity && gap > 0)
         return { kind: "clearance", time: t };
       const velocity: number = AutoMovieEngineVector3.dot(
-        AutoMovieEngineAir.projectileAt(projectile, t).velocity,
+        at(t).velocity,
         normal,
       );
 

@@ -6,19 +6,24 @@ import {
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPerformanceAim,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanRest,
   IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { rest } from "../../everyday/internal/rest";
+import { HUMAN_GAPS } from "../../authoring/internal/humanGap";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { prepareHumanBalanceAlong } from "../../compose/internal/humanBalanceAlong";
-import { prepareHumanBalanceSupport } from "../../compose/internal/humanBalanceSupport";
-import { HUMAN_GAPS } from "../../authoring/internal/humanGap";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
+import { FamilyCaseKit } from "./FamilyCaseKit";
+import { everydayBraceCase } from "./everydayBraceCases";
 import { everydayGestureCases } from "./everydayGestureCases";
 import { everydayPostureCases } from "./everydayPostureCases";
 import { everydayTypeCases } from "./everydayTypeCases";
@@ -30,8 +35,8 @@ import { everydayVerdicts } from "./internal/everydayVerdicts";
  * verdicts its family's acceptance names, so a sheet is read together with the
  * measured contacts it shows.
  *
- * Every case reports foot slip in its plant windows (at most 5 mm) and the
- * largest range-of-motion overshoot (none). Beyond that:
+ * A case with a prepared template reports foot slip in its plant windows
+ * (at most 5 mm) and the largest range-of-motion overshoot (none).
  *
  * - `everyday-approach`: a tall man walks up to a small woman and stops at a
  *   personal gap; the sternum gap within 0.02 m and the facing within 5
@@ -95,66 +100,89 @@ export function everydayCases(
     }
 
     if (wants("approach")) {
-      const partner: humanPolygonMan.IPolygonMan = MotionBodies.population(
-        id === "f-small" ? "m-tall" : "f-small",
+      const name: string = `everyday-approach${suffix}`;
+      const approach: IMotionCaptureCase | null = FamilyCaseKit.attempt(
+        out,
+        name,
+        (): IMotionCaptureCase => {
+          const partner: humanPolygonMan.IPolygonMan = MotionBodies.population(
+            id === "f-small" ? "m-tall" : "f-small",
+          );
+          const performance: IAutoMovieMotionHumanPerformance.IView = perform(
+            [
+              [man, { x: 0, y: 0, z: 0 }, 0],
+              [partner, { x: 0.4, y: 0, z: 3.2 }, 180],
+            ],
+            AutoMovieMotionHumanChain.subject("a")
+              .play({
+                name: "approach",
+                template: AutoMovieMotionHumanGait.approach,
+                params: {
+                  target: { kind: "person", subject: "b", region: "sternum" },
+                  at: "personal",
+                },
+              })
+              .with(
+                AutoMovieMotionHumanChain.subject("b").play({
+                  name: "stand",
+                  template: AutoMovieMotionHumanEveryday.stand,
+                  params: { hold: 8 },
+                }),
+              ),
+          );
+          const arrival: number = event(performance, "a", 0, "arrive");
+          const own: IAutoMovieMotionHumanPerformanceAim.IOwn = frame(body);
+          const posture: IAutoMovieMotionHumanPosture =
+            performance.posture("a")(arrival);
+          function sternum(subject: string): IAutoMovieVector3 {
+            return performance.prepareAim(
+              { kind: "person", subject, region: "sternum" },
+              own,
+            )(arrival, posture).point;
+          }
+          const pa: IAutoMovieVector3 = sternum("a");
+          const pb: IAutoMovieVector3 = sternum("b");
+          const gap: number = Math.hypot(pa.x - pb.x, pa.z - pb.z);
+          const forward: IAutoMovieVector3 =
+            AutoMovieEngineQuaternion.rotateVector(
+              performance.bones("a")(arrival)[AutoMovieEngineBoneIndex.hips]!
+                .worldRotation,
+              { x: 0, y: 0, z: 1 },
+            );
+          const facing: number = angle(
+            { x: forward.x, y: 0, z: forward.z },
+            { x: pb.x - pa.x, y: 0, z: pb.z - pa.z },
+          );
+          return {
+            name,
+            times: [
+              { time: 0, label: "start" },
+              { time: arrival / 2, label: "walking" },
+              {
+                time: event(performance, "a", 0, "lastFootfall"),
+                label: "last footfall",
+              },
+              { time: arrival, label: "arrive" },
+            ],
+            performers: [
+              figure(performance, "a", man),
+              figure(performance, "b", partner, 0x7a8fa6),
+            ],
+            targets: [{ at: pb, radius: 0.03, color: 0xd04040 }],
+            verdicts: [
+              within(
+                "gap error",
+                Math.abs(gap - HUMAN_GAPS.personal),
+                0.02,
+                "mm",
+              ),
+              within("facing", facing, 5, "deg"),
+              ...everydayVerdicts.standard(performance, "a", body),
+            ],
+          };
+        },
       );
-      const performance: IAutoMovieMotionHumanPerformance.IView = perform(
-        [
-          [man, { x: 0, y: 0, z: 0 }, 0],
-          [partner, { x: 0.4, y: 0, z: 3.2 }, 180],
-        ],
-        AutoMovieMotionHumanChain.subject("a")
-          .approach({
-            target: { kind: "person", subject: "b", region: "sternum" },
-            at: "personal",
-          })
-          .with(AutoMovieMotionHumanChain.subject("b").stand({ hold: 8 })),
-      );
-      const walking = performance.segments("a")[0]!;
-      const aimFrame: ReturnType<typeof frame> = frame(body);
-      function prepareSternum(subject: string): (t: number) => IAutoMovieVector3 {
-        const aim: ReturnType<typeof performance.prepareAim> =
-          performance.prepareAim({
-            kind: "person",
-            subject,
-            region: "sternum",
-          });
-        return (t: number): IAutoMovieVector3 => aim(t, aimFrame).point;
-      }
-      const pa: IAutoMovieVector3 = prepareSternum("a")(walking.end);
-      const pb: IAutoMovieVector3 = prepareSternum("b")(walking.end);
-      const gap: number = Math.hypot(pa.x - pb.x, pa.z - pb.z);
-      const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        performance.bones("a")(walking.end)[AutoMovieEngineBoneIndex.hips]!
-          .worldRotation,
-        { x: 0, y: 0, z: 1 },
-      );
-      const facing: number = angle(
-        { x: forward.x, y: 0, z: forward.z },
-        { x: pb.x - pa.x, y: 0, z: pb.z - pa.z },
-      );
-      out.push({
-        name: `everyday-approach${suffix}`,
-        times: [
-          { time: 0, label: "start" },
-          { time: walking.end / 2, label: "walking" },
-          {
-            time: event(performance, "a", 0, "lastFootfall"),
-            label: "last footfall",
-          },
-          { time: walking.end, label: "arrive" },
-        ],
-        performers: [
-          figure(performance, "a", man),
-          figure(performance, "b", partner, 0x7a8fa6),
-        ],
-        targets: [{ at: pb, radius: 0.03, color: 0xd04040 }],
-        verdicts: [
-          within("gap error", Math.abs(gap - HUMAN_GAPS.personal), 0.02, "mm"),
-          within("facing", facing, 5, "deg"),
-          ...everydayVerdicts.standard(performance, "a", body),
-        ],
-      });
+      if (approach !== null) out.push(approach);
     }
 
     if (wants("look")) {
@@ -175,8 +203,16 @@ export function everydayCases(
       );
       const performance: IAutoMovieMotionHumanPerformance.IView = one(
         AutoMovieMotionHumanChain.subject("a")
-          .look({ target: targets[0]!, duration: 1.2 })
-          .look({ target: targets[1]!, duration: 1.2 }),
+          .play({
+            name: "look",
+            template: AutoMovieMotionHumanEveryday.look,
+            params: { target: targets[0]!, duration: 1.2 },
+          })
+          .play({
+            name: "look",
+            template: AutoMovieMotionHumanEveryday.look,
+            params: { target: targets[1]!, duration: 1.2 },
+          }),
       );
       const verdicts: IMotionCaptureCase.IVerdict[] = [];
       const times: IMotionCaptureCase.ITime[] = [{ time: 0, label: "start" }];
@@ -242,7 +278,11 @@ export function everydayCases(
       let chain: AutoMovieMotionHumanChain =
         AutoMovieMotionHumanChain.subject("a");
       for (const [left, right] of places)
-        chain = chain.rest({ left, right, hold: 1.5 });
+        chain = chain.play({
+          name: "rest",
+          template: rest,
+          params: { left, right, hold: 1.5 },
+        });
       const performance: IAutoMovieMotionHumanPerformance.IView = one(chain);
       const verdicts: IMotionCaptureCase.IVerdict[] = everydayVerdicts.standard(
         performance,
@@ -264,67 +304,18 @@ export function everydayCases(
     out.push(...everydayPostureCases(c, wants));
 
     if (wants("brace")) {
-      const performance: IAutoMovieMotionHumanPerformance.IView = one(
-        AutoMovieMotionHumanChain.subject("a").brace({
-          target: { kind: "point", at: { x: 0, y: 1.2, z: 2 }, frame: "world" },
-          kind: "push",
-        }),
-      );
-      const set: number = event(performance, "a", 0, "set");
-      const supportOf: ReturnType<typeof prepareHumanBalanceSupport> =
-        prepareHumanBalanceSupport(body);
-      const postureOf: ReturnType<typeof performance.posture> =
-        performance.posture("a");
-      function margins(t: number): IEverydayCasesMarginsResult {
-        const held = supportOf(postureOf(t));
-        function along(direction: IAutoMovieVector3): number {
-          return prepareHumanBalanceAlong(held.points, direction)(held.centre);
-        }
-        return {
-          push: along({ x: 0, y: 0, z: -1 }),
-          side: Math.min(
-            along({ x: 1, y: 0, z: 0 }),
-            along({ x: -1, y: 0, z: 0 }),
-          ),
-        };
+      try {
+        out.push(everydayBraceCase(c));
+      } catch (error: unknown) {
+        out.push(FamilyCaseKit.refused(`everyday-brace${suffix}`, error));
       }
-      const before = margins(0);
-      const after = margins(set);
-      out.push({
-        name: `everyday-brace${suffix}`,
-        times: [
-          { time: 0, label: "start" },
-          { time: set / 2, label: "stepping" },
-          { time: set, label: "set" },
-          { time: performance.segments("a")[0]!.end, label: "end" },
-        ],
-        performers: [figure(performance, "a", man)],
-        verdicts: [
-          {
-            name: "margin along the push higher at set",
-            passed: after.push > before.push,
-            detail: `${(before.push * 1000).toFixed(1)} mm before, ${(after.push * 1000).toFixed(1)} mm at set`,
-          },
-          {
-            name: "lateral margin not lower at set",
-            passed: after.side >= before.side - 1e-3,
-            detail: `${(before.side * 1000).toFixed(1)} mm before, ${(after.side * 1000).toFixed(1)} mm at set`,
-          },
-          ...everydayVerdicts.standard(performance, "a", body),
-        ],
-      });
     }
 
     if (wants("type")) out.push(...everydayTypeCases(c));
   }
   return out;
 }
-const { perform, figure, event, angle, frame } = everydayCaseKit;
-
-/*
- * The record of `IEverydayCasesMarginsResult`'s site.
- */
-type IEverydayCasesMarginsResult = { push: number; side: number };
+const { figure, event, angle, perform, frame } = everydayCaseKit;
 
 /*
  * The alternatives of `EverydayCasesFamily`'s site.

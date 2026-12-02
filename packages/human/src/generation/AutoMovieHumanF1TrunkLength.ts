@@ -577,16 +577,12 @@ export namespace AutoMovieHumanF1TrunkLength {
   /** Control spacing of the neck's nets along the phase, radians: 5 degrees. */
   const NET_RAD: number = (5 * Math.PI) / 180;
 
-  /** The neck's nets per millimetre of change, once built. */
-  let nets: IAutoMovieLoftRelief[] | undefined;
-
   /*
    * The neck's two nets per millimetre of change, built once. Each control is the cubic quasi-interpolant of the correction at its
    * Greville point and its neighbours in each direction, `(-f(k - 1) + 8 f(k) - f(k + 1)) / 6`, which reproduces any cubic, and the three
    * outer rings are zero (`IAutoMovieLoftRelief`). The windows reach past where the correction vanishes by three controls.
    */
   function unitNets(): IAutoMovieLoftRelief[] {
-    if (nets !== undefined) return nets;
     const stations: IAutoMovieLoftRelief.IRange = {
       start: SUPRASTERNALE - 3 * NET_MM,
       end: NECK.back + 3 * NET_MM,
@@ -632,10 +628,9 @@ export namespace AutoMovieHumanF1TrunkLength {
         heights,
       };
     }
-    nets = [
+    return [
       net("trunk.neck.front", { start: -to, end: to }),
       net("trunk.neck.back", { start: from, end: 2 * Math.PI - from }),
     ];
-    return nets;
   }
 }

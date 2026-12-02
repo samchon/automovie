@@ -4,6 +4,10 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  captureHumanArmFitInput,
+  sameHumanArmFitInput,
+} from "./humanArmFitInput";
 
 /*
  * Two limb goals blended by a weight: the points and the bends linearly, the
@@ -45,7 +49,12 @@ export function prepareHumanReachTrajectoryBlend(): (
         ? { elbow: a.elbow }
         : {}),
       ...(a.freedom !== undefined &&
-      JSON.stringify(a.freedom) === JSON.stringify(b.freedom)
+      b.freedom !== undefined &&
+      (a.freedom === b.freedom ||
+        sameHumanArmFitInput(
+          captureHumanArmFitInput(a.freedom),
+          captureHumanArmFitInput(b.freedom),
+        ))
         ? { freedom: a.freedom }
         : {}),
     };

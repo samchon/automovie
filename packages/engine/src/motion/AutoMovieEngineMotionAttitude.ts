@@ -67,19 +67,20 @@ export namespace AutoMovieEngineMotionAttitude {
    * Follows the flat outputs of Mellinger and Kumar 2011, "Minimum snap
    * trajectory generation and control for quadrotors", section III.
    *
-   * @param gravity Gravity, world metres per second squared.
+   * @param source Gravity, copied in world metres per second squared.
    * @returns The reader of an acceleration and nose direction: the attitude, or
    *   a refusal: `freefall` when the acceleration is gravity's own, which
    *   leaves no force (keep the attitude before it); `forward` when the nose
    *   lies along the force (give another direction).
    */
   export function prepareCoordinated(
-    gravity: IAutoMovieVector3 = AutoMovieEngineGravity.DOWN,
+    source: IAutoMovieVector3 = AutoMovieEngineGravity.DOWN,
   ): (
     props: ICoordinated,
   ) =>
     | IAutoMovieEnginePrepared<ICoordinatedResult>
     | IAutoMovieEngineRefusal<CoordinatedRefusal> {
+    const gravity: IAutoMovieVector3 = AutoMovieEngineVector3.copy(source);
     const weight: number = AutoMovieEngineVector3.length(gravity);
     const against: IAutoMovieVector3 | undefined =
       weight === 0
@@ -305,7 +306,8 @@ export namespace AutoMovieEngineMotionAttitude {
     /**
      * The limited rotations at a film second, in the joints' order.
      *
-     * @param t Film seconds. Outside the window they are the asked ones.
+     * @param t Film seconds. Before `start` and after `end`, reads the asked
+     *   rotations.
      * @returns Fresh unit quaternions.
      */
     at: (t: number) => IAutoMovieQuaternion[];
@@ -346,69 +348,80 @@ export namespace AutoMovieEngineMotionAttitude {
       { length: spans + 1 },
       (_: unknown, k: number): number => (k === spans ? end : start + k * step),
     );
-    const keys: IAutoMovieQuaternion[][] = [
-      props
-        .rotations(start)
-        .map(
-          (asked: IAutoMovieQuaternion): IAutoMovieQuaternion =>
-            AutoMovieEngineQuaternion.copy(asked),
-        ),
-    ];
+    let current: IAutoMovieQuaternion[] = props
+      .rotations(start)
+      .map(AutoMovieEngineQuaternion.copy);
+    const between: ((u: number) => IAutoMovieQuaternion)[][] = [];
     const lag: number[] = props.speeds.map((): number => 0);
     let remaining: number[] = lag;
     for (let k: number = 1; k <= spans; ++k) {
       const behind: number[] = [];
-      keys.push(
-        props
-          .rotations(times[k]!)
-          .map(
-            (
-              asked: IAutoMovieQuaternion,
-              joint: number,
-            ): IAutoMovieQuaternion => {
-              const last: IAutoMovieQuaternion = keys[k - 1]![joint]!;
-              const gap: number =
-                AutoMovieEngineQuaternion.angle(last, asked) /
-                AutoMovieEngineQuaternion.DEG2RAD;
-              const turn: number = Math.min(
-                gap,
-                props.speeds[joint]! * (times[k]! - times[k - 1]!),
+      const next: IAutoMovieQuaternion[] = [];
+      const duration: number = times[k]! - times[k - 1]!;
+      between.push(
+        props.rotations(times[k]!).map(
+          (
+            asked: IAutoMovieQuaternion,
+            joint: number,
+          ): ((u: number) => IAutoMovieQuaternion) => {
+            const last: IAutoMovieQuaternion = current[joint]!;
+            const relative: IAutoMovieQuaternion =
+              AutoMovieEngineQuaternion.multiply(
+                AutoMovieEngineQuaternion.inverse(last),
+                asked,
               );
-              behind.push(gap - turn);
-              lag[joint] = Math.max(lag[joint]!, gap - turn);
-              return turn < gap
-                ? AutoMovieEngineQuaternion.prepareSlerp(last, asked)(turn / gap)
-                : AutoMovieEngineQuaternion.copy(asked);
-            },
-          ),
+            const sign: number = relative.w < 0 ? -1 : 1;
+            const gap: number =
+              (2 * Math.atan2(
+                Math.hypot(relative.x, relative.y, relative.z),
+                Math.abs(relative.w),
+              )) / AutoMovieEngineQuaternion.DEG2RAD;
+            const turn: number = Math.min(gap, props.speeds[joint]! * duration);
+            const delay: number = gap - turn;
+            behind.push(delay);
+            lag[joint] = Math.max(lag[joint]!, delay);
+
+            // The shortest relative axis turns at a constant rate. The same
+            // arc determines both its limited key and every interior read.
+            const about: (angle: number) => IAutoMovieQuaternion =
+              AutoMovieEngineQuaternion.prepareAxisAngle(relative);
+            const signedTurn: number = sign * turn;
+            const read = (u: number): IAutoMovieQuaternion =>
+              u === 0 || signedTurn === 0
+                ? AutoMovieEngineQuaternion.copy(last)
+                : AutoMovieEngineQuaternion.normalize(
+                    AutoMovieEngineQuaternion.multiply(
+                      last,
+                      about(signedTurn * u),
+                    ),
+                  );
+            next.push(
+              turn < gap ? read(1) : AutoMovieEngineQuaternion.copy(asked),
+            );
+            return read;
+          },
+        ),
       );
+      current = next;
       remaining = behind;
     }
-    // Each joint's turn between two limited keys, prepared on the keys.
-    const between: ((u: number) => IAutoMovieQuaternion)[][] = Array.from(
-      { length: spans },
-      (_: unknown, k: number): ((u: number) => IAutoMovieQuaternion)[] =>
-        keys[k]!.map(
-          (
-            low: IAutoMovieQuaternion,
-            joint: number,
-          ): ((u: number) => IAutoMovieQuaternion) =>
-            AutoMovieEngineQuaternion.prepareSlerp(low, keys[k + 1]![joint]!),
-        ),
-    );
     return {
       at: (t: number): IAutoMovieQuaternion[] => {
-        if (!(start <= t && t < end))
-          return props
-            .rotations(t)
-            .map(
-              (asked: IAutoMovieQuaternion): IAutoMovieQuaternion =>
-                AutoMovieEngineQuaternion.copy(asked),
-            );
-        const k: number = Math.min(
+        if (!(start <= t && t <= end))
+          return props.rotations(t).map(AutoMovieEngineQuaternion.copy);
+        if (t === end) return current.map(AutoMovieEngineQuaternion.copy);
+        const index: number = Math.min(
           spans - 1,
           Math.floor((t - start) / step),
         );
+        // Compare against stored keys because subtraction can round the index
+        // to either side of an exact key on a shifted clock.
+        const k: number =
+          t < times[index]!
+            ? index - 1
+            : t >= times[index + 1]!
+              ? index + 1
+              : index;
         const u: number = (t - times[k]!) / (times[k + 1]! - times[k]!);
         return between[k]!.map(
           (

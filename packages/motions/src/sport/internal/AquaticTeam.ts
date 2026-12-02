@@ -26,7 +26,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticTeamBase } from "./AquaticTeamBase";
 import { aquaticArtisticSchedule } from "./aquaticArtisticSchedule";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 
 /*
  * An artistic figure with optional team support. Flat and vertical sculls
@@ -61,9 +61,10 @@ export namespace AquaticTeam {
     const base: boolean = params.role === "base";
     const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
       AquaticPosture.prepareKey(entry.posture);
+    const exercise = ExerciseKey.prepareFrom(body);
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const measured: IAutoMovieMotionHumanPosture = keyed(
-      ExerciseKey.from(
-        body,
+      exercise(
         { pitch: -90 },
         { shoulder: 6, raise: 19, elbow: 32, hip: 6, knee: 10, ankle: -24 },
       ),
@@ -82,8 +83,7 @@ export namespace AquaticTeam {
       },
     };
     const upright: IAutoMovieMotionHumanPosture = keyed(
-      ExerciseKey.from(
-        body,
+      exercise(
         {
           pitch: 2,
           spine: [-4, 0, 0],
@@ -104,8 +104,7 @@ export namespace AquaticTeam {
       },
     );
     const high: IAutoMovieMotionHumanPosture = keyed(
-      ExerciseKey.from(
-        body,
+      exercise(
         {
           pitch: lifted ? -9 : 3,
           spine: [-9, 0, 0],
@@ -137,7 +136,7 @@ export namespace AquaticTeam {
     );
     const settle: ReturnType<typeof AquaticPosture.blend> =
       AquaticPosture.blend(body, upright, laid);
-    const lag: number = 0.35 * (params.ratio ?? 0);
+    const lag: number = schedule.lag;
     const tVertical: number = schedule.vertical;
     const tHigh: number = schedule.high;
     const tReturn: number = schedule.back;
@@ -166,44 +165,33 @@ export namespace AquaticTeam {
     const support: ReturnType<typeof AquaticTeamBase.prepare> | undefined = base
       ? AquaticTeamBase.prepare(context, water, tHigh, high)
       : undefined;
-    const flat: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      AquaticTeamBase.UP,
-      high.yaw,
-    );
+    const flat: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(AquaticTeamBase.UP)(high.yaw);
     const transfers: Readonly<
       Record<AutoMovieHumanSide, ReturnType<typeof AquaticTeamBase.prepareTransfer>>
     > = {
       left: AquaticTeamBase.prepareTransfer(
-        humanFootOffset(body, "left", "ball"),
+        prepareHumanFootOffset(body, "left", "ball")(),
         flat,
       ),
       right: AquaticTeamBase.prepareTransfer(
-        humanFootOffset(body, "right", "ball"),
+        prepareHumanFootOffset(body, "right", "ball")(),
         flat,
       ),
     };
     // The palm each base offers: the first its right, the second its left.
-    const regions:
-      | readonly [
-          IAutoMovieHumanoidSurfaces.IFrame,
-          IAutoMovieHumanoidSurfaces.IFrame,
-        ]
-      | undefined =
-      partners === undefined
-        ? undefined
-        : [
-            partners[0].body.surfaces.regions.palmRight,
-            partners[1].body.surfaces.regions.palmLeft,
-          ];
-    const hands:
-      | readonly [
-          readonly AutoMovieHumanoidBone[],
-          readonly AutoMovieHumanoidBone[],
-        ]
-      | undefined =
-      regions === undefined
-        ? undefined
-        : [[regions[0].bone], [regions[1].bone]];
+    function preparePalm(
+      partner: IAutoMovieMotionHumanPerformerReader,
+      name: "palmLeft" | "palmRight",
+    ): (t: number) => IAutoMovieHumanoidSurfaces.IPlaceResult {
+      const region: IAutoMovieHumanoidSurfaces.IFrame = partner.body.surfaces.regions[name];
+      const read = partner.prepareBones([region.bone]);
+      const index: number = AutoMovieEngineBoneIndex[region.bone];
+      const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(region);
+      return (t: number): IAutoMovieHumanoidSurfaces.IPlaceResult => place(read(t)[index]!);
+    }
+    const palms = partners === undefined
+      ? undefined
+      : [preparePalm(partners[0], "palmRight"), preparePalm(partners[1], "palmLeft")] as const;
     const contacts: IAutoMovieMotionHumanContactWindow[] = schedule.contacts;
 
     const plan: IAutoMovieMotionHumanActionPlan = {
@@ -244,7 +232,7 @@ export namespace AquaticTeam {
           },
         };
         const blendContact: number =
-          AutoMovieEngineMotionSampling.minimumJerkShare(
+          share(
             Math.max(
               0,
               Math.min(
@@ -262,7 +250,7 @@ export namespace AquaticTeam {
                 shaped,
                 t,
                 t === reachStart || t === reachEnd ? 0 : 1,
-                AutoMovieEngineMotionSampling.minimumJerkShare(
+                share(
                   Math.min(
                     1,
                     (t - reachStart) / BASE_REACH,
@@ -272,33 +260,15 @@ export namespace AquaticTeam {
               )
             : shaped;
         if (blendContact === 0) return shaped;
-        if (
-          partners === undefined ||
-          regions === undefined ||
-          hands === undefined ||
-          legsAt === undefined
-        )
-          return shaped;
+        if (palms === undefined || legsAt === undefined) return shaped;
         const legs: IAutoMovieResolvedBones = legsAt(shaped);
-        // Bound after narrowing: the hoisted `limb` below reads all three.
-        const readers: NonNullable<typeof partners> = partners;
-        const offered: NonNullable<typeof regions> = regions;
-        const palms: NonNullable<typeof hands> = hands;
+        const offered: NonNullable<typeof palms> = palms;
+        const filmTime: number = context.offset + t;
         function limb(
           side: AutoMovieHumanSide,
           index: PlanLimbIndex,
         ): IAutoMovieHumanLimbGoal {
-          const base: IAutoMovieMotionHumanPerformerReader = readers[index];
-          const region: IAutoMovieHumanoidSurfaces.IFrame = offered[index];
-          const bone: IAutoMovieResolvedBone = base.bones(
-            context.offset + t,
-            palms[index],
-          )[AutoMovieEngineBoneIndex[region.bone]]!;
-          const palm: IAutoMovieHumanoidSurfaces.IPlaceResult =
-            AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-              region,
-              bone,
-            );
+          const palm: IAutoMovieHumanoidSurfaces.IPlaceResult = offered[index](filmTime);
           if (
             t >= gripStart &&
             t <= gripEnd &&

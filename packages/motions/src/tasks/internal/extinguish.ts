@@ -3,10 +3,10 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanFirefight,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
@@ -19,29 +19,14 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-export const extinguish: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFirefight.IExtinguish> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "extinguish",
-    interrupts: {
-      any: [
-        {
-          window: { start: "strokeEnd", end: 1 },
-          kind: "inertialize",
-          entry: 0,
-        },
-      ],
-    },
-    plan,
-  });
-
 // Staging times pending measured approach, squeeze and sweep timing.
 const APPROACH: number = 0.35;
 const LEVER: number = 0.15;
 const SWEEP: number = 1.2;
 
-function plan(
+export function extinguish(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFirefight.IExtinguish>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const { prop, target, sweeps } = context.params;
   const count: number = Math.round(sweeps ?? 3);
   const span: number = context.params.span ?? 40;
@@ -67,7 +52,7 @@ function plan(
         { name: "released", length: APPROACH, event: false },
       ],
     });
-  const carry: IAutoMovieMotionHumanAuthoring.IPart =
+  const carry: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanCustody.carry(context, {
       phases,
       prop,
@@ -82,7 +67,7 @@ function plan(
       target: AutoMovieMotionHumanFrame.of(context, { target }),
     })(0),
   };
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -121,7 +106,16 @@ function plan(
       carry,
     ],
     decisive: "strokeStart",
-  };
+    interrupts: {
+      any: [
+        {
+          window: { start: "strokeEnd", end: 1 },
+          kind: "inertialize",
+          entry: 0,
+        },
+      ],
+    },
+  });
 }
 
 function admit(

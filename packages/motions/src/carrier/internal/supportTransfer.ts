@@ -94,7 +94,8 @@ export function supportTransfer(
     start + dockEnd,
   );
   const coMoving: boolean = params.docking === "co-moving";
-  checkSupportTransferDock(from, to, start, dockEnd, coMoving);
+  const touchdown: ReturnType<typeof checkSupportTransferDock> =
+    checkSupportTransferDock(from, to, start, dockEnd, coMoving);
   if (Math.abs(from.origin.y - to.origin.y) > 0.002)
     refuse(
       "to",
@@ -232,15 +233,15 @@ export function supportTransfer(
     trailOff,
     trailOn,
   );
-  const sourceCarry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
-    HumanSupportCarry.prepareOf(from.frame(start), from.frame);
-  const deckCarry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
-    HumanSupportCarry.prepareOf(to.frame(start), to.frame);
+  const sourceCarry: ReturnType<typeof HumanSupportCarry.prepareOf> =
+    HumanSupportCarry.prepareOf(from.propFrame, from.frame);
+  const deckCarry: ReturnType<typeof HumanSupportCarry.prepareOf> =
+    HumanSupportCarry.prepareOf(to.propFrame, to.frame);
   // The deck's frame where the dock check left it (`checkSupportTransferDock`
   // reads it once there, or takes the frame of a deck proven at rest).
   const dockedCarry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
     HumanSupportCarry.prepareOf(
-      to.rests ? to.propFrame : to.frame(start + dockEnd),
+      touchdown.deck,
       to.frame,
     );
   const lowerPosture: (
@@ -262,6 +263,8 @@ export function supportTransfer(
       standing,
       off,
       on,
+      liftTime: off * end,
+      landTime: on * end,
       progress: prepareMotionIntervalProgress(off, on),
       target: stance.target,
       anchor: stance.anchor.socket,
@@ -285,7 +288,11 @@ export function supportTransfer(
     AutoMovieEngineBoneIndex.rightLowerLeg,
     entry.posture.joints.rightToes?.[0],
   );
-  function motion(ratio: number): IAutoMovieMotionHumanPosture {
+  function motion(
+    t: number,
+    frames?: typeof touchdown,
+  ): IAutoMovieMotionHumanPosture {
+    const ratio: number = frames === undefined ? t / end : trailOn;
     // Move from the old stance into split support, then finish over the deck.
     const moved: number = 0.5 * crossing(ratio) + 0.5 * closing(ratio);
     const lateral: number =
@@ -297,9 +304,11 @@ export function supportTransfer(
       ),
       AutoMovieEngineVector3.scale(stanceShift, lateral),
     );
-    const film: number = start + ratio * end;
-    const source: IAutoMovieMotionHumanSupportCarry.ICarry = sourceCarry(film);
-    const deck: IAutoMovieMotionHumanSupportCarry.ICarry = deckCarry(film);
+    const film: number = start + t;
+    const source: IAutoMovieMotionHumanSupportCarry.ICarry =
+      sourceCarry(film, frames?.platform);
+    const deck: IAutoMovieMotionHumanSupportCarry.ICarry =
+      deckCarry(film, frames?.deck);
     const staged: IAutoMovieMotionHumanPosture = {
       ...entry.posture,
       root: stagedRoot,
@@ -328,7 +337,8 @@ export function supportTransfer(
       )(s);
       ankle.y += lift * 4 * s * (1 - s);
       const toes: number = leg.entryToes * (1 - s);
-      const planted: boolean = ratio <= leg.off || ratio >= leg.on;
+      const from: boolean = t < leg.liftTime;
+      const planted: boolean = from || t >= leg.landTime;
       const goal: IAutoMovieHumanLimbGoal = {
         point: ankle,
         bend: kneeAt(leg.knee),
@@ -342,7 +352,7 @@ export function supportTransfer(
         ...(planted
           ? {
               planted,
-              contact: (ratio <= leg.off ? leg.anchored : leg.soled)(toes),
+              contact: (from ? leg.anchored : leg.soled)(toes),
             }
           : {}),
       };
@@ -375,6 +385,16 @@ export function supportTransfer(
     plant("rightFoot", 0, rightLeg.off, params.from.prop),
     plant("rightFoot", rightLeg.on, 1, params.to.prop),
   ];
+  const landed: IAutoMovieMotionHumanPosture = motion(dockEnd, touchdown);
+  function copyFoot(goal: IAutoMovieHumanLimbGoal): IAutoMovieHumanLimbGoal {
+    return {
+      ...goal,
+      point: { ...goal.point },
+      bend: { ...goal.bend },
+      rotation: { ...goal.rotation! },
+      contact: { ...goal.contact! },
+    };
+  }
   return {
     end: end,
     base: { kind: "standing" },
@@ -387,10 +407,22 @@ export function supportTransfer(
     contacts,
     posture: (t: number): IAutoMovieMotionHumanPosture => {
       const held: number = Math.max(0, Math.min(end, t));
-      const posture: IAutoMovieMotionHumanPosture = motion(
-        Math.min(trailOn, held / end),
-      );
-      if (held <= dockEnd) return posture;
+      if (held < dockEnd) return motion(held);
+      const posture: IAutoMovieMotionHumanPosture = {
+        ...landed,
+        root: { ...landed.root },
+        joints: {
+          ...landed.joints,
+          leftToes: [0, 0, 0],
+          rightToes: [0, 0, 0],
+        },
+        limbs: {
+          ...landed.limbs,
+          leftLeg: copyFoot(landed.limbs.leftLeg!),
+          rightLeg: copyFoot(landed.limbs.rightLeg!),
+        },
+      };
+      if (held === dockEnd) return posture;
       return HumanSupportCarry.posture(dockedCarry(start + held), posture);
     },
   };
@@ -608,6 +640,8 @@ interface ILeg {
   standing: IAutoMovieMotionHumanEntryState.IFoot;
   off: number;
   on: number;
+  liftTime: number;
+  landTime: number;
   progress: (t: number) => number;
   target: IAutoMovieMotionHumanFoot.IPlacement;
   anchor: IAutoMovieMotionHumanFoot.ISocket["socket"];

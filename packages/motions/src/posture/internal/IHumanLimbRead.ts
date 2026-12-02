@@ -1,6 +1,7 @@
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMoviePose,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IHumanLimbView } from "./IHumanLimbView";
@@ -30,4 +31,9 @@ export interface IHumanLimbRead {
    * The fit's request toward the carried goal.
    */
   request: IAutoMovieFitChainToTargetProps;
+
+  /*
+   * Carry a replacement point from the image of the goal's frame to world.
+   */
+  place: (point: IAutoMovieVector3) => IAutoMovieVector3;
 }

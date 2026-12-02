@@ -22,9 +22,9 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
+import { prepareHumanTouchLaidRest } from "../../compose/internal/humanTouchLaidRest";
 import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { touchHold } from "./touchHold";
 import { touchRegion } from "./touchRegion";
 
@@ -49,10 +49,7 @@ export function touchSide(
       : "right";
   const body: IAutoMovieMotionHumanBody = context.body;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const bones: IAutoMovieResolvedBones = poseBones(
-    body,
-    context.entry.pose,
-  );
+  const bones: IAutoMovieResolvedBones = preparePoseBones(body)(context.entry.pose);
   function other(side: AutoMovieHumanSide): AutoMovieHumanSide {
     return side === "right" ? "left" : "right";
   }
@@ -79,10 +76,8 @@ export function touchSide(
     return barred("right") ? "left" : "right";
 
   // The trunk both hands are weighed on.
-  const trunk: IAutoMovieMotionHumanBend.ITrunk = prepareHumanBendTrunk(
-    body,
-    entry,
-  );
+  const trunk: IAutoMovieMotionHumanBend.ITrunk =
+    prepareHumanBendTrunk(body)(entry);
 
   // The strain of one hand laid on one region, as the plan lays it: the hand's
   // region reader and its lay are fixed by the hand.
@@ -97,35 +92,35 @@ export function touchSide(
       effector,
       placed,
     );
-    const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+    const hang: IAutoMovieVector3 =
+      AutoMovieMotionHumanBend.prepareHang(body, side)(entry);
+    const solve = AutoMovieMotionHumanBend.prepareSolve({
       body,
-      entry,
       side,
-    );
+      fallback: "hang",
+    });
+    const strain = AutoMovieMotionHumanBend.prepareStrain({ body, side });
     return (target: IAutoMovieMotionTarget): number => {
       const laid: touchHold.ILaid = lay(side, target);
-      const goal: IAutoMovieHumanLimbGoal = humanTouchLaidRest(
+      const rest = prepareHumanTouchLaidRest(
         body,
-        entry,
         side,
         effector,
-        placed(target, false)(entry, 0),
         laid.tangent,
-        hang,
         "arm",
       );
-      const solve: IAutoMovieMotionHumanBend.ISolve = {
-        body,
+      const goal: IAutoMovieHumanLimbGoal = rest(
+        entry,
+        placed(target, false)(entry, 0),
+        hang,
+      );
+      const moment: Parameters<typeof solve>[0] = {
         posture: entry,
         trunk,
-        side,
         point: goal.point,
         ...(goal.rotation === undefined ? {} : { rotation: goal.rotation }),
       };
-      return AutoMovieMotionHumanBend.strain(
-        solve,
-        AutoMovieMotionHumanBend.solve({ ...solve, fallback: "hang" }),
-      );
+      return strain(moment, solve(moment));
     };
   }
   // One hand's strain on one region: a hand on its own arm is infinite and is

@@ -51,6 +51,9 @@ export class AutoMovieMotionHumanRefusal extends Error {
    */
   public readonly instance: number;
 
+  /** The arm group whose solve refused, when the refusal identifies one. */
+  public readonly group: number | undefined;
+
   /** The axis at fault: a parameter's name, or `cut`, `channel`, `base`. */
   public readonly axis: string;
 
@@ -81,6 +84,7 @@ export class AutoMovieMotionHumanRefusal extends Error {
     this.performer = props.performer ?? "";
     this.act = props.act ?? "";
     this.instance = props.instance ?? 0;
+    this.group = props.group;
     this.axis = props.axis;
     this.value = props.value;
     this.feasible = props.feasible ?? null;
@@ -105,6 +109,7 @@ export class AutoMovieMotionHumanRefusal extends Error {
       performer: this.performer === "" ? where.performer : this.performer,
       act: this.act === "" ? where.act : this.act,
       instance: this.instance === 0 ? where.instance : this.instance,
+      ...(this.group === undefined ? {} : { group: this.group }),
       axis: this.axis,
       value: this.value,
       feasible: this.feasible,

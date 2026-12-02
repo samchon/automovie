@@ -604,7 +604,7 @@ function soleOf(
     if (shape.kind !== "hull" || (!heel && !fore)) continue;
     const points: IAutoMovieVector3[] = shape.points.map(
       (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        AutoMovieEnginePhysics.physicalSupportPoint(shape.transform, point),
+        AutoMovieEnginePhysics.preparePhysicalSupportPoint(point)(shape.transform),
     );
     for (const point of points) vertices.push({ point, heel });
     centroids.push(
@@ -807,9 +807,10 @@ function axesOf(
       continue;
     const sign: number = Math.sign(d[letter]);
     const frame = AutoMovieEngineHumanoidRestFrame[bone]?.[clinical];
+    const rigAngle = AutoMovieEngineKinematics.prepareToRigAngle(frame);
     function physical(c: number): number {
       return (
-        (sign * AutoMovieEngineKinematics.toRigAngle(c, frame)! * Math.PI) / 180
+        (sign * rigAngle(c)! * Math.PI) / 180
       );
     }
     const ends: number[] = [physical(range.min), physical(range.max)].sort(

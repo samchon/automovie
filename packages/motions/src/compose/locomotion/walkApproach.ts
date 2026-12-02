@@ -27,7 +27,6 @@ import { prepareWalkStation } from "./walkStation";
 import { prepareStandPosture } from "./stand";
 import { prepareWalkClearBetween } from "./walkClear";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
-import type { IHumanPlan } from "../prepared/IHumanPlan";
 
 /*
  * Plan chest-relative stops and optional pursuit on the common stepping path.
@@ -96,7 +95,7 @@ interface IToStop { at: IAutoMovieVector3; yaw: number }
  */
 export function planWalkApproach(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanApproach.IParams>,
-): IHumanPlan {
+): IAutoMovieMotionHumanActionPlan {
   const target: IAutoMovieMotionTarget = context.params.target;
   const aimed: IAutoMovieMotionHumanApproach.IAim = context.prepareAim(
     target,
@@ -126,6 +125,8 @@ export function planWalkApproach(
     context.offset,
   );
   let rests: number = context.offset;
+  const scanned: Map<number, IAutoMovieMotionHumanActionContext.IRoot> =
+    new Map([[context.offset, began]]);
   let last: IAutoMovieMotionHumanActionContext.IRoot = began;
   for (let ahead: number = WALK_APPROACH_REST_STEP; ahead <= WALK_APPROACH_HORIZON; ahead += WALK_APPROACH_REST_STEP) {
     const t: number = context.offset + ahead;
@@ -138,6 +139,7 @@ export function planWalkApproach(
       Math.abs(turnBetween(last.yaw, next.yaw)) > WALK_APPROACH_REST_TURN
     )
       rests = t;
+    scanned.set(t, next);
     last = next;
   }
 
@@ -156,9 +158,12 @@ export function planWalkApproach(
   };
 
   // Where the person's way bends, the walk goes by the places they passed, so it takes their turns instead of cutting across them: four of their places evenly spaced in time, kept when the way leaves the straight line by more than `BEND` and the place is not within `BEND` of either end.
+  function leaderPoint(t: number): IAutoMovieVector3 {
+    return (scanned.get(t) ?? leader.root(t)).position;
+  }
   const passed: IAutoMovieVector3[] = [1, 2, 3, 4].map(
     (k: number): IAutoMovieVector3 =>
-      leader.root(context.offset + (k / 5) * (rests - context.offset)).position,
+      leaderPoint(context.offset + (k / 5) * (rests - context.offset)),
   );
   const line: number = Math.hypot(
     last.position.x - began.position.x,
@@ -205,7 +210,7 @@ export function planWalkApproach(
   if (context.params.track === "pace")
     return prepareWalkStation(
       walked,
-      (t: number): IAutoMovieVector3 => leader.root(t).position,
+      leaderPoint,
       context.offset,
       rests,
     );

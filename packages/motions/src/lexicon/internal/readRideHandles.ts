@@ -8,6 +8,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanRideHandsHandle } from "./IHumanRideHandsHandle";
+import { preparePlaceRideReinPalm } from "./placeRideReinPalm";
 
 /*
  * Read the support's points a ride's hands are told to hold (`HumanRideHands`):
@@ -33,7 +34,9 @@ export function readRideHandles(
     const id: string | undefined =
       side === "left" ? hands?.left : hands?.right;
     if (id === undefined) continue;
-    if (support.prop.points[id] === undefined)
+    const rest: IAutoMovieMotionHumanPropReader["prop"]["points"][string] | undefined =
+      support.prop.points[id];
+    if (rest === undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
         axis: "hands",
@@ -52,10 +55,14 @@ export function readRideHandles(
     const handle: IHumanRideHandsHandle = {
       id,
       side,
-      rest: support.prop.points[id]!,
+      rest,
       affordance,
       ...(affordance?.kind === "rein"
-        ? { reinPalm: HumanHand.offset(body, side, "palm") }
+        ? {
+            reinPalm: preparePlaceRideReinPalm(
+              HumanHand.prepareOffset(body, side, "palm")(),
+            ),
+          }
         : {}),
     };
     if (side === "left") handles.left = handle;

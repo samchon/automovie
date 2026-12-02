@@ -24,25 +24,19 @@ import type { EquineStanceRows } from "./EquineStanceRows";
  * that the centre of mass projects inside the support.
  */
 export namespace EquineStanceSupport {
-  /*
-   * A swinging hoof's anchor: the straight blend between its two placements,
-   * raised by a half-sine lift. Turns and row gaits share this path; each cue
-   * keeps its own blended or held trunk.
-   * Parameter share: The swing's minimum-jerk share, from 0 to 1.
-   * Parameter lift: Peak clearance at mid-swing, base model metres.
-   */
-  export function swingAnchor(
+  /** Prepare a hoof's straight swing with the rows' half-sine rise. */
+  export function prepareArc(
     from: IAutoMovieVector3,
     to: IAutoMovieVector3,
-    share: number,
     lift: number,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.prepareLerp(from, to)(share),
-      { x: 0, y: lift * Math.sin(Math.PI * share), z: 0 },
-    );
+  ): (share: number) => IAutoMovieVector3 {
+    const between: (share: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(from, to);
+    return (share: number): IAutoMovieVector3 => {
+      const point: IAutoMovieVector3 = between(share);
+      return { ...point, y: point.y + lift * Math.sin(Math.PI * share) };
+    };
   }
-
   /*
    * The stance standing still in a state. It lives below the row dispatcher
    * so the rows it dispatches to read it without importing the dispatcher.
@@ -160,49 +154,21 @@ export namespace EquineStanceSupport {
   }
 
   /*
-   * A point on a lifted hoof path between two places: their blend raised by a
-   * half-sine of the given height.
-   * Parameter from: The place at share 0, metres.
-   * Parameter to: The place at share 1, metres.
-   * Parameter share: The share.
-   * Parameter height: The path's rise at its middle, metres.
-   * Returns: The point.
-   */
-  export function arc(
-    from: IAutoMovieVector3,
-    to: IAutoMovieVector3,
-    share: number,
-    height: number,
-  ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.prepareLerp(from, to)(share),
-      {
-        x: 0,
-        y: height * Math.sin(Math.PI * share),
-        z: 0,
-      },
-    );
-  }
-
-  /*
-   * Two trunk motions of one rotation blended by their translations.
+   * Prepare the translation between two trunk motions under the target rotation.
    * Parameter from: The motion at share 0.
    * Parameter to: The motion at share 1.
-   * Parameter share: The share.
-   * Returns: The blended motion.
+   * Returns: The motion at the current blend share.
    */
-  export function blend(
+  export function prepareBlend(
     from: AutoMovieArchetypeFrame.IMotion,
     to: AutoMovieArchetypeFrame.IMotion,
-    share: number,
-  ): AutoMovieArchetypeFrame.IMotion {
-    return {
+  ): (share: number) => AutoMovieArchetypeFrame.IMotion {
+    const translation: (share: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(from.translation, to.translation);
+    return (share: number): AutoMovieArchetypeFrame.IMotion => ({
       rotation: to.rotation,
-      translation: AutoMovieEngineVector3.prepareLerp(
-        from.translation,
-        to.translation,
-      )(share),
-    };
+      translation: translation(share),
+    });
   }
 
   /*

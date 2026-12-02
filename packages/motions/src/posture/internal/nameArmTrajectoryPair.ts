@@ -9,40 +9,27 @@ import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
  * collider probe off the digits, and the bone the shape rides, with its
  * collider part, so a law can fix the path at its cause.
  * Parameter c: The context.
- * Parameter a: The arm.
- * Parameter k: The waypoint.
- * Returns: The reader of the probe and shape as words from their indices.
+ * Returns: The reader of the probe and shape as words from the arm, waypoint,
+ * probe and shape indices.
  */
 export function prepareNameArmTrajectoryPair(
   c: HumanArmTrajectoryModel.IContext,
-  a: number,
-  k: number,
-): (probe: number, shape: number) => string {
-  const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
-  return (probe: number, shape: number): string => {
+): (a: number, k: number, probe: number, shape: number) => string {
+  const frames: HumanArmTrajectoryModel.IContext["frames"] = c.frames;
+  return (a: number, k: number, probe: number, shape: number): string => {
+    const frame: IAutoMovieMotionHumanArmGeometry.IFrame = frames[a]![k]!;
+    const site: IAutoMovieMotionHumanArmGeometry.IFrameProbe | undefined =
+      frame.surface[probe - HUMAN_ARM_SURFACE_PROBE];
     const owner: string =
       probe >= HUMAN_ARM_SURFACE_PROBE
-        ? (frame.surface[probe - HUMAN_ARM_SURFACE_PROBE]?.owner ?? "arm")
+        ? (site?.owner ?? "arm")
         : probe < 2
           ? "upper"
           : probe < 6
             ? "lower"
             : "hand";
-    // A probe on a digit names the digit's own bone (`rightThumbDistal`):
-    // the hand's probes carry its fingers too. The one refusal's part is
-    // resolved here, once.
-    const part: number | undefined =
-      probe >= HUMAN_ARM_SURFACE_PROBE
-        ? frame.surface[probe - HUMAN_ARM_SURFACE_PROBE]?.segment
-        : undefined;
-    const bone: string | undefined =
-      part === undefined
-        ? undefined
-        : frame.colliders.find(
-            (
-              collider: IAutoMovieMotionHumanArmGeometry.IFrame["colliders"][number],
-            ): boolean => collider.part === part,
-          )?.bone;
+    // A probe on a digit names the digit's own bone (`rightThumbDistal`).
+    const bone: string | undefined = site?.bone;
     const segment: string =
       bone !== undefined && DIGIT.test(bone)
         ? bone

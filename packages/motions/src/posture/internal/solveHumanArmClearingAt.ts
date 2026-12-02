@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 
-import { blendHumanArmClearing } from "./blendHumanArmClearing";
+import { prepareBlendHumanArmClearing } from "./blendHumanArmClearing";
 import { prepareSolveHumanArmClearingTurn } from "./solveHumanArmClearingTurn";
 
 /*
@@ -20,8 +20,9 @@ export function prepareSolveHumanArmClearingAt(
     clear: input.clear,
   });
   const plain = input.plain;
+  const blend = prepareBlendHumanArmClearing(turn);
   return (ratio: number): IAutoMovieMotionHumanArmClearance.IArm =>
-    blendHumanArmClearing({ arm: plain(ratio), share: ratio, turn });
+    blend(plain(ratio), ratio);
 }
 
 /*

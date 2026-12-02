@@ -58,11 +58,12 @@ export function readCollisionCord(
     return;
   }
   const topology: readCollisionTopology.ITopology | null =
-    readCollisionTopology(mesh.geometry);
-  const surface: AutoMovieRenderInspectionGeometry.IPartSurface["read"] | null =
-    topology !== null &&
     readDisplayedBox.supportsStockMaterial(mesh) &&
     mesh.constructor === THREE.Mesh
+      ? readCollisionTopology(mesh.geometry)
+      : null;
+  const surface: AutoMovieRenderInspectionGeometry.IPartSurface["read"] | null =
+    topology !== null
       ? readCollisionTopology.lazySurface(
           budget,
           topology,

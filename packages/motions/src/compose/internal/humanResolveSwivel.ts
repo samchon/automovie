@@ -8,7 +8,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
 import { prepareHumanTargetFallback } from "./humanTargetFallback";
-import { placeHumanTargetGrid } from "./placeHumanTargetGrid";
+import { preparePlaceHumanTargetGrid } from "./placeHumanTargetGrid";
 
 /*
  * The solved elbow beside the `hang` preset on a set of bodies, as text: one
@@ -53,7 +53,7 @@ export function humanResolveSwivel(
         posture,
         point: prepareHumanTargetFallback(
           body,
-          placeHumanTargetGrid(body, "left", place),
+          preparePlaceHumanTargetGrid(body, "left")(place),
         )(posture).point,
       };
     const preset: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareArm(

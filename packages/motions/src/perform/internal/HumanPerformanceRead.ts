@@ -3,8 +3,11 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPerformanceHold,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
@@ -23,6 +26,7 @@ import type { IHumanFrame } from "./IHumanFrame";
 import { prepareReadHumanFrame } from "./readHumanFrame";
 import { preparePlaceDemandedHumanPerformer } from "./placeDemandedHumanPerformer";
 import { findHumanPerson } from "./findHumanPerson";
+import { findHumanProp } from "./findHumanProp";
 
 /*
  * What a performance is read by: a person's pose, posture and bones, a prop's
@@ -30,6 +34,27 @@ import { findHumanPerson } from "./findHumanPerson";
  * floor plan, and the refusals for what is missing.
  */
 export namespace HumanPerformanceRead {
+  /* A resolved performer and the display every demand on them reads. */
+  export function preparePerformer(
+    self: IAutoMovieMotionHumanPerformanceState,
+    person: IAutoMovieMotionHumanSegment.IPerson,
+    axis: AvailableAxis,
+    met: number | undefined,
+    own?: IAutoMovieMotionHumanPerformerReader["prepareBones"],
+  ): IAutoMovieMotionHumanPerformerReader {
+    const { body }: IAutoMovieMotionHumanPerformer = person.performer;
+    const frame: Frame = prepareAvailableFrame(self, person, axis, met);
+    return {
+      body,
+      prepareBones:
+        own ??
+        ((requested?: readonly AutoMovieHumanoidBone[]) =>
+          preparePlacedBones(body, frame, requested)),
+      root: prepareFrameRoot(frame),
+      posture: (t: number): IAutoMovieMotionHumanPosture => frame(t).posture,
+    };
+  }
+
   /*
    * A person's one evaluated frame at a film second, which every reader of that
    * person and second takes.
@@ -80,16 +105,11 @@ export namespace HumanPerformanceRead {
     const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
       findHumanPerson(self, subject);
     if (person === undefined) return prepareMissing(self, subject);
-    const frame: ReturnType<typeof prepareReadHumanFrame> =
-      prepareReadHumanFrame(person);
-    const cleared: (t: number) => number =
-      axis === undefined
-        ? (t: number): number => t
-        : prepareAvailable(self, person, axis, met);
+    const frame: Frame = prepareAvailableFrame(self, person, axis, met);
     return (
       t: number,
       channels?: readonly AutoMovieMotionHumanChannel[],
-    ): IAutoMovieMotionHumanPosture => frame(cleared(t), channels).posture;
+    ): IAutoMovieMotionHumanPosture => frame(t, channels).posture;
   }
 
   /*
@@ -113,21 +133,14 @@ export namespace HumanPerformanceRead {
     const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
       findHumanPerson(self, subject);
     if (person === undefined) return prepareMissing(self, subject);
-    const placed: (t: number) => IAutoMovieResolvedBones = preparePlacedBones(
-      person,
-      requested,
-    );
-    if (axis === undefined) return placed;
     // A law's read of another performer is cleared as a root or posture read
     // is (`prepareAvailable`), so a person not placed yet is never read standing
     // at their first pose.
-    const cleared: (t: number) => number = prepareAvailable(
-      self,
-      person,
-      axis,
-      met,
+    return preparePlacedBones(
+      person.performer.body,
+      prepareAvailableFrame(self, person, axis, met),
+      requested,
     );
-    return (t: number): IAutoMovieResolvedBones => placed(cleared(t));
   }
 
   /*
@@ -175,19 +188,32 @@ export namespace HumanPerformanceRead {
   export function prepareProp(
     self: IAutoMovieMotionHumanPerformanceState,
     subject: string,
-  ): (t: number, own?: IPropOwn) => IAutoMovieRigidTransform {
-    const held: ReturnType<typeof HumanPerformanceHold.prepareProp> =
-      HumanPerformanceHold.prepareProp(self, subject);
-    // A line running to the prop holds it within its length (`HumanPerformanceTether`).
-    const pull: ReturnType<typeof HumanPerformanceTether.preparePull> =
-      HumanPerformanceTether.preparePull(
-        self,
-        subject,
-        (other: string, t: number): IAutoMovieRigidTransform =>
-          prepareProp(self, other)(t),
-      );
-    return (t: number, own?: IPropOwn): IAutoMovieRigidTransform =>
-      pull(t, held(t, own));
+  ): (
+    t: number,
+    own?: IAutoMovieMotionHumanPerformanceHold.IPropOwn,
+  ) => IAutoMovieRigidTransform {
+    const display:
+      | IAutoMovieMotionHumanPerformanceState.IPropDisplay
+      | undefined = findHumanProp(self, subject)?.display;
+    if (display === undefined)
+      return HumanPerformanceHold.prepareProp(self, subject);
+    display.refuse?.();
+    return display.frame;
+  }
+
+  /* Bind a declared prop's frame to the lines that can pull it. */
+  export function preparePropDisplay(
+    self: IAutoMovieMotionHumanPerformanceState,
+    state: IAutoMovieMotionHumanPerformanceState.IPropState,
+  ): IAutoMovieMotionHumanPerformanceState.IPropDisplay {
+    const tied: ReturnType<typeof HumanPerformanceTether.preparePull> =
+      HumanPerformanceTether.preparePull(self, state);
+    if (tied.refuse !== undefined)
+      return { frame: tied.refuse, refuse: tied.refuse };
+    return {
+      frame: (t, own, path = []): IAutoMovieRigidTransform =>
+        tied.apply(t, state.frame(t, own, path), own, path),
+    };
   }
 
   /*
@@ -229,7 +255,8 @@ export namespace HumanPerformanceRead {
     const { body }: IAutoMovieMotionHumanPerformer = person.performer;
     const { gripLeft, gripRight } = body.surfaces.sockets;
     const bones: (t: number) => IAutoMovieResolvedBones = preparePlacedBones(
-      person,
+      body,
+      prepareReadHumanFrame(person),
       [(side === "left" ? gripLeft : gripRight).bone],
     );
     const frame: (bones: IAutoMovieResolvedBones) => IAutoMovieRigidTransform =
@@ -259,19 +286,7 @@ export namespace HumanPerformanceRead {
     const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
       findHumanPerson(self, subject);
     if (person === undefined) return prepareMissing(self, subject);
-    const cleared: (t: number) => number = prepareAvailable(
-      self,
-      person,
-      axis,
-      met,
-    );
-    const frame: ReturnType<typeof prepareReadHumanFrame> =
-      prepareReadHumanFrame(person);
-    const channels: readonly AutoMovieMotionHumanChannel[] = ["root"];
-    return (t: number): IAutoMovieMotionHumanActionContext.IRoot => {
-      const { posture }: IHumanFrame = frame(cleared(t), channels);
-      return { position: posture.root, yaw: posture.yaw };
-    };
+    return prepareFrameRoot(prepareAvailableFrame(self, person, axis, met));
   }
 
   /*
@@ -365,6 +380,8 @@ export namespace HumanPerformanceRead {
     met: number | undefined,
   ): (t: number) => number {
     const { subject }: IAutoMovieMotionHumanPerformer = person.performer;
+    const place: ReturnType<typeof preparePlaceDemandedHumanPerformer> =
+      preparePlaceDemandedHumanPerformer(self, person, subject, axis);
     return (t: number): number => {
       // A person whose part still waits is placed first where the read needs
       // it, holding their placed pose up to that part's start
@@ -380,13 +397,7 @@ export namespace HumanPerformanceRead {
       const meeting: boolean =
         met !== undefined &&
         person.intended.length > person.segments.length;
-      const held: boolean = preparePlaceDemandedHumanPerformer(
-        self,
-        person,
-        subject,
-        axis,
-        meeting,
-      )(t);
+      const held: boolean = place(t, meeting);
       const last: IAutoMovieMotionHumanSegment | undefined =
         person.segments.at(-1);
       const waits: boolean =
@@ -421,23 +432,54 @@ export namespace HumanPerformanceRead {
     };
   }
 
+  /* The displayed frame after any placement a time read demands. */
+  function prepareAvailableFrame(
+    self: IAutoMovieMotionHumanPerformanceState,
+    person: IAutoMovieMotionHumanSegment.IPerson,
+    axis?: AvailableAxis,
+    met?: number,
+  ): Frame {
+    const frame: Frame = prepareReadHumanFrame(person);
+    if (axis === undefined) return frame;
+    const cleared: (t: number) => number = prepareAvailable(
+      self,
+      person,
+      axis,
+      met,
+    );
+    return (t, channels): IHumanFrame => frame(cleared(t), channels);
+  }
+
+  /* The root and yaw from a displayed frame's root channel. */
+  function prepareFrameRoot(
+    frame: Frame,
+  ): (t: number) => IAutoMovieMotionHumanActionContext.IRoot {
+    const channels: readonly AutoMovieMotionHumanChannel[] = ["root"];
+    return (t: number): IAutoMovieMotionHumanActionContext.IRoot => {
+      const { posture }: IHumanFrame = frame(t, channels);
+      return { position: posture.root, yaw: posture.yaw };
+    };
+  }
+
   /*
    * Fresh demanded bones of an already resolved person's displayed pose
    * (`HumanSegmentShown.bones`); never stores a bone map.
    */
   function preparePlacedBones(
-    person: IAutoMovieMotionHumanSegment.IPerson,
+    body: IAutoMovieMotionHumanBody,
+    frame: Frame,
     requested?: readonly AutoMovieHumanoidBone[],
   ): (t: number) => IAutoMovieResolvedBones {
-    const frame: ReturnType<typeof prepareReadHumanFrame> =
-      prepareReadHumanFrame(person);
-    const bones: IHumanPoseBones = preparePoseBones(
-      person.performer.body,
-      requested,
-    );
+    const bones: IHumanPoseBones = preparePoseBones(body, requested);
     return (t: number): IAutoMovieResolvedBones => bones(frame(t).pose);
   }
 }
+
+/* A displayed frame and its optional motion channel demand. */
+type Frame = (
+  t: number,
+  channels?: readonly AutoMovieMotionHumanChannel[],
+) => IHumanFrame;
 
 /*
  * The reader of a refusal's axis, read only when the read is refused.
@@ -453,16 +495,6 @@ type WhenAxis = () => string;
  * The reader of a refusal's axis, read only when the read is refused.
  */
 type RootAxis = () => string;
-
-/*
- * The record of `IPropOwn`'s site.
- */
-type IPropOwn = {
-  subject: string;
-  prepareBones: (
-    requested?: readonly AutoMovieHumanoidBone[],
-  ) => () => IAutoMovieResolvedBones;
-};
 
 /*
  * The reader of a refusal's axis, read only when the read is refused.

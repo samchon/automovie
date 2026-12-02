@@ -17,6 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
 import type { IHumanLegKey } from "../prepared/IHumanLegKey";
@@ -40,7 +41,6 @@ import type { IHumanWalkStep } from "./IHumanWalkStep";
  * Parameter plan: The footfalls.
  * Parameter arms: The arms' swing and the elbows' spread.
  * Parameter start: The motion's second the first foot leaves.
- * Parameter end: The motion's second the body is last held.
  * Parameter duration: The motion's length, seconds.
  */
 export function prepareHumanWalk(
@@ -48,9 +48,9 @@ export function prepareHumanWalk(
   plan: IHumanWalkPlan,
   arms: Pick<IAutoMovieMotionHumanStep.IMeasureLocomote, "armSwing" | "elbows">,
   start: number,
-  end: number,
   duration: number,
 ): IAutoMovieMotionHumanPreparedPart {
+  const end: number = duration;
   const left: readonly IHumanWalkFootKey[] = prepareKeyHumanWalkFoot(
     context.body,
     "left",
@@ -111,8 +111,8 @@ export function prepareHumanWalk(
       }),
     ),
     contacts: [
-      ...plants(plan, "left", "leftFoot", start, end, duration),
-      ...plants(plan, "right", "rightFoot", start, end, duration),
+      ...plants(context, plan, "left", "leftFoot", start, duration),
+      ...plants(context, plan, "right", "rightFoot", start, duration),
     ],
     ends: { kind: "standing" },
   });
@@ -382,31 +382,41 @@ function arm(
  * leaving, and after its last landing.
  */
 function plants(
+  context: IAutoMovieMotionHumanActionContext,
   plan: IHumanWalkPlan,
   side: AutoMovieHumanSide,
   part: "leftFoot" | "rightFoot",
   start: number,
-  end: number,
   duration: number,
 ): IAutoMovieMotionHumanPreparedContact[] {
-  const leads: boolean = plan.entered[0].side === side;
   const own: readonly IHumanWalkStep[] = plan.steps.filter(
-    (_: IHumanWalkStep, i: number): boolean => (i % 2 === 0) === leads,
+    (step: IHumanWalkStep): boolean => step.side === side,
   );
-  return [0, ...own.map((step: IHumanWalkStep): number => step.lands)]
-    .map(
-      (lands: number, i: number): IAutoMovieMotionHumanPreparedContact => ({
+  const firstLift: number = start + own[0]!.lifts;
+  const contacts: IAutoMovieMotionHumanPreparedContact[] = [];
+  if (context.entry.feet[side].planted && firstLift > 0)
+    contacts.push({
+      part,
+      kind: "plant",
+      start: 0,
+      end: firstLift / duration,
+      support: HumanSupportFrame.contact(context, part),
+    });
+  for (const [i, step] of own.entries()) {
+    const landing: number = start + step.lands;
+    const next: IHumanWalkStep | undefined = own[i + 1];
+    const release: number = next === undefined ? duration : start + next.lifts;
+    // A final landing can occur at the action's exact end and still carry out.
+    if (release >= landing)
+      contacts.push({
         part,
         kind: "plant",
-        start: (start + lands) / duration,
-        end: (own[i] === undefined ? end : start + own[i]!.lifts) / duration,
+        start: landing / duration,
+        end: release / duration,
         support: { kind: "ground" },
-      }),
-    )
-    .filter(
-      (contact: IAutoMovieMotionHumanPreparedContact): boolean =>
-        contact.end > contact.start,
-    );
+      });
+  }
+  return contacts;
 }
 
 /*

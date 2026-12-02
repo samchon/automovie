@@ -1,10 +1,10 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanFlinch,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
@@ -21,6 +21,7 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 
 /*
  * A flinch: the protective startle away from a sudden threat or a blow, the
@@ -50,30 +51,6 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * return opens. A guard or a defence may cancel it from the peak on, a
  * stagger or a knockdown at any time.
  */
-export const flinch: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFlinch.IParams> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "flinch",
-    interrupts: AutoMovieMotionHumanCut.table({
-      rows: [
-        { target: "guard", window: "fromStroke", blend: "smooth" },
-        { target: "defend", window: "fromStroke", blend: "quick" },
-        { target: "stagger", window: "anytime", blend: "reflex" },
-        { target: "knockdown", window: "anytime", blend: "reflex" },
-      ],
-    }),
-    // A reaction interrupts whatever the body was doing, at any instant.
-    accepts: {
-      any: [
-        AutoMovieMotionHumanCut.row({
-          target: "any",
-          window: "anytime",
-          blend: "reflex",
-        }),
-      ],
-    },
-    plan: act,
-  });
-
 /*
  * Seconds from the stimulus to the startle's peak, a reflex skill does not
  * change (Brown et al. 1991, Brain 114:1891), with a trial-to-trial scatter
@@ -164,9 +141,9 @@ const DUCK: IAutoMovieMotionHumanVariation.IRange = {
  * Returns: The act.
  * When the intensity lies outside (0, 1].
  */
-function act(
+export function flinch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFlinch.IParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanFlinch.IParams = context.params;
   const intensity: number = AutoMovieMotionHumanRefusal.Bound.within(
     "intensity",
@@ -198,8 +175,8 @@ function act(
   const duck: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range: DUCK });
   const window = {
-    from: "start",
-    to: "end",
+    start: "start",
+    end: "end",
     rise: phases.time("stroke"),
     fall: phases.time("end") - phases.time("relax"),
   } as const;
@@ -216,7 +193,7 @@ function act(
   // A palm before the face, a forearm's radius and half a hand off its skin,
   // on the arm's own side of it.
   const off: number = context.body.measure.hand * 0.5;
-  function cover(side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart {
+  function cover(side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart {
     return AutoMovieMotionHumanReach.arm(context, {
       phases,
       side,
@@ -248,7 +225,7 @@ function act(
       ],
     });
   }
-  function closed(side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart {
+  function closed(side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart {
     return AutoMovieMotionHumanHand.shape(context, {
       phases,
       side,
@@ -257,7 +234,18 @@ function act(
       end: "end",
     });
   }
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    interrupts: AutoMovieMotionHumanCut.table({
+      rows: [
+        { target: "guard", window: "fromStroke", blend: "smooth" },
+        { target: "defend", window: "fromStroke", blend: "quick" },
+        { target: "stagger", window: "anytime", blend: "reflex" },
+        { target: "knockdown", window: "anytime", blend: "reflex" },
+      ],
+    }),
+    accepts: AutoMovieMotionHumanCut.table({
+      rows: [{ target: "any", window: "anytime", blend: "reflex" }],
+    }),
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     decisive: "stroke",
@@ -275,7 +263,7 @@ function act(
         ...window,
         angles: { neck: [duck.value * neck * intensity, 0, 0] },
       }),
-      AutoMovieMotionHumanAuthoring.part({
+      prepareHumanPart({
         variations: [lean.use, shift.use, duck.use],
       }),
       cover("left"),
@@ -283,7 +271,7 @@ function act(
       closed("left"),
       closed("right"),
     ],
-  };
+  });
 }
 
 /*

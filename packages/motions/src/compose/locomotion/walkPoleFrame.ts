@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -320,7 +321,7 @@ export function preparePlaceWalkPoleFrame(
   shoulder: (side: AutoMovieHumanSide) => IAutoMovieVector3,
 ) => IWalkPoleFrameGoal[] {
   const shortest: (to: IAutoMovieVector3) => IAutoMovieQuaternion =
-    prepareShortest(pole.axis);
+    AutoMovieEngineMath.prepareRotationBetween(pole.axis);
   const carrying: IAutoMovieVector3 = pole.hands[0]!.grip;
   const hands: readonly IHolding[] = pole.hands.map(
     ({ side, held, proximal, grip, socket }: IWalkPoleFrameHand): IHolding => {
@@ -608,24 +609,4 @@ function prepareAngle(
 ): (e: number) => number {
   return (e: number): number =>
     e + Math.asin(Math.min(1, (shoulder + reach * Math.sin(e)) / length));
-}
-
-/*
- * The shortest turn carrying one unit direction onto another.
- */
-function prepareShortest(
-  from: IAutoMovieVector3,
-): (to: IAutoMovieVector3) => IAutoMovieQuaternion {
-  return (to: IAutoMovieVector3): IAutoMovieQuaternion => {
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
-    return AutoMovieEngineVector3.length(axis) < 1e-9
-      ? AutoMovieEngineQuaternion.identity()
-      : AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
-          (Math.acos(
-            Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(from, to))),
-          ) *
-            180) /
-            Math.PI,
-        );
-  };
 }

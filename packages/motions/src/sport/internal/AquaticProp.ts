@@ -12,6 +12,7 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
@@ -69,18 +70,22 @@ export namespace AquaticProp {
     wanted: readonly IWanted[],
   ): (t: number, driven?: Readonly<Record<string, number>>) => IContact[] {
     const site = AutoMovieMotionHumanObject.articulateSite(carrier.prop);
-    const resting: (IAutoMovieAffordance | undefined)[] = wanted.map(
-      ({ id }: IWanted): IAutoMovieAffordance | undefined =>
-        (carrier.prop.affordances ?? []).find(
-          (candidate: IAutoMovieAffordance): boolean => candidate.id === id,
-        ),
+    const resting: readonly IAutoMovieAffordance[] =
+      carrier.prop.affordances ?? [];
+    const slots: number[] = wanted.map(({ id }: IWanted): number =>
+      resting.findIndex(
+        (candidate: IAutoMovieAffordance): boolean => candidate.id === id,
+      ),
     );
     const moves: (
       | ReturnType<NonNullable<typeof carrier.prop.point>>
       | undefined
     )[] = wanted.map(
-      ({ id }: IWanted): ReturnType<NonNullable<typeof carrier.prop.point>> | undefined =>
-        carrier.prop.point?.(id),
+      ({
+        id,
+      }: IWanted):
+        | ReturnType<NonNullable<typeof carrier.prop.point>>
+        | undefined => carrier.prop.point?.(id),
     );
     return (
       t: number,
@@ -108,18 +113,10 @@ export namespace AquaticProp {
       const all: readonly IAutoMovieAffordance[] =
         (posed !== undefined && projected.includes(undefined)
           ? carrier.prop.articulate?.(posed).affordances
-          : undefined) ??
-        carrier.prop.affordances ??
-        [];
+          : undefined) ?? resting;
       return wanted.map(({ id, kind }: IWanted, i: number): IContact => {
         const affordance: IAutoMovieAffordance | undefined =
-          projected[i] ??
-          (posed === undefined
-            ? resting[i]
-            : all.find(
-                (candidate: IAutoMovieAffordance): boolean =>
-                  candidate.id === id,
-              ));
+          projected[i] ?? all[slots[i]!];
         if (affordance?.kind !== kind)
           throw new AutoMovieMotionHumanRefusal({
             kind: "affordance",
@@ -127,16 +124,12 @@ export namespace AquaticProp {
             value: `${carrier.prop.subject}.${id}`,
             feasible: {
               kind: "alternatives",
-              values: all
-                .filter((a) => a.kind === kind)
-                .map((a) => a.id),
+              values: all.filter((a) => a.kind === kind).map((a) => a.id),
             },
             reason: `this crew station requires a ${kind} contact at ${id}`,
             fix: "register a craft or prop with the named station contact",
           });
-        const placed = articulated
-          ? undefined
-          : moves[i]?.(t, state);
+        const placed = articulated ? undefined : moves[i]?.(t, state);
         return {
           affordance,
           world: {
@@ -169,6 +162,11 @@ export namespace AquaticProp {
     side: AutoMovieHumanSide,
   ): IGrip {
     const grip = AutoMovieMotionHumanGrip.prepareCylinder(body, side);
+    const bend: IAutoMovieVector3 = {
+      x: side === "left" ? 0.24 : -0.24,
+      y: -0.22,
+      z: -0.14,
+    };
     function wrist(
       handle: IContact["world"],
       slide?: IAutoMovieMotionHumanGrip.ICylinderSlide,
@@ -178,7 +176,20 @@ export namespace AquaticProp {
     return {
       wrist,
       hold(posture, handle, slide) {
-        return gripBend(posture, side, wrist(handle, slide));
+        const goal: IAutoMovieMotionHumanGrip.ICylinderTarget = wrist(
+          handle,
+          slide,
+        );
+        return {
+          ...goal,
+          bend: AutoMovieEngineVector3.add(
+            goal.point,
+            AutoMovieEngineQuaternion.rotateVector(
+              humanPostureHeading(posture),
+              bend,
+            ),
+          ),
+        };
       },
     };
   }
@@ -195,24 +206,6 @@ export namespace AquaticProp {
       slide?: IAutoMovieMotionHumanGrip.ICylinderSlide,
     ): IAutoMovieHumanLimbGoal;
   }
-}
-
-function gripBend(
-  posture: IAutoMovieMotionHumanPosture,
-  side: AutoMovieHumanSide,
-  wrist: IAutoMovieMotionHumanGrip.ICylinderTarget,
-): IAutoMovieHumanLimbGoal {
-  return {
-    ...wrist,
-    bend: AutoMovieEngineVector3.add(
-      wrist.point,
-      AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), {
-        x: side === "left" ? 0.24 : -0.24,
-        y: -0.22,
-        z: -0.14,
-      }),
-    ),
-  };
 }
 
 /*

@@ -12,7 +12,7 @@ import type {
 
 import { prepareMotionHumanAuditDepths } from "../../audit/internal/prepareMotionHumanAuditDepths";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
-import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
@@ -49,7 +49,7 @@ export function kissHandClearance(
     prepareHumanCollidersPlaced(
       other.body,
       demand,
-    )(other.bones(context.offset, demand));
+    )(other.prepareBones(demand)(context.offset));
   const handProbes: (readonly IAutoMovieVector3[] | undefined)[] = [];
   for (const part of hand)
     handProbes[AutoMovieEngineBoneIndex[part.bone]] = part.probes;
@@ -58,10 +58,13 @@ export function kissHandClearance(
   for (const part of context.body.tangle.parts)
     if (neck.includes(part.bone))
       head[AutoMovieEngineBoneIndex[part.bone]] = part.probes;
-  const colliders: ReturnType<typeof prepareHumanCollidersPlaced> =
-    prepareHumanCollidersPlaced(context.body, neck);
-  const intoHand: ReturnType<typeof prepareMotionHumanAuditDepths>[] =
-    placed.map((shape) => prepareMotionHumanAuditDepths(shape));
+  const placeHead = prepareHumanCollidersPlaced(context.body, neck, (part) =>
+    prepareMotionHumanAuditDepths(part.shapes),
+  );
+  const resolve = prepareResolveHumanTrunk(context.body, neck);
+  const intoHand = placed.map((finger) =>
+    prepareMotionHumanAuditDepths(finger.shapes)(finger),
+  );
   // Each finger's probes, read from its bone once.
   const fingerProbes: readonly (readonly IAutoMovieVector3[])[] = placed.map(
     (finger: IAutoMovieMotionHumanColliders.IPlaced): readonly IAutoMovieVector3[] =>
@@ -69,11 +72,8 @@ export function kissHandClearance(
   );
   return (posture: IAutoMovieMotionHumanPosture): number[] => {
     const depths: number[] = [];
-    for (const skull of colliders(
-      resolveHumanTrunk(context.body, posture, undefined, neck),
-    )) {
-      const inside: ReturnType<typeof prepareMotionHumanAuditDepths> =
-        prepareMotionHumanAuditDepths(skull);
+    for (const skull of placeHead(resolve(posture))) {
+      const inside = skull.prepared(skull);
       for (let i: number = 0; i < placed.length; ++i) {
         const finger: IAutoMovieMotionHumanColliders.IPlaced = placed[i]!;
         depths.push(

@@ -55,6 +55,7 @@ export namespace AutoMovieHumanEventJoinRing {
       return length[i]! + (u - i) * (length[i + 1]! - length[i]!);
     }
     const perimeter: number = length[RING]!;
+    const smooth = AutoMovieEngineEnvelope.prepareSmooth();
     const whole: boolean = arcs.some(
       ([a, b]: [number, number]): boolean => b - a >= 2 * Math.PI - 1e-9,
     );
@@ -67,7 +68,7 @@ export namespace AutoMovieHumanEventJoinRing {
         const offset: number = (at(t) - la + perimeter) % perimeter;
         if (offset > span) continue;
         const edge: number = Math.min(offset, span - offset);
-        best = Math.max(best, AutoMovieEngineEnvelope.smooth(edge / TAPER));
+        best = Math.max(best, smooth(edge / TAPER));
       }
       return best;
     }

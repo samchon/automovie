@@ -24,12 +24,29 @@ import { AutoMovieEngineProjection } from "../AutoMovieEngineProjection";
  */
 export function realizeShotCameraOutcome(
   input: realizeShotCameraOutcome.IInput,
-  reader: Pick<
-    IAutoMovieShotContractSubjectReader,
-    "placementAt" | "subjectBox"
-  >,
-  time: number,
+  reader: {
+    placementAt(subject: string, t: number): IAutoMovieTransform;
+    subjectBox(
+      subject: string,
+      placement: IAutoMovieTransform,
+      t: number,
+    ): IAutoMovieSubjectBox;
+  },
+  t: number,
 ): realizeShotCameraOutcome.IOutcome {
+  return prepareRealizeShotCameraOutcome(input, () => (t) =>
+    input.requiredSubjects.map((subject) => () => {
+      const placement: IAutoMovieTransform = reader.placementAt(subject, t);
+      return () => reader.subjectBox(subject, placement, t);
+    }),
+  )(t);
+}
+
+/** Prepare the camera, then grade its required subjects at a shot second. */
+export function prepareRealizeShotCameraOutcome(
+  input: realizeShotCameraOutcome.IInput,
+  prepareSubjects: () => ReturnType<IAutoMovieShotContractSubjectReader["prepareCameraSubjects"]>,
+): (t: number) => realizeShotCameraOutcome.IOutcome {
   const required: readonly string[] = input.requiredSubjects;
   const camera: IAutoMovieCamera | undefined = input.cameras.find(
     (candidate: IAutoMovieCamera): boolean => candidate.id === input.camera,
@@ -37,11 +54,11 @@ export function realizeShotCameraOutcome(
   const frameFormat: IAutoMovieRealizeShotContractProps["frameFormat"] =
     input.frameFormat;
   if (camera === undefined || frameFormat === undefined)
-    return {
-      time,
+    return (t: number): realizeShotCameraOutcome.IOutcome => ({
+      time: t,
       depthPrecision: AutoMovieEngineCameraClearance.evaluateAutoMovieCameraDepthPrecision({
         camera: input.camera,
-        time,
+        time: t,
         near: null,
         far: null,
         requiredNear: null,
@@ -52,30 +69,29 @@ export function realizeShotCameraOutcome(
       resolvedSubjects: 0,
       readableSubjects: 0,
       passed: false,
-    };
-  const resolved: IAutoMovieResolvedCamera = AutoMovieEngineCamera.prepareResolveCameraAt(
+    });
+  const resolveCamera: (t: number) => IAutoMovieResolvedCamera = AutoMovieEngineCamera.prepareResolveCameraAt(
     camera.transform,
     input.cameraMotion,
     camera.id,
-  )(time);
+  );
   const halfY: number = Math.tan((camera.fovY * Math.PI) / 360);
   const aspect: number = frameFormat.width / frameFormat.height;
+  const sampleSubjects = prepareSubjects();
+  return (t: number): realizeShotCameraOutcome.IOutcome => {
+  const resolved: IAutoMovieResolvedCamera = resolveCamera(t);
   let resolvedSubjects: number = 0;
   let readableSubjects: number = 0;
   let requiredNear: number = Number.POSITIVE_INFINITY;
   let requiredFar: number = Number.NEGATIVE_INFINITY;
-  for (const subject of required)
+  for (const subject of sampleSubjects(t))
     try {
       // A node subject is boxed through its orientation as well as its root,
       // because a yawed element fills a different world box than the same
       // geometry facing down an axis, and the solve framed it the same way.
-      const placement: IAutoMovieTransform = reader.placementAt(subject, time);
+      const boxAtPlacement: () => IAutoMovieSubjectBox = subject();
       ++resolvedSubjects;
-      const box: IAutoMovieSubjectBox = reader.subjectBox(
-        subject,
-        placement,
-        time,
-      );
+      const box: IAutoMovieSubjectBox = boxAtPlacement();
       for (const x of [box.min.x, box.max.x])
         for (const y of [box.min.y, box.max.y])
           for (const z of [box.min.z, box.max.z]) {
@@ -109,7 +125,7 @@ export function realizeShotCameraOutcome(
   const depthPrecision: realizeShotCameraOutcome.IOutcome["depthPrecision"] =
     AutoMovieEngineCameraClearance.evaluateAutoMovieCameraDepthPrecision({
       camera: camera.id,
-      time,
+      time: t,
       near: camera.near,
       far: camera.far,
       requiredNear: resolvedSubjects === 0 ? null : requiredNear,
@@ -117,7 +133,7 @@ export function realizeShotCameraOutcome(
       constraint: camera.depthPrecision,
     });
   return {
-    time,
+    time: t,
     ...(input.cameraMotion === null
       ? {}
       : {
@@ -134,6 +150,7 @@ export function realizeShotCameraOutcome(
       resolvedSubjects === required.length &&
       readableSubjects === required.length &&
       depthPrecision.passed,
+  };
   };
 }
 

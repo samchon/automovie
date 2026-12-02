@@ -23,7 +23,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { typeText } from "../../everyday/internal/typeText";
+import { HumanTypingPassage as typeText } from "../../compose/internal/HumanTypingPassage";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
@@ -166,6 +166,9 @@ export function manipulatePlan(
       side,
       rotation,
       prepared,
+      wrist: prepared.map(({ wrist }, i) =>
+        AutoMovieEngineVector3.prepareLerp(prepared[Math.max(0, i - 1)]!.wrist, wrist),
+      ),
       active: prepareActive(windows),
       bend,
     });
@@ -203,7 +206,6 @@ export function manipulatePlan(
       for (const hand of hands) {
         const index: number = hand.active(clamped);
         const current: IPress = hand.prepared[index]!;
-        const previous: IPress = hand.prepared[Math.max(0, index - 1)]!;
         const press: IAutoMovieMotionHumanManipulate.IPress = current.press;
         Object.assign(joints, current.joints);
         Object.assign(digits, current.lifted);
@@ -217,10 +219,7 @@ export function manipulatePlan(
           ),
         );
         const goal: IAutoMovieHumanLimbGoal = {
-          point: AutoMovieEngineVector3.prepareLerp(
-            previous.wrist,
-            current.wrist,
-          )(approach),
+          point: hand.wrist[index]!(approach),
           rotation: hand.rotation,
           bend: hand.bend,
           elbow: "strain",
@@ -278,6 +277,7 @@ interface IHand {
   rotation: IAutoMovieQuaternion;
   bend: IAutoMovieVector3;
   prepared: readonly IPress[];
+  wrist: readonly ((ratio: number) => IAutoMovieVector3)[];
   active: (t: number) => number;
 }
 

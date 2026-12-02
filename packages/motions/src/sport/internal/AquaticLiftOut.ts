@@ -19,9 +19,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanLegGoal } from "../../compose/internal/humanLegGoal";
+import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
@@ -30,7 +30,7 @@ import { AquaticPosture } from "./AquaticPosture";
 import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
 
@@ -62,11 +62,12 @@ export namespace AquaticLiftOut {
     );
     const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
       AquaticPosture.prepareKey(entry.posture);
+    const exercise = ExerciseKey.prepareFrom(body);
     function shape(
       trunk: IAutoMovieMotionHumanExerciseKey.ITrunk,
       limb: IAutoMovieMotionHumanExerciseKey.ILimb,
     ): IAutoMovieMotionHumanPosture {
-      return keyed(ExerciseKey.from(body, { ...trunk, yaw: turn }, limb));
+      return keyed(exercise({ ...trunk, yaw: turn }, limb));
     }
     const hang: IAutoMovieMotionHumanPosture = shape(
       {},
@@ -102,14 +103,27 @@ export namespace AquaticLiftOut {
     }
     // The hips' path: hanging at the wall, raised to just above the deck,
     // over the lip as the trunk folds, resting on it.
+    const deckPoint = AquaticEdge.prepareAt(edge);
     const path: readonly IAutoMovieVector3[] = [
       hipsOf(entry.posture),
-      AquaticEdge.at(edge, WALL, 0, water - HANG - edge.lip.y),
-      AquaticEdge.at(edge, WALL, 0, 0.1),
-      AquaticEdge.at(edge, 0.15, 0, 0.12),
-      AquaticEdge.at(edge, 0.12, 0, 0.11),
+      deckPoint(WALL, 0, water - HANG - edge.lip.y),
+      deckPoint(WALL, 0, 0.1),
+      deckPoint(0.15, 0, 0.12),
+      deckPoint(0.12, 0, 0.11),
     ];
     const marks: readonly number[] = [0, FACE, LIFT, OVER, 1];
+    const segmentAt = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      marks.length,
+      (i) => marks[i]!,
+    );
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const segments = path.slice(0, -1).map((from, i) => {
+      const at = AutoMovieEngineVector3.prepareLerp(from, path[i + 1]!);
+      const start: number = marks[i]!;
+      const span: number = marks[i + 1]! - start;
+      return (u: number): IAutoMovieVector3 =>
+        at(share(Math.min(1, (u - start) / span)));
+    });
     const plan: IAutoMovieMotionHumanActionPlan = {
       end: DURATION,
       contacts: [],
@@ -130,20 +144,10 @@ export namespace AquaticLiftOut {
                 ? fold((u - LIFT) / (OVER - LIFT))
                 : lie((u - OVER) / (1 - OVER));
         // The path's leg under way: the last one once the lift-out is done.
-        const next: number = AutoMovieEngineKeyframeSearch.firstAfter(
-          marks.length,
-          (index: number): number => marks[index]!,
-          u,
-        );
+        const next: number = segmentAt(u);
         const leg: number =
           next < 1 || next >= marks.length ? marks.length - 2 : next - 1;
-        const target: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-          path[leg]!,
-          path[leg + 1]!,
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            Math.min(1, (u - marks[leg]!) / (marks[leg + 1]! - marks[leg]!)),
-          ),
-        );
+        const target: IAutoMovieVector3 = segments[leg]!(u);
         return AquaticPosture.translate(
           shaped,
           AutoMovieEngineVector3.add(
@@ -162,11 +166,10 @@ export namespace AquaticLiftOut {
         edge,
         deck.at(context.offset + DURATION),
         [
-          solveHumanTrunkRegion({
+          prepareHumanTrunkRegion({
             body,
-            posture: plan.posture(DURATION),
             region: "sternum",
-          }).point,
+          })(plan.posture(DURATION)).point,
         ],
         "victim's chest",
       );
@@ -202,28 +205,27 @@ export namespace AquaticLiftOut {
       context.performer(partner);
     const size: number = body.measure.stature;
     const forward: IAutoMovieVector3 = humanFrameForward(entry.posture.yaw);
-    const left: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw: entry.posture.yaw },
-      { x: 1, y: 0, z: 0 },
-    );
+    const left: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw: entry.posture.yaw,
+    })({ x: 1, y: 0, z: 0 });
     const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
       AquaticPosture.prepareKey(entry.posture);
+    const exercise = ExerciseKey.prepareFrom(body);
     const squat: IAutoMovieMotionHumanPosture = keyed(
-      ExerciseKey.from(
-        body,
+      exercise(
         { pitch: 40, neck: -15 },
         { hip: 95, knee: 105, shoulder: 60, raise: 15, elbow: 30 },
       ),
     );
     const pull: IAutoMovieMotionHumanPosture = keyed(
-      ExerciseKey.from(
-        body,
+      exercise(
         { pitch: 12, neck: -5 },
         { hip: 25, knee: 20, shoulder: 70, raise: 15, elbow: 20 },
       ),
     );
     const stand: IAutoMovieMotionHumanPosture = keyed(
-      ExerciseKey.from(body, { pitch: 3 }, { hip: 4, knee: 4, elbow: 15 }),
+      exercise({ pitch: 3 }, { hip: 4, knee: 4, elbow: 15 }),
     );
     const down: ReturnType<typeof AquaticPosture.blend> = AquaticPosture.blend(
       body,
@@ -251,10 +253,8 @@ export namespace AquaticLiftOut {
       "leftLowerArm",
       "rightLowerArm",
     ];
-    const faced: IAutoMovieResolvedBones = victim.bones(
-      start + FACE * DURATION,
-      hands,
-    );
+    const victimAt = victim.prepareBones(hands);
+    const faced: IAutoMovieResolvedBones = victimAt(start + FACE * DURATION);
     function leftward(bone: AutoMovieHumanoidBone): number {
       return AutoMovieEngineVector3.dot(
         faced[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
@@ -299,11 +299,7 @@ export namespace AquaticLiftOut {
         wrists[side] === "leftHand"
           ? AutoMovieEngineBoneIndex.leftLowerArm
           : AutoMovieEngineBoneIndex.rightLowerArm;
-      const frame: ReturnType<typeof HumanHand.offset> = HumanHand.offset(
-        body,
-        side,
-        "grip",
-      );
+      const frame = HumanHand.prepareOffset(body, side, "grip")();
       const align: ReturnType<typeof prepareHumanHandAlignment> =
         prepareHumanHandAlignment(frame);
       const bend: IAutoMovieVector3 = {
@@ -349,7 +345,9 @@ export namespace AquaticLiftOut {
         };
       };
     }
-    const grips: Readonly<Record<AutoMovieHumanSide, ReturnType<typeof prepareGrip>>> = {
+    const grips: Readonly<
+      Record<AutoMovieHumanSide, ReturnType<typeof prepareGrip>>
+    > = {
       left: prepareGrip("left"),
       right: prepareGrip("right"),
     };
@@ -373,6 +371,11 @@ export namespace AquaticLiftOut {
         }),
       ),
     ];
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const leftGoal = prepareHumanLegGoal(body, "left");
+    const rightGoal = prepareHumanLegGoal(body, "right");
+    const back: number = BACK * size;
+    const squatDepth: number = SQUAT * size;
     const plan: IAutoMovieMotionHumanActionPlan = {
       end: DURATION,
       contacts,
@@ -394,24 +397,16 @@ export namespace AquaticLiftOut {
         // the planted feet as the legs straighten.
         const depth: number =
           u < FACE
-            ? AutoMovieEngineMotionSampling.minimumJerkShare(u / FACE)
+            ? share(u / FACE)
             : u < LIFT
-              ? 1 -
-                0.7 *
-                  AutoMovieEngineMotionSampling.minimumJerkShare(
-                    (u - FACE) / (LIFT - FACE),
-                  )
-              : 0.3 *
-                (1 -
-                  AutoMovieEngineMotionSampling.minimumJerkShare(
-                    (u - LIFT) / (1 - LIFT),
-                  ));
+              ? 1 - 0.7 * share((u - FACE) / (LIFT - FACE))
+              : 0.3 * (1 - share((u - LIFT) / (1 - LIFT)));
         const target: IAutoMovieVector3 = AutoMovieEngineVector3.add(
           AutoMovieEngineVector3.subtract(
             hips0,
-            AutoMovieEngineVector3.scale(forward, BACK * size * depth),
+            AutoMovieEngineVector3.scale(forward, back * depth),
           ),
-          { x: 0, y: -SQUAT * size * depth, z: 0 },
+          { x: 0, y: -squatDepth * depth, z: 0 },
         );
         const placed: IAutoMovieMotionHumanPosture = AquaticPosture.translate(
           shaped,
@@ -426,19 +421,10 @@ export namespace AquaticLiftOut {
         const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
           ...placed.limbs,
         };
-        limbs.leftLeg = humanLegGoal(body, placed, "left", entry.feet.left, true);
-        limbs.rightLeg = humanLegGoal(
-          body,
-          placed,
-          "right",
-          entry.feet.right,
-          true,
-        );
+        limbs.leftLeg = leftGoal(placed, entry.feet.left, true);
+        limbs.rightLeg = rightGoal(placed, entry.feet.right, true);
         if (u <= (RELEASE + 1) / 2) {
-          const bones: IAutoMovieResolvedBones = victim.bones(
-            start + t,
-            hands,
-          );
+          const bones: IAutoMovieResolvedBones = victimAt(start + t);
           limbs.leftArm = grips.left(placed, bones);
           limbs.rightArm = grips.right(placed, bones);
         }

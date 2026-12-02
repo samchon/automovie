@@ -30,11 +30,10 @@ import { prepareProjectSoftBodySkinParticle } from "./projectSoftBodySkinParticl
 export function prepareProjectSoftBodySkin(
   skin: IAutoMovieSoftSkin,
 ): prepareProjectSoftBodySkin.IResult {
-  const particles: ((
-    predicted: Float64Array<ArrayBufferLike>,
-    target: Float64Array<ArrayBufferLike>,
-    normal: Float64Array<ArrayBufferLike>,
-  ) => void)[] = skin.particles.map(prepareProjectSoftBodySkinParticle);
+  const particles = skin.particles.map((entry, index) => ({
+    particle: entry.particle,
+    project: prepareProjectSoftBodySkinParticle(entry, index),
+  }));
   return {
     particles,
     project: (
@@ -43,9 +42,8 @@ export function prepareProjectSoftBodySkin(
       target: Float64Array<ArrayBufferLike>,
       normal: Float64Array<ArrayBufferLike>,
     ): void => {
-      for (const [index, entry] of skin.particles.entries())
-        if (inverseMass[entry.particle] !== 0)
-          particles[index]!(predicted, target, normal);
+      for (const { particle, project } of particles)
+        if (inverseMass[particle] !== 0) project(predicted, target, normal);
     },
   };
 }
@@ -61,11 +59,10 @@ export namespace prepareProjectSoftBodySkin {
     /*
      * Each skinned particle's projection, in skin order.
      */
-    particles: readonly ((
-      predicted: Float64Array<ArrayBufferLike>,
-      target: Float64Array<ArrayBufferLike>,
-      normal: Float64Array<ArrayBufferLike>,
-    ) => void)[];
+    particles: readonly {
+      particle: number;
+      project: ReturnType<typeof prepareProjectSoftBodySkinParticle>;
+    }[];
 
     /*
      * Project every free skinned particle, in skin order.

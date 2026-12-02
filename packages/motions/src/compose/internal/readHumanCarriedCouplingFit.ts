@@ -24,8 +24,10 @@ import { prepareHumanCarriedGripGaps } from "./prepareHumanCarriedGripGaps";
 import type { IHumanCarriedGripGapsPlantedContact } from "./IHumanCarriedGripGapsPlantedContact";
 import { prepareHumanCarriedStraddleClear } from "./humanCarriedStraddleClear";
 import type { IHumanQuadraticModelModel } from "../../posture/internal/IHumanQuadraticModelModel";
+import type { IHumanQuadraticSolveResult } from "../../posture/internal/HumanQuadraticSolve";
+import { prepareHumanQuadraticModel } from "../../posture/internal/HumanQuadraticModel";
+import { HUMAN_QUADRATIC_PROGRAM_TOLERANCE } from "../../posture/internal/HUMAN_QUADRATIC_PROGRAM_TOLERANCE";
 import { prepareHumanQuadraticValue } from "../../posture/internal/HumanQuadraticValue";
-import { humanQuadraticProgramPrepare } from "../../posture/internal/humanQuadraticProgramPrepare";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import { prepareHumanSequentialConvexMinimise } from "../../posture/internal/HumanSequentialConvex";
 import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
@@ -39,7 +41,7 @@ import type { HumanCarriedCouplingFitBones } from "./HumanCarriedCouplingFitBone
  * `sco::BasicTrustRegionSQP::optimize`) at sco's defaults, the grips' gaps
  * its constraints, in metres as sco's are, met to its `cnt_tolerance_` (1e-4
  * m), the tolerance the admission below reads too, each convex model solved
- * by the operator splitting (`humanQuadraticProgramPrepare`); a model the
+ * by operator splitting (`prepareHumanQuadraticModel`); a model the
  * splitting leaves unsolved ends the fit failed, as sco's ends where its
  * convex solver fails.
  * Parameter bearer: The bearer's body.
@@ -225,7 +227,7 @@ export function prepareReadHumanCarriedCouplingFit(
   > = prepareHumanSequentialConvexMinimise<
     Float64Array,
     IReading,
-    IAutoMovieMotionHumanQuadraticProgram.IState
+    IHumanQuadraticSolveResult
   >(
     {
       // getClosestFeasiblePoint: each coordinate clamped into its range.
@@ -310,36 +312,38 @@ export function prepareReadHumanCarriedCouplingFit(
             }),
           );
         const prepared: IHumanQuadraticModelModel =
-          humanQuadraticProgramPrepare({
-            ...model,
-            rows: [...model.rows, ...trust],
-          });
+          prepareHumanQuadraticModel(
+            { ...model, rows: [...model.rows, ...trust] },
+            HUMAN_QUADRATIC_PROGRAM_TOLERANCE,
+          );
         const value: ReturnType<typeof prepareHumanQuadraticValue> =
           prepareHumanQuadraticValue(model);
         return {
           solve: (
             box: number,
-            warm: IAutoMovieMotionHumanQuadraticProgram.IState | undefined,
+            previous: IHumanQuadraticSolveResult | undefined,
           ) => {
-            const state: IAutoMovieMotionHumanQuadraticProgram.IState =
-              prepared.solve(
-                [
-                  ...model.rows,
-                  ...trust.map(
-                    (
-                      r: IAutoMovieMotionHumanQuadraticProgram.IRow,
-                      k: number,
-                    ): IAutoMovieMotionHumanQuadraticProgram.IRow => ({
-                      ...r,
-                      l: (-box * coordinates[k]!.span) / widest,
-                      u: (box * coordinates[k]!.span) / widest,
-                    }),
-                  ),
-                ],
-                warm,
-              );
+            const solved: IHumanQuadraticSolveResult = prepared.solve(
+              [
+                ...model.rows,
+                ...trust.map(
+                  (
+                    r: IAutoMovieMotionHumanQuadraticProgram.IRow,
+                    k: number,
+                  ): IAutoMovieMotionHumanQuadraticProgram.IRow => ({
+                    ...r,
+                    l: (-box * coordinates[k]!.span) / widest,
+                    u: (box * coordinates[k]!.span) / widest,
+                  }),
+                ),
+              ],
+              previous?.state,
+              undefined,
+              previous?.initial,
+            );
             // Only a converged state warms the next solve: an unfinished one
             // may hold a diverged iterate.
+            const { state }: IHumanQuadraticSolveResult = solved;
             if (state.status !== "solved" && state.status !== "polished")
               return { trial: x, merit: Infinity, failed: true };
 
@@ -353,7 +357,7 @@ export function prepareReadHumanCarriedCouplingFit(
               ),
               merit: e.objective + value(state.x),
               failed: false,
-              state,
+              state: solved,
             };
           },
         };

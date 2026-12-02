@@ -3,22 +3,19 @@ import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSwim,
-  IAutoMovieMotionManner,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 
 import { motionClock } from "../../compose/internal/motionClock";
-import { motionManner } from "../../compose/internal/motionManner";
-import { SwimStroke } from "./SwimStroke";
-import { planSwimSurfacePaddle } from "./planSwimSurfacePaddle";
-import { prepareSurfaceSwimTransfer } from "./prepareSurfaceSwimTransfer";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
+import { prepareSurfaceStroke } from "../../compose/swim/prepareSurfaceStroke";
 import { surfaceSwimCycleInstants } from "../../compose/swim/surfaceSwimCycle";
-import { planSurfaceSwimCycle } from "../../compose/swim/surfaceSwimCycle";
 import { SURFACE_SWIM_CYCLE_CYCLE } from "../../compose/swim/surfaceSwimCycle";
 import { SURFACE_SWIM_CYCLE_PULL } from "../../compose/swim/surfaceSwimCycle";
 import { SURFACE_SWIM_CYCLE_PROPULSIVE } from "../../compose/swim/surfaceSwimCycle";
@@ -134,69 +131,21 @@ export namespace swim {
    * empty.
    * When the cycle count or the turn is out of range.
    */
-  export function plan(
+  export function template(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwim.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
-    const p: IAutoMovieMotionHumanSwim.IParams = context.params;
-    const body: IAutoMovieMotionHumanBody = context.body;
-    const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-    const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole(
-      "count",
-      p.count ?? (p.kind === "falter" ? 1 : 3),
-    );
-    if (p.kind === "falter") AutoMovieMotionHumanRefusal.Bound.within("count", cycles, 1, 1);
-    const trajectoryTurn: number = AutoMovieMotionHumanRefusal.Bound.within(
-      "turn",
-      p.turn ?? 0,
-      p.kind === "dogPaddle" ? -90 : 0,
-      p.kind === "dogPaddle" ? 90 : 0,
-      "deg",
-    );
-    const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
-      context,
-      p.manner,
-    );
-    const { entry, connect } = prepareSurfaceSwimTransfer(
-      context,
-      modifiers.tempo,
-    );
-    const water: number = p.water ?? entry.root.y + m.chestHeight;
-
-    if (p.kind === "dogPaddle" || p.kind === "falter")
-      return connect(
-        planSwimSurfacePaddle({
-          body,
-          entry,
-          water,
-          cycles,
-          tempo: modifiers.tempo,
-          turn: trajectoryTurn,
-          falter: p.kind === "falter",
-        }),
-      );
-    // The strokes written as keyed postures are planned by their own table.
-    if (p.kind !== "treadWater" && p.kind !== "frontCrawl")
-      return connect(
-        SwimStroke.plan(
-          {
-            body,
-            entry,
-            stroke: p.kind,
-            water,
-            cycles,
-            tempo: modifiers.tempo,
-          },
-          CLEAR,
-        ),
-      );
-    return connect(
-      planSurfaceSwimCycle(context, {
-        entry,
-        water,
-        prone: p.kind === "frontCrawl",
-        cycles,
-        modifiers,
-      }),
-    );
+  ): IAutoMovieMotionHumanPrepared {
+    const stroke: IHumanPlan = prepareSurfaceStroke(context);
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "surface", length: stroke.end, fixed: true, event: false },
+      ],
+    });
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases: { ...phases, events: () => [] },
+      base: prepareHumanPlan(stroke),
+      parts: [],
+      family: "swim",
+      interrupts,
+    });
   }
 }

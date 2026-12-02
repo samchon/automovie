@@ -7,10 +7,14 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPursuit,
+  IAutoMovieMotionHumanScheduledInstantSavedReference,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanGazeLayer } from "../../compose/internal/HumanGazeLayer";
+import {
+  type IHumanGazeModifier,
+  prepareHumanGazeLayer,
+} from "../../compose/internal/HumanGazeLayer";
 import { walkApproachChest } from "../../compose/locomotion/walkApproach";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { approach } from "../../everyday/internal/approach";
@@ -160,23 +164,16 @@ export namespace HumanPursuit {
   export const GLANCE: number = 0.6;
 
   /*
-   * Glances back at a pursuer, as a layer for the performance: each turns the
-   * eyes and the head toward the person's head and returns them ahead after
-   * `GLANCE` seconds, leaving the trunk to the run.
-   *
-   * ```ts
-   * layers: {
-   *   a: [HumanPursuit.glances("b", [1.5, 3.2])];
-   * }
-   * ```
+   * Glances back at a pursuer: each turns the eyes and head toward the person
+   * and returns them ahead after `GLANCE` seconds, leaving the trunk to the run.
    * Parameter at: The person looked back at, by subject id.
    * Parameter seconds: The film seconds at which a glance begins.
-   * Returns: The layer, for the fleeing performer's `layers`.
+   * Returns: The internal gaze posture modifier.
    */
   export function glances(
     at: string,
     seconds: readonly number[],
-  ): IAutoMovieMotionHumanLayer {
+  ): IHumanGazeModifier {
     return prepareHumanGazeLayer(
       seconds.map(
         (from: number): IAutoMovieMotionHumanGaze.ILayer => ({
@@ -206,10 +203,6 @@ export namespace HumanPursuit {
    * to look. Each stop is anchored `<name><index>` from 0, so `sweeps` can time
    * the looks to them and another action can sync to one.
    *
-   * ```ts
-   * const chain = HumanPursuit.search(AutoMovieMotionHumanChain.subject("a"), [p, q], "seek");
-   * new AutoMovieMotionHumanPerformance({ ..., composition: chain.node, layers: { a: HumanPursuit.sweeps(2, "seek") } });
-   * ```
    * Parameter chain: The searcher's chain so far.
    * Parameter places: The floor points visited, in order, world metres.
    * Parameter name: The stops' anchor prefix; `search` when absent.
@@ -235,7 +228,7 @@ export namespace HumanPursuit {
   }
 
   /*
-   * The looks of a search, as layers for the searcher: at each stop the eyes
+   * The looks of a search: at each stop the eyes
    * and the head turn `SEARCH.aside` degrees to the left for the first half of
    * the stop and to the right for the second, then return ahead. Each is
    * windowed on its stop's anchor, so it needs no film second.
@@ -243,13 +236,13 @@ export namespace HumanPursuit {
    * Parameter name: The stops' anchor prefix given to `search`; `search` when
    * absent.
    * Parameter pause: Seconds stood at each place, as given to `search`.
-   * Returns: One scheduled layer per stop, for the searcher's `layers`.
+   * Returns: One anchored gaze modifier factory per stop.
    */
   export function sweeps(
     count: number,
     name: string = "search",
     pause: number = SEARCH.pause,
-  ): IAutoMovieMotionHumanLayer.IScheduled[] {
+  ): IScheduledGaze[] {
     const to = (sign: number): IAutoMovieVector3 => ({
       x: 2 * sign * Math.sin((SEARCH.aside * Math.PI) / 180),
       y: 1.5,
@@ -260,24 +253,24 @@ export namespace HumanPursuit {
     const half: number = pause / 2;
     return Array.from(
       { length: count },
-      (_: unknown, index: number): IAutoMovieMotionHumanLayer.IScheduled => ({
+      (_: unknown, index: number): IScheduledGaze => ({
         start: { of: `${name}${index}` },
         end: { of: `${name}${index}`, event: "end" },
         layer: (
           window: IAutoMovieMotionHumanLayer.IWindow,
-        ): IAutoMovieMotionHumanLayer =>
+        ): IHumanGazeModifier =>
           prepareHumanGazeLayer(
             [
               {
                 target: { kind: "point", at: left, frame: "performer" },
-                from: window.start,
-                to: window.start + half,
+                start: window.start,
+                end: window.start + half,
                 with: "head",
               },
               {
                 target: { kind: "point", at: right, frame: "performer" },
-                from: window.start + half,
-                to: window.end,
+                start: window.start + half,
+                end: window.end,
                 with: "head",
               },
             ],
@@ -346,3 +339,10 @@ export namespace HumanPursuit {
  * The record of `ISEARCHItem`'s site.
  */
 type ISEARCHItem = { pause: number; aside: number };
+
+/* A search stop's anchor window and its internal gaze modifier factory. */
+interface IScheduledGaze {
+  start: IAutoMovieMotionHumanScheduledInstantSavedReference;
+  end: IAutoMovieMotionHumanScheduledInstantSavedReference;
+  layer(window: IAutoMovieMotionHumanLayer.IWindow): IHumanGazeModifier;
+}

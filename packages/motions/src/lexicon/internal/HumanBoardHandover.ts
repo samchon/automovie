@@ -164,12 +164,13 @@ export namespace HumanBoardHandover {
       partner.body.surfaces.regions[region];
     const bone: number = AutoMovieEngineBoneIndex[frame.bone];
     const wanted: readonly AutoMovieHumanoidBone[] = [frame.bone];
+    const bones = partner.prepareBones(wanted);
     const place: ReturnType<
       typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
     > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       frame,
     );
     return (t: number): IAutoMovieVector3 =>
-      place(partner.bones(t, wanted)[bone]!).point;
+      place(bones(t)[bone]!).point;
   }
 }

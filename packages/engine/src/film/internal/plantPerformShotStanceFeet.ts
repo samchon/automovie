@@ -128,9 +128,11 @@ export function plantPerformShotStanceFeet(
     }
 
     let support: IAutoMovieTimedGround | undefined;
+    let sampleMotion: ReturnType<typeof AutoMovieEngineMotionSampling.prepareSampleMotion> | undefined;
     const path: string = `$compiled[${JSON.stringify(actor)}].support`;
     const groundEvidence: IScopedGaitGround[] = [];
     if (scope !== undefined && admission !== undefined) {
+      const groundByWindow: (IScopedGaitGround | undefined)[] = [];
       const last: number = scope.windowStarts[scope.windowStarts.length - 1]!;
       if (last > admission.duration) {
         admission.out.push(
@@ -187,11 +189,10 @@ export function plantPerformShotStanceFeet(
             time <= motion.duration
           ) {
             const window: number = scope.indexAt(time);
-            let evidence: IScopedGaitGround | undefined = groundEvidence.find(
-              (entry: IScopedGaitGround): boolean => entry.window === window,
-            );
+            let evidence: IScopedGaitGround | undefined = groundByWindow[window];
             if (evidence === undefined) {
               evidence = { window, low: Infinity, high: -Infinity };
+              groundByWindow[window] = evidence;
               groundEvidence.push(evidence);
             }
             if (kind === "root") {
@@ -209,12 +210,12 @@ export function plantPerformShotStanceFeet(
 
       // The compiled clip may end before the shot. A later support boundary
       // still applies to the actor's held terminal position.
+      sampleMotion = motion === undefined
+        ? undefined
+        : AutoMovieEngineMotionSampling.prepareSampleMotion(motion);
       const terminalRoot: IAutoMovieVector3 =
-        motion === undefined
-          ? { x: 0, y: 0, z: 0 }
-          : (AutoMovieEngineMotionSampling.prepareSampleMotion(motion)(
-              motion.duration,
-            ).pose.root?.translation ?? { x: 0, y: 0, z: 0 });
+        (motion === undefined ? undefined : sampleMotion!(motion.duration).pose.root?.translation) ??
+        { x: 0, y: 0, z: 0 };
       for (const time of scope.boundaries) {
         if (time > admission.duration) break;
         if (motion !== undefined && time <= motion.duration) continue;
@@ -228,9 +229,6 @@ export function plantPerformShotStanceFeet(
     if (motion === undefined) continue;
     if (rig === null) {
       if (support !== undefined) {
-        const sampleAt: ReturnType<
-          typeof AutoMovieEngineMotionSampling.prepareSampleMotion
-        > = AutoMovieEngineMotionSampling.prepareSampleMotion(motion);
         for (const time of sampleStanceTimes(
           motion.duration,
           undefined,
@@ -238,7 +236,7 @@ export function plantPerformShotStanceFeet(
         ))
           support.at(
             time,
-            sampleAt(time).pose.root?.translation ?? {
+            sampleMotion!(time).pose.root?.translation ?? {
               x: 0,
               y: 0,
               z: 0,

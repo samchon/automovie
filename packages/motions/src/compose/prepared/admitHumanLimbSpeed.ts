@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { closeHumanArmPaceDuration } from "../../posture/internal/closeHumanArmPaceDuration";
-import { minimizeHumanBrent } from "../../posture/internal/minimizeHumanBrent";
+import { prepareMinimizeHumanBrent } from "../../posture/internal/minimizeHumanBrent";
 
 /*
  * Refuse a limb track whose hand or foot moves faster than a law's own pace.
@@ -25,12 +25,14 @@ export function admitHumanLimbSpeed(
   limit: number,
 ): void {
   const curve: IAutoMovieMotionHumanPreparedCurve = track.position;
+  const minimize: ReturnType<typeof prepareMinimizeHumanBrent> =
+    prepareMinimizeHumanBrent(TOLERANCE);
   const total: number =
     curve.times
       .slice(1)
       .reduce(
         (most: number, _: number, segment: number): number =>
-          Math.max(most, fastest(curve, segment)),
+          Math.max(most, fastest(curve, segment, minimize)),
         0,
       ) / limit;
   const span: number = curve.times[curve.times.length - 1]! - curve.times[0]!;
@@ -68,6 +70,7 @@ const TOLERANCE: number = 1e-9;
 function fastest(
   curve: IAutoMovieMotionHumanPreparedCurve,
   segment: number,
+  minimize: ReturnType<typeof prepareMinimizeHumanBrent>,
 ): number {
   const squared: (u: number) => number = prepareSquared(curve, segment);
   let greatest: number = 0;
@@ -78,11 +81,10 @@ function fastest(
   return Math.sqrt(
     Math.max(
       read[greatest]!,
-      -minimizeHumanBrent(
+      -minimize(
         (u: number): number => -squared(u),
         RATIOS[Math.max(0, greatest - 1)]!,
         RATIOS[Math.min(RATIOS.length - 1, greatest + 1)]!,
-        TOLERANCE,
       ).value,
     ),
   );

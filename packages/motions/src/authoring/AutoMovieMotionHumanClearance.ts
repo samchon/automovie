@@ -1,6 +1,8 @@
 import {
   AutoMovieEngineFilmTolerance,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionChain,
+  AutoMovieEngineMotionSampling,
   type AutoMovieEngineMotionKeyCurve,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
@@ -12,6 +14,9 @@ import type {
   IAutoMovieMotionChain,
   IAutoMovieMotionChainFabrik,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanClearance,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanDefault,
@@ -25,6 +30,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanSignature } from "../audit/AutoMovieMotionHumanSignature";
+import { humanFrameTurn } from "../posture/internal/humanFrameTurn";
+import { prepareHumanTrunkRegion } from "../compose/internal/solveHumanTrunkRegion";
+import { prepareFitHumanPlants } from "../posture/internal/prepareFitHumanPlants";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_ARMS } from "../posture/internal/HUMAN_BONES_ARMS";
 import { preparePoseBones } from "../posture/internal/preparePoseBones";
@@ -40,12 +49,17 @@ import { humanChainBetween } from "../compose/internal/humanChainBetween";
 import { prepareHumanChainPlace } from "../compose/internal/humanChainPlace";
 import { prepareHumanChainWrite } from "../compose/internal/humanChainWrite";
 import { prepareHumanChain } from "../compose/internal/prepareHumanChain";
-import { prepareHumanClearanceSubjectsFramed } from "../compose/internal/humanClearanceSubjectsFramed";
+import {
+  type IHumanClearanceFramed,
+  type IHumanClearanceFramedReader,
+  prepareHumanClearanceSubjectsFramed,
+} from "../compose/internal/humanClearanceSubjectsFramed";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 
-import { prepareHumanCollidersPlaced } from "../posture/internal/prepareHumanCollidersPlaced";
+import { prepareHumanColliderPlacementPlace } from "../posture/internal/humanColliderPlacementPlace";
+import { prepareFirstHumanBinding } from "./internal/prepareFirstHumanBinding";
 import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanColliderPlacementPlaced";
 
 /**
@@ -55,6 +69,157 @@ import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanCo
  * window by the least change of the parts' free joints.
  */
 export namespace AutoMovieMotionHumanClearance {
+  /**
+   * Fits the crown's duck under an opening's top and holds each solved share
+   * until the adjacent samples, with an eased lead beyond them.
+   */
+  export function prepareCrownOpening({
+    body,
+    position,
+    out,
+    top,
+    outside,
+    end,
+    samples,
+    lead,
+    read,
+    bow,
+    refuse,
+  }: {
+    body: IAutoMovieMotionHumanBody;
+    position: IAutoMovieVector3;
+    out: IAutoMovieVector3;
+    top: number;
+    outside: number;
+    end: number;
+    samples: number;
+    lead: number;
+    read: IAutoMovieMotionHumanActionPlan.Read;
+    bow: (
+      posture: IAutoMovieMotionHumanPosture,
+    ) => (ratio: number) => IAutoMovieMotionHumanPosture;
+    refuse: (t: number, excess: number) => never;
+  }): (t: number) => number {
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const crownAt: ReturnType<typeof prepareHumanTrunkRegion> =
+      prepareHumanTrunkRegion({ body, region: "crown" });
+    const over = (posture: IAutoMovieMotionHumanPosture): number => {
+      const crown: IAutoMovieVector3 = crownAt(posture).point;
+      const beyond: number =
+        (crown.x - position.x) * out.x + (crown.z - position.z) * out.z;
+      return beyond > outside ? -Infinity : crown.y - top;
+    };
+    const needs: ICrownDuckNeed[] = [];
+    for (let k: number = 0; k <= samples; ++k) {
+      const t: number = (k / samples) * end;
+      const posture: IAutoMovieMotionHumanPosture = read(t);
+      if (over(posture) <= 0) continue;
+
+      // This sample's trials change only the bowing joints' flexion.
+      const trial = bow(posture);
+      const overAt = (ratio: number): number => over(trial(ratio));
+      const excess: number = overAt(1);
+      if (excess > 0) refuse(t, excess);
+      let low: number = 0;
+      let high: number = 1;
+      for (let i: number = 0; i < 16; ++i) {
+        const middle: number = (low + high) / 2;
+        if (overAt(middle) > 0) low = middle;
+        else high = middle;
+      }
+      needs.push({ at: t, ratio: high });
+    }
+    // Hold each duck through its adjacent samples and ease it over the lead.
+    const spacing: number = end / samples;
+    const radius: number = lead + spacing;
+    const firstNeeded: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+        needs.length,
+        (index: number): number => needs[index]!.at,
+      );
+    return (t: number): number => {
+      const lo: number = firstNeeded(t - radius);
+      let most: number = 0;
+      for (let i: number = lo; i < needs.length; i++) {
+        const need: ICrownDuckNeed = needs[i]!;
+        if (need.at - t > radius) break;
+        most = Math.max(
+          most,
+          need.ratio *
+            share(
+              Math.min(
+                1,
+                Math.max(0, (radius - Math.abs(t - need.at)) / lead),
+              ),
+            ),
+        );
+      }
+      return most;
+    };
+  }
+
+  /**
+   * Measures the fitted body within a fixed opening's depth, in opening axes.
+   * Binds each collider shape before sampling the posture over the crossing.
+   */
+  export function prepareOpeningEnvelope(
+    body: IAutoMovieMotionHumanBody,
+    frame: IAutoMovieMotionHumanFrame,
+    toLocal: (point: IAutoMovieVector3) => IAutoMovieVector3,
+    depth: { near: number; far: number; margin: number },
+  ): (
+    plan: Pick<IAutoMovieMotionHumanActionPlan, "end" | "posture">,
+  ) => IOpeningEnvelope {
+    const inverse = humanFrameTurn(-frame.yaw);
+    const near = depth.near - depth.margin;
+    const far = depth.far + depth.margin;
+    const resolve = prepareResolveHumanPosture(body);
+    const plant = prepareFitHumanPlants(body);
+    const bones = preparePoseBones(body);
+    const colliders = prepareHumanColliderPlacementPlace(
+      body.colliders.segments,
+      (segment) =>
+        segment.shapes.map((shape) =>
+          AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
+        ),
+    );
+    return (plan) => {
+      const envelope: IOpeningEnvelope = { left: 0, right: 0, height: 0 };
+      for (const t of [
+        ...AutoMovieMotionHumanSignature.times(0, plan.end),
+        plan.end,
+      ]) {
+        const current = plan.posture(t);
+        const fit = resolve(current).pose;
+        const resolved = plant(body.projection(fit), current.limbs).pose;
+        for (const segment of colliders(bones(resolved))) {
+          const parent: IAutoMovieRigidTransform = {
+            position: toLocal(segment.pose.position),
+            rotation: AutoMovieEngineQuaternion.multiply(
+              inverse,
+              segment.pose.rotation,
+            ),
+          };
+          for (const readBounds of segment.prepared) {
+            const bounds = readBounds(parent);
+            if (bounds.max.z < near || bounds.min.z > far) continue;
+            envelope.left = Math.min(envelope.left, bounds.min.x);
+            envelope.right = Math.max(envelope.right, bounds.max.x);
+            envelope.height = Math.max(envelope.height, bounds.max.y);
+          }
+        }
+      }
+      return envelope;
+    };
+  }
+
+  /** Extrema of the body where it overlaps the opening, in the opening's axes. */
+  export interface IOpeningEnvelope {
+    left: number;
+    right: number;
+    height: number;
+  }
+
   /**
    * Signed distances between named parts and subjects, read on a posture;
    * negative inside.
@@ -97,39 +262,24 @@ export namespace AutoMovieMotionHumanClearance {
     );
     const resolve: ReturnType<typeof prepareResolveHumanPosture> =
       prepareResolveHumanPosture(context.body);
-    const framed: readonly (
-      | ((t: number) => readonly IAutoMovieMotionHumanColliders.IFramed[])
-      | undefined
-    )[] = props.subjects.map(
-      (
-        subject: IAutoMovieMotionHumanClearance.ISubject,
-      ):
-        | ((t: number) => readonly IAutoMovieMotionHumanColliders.IFramed[])
-        | undefined =>
-        subject.type === "own"
-          ? undefined
-          : prepareHumanClearanceSubjectsFramed(context, subject),
-    );
+    const framed: readonly (IHumanClearanceFramedReader | undefined)[] =
+      prepareFramedSubjects(context, props.subjects);
+    const readExternal: (readonly (IReadExternalSubject | undefined)[])[] =
+      parts.map((part) => preparePartExternal(part, framed));
     return (
       posture: IAutoMovieMotionHumanPosture,
       t: number,
     ): readonly IAutoMovieMotionHumanClearance.IDistance[] => {
       const bones: IAutoMovieResolvedBones = posed(resolve(posture).pose);
       const film: number = context.offset + t;
-      const subjects: readonly (readonly IAutoMovieMotionHumanColliders.IFramed[])[] =
-        framed.map(
-          (
-            frame:
-              | ((t: number) => readonly IAutoMovieMotionHumanColliders.IFramed[])
-              | undefined,
-          ): readonly IAutoMovieMotionHumanColliders.IFramed[] =>
-            frame === undefined ? [] : frame(film),
-        );
+      const subjects: IFramedSubjects = readFramedSubjects(framed, film);
       return parts.flatMap(
-        (measured: IMeasuredPart): IAutoMovieMotionHumanClearance.IDistance[] => {
-          const segments: readonly IHumanColliderPlacementPlaced<
-            readonly (IAgainst | undefined)[]
-          >[] = measured.segments(bones);
+        (
+          measured: IMeasuredPart,
+          p: number,
+        ): IAutoMovieMotionHumanClearance.IDistance[] => {
+          const segments: readonly IMeasuredPlacement[] =
+            measured.segments(bones);
           if (segments.length === 0)
             throw new AutoMovieMotionHumanRefusal({
               kind: "parameter",
@@ -142,15 +292,20 @@ export namespace AutoMovieMotionHumanClearance {
             (
               subject: IAutoMovieMotionHumanClearance.ISubject,
               i: number,
-            ): IAutoMovieMotionHumanClearance.IDistance => ({
-              part: measured.part,
-              subject,
-              distance: least(
-                segments,
-                measured.own[i]?.(bones) ?? subjects[i]!,
-                measured.own[i] === undefined ? undefined : i,
-              ),
-            }),
+            ): IAutoMovieMotionHumanClearance.IDistance => {
+              const external: IExternalSubject | undefined =
+                readExternal[p]![i]?.(subjects[i]!);
+              return {
+                part: measured.part,
+                subject,
+                distance: least(
+                  segments,
+                  external?.framed ?? measured.own[i]!(bones),
+                  i,
+                  external,
+                ),
+              };
+            },
           );
         },
       );
@@ -452,24 +607,42 @@ export namespace AutoMovieMotionHumanClearance {
  */
 interface IMeasuredPart {
   part: AutoMovieHumanoidBone;
-  segments: (
-    bones: IAutoMovieResolvedBones,
-  ) => IHumanColliderPlacementPlaced<readonly (IAgainst | undefined)[]>[];
+  profile: readonly IAutoMovieMotionHumanColliders.ISegment[];
+  segments: (bones: IAutoMovieResolvedBones) => IMeasuredPlacement[];
   own: readonly (
     | ((bones: IAutoMovieResolvedBones) => IHumanColliderPlacementPlaced<number>[])
     | undefined
   )[];
 }
 
+type IMeasuredPlacement = IHumanColliderPlacementPlaced<{
+  place: number;
+  own: readonly (IAgainst | undefined)[];
+}>;
+
 /*
- * The distance readers of one of a part's segments against an own subject's
- * segments, fixed with the body: by the subject's selected segment (the place
- * its placed segment carries) and each of their shapes.
+ * The distance readers of one of a part's segments against the subject's
+ * segments, by the subject's segment and each of their shapes.
  */
-type IAgainst = readonly (readonly (readonly ((
-  poseA: IAutoMovieRigidTransform,
-  poseB: IAutoMovieRigidTransform,
-) => number)[])[])[];
+type IAgainst = readonly (readonly (readonly IShapeDistance[])[])[];
+
+type IShapeDistance = ReturnType<
+  typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
+>;
+
+interface IExternalSubject {
+  readonly framed: readonly IHumanClearanceFramed[];
+  readonly against: readonly IAgainst[];
+}
+
+type IReadExternalSubject = (
+  framed: readonly IHumanClearanceFramed[],
+) => IExternalSubject;
+
+type IFramedSubjects = readonly (
+  | readonly IHumanClearanceFramed[]
+  | undefined
+)[];
 
 /*
  * A kept part: its chain of free joints and, for a leg, whether a posture's
@@ -532,6 +705,8 @@ function prepareMeasuredPart(
   part: AutoMovieHumanoidBone,
   subjects: readonly IAutoMovieMotionHumanClearance.ISubject[],
 ): IMeasuredPart {
+  const profile: readonly IAutoMovieMotionHumanColliders.ISegment[] =
+    selectedOf(context.body, [part]);
   const others: readonly (
     | readonly IAutoMovieMotionHumanColliders.ISegment[]
     | undefined
@@ -550,15 +725,17 @@ function prepareMeasuredPart(
   );
   return {
     part,
+    profile,
     // Each of the part's segments carries its distance readers against every
     // own subject's segments.
-    segments: prepareHumanCollidersPlaced(
-      context.body,
-      [part],
+    segments: prepareHumanColliderPlacementPlace(
+      profile,
       (
         segment: IAutoMovieMotionHumanColliders.ISegment,
-      ): readonly (IAgainst | undefined)[] =>
-        others.map(
+        place: number,
+      ): IMeasuredPlacement["prepared"] => ({
+        place,
+        own: others.map(
           (
             against:
               | readonly IAutoMovieMotionHumanColliders.ISegment[]
@@ -566,35 +743,96 @@ function prepareMeasuredPart(
           ): IAgainst | undefined =>
             against === undefined
               ? undefined
-              : against.map((b: IAutoMovieMotionHumanColliders.ISegment) =>
-                  segment.shapes.map((shape: IAutoMoviePhysicalShape) =>
-                    b.shapes.map((other: IAutoMoviePhysicalShape) =>
-                      AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
-                        shape,
-                        other,
-                      ),
-                    ),
-                  ),
-                ),
+              : prepareAgainst(segment.shapes, against),
         ),
+      }),
     ),
     // Each of a subject's segments carries its place in the subject's
     // selection.
-    own: subjects.map((subject: IAutoMovieMotionHumanClearance.ISubject) =>
-      subject.type === "own"
-        ? prepareHumanCollidersPlaced(
-            context.body,
-            subject.bones.filter(
-              (bone: AutoMovieHumanoidBone): boolean => bone !== part,
-            ),
+    own: others.map((segments) =>
+      segments === undefined
+        ? undefined
+        : prepareHumanColliderPlacementPlace(
+            segments,
             (
               _segment: IAutoMovieMotionHumanColliders.ISegment,
               place: number,
             ): number => place,
-          )
-        : undefined,
+          ),
     ),
   };
+}
+
+function prepareAgainst(
+  shapes: readonly IAutoMoviePhysicalShape[],
+  against: readonly Pick<IAutoMovieMotionHumanColliders.IFramed, "shapes">[],
+  prepare: typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance =
+    AutoMovieEnginePhysics.preparePhysicalShapePairDistance,
+): IAgainst {
+  return against.map((other) =>
+    shapes.map((shape) =>
+      other.shapes.map((target): IShapeDistance => prepare(shape, target)),
+    ),
+  );
+}
+
+function prepareFramedSubjects(
+  context: IAutoMovieMotionHumanActionContext,
+  subjects: readonly IAutoMovieMotionHumanClearance.ISubject[],
+): readonly (IHumanClearanceFramedReader | undefined)[] {
+  return subjects.map((subject) =>
+    subject.type === "own"
+      ? undefined
+      : prepareHumanClearanceSubjectsFramed(context, subject),
+  );
+}
+
+function readFramedSubjects(
+  framed: readonly (IHumanClearanceFramedReader | undefined)[],
+  film: number,
+): IFramedSubjects {
+  return framed.map((frame) => frame?.read(film));
+}
+
+function preparePartExternal(
+  part: IMeasuredPart,
+  subjects: readonly (IHumanClearanceFramedReader | undefined)[],
+): readonly (IReadExternalSubject | undefined)[] {
+  return subjects.map((subject): IReadExternalSubject | undefined => {
+    if (subject === undefined) return undefined;
+    const fixed = prepareFirstHumanBinding((): readonly IAgainst[] | null => {
+      const profile = subject.profile();
+      return profile === undefined ? null : prepareExternalAgainst(part, profile);
+    });
+    return (framed): IExternalSubject => ({
+      framed,
+      against: fixed() ?? prepareExternalAgainst(part, framed),
+    });
+  });
+}
+
+function prepareExternalAgainst(
+  part: IMeasuredPart,
+  against: readonly Pick<IAutoMovieMotionHumanColliders.IFramed, "shapes">[],
+): readonly IAgainst[] {
+  return part.profile.map(({ shapes }) =>
+    prepareAgainst(shapes, against, prepareExternalDistance),
+  );
+}
+
+function prepareExternalDistance(
+  shape: IAutoMoviePhysicalShape,
+  target: IAutoMoviePhysicalShape,
+): IShapeDistance {
+  try {
+    return AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shape, target);
+  } catch (error) {
+    // Keep a pair's error at its first distance read. An absent placed segment
+    // never reaches its pairs.
+    return (): never => {
+      throw error;
+    };
+  }
 }
 
 /*
@@ -634,35 +872,20 @@ function prepareKept(
     preferred === undefined
       ? undefined
       : prepareRestore(context.body, preferred, chains, requested);
-  const framed: readonly (
-    | ((t: number) => readonly IAutoMovieMotionHumanColliders.IFramed[])
-    | undefined
-  )[] = subjects.map(
-    (
-      subject: IAutoMovieMotionHumanClearance.ISubject,
-    ):
-      | ((t: number) => readonly IAutoMovieMotionHumanColliders.IFramed[])
-      | undefined =>
-      subject.type === "own"
-        ? undefined
-        : prepareHumanClearanceSubjectsFramed(context, subject),
-  );
+  const framed: readonly (IHumanClearanceFramedReader | undefined)[] =
+    prepareFramedSubjects(context, subjects);
+  const readExternal: (readonly (IReadExternalSubject | undefined)[])[] =
+    chains.map((chain) => preparePartExternal(chain, framed));
   return (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
   ): IAutoMovieMotionHumanPosture => {
     const film: number = context.offset + t;
     // Another entity's colliders do not move with this posture: read once.
-    const others: readonly (readonly IAutoMovieMotionHumanColliders.IFramed[] | null)[] =
-      framed.map(
-        (
-          frame:
-            | ((t: number) => readonly IAutoMovieMotionHumanColliders.IFramed[])
-            | undefined,
-        ): readonly IAutoMovieMotionHumanColliders.IFramed[] | null =>
-          frame === undefined ? null : frame(film),
-      );
-    const safe: IRestored | IStopped = keepSafe(others, posture);
+    const others: IFramedSubjects = readFramedSubjects(framed, film);
+    const external: readonly (readonly (IExternalSubject | undefined)[])[] =
+      readExternal.map((row) => row.map((read, i) => read?.(others[i]!)));
+    const safe: IRestored | IStopped = keepSafe(external, posture);
     if (!safe.success) {
       const short: string = (1000 * safe.short).toFixed(1);
       throw new AutoMovieMotionHumanRefusal({
@@ -680,7 +903,7 @@ function prepareKept(
       });
     }
     if (keepExtra === undefined) return safe.posture;
-    const extra: IRestored | IStopped = keepExtra(others, safe.posture);
+    const extra: IRestored | IStopped = keepExtra(external, safe.posture);
     return extra.success ? extra.posture : safe.posture;
   };
 }
@@ -690,7 +913,7 @@ function prepareKept(
  * second.
  */
 type IRestore = (
-  others: readonly (readonly IAutoMovieMotionHumanColliders.IFramed[] | null)[],
+  external: readonly (readonly (IExternalSubject | undefined)[])[],
   posture: IAutoMovieMotionHumanPosture,
 ) => IRestored | IStopped;
 
@@ -711,10 +934,7 @@ function prepareRestore(
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body, requested);
   return (
-    others: readonly (
-      | readonly IAutoMovieMotionHumanColliders.IFramed[]
-      | null
-    )[],
+    external: readonly (readonly (IExternalSubject | undefined)[])[],
     posture: IAutoMovieMotionHumanPosture,
   ): IRestored | IStopped => {
     let now: IAutoMovieMotionHumanPosture = posture;
@@ -724,31 +944,30 @@ function prepareRestore(
       let worst:
         | {
             chain: IKeptChain;
-            segments: readonly IHumanColliderPlacementPlaced<
-              readonly (IAgainst | undefined)[]
-            >[];
+            segments: readonly IMeasuredPlacement[];
             against: readonly IAutoMovieMotionHumanColliders.IFramed[];
-            subject: number | undefined;
+            subject: number;
+            external: IExternalSubject | undefined;
             short: number;
           }
         | undefined;
-      for (const chain of chains) {
-        const segments: readonly IHumanColliderPlacementPlaced<
-          readonly (IAgainst | undefined)[]
-        >[] = chain.segments(bones);
-        for (let j: number = 0; j < others.length; ++j) {
+      for (let i: number = 0; i < chains.length; ++i) {
+        const chain: IKeptChain = chains[i]!;
+        const segments: readonly IMeasuredPlacement[] = chain.segments(bones);
+        const subjects: readonly (IExternalSubject | undefined)[] = external[i]!;
+        for (let j: number = 0; j < subjects.length; ++j) {
+          const subject: IExternalSubject | undefined = subjects[j];
           const against: readonly IAutoMovieMotionHumanColliders.IFramed[] =
-            others[j] ?? chain.own[j]!(bones);
-          const subject: number | undefined =
-            others[j] === null ? j : undefined;
-          const distance: number = least(segments, against, subject);
+            subject?.framed ?? chain.own[j]!(bones);
+          const distance: number = least(segments, against, j, subject);
           const short: number = margins[j]! - distance;
           if (short > SHIFT && (worst === undefined || short > worst.short))
             worst = {
               chain,
               segments,
               against,
-              subject,
+              subject: j,
+              external: subject,
               short,
             };
         }
@@ -767,13 +986,7 @@ function prepareRestore(
       function shifted(axis: IAutoMovieVector3, sign: number): number {
         return least(
           worst!.segments.map(
-            (
-              placed: IHumanColliderPlacementPlaced<
-                readonly (IAgainst | undefined)[]
-              >,
-            ): IHumanColliderPlacementPlaced<
-              readonly (IAgainst | undefined)[]
-            > => ({
+            (placed: IMeasuredPlacement): IMeasuredPlacement => ({
               ...placed,
               pose: {
                 ...placed.pose,
@@ -786,6 +999,7 @@ function prepareRestore(
           ),
           worst!.against,
           worst!.subject,
+          worst!.external,
         );
       }
       const gradient: IAutoMovieVector3 = {
@@ -834,34 +1048,27 @@ const Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
  * Infinity when either holds none.
  */
 function least(
-  a: readonly IHumanColliderPlacementPlaced<
-    readonly (IAgainst | undefined)[]
-  >[],
-  b: readonly (IAutoMovieMotionHumanColliders.IFramed & {
-    prepared?: number;
-  })[],
-  subject: number | undefined,
+  a: readonly IMeasuredPlacement[],
+  b: readonly IHumanClearanceFramed[],
+  subject: number,
+  external: IExternalSubject | undefined,
 ): number {
   let best: number = Infinity;
-  for (const p of a)
-    p.shapes.forEach((shape: IAutoMoviePhysicalShape, k: number): void => {
-      for (const q of b)
-        q.shapes.forEach((other: IAutoMoviePhysicalShape, l: number): void => {
-          // An own subject's pairs are prepared with the body and read from
-          // the part's segment; another entity's shapes are first known at the
-          // second they are read (a prop's change from second to second).
-          const distance: (
-            poseA: IAutoMovieRigidTransform,
-            poseB: IAutoMovieRigidTransform,
-          ) => number =
-            subject === undefined
-              ? AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
-                  shape,
-                  other,
-                )
-              : p.prepared[subject]![q.prepared!]![k]![l]!;
+  for (const p of a) {
+    const readers: IAgainst =
+      external?.against[p.prepared.place] ?? p.prepared.own[subject]!;
+    for (let k: number = 0; k < p.shapes.length; ++k)
+      for (let j: number = 0; j < b.length; ++j) {
+        const q = b[j]!;
+        const pairs = readers[q.prepared ?? j]![k]!;
+        for (const distance of pairs)
           best = Math.min(best, distance(p.pose, q.pose));
-        });
-    });
+      }
+  }
   return best;
+}
+
+interface ICrownDuckNeed {
+  at: number;
+  ratio: number;
 }

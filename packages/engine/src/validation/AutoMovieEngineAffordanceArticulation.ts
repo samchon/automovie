@@ -79,7 +79,7 @@ export namespace AutoMovieEngineAffordanceArticulation {
     affordances: readonly IAutoMovieAffordance[],
     id: string,
   ): string | null {
-    const path: IAutoMovieAffordance[] | null = chain(affordances, id);
+    const path: IAutoMovieAffordance[] | null = chain(index(affordances), id);
     return path === null ? null : path[path.length - 1]!.id;
   }
 
@@ -93,50 +93,98 @@ export namespace AutoMovieEngineAffordanceArticulation {
     affordances: readonly IAutoMovieAffordance[],
     id: string,
   ): (value: number) => IAutoMovieAffordanceArticulation.IInput {
-    const path: IAutoMovieAffordance[] | null = chain(affordances, id);
-    if (path === null)
-      return (value: number): IAutoMovieAffordanceArticulation.IInput => ({
-        success: false,
-        kind: "reference",
-        id,
-        travel: value,
-      });
+    const byId = index(affordances);
+    const path: IAutoMovieAffordance[] | null = chain(byId, id);
+    return path === null
+      ? (value) => reference(id, value)
+      : prepareInputPath(
+          path.map((at) => prepareInputLink(at, byId)),
+          id,
+        );
+  }
+
+  /** Stage the authored inputs of a fixed model for independent state reads. */
+  export function prepareInputs(
+    byId: ReadonlyMap<string, IAutoMovieAffordance>,
+  ): (id: string, value: number) => IAutoMovieAffordanceArticulation.IInput {
+    const links: Map<string, IInputLink> = new Map();
+    for (const at of byId.values())
+      if (KINDS.includes(at.kind)) links.set(at.id, prepareInputLink(at, byId));
+    const readers = new Map<string, ReturnType<typeof prepareInputPath>>();
+    for (const id of links.keys()) {
+      const path: IAutoMovieAffordance[] | null = chain(byId, id);
+      if (path !== null)
+        readers.set(
+          id,
+          prepareInputPath(path.map((entry) => links.get(entry.id)!), id),
+        );
+    }
+    return (id, value) => readers.get(id)?.(value) ?? reference(id, value);
+  }
+
+  function reference(
+    id: string,
+    travel: number,
+  ): IAutoMovieAffordanceArticulation.IInput {
+    return { success: false, kind: "reference", id, travel };
+  }
+
+  function prepareInputLink(
+    at: IAutoMovieAffordance,
+    byId: ReadonlyMap<string, IAutoMovieAffordance>,
+  ): IInputLink {
+    const follows = at.follows;
+    const leader: IAutoMovieAffordance | undefined =
+      follows === undefined ? undefined : byId.get(follows.id);
+    return {
+      id: at.id,
+      range: AutoMovieEngineAffordanceValidation.affordanceTravelRange(at),
+      leader: follows?.id,
+      inverse:
+        follows?.reversible !== true || leader === undefined
+          ? undefined
+          : AutoMovieEngineAffordanceValidation.prepareAffordanceLeadingTravel(
+              follows,
+              AutoMovieEngineAffordanceValidation.affordanceTravelRange(leader),
+            ),
+    };
+  }
+
+  function prepareInputPath(
+    path: readonly IInputLink[],
+    id: string,
+  ): (value: number) => IAutoMovieAffordanceArticulation.IInput {
     return (value: number): IAutoMovieAffordanceArticulation.IInput => {
       let travel: number = value;
-      for (let k: number = 0; k < path.length; k++) {
-        const at: IAutoMovieAffordance = path[k]!;
-        const { minimum, maximum } = AutoMovieEngineAffordanceValidation.affordanceTravelRange(at);
+      for (const at of path) {
+        const { minimum, maximum } = at.range;
         if (
           (minimum !== null && travel < minimum) ||
           (maximum !== null && travel > maximum)
         )
           return { success: false, kind: "range", id: at.id, travel };
-        if (at.follows === undefined)
+        if (at.leader === undefined)
           return { success: true, id: at.id, travel };
-        if (at.follows.reversible !== true)
+        if (at.inverse === undefined)
           return {
             success: false,
             kind: "follower",
             id: at.id,
             travel,
-            leader: at.follows.id,
+            leader: at.leader,
           };
-        const leading: number | null = AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(
-          at.follows,
-          travel,
-          AutoMovieEngineAffordanceValidation.affordanceTravelRange(path[k + 1]!),
-        );
+        const leading: number | null = at.inverse(travel);
         if (leading === null)
           return {
             success: false,
             kind: "inverse",
             id: at.id,
             travel,
-            leader: at.follows.id,
+            leader: at.leader,
           };
         travel = leading;
       }
-      return { success: false, kind: "reference", id, travel: value };
+      return reference(id, value);
     };
   }
 
@@ -151,16 +199,18 @@ export namespace AutoMovieEngineAffordanceArticulation {
     state: Readonly<Record<string, number>>,
     id: string,
   ): number | null {
-    const path: IAutoMovieAffordance[] | null = chain(affordances, id);
+    const byId = index(affordances);
+    const path: IAutoMovieAffordance[] | null = chain(byId, id);
     if (path === null) return null;
     const degree: string = path[path.length - 1]!.id;
     let value: number = 0;
     let found: boolean = false;
     for (const [authored, requested] of Object.entries(state)) {
-      if (leader(affordances, authored) !== degree) continue;
+      const source: IAutoMovieAffordance[] | null = chain(byId, authored);
+      if (source === null || source[source.length - 1]!.id !== degree) continue;
       if (found) return null;
-      const resolved: IAutoMovieAffordanceArticulation.IInput = prepareInput(
-        affordances,
+      const resolved: IAutoMovieAffordanceArticulation.IInput = prepareInputPath(
+        source.map((at) => prepareInputLink(at, byId)),
         authored,
       )(requested);
       if (!resolved.success) return null;
@@ -177,22 +227,30 @@ export namespace AutoMovieEngineAffordanceArticulation {
    * invalid reference or cycle.
    */
   function chain(
-    affordances: readonly IAutoMovieAffordance[],
+    byId: ReadonlyMap<string, IAutoMovieAffordance>,
     id: string,
   ): IAutoMovieAffordance[] | null {
     const path: IAutoMovieAffordance[] = [];
-    function named(name: string): IAutoMovieAffordance | undefined {
-      return [...affordances].reverse().find(
-        (affordance: IAutoMovieAffordance): boolean => affordance.id === name,
-      );
-    }
-    let at: IAutoMovieAffordance | undefined = named(id);
+    let at: IAutoMovieAffordance | undefined = byId.get(id);
     for (;;) {
       if (at === undefined || !KINDS.includes(at.kind) || path.includes(at))
         return null;
       path.push(at);
       if (at.follows === undefined) return path;
-      at = named(at.follows.id);
+      at = byId.get(at.follows.id);
     }
   }
+
+  function index(
+    affordances: readonly IAutoMovieAffordance[],
+  ): ReadonlyMap<string, IAutoMovieAffordance> {
+    return new Map(affordances.map((affordance) => [affordance.id, affordance]));
+  }
+}
+
+interface IInputLink {
+  id: string;
+  range: ReturnType<typeof AutoMovieEngineAffordanceValidation.affordanceTravelRange>;
+  leader: string | undefined;
+  inverse: ((travel: number) => number | null) | undefined;
 }

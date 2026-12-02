@@ -142,7 +142,7 @@ export namespace settlePhysicalBodies {
    */
   export function prepareReach(context: IContext): () => void {
     const { bound }: IContext = context;
-    const boxes: () => IBox[] = prepareBoxes(context);
+    const { read: boxes } = prepareBoxes(context);
     const rouses: (() => void)[] = context.input.bodies.map(
       (_: IAutoMoviePhysicalSimulationInput.IBody, at: number): (() => void) =>
         prepareRouse(bound, at),
@@ -193,18 +193,25 @@ export namespace settlePhysicalBodies {
   ): (step: number, t: number) => void {
     const { input, bound }: IContext = context;
     const limit: number = input.settleDuration! * input.rate;
-    const boxes: () => IBox[] = prepareBoxes(context);
+    const { entries, read: boxes } = prepareBoxes(context);
+    const colliderPlaces: Map<AutoMovieEngineXpbdBody, number[]> = new Map();
+    for (const [place, { collider }] of entries.entries()) {
+      const places: number[] | undefined = colliderPlaces.get(collider.body);
+      if (places === undefined) colliderPlaces.set(collider.body, [place]);
+      else places.push(place);
+    }
     const bodies: ISettleBody[] = input.bodies.map(
       (
         body: IAutoMoviePhysicalSimulationInput.IBody,
         at: number,
       ): ISettleBody => ({
         passive: preparePassive(context, body, at),
-        quiet: prepareQuiet(context, at),
+        quiet: prepareQuiet(context, at, colliderPlaces),
       }),
     );
     return (step: number, t: number): void => {
-      const scene: IBox[] = boxes().filter(
+      const current: IBox[] = boxes();
+      const scene: IBox[] = current.filter(
         (entry: IBox): boolean =>
           entry.owner < 0 || bound.settled[entry.owner] === undefined,
       );
@@ -230,7 +237,7 @@ export namespace settlePhysicalBodies {
 
       const quietness: boolean[] = bodies.map(
         ({ passive, quiet }: ISettleBody, at: number): boolean =>
-          bound.settled[at] === undefined && passive(step, t) && quiet(scene),
+          bound.settled[at] === undefined && passive(step, t) && quiet(current),
       );
       // Each body's island, -1 without a collider, and by island whether every
       // member is still.
@@ -262,7 +269,8 @@ export namespace settlePhysicalBodies {
           fewest[name]! <= limit
         )
           continue;
-        const held: Record<string, IAutoMoviePhysicalSegmentState> = {};
+        const held: Record<string, IAutoMoviePhysicalSegmentState> =
+          Object.create(null);
         for (const [segment, rigid] of bound.segments[at]!.entries()) {
           held[bound.bones[at]![segment]!] = {
             position: rigid.translation(),
@@ -316,10 +324,13 @@ export namespace settlePhysicalBodies {
     found: IAutoMovieContactReceipt[],
     t: number,
   ) => void {
+    const bodies: Map<string, number> = new Map();
+    for (const [place, id] of bound.ids.entries())
+      if (!bodies.has(id)) bodies.set(id, place);
     function resting(side: IAutoMovieContactReceipt["a"]): boolean {
       return (
         side.body === "floor" ||
-        bound.settled[bound.ids.indexOf(side.body)] !== undefined
+        bound.settled[bodies.get(side.body) ?? -1] !== undefined
       );
     }
     return (
@@ -388,12 +399,11 @@ export namespace settlePhysicalBodies {
   }
 
   /*
-   * One collider's world bounds, its rigid body and the index of the scene body
-   * owning it, -1 when the binding names none.
+   * One collider's world bounds and its scene body index, -1 when the
+   * binding names none.
    */
   interface IBox {
     owner: number;
-    rigid: AutoMovieEngineXpbdBody;
     box: IAutoMoviePhysicalShapeBounds.IResult;
   }
 
@@ -430,7 +440,10 @@ export namespace settlePhysicalBodies {
    * Prepare every collider but the floor's, in creation order, each read with
    * its bounds at its current pose.
    */
-  function prepareBoxes(context: IContext): () => IBox[] {
+  function prepareBoxes(context: IContext): {
+    entries: readonly IOwnedCollider[];
+    read: () => IBox[];
+  } {
     const entries: IOwnedCollider[] = context.world.colliders
       .filter(
         (collider: AutoMovieEngineXpbdCollider): boolean =>
@@ -440,14 +453,16 @@ export namespace settlePhysicalBodies {
         owner: context.bound.owners[collider.handle] ?? -1,
         collider,
       }));
-    return (): IBox[] =>
-      entries.map(
-        ({ owner, collider }: IOwnedCollider): IBox => ({
-          owner,
-          rigid: collider.body,
-          box: collider.bounds(),
-        }),
-      );
+    return {
+      entries,
+      read: (): IBox[] =>
+        entries.map(
+          ({ owner, collider }: IOwnedCollider): IBox => ({
+            owner,
+            box: collider.bounds(),
+          }),
+        ),
+    };
   }
 
   /*
@@ -473,22 +488,19 @@ export namespace settlePhysicalBodies {
     const withdrawn: (
       target: IAutoMoviePhysicalSimulationInput.ITarget,
     ) => boolean = preparePhysicalBodyWithdrawn(body, at, context.bound);
-    return (step: number, t: number): boolean =>
-      AutoMovieEnginePhysicalSpanPose.play(
-        context.bound,
-        body,
-        context.recovery[body.id],
-        t,
-      ) === undefined &&
-      withdrawn(
-        AutoMovieEnginePhysicalTracking.sampleTarget(
-          body,
-          body.targets[step]!,
-          context.contacts,
-          t,
-          context.bound.contactReleased,
-        ),
-      );
+    const sampleTarget: ReturnType<typeof AutoMovieEnginePhysicalTracking.prepareSampleTarget> =
+      AutoMovieEnginePhysicalTracking.prepareSampleTarget(body);
+    const play = AutoMovieEnginePhysicalSpanPose.preparePlay(context.bound, body);
+    return (step: number, t: number): boolean => {
+      if (play(context.recovery[body.id], t) !== undefined) return false;
+      const before: boolean = context.bound.contactReleased[at] === true;
+      const { target, released } = sampleTarget(body.targets[step]!, context.contacts, t, before);
+      if (released && !before) {
+        context.bound.contactReleased[at] = true;
+        context.bound.contactReleaseOrder.push(at);
+      }
+      return withdrawn(target);
+    };
   }
 
   /*
@@ -520,15 +532,22 @@ export namespace settlePhysicalBodies {
   function prepareQuiet(
     context: IContext,
     at: number,
+    colliderPlaces: ReadonlyMap<AutoMovieEngineXpbdBody, readonly number[]>,
   ): (scene: readonly IBox[]) => boolean {
     const { input, bound }: IContext = context;
     const limit: number = input.contactTolerance! * input.rate;
+    const segments = bound.segments[at]!.map((rigid) => ({
+      rigid,
+      places: colliderPlaces.get(rigid) ?? [],
+    }));
     return (scene: readonly IBox[]): boolean => {
-      for (const rigid of bound.segments[at]!) {
+      for (const { rigid, places } of segments) {
         const centre: IAutoMovieVector3 = rigid.worldCom();
         let reach: number = 0;
-        for (const entry of scene) {
-          if (entry.rigid !== rigid) continue;
+        for (const place of places) {
+          const entry: IBox = scene[place]!;
+          if (entry.owner >= 0 && bound.settled[entry.owner] !== undefined)
+            continue;
           for (const x of [entry.box.min.x, entry.box.max.x])
             for (const y of [entry.box.min.y, entry.box.max.y])
               for (const z of [entry.box.min.z, entry.box.max.z])

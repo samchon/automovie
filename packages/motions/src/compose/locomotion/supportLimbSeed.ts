@@ -2,14 +2,11 @@ import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
-  IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 import { humanLimbChain } from "../../posture/internal/humanLimbChain";
 
@@ -37,24 +34,20 @@ export function prepareSupportLimbSeed(
   body: IAutoMovieMotionHumanBody,
   limb: AutoMovieHumanLimb,
 ): (
-  a: IAutoMovieMotionHumanPosture,
-  b: IAutoMovieMotionHumanPosture,
+  departed: IAutoMoviePose,
+  arrived: IAutoMoviePose,
 ) => ((ratio: number) => IAutoMovieSwivelSeed) | undefined {
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
   const seedOf: ReturnType<typeof prepareReadHumanLimbSeed> =
     prepareReadHumanLimbSeed(body, limb);
   const middle: AutoMovieHumanoidBone = humanLimbChain(limb).lower;
+  // Resolution assembles the skeleton's joint order before replacing fits.
+  const middlePlace: number = body.skeleton.bones.findIndex(
+    ({ bone }) => bone === middle,
+  );
   function bent(pose: IAutoMoviePose): number {
-    return Math.abs(
-      pose.joints.find(
-        (joint: IAutoMovieJointPose): boolean => joint.bone === middle,
-      )?.flexion ?? 0,
-    );
+    return Math.abs(pose.joints[middlePlace]?.flexion ?? 0);
   }
-  return (a, b) => {
-    const departed: IAutoMoviePose = resolve(a).pose;
-    const arrived: IAutoMoviePose = resolve(b).pose;
+  return (departed, arrived) => {
     const from: IAutoMovieSwivelSeed | null = seedOf(departed);
     const to: IAutoMovieSwivelSeed | null = seedOf(arrived);
     if (from === null || to === null) return undefined;

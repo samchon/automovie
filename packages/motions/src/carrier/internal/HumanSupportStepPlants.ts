@@ -176,7 +176,7 @@ export namespace HumanSupportStepPlants {
     /*
      * The step's start, film seconds.
      */
-    start: number;
+    offset: number;
 
     /*
      * A support's affordances and its frame at a film second.
@@ -194,17 +194,22 @@ export namespace HumanSupportStepPlants {
     context: ISurfacesContext,
     prop: string,
   ): (t: number) => ISurface[] {
+    const offset: number = context.offset;
     const reader: ReturnType<ISurfacesContext["prop"]> = context.prop(prop);
-    const items: IAutoMovieAffordance[] = (
+    const items: ISurfaceSite[] = (
       reader.prop.affordances ?? []
-    ).filter((item: IAutoMovieAffordance): boolean => item.kind === "surface");
+    ).flatMap((item: IAutoMovieAffordance): ISurfaceSite[] =>
+      item.kind === "surface"
+        ? [{ item, read: reader.prepareSite?.(item.id) }]
+        : [],
+    );
     return (t: number): ISurface[] => {
-      const seconds: number = context.start + t;
+      const seconds: number = offset + t;
       // The support's frame is read once, when the first surface without a
       // displayed site of its own needs it.
       const shown: (IAutoMovieRigidTransform | undefined)[] = items.map(
-        (item: IAutoMovieAffordance): IAutoMovieRigidTransform | undefined =>
-          reader.site?.(item.id, seconds),
+        ({ read }: ISurfaceSite): IAutoMovieRigidTransform | undefined =>
+          read?.(seconds),
       );
       const frame:
         | Pick<IAutoMovieRigidTransform, "position" | "rotation">
@@ -233,7 +238,7 @@ export namespace HumanSupportStepPlants {
         };
       }
       return items
-        .map((item: IAutoMovieAffordance, index: number): ISurface => {
+        .map(({ item }: ISurfaceSite, index: number): ISurface => {
           const displayed: IAutoMovieRigidTransform | undefined = shown[index];
           const site: IAutoMovieRigidTransform =
             displayed ?? placed(item, frame!);
@@ -576,7 +581,13 @@ export namespace HumanSupportStepPlants {
     /*
      * Optional displayed material frame of an articulated surface.
      */
-    site?(id: string, seconds: number): IAutoMovieRigidTransform;
+    prepareSite?(id: string): (t: number) => IAutoMovieRigidTransform;
+  }
+
+  /* An authored support surface and its displayed site reader. */
+  interface ISurfaceSite {
+    item: IAutoMovieAffordance;
+    read: ((t: number) => IAutoMovieRigidTransform) | undefined;
   }
 }
 

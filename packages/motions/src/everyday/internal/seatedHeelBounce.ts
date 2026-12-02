@@ -60,16 +60,9 @@ export namespace seatedHeelBounce {
    * A sequence of positive heel beats determines its duration in seconds.
    */
   export function beatDuration(beats: number, cadence: number): number {
-    if (beats < 1)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "count",
-        value: beats,
-        reason: "a heel bounce consists of a positive whole number of beats",
-        fix: "specify one or more whole beats",
-      });
-    const duration: number = beats / cadence;
-    if (cadence <= 0 || duration <= 0)
+    const count: number = AutoMovieMotionHumanRefusal.Bound.integer("count", beats);
+    const duration: number = count / cadence;
+    if (!(cadence > 0 && duration > 0))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "cadence",

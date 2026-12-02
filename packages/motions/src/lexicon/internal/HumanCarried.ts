@@ -3,11 +3,11 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanCarryHumanPosture,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
@@ -67,8 +67,9 @@ export namespace HumanCarried {
           context.performer(by);
         const held: IAutoMovieMotionHumanPosture = context.entry.posture;
         const index: number = AutoMovieEngineBoneIndex[bone];
+        const bones = carrier.prepareBones();
         function frame(t: number): IAutoMovieMotionHumanCarryHumanPosture.IFrame {
-          const resolved: IAutoMovieResolvedBone | undefined = carrier.bones(
+          const resolved: IAutoMovieResolvedBone | undefined = bones(
             context.offset + t,
           )[index];
           if (resolved === undefined)
@@ -137,44 +138,41 @@ export namespace HumanCarried {
    * that leave nothing to hold (`lift`); and the couple's refusals, such as a
    * borne mass no lean of the bearer balances (`extra`).
    */
-  export const borne: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCarried.IBorne> =
-    AutoMovieMotionHumanAuthoring.law({
-      name: "borne",
+  export function borne(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarried.IBorne>,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      ...HumanCarriedAct.borne(context, CARRIES, TAKE),
       interrupts: {
         any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
       },
       yields: ["head"],
-      plan: (
-        context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarried.IBorne>,
-      ): IAutoMovieMotionHumanAuthoring.IAct =>
-        HumanCarriedAct.borne(context, CARRIES, TAKE),
     });
+  }
 
   /*
    * Hold a person in a named carry: the bearer's hands reach the carry's holds
    * on the person named by `of` over the lift, hold them, and let go over the
    * set-down, with the same parameters as that person's `borne`. Performed over
-   * the bearer's own action (`carrier.walk(...).over((o) => o.registered(
-   * "bearing", ...))`), it claims only the arms that hold; performed alone, a
-   * lone bearer also takes the carry's stance and tips about its feet by the
+   * the bearer's own action, it claims only the arms that hold. A lone
+   * bearer also takes the carry's stance and tips about its feet by the
    * pair's balance. With two helpers each names the other by `beside`, the one
    * whose carry is the other side's being the second.
    *
    * It lasts `hold` seconds, 2 when absent. Refused: no person carried named
    * (`of`), and as `borne` refuses.
    */
-  export const bearing: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCarried.IBearing> =
-    AutoMovieMotionHumanAuthoring.law({
-      name: "bearing",
+  export function bearing(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarried.IBearing>,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      ...HumanCarriedAct.bearing(context, CARRIES, TAKE),
       interrupts: {
         any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
       },
       overlay: true,
-      plan: (
-        context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarried.IBearing>,
-      ): IAutoMovieMotionHumanAuthoring.IAct =>
-        HumanCarriedAct.bearing(context, CARRIES, TAKE),
     });
+  }
 
   /*
    * Seconds the body takes to be lifted onto its bearer, and the bearer's hands

@@ -236,6 +236,9 @@ function equineDraft(
     instants: [],
     at: (seconds: number): HorseSample =>
       ride.at(events.connect + hold(seconds)),
+    ...(ride.read === undefined
+      ? {}
+      : { read: (seconds: number) => ride.read!(events.connect + hold(seconds)) }),
     frame: (
       id: AutoMovieArchetypeEquine.Affordance,
       seconds: number,
@@ -243,6 +246,7 @@ function equineDraft(
   };
   const traces: AutoMovieArchetypeRide.ILine[] =
     AutoMovieArchetypeCart.lines(cart);
+  const sag = EquineHarness.prepareSlack(params.sag, SAG_POINTS);
   const footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
     params.footing === undefined
       ? undefined
@@ -265,10 +269,7 @@ function equineDraft(
             );
           return { point: landing.point, normal: landing.normal };
         };
-  const towed: AutoMovieArchetypeRide.ITowedRide<
-    AutoMovieArchetypeCart.Affordance,
-    AutoMovieArchetypeCart.Dimension
-  > = AutoMovieArchetypeRide.towed(leader, "hitch", cart, "coupling", {
+  const towed = AutoMovieArchetypeRide.towed(leader, "hitch", cart, "coupling", {
     type: "terrain",
     support: ArchetypeTowing.requireSingleAxle(
       cart,
@@ -310,7 +311,9 @@ function equineDraft(
         : stage === "connection" || stage === "brake"
           ? "slack"
           : "detached";
-    const sample: CartSample = towed.at(hold(seconds - events.connect));
+    const towTime: number = hold(seconds - events.connect);
+    const tow = towed.readTow(towTime);
+    const sample: CartSample = tow.trailer;
     const laid: readonly AutoMovieArchetypeRide.ILineState[] =
       sample.lines ?? [];
     const standing: boolean =
@@ -319,7 +322,7 @@ function equineDraft(
       stage,
       tension,
       breeching: stage === "brake",
-      horse: ride.at(seconds),
+      horse: seconds === events.connect + towTime ? tow.leader : ride.at(seconds),
       cart: sample.archetype,
       placement: sample.placement,
       traces:
@@ -351,12 +354,7 @@ function equineDraft(
   ): AutoMovieArchetypeRide.ILineState {
     return {
       ...line,
-      points: EquineHarness.slack(
-        line.points[0]!,
-        line.points.at(-1)!,
-        params.sag,
-        SAG_POINTS,
-      ),
+      points: sag(line.points[0]!, line.points.at(-1)!),
     };
   }
 

@@ -112,7 +112,7 @@ export const RUN_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] = {
  * run carries the body by its root and legs; the run's own trunk shows only
  * where no overlay claims it.
  */
-export const RUN_YIELDS: IAutoMovieMotionHumanActionLaw["yields"] = [
+export const RUN_YIELDS: NonNullable<IAutoMovieMotionHumanActionLaw["yields"]> = [
   "trunk",
   "head",
   "leftHand",

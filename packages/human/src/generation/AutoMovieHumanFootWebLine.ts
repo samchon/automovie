@@ -27,6 +27,8 @@ export namespace AutoMovieHumanFootWebLine {
     input: IAutoMovieHumanFootWebLine.IInput,
   ): IAutoMovieHumanFootWebLine.IWebLine {
     const frame: IAutoMovieHumanFootFrame.IFrame = input.frame;
+    const across: (a: number) => number =
+      AutoMovieHumanFootCrestForefoot.prepareAcross();
 
     // Each cleft in the foot's own plan (along, across), mm, moved back by
     // half the forefoot's own height at the cleft: the web's margin radius.
@@ -34,7 +36,7 @@ export namespace AutoMovieHumanFootWebLine {
       (c: readonly [number, number]): [number, number] => [
         (c[1] - AutoMovieHumanFootPrior.PRIOR.ankle[1]) * frame.B,
         (c[0] - AutoMovieHumanFootPrior.PRIOR.ankle[0]) * frame.L -
-          0.5 * height(input.depth(c[0]), c[0], c[1]) * frame.L,
+          0.5 * height(input.depth(c[0]), across(c[0]), c[1]) * frame.L,
       ],
     );
 
@@ -88,11 +90,10 @@ export namespace AutoMovieHumanFootWebLine {
  * `y = y_l + (y_c - y_l) sqrt(1 - x^2)`, `x = (u - u_c) / (1 - u_c)`; a cleft
  * on the crest's medial side reads the crest's own height.
  * Parameter crest: The crest's height at the cleft's place along the foot, foot lengths.
- * Parameter a: The cleft's place along the foot, foot lengths.
+ * Parameter uc: The crest's across place at the cleft, in foot breadths.
  * Parameter u: The cleft's across place, foot breadths.
  */
-function height(crest: number, a: number, u: number): number {
-  const uc: number = AutoMovieHumanFootCrestForefoot.across(a);
+function height(crest: number, uc: number, u: number): number {
   const yl: number = AutoMovieHumanFootLateralForefoot.ringHeight();
   const x: number = Math.min(1, Math.max(0, (u - uc) / (1 - uc)));
 

@@ -23,6 +23,7 @@ import type {
   IAutoMovieFramedSubject,
   IAutoMoviePointSubjectBox,
   IAutoMovieSampledChannel,
+  IAutoMovieSampledFormationMotion,
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
@@ -305,28 +306,40 @@ export namespace AutoMovieEngineFraming {
   export function formationSubjectBox(
     props: IAutoMovieFormationSubjectBox.IProps,
   ): IAutoMovieSubjectBox {
-    const moved: IAutoMovieFormationBounds = AutoMovieEnginePopulationFormation.transformFormationBounds(
-      props.formation.bounds,
-      props.formation.anchor,
-      AutoMovieEnginePopulationFormation.sampleFormationMotion(
-        props.motions,
-        props.formation.id,
-        Math.max(0, props.seconds),
-      ),
-      props.formation.facingDeg,
+    const motion = AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(
+      props.motions,
+      props.formation.id,
     );
-    const pad: number = Math.max(0, props.formation.projectionRadius);
-    return {
-      min: {
-        x: moved.min.x - pad,
-        y: moved.min.y + props.member.min,
-        z: moved.min.z - pad,
-      },
-      max: {
-        x: moved.max.x + pad,
-        y: moved.max.y + props.member.max,
-        z: moved.max.z + pad,
-      },
+    return prepareFormationSubjectBox(props.formation, props.member)(
+      motion(Math.max(0, props.seconds)),
+    );
+  }
+
+  /** Prepare a formation's padded footprint for its sampled motion. */
+  export function prepareFormationSubjectBox(
+    formation: IAutoMovieCompiledFormation,
+    member: IAutoMovieFormationMemberExtent.IResult,
+  ): (motion: IAutoMovieSampledFormationMotion) => IAutoMovieSubjectBox {
+    const pad: number = Math.max(0, formation.projectionRadius);
+    const bounds = AutoMovieEnginePopulationFormation.prepareTransformFormationBounds(
+      formation.bounds,
+      formation.anchor,
+      formation.facingDeg,
+    );
+    return (motion: IAutoMovieSampledFormationMotion): IAutoMovieSubjectBox => {
+      const moved: IAutoMovieFormationBounds = bounds(motion);
+      return {
+        min: {
+          x: moved.min.x - pad,
+          y: moved.min.y + member.min,
+          z: moved.min.z - pad,
+        },
+        max: {
+          x: moved.max.x + pad,
+          y: moved.max.y + member.max,
+          z: moved.max.z + pad,
+        },
+      };
     };
   }
 
@@ -534,18 +547,20 @@ export namespace AutoMovieEngineFraming {
         const movingNodes: boolean = on.nodes.some((node: string): boolean =>
           drivenNodes.includes(node),
         );
-        const formations: Pick<
-          IAutoMovieFormationSubjectBox.IProps,
-          "formation" | "member"
-        >[] = [];
+        const formationBoxes: ((t: number) => IAutoMovieSubjectBox)[] = [];
         for (const id of on.formations ?? []) {
           const formation: IAutoMovieCompiledFormation | undefined =
             context.formationById.get(id);
-          if (formation !== undefined)
-            formations.push({
-              formation,
-              member: formationMemberExtent(formation, props.models),
-            });
+          if (formation === undefined) continue;
+          const box = prepareFormationSubjectBox(
+            formation,
+            formationMemberExtent(formation, props.models),
+          );
+          const motion = AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(
+            props.formationMotions,
+            id,
+          );
+          formationBoxes.push((t): IAutoMovieSubjectBox => box(motion(Math.max(0, t))));
         }
         /*
          * Evaluate all group boxes on one freshly sampled shot instant.
@@ -578,15 +593,7 @@ export namespace AutoMovieEngineFraming {
                   extent,
                 ),
             ),
-            ...formations.map(
-              ({ formation, member }): IAutoMovieSubjectBox =>
-                formationSubjectBox({
-                  formation,
-                  member,
-                  motions: props.formationMotions,
-                  seconds,
-                }),
-            ),
+            ...formationBoxes.map((box): IAutoMovieSubjectBox => box(seconds)),
           ]);
         }
         const opening: IAutoMovieSubjectBox | null = groupBox(start);

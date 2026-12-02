@@ -11,15 +11,12 @@ import type {
   IAutoMoviePhysicsCache,
 } from "@automovie/interface";
 
-import {
-  admitPhysicalPlaybackMetadata,
-} from "./internal/admitPhysicalPlaybackMetadata";
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
+import { admitPhysicalPlaybackMetadata } from "./internal/admitPhysicalPlaybackMetadata";
 import { encodePhysicalPlayback } from "./internal/encodePhysicalPlayback";
-import {
-  physicalPlaybackInterpolation,
-} from "./internal/physicalPlaybackInterpolation";
+import { physicalPlaybackInterpolation } from "./internal/physicalPlaybackInterpolation";
 import { decodePhysicalPlayback } from "./internal/playback/decodePhysicalPlayback";
-import { prepareSamplePhysicalOwnership } from "./internal/samplePhysicalOwnership";
+import { prepareCompletedPhysicalOwnership } from "./internal/samplePhysicalOwnership";
 
 /**
  * Compact precomputed playback, loaded without initializing the native solver.
@@ -50,28 +47,14 @@ export class AutoMovieEnginePhysicalPlayback {
   private static readonly stride: number = 13 * 8;
 
   /*
-   * Each segment's stored records, in the header's order.
+   * Stored segment readers by body and bone, in first-seen header order.
    */
-  private readonly segments: ISegmentRecords[];
-
-  /*
-   * Whether a segment reads a cached interval as a chord.
-   */
-  private readonly breaks: ReturnType<
-    typeof physicalPlaybackInterpolation.prepareBreaks
-  >;
-
-  /*
-   * A segment's state between two stored records.
-   */
-  private readonly between: ReturnType<
-    typeof physicalPlaybackInterpolation.prepareSegment
-  >;
+  private readonly bodies: Map<string, Map<string, ReadSegment>>;
 
   /*
    * A segment's recorded authority.
    */
-  private readonly owned: ReturnType<typeof prepareSamplePhysicalOwnership>;
+  private readonly owned: ReturnType<typeof prepareCompletedPhysicalOwnership>;
 
   /*
    * Only an admitted owned archive can construct a playback reader.
@@ -94,30 +77,39 @@ export class AutoMovieEnginePhysicalPlayback {
     );
     for (const run of header.held) runs[run.segment]!.push(run);
     const view: DataView = new DataView(bytes.buffer);
-    this.segments = [];
+    const hasBreak = physicalPlaybackInterpolation.prepareCompletedBreaks(
+      header.contacts,
+      header.impulses,
+      header.rate,
+    );
+    const between = physicalPlaybackInterpolation.prepareSegment(
+      1 / header.rate,
+    );
+    this.bodies = new Map();
     let base: number = 0;
     for (const [index, held] of runs.entries()) {
       const [body, bone] = header.segments[index]!;
-      this.segments.push({
-        body,
+      let bones = this.bodies.get(body);
+      if (bones === undefined) this.bodies.set(body, (bones = new Map()));
+      bones.set(
         bone,
-        read: prepareRecord(view, offset + base * stride, stride, held),
-      });
+        prepareRecords(
+          view,
+          offset + base * stride,
+          stride,
+          frames,
+          held,
+          hasBreak(body, bone),
+          between,
+        ),
+      );
       base += held.reduce(
         (stored: number, run: IAutoMoviePhysicalPlayback.IHeld): number =>
           stored - (run.to - run.from),
         frames,
       );
     }
-    this.breaks = physicalPlaybackInterpolation.prepareBreaks(
-      header.contacts,
-      header.impulses,
-      header.rate,
-    );
-    this.between = physicalPlaybackInterpolation.prepareSegment(
-      1 / header.rate,
-    );
-    this.owned = prepareSamplePhysicalOwnership(
+    this.owned = prepareCompletedPhysicalOwnership(
       header.ownership,
       header.end,
     );
@@ -128,7 +120,7 @@ export class AutoMovieEnginePhysicalPlayback {
     return this.header.identity;
   }
   /** Completed film seconds. */
-  public get duration(): number {
+  public get end(): number {
     return this.header.end;
   }
   /** Cached intervals per second. */
@@ -234,53 +226,46 @@ export class AutoMovieEnginePhysicalPlayback {
    * a fresh frame without advancing a solver.
    */
   public at(t: number): IAutoMoviePhysicalFrame {
-    if (t < 0 || t > this.duration)
+    if (!(t >= 0 && t <= this.end))
       throw new Error("Physical playback seek outside completed film");
-    const step: number = t * this.rate;
+    const step: number = physicalPlaybackInterpolation.stepAt(
+      t,
+      this.rate,
+      this.end,
+    );
     const low: number = Math.floor(step);
-    const high: number = Math.ceil(step);
     const u: number = step - low;
-    const broken: (body: string, bone: string) => boolean = this.breaks(low);
-    const bodies: IAutoMoviePhysicalFrame["bodies"] = {};
-    for (const { body, bone, read } of this.segments) {
-      if (bodies[body] === undefined) bodies[body] = {};
-      bodies[body][bone] = this.between(
-        read(low),
-        read(high),
-        u,
-        broken(body, bone),
-      );
-    }
+    const bodies: IAutoMoviePhysicalFrame["bodies"] = Object.fromEntries(
+      Array.from(this.bodies, ([body, bones]) => [
+        body,
+        Object.fromEntries(
+          Array.from(bones, ([bone, read]) => [bone, read(low, u)] as const),
+        ),
+      ] as const),
+    );
     return { time: t, bodies };
   }
 }
 
 /*
- * A segment's identity and the reader of its stored state at a frame.
+ * A segment's reader of its stored state at a frame.
  */
-interface ISegmentRecords {
-  body: string;
-  bone: string;
-  read: (frame: number) => IAutoMoviePhysicalSegmentState;
-}
+type ReadSegment = (frame: number, u: number) => IAutoMoviePhysicalSegmentState;
 
 /*
- * Prepare a segment's stored records.
- * Parameter view: The archive's bytes.
- * Parameter first: The segment's first record byte.
- * Parameter stride: Bytes per record.
- * Parameter runs: The segment's held runs, in frame order.
- * Returns: The reader of the segment's state at a frame.
+ * Index the omitted frames. Keep the most recently read curve for each segment.
  */
-function prepareRecord(
+function prepareRecords(
   view: DataView,
   first: number,
   stride: number,
+  frames: number,
   runs: readonly IAutoMoviePhysicalPlayback.IHeld[],
-): (frame: number) => IAutoMoviePhysicalSegmentState {
-  const stored: (frame: number) => number = prepareStored(runs);
-  return (frame: number): IAutoMoviePhysicalSegmentState => {
-    const offset: number = first + stored(frame) * stride;
+  hasBreak: (step: number) => boolean,
+  between: ReturnType<typeof physicalPlaybackInterpolation.prepareSegment>,
+): ReadSegment {
+  function record(index: number): IAutoMoviePhysicalSegmentState {
+    const offset: number = first + index * stride;
     function number(field: number): number {
       return view.getFloat64(offset + field * 8, true);
     }
@@ -290,26 +275,30 @@ function prepareRecord(
       velocity: { x: number(7), y: number(8), z: number(9) },
       angularVelocity: { x: number(10), y: number(11), z: number(12) },
     };
-  };
-}
-
-/*
- * Prepare a frame's record index within its segment's stored records: a held
- * frame reads its run's first record, and every earlier run's omitted frames
- * shift the later ones.
- * Parameter runs: The segment's held runs, in frame order.
- * Returns: The reader of a frame's record index.
- */
-function prepareStored(
-  runs: readonly IAutoMoviePhysicalPlayback.IHeld[],
-): (frame: number) => number {
-  return (frame: number): number => {
-    let index: number = frame;
-    for (const run of runs) {
-      if (frame <= run.from) break;
-      index -= Math.min(frame, run.to) - run.from;
-    }
+  }
+  let omitted: number = 0;
+  const stored: number[] = runs.map(({ from, to }): number => {
+    const index: number = from - omitted;
+    omitted += to - from;
     return index;
+  });
+  const after = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+    runs.length,
+    (index) => runs[index]!.from,
+  );
+  let prepared: number = -1;
+  let curve: ReturnType<typeof between>;
+  return (frame, u) => {
+    const run: number = after(frame) - 1;
+    const end: number = runs[run]?.to ?? -1;
+    const index: number =
+      run < 0 ? frame : stored[run]! + Math.max(0, frame - end);
+    if (u === 0 || frame < end || frame + 1 >= frames) return record(index);
+    if (prepared !== frame) {
+      curve = between(record(index), record(index + 1), hasBreak(frame));
+      prepared = frame;
+    }
+    return curve(u);
   };
 }
 

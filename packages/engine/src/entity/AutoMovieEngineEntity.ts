@@ -524,20 +524,24 @@ export namespace AutoMovieEngineEntity {
               rotation: from.rotation,
             };
           };
-        const surfaceOf: ISegmentFace | undefined =
-          reading.colliders === undefined
-            ? undefined
-            : prepareReadSegmentFace(reading.colliders, share, face);
+        const refusal: string =
+          `Entity ${plan.entity.id} reads no ${face} collider surface on ${link} at ${share}`;
+        if (reading.colliders === undefined)
+          return (): never => {
+            throw new RangeError(refusal);
+          };
+        const surfaceOf: ISegmentFace = prepareReadSegmentFace(
+          reading.colliders,
+          share,
+          face,
+        );
         return (t: number): IAutoMovieRigidTransform => {
           const { from, axis }: ISegmentEnds = ends(t);
-          const surface: IAutoMovieRigidTransform | undefined = surfaceOf?.(
+          const surface: IAutoMovieRigidTransform | undefined = surfaceOf(
             from,
             axis,
           );
-          if (surface === undefined)
-            throw new RangeError(
-              `Entity ${plan.entity.id} reads no ${face} collider surface on ${link} at ${share}`,
-            );
+          if (surface === undefined) throw new RangeError(refusal);
           return surface;
         };
       },

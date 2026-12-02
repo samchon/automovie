@@ -52,25 +52,22 @@ export async function computePhysicalKinematicFrames(
   )
     ? await AutoMovieEnginePhysicalGeometry.prepare()
     : undefined;
+  const create = AutoMovieEnginePhysics.prepareCreatePhysicalKinematicFrame(input);
+  const bind = geometry === undefined
+    ? undefined
+    : AutoMovieEnginePhysics.prepareBindPhysicalKinematicFrame(input, geometry, profiles, coupling);
   let previous: IAutoMoviePhysicalFrame | undefined = cache.frames.at(-1);
   for (let step: number = 0; step <= count; step++) {
     signal?.throwIfAborted();
-    const frame: IAutoMoviePhysicalFrame = AutoMovieEnginePhysics.createPhysicalKinematicFrame(
-      input,
-      step,
-    );
-    const next: IAutoMoviePhysicalFrame = geometry
-      ? AutoMovieEnginePhysics.bindPhysicalKinematicFrame(
-          input,
-          step,
-          frame,
-          previous,
-          geometry,
-          cache.contacts,
-          profiles,
-          coupling,
-        )
-      : frame;
+    const frame: IAutoMoviePhysicalFrame = create(step);
+    const bound: AutoMovieEnginePhysics.IBindPhysicalKinematicFrameResult | undefined =
+      bind?.(step, frame, previous);
+    if (bound !== undefined) {
+      for (const receipt of bound.contacts) cache.contacts.push(receipt);
+      if (bound.fits !== undefined && coupling !== undefined)
+        coupling.fits[step] = bound.fits;
+    }
+    const next: IAutoMoviePhysicalFrame = bound?.frame ?? frame;
     cache.frames.push(next);
     previous = next;
     if (step % input.yieldEvery === 0 || step === count)

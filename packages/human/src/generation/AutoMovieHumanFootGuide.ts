@@ -48,12 +48,11 @@ export namespace AutoMovieHumanFootGuide {
     knots: readonly IAutoMovieHumanFootGuide.IFanKnot[],
   ): AutoMovieVector3Tuple[] {
     const square: number = line.square / line.end;
+    const smooth = AutoMovieEngineEnvelope.prepareSmooth();
 
     return knots.map(
       (q: IAutoMovieHumanFootGuide.IFanKnot): AutoMovieVector3Tuple => {
-        const w: number = AutoMovieEngineEnvelope.smooth(
-          (q[0] - square) / (1 - square),
-        );
+        const w: number = smooth((q[0] - square) / (1 - square));
 
         return frame.at(
           q[1],

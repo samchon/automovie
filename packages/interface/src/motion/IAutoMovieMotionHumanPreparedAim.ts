@@ -14,11 +14,8 @@ export interface IAutoMovieMotionHumanPreparedAim
   /** The live input aimed at. */
   input: string;
 
-  /** The chain from its root to the bone aimed. */
-  bones: readonly AutoMovieHumanoidBone[];
-
-  /** Each bone's share of the turn, in [0, 1], the last being 1. */
-  weights: readonly number[];
+  /** The chain from its root to the bone aimed, whose weight is 1. */
+  chain: readonly IAutoMovieMotionHumanPreparedAim.ILink[];
 
   /** The aimed axis in the last bone's own frame, unit length. */
   axis: IAutoMovieVector3;
@@ -28,4 +25,16 @@ export interface IAutoMovieMotionHumanPreparedAim
    * held prop's site. The bone's own origin when absent.
    */
   point?: IAutoMovieVector3;
+}
+
+/** Data for a prepared aim chain. */
+export namespace IAutoMovieMotionHumanPreparedAim {
+  /** A bone's own share of the aim. */
+  export interface ILink {
+    /** The bone turned. */
+    bone: AutoMovieHumanoidBone;
+
+    /** The bone's share of the turn, in [0, 1]. */
+    weight: number;
+  }
 }

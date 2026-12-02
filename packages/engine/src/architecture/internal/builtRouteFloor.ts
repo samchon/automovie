@@ -7,7 +7,6 @@ import type {
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { closestSegmentDistanceSquared } from "../../math/internal/closestSegmentDistanceSquared";
 import { AutoMovieEngineFootprintEpsilon } from "../../space/AutoMovieEngineFootprintEpsilon";
-import { prepareSurfaceGround } from "../../space/internal/readSurfaceGround";
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 
 /*
@@ -99,11 +98,11 @@ export function builtRouteFloor(
       AutoMovieEngineSpace.footprintRing(outer),
     ),
     cuts: cutPlaces,
-    ground: prepareSurfaceGround(props.surface),
+    ground: props.ground,
     edges,
     grid: edgeGrid(edges, props.radius),
     corners: [],
-    visibility: new Map(),
+    cornerDistances: null,
   };
   const corners: IAutoMovieVector3[] = rings
     .flatMap((ring: IAutoMovieVector3[]): IAutoMovieVector3[] =>
@@ -147,6 +146,7 @@ export namespace builtRouteFloor {
      */
     obstacles: readonly (readonly IAutoMovieVector3[])[];
     radius: number;
+    ground: (x: number, z: number) => number;
 
     /*
      * Is there room for the mover's height above the plan point?
@@ -196,10 +196,9 @@ export namespace builtRouteFloor {
     corners: IAutoMovieVector3[];
 
     /*
-     * Memoized clear-segment answers between corners, keyed by the pair's
-     * indices; the search owns the key.
+     * Fixed corner-to-corner edges, prepared when the first route needs bends.
      */
-    visibility: Map<number, boolean>;
+    cornerDistances: readonly Float64Array[] | null;
   }
 
   /*

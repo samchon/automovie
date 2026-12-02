@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanContactWindow } from "../../law/internal/HumanContactWindow";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 /*
@@ -18,12 +18,10 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 export function prepareReadCrutchToePositions(
   body: IAutoMovieMotionHumanBody,
 ): (posture: IAutoMovieMotionHumanPosture) => HumanContactWindow.Toes {
+  const place = preparePoseBones(body, TOE_BONES);
+  const resolve = prepareResolveHumanPosture(body);
   return (posture: IAutoMovieMotionHumanPosture): HumanContactWindow.Toes => {
-    const placed: IAutoMovieResolvedBones = poseBones(
-      body,
-      resolveHumanPosture(body, posture).pose,
-      TOE_BONES,
-    );
+    const placed: IAutoMovieResolvedBones = place(resolve(posture).pose);
     return {
       leftFoot: placed[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,
       rightFoot: placed[AutoMovieEngineBoneIndex.rightToes]!.worldPosition,

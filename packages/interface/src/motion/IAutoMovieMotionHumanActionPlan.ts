@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanoidSurfaces } from "../pose/IAutoMovieHumanoidSurfaces";
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
 import type { AutoMovieMotionHumanChannelClaim } from "./AutoMovieMotionHumanChannelClaim";
+import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
 import type { IAutoMovieHumanPostureRotation } from "./IAutoMovieHumanPostureRotation";
 import type { IAutoMovieMotionDrive } from "./IAutoMovieMotionDrive";
 import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
@@ -45,6 +46,9 @@ import type { IAutoMovieMotionWieldedTool } from "./IAutoMovieMotionWieldedTool"
  *   motion plays.
  */
 export interface IAutoMovieMotionHumanActionPlan {
+  /** Admitted goal movements retained when this plan becomes another plan's base. */
+  armChoices?: IAutoMovieHumanLimbGoal.Choices;
+
   /** Duration, seconds; positive. */
   end: number;
 
@@ -159,29 +163,19 @@ export interface IAutoMovieMotionHumanActionPlan {
    */
   offers?: IAutoMovieMotionHumanActionPlan.IOffer;
 
+  /** Read every posture channel at a second of the action. */
+  posture: IAutoMovieMotionHumanActionPlan.Read;
+
   /**
-   * The posture at a second of the action.
+   * Prepare a reader for a fixed channel demand. Only those channels are
+   * guaranteed current in the result. When absent, use `posture`.
    *
-   * @param t Seconds since the action's start, in [0, duration]; outside,
-   *   the nearest end.
-   * @param channels Optional demand for these channels only. A reader using it
-   *   inspects only these channels; implementations may still compute the whole
-   *   posture. Omission requests every channel.
-   * @param projection Optional genuine same-body ROM projector borrowed for
-   *   this call only; every actual direct joint is still projected, and unknown
-   *   functions fall back to ordinary admission.
-   * @param evaluation The explicit context of this evaluation, lent for this
-   *   call only; passed on unchanged to every plan and primitive the posture
-   *   reads at this evaluation, never retained.
-   * @returns The borrowed posture; when a demand is supplied, only requested
-   *   channels are guaranteed current.
+   * @param channels The channels the reader's consumer inspects.
+   * @returns The reader to reuse for every second of that demand.
    */
-  posture(
-    t: number,
-    channels?: readonly AutoMovieMotionHumanChannel[],
-    projection?: IAutoMovieMotionHumanPosture.Projection,
-    evaluation?: IAutoMovieMotionHumanEvaluation,
-  ): IAutoMovieMotionHumanPosture;
+  preparePosture?(
+    channels: readonly AutoMovieMotionHumanChannel[],
+  ): IAutoMovieMotionHumanActionPlan.Read;
 
   /**
    * The root's frame and its motion in closed form, for a plan that knows its
@@ -203,10 +197,11 @@ export interface IAutoMovieMotionHumanActionPlan {
    * performance shows them; once every action is placed, every stop committed
    * and every flight resolved, the performance calls this once on every plan in
    * dependency order (a plan reading another performer is prepared after that
-   * performer's plan there), and from then on the posture evaluates only what
-   * this solved. `contacts` may be a getter over the same solution.
+   * performer's plan there). The returned plan carries the solved posture and
+   * any contacts determined along with it. The original plan describes the
+   * provisional action and can be prepared again after a stop.
    */
-  prepare?(): void;
+  prepare?(): IAutoMovieMotionHumanActionPlan;
 
   /**
    * Verify participant body contacts after the placed body display records
@@ -215,11 +210,12 @@ export interface IAutoMovieMotionHumanActionPlan {
    * The interval is supplied when the performance places the plan and uses that
    * action's actual entry and end, including any cut.
    *
-   * @param bones The displayed bone reader on the film clock.
+   * @param prepareBones Prepare the displayed bone reader for the bones the
+   *   verification inspects on the film clock.
    * @param interval The inclusive film-second range played by this action.
    */
   verifyDisplayed?(
-    bones: IAutoMovieMotionHumanPerformerReader["bones"],
+    prepareBones: IAutoMovieMotionHumanPerformerReader["prepareBones"],
     interval?: IAutoMovieMotionHumanActionPlan.IDisplayedInterval,
   ): void;
 
@@ -396,13 +392,27 @@ export interface IAutoMovieMotionHumanActionPlan {
    * @param rotation The rotation at a second of this action, seconds since its
    *   start.
    */
-  airborne?(
-    rotation: (t: number) => IAutoMovieHumanPostureRotation,
-  ): void;
+  airborne?(rotation: (t: number) => IAutoMovieHumanPostureRotation): void;
 }
 
 /** Prepared terms shared by an action plan and its readers. */
 export namespace IAutoMovieMotionHumanActionPlan {
+  /**
+   * Read a borrowed posture at an action second.
+   *
+   * @param t Seconds since the action's start, clamped to its span.
+   * @param projection A genuine same-body ROM projector lent to this read.
+   *   Every direct joint is projected. An unknown function falls back to
+   *   ordinary admission.
+   * @param evaluation The context lent to this read, forwarded unchanged to
+   *   the plans and primitives it reads and never retained.
+   */
+  export type Read = (
+    t: number,
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+    evaluation?: IAutoMovieMotionHumanEvaluation,
+  ) => IAutoMovieMotionHumanPosture;
+
   /** The closed range of the placed action, in film seconds. */
   export interface IDisplayedInterval {
     /** The instant the action becomes active. */

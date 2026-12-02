@@ -9,6 +9,7 @@ import type {
   AutoMovieMotionHumanActionKey,
   AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
@@ -25,13 +26,13 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { planSupport } from "../../compose/locomotion/support";
-import { standPosture } from "../../compose/locomotion/stand";
+import { prepareStandPosture } from "../../compose/locomotion/stand";
 import { prepareSupportKeyBlended } from "../../compose/locomotion/supportKey";
 import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A squat vault over a box: the hands set on the near edge of the box's top,
@@ -174,10 +175,10 @@ export namespace squatVault {
     ) as [IAutoMovieVector3, IAutoMovieVector3];
 
     // The support phase: the palms on the near edge, then the tuck over them.
-    const left: IAutoMovieVector3 = humanFramePoint(
-      { origin: { x: 0, y: 0, z: 0 }, yaw },
-      { x: 1, y: 0, z: 0 },
-    );
+    const left: IAutoMovieVector3 = prepareHumanFramePoint({
+      origin: { x: 0, y: 0, z: 0 },
+      yaw,
+    })({ x: 1, y: 0, z: 0 });
     function palm(
       side: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanSupport.IContact {
@@ -222,13 +223,12 @@ export namespace squatVault {
 
     // The landing: the quiet stance with the heels a foot's length past the
     // far edge.
-    const heel: number = -humanFootOffset(body, "left", "heel").z;
+    const heel: number = -prepareHumanFootOffset(body, "left", "heel")().z;
     const ground: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       { ...far, y: 0 },
       AutoMovieEngineVector3.scale(heading, heel + body.measure.footLength),
     );
-    const landing: IAutoMovieMotionHumanPosture = standPosture(
-      body,
+    const landing: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
       ground,
       yaw,
     );
@@ -267,70 +267,87 @@ export namespace squatVault {
     );
     const hold: number = context.params.hold ?? 0.5;
     const touchdown: number = push + flight;
-    const duration: number = touchdown + hold;
-    const pushRatio: number = push / duration;
-    function share(ratio: number): number {
+    const end: number = touchdown + hold;
+    const pushRatio: number = push / end;
+    const touchdownRatio: number = touchdown / end;
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    function scale(ratio: number): number {
       return ratio * pushRatio;
     }
-    return {
-      end: duration,
-      prepare: (): void => held.prepare?.(),
-      base: { kind: "standing" },
-      events: [
-        ...held.events.map(
-          (e: IPlanE): IPlanResult => ({
-            name: e.name,
-            share: share(e.share),
-          }),
-        ),
-        { name: "touchdown", ratio: touchdown / duration },
-      ],
-      contacts: [
-        ...held.contacts.map(
-          (
-            w: IAutoMovieMotionHumanContactWindow,
-          ): IAutoMovieMotionHumanContactWindow => ({
-            ...w,
-            start: share(w.start),
-            end: share(w.end),
-          }),
-        ),
-        ...(["leftFoot", "rightFoot"] as const).map(
-          (part: PlanPart): IAutoMovieMotionHumanContactWindow => ({
-            part,
-            kind: "plant",
-            start: touchdown / duration,
-            end: 1,
-            support: { kind: "ground" },
-          }),
-        ),
-      ],
-      flight: {
-        start: push / duration,
-        end: touchdown / duration,
-        momentum: { kind: "turns", somersault: 0, twist: 0 },
-      },
-      posture: (
-        t: number,
+    function preparePlan(
+      support: IAutoMovieMotionHumanActionPlan,
+    ): IAutoMovieMotionHumanActionPlan {
+      function preparePosture(
         channels?: readonly AutoMovieMotionHumanChannel[],
-        projection?: IAutoMovieMotionHumanPosture.Projection,
-      ): IAutoMovieMotionHumanPosture => {
-        const clamped: number = Math.min(duration, Math.max(0, t));
-        if (clamped < push) return held.posture(clamped, channels, projection);
-        if (clamped >= touchdown) return landing;
-        const flown: number = clamped - push;
-        const shaped: IAutoMovieMotionHumanPosture = flyingShape(
-          AutoMovieEngineMotionSampling.minimumJerkShare(flown / flight),
-        );
-        return {
-          ...shaped,
-          root: {
-            x: tucked.root.x + speed.x * flown,
-            y: tucked.root.y + rise * flown - 0.5 * g * flown * flown,
-            z: tucked.root.z + speed.z * flown,
-          },
+      ): IAutoMovieMotionHumanActionPlan.Read {
+        const readSupport: IAutoMovieMotionHumanActionPlan.Read =
+          channels === undefined
+            ? support.posture
+            : (support.preparePosture?.(channels) ?? support.posture);
+        return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+          const clamped: number = Math.min(end, Math.max(0, t));
+          if (clamped < push)
+            return readSupport(clamped, projection, evaluation);
+          if (clamped >= touchdown) return landing;
+          const flown: number = clamped - push;
+          const shaped: IAutoMovieMotionHumanPosture = flyingShape(
+            share(flown / flight),
+          );
+          return {
+            ...shaped,
+            root: {
+              x: tucked.root.x + speed.x * flown,
+              y: tucked.root.y + rise * flown - 0.5 * g * flown * flown,
+              z: tucked.root.z + speed.z * flown,
+            },
+          };
         };
-      },
+      }
+      return {
+        end,
+        base: { kind: "standing" },
+        events: [
+          ...support.events.map(
+            (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
+              name: event.name,
+              ratio: scale(event.ratio),
+            }),
+          ),
+          { name: "touchdown", ratio: touchdownRatio },
+        ],
+        contacts: [
+          ...support.contacts.map(
+            (
+              w: IAutoMovieMotionHumanContactWindow,
+            ): IAutoMovieMotionHumanContactWindow => ({
+              ...w,
+              start: scale(w.start),
+              end: scale(w.end),
+            }),
+          ),
+          ...(["leftFoot", "rightFoot"] as const).map(
+            (part: PlanPart): IAutoMovieMotionHumanContactWindow => ({
+              part,
+              kind: "plant",
+              start: touchdownRatio,
+              end: 1,
+              support: { kind: "ground" },
+            }),
+          ),
+        ],
+        flight: {
+          start: pushRatio,
+          end: touchdownRatio,
+          momentum: { kind: "turns", somersault: 0, twist: 0 },
+        },
+        posture: preparePosture(),
+        ...(support.preparePosture === undefined ? {} : { preparePosture }),
+      };
+    }
+    return {
+      ...preparePlan(held),
+      prepare: (): IAutoMovieMotionHumanActionPlan =>
+        preparePlan(held.prepare?.() ?? held),
     };
   }
 }
@@ -339,16 +356,3 @@ export namespace squatVault {
  * The alternatives of `PlanPart`'s site.
  */
 type PlanPart = "leftFoot" | "rightFoot";
-
-/*
- * The record of `IPlanResult`'s site.
- */
-type IPlanResult = { name: string; share: number };
-
-/*
- * The record of `IPlanE`'s site.
- */
-type IPlanE = {
-  name: string;
-  share: number;
-};

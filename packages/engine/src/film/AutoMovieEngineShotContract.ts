@@ -27,7 +27,7 @@ import type {
   IAutoMovieStagedSet,
   IAutoMovieStagedSetSuccess,
 } from "@automovie/interface";
-import { realizeShotCameraOutcome } from "./internal/realizeShotCameraOutcome";
+import { prepareRealizeShotCameraOutcome, type realizeShotCameraOutcome } from "./internal/realizeShotCameraOutcome";
 import type { ICameraOutcome } from "./internal/ICameraOutcome";
 import type { IPriorActors } from "./internal/IPriorActors";
 import type { INamedInstant } from "./internal/INamedInstant";
@@ -36,7 +36,7 @@ import { blockBeat } from "./internal/blockBeat";
 import { compactFormationPasses } from "./internal/compactFormationPasses";
 import { createShotContractSubjectReader } from "./internal/createShotContractSubjectReader";
 import { errorText } from "./internal/errorText";
-import { evaluateShotPredicate } from "./internal/evaluateShotPredicate";
+import { prepareEvaluateShotPredicate } from "./internal/evaluateShotPredicate";
 import { fromViolations } from "./internal/fromViolations";
 import { heroesMaterialized } from "./internal/heroesMaterialized";
 import { resumeOpeningSnapshot } from "./internal/resumeOpeningSnapshot";
@@ -354,7 +354,7 @@ export namespace AutoMovieEngineShotContract {
           (
             predicate: IAutoMovieShotPredicate,
           ): IAutoMovieCompiledPredicateResult =>
-            evaluateShotPredicate(reader, predicate, time),
+            prepareEvaluateShotPredicate(reader, predicate)(time),
         );
       const passed: boolean = predicates.every(
         (predicate: IAutoMovieCompiledPredicateResult): boolean =>
@@ -409,7 +409,7 @@ export namespace AutoMovieEngineShotContract {
               (
                 predicate: IAutoMovieShotPredicate,
               ): IAutoMovieCompiledPredicateResult =>
-                evaluateShotPredicate(reader, predicate, time),
+                prepareEvaluateShotPredicate(reader, predicate)(time),
             );
           const passed: boolean =
             sample !== undefined &&
@@ -450,10 +450,11 @@ export namespace AutoMovieEngineShotContract {
       cameraMotion: props.compiled.shot.cameraMotion,
       frameFormat: props.production?.frameFormat ?? props.frameFormat,
     };
-    const camera: ICameraOutcome[] = cameraTimes.map(
-      (time: number): ICameraOutcome =>
-        realizeShotCameraOutcome(cameraInput, reader, time),
+    const readCamera: (t: number) => ICameraOutcome = prepareRealizeShotCameraOutcome(
+      cameraInput,
+      () => reader.prepareCameraSubjects(cameraInput.requiredSubjects),
     );
+    const camera: ICameraOutcome[] = cameraTimes.map(readCamera);
     for (const outcome of camera)
       if (outcome.passed === false)
         fail(

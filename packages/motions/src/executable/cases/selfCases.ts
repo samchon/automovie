@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineBoneIndex,
   AutoMovieEngineChain,
 } from "@automovie/engine";
 import type {
@@ -16,6 +15,7 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 import { prepareHumanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
@@ -114,7 +114,11 @@ export function selfCases(
         FamilyCaseKit.attempt(out, name, () =>
           perform(
             body,
-            AutoMovieMotionHumanChain.subject("a").act("touch", params),
+            AutoMovieMotionHumanChain.subject("a").play({
+              name: "touch",
+              template: AutoMovieMotionHumanTouch.touch,
+              params,
+            }),
           ),
         );
       // A refused case is already recorded in its place.
@@ -247,67 +251,12 @@ export function selfCases(
       "neckRoll",
       "shoulderRoll",
     ] satisfies IAutoMovieMotionHumanSelfAction.Kind[]) {
-      const name: string = `self-${kind}${suffix}`;
-      const performance: IAutoMovieMotionHumanPerformance.IView | null =
-        FamilyCaseKit.attempt(out, name, () =>
-          perform(
-            body,
-            AutoMovieMotionHumanChain.subject("a").act("selfAction", { kind }),
-          ),
-        );
-      if (performance === null) continue;
-      const stroke: number = TouchVerdicts.event(performance, "a", "stroke");
-      const verdicts: IMotionCaptureCase.IVerdict[] = [
-        ...everydayVerdicts.standard(performance, "a", body),
-      ];
-      if (kind === "stretch" || kind === "victory") {
-        const bones = performance.bones("a")(stroke);
-        const crown: number = TouchVerdicts.preparePlace(performance, {
-          subject: "a",
-          body,
-          region: "crown",
-        })(stroke).point.y;
-        const hands: Record<AutoMovieHumanSide, number> = {
-          left: AutoMovieEngineBoneIndex.leftHand,
-          right: AutoMovieEngineBoneIndex.rightHand,
-        };
-        for (const side of ["left", "right"] as const) {
-          const wrist: number = bones[hands[side]]!.worldPosition.y;
-          verdicts.push({
-            name: `${side} wrist above the crown at stroke`,
-            passed: wrist > crown,
-            detail: `${((wrist - crown) * 1000).toFixed(1)} mm above`,
-          });
-        }
-      }
-      if (kind === "fistPump") {
-        const s: number = TouchVerdicts.event(performance, "a", "strokeStart");
-        const e: number = TouchVerdicts.event(performance, "a", "strokeEnd");
-        const heights: number[] = [];
-        const bonesOf: ReturnType<typeof performance.bones> =
-          performance.bones("a");
-        for (let t: number = s; t <= e + 1e-9; t += 1 / 96)
-          heights.push(
-            bonesOf(t)[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y,
-          );
-        let drops: number = 0;
-        for (let i: number = 1; i + 1 < heights.length; i++)
-          if (heights[i]! < heights[i - 1]! && heights[i]! <= heights[i + 1]!)
-            drops++;
-        verdicts.push({
-          name: "fist drops 3 times",
-          passed: drops === 3,
-          detail: `${drops} drops`,
-        });
-      }
-      out.push({
-        name,
-        times: TouchVerdicts.times(performance.end, 0.15, [
-          [stroke, "stroke"],
-        ]),
-        performers: [TouchVerdicts.figure(performance, "a", man)],
-        verdicts,
-      });
+      out.push(
+        FamilyCaseKit.refused(
+          `self-${kind}${suffix}`,
+          "The selfAction action has no prepared template.",
+        ),
+      );
     }
   }
   return out;

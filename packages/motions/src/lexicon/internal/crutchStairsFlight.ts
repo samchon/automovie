@@ -215,6 +215,7 @@ export namespace crutchStairsFlight {
         return {
           start: move.start,
           end: move.end,
+          duration: move.end - move.start,
           a,
           run: b.z - a.z,
           rested: place(b),
@@ -237,7 +238,7 @@ export namespace crutchStairsFlight {
         const done: number = ended(t);
         return done === 0 ? planted : legs[done - 1]!.rested;
       }
-      const s: number = (t - leg.start) / (leg.end - leg.start);
+      const s: number = (t - leg.start) / leg.duration;
       const along: number =
         climb.sign > 0 ? clamp((s - 0.3) / 0.7) : clamp(s / 0.6);
       const rise: number =
@@ -259,6 +260,7 @@ export namespace crutchStairsFlight {
   interface ILeg {
     start: number;
     end: number;
+    duration: number;
     a: IAutoMovieVector3;
     run: number;
     rested: IAutoMovieRigidTransform;

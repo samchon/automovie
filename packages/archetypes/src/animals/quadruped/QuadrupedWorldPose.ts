@@ -15,6 +15,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadrupedSkeleton";
+import { prepareQuadrupedFrames } from "./prepareQuadrupedFrames";
 
 /*
  * A quadruped's displayed pose as a world root frame and parent-local bone
@@ -40,10 +41,10 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D>,
   carriers: QuadrupedWorldPose.ICarriers,
 ): QuadrupedWorldPose.IPrepared<Id, D> {
-  const rigOf: ReturnType<typeof AutoMovieArchetypeQuadrupedSkeleton.prepareOf> =
-    AutoMovieArchetypeQuadrupedSkeleton.prepareOf(animal);
+  const framesOf: ReturnType<typeof prepareQuadrupedFrames> =
+    prepareQuadrupedFrames(animal, AutoMovieArchetypeQuadrupedSkeleton.BONES);
   const rig: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> =
-    rigOf(animal);
+    AutoMovieArchetypeQuadrupedSkeleton.prepareOf(animal)(animal);
   const neutral: readonly (IAutoMovieTransform | undefined)[] =
     AutoMovieEngineKinematics.prepareArticulatedRig(rig).demand().read();
   const bones: readonly QuadrupedWorldPose.ILink[] = rig.bones.map(
@@ -55,6 +56,13 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
       attachment: { ...bone.rest.translation },
     }),
   );
+  const joints: readonly IRotationRead[] = bones.flatMap(
+    ({ bone, parent }: QuadrupedWorldPose.ILink): IRotationRead[] =>
+      parent === null ? [] : [{
+        index: AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone],
+        parent: AutoMovieArchetypeQuadrupedSkeleton.INDEX[parent],
+      }],
+  );
   return { neutral, read, emit, capture };
 
   /*
@@ -64,13 +72,17 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
     model: AutoMovieArchetype<Id, D>,
     placement: IAutoMovieTransform,
   ): QuadrupedWorldPose.IPose {
+    const frames: readonly IAutoMovieTransform[] = framesOf(model);
     const local: IAutoMovieQuaternion[] = [];
-    let root: IAutoMovieTransform | undefined;
-    for (const bone of rigOf(model).bones)
-      if (bone.parent === null)
-        root = AutoMovieArchetypeFrame.compose(placement, bone.rest);
-      else local[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone.bone]] = { ...bone.rest.rotation };
-    return { root: root!, local };
+    for (const { index, parent } of joints)
+      local[index] = AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.inverse(frames[parent]!.rotation),
+        frames[index]!.rotation,
+      );
+    return {
+      root: AutoMovieArchetypeFrame.compose(placement, frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX.trunk]!),
+      local,
+    };
   }
 
   /*
@@ -142,6 +154,11 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
       return { root: root(elapsed, pose.root), local };
     };
   }
+}
+
+interface IRotationRead {
+  index: number;
+  parent: number;
 }
 
 /*

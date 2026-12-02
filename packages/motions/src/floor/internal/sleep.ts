@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanSleep,
   IAutoMovieMotionHumanTurnOver,
 } from "@automovie/interface";
@@ -50,10 +51,12 @@ export function sleep<Chain extends sleep.IChain<Chain>>(
     });
   // The seeded draws, in the order they are used: a weight for each stillness,
   // then a position for each change.
-  const next: () => number = HumanArmConnect.generator(params.seed);
+  const drawAt: (index: number) => number = HumanArmConnect.prepareGenerator(
+    params.seed,
+  );
   const draws: number[] = Array.from(
     { length: 2 * params.changes + 1 },
-    (): number => next(),
+    (_: unknown, index: number): number => drawAt(index),
   );
   const weights: number[] = draws
     .slice(0, params.changes + 1)
@@ -76,7 +79,7 @@ export function sleep<Chain extends sleep.IChain<Chain>>(
       hold: (free * weights[i + 1]!) / total,
       ...(params.on === undefined ? {} : { on: params.on }),
     };
-    out = out.registered(turnOver.name, turn);
+    out = out.play({ name: "turnOver", template: turnOver, params: turn });
   }
   return out;
 }
@@ -86,14 +89,13 @@ export function sleep<Chain extends sleep.IChain<Chain>>(
  */
 export namespace sleep {
   /*
-   * A chain the turns are appended to: each a registered `turnOver`, the chain
-   * it returns read on.
+   * A chain the prepared turns are appended to.
    */
   export interface IChain<Chain> {
     /*
-     * Append a registered action.
+     * Append a turn.
      */
-    registered(name: string, params: IAutoMovieMotionHumanTurnOver): Chain;
+    play(playing: IAutoMovieMotionHumanPlaying<IAutoMovieMotionHumanTurnOver>): Chain;
   }
 }
 

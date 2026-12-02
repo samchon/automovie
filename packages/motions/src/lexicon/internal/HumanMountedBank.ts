@@ -201,4 +201,4 @@ type KeyAttitude = "yaw" | "pitch" | "roll";
 /*
  * The alternatives of `Phase2`'s site.
  */
-type Phase2 = "index" | "share";
+type Phase2 = "index" | "ratio";

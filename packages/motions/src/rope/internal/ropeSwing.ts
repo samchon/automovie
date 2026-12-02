@@ -20,6 +20,7 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { ropeLine } from "./ropeLine";
@@ -222,12 +223,24 @@ export function ropeSwing(
     const joint = solved[bone];
     if (joint !== undefined) hungJoints[bone] = joint;
   }
+  const flightJoints: ReturnType<typeof prepareHumanShapeBlend> =
+    prepareHumanShapeBlend(hungJoints, standing.joints);
   const absorbed: (t: number) => number = phases.ratio("touchdown", "end");
   const flying: (t: number) => number = phases.ratio("release", "touchdown");
   const righting: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
     AutoMovieEngineVector3.prepareLerp(released, up);
   const stepped: ReturnType<typeof AutoMovieMotionHumanPhases.prepareProgress> =
     AutoMovieMotionHumanPhases.prepareProgress({ from: 0, to: STEP_OFF });
+  const stepOff: ReturnType<
+    typeof stuntFallPose.prepareBlendLive<IAutoMovieMotionHumanPosture>
+  > = stuntFallPose.prepareBlendLive<IAutoMovieMotionHumanPosture>(
+    entered,
+    { ...hung, joints: hungJoints, limbs: {} },
+    {
+      toRoot: (posture): IAutoMovieVector3 => posture.root,
+      toPitch: (posture): number => posture.pitch,
+    },
+  );
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
     requested: number,
   ): IAutoMovieMotionHumanPosture => {
@@ -235,14 +248,9 @@ export function ropeSwing(
     if (t >= touchdown) return touching(absorbed(t));
     if (t >= releasedAt) {
       // In flight the body rights itself and lowers its arms by touchdown.
-      // The blend's ends follow the hips of this moment.
       const hips: IAutoMovieVector3 = flown(t - releasedAt).position;
       const k: number = flying(t);
-      const joints: IAutoMovieMotionHumanPosture["joints"] =
-        stuntFallPose.prepareBlend(
-          shape(hips, released, hungJoints),
-          shape(hips, up, standing.joints),
-        )(k).joints;
+      const joints: IAutoMovieMotionHumanPosture["joints"] = flightJoints(k);
       return shape(hips, AutoMovieEngineVector3.normalize(righting(k)), joints);
     }
     // Hanging, the hands on the rope where it reached them at the take-off.
@@ -250,17 +258,11 @@ export function ropeSwing(
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(anchor, hips),
     );
-    return blendIn(t, shape(hips, toward, { ...hungJoints }));
+    const hanging: IAutoMovieMotionHumanPosture = shape(hips, toward, {
+      ...hungJoints,
+    });
+    return t >= STEP_OFF ? hanging : stepOff(stepped(t), hanging);
   };
-  // Off the take-off, the body swings onto the rope over `STEP_OFF`.
-  function blendIn(
-    t: number,
-    hung: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture {
-    return t >= STEP_OFF
-      ? hung
-      : stuntFallPose.prepareBlend(entered, hung)(stepped(t));
-  }
   return {
     end,
     events: phases

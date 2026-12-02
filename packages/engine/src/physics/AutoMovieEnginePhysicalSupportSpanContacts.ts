@@ -106,47 +106,62 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
   export function prepareCaptureRegion(
     input: ICaptureRegionInput,
   ): (remaining: number) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] {
-    if (input.reach.length === 0) return () => [];
-    const { capture, omega }: ICaptureRegionInput = input;
+    return prepareCaptureRegionAt<undefined>(
+      input.polygon,
+      input.omega,
+      input.reach,
+    )(input.capture, undefined);
+  }
+
+  /** Bind a stance and its reach limits before reading its changing capture point. */
+  export function prepareCaptureRegionAt<State>(
+    polygon: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
+    omega: number,
+    reach: readonly IReachAt<State>[],
+  ): (
+    capture: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
+    state: State,
+  ) => (remaining: number) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] {
+    if (reach.length === 0) return () => () => [];
     const count: number =
       AutoMovieEnginePhysicalOneStepCaptureRegion.MAX_CAPTURE_REGION_POLYGON_POINTS -
       1;
-    const discs: AutoMovieEnginePhysicalPlanarPolygon.IPoint[][] = input.reach.map(
-      (disc: IReach): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =>
-        AutoMovieEnginePhysicalPlanarPolygon.hull(
-          Array.from(
-            { length: count },
-            (_, i: number): AutoMovieEnginePhysicalPlanarPolygon.IPoint => ({
-              x:
-                disc.center.x +
-                disc.radius * Math.cos((2 * Math.PI * i) / count),
-              y:
-                disc.center.y +
-                disc.radius * Math.sin((2 * Math.PI * i) / count),
-            }),
-          ),
-        ),
-    );
-    const read: (
-      input: AutoMovieEnginePhysicalOneStepCaptureRegion.IInput,
-    ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined =
-      AutoMovieEnginePhysicalOneStepCaptureRegion.prepareRaw(
-        Math.max(...input.reach.map((disc: IReach): number => disc.radius)),
-      )(input.polygon);
-    const first: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = discs[0]!;
-    const others: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[][] =
-      discs.slice(1);
-    return (
-      remaining: number,
-    ): AutoMovieEnginePhysicalPlanarPolygon.IPoint[] => {
-      const raw: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] | undefined =
-        read({ remaining, capture, omega });
-      let region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = raw ?? first;
-      for (const disc of raw === undefined ? others : discs) {
-        if (region.length === 0) return [];
-        region = AutoMovieEnginePhysicalPlanarPolygon.intersect(region, disc);
+    const discs = reach.map(({ center, radius }) => {
+      const offsets = Array.from({ length: count }, (_, i) => ({
+        x: radius * Math.cos((2 * Math.PI * i) / count),
+        y: radius * Math.sin((2 * Math.PI * i) / count),
+      }));
+      function place(at: AutoMovieEnginePhysicalPlanarPolygon.IPoint) {
+        const vertices = AutoMovieEnginePhysicalPlanarPolygon.hull(
+          offsets.map((p) => ({ x: at.x + p.x, y: at.y + p.y })),
+        );
+        return {
+          vertices,
+          clip: AutoMovieEnginePhysicalPlanarPolygon.prepareIntersect(vertices),
+        };
       }
-      return region;
+      if (typeof center === "function") return (state: State) => place(center(state));
+      const fixed = place(center);
+      return (): typeof fixed => fixed;
+    });
+    const at = AutoMovieEnginePhysicalOneStepCaptureRegion.prepareRawAt(
+      Math.max(...reach.map(({ radius }) => radius)),
+    )(polygon);
+    return (capture, state) => {
+      const read = at({ capture, omega });
+      const placed = discs.map((disc) => disc(state));
+      const first = placed[0]!.vertices;
+      const clip = placed.map((disc) => disc.clip);
+      const others = clip.slice(1);
+      return (remaining) => {
+        const raw = read(remaining);
+        let region = raw ?? first;
+        for (const intersect of raw === undefined ? others : clip) {
+          if (region.length === 0) return [];
+          region = intersect(region);
+        }
+        return region;
+      };
     };
   }
 
@@ -155,7 +170,7 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
    * distributes contact force over nonnegative basis magnitudes rho >= 0 under
    * a minimum rho weight (`WrenchMatrixCalculator`): the shares w of least
    * norm, min |w|^2, with sum w_i = 1, sum w_i p_i = pivot over the contacts'
-   * centroids and w_i >= 0, solved by `solveDenseActiveSet`. A pivot outside
+   * centroids and w_i >= 0, solved by `solveXpbdDualActiveSet`. A pivot outside
    * the contacts' hull is projected onto it first; contacts on a line keep the
    * line's coordinate only, so two share by the pivot's place between them; one
    * takes everything.
@@ -206,6 +221,13 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
     reach: readonly IReach[];
   }
 
+  /** A reach limit whose radius is fixed and centre may move with the body. */
+  export interface IReachAt<State> extends Omit<IReach, "center"> {
+    center:
+      | AutoMovieEnginePhysicalPlanarPolygon.IPoint
+      | ((state: State) => AutoMovieEnginePhysicalPlanarPolygon.IPoint);
+  }
+
   /** The pivot of `prepareLoads`'s reader. */
   export interface ILoadsPivot {
     /** The world x coordinate, metres. */
@@ -232,7 +254,7 @@ function mean(
 /*
  * The least-norm nonnegative weights w with sum w = 1 and sum w d = pivot -
  * mean over the centred points d: the equalities as pairs of opposite rows
- * and -w_i <= 0, for `solveDenseActiveSet`. The pivot is projected into the
+ * and w_i >= 0, for `solveXpbdDualActiveSet`. The pivot is projected into the
  * points' hull first. A pivot on the hull's boundary, within 1e-9 of the
  * points' spread, is carried by the boundary's face alone, since a convex
  * combination on a supporting line weights only the points on it: at a
@@ -269,38 +291,47 @@ function prepareSplit(
 
   // The program: the equality rows, the plane's two coordinates or the line's
   // one, whose values the pivot gives, and the nonnegative shares.
-  const quadratic: number[][] = points.map((_, i) =>
-    points.map((__, j) => (i === j ? 1 : 0)),
-  );
+  const diagonal: number[] = points.map(() => 1);
   const linear: number[] = points.map(() => 0);
-  const ones: number[] = points.map(() => 1);
-  const unit: AutoMovieEnginePhysics.ISolveDenseActiveSetRow[] = [
-    { a: ones, b: 1 },
-    { a: ones.map((v) => -v), b: -1 },
+  const indices: number[] = points.map((_, i) => i);
+  const unit: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] = [
+    { indices, weights: points.map(() => -1), value: -1 },
+    { indices, weights: diagonal, value: 1 },
   ];
-  const nonnegative: AutoMovieEnginePhysics.ISolveDenseActiveSetRow[] =
+  const nonnegative: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] =
     points.map((_, i) => ({
-      a: points.map((__, j) => (i === j ? -1 : 0)),
-      b: 0,
+      indices: [i],
+      weights: [1],
+      value: 0,
     }));
-  function solve(
-    equalities: AutoMovieEnginePhysics.ISolveDenseActiveSetRow[],
-    pivot: ISplitPivot,
-  ): number[] {
-    const solved: number[] | null = AutoMovieEnginePhysics.solveDenseActiveSet({
-      quadratic,
-      linear,
-      rows: [...unit, ...equalities, ...nonnegative],
-    });
-    // The pivot lies in the points' hull, so the program is feasible: a failure
-    // is a bug, never a split to guess.
-    if (solved === null)
-      throw new Error(
-        `AutoMovieEnginePhysicalSupportSpanContacts.loads: no split of ${JSON.stringify(
-          points,
-        )} at ${JSON.stringify(pivot)}.`,
-      );
-    return solved;
+  function prepareSolve(
+    axes: readonly number[][],
+  ): (values: readonly number[], pivot: ISplitPivot) => number[] {
+    const opposite: number[][] = axes.map((weights) => weights.map((v) => -v));
+    return (values, pivot) => {
+      const solved = AutoMovieEnginePhysics.solveXpbdDualActiveSet({
+        diagonal,
+        linear,
+        equalities: [],
+        inequalities: [
+          ...unit,
+          ...values.flatMap((value, i): AutoMovieEnginePhysics.ISolveXpbdDualActiveSetRow[] => [
+            { indices, weights: opposite[i]!, value: -value },
+            { indices, weights: axes[i]!, value },
+          ]),
+          ...nonnegative,
+        ],
+        prefer: [],
+      });
+      // The pivot lies in the points' hull, so the program is feasible.
+      if (solved === null)
+        throw new Error(
+          `AutoMovieEnginePhysicalSupportSpanContacts.loads: no split of ${JSON.stringify(
+            points,
+          )} at ${JSON.stringify(pivot)}.`,
+        );
+      return solved.primal;
+    };
   }
 
   if (det > 1e-12 * trace * trace) {
@@ -316,22 +347,29 @@ function prepareSplit(
     const project: (
       p: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
     ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint =
-      AutoMovieEnginePhysicalPlanarPolygon.prepareProject(polygon);
+      AutoMovieEnginePhysicalPlanarPolygon.prepareProject(polygon, within);
     const signed: (p: AutoMovieEnginePhysicalPlanarPolygon.IPoint) => number =
       AutoMovieEnginePhysicalPlanarPolygon.prepareSignedDistance(polygon);
     const edges: ISplitEdge[] = polygon.map((a, i): ISplitEdge => {
       const b: AutoMovieEnginePhysicalPlanarPolygon.IPoint =
         polygon[(i + 1) % polygon.length]!;
       const length: number = Math.hypot(b.x - a.x, b.y - a.y);
-      return {
-        a,
-        x: b.x - a.x,
-        y: b.y - a.y,
-        length,
-      };
+      const x: number = b.x - a.x;
+      const y: number = b.y - a.y;
+      const face: number[] = locals.flatMap((l, index) =>
+        Math.abs((x * (l.y - a.y) - y * (l.x - a.x)) / length) <= tolerance
+          ? [index]
+          : [],
+      );
+      const facePoints = face.map((index) => points[index]!);
+      // Recur only for a smaller face while preparing. A full-width tolerance
+      // band follows the previous deferred path.
+      const split = face.length < points.length
+        ? prepareSplit(facePoints)
+        : (pivot: ISplitPivot) => prepareSplit(facePoints)(pivot);
+      return { a, x, y, length, face, split };
     });
-    const minusX: number[] = dx.map((v) => -v);
-    const minusZ: number[] = dz.map((v) => -v);
+    const solve = prepareSolve([dx, dz]);
     return (pivot: ISplitPivot): number[] => {
       const local: AutoMovieEnginePhysicalPlanarPolygon.IPoint = toLocal(pivot);
       const inside: ISplitInside = within(local)
@@ -357,57 +395,37 @@ function prepareSplit(
             edge = candidate;
           }
         }
-        const { a, x, y, length }: ISplitEdge = edge!;
-        const face: number[] = locals.flatMap((l, i) =>
-          Math.abs((x * (l.y - a.y) - y * (l.x - a.x)) / length) <= tolerance
-            ? [i]
-            : [],
-        );
-        const shares: number[] = prepareSplit(face.map((i) => points[i]!))(
-          inside,
-        );
+        const { face, split }: ISplitEdge = edge!;
+        const shares: number[] = split(inside);
         const out: number[] = points.map(() => 0);
         face.forEach((i, k) => (out[i] = shares[k]!));
         return out;
       }
       const atX: number = inside.x - cx;
       const atZ: number = inside.z - cz;
-      return solve(
-        [
-          { a: dx, b: atX },
-          { a: minusX, b: -atX },
-          { a: dz, b: atZ },
-          { a: minusZ, b: -atZ },
-        ],
-        pivot,
-      );
+      return solve([atX, atZ], pivot);
     };
   }
   const ux: number = Math.sqrt(sxx / trace) * (sxz < 0 ? -1 : 1);
   const uz: number = Math.sqrt(szz / trace);
   const s: number[] = dx.map((v, i) => v * ux + dz[i]! * uz);
-  const minus: number[] = s.map((v) => -v);
+  const solve = prepareSolve([s]);
   const ends: readonly [number, number] = [Math.min(...s), Math.max(...s)];
+  const shares = ends.map((end) => {
+    const near = s.map((v) => Math.abs(v - end) <= tolerance);
+    const count: number = near.filter(Boolean).length;
+    return near.map((v) => (v ? 1 / count : 0));
+  });
   return (pivot: ISplitPivot): number[] => {
     const ps: number = (pivot.x - cx) * ux + (pivot.z - cz) * uz;
     const clamped: number = Math.min(ends[1], Math.max(ends[0], ps));
 
     // At an end of the line: the points there.
-    const end: number | undefined = ends.find(
+    const end: number = ends.findIndex(
       (e) => Math.abs(clamped - e) <= tolerance,
     );
-    if (end !== undefined) {
-      const near: boolean[] = s.map((v) => Math.abs(v - end) <= tolerance);
-      const count: number = near.filter(Boolean).length;
-      return near.map((v) => (v ? 1 / count : 0));
-    }
-    return solve(
-      [
-        { a: s, b: clamped },
-        { a: minus, b: -clamped },
-      ],
-      pivot,
-    );
+    if (end >= 0) return [...shares[end]!];
+    return solve([clamped], pivot);
   };
 }
 
@@ -457,4 +475,6 @@ interface ISplitEdge {
   x: number;
   y: number;
   length: number;
+  face: readonly number[];
+  split(pivot: ISplitPivot): number[];
 }

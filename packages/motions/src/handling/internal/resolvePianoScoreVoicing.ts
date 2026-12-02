@@ -5,7 +5,6 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPianoScore,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,

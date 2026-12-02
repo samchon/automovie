@@ -58,42 +58,41 @@ export namespace AutoMovieHumanShoulderRing {
    * the arm's arc leaves the torso at the full crease.
    *
    * @param input What the ring reads.
-   * @param y Height, mm.
-   * @returns The 256-control section.
+   * @returns The 256-control section at a height in millimetres.
    */
-  export function controls(
+  export function prepareControls(
     input: IAutoMovieHumanShoulderRing.IInput,
-    y: number,
-  ): number[] {
-    const s: IAutoMovieHumanTrunkSection = AutoMovieHumanShoulderGirdle.section(
-      input,
-      y,
-    );
-    if (y >= input.line.from) return AutoMovieHumanTrunkRing.controls(s);
-
-    // Below the shoulder point the arm's ellipse and the outline's extreme
-    // set the arc; an ellipse too small to keep an arc leaves the torso's own ring.
-    const oval: IAutoMovieHumanDeltoidCap.IOval | null =
-      AutoMovieHumanArmRootOval.at(input.oval, y);
-    if (oval === null) return AutoMovieHumanTrunkRing.controls(s);
-    const outline: IAutoMovieHumanTrunkSolve.IJet =
-      AutoMovieHumanArmRootOval.outline(input.oval, y);
-    const kept: IAutoMovieHumanDeltoidCap.IOval = {
-      ...oval,
-      rx: Math.max(oval.rx, MINIMUM_RX),
-    };
-
-    // The torso's folds hold the arc at the vault and let it go where the arm has merged.
+  ): (y: number) => number[] {
     const merged: number = input.oval.glenohumeral[1];
-    const torso: number =
-      1 -
-      AutoMovieEngineEnvelope.smooth(
-        (y - input.axilla) / (merged - input.axilla),
+    const span: number = merged - input.axilla;
+    const smooth: (ratio: number) => number =
+      AutoMovieEngineEnvelope.prepareSmooth();
+    return (y: number): number[] => {
+      const s: IAutoMovieHumanTrunkSection = AutoMovieHumanShoulderGirdle.section(
+        input,
+        y,
       );
+      if (y >= input.line.from) return AutoMovieHumanTrunkRing.controls(s);
 
-    return AutoMovieHumanTrunkRing.controls(
-      s,
-      AutoMovieHumanArmRootArc.create(s, kept, outline.value, torso),
-    );
+      // Below the shoulder point the arm's ellipse and the outline's extreme
+      // set the arc; an ellipse too small to keep an arc leaves the torso's own ring.
+      const oval: IAutoMovieHumanDeltoidCap.IOval | null =
+        AutoMovieHumanArmRootOval.at(input.oval, y);
+      if (oval === null) return AutoMovieHumanTrunkRing.controls(s);
+      const outline: IAutoMovieHumanTrunkSolve.IJet =
+        AutoMovieHumanArmRootOval.outline(input.oval, y);
+      const kept: IAutoMovieHumanDeltoidCap.IOval = {
+        ...oval,
+        rx: Math.max(oval.rx, MINIMUM_RX),
+      };
+
+      // The torso's folds hold the arc at the vault and let it go as the arm merges.
+      const torso: number = 1 - smooth((y - input.axilla) / span);
+
+      return AutoMovieHumanTrunkRing.controls(
+        s,
+        AutoMovieHumanArmRootArc.create(s, kept, outline.value, torso),
+      );
+    };
   }
 }

@@ -59,7 +59,7 @@ export function prepareAdmitHumanSimulationTargets(
     const admitted: Record<string, IAutoMovieRigidTransform> = {
       [root.bone]: frames[first]!,
     };
-    for (const { joint, parent, child, anchor } of links) {
+    for (const { joint, parent, child, anchor, project, parentPoint } of links) {
       const above: IAutoMovieRigidTransform = frames[parent]!;
       const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.inverse(
@@ -79,17 +79,13 @@ export function prepareAdmitHumanSimulationTargets(
           joint.parentFrame.rotation,
         ),
         AutoMovieEngineQuaternion.multiply(
-          AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(joint)(
-            relative,
-          ),
+          project(relative),
           anchor,
         ),
       );
       frames[child] = {
         position: AutoMovieEngineVector3.subtract(
-          AutoMovieEnginePhysics.preparePhysicalSupportPoint(
-            joint.parentFrame.position,
-          )(above),
+          parentPoint(above),
           AutoMovieEngineQuaternion.rotateVector(
             rotation,
             joint.childFrame.position,
@@ -118,6 +114,10 @@ function linked(
         parent: boneIndex(joint.parent),
         child: boneIndex(joint.child),
         anchor: AutoMovieEngineQuaternion.inverse(joint.childFrame.rotation),
+        project: AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(joint),
+        parentPoint: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+          joint.parentFrame.position,
+        ),
       },
       ...linked(profile, joint.child),
     ]);
@@ -145,4 +145,10 @@ interface ILink {
 
   /* Its child frame's rotation, inverted. */
   anchor: IAutoMovieQuaternion;
+
+  /* The joint's rotation projection. */
+  project: ReturnType<typeof AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation>;
+
+  /* The parent frame's anchor point in world space. */
+  parentPoint: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalSupportPoint>;
 }

@@ -3,7 +3,7 @@ import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel"
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanFollow } from "./IAutoMovieMotionHumanFollow";
 import type { IAutoMovieMotionHumanPerformerReader } from "./IAutoMovieMotionHumanPerformerReader";
-import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanPlayback } from "./IAutoMovieMotionHumanPlayback";
 import type { IAutoMovieMotionHumanPreparedTrackBase } from "./IAutoMovieMotionHumanPreparedTrackBase";
 import type { IAutoMovieMotionWeaponContact } from "./IAutoMovieMotionWeaponContact";
 
@@ -39,6 +39,9 @@ export interface IAutoMovieMotionHumanPreparedPosture
    */
   driven: readonly AutoMovieMotionHumanChannel[];
 
+  /** Channels whose authored entry replaces the overlay's arrival fade. */
+  enteredChannels?: readonly AutoMovieMotionHumanChannel[];
+
   /**
    * The action seconds over which nothing a leg's fit reads moves; none when
    * absent.
@@ -56,7 +59,17 @@ export interface IAutoMovieMotionHumanPreparedPosture
    * index and arithmetic over what its preparation solved, the same in any
    * reading order.
    */
-  read: (t: number) => IAutoMovieMotionHumanPosture;
+  read: IAutoMovieMotionHumanActionPlan.Read;
+
+  /** Prepare a channel demand for reads of the posture. */
+  prepareRead?: IAutoMovieMotionHumanActionPlan["preparePosture"];
+
+
+  /** The base plan's balance window, or null when it disables balance. */
+  balanceWindow?: IAutoMovieMotionHumanActionPlan["balanceWindow"];
+
+  /** The base plan's physical window, or null when it disables that phase. */
+  physicalWindow?: IAutoMovieMotionHumanActionPlan["physicalWindow"];
 
   /**
    * The action seconds over which its posture is one and the same; none when
@@ -68,33 +81,45 @@ export interface IAutoMovieMotionHumanPreparedPosture
    * Write joints already in their displayed frame over the pose displayed, last
    * of all; none when absent.
    *
-   * @param seconds The action second.
+   * @param t The action second.
    * @param pose The pose displayed.
    * @returns The pose, or none where it writes nothing.
    */
-  placed?: (seconds: number, pose: IAutoMoviePose) => IAutoMoviePose | undefined;
+  placed?: (t: number, pose: IAutoMoviePose) => IAutoMoviePose | undefined;
+
+  /** Prepare the placed writer on the completed action, where one is authored. */
+  preparePlaced?: IAutoMovieMotionHumanPlayback["preparePlaced"];
 
   /**
-   * The posture's reader under the contacts that stopped the action's weapons,
+   * The posture's readers under the contacts that stopped the action's weapons,
    * for an action that shows its own dwell and recoil; a stopped limb holds its
    * contact when absent.
    *
    * @param contacts The contacts so far, in time order.
-   * @returns The reader that takes `read`'s place.
+   * @returns The complete reader and optional channel-demand preparation.
    */
   stop?: (
     contacts: readonly IAutoMovieMotionWeaponContact[],
-  ) => IAutoMovieMotionHumanPreparedPosture["read"];
+  ) => IAutoMovieMotionHumanPreparedPosture.IReads;
 
   /**
    * Verify the action's contacts with other performers on what is displayed,
    * once every action is prepared.
    *
-   * @param bones The displayed bone reader on the film clock.
+   * @param prepareBones Prepares a displayed bone demand on the film clock.
    * @param interval The film seconds the placed action plays, both included.
    */
   verifyDisplayed?: (
-    bones: IAutoMovieMotionHumanPerformerReader["bones"],
+    prepareBones: IAutoMovieMotionHumanPerformerReader["prepareBones"],
     interval: IAutoMovieMotionHumanActionPlan.IDisplayedInterval,
   ) => void;
+}
+
+/** Related types for the prepared posture track. */
+export namespace IAutoMovieMotionHumanPreparedPosture {
+  /** The complete and channel-specific readers of one resolved posture. */
+  export type IReads = Pick<
+    IAutoMovieMotionHumanPreparedPosture,
+    "read" | "prepareRead"
+  >;
 }

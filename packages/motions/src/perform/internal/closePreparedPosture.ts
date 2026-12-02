@@ -84,13 +84,14 @@ export function prepareClosePreparedPosture(
       legs:
         near === undefined &&
         kept !== undefined &&
-        kept.from <= t &&
-        t < kept.to &&
+        kept.start <= t &&
+        t < kept.end &&
         weight === 1 &&
         assembled.limbs.leftLeg !== undefined &&
         assembled.limbs.rightLeg !== undefined
           ? kept
           : undefined,
+
     });
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...posture.joints,

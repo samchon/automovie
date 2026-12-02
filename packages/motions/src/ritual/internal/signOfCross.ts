@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanRitual } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 import { SITE } from "./SITE";
 import { TOUCH_HOLD } from "./TOUCH_HOLD";
 
@@ -26,15 +27,19 @@ export function signOfCross<Chain extends AutoMovieMotionHumanChainCore>(
       : ["forehead", "sternum", "shoulderRight", "shoulderLeft"];
   return order.reduce(
     (current: Chain, region: IAutoMovieMotionHumanRitual.ICrossRegion): Chain =>
-      current.act("touch", {
-        target: { kind: "self", region },
-        hand,
-        kind: "hold",
-        effector: "fingertips",
-        hold: TOUCH_HOLD,
-        // The patch of each region nearest the signing shoulder: the front
-        // of the shoulder a hand reaches across the chest, not its top.
-        site: { rule: "reach", within: SITE },
+      current.play({
+        name: "touch",
+        template: AutoMovieMotionHumanTouch.touch,
+        params: {
+          target: { kind: "self", region },
+          hand,
+          kind: "hold",
+          effector: "fingertips",
+          hold: TOUCH_HOLD,
+          // The patch of each region nearest the signing shoulder: the front
+          // of the shoulder a hand reaches across the chest, not its top.
+          site: { rule: "reach", within: SITE },
+        },
       }),
     chain,
   );

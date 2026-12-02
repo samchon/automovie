@@ -40,6 +40,7 @@ import { humanStrokeShared } from "./humanStrokeShared";
 import { humanStrokeSideOf } from "./humanStrokeSideOf";
 import { prepareHumanStrokeSwing } from "./humanStrokeSwing";
 import { humanStrokeTraceLoop } from "./humanStrokeTraceLoop";
+import { humanTraceStops } from "./humanTraceSurfaces";
 import {
   type IHumanStrokeTraceTimed,
   prepareHumanStrokeTraceTimed,
@@ -53,7 +54,7 @@ import {
 export function humanStrokeArm(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanStrokeArm,
-): IHumanStrokeStroked {
+): IHumanStrokeStroked & { stops: readonly number[] } {
   const timing: IHumanStrokeClock =
     props.stroke.type === "meeting" ||
     (props.stroke.type === "aim" &&
@@ -61,7 +62,11 @@ export function humanStrokeArm(
       !props.stroke.vary)
       ? humanStrokeShared(props)
       : humanStrokeClock(context, props);
-  const { read, uses }: IStrokeRead = prepareStrokeRead(context, props, timing);
+  const { read, uses, rests }: IStrokeRead = prepareStrokeRead(
+    context,
+    props,
+    timing,
+  );
   const events: IHumanStrokeStroked["events"] =
     props.events === undefined
       ? []
@@ -74,10 +79,30 @@ export function humanStrokeArm(
   return {
     hold: { start: props.start, end: props.end, read },
     clock: timing,
+    stops: humanStrokeStops(timing, rests),
     events,
     variations: timing.variations,
     uses,
   };
+}
+
+/*
+ * Cycle boundaries and the seconds they rest at inside a cycle. The
+ * back-and-forth swing also rests at its turn.
+ */
+export function humanStrokeStops(
+  clock: IHumanStrokeClock,
+  rests: readonly number[] = [0.5],
+): number[] {
+  return clock.bounds.flatMap((start: number, i: number): number[] => {
+    const end: number | undefined = clock.bounds[i + 1];
+    return end === undefined
+      ? [start]
+      : [
+          start,
+          ...rests.map((u: number): number => start + (end - start) * u),
+        ];
+  });
 }
 
 /*
@@ -86,6 +111,7 @@ export function humanStrokeArm(
 interface IStrokeRead {
   read: HumanReachTrajectoryRead;
   uses: readonly IAutoMovieMotionHumanDefault.IUse[];
+  rests?: readonly number[];
 }
 
 /*
@@ -323,7 +349,10 @@ function prepareStrokeRead(
         );
         return moved(goal, delta);
       };
-      return { read, uses };
+      const rests: number[] = humanTraceStops(timed.surfaces, 0, timed.end)
+        .slice(1, -1)
+        .map((time: number): number => time / timed.end);
+      return { read, uses, rests };
     }
     case "meeting": {
       // The joined contact pumps along world up on the clock every role
@@ -361,7 +390,7 @@ function prepareStrokeRead(
 }
 
 /*
- * A limb goal moved by a step.
+ * A limb goal moved by a step. Its contact is an offset in the end bone.
  */
 function moved(
   goal: IAutoMovieHumanLimbGoal,
@@ -371,9 +400,6 @@ function moved(
     ...goal,
     point: AutoMovieEngineVector3.add(goal.point, step),
     bend: AutoMovieEngineVector3.add(goal.bend, step),
-    ...(goal.contact === undefined
-      ? {}
-      : { contact: AutoMovieEngineVector3.add(goal.contact, step) }),
   };
 }
 

@@ -6,16 +6,25 @@ import type {
   IAutoMovieMotionHumanHandVoiced,
   IAutoMovieMotionHumanHandVoicedNote,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanPlay,
+  IAutoMovieMotionHumanPlaying,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPutDown,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanGrip } from "../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanCustodyDemands } from "../compose/internal/humanCustodyDemands";
+import { admitPutDown } from "./internal/admitPutDown";
+import { PICK_UP_INTERRUPTS } from "./internal/pickUp";
+import { putDown as placement } from "./internal/putDown";
 
 /**
  * Handling action templates: fasteners, grasps, placements and handovers of
@@ -23,6 +32,74 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
  * `AutoMovieMotionHumanHandlingTable`.
  */
 export namespace AutoMovieMotionHumanHandling {
+  /**
+   * Take a prop at its grip and, when requested, lift it clear and carry it
+   * upright. A second hand on the same prop steadies it.
+   *
+   * Events: `gripClosed` (decisive), `liftOff` when it rises, `lifted`
+   * and `upright`.
+   *
+   * @param context The occurrence, with its prop, grip, hand and lift.
+   * @returns The prepared pickup and the hold it leaves in the hand.
+   * @throws {AutoMovieMotionHumanRefusal} As the grip and lift are admitted.
+   */
+  export function pickUp(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      ...AutoMovieMotionHumanGrip.preparePickUp(context),
+      family: "pickUp",
+      interrupts: PICK_UP_INTERRUPTS,
+      overlay: true,
+    });
+  }
+
+  /**
+   * Set a held prop at a world mark, on a bone, or on another prop's socket.
+   * The hand keeps the grip through the transport and opens after placement.
+   *
+   * Events: `placed` (decisive) and `release` when the fingers finish opening.
+   *
+   * @param context The occurrence, with its held prop, hand and destination.
+   * @returns The prepared placement and release.
+   * @throws {AutoMovieMotionHumanRefusal} As the grip, destination and approach
+   *   are admitted.
+   */
+  export function putDown(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
+  ): IAutoMovieMotionHumanPrepared {
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
+      ...AutoMovieMotionHumanCustody.preparePutDown(context),
+      family: "putDown",
+      interrupts: placement.interrupts,
+      overlay: placement.overlay,
+    });
+  }
+
+  /**
+   * Play a put down with the placement goal available to the earlier pickup.
+   *
+   * @param params The held prop, hand and placement destination.
+   * @returns The playing with its grasp demand.
+   */
+  export function putDownPlaying(
+    params: IAutoMovieMotionHumanPutDown.IParams,
+  ): IAutoMovieMotionHumanPlaying<IAutoMovieMotionHumanPutDown.IParams> {
+    const placement = admitPutDown(params);
+    return {
+      name: "putDown",
+      template: putDown,
+      params,
+      demands: [
+        {
+          prop: params.prop,
+          side: params.hand ?? "right",
+          prepare: (context) => prepareHumanCustodyDemands(context, placement),
+        },
+      ],
+    };
+  }
+
   /**
    * Work a fastener with one hand's pinch while the other hand steadies the
    * cloth or the casing: draw a zip by its pull, or pass a button through its

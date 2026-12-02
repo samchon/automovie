@@ -6,10 +6,8 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Identity of an owned carrier clock and its stationary intervals. This
- * registry transports authored interval metadata and a same-time reader across
- * the prop adapter. It neither invokes unknown readers nor stores a fitted
- * pose.
+ * Carry authored stationary intervals and paired playback across a prop
+ * adapter. The declaration belongs to the original root and socket readers.
  */
 export namespace AutoMovieEngineRigidCarrierSample {
   /** The source clock and all parts are constant on this film interval. */
@@ -43,6 +41,9 @@ export namespace AutoMovieEngineRigidCarrierSample {
 
   /** Borrowed dispatch pair, keyed by the root reader's actual identity. */
   export interface ISample {
+    /** Exact root reader that owns these stationary intervals and playback. */
+    readonly motion: Motion;
+
     /** Source model whose object identity admits the adapter. */
     readonly model: object;
 
@@ -94,18 +95,18 @@ export namespace AutoMovieEngineRigidCarrierSample {
     holds: readonly IHold[],
     playback?: IAutoMovieMotionPlayback<IRead>,
   ): IBinding {
-    return {
-      motion: Object.assign(
-        (t: number): IAutoMovieRigidTransform => motion(t),
-        {
-          sample: {
-            model,
-            point,
-            playback,
-            holds: holds.map((hold: IHold): IHold => ({ ...hold })),
-          },
-        },
+    const read: Motion = (t: number): IAutoMovieRigidTransform => motion(t);
+    const sample: ISample = Object.freeze({
+      motion: read,
+      model,
+      point,
+      playback,
+      holds: Object.freeze(
+        holds.map((hold: IHold): IHold => Object.freeze({ ...hold })),
       ),
+    });
+    return {
+      motion: Object.defineProperty(read, "sample", { value: sample }),
       point,
     };
   }
@@ -122,15 +123,18 @@ export namespace AutoMovieEngineRigidCarrierSample {
     point?: Point,
   ): IAutoMovieMotionHumanProp & IAdaptable {
     const sample: ISample | undefined = motion?.sample;
-    return sample?.model === model && sample.point === point
+    return sample !== undefined &&
+      sample.motion === motion &&
+      sample.model === model &&
+      sample.point === point
       ? {
           ...prop,
-          adapted: {
+          adapted: Object.freeze({
             motion: prop.motion,
             point: prop.point,
             holds: sample.holds,
             playback: sample.playback,
-          },
+          }),
         }
       : prop;
   }

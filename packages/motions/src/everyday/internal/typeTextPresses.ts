@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
 /*
@@ -38,7 +38,7 @@ export function prepareTypeTextPresses(
   hover: number,
   travel: number,
 ): Readonly<Record<AutoMovieHumanSide, (t: number) => IAutoMovieVector3>> {
-  const transform: IHumanFramePrepared = humanFramePrepare(frame);
+  const transform: IHumanFramePrepared = prepareHumanFrame(frame);
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   function world(x: number, z: number, height: number): IAutoMovieVector3 {

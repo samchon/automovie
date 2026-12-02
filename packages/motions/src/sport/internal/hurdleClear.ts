@@ -23,13 +23,19 @@ import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionClock } from "../../compose/internal/motionClock";
-import { HumanObstacle } from "../../everyday/internal/HumanObstacle";
+import {
+  HumanObstacle,
+  prepareHumanObstacle,
+} from "../../everyday/internal/HumanObstacle";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { crossingClearance } from "../../terrain/internal/crossingClearance";
+import {
+  crossingClearance,
+  prepareCrossingClearance,
+} from "../../terrain/internal/crossingClearance";
 import { AthleticsRunUp } from "./AthleticsRunUp";
 import { AthleticsSwing } from "./AthleticsSwing";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
 /*
  * A hurdle clearance out of a run. The run is cut at the take-off foot's
@@ -195,11 +201,12 @@ export namespace hurdleClear {
       });
     // Bound after narrowing: the hoisted `line` below reads it.
     const approach: AthleticsRunUp.IApproach = runUp;
-    const bar: HumanObstacle.IObstacle = HumanObstacle(
+    const bar: HumanObstacle.IObstacle = prepareHumanObstacle(
       context,
       context.params.hurdle,
-    );
+    )();
     const take: AutoMovieHumanSide = approach.foot;
+    const stance = AthleticsRunUp.prepareStance(context, take);
     const lead: AutoMovieHumanSide = take === "left" ? "right" : "left";
     const ahead: IAutoMovieVector3 = approach.heading;
     const left: IAutoMovieVector3 = { x: ahead.z, y: 0, z: -ahead.x };
@@ -260,14 +267,11 @@ export namespace hurdleClear {
     // The lead foot lands flat: the run that takes the stride on starts
     // from its entry feet flattened about their ankles (`walkSteps`), so a
     // flat landing is the one that stays where it came down.
-    const landing: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
-      body,
-      lead,
-      { type: "socket", socket: "sole" },
-      on(lead, bar.depth + LANDING, bar.at.y),
-      yaw,
-      0,
-    );
+    const landing: IAutoMovieMotionHumanFoot.IPlacement =
+      prepareHumanFootPivotPlacement(body, lead, {
+        type: "socket",
+        socket: "sole",
+      })(on(lead, bar.depth + LANDING, bar.at.y), yaw, 0);
 
     const middle: number = bar.depth / 2;
 
@@ -275,7 +279,7 @@ export namespace hurdleClear {
     // then the parabola to the landing, the lead foot as far ahead of the
     // hips as the take-off foot was at the cut.
     const g: number = AutoMovieEngineGravity.STANDARD;
-    const r0: IAutoMovieVector3 = AthleticsRunUp.hips(body, entry);
+    const r0: IAutoMovieVector3 = AthleticsRunUp.prepareHips(body)(entry);
     const v0: IAutoMovieVector3 = context.entry.velocity.linear;
     const flat: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       ahead,
@@ -285,9 +289,7 @@ export namespace hurdleClear {
     // "Biomechanics of sprint hurdling"; the knee near 165 degrees), so the
     // hips rise to `REACH` of the leg's length above the toe-off ankle,
     // never below where the run had them.
-    const pushed: IAutoMovieMotionHumanFoot.IPlacement = AthleticsRunUp.stance(
-      context,
-      take,
+    const pushed: IAutoMovieMotionHumanFoot.IPlacement = stance(
       approach.stance,
     );
     const behind: number = Math.hypot(
@@ -430,25 +432,21 @@ export namespace hurdleClear {
           rotation: context.entry.feet[lead].rotation,
         },
         // The lead leg reaches over heel first, the toes drawn up.
-        over: humanFootPivot(
-          body,
-          lead,
-          { type: "socket", socket: "heel" },
-          on(lead, middle, top + CLEAR),
-          yaw,
-          LEAD,
-        ),
+        over: prepareHumanFootPivotPlacement(body, lead, {
+          type: "socket",
+          socket: "heel",
+        })(on(lead, middle, top + CLEAR), yaw, LEAD),
         to: landing,
       });
     const trailSwing: (u: number) => IAutoMovieMotionHumanFoot.IPlacement =
       AthleticsSwing.prepare({
-        from: AthleticsRunUp.stance(context, take, off),
+        from: stance(off),
         // The trail leg comes round out to its side, the sole flat over
         // the bar and the toes turned out.
-        over: humanFootPivot(
-          body,
-          take,
-          { type: "socket", socket: "sole" },
+        over: prepareHumanFootPivotPlacement(body, take, {
+          type: "socket",
+          socket: "sole",
+        })(
           on(take, middle, tuck, OUT * leg),
           yaw + (take === "left" ? TURN : -TURN),
           0,
@@ -499,7 +497,7 @@ export namespace hurdleClear {
           t: number,
         ): IAutoMovieMotionHumanFoot.IPlacement =>
           t < off
-            ? AthleticsRunUp.stance(context, take, t)
+            ? stance(t)
             : trailSwing(
                 t < tucked
                   ? (0.5 * (t - off)) / rising
@@ -539,12 +537,12 @@ export namespace hurdleClear {
       clock,
       primitives,
     });
-    crossingClearance(context, plan, [context.params.hurdle], {
+    prepareCrossingClearance(context, [context.params.hurdle], {
       bones: crossingClearance.LOWER_LEGS,
       marks: [off, crossing, down / 2, tucked, down],
       rate: 240,
       allowance: 0.001,
-    });
+    })(plan);
     return plan;
   }
 }

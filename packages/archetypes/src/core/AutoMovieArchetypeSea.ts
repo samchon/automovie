@@ -216,6 +216,11 @@ export namespace AutoMovieArchetypeSea {
     const radians: number = bearing * AutoMovieArchetypeUnits.DEGREE;
     const headingX: number = Math.sin(radians);
     const headingZ: number = Math.cos(radians);
+    const waves: readonly IWave[] = components.map((component): IWave => ({
+      ...component,
+      angularRate: 2 * Math.PI * component.frequency,
+      slopeAmplitude: component.amplitude * component.wavenumber,
+    }));
     function along(x: number, z: number): number {
       return x * headingX + z * headingZ;
     }
@@ -226,13 +231,13 @@ export namespace AutoMovieArchetypeSea {
       steepest,
       elevation: (x: number, z: number, t: number): number => {
         const distance: number = along(x, z);
-        return components.reduce(
-          (sum: number, c: IComponent): number =>
+        return waves.reduce(
+          (sum: number, c: IWave): number =>
             sum +
             c.amplitude *
               Math.cos(
                 c.wavenumber * distance -
-                  2 * Math.PI * c.frequency * t +
+                  c.angularRate * t +
                   c.phase,
               ),
           0,
@@ -240,14 +245,13 @@ export namespace AutoMovieArchetypeSea {
       },
       slope: (x: number, z: number, t: number): IOfSlopeResult => {
         const distance: number = along(x, z);
-        const rise: number = components.reduce(
-          (sum: number, c: IComponent): number =>
+        const rise: number = waves.reduce(
+          (sum: number, c: IWave): number =>
             sum -
-            c.amplitude *
-              c.wavenumber *
+            c.slopeAmplitude *
               Math.sin(
                 c.wavenumber * distance -
-                  2 * Math.PI * c.frequency * t +
+                  c.angularRate * t +
                   c.phase,
               ),
           0,
@@ -334,12 +338,8 @@ export namespace AutoMovieArchetypeSea {
     const moved: IMotion = motion(sea, level, t);
     const tilt: IAutoMovieTransform["rotation"] =
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.prepareAxisAngle({ x: -1, y: 0, z: 0 })(
-          moved.pitch / AutoMovieArchetypeUnits.DEGREE,
-        ),
-        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
-          moved.roll / AutoMovieArchetypeUnits.DEGREE,
-        ),
+        pitchTurn(moved.pitch / AutoMovieArchetypeUnits.DEGREE),
+        rollTurn(moved.roll / AutoMovieArchetypeUnits.DEGREE),
       );
     return {
       translation: {
@@ -417,4 +417,12 @@ export namespace AutoMovieArchetypeSea {
     /* The surface's rise per metre along `Z`. */
     z: number;
   }
+
+  interface IWave extends IComponent {
+    angularRate: number;
+    slopeAmplitude: number;
+  }
 }
+
+const pitchTurn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: -1, y: 0, z: 0 });
+const rollTurn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });

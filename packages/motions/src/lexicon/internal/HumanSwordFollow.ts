@@ -73,7 +73,7 @@ export function HumanSwordFollow(
     return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       region,
     )(
-      other.bones(context.offset + contact, [region.bone])[
+      other.prepareBones([region.bone])(context.offset + contact)[
         AutoMovieEngineBoneIndex[region.bone]
       ]!,
     ).point;

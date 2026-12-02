@@ -15,6 +15,7 @@ import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { martialArt } from "../../sport/internal/martialArt";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -73,10 +74,11 @@ export function martialArtCases(
               proficiency: { type: "level", level: "trained" as const },
             },
           ],
-          composition: AutoMovieMotionHumanChain.subject("a").act(
-            "martialArt",
-            { kind },
-          ).node,
+          composition: AutoMovieMotionHumanChain.subject("a").play({
+            name: "martialArt",
+            template: martialArt.template,
+            params: { kind },
+          }).node,
         });
       } catch (error) {
         out.push(FamilyCaseKit.refused(name, error));
@@ -109,7 +111,11 @@ export function martialArtCases(
           );
           const legs: Record<
             AutoMovieHumanSide,
-            [AutoMovieHumanoidBone, AutoMovieHumanoidBone, AutoMovieHumanoidBone]
+            [
+              AutoMovieHumanoidBone,
+              AutoMovieHumanoidBone,
+              AutoMovieHumanoidBone,
+            ]
           > = {
             left: ["leftUpperLeg", "leftLowerLeg", "leftFoot"],
             right: ["rightUpperLeg", "rightLowerLeg", "rightFoot"],

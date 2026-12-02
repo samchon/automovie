@@ -6,12 +6,10 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSeatedReach,
   IAutoMovieMotionMeeting,
   IAutoMovieMotionMeetingKind,
@@ -215,13 +213,9 @@ export namespace handshakeMeeting {
     const { reach, shake, back } = phases;
     const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
-    return {
-      ...base,
-      posture: (
-        time: number,
-        _channels?: readonly AutoMovieMotionHumanChannel[],
-        projection?: IAutoMovieMotionHumanPosture.Projection,
-      ): IAutoMovieMotionHumanPosture => {
+    const posed = HumanSeatedReach.preparePosed(body, lean.joints);
+    function prepareLean(read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read {
+      return (time, projection, evaluation) => {
         const t: number = Math.min(reach + shake + back, Math.max(0, time));
         const ratio: number =
           t < reach
@@ -229,12 +223,13 @@ export namespace handshakeMeeting {
             : t <= reach + shake
               ? 1
               : Math.max(0, 1 - share((t - reach - shake) / back));
-        return HumanSeatedReach.preparePosed(
-          body,
-          base.posture(time, undefined, projection),
-          lean.joints,
-        )(lean.share * ratio);
-      },
+        return posed(read(time, projection, evaluation), lean.share * ratio);
+      };
+    }
+    const { preparePosture: _preparePosture, ...entered } = base;
+    return {
+      ...entered,
+      posture: prepareLean(base.posture),
     };
   }
 }

@@ -144,11 +144,13 @@ export namespace AutoMovieEnginePhysicalIcpController {
 
     // Gains, weights and the motion-frame transform (l.319, l.361-366,
     // l.506-519); the unconstrained feedback K e (l.436-445).
-    const gains: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix =
-      fromMotion(velocity, along, across);
-    const weight: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix =
-      fromMotion(velocity, p.forwardWeight, p.lateralWeight);
     const atRest: boolean = stationary(velocity);
+    const axes: IMotionAxesResult | undefined =
+      atRest ? undefined : motionAxes(velocity);
+    const gains: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix =
+      fromMotion(axes, along, across);
+    const weight: AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix =
+      fromMotion(axes, p.forwardWeight, p.lateralWeight);
     const scale: number = atRest ? restScale : motionScale;
     const feedback: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
       x: gains[0][0] * error.x + gains[0][1] * error.y,
@@ -172,7 +174,7 @@ export namespace AutoMovieEnginePhysicalIcpController {
         support: input.support,
         maximum: limited
           ? {
-              transform: toMotion(velocity),
+              transform: toMotion(axes),
               x: atRest ? p.maxFeedbackOrthogonal : p.maxFeedbackParallel,
               y: p.maxFeedbackOrthogonal,
             }
@@ -466,16 +468,16 @@ function motionAxes(velocity: AutoMovieEnginePhysicalPlanarPolygon.IPoint): IMot
  * (`transformFromDynamicsFrame` l.38-57, `transformValues` l.113-124).
  */
 function fromMotion(
-  velocity: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
+  axes: IMotionAxesResult | undefined,
   along: number,
   across: number,
 ): AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix {
-  if (stationary(velocity))
+  if (axes === undefined)
     return [
       [across, 0.0],
       [0.0, across],
     ];
-  const { x, y } = motionAxes(velocity);
+  const { x, y } = axes;
   return [
     [
       along * x.x * x.x + across * y.x * y.x,
@@ -493,10 +495,10 @@ function fromMotion(
  * identity at rest (`getTransformToDynamicsFrame` l.59-76).
  */
 function toMotion(
-  velocity: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
+  axes: IMotionAxesResult | undefined,
 ): AutoMovieEnginePhysicalBalanceTypes.IIcpControllerQpMatrix {
-  if (stationary(velocity)) return IDENTITY;
-  const { x, y } = motionAxes(velocity);
+  if (axes === undefined) return IDENTITY;
+  const { x, y } = axes;
   return [
     [x.x, x.y],
     [y.x, y.y],

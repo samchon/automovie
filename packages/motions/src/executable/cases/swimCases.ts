@@ -14,6 +14,7 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { swim } from "../../sport/internal/swim";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -69,10 +70,10 @@ export function swimCases(
               proficiency: { type: "level", level: "trained" as const },
             },
           ],
-          composition: AutoMovieMotionHumanChain.subject("a").act("swim", {
-            kind,
-            water,
-            count: 3,
+          composition: AutoMovieMotionHumanChain.subject("a").play({
+            name: "swim",
+            template: swim.template,
+            params: { kind, water, count: 3 },
           }).node,
         });
       } catch (error) {

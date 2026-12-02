@@ -16,7 +16,11 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangleModel } from "./AutoMovieMotionHumanAuditTangleModel";
 import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
-import { prepareHumanLinkCertificateClearance } from "../../posture/internal/humanLinkCertificateClearance";
+import {
+  prepareHumanLinkCertificateClearance,
+  prepareHumanLinkCertificatePair,
+  prepareHumanLinkCertificateSegment,
+} from "../../posture/internal/humanLinkCertificateClearance";
 
 /*
  * What lets the penetration audits (`AutoMovieMotionHumanAuditTangle` of one
@@ -95,6 +99,10 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
       (part: IAutoMovieMotionHumanAuditTangleModel.IPart): Depths =>
         prepareMotionHumanAuditDepths(part.shapes),
     );
+    const links: (
+      | ReturnType<typeof prepareHumanLinkCertificateSegment>
+      | undefined
+    )[] = [];
     const pairs: IWithinPair[] = [];
     for (let i: number = 0; i < count; i++)
       for (let j: number = i + 1; j < count; j++) {
@@ -122,7 +130,10 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
           forward: prepareOwn(m, i, j),
           backward: prepareOwn(m, j, i),
           exact: prepareExact(m, i, j),
-          clearance: prepareHumanLinkCertificateClearance(a, b),
+          clearance: prepareHumanLinkCertificatePair(
+            (links[i] ??= prepareHumanLinkCertificateSegment(a)),
+            (links[j] ??= prepareHumanLinkCertificateSegment(b)),
+          ),
         });
       }
     return (
@@ -337,6 +348,10 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
       (part: IAutoMovieMotionHumanAuditTangleModel.IPart): Depths =>
         prepareMotionHumanAuditDepths(part.shapes),
     );
+    if (m.parts.length === 0 || targeted.length === 0)
+      return (): IReading[] => [];
+    const sources = m.parts.map(prepareHumanLinkCertificateSegment);
+    const targets = o.parts.map(prepareHumanLinkCertificateSegment);
     const pairs: readonly EnteringPair[] = m.parts.flatMap(
       (
         _: IAutoMovieMotionHumanAuditTangleModel.IPart,
@@ -344,7 +359,14 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
       ): EnteringPair[] =>
         targeted.map(
           (target: Depths, j: number): EnteringPair =>
-            prepareEnteringPair(m, i, o, j, target),
+            prepareEnteringPairWith(
+              m,
+              i,
+              o,
+              j,
+              target,
+              prepareHumanLinkCertificatePair(sources[i]!, targets[j]!),
+            ),
         ),
     );
     return (
@@ -376,6 +398,24 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
     j: number,
     target: Depths,
   ): EnteringPair {
+    return prepareEnteringPairWith(
+      m,
+      i,
+      o,
+      j,
+      target,
+      prepareHumanLinkCertificateClearance(m.parts[i]!, o.parts[j]!),
+    );
+  }
+
+  function prepareEnteringPairWith(
+    m: IAutoMovieMotionHumanAuditTangleModel.IModel,
+    i: number,
+    o: IAutoMovieMotionHumanAuditTangleModel.IModel,
+    j: number,
+    target: Depths,
+    clearance: Clearance,
+  ): EnteringPair {
     const index: number = i * o.parts.length + j;
     const a: IAutoMovieMotionHumanAuditTangleModel.IPart = m.parts[i]!;
     const b: IAutoMovieMotionHumanAuditTangleModel.IPart = o.parts[j]!;
@@ -384,8 +424,6 @@ export namespace AutoMovieMotionHumanAuditTangleMargin {
       mine: IAutoMovieMotionHumanColliders.IPlaced,
       target: AutoMovieMotionHumanAuditTangleModel.Target,
     ) => IAcrossResult = prepareAcross(a.probes);
-    const clearance: ReturnType<typeof prepareHumanLinkCertificateClearance> =
-      prepareHumanLinkCertificateClearance(a, b);
     return (from: IEnteringFrame, to: IEnteringFrame): IReading => {
       const apart: number = AutoMovieEngineVector3.distance(
         from.centres[i]!,
@@ -635,7 +673,7 @@ interface IWithinPair {
   /*
    * How far apart their link certificate shows them.
    */
-  clearance: ReturnType<typeof prepareHumanLinkCertificateClearance>;
+  clearance: Clearance;
 
   /*
    * The second's probes in the first.
@@ -674,6 +712,9 @@ type Centre = ReturnType<
  * A segment's depth reader by its placement.
  */
 type Depths = ReturnType<typeof prepareMotionHumanAuditDepths>;
+
+/* A link certificate read at two placed segments. */
+type Clearance = ReturnType<typeof prepareHumanLinkCertificatePair>;
 
 /*
  * The least signed distance between two placed segments' shapes, metres:

@@ -2,16 +2,18 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
-import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 
 export namespace readXpbdArticulationContactResponse {
-  export function objectiveRow(
+  export function prepareObjectiveRow(
+    objective: AutoMovieEngineXpbdWorld.IObjective,
+  ): (
     row: Pick<IRow, "direction" | "moment">,
     point: IAutoMovieVector3,
-    body: AutoMovieEngineXpbdBody,
-    objective: AutoMovieEngineXpbdWorld.IObjective,
-  ): number[] {
+    counted: boolean,
+  ) => number[] {
+    const { yaw, pressure } = objective;
+    return (row, point, counted) => {
     const d: IAutoMovieVector3 = row.direction;
     function about(center: IAutoMovieVector3): IAutoMovieVector3 {
       return row.moment === true
@@ -22,18 +24,15 @@ export namespace readXpbdArticulationContactResponse {
           );
     }
     const force: number[] = row.moment === true ? [0, 0, 0] : [d.x, d.y, d.z];
-    const yaw: number[] = objective.yaw ? [about(objective.yaw.center).y] : [];
-    const pressure = objective.pressure;
-    const counted: boolean =
-      pressure !== undefined &&
-      (pressure.bodies === undefined || pressure.bodies.includes(body));
+    const moments: number[] = yaw ? [about(yaw.center).y] : [];
     const moment: IAutoMovieVector3 | undefined =
       pressure && counted ? about(pressure.point) : undefined;
     return [
       ...force,
-      ...yaw,
+      ...moments,
       ...(pressure ? (moment ? [moment.x, moment.z] : [0, 0]) : []),
     ];
+    };
   }
 
   export function combine(

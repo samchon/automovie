@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -319,6 +320,7 @@ export namespace HumanPerformanceHold {
         [...path, { subject, time: t }];
       function moved(
         w: IAutoMovieMotionHumanPerformanceState.IGrip,
+        hand: IAutoMovieRigidTransform,
       ): IAutoMovieRigidTransform {
         return prepareSolveHumanHoldMoved({
           state: self,
@@ -327,7 +329,7 @@ export namespace HumanPerformanceHold {
           grip: w,
           time: t,
           path,
-        })(time);
+        })(time, hand);
       }
       // Carried by the performer reading it: their own body as the read gives it.
       function hold(
@@ -344,7 +346,7 @@ export namespace HumanPerformanceHold {
             own,
             visited,
           );
-          return { offset: moved(w), hand };
+          return { offset: moved(w, hand), hand };
         }
         const body: IAutoMovieMotionHumanBody = HumanPerformanceRead.person(
           self,
@@ -357,8 +359,8 @@ export namespace HumanPerformanceHold {
         const hand: IAutoMovieRigidTransform = HumanPropHold.prepareFrame(
           body,
           w,
-        )(own.prepareBones([bone])());
-        return { offset: moved(w), hand };
+        )(own.bones(AutoMovieEngineBoneIndex[bone]));
+        return { offset: moved(w, hand), hand };
       }
       // Taken in both of the performer's hands at once, it is one rigid thing
       // between the two fists; a hand closing on it later only steadies it.

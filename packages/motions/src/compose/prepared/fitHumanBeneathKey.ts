@@ -11,7 +11,7 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
-import { assembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
+import { prepareAssembleHumanPosture } from "../../posture/internal/assembleHumanPosture";
 import type { IHumanBeneathLimbKey } from "./IHumanBeneathLimbKey";
 import type { IHumanBeneathLimbKeys } from "./IHumanBeneathLimbKeys";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
@@ -27,6 +27,8 @@ export function prepareFitHumanBeneathKey(
   props: Pick<IHumanBeneathLimbKeys, "limb" | "input">,
 ): (key: IHumanBeneathLimbKey) => IHumanLimbKey {
   const { body }: IAutoMovieMotionHumanActionContext = context;
+  const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
+    prepareAssembleHumanPosture(body);
   const { input }: Pick<IHumanBeneathLimbKeys, "input"> = props;
   const beneath: (t: number) => IAutoMovieMotionHumanPosture =
     prepareHumanBeneath(context);
@@ -41,10 +43,7 @@ export function prepareFitHumanBeneathKey(
       ? (): undefined => undefined
       : prepareCarried(context, input);
   return (key: IHumanBeneathLimbKey): IHumanLimbKey => {
-    const pose: IAutoMoviePose = assembleHumanPosture(
-      body,
-      beneath(key.time),
-    ).pose;
+    const pose: IAutoMoviePose = assemble(beneath(key.time)).pose;
     const middle: IAutoMovieVector3 = lower(
       body.poseResolution.read(pose),
     ).position;
@@ -77,6 +76,7 @@ function prepareCarried(
   { target, delay }: IAutoMovieMotionHumanPreparedInput,
 ): (t: number) => IAutoMovieRigidTransform {
   const late: number = delay ?? 0;
-  return (t: number): IAutoMovieRigidTransform =>
-    AutoMovieMotionHumanFrame.at(context, { target, seconds: t - late });
+  const frame: (t: number) => IAutoMovieRigidTransform =
+    AutoMovieMotionHumanFrame.prepareAt(context, { target });
+  return (t: number): IAutoMovieRigidTransform => frame(t - late);
 }

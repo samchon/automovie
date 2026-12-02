@@ -23,8 +23,8 @@ import { readHumanBone } from "../../body/internal/readHumanBone";
 import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HUMAN_ARM_FRAME_STEP } from "../../posture/internal/HUMAN_ARM_FRAME_STEP";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
@@ -106,14 +106,12 @@ export namespace touchCrossedSupport {
       "rightHand",
       "leftHand",
     ];
+    const posed = preparePoseBones(context.body, bones);
+    const resolve = prepareResolveHumanPosture(context.body);
     function wrists(t: number): Wrists {
       const posture: IAutoMovieMotionHumanPosture = first.posture(t);
       const placed: IAutoMovieResolvedBones =
-        poseBones(
-          context.body,
-          resolveHumanPosture(context.body, posture).pose,
-          bones,
-        );
+        posed(resolve(posture).pose);
       return [
         placed[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
         placed[AutoMovieEngineBoneIndex.leftHand]!.worldPosition,

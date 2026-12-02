@@ -33,6 +33,9 @@ export namespace HumanPhysicalSolePlant {
      */
     local: IAutoMovieVector3;
 
+    /** Read this vertex in a placed carrier frame. */
+    world: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
+
     /*
      * The supporting part of the foot when the profile names it.
      */
@@ -51,28 +54,21 @@ export namespace HumanPhysicalSolePlant {
     floor: number,
     axis: IAutoMovieVector3,
   ): IAutoMovieRigidTransform | undefined {
+    const heel: IVertex[] = own.filter((point) => point.region === "heel");
+    const forefoot: IVertex[] = own.filter((point) => point.region === "forefoot");
     function at(
       placed: IAutoMovieRigidTransform,
-      region: NonNullable<IVertex["region"]>,
+      points: readonly IVertex[],
     ): number {
       return Math.min(
-        ...own
-          .filter((point: IVertex): boolean => point.region === region)
-          .map(
-            (point: IVertex): number =>
-              AutoMovieEnginePhysics.physicalSupportPoint(placed, point.local)
-                .y,
-          ),
+        ...points.map((point: IVertex): number => point.world(placed).y),
       );
     }
     const pivot: IAutoMovieVector3 =
-      AutoMovieEnginePhysics.physicalSupportPoint(
-        pose,
-        lowest(own, { [own[0]!.bone]: pose }, "forefoot")!.local,
-      );
+      lowest(own, { [own[0]!.bone]: pose }, "forefoot")!.world(pose);
+    const turnBy = AutoMovieEngineQuaternion.prepareAxisAngle(axis);
     function turned(degrees: number): IAutoMovieRigidTransform {
-      const turn: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.fromAxisAngle(axis, degrees);
+      const turn: IAutoMovieQuaternion = turnBy(degrees);
       return {
         position: AutoMovieEngineVector3.add(
           pivot,
@@ -86,7 +82,7 @@ export namespace HumanPhysicalSolePlant {
     }
     function gap(degrees: number): number {
       const placed: IAutoMovieRigidTransform = turned(degrees);
-      return at(placed, "heel") - at(placed, "forefoot");
+      return at(placed, heel) - at(placed, forefoot);
     }
 
     // The heel's height over the forefoot changes sign within the searched
@@ -106,7 +102,7 @@ export namespace HumanPhysicalSolePlant {
     }
     const placed: IAutoMovieRigidTransform = turned(far);
     const lift: number =
-      floor - Math.min(at(placed, "heel"), at(placed, "forefoot"));
+      floor - Math.min(at(placed, heel), at(placed, forefoot));
     return {
       position: { ...placed.position, y: placed.position.y + lift },
       rotation: placed.rotation,
@@ -345,12 +341,11 @@ export namespace HumanPhysicalSolePlant {
     poses: Poses,
     child: string,
   ): IAutoMovieVector3 {
-    return AutoMovieEnginePhysics.physicalSupportPoint(
-      poses[child]!,
+    return AutoMovieEnginePhysics.preparePhysicalSupportPoint(
       profile.joints.find(
         (joint: IAutoMoviePhysicalJoint): boolean => joint.child === child,
       )!.childFrame.position,
-    );
+    )(poses[child]!);
   }
 }
 

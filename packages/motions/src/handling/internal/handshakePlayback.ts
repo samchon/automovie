@@ -93,11 +93,11 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
    */
   const write =
     (read: HandAt): IAutoMovieMotionHumanActionPlan["posture"] =>
-    (t, _channels, projection): IAutoMovieMotionHumanPosture => {
+    (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
       const posture: IAutoMovieMotionHumanPosture = base.posture(
         t,
-        undefined,
         projection,
+        evaluation,
       );
       const { wrist, rotation, digits, weight }: IHandMotion = read(t);
       const arm: IAutoMovieHumanLimbGoal = {
@@ -123,13 +123,13 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
   return {
     posture: (
       time,
-      channels,
       projection,
+      evaluation,
     ): IAutoMovieMotionHumanPosture => {
       const t: number = Math.min(duration, Math.max(0, time));
       const read: typeof approach =
         t <= reach ? approach : t <= release ? shakeAt : withdraw;
-      return read(t, channels, projection);
+      return read(t, projection, evaluation);
     },
     phases: [
       {

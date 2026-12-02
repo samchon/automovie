@@ -114,25 +114,23 @@ export function motionHumanGripChoice(
     body,
     side,
   )(posture);
-  const present:
-    | ((
-        wrist: IAutoMovieMotionHumanHand.IWrist,
-      ) => IAutoMovieMotionHumanGrasp.IKey)
-    | undefined =
-    props.use === undefined
+  const use = props.use;
+  const world = use === undefined ? undefined : context.prop(props.prop).frame(closure);
+  const prepareUse: (() => ReturnType<typeof HumanGraspUse.prepare>) | undefined =
+    use === undefined
       ? undefined
-      : HumanGraspUse.prepare(
+      : () => HumanGraspUse.prepare(
           {
             context,
             prop: props.prop,
             handle: props.site,
             side,
-            use: props.use,
+            use,
           },
-          context.prop(props.prop).frame(closure),
+          world,
         );
   const required: IAutoMovieMotionHumanGrasp.IReachableRequired | undefined =
-    present === undefined
+    prepareUse === undefined
       ? undefined
       : {
           bound: 1,
@@ -169,11 +167,11 @@ export function motionHumanGripChoice(
         shown: IAutoMovieMotionHumanHand.IWrist,
       ) => Generator<IAutoMovieMotionHumanGrasp.IKey>)
     | undefined =
-    present === undefined && rides.length === 0
+    rides.length === 0
       ? undefined
       : function* (
           wrist: IAutoMovieMotionHumanHand.IWrist,
-          shown: IAutoMovieMotionHumanHand.IWrist,
+          _shown: IAutoMovieMotionHumanHand.IWrist,
         ): Generator<IAutoMovieMotionHumanGrasp.IKey> {
           // The prop rides the asked wrist rigidly to each later placement,
           // as an attached body rides its link (MoveIt `AttachedBody`): the
@@ -189,8 +187,6 @@ export function motionHumanGripChoice(
               bend,
             };
           }
-          // The tool is rigid in the hand the arm shows at the grasp.
-          if (present !== undefined) yield present(shown);
         };
   const closes: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean = (
     wrist: IAutoMovieMotionHumanHand.IWrist,
@@ -201,8 +197,23 @@ export function motionHumanGripChoice(
   ) => IAutoMovieMotionHumanGrasp.IReach = (
     tried: readonly number[],
     turned: readonly number[],
-  ): IAutoMovieMotionHumanGrasp.IReach =>
-    search(wristAt, tried, stroke, turned, required, closes);
+  ): IAutoMovieMotionHumanGrasp.IReach => {
+    if (prepareUse === undefined)
+      return search(wristAt, tried, stroke, turned, required, closes);
+    const { use: _ready, ...reach } = search(
+      wristAt,
+      tried,
+      undefined,
+      turned,
+      required,
+      closes,
+      {
+        ...(stroke === undefined ? {} : { before: stroke }),
+        use: { read: undefined, prepare: prepareUse },
+      },
+    );
+    return reach;
+  };
   // Without a use, the grasp as declared is taken where the arm holds it, and
   // every later placement it rides to, to the planner's own tolerances (a
   // millimetre, and the angle a joint is resolved to), and the family is
@@ -212,13 +223,13 @@ export function motionHumanGripChoice(
   const tolerance: number =
     HUMAN_ARM_TRAJECTORY_TOLERANCE + AutoMovieEngineRomTolerance;
   const declared: IAutoMovieMotionHumanGrasp.IReach | undefined =
-    present === undefined ? rank([0], [0]) : undefined;
+    prepareUse === undefined ? rank([0], [0]) : undefined;
   const held: boolean =
     declared !== undefined &&
     declared.miss <= tolerance &&
     closes(declared.wrist);
   const reached: IAutoMovieMotionHumanGrasp.IReach =
-    present === undefined && rides.length > 0 && family.other.length > 0
+    prepareUse === undefined && rides.length > 0 && family.other.length > 0
       ? carried()
       : own().reach;
   // The grasp chosen without a carry.
@@ -338,7 +349,7 @@ export function motionHumanGripChoice(
   // straight bar's other end only after none of the declared end's holds.
   // The whole family is ranked by cost only when none holds.
   function nearest(): IFound | undefined {
-    if (present !== undefined || rides.length === 0) return undefined;
+    if (prepareUse !== undefined || rides.length === 0) return undefined;
     const near: IAutoMovieMotionHumanGrasp.IReach | undefined =
       nearestOf(tilts);
     if (near !== undefined) return { reach: near, other: false };

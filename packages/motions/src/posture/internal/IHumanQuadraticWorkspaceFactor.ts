@@ -29,5 +29,5 @@ export interface IHumanQuadraticWorkspaceFactor {
    * Exact numeric prefix offsets for packed forward rows, n+1 entries; avoids
    * imposing Int32 limits on curvature storage.
    */
-  forwardStart: Float64Array;
+  forwardStart: Readonly<Float64Array>;
 }

@@ -40,6 +40,7 @@ export namespace AutoMovieHumanBodySurfaceLoft {
   export function loft(
     context: IAutoMovieHumanSurfaceContext,
     target: IAutoMovieLoftChain,
+    domes: AutoMovieHumanBodySurfacePoles.DomeNormals,
   ): void {
     const phases: number[] = AutoMovieHumanBodySurfacePhases.ownPhases(
       context,
@@ -194,13 +195,14 @@ export namespace AutoMovieHumanBodySurfaceLoft {
       );
     }
     if (bottom.kind === "pole" && !wound("bottom"))
-      AutoMovieHumanBodySurfacePoles.pole(context, target, "bottom", rings[0]!);
+      AutoMovieHumanBodySurfacePoles.pole(context, target, "bottom", rings[0]!, domes);
     if (top.kind === "pole" && !wound("top"))
       AutoMovieHumanBodySurfacePoles.pole(
         context,
         target,
         "top",
         rings[rings.length - 1]!,
+        domes,
       );
     if (bottom.kind === "root")
       context.ends.set(target.name, {

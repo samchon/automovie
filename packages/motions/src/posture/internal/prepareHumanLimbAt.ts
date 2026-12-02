@@ -11,12 +11,9 @@ import type {
 } from "@automovie/interface";
 
 import { mirrorHumanJoint } from "./mirrorHumanJoint";
-import { mirrorHumanLimb } from "./mirrorHumanLimb";
-import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
+import { HumanArmMirror } from "./HumanArmMirror";
 import type { IHumanLimbPlaced } from "./IHumanLimbPlaced";
 import type { IHumanLimbRead } from "./IHumanLimbRead";
-import { prepareHumanLimbGoalWorld } from "./humanLimbGoalWorld";
-import { prepareHumanLimbRequest } from "./humanLimbRequest";
 import { prepareReadHumanLimbRequest } from "./readHumanLimbRequest";
 import { prepareMergeHumanLimbView } from "./HumanLimbView";
 
@@ -47,10 +44,7 @@ export function prepareHumanLimbAt(
   branch: number,
 ) => IHumanLimbPlaced | null {
   const left: boolean = limb === "leftArm" || limb === "leftLeg";
-  const chain: AutoMovieHumanLimb = left ? mirrorHumanLimb(limb) : limb;
   const request = prepareReadHumanLimbRequest(body, limb);
-  const world = prepareHumanLimbGoalWorld(body, chain);
-  const asked = prepareHumanLimbRequest(body, chain);
   const place = preparePlaced(left);
   return (pose: IAutoMoviePose, goal: IAutoMovieHumanLimbGoal) => {
     const read: IHumanLimbRead = request(pose, goal);
@@ -62,13 +56,15 @@ export function prepareHumanLimbAt(
       swivel: number,
       branch: number,
     ): IHumanLimbPlaced | null => {
-      const moved: IAutoMovieHumanLimbGoal = { ...goal, point };
-      const carried: IAutoMovieHumanLimbGoal = world(
-        read.image,
-        left ? mirrorHumanLimbGoal(moved) : moved,
-      );
       return placed(
-        placer.place(asked(read.image, carried), swivel, branch),
+        placer.place(
+          {
+            ...read.request,
+            target: read.place(left ? HumanArmMirror.flip(point) : point),
+          },
+          swivel,
+          branch,
+        ),
       );
     };
   };

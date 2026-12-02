@@ -3,8 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanPostureReach } from "./IHumanPostureReach";
-import { dropHumanPostureReach } from "./dropHumanPostureReach";
+import { prepareDropHumanPostureReach } from "./dropHumanPostureReach";
 import { prepareSolveHumanPostureReach } from "./solveHumanPostureReach";
 
 /*
@@ -30,9 +29,6 @@ export function prepareHumanPostureShort(
   step?: number,
 ) => (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number {
   const solve = prepareSolveHumanPostureReach(body);
-  return (knee: number, step?: number) => {
-    const reach: IHumanPostureReach = solve(knee, step);
-    return (hip: IAutoMovieVector3, ankle: IAutoMovieVector3): number =>
-      dropHumanPostureReach(reach, hip, ankle);
-  };
+  return (knee: number, step?: number) =>
+    prepareDropHumanPostureReach(solve(knee, step));
 }

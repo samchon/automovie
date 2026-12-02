@@ -12,8 +12,10 @@ import type {
 import { WALK_TICK } from "./WALK_TICK";
 import { prepareWalkFootSwing } from "./walkFoot";
 import type { IWalkFootEnd } from "./walkFoot";
-import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
-import { prepareWalkLocomoteSwingPlace } from "./walkLocomoteSwings";
+import type {
+  IWalkLocomoteSwingPlaces,
+  IWalkLocomoteSwingsSwing,
+} from "./walkLocomoteSwings";
 import { WALK_STEPS_WIDTH } from "./walkSteps";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
@@ -46,6 +48,7 @@ export function walkSwing(
   >,
   at: (side: AutoMovieHumanSide, t: number) => IWalkFootEnd,
   swings: readonly IWalkLocomoteSwingsSwing[],
+  places: IWalkLocomoteSwingPlaces,
   closing: (side: AutoMovieHumanSide, on: number) => boolean = (): boolean =>
     false,
   stepped: (side: AutoMovieHumanSide, on: number) => boolean = (): boolean =>
@@ -73,17 +76,10 @@ export function walkSwing(
       read: (swing.side === "left" ? left : right)(swing),
     }),
   );
-  const placeLeft: (off: number) => number = prepareWalkLocomoteSwingPlace(
-    swings,
-    "left",
-  );
-  const placeRight: (off: number) => number = prepareWalkLocomoteSwingPlace(
-    swings,
-    "right",
-  );
   return (side: AutoMovieHumanSide, swing: Swing): ReadSwing => {
+    const place: number | undefined = places[side][swing.place];
     const found: IScheduled | undefined =
-      scheduled[(side === "left" ? placeLeft : placeRight)(swing.off)];
+      place === undefined ? undefined : scheduled[place];
     if (found === undefined || found.on !== swing.on)
       throw new Error(
         `walkSwing: the ${side} swing from ${swing.off} s to ${swing.on} s is not one of the plan's scheduled swings.`,
@@ -103,10 +99,7 @@ interface IScheduled {
 /*
  * Swing endpoints in action seconds.
  */
-type Swing = Pick<
-  NonNullable<IAutoMovieMotionHumanWalkFoot.IScheduled["swing"]>,
-  "off" | "on"
->;
+type Swing = Pick<IWalkLocomoteSwingsSwing, "place" | "off" | "on">;
 
 /*
  * A swing evaluated at its normalized time from toe-off to heel strike.

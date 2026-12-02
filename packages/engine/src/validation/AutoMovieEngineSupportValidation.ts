@@ -49,7 +49,8 @@ import { SUPPORT_BONE_REACHABLE } from "./internal/SUPPORT_BONE_REACHABLE";
 import { empty } from "./internal/empty";
 import { horizontalSpeed } from "./internal/horizontalSpeed";
 import { sampleWindow } from "./internal/sampleWindow";
-import { weightedCenterOfMass } from "./internal/weightedCenterOfMass";
+import { prepareWeightedCenterOfMass } from "./internal/weightedCenterOfMass";
+import { prepareValidationPose } from "./internal/resolveMap";
 import { AutoMovieEngineShapeValidation } from "./AutoMovieEngineShapeValidation";
 
 /** Validate support, balance, ground contact and foot skate. */
@@ -93,10 +94,9 @@ export namespace AutoMovieEngineSupportValidation {
 
     const supported: boolean =
       props.support.length > 0 &&
-      AutoMovieEngineMath.pointHullDistance(
-        props.centerOfMass,
+      AutoMovieEngineMath.preparePointHullDistance(
         AutoMovieEngineMath.prepareConvexHull2D()(props.support),
-      ) <= margin;
+      )(props.centerOfMass) <= margin;
     const expectedToFall: boolean =
       props.body !== null && !supported && !props.attached && !props.falling;
     if (!expectedToFall) return empty(collector);
@@ -172,23 +172,16 @@ export namespace AutoMovieEngineSupportValidation {
     const hull: IAutoMovieVector3[] = AutoMovieEngineMath.prepareConvexHull2D()(
       props.support,
     );
-    const distance: number = AutoMovieEngineMath.pointHullDistance(
-      props.centerOfMass,
-      hull,
-    );
+    const distance: number = AutoMovieEngineMath.preparePointHullDistance(hull)(props.centerOfMass);
     if (distance <= margin)
       return { validation: collector.toValidation(), events: [], toppling: null };
 
-    const edge: IAutoMovieHullEdge = AutoMovieEngineMath.nearestHullEdge(
-      props.centerOfMass,
-      hull,
-    );
+    const edge: IAutoMovieHullEdge = AutoMovieEngineMath.prepareNearestHullEdge(hull)(props.centerOfMass);
     const nearest: IAutoMovieVector3 =
-      AutoMovieEngineMath.closestPointOnSegmentXZ(
-        props.centerOfMass,
+      AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(
         edge.start,
         edge.end,
-      );
+      )(props.centerOfMass);
     const fallDirection: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
       x: props.centerOfMass.x - nearest.x,
       y: 0,
@@ -256,10 +249,8 @@ export namespace AutoMovieEngineSupportValidation {
     );
     const topology: IAutoMovieSkeletonTopology =
       AutoMovieEngineKinematics.indexSkeletonTopology(props.skeleton);
-    const reachableBones: AutoMovieHumanoidBone[] = AutoMovieEngineKinematics.reachableBoneNames(
-      props.skeleton,
-      topology,
-    );
+    const reachableBones = topology.reachableBones;
+    const readPose = prepareValidationPose(props, topology);
 
     const sampleRateValid: boolean = admitMotionSampleRate(
       collector,
@@ -267,6 +258,9 @@ export namespace AutoMovieEngineSupportValidation {
       sampleRate,
     );
 
+    const centerOfMass = prepareWeightedCenterOfMass(reachableBones);
+    const hullOf = AutoMovieEngineMath.prepareConvexHull2D();
+    const reachable = new Map(reachableBones.map((bone, place) => [bone, place] as const));
     for (const [supportIndex, support] of props.supports.entries()) {
       const sp: string = `${path}.supports[${supportIndex}]`;
       const centerBone: AutoMovieHumanoidBone | undefined = support.centerBone;
@@ -282,7 +276,7 @@ export namespace AutoMovieEngineSupportValidation {
       const centerUnreachable: boolean =
         centerBone !== undefined &&
         skeletonBones.has(centerBone) &&
-        !reachableBones.includes(centerBone);
+        !reachable.has(centerBone);
       const emptySupport: boolean = support.supportBones.length === 0;
       let missingSupport: boolean = false;
       let unreachableSupport: boolean = false;
@@ -310,7 +304,9 @@ export namespace AutoMovieEngineSupportValidation {
           SUPPORT_BONES_EXPECTED,
           support.supportBones,
         );
+      const supportAt: number[] = [];
       for (const bone of support.supportBones) {
+        const place = reachable.get(bone);
         if (!skeletonBones.has(bone)) {
           missingSupport = true;
           collector.push(
@@ -319,7 +315,7 @@ export namespace AutoMovieEngineSupportValidation {
             SUPPORT_BONE_EXPECTED,
             bone,
           );
-        } else if (!reachableBones.includes(bone)) {
+        } else if (place === undefined) {
           unreachableSupport = true;
           collector.push(
             "type",
@@ -327,7 +323,7 @@ export namespace AutoMovieEngineSupportValidation {
             SUPPORT_BONE_REACHABLE,
             bone,
           );
-        }
+        } else supportAt.push(place);
       }
       if (temporalInvalid)
         collector.push(
@@ -353,51 +349,25 @@ export namespace AutoMovieEngineSupportValidation {
       // The engine's shared sampling grid (endpoint-inclusive, end-clamped):
       // the same clock footskate/ground/self-intersection step, so the physics
       // validators can never drift onto different frame boundaries.
-      const times: number[] = AutoMovieEngineMotionSampling.windowSampleTimes(
+      const times: number[] = AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
         support.start,
         support.end,
         sampleRate,
       );
-      const hullOf: (
-        points: readonly IAutoMovieVector3[],
-      ) => IAutoMovieVector3[] = AutoMovieEngineMath.prepareConvexHull2D();
+      const centerAt = centerBone === undefined ? undefined : reachable.get(centerBone);
       for (
         let sampleIndex: number = 0;
         sampleIndex < times.length;
         sampleIndex++
       ) {
         const time: number = times[sampleIndex]!;
-        const resolved: Map<AutoMovieHumanoidBone, IAutoMovieVector3> = new Map<
-          AutoMovieHumanoidBone,
-          IAutoMovieVector3
-        >();
-        const pose: IAutoMovieResolvedBone[] =
-          AutoMovieEngineKinematics.resolvePose(
-            AutoMovieEngineMotionSampling.samplePose(props.motion, time),
-            props.skeleton,
-            props.jointAxes,
-            props.restFrames,
-            topology,
-          );
-        for (const bone of pose) resolved.set(bone.bone, bone.worldPosition);
-        const centerPosition: IAutoMovieVector3 =
-          centerBone === undefined
-            ? weightedCenterOfMass(resolved)
-            : (resolved.get(centerBone) as IAutoMovieVector3);
-        // A real convex hull of the support contacts, so a mis-ordered or
-        // non-convex support list can no longer be misclassified. Handles the
-        // 1-/2-/many-point cases uniformly (a lone contact or a collinear pair
-        // collapses to a point/segment inside the hull query).
-        const hull: IAutoMovieVector3[] = hullOf(
-          support.supportBones.map(
-            (bone: AutoMovieHumanoidBone): IAutoMovieVector3 =>
-              resolved.get(bone)!,
-          ),
-        );
-        const distance: number = AutoMovieEngineMath.pointHullDistance(
-          centerPosition,
-          hull,
-        );
+        const resolved = readPose(time);
+        const centerPosition = centerAt === undefined
+          ? centerOfMass(resolved)
+          : resolved[centerAt]!.worldPosition;
+        // A convex hull also handles a single contact or a collinear pair.
+        const hull = hullOf(supportAt.map((bone) => resolved[bone]!.worldPosition));
+        const distance = AutoMovieEngineMath.preparePointHullDistance(hull)(centerPosition);
         if (distance > margin && !suppressed) {
           const roundedMargin: number =
             AutoMovieEngineMath.roundToThousandths(margin);
@@ -446,10 +416,8 @@ export namespace AutoMovieEngineSupportValidation {
         (bone: IAutoMovieBone): AutoMovieHumanoidBone => bone.bone,
       ),
     );
-    const reachableBones: AutoMovieHumanoidBone[] = AutoMovieEngineKinematics.reachableBoneNames(
-      props.skeleton,
-      topology,
-    );
+    const reachableBones = topology.reachableBones;
+    const readPose = prepareValidationPose(props, topology);
     const capsuleValid: boolean[] = capsules.map(
       (capsule: IAutoMovieCapsuleProxy, capsuleIndex: number): boolean =>
         AutoMovieEngineShapeValidation.validateCapsule(
@@ -464,29 +432,19 @@ export namespace AutoMovieEngineSupportValidation {
     const rateValid: boolean = admitMotionSampleRate(collector, path, sampleRate);
     if (!rateValid) return collector.toValidation();
 
-    AutoMovieEngineMotionSampling.sampleTimes(
+    const feet = footBones.map((bone) => ({ bone, place: reachableBones.lastIndexOf(bone) }));
+    const endpoints = capsules.map((capsule) => [
+      reachableBones.lastIndexOf(capsule.from),
+      reachableBones.lastIndexOf(capsule.to),
+    ]);
+    AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+      0,
       props.motion.duration,
       sampleRate,
     ).forEach((time: number, index: number): void => {
-      const resolved: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        new Map(
-          AutoMovieEngineKinematics.resolvePose(
-            AutoMovieEngineMotionSampling.samplePose(props.motion, time),
-            props.skeleton,
-            props.jointAxes,
-            props.restFrames,
-            topology,
-          ).map(
-            (
-              bone: IAutoMovieResolvedBone,
-            ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
-              bone.bone,
-              bone,
-            ],
-          ),
-        );
-      for (const bone of footBones) {
-        const foot: IAutoMovieResolvedBone | undefined = resolved.get(bone);
+      const resolved = readPose(time);
+      for (const { bone, place } of feet) {
+        const foot: IAutoMovieResolvedBone | undefined = resolved[place];
         if (foot === undefined) continue;
         const y: number = foot.worldPosition.y;
         const ground: number = groundAt(
@@ -511,13 +469,13 @@ export namespace AutoMovieEngineSupportValidation {
           // linear ramp, so its deepest point is at an endpoint: sampling both
           // ends against the (possibly sloped) ground finds the worst dip exactly
           // for a single surface and closely for a heightfield.
-          const worst: IGroundPenetration = [capsule.from, capsule.to].reduce(
+          const worst: IGroundPenetration = endpoints[capsuleIndex]!.reduce(
             (
               deepest: IGroundPenetration | null,
-              endpoint: AutoMovieHumanoidBone,
+              endpoint: number,
             ): IGroundPenetration => {
               const position: IAutoMovieVector3 =
-                resolved.get(endpoint)!.worldPosition;
+                resolved[endpoint]!.worldPosition;
               const surfaceY: number = position.y - capsule.radius;
               const minY: number = groundAt(position.x, position.z) - tolerance;
               const candidate: IGroundPenetration = {
@@ -566,10 +524,10 @@ export namespace AutoMovieEngineSupportValidation {
     );
     const topology: IAutoMovieSkeletonTopology =
       AutoMovieEngineKinematics.indexSkeletonTopology(props.skeleton);
-    const reachableBones: AutoMovieHumanoidBone[] = AutoMovieEngineKinematics.reachableBoneNames(
-      props.skeleton,
-      topology,
+    const reachable = new Map(
+      topology.reachableBones.map((bone, place) => [bone, place] as const),
     );
+    const readPose = prepareValidationPose(props, topology);
 
     const sampleRateValid: boolean = admitMotionSampleRate(
       collector,
@@ -584,8 +542,10 @@ export namespace AutoMovieEngineSupportValidation {
           contact.maxHorizontalSpeed ?? DEFAULT_MAX_HORIZONTAL_SPEED;
         const speedInvalid: boolean = maxHorizontalSpeed < 0;
         const temporalInvalid: boolean = contact.end <= contact.start;
+        const declared = skeletonBones.has(contact.bone);
+        const place = reachable.get(contact.bone);
 
-        if (!skeletonBones.has(contact.bone))
+        if (!declared)
           collector.push(
             "type",
             `${cp}.bone`,
@@ -596,9 +556,7 @@ export namespace AutoMovieEngineSupportValidation {
         // never returned by FK, so reading its resolved position would crash rather
         // than report the malformed rig. Gate on FK-reachability, not just
         // declaration, and skip sampling when it is unreachable.
-        const boneUnreachable: boolean =
-          skeletonBones.has(contact.bone) &&
-          !reachableBones.includes(contact.bone);
+        const boneUnreachable = declared && place === undefined;
         if (boneUnreachable)
           collector.push(
             "type",
@@ -621,8 +579,8 @@ export namespace AutoMovieEngineSupportValidation {
             maxHorizontalSpeed,
           );
         if (
-          !skeletonBones.has(contact.bone) ||
-          boneUnreachable ||
+          !declared ||
+          place === undefined ||
           temporalInvalid ||
           speedInvalid ||
           !sampleRateValid
@@ -630,13 +588,10 @@ export namespace AutoMovieEngineSupportValidation {
           return;
 
         const samples: ITimedPosition[] = sampleWindow(
-          props.motion,
-          props.skeleton,
           contact,
           sampleRate,
-          props.jointAxes,
-          props.restFrames,
-          topology,
+          place,
+          readPose,
         );
         for (let index: number = 1; index < samples.length; index++) {
           const previous: ITimedPosition = samples[index - 1]!;

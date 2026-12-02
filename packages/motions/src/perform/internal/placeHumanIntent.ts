@@ -13,6 +13,7 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionWeaponContact,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
@@ -29,7 +30,7 @@ import { composeHumanSegment } from "./composeHumanSegment";
 import { prepareFindEnteredHumanSegment } from "./findEnteredHumanSegment";
 import { prepareHumanPlacedTiming } from "./humanPlacedTiming";
 import { preparePaceHumanMotion } from "./paceHumanMotion";
-import { prepareHumanContext, settleHumanContext } from "./prepareHumanContext";
+import { prepareHumanContext } from "./prepareHumanContext";
 import { prepareHumanTransition } from "./prepareHumanTransition";
 import { prepareReadHumanEntry } from "./readHumanEntry";
 import { readHumanPlaying } from "./readHumanPlaying";
@@ -59,29 +60,32 @@ export function preparePlaceHumanIntent(
     person.performer.style,
   );
   const over: boolean = intent.parameters?.over === true;
-  const before: IAutoMovieScheduleEntry | undefined = [...entries]
-    .reverse()
-    .find(
-      (entry: IAutoMovieScheduleEntry): boolean =>
-        entry.subject === intent.subject && self.riding[entry.index] !== true,
-    );
   const pace: ReturnType<typeof preparePaceHumanMotion> =
     preparePaceHumanMotion(playing.template);
-  const carrierAt: (start: number) => ICarrier = prepareCarrier(
-    self,
-    person,
-    intent,
-    before,
-    over,
-  );
   const locate: ReturnType<typeof prepareLocate> = prepareLocate(self, intent);
   return (start: number): IAutoMovieIntentTiming => {
-    const { previous, admit, entry }: ICarrier = carrierAt(start);
+    let before: IAutoMovieScheduleEntry | undefined;
+    for (let i: number = entries.length - 1; i >= 0; --i) {
+      const entry: IAutoMovieScheduleEntry = entries[i]!;
+      if (entry.subject !== intent.subject || self.riding[entry.index] === true)
+        continue;
+      before = entry;
+      break;
+    }
+    const { previous, admit, entry }: ICarrier = prepareCarrier(
+      self,
+      person,
+      intent,
+      before,
+      over,
+    )(start);
     admit(start);
-    function prepared(blend: number | undefined): preparePaceHumanMotion.IPaced {
+    function prepared(
+      blend: number | undefined,
+      warm?: preparePaceHumanMotion.IPaced["arms"],
+    ): IPreparedPlacement {
       const entered: IAutoMovieMotionHumanEntryState = entry(start, blend);
-      return pace(
-        prepareHumanContext(self, {
+      const { context, rebase, settle }: prepareHumanContext.IResult = prepareHumanContext(self, {
           intent,
           person,
           playing,
@@ -91,8 +95,8 @@ export function preparePlaceHumanIntent(
           entries,
           previous,
           over,
-        }),
-      );
+        });
+      return { ...pace(context, warm), rebase, settle };
     }
     function entering({
       accepts,
@@ -119,7 +123,7 @@ export function preparePlaceHumanIntent(
     const asked: number | undefined = over
       ? undefined
       : (HumanSegmentCut.provisional(entering({}))?.blend ?? BLEND);
-    const guess: preparePaceHumanMotion.IPaced = prepared(asked);
+    const guess: IPreparedPlacement = prepared(asked);
     if (over && guess.motion.overlay !== true)
       throw new AutoMovieMotionHumanRefusal({
         kind: "channel",
@@ -134,23 +138,23 @@ export function preparePlaceHumanIntent(
         ? HumanSegmentCut.provisional(entering(guess.motion))
         : HumanSegmentCut.row(entering(guess.motion));
     const blend: number | undefined = over ? undefined : (cut?.blend ?? BLEND);
-    function again(): preparePaceHumanMotion.IPaced {
+    function again(): IPreparedPlacement {
       self.meetings.length = meetings;
       self.timings.length = timings;
-      return prepared(blend);
+      return prepared(blend, guess.arms);
     }
-    const first: preparePaceHumanMotion.IPaced =
+    const first: IPreparedPlacement =
       blend === asked ? guess : again();
     const ratio: number =
       cut === undefined ? 0 : prepareReadHumanShare(first.motion)(cut.entry);
     // A cut that enters within the action puts its time zero before the cut, and
     // the action is prepared again there.
-    const { context, motion }: preparePaceHumanMotion.IPaced =
+    const { context, motion, arms }: preparePaceHumanMotion.IPaced =
       ratio > 0
-        ? pace({
-            ...first.context,
-            offset: start - ratio * first.motion.end,
-          })
+        ? pace(
+            first.rebase(first.context, start - ratio * first.motion.end),
+            first.arms,
+          )
         : first;
     admitHumanEvents(name, motion);
     const timing: IAutoMovieIntentTiming =
@@ -166,19 +170,20 @@ export function preparePlaceHumanIntent(
     }
     const located: ReturnType<typeof locate> = locate();
     const origin: number = start - ratio * motion.end;
+    const placedContext: IAutoMovieMotionHumanActionContext = first.rebase(context, origin);
     const bare: Omit<IAutoMovieMotionHumanSegment, "composed"> = {
       index: over ? person.overlays.length : person.segments.length,
       entry: entries.length,
       id: intent.anchor ?? name,
       name,
       params,
-      context: { ...context, offset: origin },
+      context: placedContext,
       motion: located(motion),
       offset: origin,
       entryTime: start,
       end: start + timing.duration,
       stops: [],
-      prepare: prepareAgain(self, playing, context, motion, located),
+      prepare: prepareAgain(first.settle, playing, placedContext, motion, located, arms),
     };
     const segment: IAutoMovieMotionHumanSegment = {
       ...bare,
@@ -208,6 +213,12 @@ export function preparePlaceHumanIntent(
  * The blend of a cut that states none, seconds.
  */
 const BLEND: number = 0.25;
+
+/* A paced placement and its settled context stage. */
+interface IPreparedPlacement extends preparePaceHumanMotion.IPaced {
+  rebase: prepareHumanContext.IResult["rebase"];
+  settle: prepareHumanContext.IResult["settle"];
+}
 
 /*
  * The action an intent follows, or rides, with its admission of a start and
@@ -277,11 +288,26 @@ function prepareLocate(
     const where: IAutoMovieMotionHumanRefusal.IWhere =
       HumanPerformanceReadWhere(self, intent);
     function located(read: Read): Read {
-      return (t: number): IAutoMovieMotionHumanPosture =>
+      return (...args: Parameters<Read>): IAutoMovieMotionHumanPosture =>
         AutoMovieMotionHumanRefusal.located(
           where,
-          (): IAutoMovieMotionHumanPosture => read(t),
+          (): IAutoMovieMotionHumanPosture => read(...args),
         );
+    }
+    function locatedReads(
+      { read, prepareRead }: IAutoMovieMotionHumanPreparedPosture.IReads,
+    ): IAutoMovieMotionHumanPreparedPosture.IReads {
+      return {
+        read: located(read),
+        ...(prepareRead === undefined
+          ? {}
+          : {
+              prepareRead: (...args: Parameters<typeof prepareRead>): Read =>
+                AutoMovieMotionHumanRefusal.located(where, () =>
+                  located(prepareRead(...args)),
+                ),
+            }),
+      };
     }
     return (motion) => ({
       ...motion,
@@ -290,16 +316,33 @@ function prepareLocate(
           track: IAutoMovieMotionHumanPreparedTrack,
         ): IAutoMovieMotionHumanPreparedTrack => {
           if (track.type !== "posture") return track;
-          const { stop }: IAutoMovieMotionHumanPreparedPosture = track;
+          const { stop, preparePlaced }: IAutoMovieMotionHumanPreparedPosture =
+            track;
           return {
             ...track,
-            read: located(track.read),
+            ...locatedReads(track),
+            ...(preparePlaced === undefined
+              ? {}
+              : {
+                  preparePlaced: (...args: Parameters<typeof preparePlaced>) => {
+                    const placement = AutoMovieMotionHumanRefusal.located(
+                      where,
+                      () => preparePlaced(...args),
+                    );
+                    return placement?.read === undefined
+                      ? placement
+                      : { ...placement, read: located(placement.read) };
+                  },
+                }),
             ...(stop === undefined
               ? {}
               : {
                   stop: (
-                    ...[contacts]: Parameters<typeof stop>
-                  ): Read => located(stop(contacts)),
+                    ...args: Parameters<typeof stop>
+                  ): IAutoMovieMotionHumanPreparedPosture.IReads =>
+                    AutoMovieMotionHumanRefusal.located(where, () =>
+                      locatedReads(stop(...args)),
+                    ),
                 }),
           };
         },
@@ -315,15 +358,22 @@ type Read = IAutoMovieMotionHumanPreparedPosture["read"];
  * film, its timing as it was placed.
  */
 function prepareAgain(
-  self: IAutoMovieMotionHumanPerformanceState,
+  settle: prepareHumanContext.IResult["settle"],
   { template }: IAutoMovieMotionHumanPlaying,
   context: IAutoMovieMotionHumanActionContext,
   { end, events, decisive }: IAutoMovieMotionHumanPrepared,
   located: ReturnType<ReturnType<typeof prepareLocate>>,
+  arms: preparePaceHumanMotion.IPaced["arms"],
 ): NonNullable<IAutoMovieMotionHumanSegment["prepare"]> {
-  return (): IAutoMovieMotionHumanPrepared =>
+  return (
+    stops: readonly IAutoMovieMotionWeaponContact[],
+  ): IAutoMovieMotionHumanPrepared =>
     located({
-      ...template(settleHumanContext(self, context)),
+      ...template({
+        ...settle(context),
+        handover: preparePaceHumanMotion.handover(arms),
+        ...(stops.length === 0 ? {} : { stops }),
+      }),
       end,
       events,
       ...(decisive === undefined ? {} : { decisive }),

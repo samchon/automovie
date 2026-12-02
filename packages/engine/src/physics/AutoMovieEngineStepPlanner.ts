@@ -132,6 +132,15 @@ export class AutoMovieEngineStepPlanner {
       return limb;
     });
     const period: number = 1 / input.rate;
+    const candidates: readonly number[] = [...limbs.keys()];
+    const rest: readonly number[] = limbs.map(
+      (limb): number => (input.duration * limb.duty) / (1 - limb.duty),
+    );
+    const strideAt = limbs.map((limb) => prepareStride(limb.stride));
+    const retargets: readonly boolean[] = limbs.map(
+      (limb): boolean =>
+        input.swingRetargeting === "from-scheduled-landing" && limb.duty === 0,
+    );
     let free: number = input.start;
     let next: number = 0;
     let last: number | undefined;
@@ -173,7 +182,7 @@ export class AutoMovieEngineStepPlanner {
           (steps.at(-1)?.end ?? -Infinity) > t,
       );
       const swinging: number = active.filter((busy): boolean => busy).length;
-      const over: number[] = [...limbs.keys()].filter(
+      const over: number[] = candidates.filter(
         (index: number): boolean => {
           const limb: (typeof limbs)[number] = limbs[index]!;
           const to: IAutoMovieStepPlanner.IPlacement | undefined =
@@ -182,10 +191,7 @@ export class AutoMovieEngineStepPlanner {
             planted[index];
           if (to === undefined || from === undefined)
             throw new Error(`Invalid support placement ${limb.bone}`);
-          const retarget: boolean =
-            input.swingRetargeting === "from-scheduled-landing" &&
-            active[index]! &&
-            limb.duty === 0;
+          const retarget: boolean = retargets[index]! && active[index]!;
           const capacity: boolean =
             limbs.length - swinging - (active[index]! ? 0 : 1) >=
             input.pattern.minimumSupports;
@@ -227,8 +233,10 @@ export class AutoMovieEngineStepPlanner {
             sum + targets[index]!.point[1] - planted[index]!.point[1],
           0,
         ) / limbs.length;
-      const forward: number = dx * Math.cos(heading) - dz * Math.sin(heading);
-      const left: number = -dx * Math.sin(heading) - dz * Math.cos(heading);
+      const cosine: number = Math.cos(heading);
+      const sine: number = Math.sin(heading);
+      const forward: number = dx * cosine - dz * sine;
+      const left: number = -dx * sine - dz * cosine;
       over.sort(
         (first: number, second: number): number => {
           const a: (typeof limbs)[number] = limbs[first]!;
@@ -255,21 +263,7 @@ export class AutoMovieEngineStepPlanner {
         to.point[1] - from.point[1],
       );
       const speed: number = Math.hypot(dx, dz) / input.duration;
-      const samples: IAutoMovieEngineStepPlannerSample[] = chosen.stride;
-      const upper: number = samples.findIndex(
-        (sample: { speed: number; length: number }): boolean =>
-          sample.speed >= speed,
-      );
-      const hi: { speed: number; length: number } =
-        samples[upper < 0 ? samples.length - 1 : upper]!;
-      const lo: { speed: number; length: number } =
-        samples[Math.max(0, upper - 1)]!;
-      const stride: number =
-        upper <= 0
-          ? hi.length
-          : lo.length +
-            ((hi.length - lo.length) * (speed - lo.speed)) /
-              (hi.speed - lo.speed);
+      const stride: number = strideAt[index]!(speed);
       const limit: number = Math.min(input.maximumStride, stride);
       if (reach > limit)
         to.point = [
@@ -286,8 +280,7 @@ export class AutoMovieEngineStepPlanner {
       };
       this.add(index, step);
       planted[index] = structuredClone(to);
-      available[index] =
-        step.end + (input.duration * chosen.duty) / (1 - chosen.duty);
+      available[index] = step.end + rest[index]!;
       free = step.end - input.overlap;
       last = index;
       lastEnd = step.end;
@@ -365,7 +358,7 @@ export class AutoMovieEngineStepPlanner {
 export namespace AutoMovieEngineStepPlanner {
   /** Signed shortest angle, radians, preserving both pi endpoints. */
   export function angle(value: number): number {
-    return AutoMovieEngineEnvelope.angle(0, value, 1);
+    return AutoMovieEngineEnvelope.prepareAngle(0, value)(1);
   }
   /**
    * Quintic endpoint interpolation and a lifted sine arc, as in supported
@@ -383,9 +376,10 @@ export namespace AutoMovieEngineStepPlanner {
     const along: number = to.point[1] - from.point[1];
     const turn: number = angle(to.yaw - from.yaw);
     const tilt: number = to.pitch - from.pitch;
+    const smoother = AutoMovieEngineEnvelope.prepareSmoother();
     return (ratio) => {
       const u: number = Math.max(0, Math.min(1, ratio));
-      const weight: number = AutoMovieEngineEnvelope.smoother(u);
+      const weight: number = smoother(u);
       const lift: number = Math.sin(Math.PI * u);
       return {
         point: [
@@ -398,6 +392,31 @@ export namespace AutoMovieEngineStepPlanner {
       };
     };
   }
+}
+
+/*
+ * Prepare a limb's stride table while retaining the first upper bound and the
+ * existing interpolation order.
+ */
+function prepareStride(
+  samples: readonly IAutoMovieEngineStepPlannerSample[],
+): (speed: number) => number {
+  const intervals = samples.slice(1).map((high, index) => {
+    const low = samples[index]!;
+    return {
+      length: low.length,
+      speed: low.speed,
+      rise: high.length - low.length,
+      run: high.speed - low.speed,
+    };
+  });
+  return (speed: number): number => {
+    const upper: number = samples.findIndex((sample) => sample.speed >= speed);
+    if (upper <= 0)
+      return samples[upper < 0 ? samples.length - 1 : upper]!.length;
+    const span = intervals[upper - 1]!;
+    return span.length + (span.rise * (speed - span.speed)) / span.run;
+  };
 }
 
 interface IAutoMovieEngineStepPlannerSample {

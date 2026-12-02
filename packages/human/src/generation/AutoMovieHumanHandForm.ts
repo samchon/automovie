@@ -21,10 +21,9 @@ import { AutoMovieEngineEnvelope } from "@automovie/engine";
  * to the palm's last ring, the digits' laws and the webs that part them.
  */
 export namespace AutoMovieHumanHandForm {
-  /** The hand's form, made once: no person enters it. */
+  /** Prepare the fixed hand form for one construction. */
   export function form(): IAutoMovieHumanHandForm {
-    built ??= make();
-    return built;
+    return make();
   }
 
   /**
@@ -80,8 +79,6 @@ export namespace AutoMovieHumanHandForm {
    * Spacing of the palm's sections, mm of the form.
    */
   const PALM_STEP: number = 4;
-
-  let built: IAutoMovieHumanHandForm | null = null;
 
   /*
    * The hand.
@@ -258,9 +255,10 @@ export namespace AutoMovieHumanHandForm {
       }
       return sum;
     }
+    const palmReader: AutoMovieHumanHandStar.IPalm =
+      AutoMovieHumanHandStar.preparePalm(palm);
     function palmAt(f: number): Vec3 {
-      const q: Vec3 = AutoMovieHumanHandStar.palmSkin(
-        palm,
+      const q: Vec3 = palmReader.skin(
         prior.branch,
         leave - f * (AutoMovieHumanHandVector.TWO_PI - palmArc),
       );
@@ -320,9 +318,9 @@ export namespace AutoMovieHumanHandForm {
 
     // Web phases on the palm's last ring: its back runs with phase from the
     // thumb's side, its front back again.
-    const toward: number = AutoMovieHumanHandStar.knuckle(0) - prior.branch;
+    const toward: number = palmReader.span;
     function fingerRing(t: number): Vec3 {
-      return AutoMovieHumanHandStar.palmPoint(palm, 1, -t);
+      return palmReader.point(1, -t);
     }
     function column(b: number, from: number, to: number): number {
       let lo: number = from;
@@ -375,20 +373,19 @@ export namespace AutoMovieHumanHandForm {
               AutoMovieHumanHandWeb.rootOf(d.order, arcs[i]!, fingerRing),
             ),
     );
+    const smooth = AutoMovieEngineEnvelope.prepareSmooth();
     function opening(a: number, t: number): Vec3 {
       const along: number = wrap(t - palmar);
       const own: number =
         along < inner
-          ? AutoMovieEngineEnvelope.smooth(along / OWN_FADE) *
-            AutoMovieEngineEnvelope.smooth((inner - along) / OWN_FADE)
+          ? smooth(along / OWN_FADE) * smooth((inner - along) / OWN_FADE)
           : 0;
       const line: Vec3 = AutoMovieHumanHandDigitLaw.lineTangent(
         digits[0]!,
         0.1,
       );
-      const here: Vec3 = AutoMovieHumanHandStar.palmSkin(palm, a, bowl - t);
-      const there: Vec3 = AutoMovieHumanHandStar.palmSkin(
-        palm,
+      const here: Vec3 = palmReader.skin(a, bowl - t);
+      const there: Vec3 = palmReader.skin(
         prior.branch,
         bowl - t,
       );
@@ -420,7 +417,7 @@ export namespace AutoMovieHumanHandForm {
       return AutoMovieEngineVector3.normalizeTuple(
         AutoMovieEngineSolidVector.sub(
           fingerRing(t),
-          AutoMovieHumanHandStar.palmPoint(palm, 1 - OUTWARD_STEP / toward, -t),
+          palmReader.point(1 - OUTWARD_STEP / toward, -t),
         ),
       );
     }
@@ -466,8 +463,7 @@ export namespace AutoMovieHumanHandForm {
       return Array.from(
         { length: order },
         (_: unknown, m: number): Vec3 =>
-          AutoMovieHumanHandStar.palmPoint(
-            palm,
+          palmReader.point(
             d / toward,
             (-AutoMovieHumanHandVector.TWO_PI * m) / order,
           ),

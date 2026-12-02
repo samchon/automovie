@@ -2,6 +2,7 @@ import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 
 import { admitPhysicalBody } from "./admitPhysicalBody";
 import { admitPhysicalTargets } from "./admitPhysicalTargets";
+import { preparePhysicalContactBindingAdmission } from "./preparePhysicalContactBindingAdmission";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
 
@@ -57,10 +58,12 @@ export function admitPhysicalSimulation(
   }
   if (segments > input.maximumSegments)
     throw new Error("Simulation segment budget exceeded");
+  const admission: ReturnType<typeof preparePhysicalContactBindingAdmission> =
+    preparePhysicalContactBindingAdmission(input.bodies);
   for (const body of input.bodies) {
     admitPhysicalBody(input, body);
     AutoMovieEnginePhysicalTracking.admitReleasePolicy(input, body);
-    admitPhysicalTargets(input, body);
+    admitPhysicalTargets(input, body, admission);
   }
   for (const impulse of input.impulses) {
     const body: IAutoMoviePhysicalSimulationInput.IBody | undefined =

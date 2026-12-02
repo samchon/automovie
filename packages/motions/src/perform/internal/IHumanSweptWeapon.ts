@@ -19,4 +19,7 @@ export interface IHumanSweptWeapon extends IAutoMovieResolveContactEvents.IWeapo
 
   /* Its other end at a film second, world metres. */
   tail(t: number): IAutoMovieVector3;
+
+  /* Its carried axis, including the approach to its live window. */
+  carried(t: number): IAutoMovieResolveContactEvents.IWeaponFrame;
 }

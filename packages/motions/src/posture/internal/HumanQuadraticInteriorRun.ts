@@ -10,8 +10,8 @@ import { prepareHumanQuadraticCurvature } from "./humanQuadraticCurvature";
 import type { IHumanQuadraticInteriorRunScope } from "./IHumanQuadraticInteriorRunScope";
 import type { IHumanQuadraticInteriorRunResult } from "./IHumanQuadraticInteriorRunResult";
 import type { IHumanQuadraticInteriorSessionPoint } from "./IHumanQuadraticInteriorSessionPoint";
-import { humanQuadraticInteriorSessionSave } from "./humanQuadraticInteriorSessionSave";
-import { humanQuadraticInteriorSessionUnscaled } from "./humanQuadraticInteriorSessionUnscaled";
+import { prepareHumanQuadraticInteriorSessionSave } from "./humanQuadraticInteriorSessionSave";
+import { prepareHumanQuadraticInteriorSessionUnscaled } from "./humanQuadraticInteriorSessionUnscaled";
 
 /*
  * One interior-point solve from an iterate, cold or warm
@@ -36,7 +36,7 @@ export function prepareHumanQuadraticInteriorRun(
       prepareHumanQuadraticRow(s, r),
     );
   const system: ReturnType<typeof prepareHumanQuadraticSystem> =
-    prepareHumanQuadraticSystem(s);
+    prepareHumanQuadraticSystem(s, REGULAR);
   const products: ReturnType<typeof prepareProducts> = prepareProducts(s);
   const residuals: ReturnType<typeof prepareResiduals> = prepareResiduals(
     scope,
@@ -47,6 +47,11 @@ export function prepareHumanQuadraticInteriorRun(
     products,
   );
   const longest: ReturnType<typeof prepareLongest> = prepareLongest(scope);
+  const save: ReturnType<typeof prepareHumanQuadraticInteriorSessionSave> =
+    prepareHumanQuadraticInteriorSessionSave(s);
+  const unscaled: ReturnType<
+    typeof prepareHumanQuadraticInteriorSessionUnscaled
+  > = prepareHumanQuadraticInteriorSessionUnscaled(s);
   return (start: IPoint): IRun => {
     let { x, t, lambda, e, nu }: IPoint = start;
     let fair: IAutoMovieMotionHumanQuadraticProgram.IState | undefined;
@@ -97,9 +102,9 @@ export function prepareHumanQuadraticInteriorRun(
       }
       if (within(ACCURACY)) {
         kept = {
-          state: humanQuadraticInteriorSessionUnscaled(s, x, at.value, lambda),
+          state: unscaled(x, at.value, lambda),
           converged: true,
-          point: humanQuadraticInteriorSessionSave(s, x, t, lambda, e, nu),
+          point: save(x, t, lambda, e, nu),
         };
         if (moved <= ACCURACY || ++held >= 2) return kept;
       } else held = 0;
@@ -107,11 +112,11 @@ export function prepareHumanQuadraticInteriorRun(
       // The last iterate within the accepted accuracy is kept, should the
       // solve end short of the accuracy it aims at.
       if (kept === undefined && within(ACCEPTED))
-        fair = humanQuadraticInteriorSessionUnscaled(s, x, at.value, lambda);
+        fair = unscaled(x, at.value, lambda);
       if (it === ITERATIONS) break;
 
       // The reduced matrix, factored once for the predictor and the corrector.
-      const matrices: IHumanQuadraticWorkspaceFactor = system(REGULAR);
+      const matrices: IHumanQuadraticWorkspaceFactor = system();
       for (let r: number = 0; r < m; ++r) {
         const both: number = at.stiff[2 * r]! + at.stiff[2 * r + 1]!;
         if (both > 0) rows[r]!(matrices.system, both);

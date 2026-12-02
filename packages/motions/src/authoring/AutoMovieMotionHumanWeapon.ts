@@ -8,11 +8,15 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanDefenceOutcome,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanEffectorHead,
+  IAutoMovieMotionHumanLexiconBladeParams,
   IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
@@ -29,8 +33,17 @@ import type {
 } from "@automovie/interface";
 
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { HumanSword } from "../lexicon/internal/HumanSword";
+import { HumanSwordGuard } from "../lexicon/internal/HumanSwordGuard";
+import { HumanSwordParry } from "../lexicon/internal/HumanSwordParry";
+import { HumanSwordTaken } from "../lexicon/internal/HumanSwordTaken";
+import { HumanSwordThrust } from "../lexicon/internal/HumanSwordThrust";
+import { stageBladeFootwork } from "../lexicon/internal/stageBladeFootwork";
+import { HUMAN_BLADE_BIND } from "../lexicon/presets/HUMAN_BLADE_BIND";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
@@ -57,6 +70,101 @@ import { humanWeaponGirthLegRadii } from "../compose/internal/humanWeaponGirthLe
  * whichever limb or head is first in their way.
  */
 export namespace AutoMovieMotionHumanWeapon {
+  /**
+   * Prepare a staged blade beat with its original clock, held prop and cues.
+   * The selected beat's preparation supplies the posture and contact windows.
+   *
+   * @param context The occurrence and its placed scene readers.
+   * @param staging The beat and its authored parameters.
+   * @returns The prepared base and the metadata needed to assemble the beat.
+   */
+  export function stageBlade(
+    context: IAutoMovieMotionHumanActionContext,
+    staging: StagedBlade,
+  ): IAutoMovieMotionHumanAuthoring.IPrepare {
+    switch (staging.type) {
+      case "stageBladeFootwork":
+        return prepareBlade(context, stageBladeFootwork, staging.params);
+      case "enGarde":
+        return prepareBlade(context, HumanSwordGuard.guard, {
+          ...staging.params,
+          guard: "middle",
+        });
+      case "cut":
+        return prepareBlade(context, HumanSword.cut, {
+          ...staging.params,
+          from: "above",
+        });
+      case "lunge":
+        return prepareBlade(context, HumanSwordThrust.thrust, {
+          ...staging.params,
+          advance: "lunge",
+        });
+      case "parry":
+        return prepareBlade(context, HumanSwordParry.parry, staging.params);
+      case "bind":
+        return prepareBlade(context, HumanSwordParry.parry, {
+          ...staging.params,
+          ...HUMAN_BLADE_BIND,
+        });
+      case "riposte":
+        return prepareBlade(context, HumanSwordThrust.thrust, staging.params);
+      case "taken":
+        return prepareBlade(context, HumanSwordTaken.taken, staging.params);
+    }
+  }
+
+  /** The blade beats used by the staged compositions and their parameters. */
+  export type StagedBlade = {
+    [Kind in StageKind]: {
+      type: Kind;
+      params: IAutoMovieMotionHumanLexiconBladeParams[Kind];
+    };
+  }[StageKind];
+
+  type StageKind =
+    | "stageBladeFootwork"
+    | "enGarde"
+    | "cut"
+    | "lunge"
+    | "parry"
+    | "bind"
+    | "riposte"
+    | "taken";
+
+  function prepareBlade<P extends object>(
+    context: IAutoMovieMotionHumanActionContext,
+    law: IAutoMovieMotionHumanActionLaw<P>,
+    params: P,
+  ): IAutoMovieMotionHumanAuthoring.IPrepare {
+    const plan: IAutoMovieMotionHumanActionPlan = law.plan({
+      ...context,
+      params,
+    });
+    const motion: ReturnType<typeof planHumanAction> = planHumanAction(plan, context);
+    const phases = AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "staging", length: motion.end, fixed: true, event: false }],
+    });
+    return {
+      phases,
+      base: prepareHumanPlan(motion),
+      parts: [],
+      family: law.family ?? law.name,
+      interrupts: law.interrupts,
+      ...(law.accepts === undefined ? {} : { accepts: law.accepts }),
+      ...(law.overlay === undefined ? {} : { overlay: law.overlay }),
+      ...(law.physical === undefined ? {} : { physical: law.physical }),
+      ...(law.balance === undefined ? {} : { balance: law.balance }),
+      ...(plan.physicalWindow === undefined
+        ? {}
+        : { physicalWindow: plan.physicalWindow }),
+      ...(plan.contact === undefined ? {} : { decisive: plan.contact }),
+      ...(plan.yields === undefined && law.yields === undefined
+        ? {}
+        : { yields: plan.yields ?? law.yields! }),
+    };
+  }
+
   /**
    * Offer a striking limb to the joint contact resolution over a window, and
    * ride the stopped limb on the body it meets.
@@ -589,16 +697,7 @@ export namespace AutoMovieMotionHumanWeapon {
       AutoMovieMotionHumanFrame.prepareAt(context, { target: aimed });
     const targetAt: (t: number) => IAutoMovieRigidTransform =
       AutoMovieMotionHumanFrame.prepareAt(context, { target: props.target });
-    // The contact the performance committed for the capsules this offer
-    // names, if any: the first of the committed contacts on one of them.
     const record = (): IAutoMovieMotionHumanStrikingRecord.IRecord => {
-      const met: number | undefined = context.stops?.find(
-        (stop: IAutoMovieMotionWeaponContact): boolean =>
-          offered.weapons.some(
-            (weapon: IAutoMovieMotionHumanPreparedWeapon): boolean =>
-              weapon.id === stop.weapon,
-          ),
-      )?.time;
       const planned: IAutoMovieVector3 = aimedAt(time).position;
       return {
         limb: ENDS[limb],
@@ -611,8 +710,8 @@ export namespace AutoMovieMotionHumanWeapon {
         // contact is reached.
         reached: planned,
         status: "reached",
-        stop: (seconds: number): number | undefined =>
-          met !== undefined && met <= seconds ? met : undefined,
+        stop: (t: number): number | undefined =>
+          met !== undefined && met <= t ? met : undefined,
       };
     };
     const offered: IAutoMovieMotionHumanPreparedPart = offer(context, {
@@ -622,6 +721,14 @@ export namespace AutoMovieMotionHumanWeapon {
       end: props.time,
       record,
     });
+    // The first committed contact on any capsule covered by this offer.
+    const met: number | undefined = context.stops?.find(
+      (stop: IAutoMovieMotionWeaponContact): boolean =>
+        offered.weapons.some(
+          (weapon: IAutoMovieMotionHumanPreparedWeapon): boolean =>
+            weapon.id === stop.weapon,
+        ),
+    )?.time;
     return joinHumanParts([shown, own, offered]);
   }
 
@@ -881,15 +988,15 @@ function carries(
 ): boolean {
   // A held weapon's site strikes from the arm that holds it.
   if (effector.type === "held") return !leg;
-  return (
-    (leg
-      ? effector.type === "foot" ||
+  return leg
+    ? (effector.type === "foot" ||
         effector.type === "knee" ||
-        effector.type === "shin"
-      : effector.type === "hand" ||
+        effector.type === "shin") &&
+        effector.side === side
+    : (effector.type === "hand" ||
         effector.type === "elbow" ||
-        effector.type === "forearm") && effector.side === side
-  );
+        effector.type === "forearm") &&
+        effector.side === side;
 }
 
 /*

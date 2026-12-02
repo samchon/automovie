@@ -1,6 +1,5 @@
 import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
-import { prepareHumanQuinticSegmentShare } from "./humanQuinticSegmentShare";
 
 /*
  * The position and its first three derivatives at a second: the
@@ -12,14 +11,13 @@ import { prepareHumanQuinticSegmentShare } from "./humanQuinticSegmentShare";
 export function prepareHumanQuinticSegmentState(
   segment: IHumanQuinticSegmentSegment,
 ): (t: number) => IHumanQuinticSegmentState {
-  const share = prepareHumanQuinticSegmentShare(segment);
   const coefficients: IHumanQuinticSegmentSegment["coefficients"] =
     segment.coefficients;
-  const T: number = segment.duration;
+  const T: number = segment.end;
   const T2: number = T * T;
   const T3: number = T * T * T;
   return (t: number): IHumanQuinticSegmentState => {
-    const u: number = share(t);
+    const u: number = Math.min(1, Math.max(0, t / T));
     return {
       position: coefficients.map(
         (b): number =>

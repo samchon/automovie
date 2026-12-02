@@ -12,57 +12,47 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
-import { humanPostureShort } from "../../posture/internal/humanPostureShort";
+import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 
 /*
  * Test the available vertical leg travel above the two original ankle plants.
  * Parameter body: The measured leg lengths and knee domains.
- * Parameter keyed: The candidate trunk before the additional downward shift.
  * Parameter stance: The original ankle positions.
- * Returns: For the required downward travel in metres, whether both hips remain
- * above reachable planted ankles.
+ * Returns: Whether both hips of a candidate trunk remain above reachable
+ * planted ankles for the required downward travel in metres.
  */
 export function prepareKissCanLower(
   body: IAutoMovieMotionHumanBody,
-  keyed: IAutoMovieMotionHumanPosture,
   stance: IAutoMovieMotionHumanRise.Stance,
-): (sink: number) => boolean {
-  const hips: ReturnType<typeof resolveHumanTrunk> = resolveHumanTrunk(
-    body,
-    keyed,
-    keyed.joints,
-    ["leftUpperLeg", "rightUpperLeg"],
-  );
-  const slackOf = (side: AutoMovieHumanSide): ISlack => {
-    const name: AutoMovieHumanoidBone = `${side}LowerLeg`;
+): (keyed: IAutoMovieMotionHumanPosture, sink: number) => boolean {
+  const resolve = prepareResolveHumanTrunk(body, ["leftUpperLeg", "rightUpperLeg"]);
+  const short = prepareHumanPostureShort(body);
+  function prepareSide(
+    side: AutoMovieHumanSide,
+  ): (hips: ReturnType<typeof resolve>, sink: number) => boolean {
+    const name: AutoMovieHumanoidBone =
+      side === "left" ? "leftLowerLeg" : "rightLowerLeg";
     const range = AutoMovieEngineKinematics.getConstraint(
       name,
       readHumanBone(body, name)?.constraint ?? null,
     )?.flexion;
-    if (range === null || range === undefined) return null;
-    const hip: IAutoMovieVector3 = hips[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
+    if (range === null || range === undefined) return (): boolean => false;
+    const index: number = side === "left"
+      ? AutoMovieEngineBoneIndex.leftUpperLeg
+      : AutoMovieEngineBoneIndex.rightUpperLeg;
     const ankle: IAutoMovieVector3 = stance[side].ankle;
-    return {
-      hip,
-      ankle,
-      slack: humanPostureShort(body, hip, ankle, range.max),
+    const slack = short(range.max);
+    return (hips: ReturnType<typeof resolve>, sink: number): boolean => {
+      const hip: IAutoMovieVector3 = hips[index]!.worldPosition;
+      const travel: number = slack(hip, ankle);
+      return hip.y - sink >= ankle.y && sink <= travel;
     };
+  }
+  const left = prepareSide("left");
+  const right = prepareSide("right");
+  return (keyed: IAutoMovieMotionHumanPosture, sink: number): boolean => {
+    const hips = resolve(keyed, keyed.joints);
+    return left(hips, sink) && right(hips, sink);
   };
-  const fits = (one: ISlack, sink: number): boolean =>
-    one !== null && one.hip.y - sink >= one.ankle.y && sink <= one.slack;
-  // The legs are fixed by the posture and the stance; the descent alone is read.
-  const left: ISlack = slackOf("left");
-  const right: ISlack = slackOf("right");
-  return (sink: number): boolean => fits(left, sink) && fits(right, sink);
 }
-
-/*
- * One leg's hip, its planted ankle and the descent its knee allows; none where
- * the rig has no knee range.
- */
-type ISlack = {
-  hip: IAutoMovieVector3;
-  ankle: IAutoMovieVector3;
-  slack: number;
-} | null;

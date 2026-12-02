@@ -28,21 +28,21 @@ import type {
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { humanHeadShare } from "../../compose/internal/humanHeadShare";
+import { prepareHumanHeadShare } from "../../compose/internal/humanHeadShare";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerception } from "../../law/internal/HumanPerception";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { HeadRestData } from "./HeadRestData";
 import { headRestAim } from "./headRestAim";
-import { kissBody } from "./kissBody";
+import { prepareKissBody } from "./kissBody";
 import { requireOtherPerformer } from "./requireOtherPerformer";
 import { touchClock } from "./touchClock";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { humanMaterialContactPreparePair } from "../../posture/internal/humanMaterialContactPreparePair";
+import { prepareHumanMaterialContactPair } from "../../posture/internal/humanMaterialContactPreparePair";
 
 /*
  * Rest the head on a partner. The resting head's own region, the temple on the
@@ -107,10 +107,13 @@ function planHeadRest(
       region: p.region,
     })(context.offset);
   const at: IAutoMovieVector3 = surface.point;
-  const own: AutoMovieHumanoidRegion = p.own ?? side(context, at);
+  const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const heading = turn(entry.yaw);
+  const temple: AutoMovieHumanoidRegion = side(context, at, heading);
+  const own: AutoMovieHumanoidRegion = p.own ?? temple;
   // The side of the body the partner's region lies on.
   const near: AutoMovieHumanSide =
-    side(context, at) === "templeLeft" ? "left" : "right";
+    temple === "templeLeft" ? "left" : "right";
   const stance: IAutoMovieMotionHumanRise.Stance = {
     left: {
       ankle: context.entry.feet.left.ankle,
@@ -132,14 +135,13 @@ function planHeadRest(
     own,
   );
   const solved: headRestAim.ISolved = aim.solve(at);
+  const ownTrunk = prepareHumanTrunkRegion({ body, region: own });
+  const entered: IAutoMovieVector3 = ownTrunk(entry).point;
   if (solved.miss > HeadRestData.NEAR) {
     // Where the region lies from the head's region at entry, in the performer's frame: left, up, ahead.
     const away: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, -entry.yaw),
-      AutoMovieEngineVector3.subtract(
-        at,
-        solveHumanTrunkRegion({ body, posture: entry, region: own }).point,
-      ),
+      turn(-entry.yaw),
+      AutoMovieEngineVector3.subtract(at, entered),
     );
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
@@ -159,7 +161,7 @@ function planHeadRest(
     reach: {
       type: "transport",
       reach: AutoMovieEngineVector3.distance(
-        solveHumanTrunkRegion({ body, posture: entry, region: own }).point,
+        entered,
         at,
       ),
     },
@@ -171,7 +173,7 @@ function planHeadRest(
     ["start", "ready"],
     ["relax", "end"],
   );
-  const aimed: (seconds: number) => headRestAim.ISolved = following(
+  const aimed: (t: number) => headRestAim.IAngles = prepareFollowing(
     context,
     p,
     aim.follow(solved),
@@ -182,9 +184,12 @@ function planHeadRest(
   // along.
   const limb: PlanHeadRestPlanLimb = near === "left" ? "leftArm" : "rightArm";
   const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, entry.yaw),
+    heading,
     { x: 0, y: 0, z: 1 },
   );
+  const lean = prepareKissBody(body, stance, seated);
+  const flex = prepareHumanHeadShare(0);
+  const tilt = prepareHumanHeadShare(1);
   const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
     base: humanBaseUnder(context, duration),
     clock,
@@ -197,20 +202,13 @@ function planHeadRest(
           posture: IAutoMovieMotionHumanPosture,
           t: number,
         ): IAutoMovieMotionHumanPosture => {
-          const s: headRestAim.ISolved = aimed(t);
+          const s: headRestAim.IAngles = aimed(t);
           const k: number = share(t);
-          const leaned: IAutoMovieMotionHumanPosture = kissBody(
-            body,
-            posture,
-            stance,
-            s,
-            k,
-            seated,
-          );
+          const leaned: IAutoMovieMotionHumanPosture = lean(posture, s, k);
           const flexion: IAutoMovieMotionHumanJoints.Angles =
-            humanHeadShare(0, s.flexion * k);
+            flex(s.flexion * k);
           const bend: IAutoMovieMotionHumanJoints.Angles =
-            humanHeadShare(1, s.tilt * k);
+            tilt(s.tilt * k);
           function added(
             bone: PlanAddedBone,
           ): readonly [number, number, number] {
@@ -278,30 +276,32 @@ function planHeadRest(
     [ownBone],
   );
   const otherBones: readonly AutoMovieHumanoidBone[] = [otherBone];
-  const pair: ReturnType<typeof humanMaterialContactPreparePair> =
-    humanMaterialContactPreparePair(body, ownBone, partner.body, otherBone);
-  const result: IAutoMovieMotionHumanActionPlan = {
+  const partnerBones = partner.prepareBones(otherBones);
+  const pair: ReturnType<typeof prepareHumanMaterialContactPair> =
+    prepareHumanMaterialContactPair(body, ownBone, partner.body, otherBone);
+  const resolve = prepareResolveHumanPosture(body);
+  const ownRegion = StrikingBody.prepareRegion(body, own);
+  const partnerRegion = StrikingBody.prepareRegion(partner.body, p.region);
+  const variations = clock.variations === undefined ? {} : { variations: clock.variations };
+  return {
     ...plan,
-    ...(clock.variations === undefined ? {} : { variations: clock.variations }),
-    prepare: (): void => {
-      plan.prepare?.();
+    ...variations,
+    prepare: (): IAutoMovieMotionHumanActionPlan => {
+      const { prepare: _prepare, ...prepared } = plan.prepare?.() ?? plan;
       const ready: number = clock.time("ready");
       const relax: number = clock.time("relax");
       function fit(
         t: number,
       ): IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
         const a: IAutoMovieResolvedBones = ownBones(
-          resolveHumanPosture(body, plan.posture(t)).pose,
+          resolve(prepared.posture(t)).pose,
         );
-        const b: IAutoMovieResolvedBones = partner.bones(
-          context.offset + t,
-          otherBones,
-        );
+        const b: IAutoMovieResolvedBones = partnerBones(context.offset + t);
         return pair(
           a,
           b,
-          StrikingBody.region(body, a, own).normal,
-          StrikingBody.region(partner.body, b, p.region).normal,
+          ownRegion(a).normal,
+          partnerRegion(b).normal,
           HeadRestData.NEAR,
         )?.first;
       }
@@ -320,22 +320,25 @@ function planHeadRest(
             "the displayed head cannot keep bearing on the partner's material",
           fix: "stage the partner's shoulder or chest within the neck's supported range",
         });
-      result.contacts = [
-        ...plan.contacts,
-        {
-          part: "head",
-          kind: "bear",
-          region: own,
-          load: load(body),
-          start: clock.time("ready") / duration,
-          end: clock.time("relax") / duration,
-          support: { kind: "person", subject: p.partner, region: p.region },
-          material,
-        },
-      ];
+      return {
+        ...prepared,
+        ...variations,
+        contacts: [
+          ...prepared.contacts,
+          {
+            part: "head",
+            kind: "bear",
+            region: own,
+            load: load(body),
+            start: ready / duration,
+            end: relax / duration,
+            support: { kind: "person", subject: p.partner, region: p.region },
+            material,
+          },
+        ],
+      };
     },
   };
-  return result;
 }
 
 /*
@@ -365,23 +368,21 @@ function load(body: IAutoMovieMotionHumanActionContext["body"]): number {
  * The aim at each second. A bearing contact reads current material, whereas
  * free transport gradually restores the feedback delay.
  */
-function following(
+function prepareFollowing(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHeadRest>,
   p: IAutoMovieMotionHumanHeadRest,
-  follow: (to: IAutoMovieVector3) => headRestAim.ISolved,
-  bearing: (seconds: number) => number,
-): (seconds: number) => headRestAim.ISolved {
+  follow: (to: IAutoMovieVector3) => headRestAim.IAngles,
+  bearing: (t: number) => number,
+): (t: number) => headRestAim.IAngles {
   const target: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     entity: p.partner,
     site: p.region,
   };
-  return (seconds: number): headRestAim.ISolved => {
-    const delay: number = HumanPerception.HELD * (1 - bearing(seconds));
-    return follow(
-      AutoMovieMotionHumanFrame.at(context, { target, seconds, delay })
-        .position,
-    );
+  const frame = AutoMovieMotionHumanFrame.prepareAt({ ...context, offset: 0 }, { target });
+  return (t: number): headRestAim.IAngles => {
+    const delay: number = HumanPerception.HELD * (1 - bearing(t));
+    return follow(frame(context.offset + t - delay).position);
   };
 }
 
@@ -391,19 +392,16 @@ function following(
 function side(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHeadRest>,
   at: IAutoMovieVector3,
+  heading: Parameters<typeof AutoMovieEngineQuaternion.rotateVector>[0],
 ): AutoMovieHumanoidRegion {
   const left: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
-      context.entry.posture.yaw,
-    ),
+    heading,
     { x: 1, y: 0, z: 0 },
   );
-  const head: IAutoMovieVector3 = solveHumanTrunkRegion({
+  const head: IAutoMovieVector3 = prepareHumanTrunkRegion({
     body: context.body,
-    posture: context.entry.posture,
     region: "crown",
-  }).point;
+  })(context.entry.posture).point;
   return AutoMovieEngineVector3.dot(
     AutoMovieEngineVector3.subtract(at, head),
     left,

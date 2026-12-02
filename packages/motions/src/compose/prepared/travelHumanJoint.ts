@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanPreparedAim,
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
@@ -19,11 +20,16 @@ export function prepareTravelHumanJoint(
   bone: AutoMovieHumanoidBone,
 ): (start: number, end: number) => number {
   const channel: AutoMovieMotionHumanChannel = motionHumanChannel(bone);
+  const axes: number = Math.sqrt(3) * Math.PI;
   const own: readonly ITurning[] = tracks.flatMap(
     (track: IAutoMovieMotionHumanPreparedTrack): ITurning[] => {
       if (
         (track.type === "posture" && track.channels.includes(channel)) ||
-        (track.type === "aim" && track.bones.includes(bone)) ||
+        (track.type === "aim" &&
+          track.chain.some(
+            (link: IAutoMovieMotionHumanPreparedAim.ILink): boolean =>
+              link.bone === bone,
+          )) ||
         (track.type === "level" && track.bone === bone)
       )
         return [{ start: track.start, end: track.end, turn: undefined }];
@@ -43,7 +49,7 @@ export function prepareTravelHumanJoint(
           start: track.start,
           end: track.end,
           turn: (start: number, end: number): number =>
-            (Math.sqrt(3) * Math.PI * angles(start, end)) / 180 +
+            (axes * angles(start, end)) / 180 +
             Math.PI * (weight(start, end) + mask(start, end)),
         },
       ];
@@ -52,7 +58,7 @@ export function prepareTravelHumanJoint(
   return (start: number, end: number): number => {
     let turn: number = 0;
     for (const track of own) {
-      if (track.end < start || end < track.start) continue;
+      if (track.end <= start || end < track.start) continue;
       if (track.turn === undefined) return Infinity;
       turn += track.turn(start, end);
     }

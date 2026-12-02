@@ -40,6 +40,7 @@ export function prepareProjectileShapeDeparture(
   shape: IAutoMoviePhysicalShape,
   read: (t: number) => IAutoMovieRigidTransform,
   motion: IAutoMovieProjectileFirstContactContinuousPose,
+  nearestOf: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest>,
   projectile: IAutoMovieProjectile,
   options: IAutoMovieProjectileFirstContact.IOptions,
 ): (
@@ -54,6 +55,7 @@ export function prepareProjectileShapeDeparture(
     return (): undefined => undefined;
   const reach: number = shapeReach(shape);
   const acceleration: number = oneNorm(projectile.gravity);
+  const at = AutoMovieEngineAir.prepareProjectile(projectile);
   const relativeMotion: (
     start: number,
     anchor: IAutoMovieVector3,
@@ -76,12 +78,9 @@ export function prepareProjectileShapeDeparture(
         "Projectile shape departure needs a motion bound within its search.",
       );
 
-    const centre: IAutoMovieProjectileState = AutoMovieEngineAir.projectileAt(
-      projectile,
-      contact.start,
-    );
+    const centre: IAutoMovieProjectileState = at(contact.start);
     const nearest: IAutoMoviePhysicalShapeNearest.IResult =
-      AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape)(read(contact.start), centre.position, centre.position);
+      nearestOf(read(contact.start), centre.position, centre.position);
     if (nearest.distance <= 0) return undefined;
 
     const rotation: number =

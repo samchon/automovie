@@ -35,7 +35,7 @@ export function prepareHumanFollow(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanFollow,
 ): IAutoMovieMotionHumanPreparedTrack[] {
-  const { from: start, to: end }: IHumanFollow["window"] = props.window;
+  const { start, end }: IHumanFollow["window"] = props.window;
   const place: (t: number) => IAutoMovieSkeletonPoseResolution.IReading =
     preparePlaceHumanBeneath(context);
   const frame: (
@@ -44,20 +44,21 @@ export function prepareHumanFollow(
     context.body,
     props.driver,
   );
-  function driver(t: number): IAutoMovieRigidTransform {
-    return frame(place(t));
-  }
   const opening: IAutoMovieSkeletonPoseResolution.IReading = place(start);
   const opened: IAutoMovieRigidTransform = frame(opening);
+  function driver(t: number): IAutoMovieRigidTransform {
+    return t === start ? opened : frame(place(t));
+  }
   const carried: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     opened.rotation,
   );
-  const rests: readonly IAutoMovieQuaternion[] = props.chain.map(
-    (bone: AutoMovieHumanoidBone): IAutoMovieQuaternion =>
-      AutoMovieEngineQuaternion.multiply(
-        carried,
-        prepareFrameHumanBone(context.body, bone)(opening).rotation,
-      ),
+  const links: readonly IAutoMovieRigidTransform[] = props.chain.map(
+    (bone: AutoMovieHumanoidBone): IAutoMovieRigidTransform =>
+      prepareFrameHumanBone(context.body, bone)(opening),
+  );
+  const rests: readonly IAutoMovieQuaternion[] = links.map(
+    (link: IAutoMovieRigidTransform): IAutoMovieQuaternion =>
+      AutoMovieEngineQuaternion.multiply(carried, link.rotation),
   );
   const chain: IAutoMovieSecondaryChain.IPrepared = prepareHumanFollowChain(
     context.body,
@@ -65,6 +66,7 @@ export function prepareHumanFollow(
     driver,
     opening,
     opened,
+    links,
   );
   const swing: (
     driver: IAutoMovieQuaternion,
@@ -74,14 +76,12 @@ export function prepareHumanFollow(
     props.chain,
     rests,
   );
-  const count: number = Math.max(
-    1,
-    Math.ceil((end - start) / (2 * HUMAN_KEY_FINEST)),
-  );
+  const span: number = end - start;
+  const count: number = Math.max(1, Math.ceil(span / (2 * HUMAN_KEY_FINEST)));
   const keys: readonly IHumanFollowKey[] = Array.from(
     { length: count + 1 },
     (_unused: unknown, i: number): IHumanFollowKey => {
-      const time: number = start + ((end - start) * i) / count;
+      const time: number = start + (span * i) / count;
       return {
         time,
         joints: swing(driver(time).rotation, chain.sample(time)),

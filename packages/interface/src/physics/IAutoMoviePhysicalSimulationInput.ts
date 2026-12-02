@@ -128,10 +128,8 @@ export namespace IAutoMoviePhysicalSimulationInput {
 
     /**
      * Admitted native residuals at return entry. Defaults to contactTolerance
-     * metres and 64 double-precision ulps of radians, the rounding
-     * post-stabilization at return entry leaves. Return never increases the
-     * declared envelope; inherited anchor error decays without a pose
-     * discontinuity.
+     * metres and 64 double-precision ulps of radians. The return begins from
+     * the solved pose and velocity and checks them against the declared envelope.
      */
     handoffLimits?: IBodyHandoffLimits;
 

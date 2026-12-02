@@ -6,7 +6,7 @@ A template is an action law the package ships, such as `walk` or `gesture`. The 
 
 ## Use a template
 
-Prepare each body with `@automovie/human`, then append templates with `AutoMovieMotionHumanChain`. Each chain method appends one template, and its parameter type states the units, defaults and refusals.
+Prepare each body with `@automovie/human`, then append templates with `AutoMovieMotionHumanChain.play`. Each template's parameter type states its units, defaults and refusals.
 
 ```ts
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
@@ -18,7 +18,8 @@ import type {
 import {
   AutoMovieMotionHumanBody,
   AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanGesture,
+  AutoMovieMotionHumanEveryday,
+  AutoMovieMotionHumanGait,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 
@@ -46,9 +47,21 @@ const take = new AutoMovieMotionHumanPerformance({
   seed: "lobby",
   performers,
   composition: AutoMovieMotionHumanChain.subject("a")
-    .stand({ hold: 0.5 })
-    .walk({ to: { x: 0, y: 0, z: 2 } })
-    .gesture({ ...AutoMovieMotionHumanGesture.WAVE, count: 3 }).node,
+    .play({
+      name: "stand",
+      template: AutoMovieMotionHumanEveryday.stand,
+      params: { hold: 0.5 },
+    })
+    .play({
+      name: "walk",
+      template: AutoMovieMotionHumanGait.walk,
+      params: { to: { x: 0, y: 0, z: 2 } },
+    })
+    .play({
+      name: "gesture",
+      template: AutoMovieMotionHumanEveryday.gesture,
+      params: { kind: "wave", count: 3 },
+    }).node,
 });
 const pose: IAutoMoviePose = take.pose("a")(1.5);
 ```
@@ -56,12 +69,8 @@ const pose: IAutoMoviePose = take.pose("a")(1.5);
 - The constructor plans every action or throws an `AutoMovieMotionHumanRefusal`.
   - Its `kind`, `axis` and `fix` name the value to change.
 - Read the take by film second with `pose`, `bones`, `segments` and `instant`.
-- A family namespace, such as `AutoMovieMotionHumanStrike`, documents its laws.
-  - Spread a preset, such as `AutoMovieMotionHumanStrike.JAB`, into a method.
-- Call a template whose name is data with `act(name, params)`.
-- Pass a law without a chain method in the performance's `laws`.
-  - Call it with `registered(name, params)`.
-- Compose with `until`, `over`, `sync`, `with`, `next` and `mutual`.
+- Pass the template function directly in each `play` entry.
+- Compose with `until`, `over`, `sync` and `together`.
   - `AutoMovieMotionHumanGrammar.operators` lists them.
 
 The [motion catalogue](https://samchon.github.io/automovie/motions/) shows every shipped template.
@@ -74,107 +83,93 @@ Commands are the human authoring API: the `AutoMovieMotionHuman<Name>` namespace
 
 Primitives are the body-agnostic kernels of `@automovie/engine`: the `AutoMovieEngine<Name>` namespaces for vectors, quaternions, sampling, curves, kinematics and physics. The commands are built on them. A template calls them to compute the values it passes to commands, such as a target's position.
 
-Use the first form that expresses the action:
-
-1. A row: a shipped template under a new name, with some parameters fixed.
-2. A law: `AutoMovieMotionHumanAuthoring.law`, whose `plan` composes commands.
+Use a shipped template with fixed parameters or define a function that combines commands and returns prepared motion.
 
 ```ts
 import type {
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionTarget,
+  IAutoMovieMotionHumanTemplate,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanActionRow,
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
   AutoMovieMotionHumanLook,
   AutoMovieMotionHumanPerformance,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanReach,
-  AutoMovieMotionHumanStance,
 } from "@automovie/motions";
 
-// A row: the shipped stand with its sway fixed at 0.
-const quiet = AutoMovieMotionHumanActionRow.of(
-  "quiet",
-  AutoMovieMotionHumanStance.stand,
-  { sway: 0 },
-);
-
-// A law: the right index fingertip presses a bell while the head looks at it.
-const pressBell = AutoMovieMotionHumanAuthoring.law<{
-  bell: IAutoMovieMotionTarget;
-}>({
-  name: "pressBell",
-  interrupts: {},
-  plan: (context) => {
-    const target: IAutoMovieMotionFrameTarget = {
-      type: "world",
-      transform: {
-        position: context.aim(context.params.bell, context.start).point,
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
+// The right index fingertip presses a bell while the head looks at it.
+const pressBell: IAutoMovieMotionHumanTemplate<{
+  bell: IAutoMovieMotionFrameTarget;
+}> = (context) => {
+  const target = context.params.bell;
+  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [
+      {
+        name: "reach",
+        length: { type: "transport", reach: 0.5 },
+        event: false,
       },
-    };
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "reach",
-          length: { type: "transport", reach: 0.5 },
-          event: false,
-        },
-        { name: "press", length: 0.3, still: true },
-        { name: "release", length: { type: "transport", reach: 0.5 } },
-      ],
-    });
-    return {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanReach.arm(context, {
-          phases,
-          side: "right",
-          stages: [
-            {
-              type: "goal",
-              goal: {
-                effector: { type: "hand", side: "right", surface: "indexTip" },
-                target,
-              },
-              at: "press",
-              until: "release",
+      { name: "press", length: 0.3, still: true },
+      { name: "release", length: { type: "transport", reach: 0.5 } },
+    ],
+  });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [
+      AutoMovieMotionHumanReach.arm(context, {
+        phases,
+        side: "right",
+        stages: [
+          {
+            type: "goal",
+            goal: {
+              effector: { type: "hand", side: "right", surface: "indexTip" },
+              target,
             },
-          ],
-          from: "start",
-          back: "end",
-        }),
-        AutoMovieMotionHumanLook.at(context, {
-          phases,
-          from: "start",
-          to: "end",
-          target,
-          recruit: "head",
-        }),
-      ],
-      decisive: "press",
-    };
-  },
-});
+            start: "press",
+            end: "release",
+          },
+        ],
+        start: "start",
+        back: "end",
+      }),
+      AutoMovieMotionHumanLook.at(context, {
+        phases,
+        start: "start",
+        end: "end",
+        target,
+        recruit: "head",
+      }),
+    ],
+    decisive: "press",
+  });
+};
 
-// Register both, and give them typed chain methods.
-const Chain = AutoMovieMotionHumanChain.extend({ pressBell, quiet });
 const take = new AutoMovieMotionHumanPerformance({
   seed: "doorbell",
   performers, // as in "Use a template"
-  laws: [pressBell, quiet],
-  composition: Chain.subject("a")
-    .quiet({ hold: 0.6 })
-    .pressBell({
-      bell: {
-        kind: "point",
-        frame: "world",
-        at: { x: -0.15, y: 1.25, z: 0.45 }, // ahead, right, at hand height
+  composition: AutoMovieMotionHumanChain.subject("a")
+    .play({
+      name: "stand",
+      template: AutoMovieMotionHumanEveryday.stand,
+      params: { hold: 0.6, sway: 0 },
+    })
+    .play({
+      name: "pressBell",
+      template: pressBell,
+      params: {
+        bell: {
+          type: "world",
+          transform: {
+            position: { x: -0.15, y: 1.25, z: 0.45 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+        },
       },
     }).node,
 });
@@ -191,7 +186,7 @@ Each command is the namespace `AutoMovieMotionHuman<Name>`.
 
 | Name | Covers |
 | --- | --- |
-| `Authoring` | `law` declares a template; `act` and `part` compose its parts |
+| `Authoring` | `prepare` assembles the phases, base and parts |
 | `Phases` | The act's phases and named instants on one clock |
 | `Base` | What carries the body: stand, seat, kneel, lie, ride, travel |
 | `Step` | Whole steps: travel to a frame, capture steps, a stance for a reach |

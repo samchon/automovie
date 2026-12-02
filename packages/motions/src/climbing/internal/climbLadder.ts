@@ -4,6 +4,7 @@ import type {
   AutoMovieMotionHumanActionName,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanClimbLadder,
   IAutoMovieMotionHumanLadder,
@@ -15,6 +16,9 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { HumanLadder } from "./HumanLadder";
 import { admitLadderClimb } from "./admitLadderClimb";
 import { planLadderAccess } from "./planLadderAccess";
@@ -92,19 +96,38 @@ export namespace climbLadder {
    * stand before it facing it, or when the rung count is not a positive
    * integer.
    */
-  export function plan(
+  export function template(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanClimbLadder.IParams>,
-  ): IAutoMovieMotionHumanClimbLadder.IPlan {
-    const count: number = AutoMovieMotionHumanRefusal.Bound.whole("rungs", context.params.rungs ?? 3);
+  ): IAutoMovieMotionHumanClimbLadder.IPrepared {
+    const count: number = AutoMovieMotionHumanRefusal.Bound.whole(
+      "rungs",
+      context.params.rungs ?? 3,
+    );
     const ladder: IAutoMovieMotionHumanLadder.ILadder = HumanLadder(
       context,
       context.params.ladder,
     );
-    if (context.params.landing !== undefined)
+    if (context.params.landing !== undefined) {
+      const access: IAutoMovieMotionHumanActionPlan = planLadderAccess(
+        context,
+        ladder,
+        context.params.landing,
+      );
+      const phases = AutoMovieMotionHumanPhases.sequence(context, {
+        phases: [
+          { name: "climb", length: access.end, fixed: true, event: false },
+        ],
+      });
       return {
-        ...planLadderAccess(context, ladder, context.params.landing),
+        ...AutoMovieMotionHumanAuthoring.prepare(context, {
+          phases: { ...phases, events: () => [] },
+          base: prepareHumanPlan(planHumanAction(access, context)),
+          parts: [],
+          family: "climbLadder",
+        }),
         ladder,
       };
+    }
     const at: ReturnType<typeof HumanLadder.prepareRung> =
       HumanLadder.prepareRung(ladder);
     const admitted: admitLadderClimb.IAdmitted = admitLadderClimb(
@@ -143,14 +166,13 @@ export namespace climbLadder {
       },
     };
     const reach: number = Math.max(
-      ...(["left", "right"] as const).map(
-        (side: AutoMovieHumanSide): number =>
-          AutoMovieEngineVector3.distance(
-            AutoMovieMotionHumanFrame.prepareAt(context, {
-              target: { type: "link", link: `${side}Hand` },
-            })(0).position,
-            at(admitted.hands, admitted.lane[side]),
-          ),
+      ...(["left", "right"] as const).map((side: AutoMovieHumanSide): number =>
+        AutoMovieEngineVector3.distance(
+          AutoMovieMotionHumanFrame.prepareAt(context, {
+            target: { type: "link", link: `${side}Hand` },
+          })(0).position,
+          at(admitted.hands, admitted.lane[side]),
+        ),
       ),
     );
     const names: Record<string, string> = {
@@ -185,8 +207,8 @@ export namespace climbLadder {
     // its rung, a foot on the floor until its first move and on its rung after.
     // A level is the rung of each limb, in the order of `ORDER`.
     const levels: number[][] = [
-      ORDER.map(
-        (part: climbLadder.IPart): number => (part.hand ? admitted.hands : 0),
+      ORDER.map((part: climbLadder.IPart): number =>
+        part.hand ? admitted.hands : 0,
       ),
     ];
     for (const move of moves)
@@ -236,7 +258,11 @@ export namespace climbLadder {
     ): IAutoMovieMotionHumanBase.IHoldTarget {
       return {
         type: "offset",
-        of: { type: "site", entity: context.params.ladder, site: `rung${index}` },
+        of: {
+          type: "site",
+          entity: context.params.ladder,
+          site: `rung${index}`,
+        },
         axes: "world",
         transform: {
           position: AutoMovieEngineVector3.subtract(
@@ -256,16 +282,15 @@ export namespace climbLadder {
     );
 
     return {
-      ...AutoMovieMotionHumanAuthoring.act(context, {
+      ...AutoMovieMotionHumanAuthoring.prepare(context, {
         phases,
         base: AutoMovieMotionHumanBase.hang(context, {
           phases,
           stances,
           braced: true,
         }),
-        parts: [
-          AutoMovieMotionHumanAuthoring.part({ defaults: admitted.defaults }),
-        ],
+        family: "climbLadder",
+        parts: [prepareHumanPart({ defaults: admitted.defaults })],
       }),
       ladder,
     };

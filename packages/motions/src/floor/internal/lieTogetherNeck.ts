@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanHeadShare } from "../../compose/internal/humanHeadShare";
-import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanHeadShare } from "../../compose/internal/humanHeadShare";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -51,18 +51,14 @@ export namespace lieTogetherNeck {
     posture: IAutoMovieMotionHumanPosture,
     ratio: number,
   ) => IAutoMovieMotionHumanPosture {
+    const flex = prepareHumanHeadShare(0);
+    const tilt = prepareHumanHeadShare(1);
     return (
       posture: IAutoMovieMotionHumanPosture,
       ratio: number,
     ): IAutoMovieMotionHumanPosture => {
-      const flexion: IAutoMovieMotionHumanJoints.Angles = humanHeadShare(
-        0,
-        n.flexion * ratio,
-      );
-      const bend: IAutoMovieMotionHumanJoints.Angles = humanHeadShare(
-        1,
-        n.tilt * ratio,
-      );
+      const flexion: IAutoMovieMotionHumanJoints.Angles = flex(n.flexion * ratio);
+      const bend: IAutoMovieMotionHumanJoints.Angles = tilt(n.tilt * ratio);
       function added(bone: NeckBone): readonly [number, number, number] {
         const held: readonly [number, number, number] = posture.joints[
           bone
@@ -97,13 +93,10 @@ export namespace lieTogetherNeck {
     own: AutoMovieHumanoidRegion,
     target: IAutoMovieVector3,
   ): INeck {
+    const region = prepareHumanTrunkRegion({ body, region: own });
     function miss(n: INeck): number {
       return AutoMovieEngineVector3.distance(
-        solveHumanTrunkRegion({
-          body,
-          posture: prepareApply(n)(posture, 1),
-          region: own,
-        }).point,
+        region(prepareApply(n)(posture, 1)).point,
         target,
       );
     }

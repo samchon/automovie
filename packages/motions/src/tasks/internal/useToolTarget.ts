@@ -1,12 +1,9 @@
 import type {
   IAutoMovieMotionHumanArmTarget,
-  IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import type { useToolCycle } from "./useToolCycle";
 import type { IHumanMinimumJerkSplineDerivatives } from "../../posture/internal/IHumanMinimumJerkSplineDerivatives";
 import { prepareHumanMinimumJerkSplineQuintic } from "../../posture/internal/humanMinimumJerkSplineQuintic";
@@ -19,7 +16,7 @@ import type { IToolWork } from "../../compose/tool/IToolWork";
  * outside them, with the arm's bend on a via-point trajectory.
  *
  * The bend is solved only at the cycle's knots, when the plan is made
- * (`AutoMovieMotionHumanBend.solve` on the entry's trunk). Between knots it
+ * (the prepared bend solver on the entry's trunk). Between knots it
  * runs on the minimum-jerk path through them, the via-point solution of Flash
  * and Hogan 1985 (J Neurosci 5(7):1688-1703) in its periodic form
  * (`humanMinimumJerkSplineCyclic`): quintic segments whose jerk and snap are
@@ -34,16 +31,7 @@ export function prepareUseToolTarget(
   posture: IAutoMovieMotionHumanPosture,
   t: number,
 ) => IAutoMovieMotionHumanArmTarget.ITarget {
-  const {
-    cycle,
-    amplitude,
-    ready,
-    recover,
-    edge,
-    phaseAt,
-    arm,
-    gripOffset,
-  }: useToolTarget.IPrepared = prepared;
+  const { cycle, amplitude, ready, recover, edge, phaseAt, bend } = prepared;
 
   // The bend at each knot, solved once on the entry's trunk.
   const solved: IAutoMovieVector3[] = Array.from(
@@ -52,12 +40,7 @@ export function prepareUseToolTarget(
       const at: ReturnType<useToolTarget.IPrepared["cycle"]> = cycle(
         j / useToolTarget.KNOTS,
       );
-      return AutoMovieMotionHumanBend.solve({
-        ...arm,
-        point: placeHumanHandSurface(gripOffset, at.grip, at.rotation).point,
-        rotation: at.rotation,
-        fallback: "hang",
-      });
+      return bend(at);
     },
   );
   const h: number = 1 / useToolTarget.KNOTS;
@@ -140,18 +123,10 @@ export namespace useToolTarget {
     phaseAt: (t: number) => number;
 
     /*
-     * The body, the entry trunk both arms share and the arm the elbow is solved on, also
-     * used to choose the saw slope.
+     * Read the elbow at a cycle knot using the same prepared arm and wrist
+     * geometry as the working pose's admission.
      */
-    arm: Pick<
-      IAutoMovieMotionHumanBend.ISolve,
-      "body" | "posture" | "trunk" | "side"
-    >;
-
-    /*
-     * The grip's offset in the hand's frame.
-     */
-    gripOffset: IAutoMovieVector3;
+    bend: (pose: ReturnType<IPrepared["cycle"]>) => IAutoMovieVector3;
   }
 
   /*

@@ -155,7 +155,11 @@ export namespace horizontalJump {
     });
 
     // A toe past the line is a foul.
-    const toe: IAutoMovieVector3 = prepareHumanFootPoint(body, approach.foot, "toe")(context.entry.feet[approach.foot]);
+    const toe: IAutoMovieVector3 = prepareHumanFootPoint(
+      body,
+      approach.foot,
+      "toe",
+    )()(context.entry.feet[approach.foot]);
     const over: number = AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(toe, line),
       along,
@@ -172,7 +176,7 @@ export namespace horizontalJump {
 
     // The heels land at the distance from the line; the jump's landing
     // place is the ankles' midpoint, the heel's offset ahead of the heels.
-    const heel: number = -prepareHumanFootPoint(body, "left", "heel")({
+    const heel: number = -prepareHumanFootPoint(body, "left", "heel")()({
       ankle: { x: 0, y: 0, z: 0 },
       rotation: AutoMovieEngineQuaternion.identity(),
     }).z;

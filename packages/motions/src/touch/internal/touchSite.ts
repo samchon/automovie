@@ -8,10 +8,11 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTouchSite,
   IAutoMovieMotionHumanTouchSiteSite,
+  IAutoMovieMotionTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanVariationDrawUniforms } from "../../compose/internal/humanVariationDrawUniforms";
+import { drawHumanVariationDisc } from "../../compose/internal/humanVariationDrawUniforms";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -105,16 +106,10 @@ export namespace touchSite {
     }
     if (site.type === "draw") {
       AutoMovieMotionHumanRefusal.Bound.least("site.draw", site.draw, 0, "m");
-      const drawn: readonly number[] = humanVariationDrawUniforms(
+      const polar: readonly [number, number] = drawHumanVariationDisc(
         context.series("site"),
-        2,
+        site.draw,
       );
-      const radius: number = site.draw * Math.sqrt(drawn[0]!);
-      const angle: number = 2 * Math.PI * drawn[1]!;
-      const polar: readonly [number, number] = [
-        radius * Math.cos(angle),
-        radius * Math.sin(angle),
-      ];
       return (frame: IAutoMovieMotionHumanTouchSite.IFrame) => {
         const { up, out } = layAxes(frame.normal);
         return place(
@@ -174,6 +169,46 @@ export namespace touchSite {
     id: string,
     share: number,
   ): (t: number) => IAutoMovieVector3 {
+    const { read, found, distance }: ISpan = span(context, subject, id, share);
+    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      found.frame.rotation,
+      { x: distance, y: 0, z: 0 },
+    );
+    return (t: number): IAutoMovieVector3 =>
+      AutoMovieEngineQuaternion.rotateVector(read.frame(t).rotation, local);
+  }
+
+  /** Resolve an authored share into metres along the contact frame's +X. */
+  export function along(
+    context: Pick<IAutoMovieMotionHumanActionContext, "prop">,
+    target: IAutoMovieMotionTarget,
+    share: number,
+  ): number {
+    const placed = propTarget(target);
+    return span(context, placed.subject, placed.point, share).distance;
+  }
+
+  /* An along site requires a prop contact, before the share is read. */
+  export function propTarget(
+    target: IAutoMovieMotionTarget,
+  ): Extract<IAutoMovieMotionTarget, { kind: "prop" }> {
+    if (target.kind === "prop") return target;
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "site",
+      value: target.kind,
+      feasible: { kind: "alternatives", values: ["prop"] },
+      reason: "a site along a contact is stated on a prop's contact",
+      fix: "aim the touch at a prop's contact, or state the site as an offset",
+    });
+  }
+
+  function span(
+    context: Pick<IAutoMovieMotionHumanActionContext, "prop">,
+    subject: string,
+    id: string,
+    share: number,
+  ): ISpan {
     AutoMovieMotionHumanRefusal.Bound.within("site.along", share, -0.5, 0.5);
     const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
     const found: IAutoMovieAffordance | undefined = (
@@ -196,14 +231,12 @@ export namespace touchSite {
         reason: `${subject} declares no contact named ${id} with a length to lie along`,
         fix: "name a contact of the prop that has a length, or state the site as an offset",
       });
-    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      found.frame.rotation,
-      { x: share * found.length, y: 0, z: 0 },
-    );
-    return (t: number): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
-        read.frame(t).rotation,
-        local,
-      );
+    return { read, found, distance: share * found.length };
+  }
+
+  interface ISpan {
+    read: IAutoMovieMotionHumanPropReader;
+    found: IAutoMovieAffordance;
+    distance: number;
   }
 }

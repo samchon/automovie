@@ -18,6 +18,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { dress } from "../../dressing/internal/dress";
+import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -57,12 +59,13 @@ export function dressCases(
     const who: FamilyCaseKit.IBody = FamilyCaseKit.body(id);
     const suffix: string = bodies.length === 1 ? "" : `-${id}`;
     for (const item of ["hat", "glasses"] as const) {
-      const performance: IAutoMovieMotionHumanPerformance.IView =
-        FamilyCaseKit.perform(
+      const name = `dress-${item}${suffix}`;
+      const performance: IAutoMovieMotionHumanPerformance.IView | null =
+        FamilyCaseKit.attempt(out, name, () => FamilyCaseKit.perform(
           "dress",
           [{ subject: "a", body: who.body }],
           AutoMovieMotionHumanChain.subject("a")
-            .pickUp({
+            .play({ name: "pickUp", template: AutoMovieMotionHumanHandling.pickUp, params: {
               prop: "item",
               handle: "hold",
               hand: "right",
@@ -72,8 +75,12 @@ export function dressCases(
                 at: { region: WORN[item] },
                 round: item === "hat",
               },
-            })
-            .act("dress", { item, prop: "item", hand: "right" }).node,
+            } })
+            .play({
+              name: "dress",
+              params: { item, prop: "item", hand: "right" },
+              template: dress,
+            }).node,
           [
             dressCaseWearable(item, {
               x: -0.2,
@@ -81,7 +88,8 @@ export function dressCases(
               z: 0.35,
             }),
           ],
-        );
+        ));
+      if (performance === null) continue;
       const colliders: ReturnType<typeof prepareHumanCollidersDistance> =
         prepareHumanCollidersDistance(who.body);
       const act: IAutoMovieMotionHumanSegment = performance
@@ -165,9 +173,9 @@ export function dressCases(
       let elevation: number = 0;
       for (let t: number = 0; t <= performance.end + 1e-9; t += 1 / 24) {
         const all = bonesOf(t);
-        const head: (IAutoMovieResolvedBone | undefined)[] = [...all]
-          .filter(([b]) => b === "head" || b === "neck")
-          .slice();
+        const head: (IAutoMovieResolvedBone | undefined)[] = [];
+        head[AutoMovieEngineBoneIndex.head] = all[AutoMovieEngineBoneIndex.head];
+        head[AutoMovieEngineBoneIndex.neck] = all[AutoMovieEngineBoneIndex.neck];
         const distance: ReturnType<typeof colliders> = colliders(head);
         for (const side of ["left", "right"] as const) {
           inside = Math.min(inside, distance(surface[side](all)).distance);
@@ -196,7 +204,7 @@ export function dressCases(
         }
       }
       out.push({
-        name: `dress-${item}${suffix}`,
+        name,
         times: FamilyCaseKit.times(performance, 0.15, [[stroke, "on"]]),
         performers: [FamilyCaseKit.figure(performance, who.man)],
         verdicts: [

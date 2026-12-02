@@ -8,8 +8,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -19,8 +17,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { SprintStartBlocksData } from "./SprintStartBlocksData";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
 /*
  * Fit the set's two foot placements to a starting block's plates.
@@ -143,14 +140,10 @@ export function sprintStartBlocks(
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanFoot.IPlacement {
     const on: IPlate = side === front ? plates.front : plates.rear;
-    return humanFootPivot(
-      context.body,
-      side,
-      { type: "socket", socket: "ball" },
-      on.point,
-      on.yaw,
-      on.pitch,
-    );
+    return prepareHumanFootPivotPlacement(context.body, side, {
+      type: "socket",
+      socket: "ball",
+    })(on.point, on.yaw, on.pitch);
   }
   return { front, feet: { left: foot("left"), right: foot("right") } };
 }
@@ -184,37 +177,33 @@ export namespace sprintStartBlocks {
    * the start line (the entry's foot length ahead of its stand, where the hands
    * lie), the sole turned up onto a face `face` degrees from the floor.
    * Parameter body: The body.
-   * Parameter entry: The standing posture, whose heading the foot takes.
-   * Parameter frame: The set's frame (`sprintStartSetHands.frame`).
+   * Parameter yaw: The standing heading the foot takes.
+   * Parameter world: The set's prepared frame reader.
    * Parameter side: The foot.
-   * Parameter behind: Metres behind the start line.
    * Parameter face: The block face's angle from the floor, degrees.
-   * Returns: The foot's placement.
+   * Returns: The foot placement at a distance behind the start line.
    */
-  export function scaled(
+  export function prepareScaled(
     body: IAutoMovieMotionHumanBody,
-    entry: IAutoMovieMotionHumanPosture,
-    frame: IAutoMovieMotionHumanFrame,
+    yaw: number,
+    world: (point: IAutoMovieVector3) => IAutoMovieVector3,
     side: AutoMovieHumanSide,
-    behind: number,
     face: number,
-  ): IAutoMovieMotionHumanFoot.IPlacement {
-    return humanFootPivot(
-      body,
-      side,
-      { type: "socket", socket: "ball" },
-      humanFramePoint(frame, {
-        x: body.rest[
-          side === "left"
-            ? AutoMovieEngineBoneIndex.leftUpperLeg
-            : AutoMovieEngineBoneIndex.rightUpperLeg
-        ]!.x,
-        y: 0,
-        z: body.measure.footLength - behind,
-      }),
-      entry.yaw,
-      -face,
-    );
+  ): (behind: number) => IAutoMovieMotionHumanFoot.IPlacement {
+    const pivot: ReturnType<typeof prepareHumanFootPivotPlacement> =
+      prepareHumanFootPivotPlacement(body, side, {
+        type: "socket",
+        socket: "ball",
+      });
+    const x: number =
+      body.rest[
+        side === "left"
+          ? AutoMovieEngineBoneIndex.leftUpperLeg
+          : AutoMovieEngineBoneIndex.rightUpperLeg
+      ]!.x;
+    const line: number = body.measure.footLength;
+    return (behind: number): IAutoMovieMotionHumanFoot.IPlacement =>
+      pivot(world({ x, y: 0, z: line - behind }), yaw, -face);
   }
 }
 
@@ -231,7 +220,7 @@ type OfPlateId = "front" | "rear";
 /*
  * The alternatives of `OfContext`'s site.
  */
-type OfContext = "body" | "entry" | "prop" | "start";
+type OfContext = "body" | "entry" | "prop" | "offset";
 
 /*
  * One plate face in world space.

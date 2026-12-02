@@ -130,62 +130,105 @@ export function prepareHumanQuadraticInterior(
       session?.scaling,
       session?.prepared,
     );
-    const next: IHumanQuadraticInteriorSessionSession | undefined =
-      session === undefined
-        ? undefined
-        : {
-            ...session,
-            scaling: session.scaling ?? { d: Float64Array.from(s.d), c: s.c },
-            prepared,
-          };
-    const { n, m, cols, lo, hi, weight, singleton }: IHumanQuadraticBandScaled =
-      s;
+    return solveScaled(s, session, prepared);
+  };
+}
 
-    // The row of a hard equation of one variable that fixes it, by variable:
-    // -1 for none, -2 for a variable two such rows fix, which keep their
-    // equations.
-    const fixing: Int32Array = new Int32Array(n).fill(-1);
-    for (let r: number = 0; r < m; ++r) {
-      const single: number = singleton[r]!;
-      if (single < 0 || weight[r]! >= 0 || lo[r] !== hi[r]) continue;
-      const i: number = cols[single]!;
-      fixing[i] = fixing[i] === -1 ? r : -2;
+/*
+ * Bind a convex model and its trailing hard trust rows once. A retry changes
+ * only their endpoints and the primal-dual start of the numerical solve.
+ */
+export function prepareHumanQuadraticInteriorBox(
+  model: IAutoMovieMotionHumanQuadraticProgram.IProblem,
+  trust: readonly IAutoMovieMotionHumanQuadraticProgram.IRow[],
+  previous?: IHumanQuadraticInteriorSessionSession,
+): (
+  bounds: readonly IBoxBound[],
+  session?: IHumanQuadraticInteriorSessionSession,
+) => ISolved {
+  const offset: number = model.rows.length;
+  const { scaled, prepared } = humanQuadraticPreparationScaled(
+    { ...model, rows: [...model.rows, ...trust] },
+    previous?.scaling,
+    previous?.prepared,
+  );
+  return (bounds, session): ISolved => {
+    const lo: Float64Array = scaled.lo.slice();
+    const hi: Float64Array = scaled.hi.slice();
+    for (let i: number = 0; i < bounds.length; ++i) {
+      const { l, u }: IBoxBound = bounds[i]!;
+      const r: number = offset + i;
+      if (l === Infinity || u === -Infinity || l > u)
+        throw new RangeError(`Malformed quadratic row ${r}`);
+      lo[r] = l * scaled.e[r]!;
+      hi[r] = u * scaled.e[r]!;
     }
-    const fixed: IHumanQuadraticInteriorRunFixed = fixedOf(s, fixing);
-    const ends: IEnds | undefined = endsOf(s, fixing);
-    if (ends === undefined) return { state: undefined, session: next };
-    const run: ReturnType<typeof prepareHumanQuadraticInteriorRun> =
-      prepareHumanQuadraticInteriorRun({ s, fixed, ...ends });
+    return solveScaled({ ...scaled, lo, hi }, session, prepared);
+  };
+}
 
-    // A session's program of the same rows as its last converged one starts
-    // from that point (`humanQuadraticInteriorSessionWarm`); a warm solve that
-    // ends short of `ACCURACY` is solved again cold, so every answer is a
-    // converged solve's or the cold solve's.
-    const warm: IStart | undefined =
-      session?.point === undefined
-        ? undefined
-        : humanQuadraticInteriorSessionWarm(
-            s,
-            session.point,
-            ends.live,
-            ends.soft,
-            ends.free,
-            ends.bound,
-          );
-    const warmed: IRun | undefined =
-      // The point held each fixed variable at its value, up to the rounding
-      // of its unscaling.
-      warm === undefined ? undefined : run({ ...warm, x: held(warm.x, fixed) });
-    const ended: IRun = warmed?.converged
-      ? warmed
-      : run(coldStart(s, fixed, ends));
-    return {
-      state: ended.state,
-      session:
-        next === undefined || ended.point === undefined
-          ? next
-          : { ...next, point: ended.point },
-    };
+type IBoxBound = Pick<IAutoMovieMotionHumanQuadraticProgram.IRow, "l" | "u">;
+
+function solveScaled(
+  s: IHumanQuadraticBandScaled,
+  session: IHumanQuadraticInteriorSessionSession | undefined,
+  prepared: ReturnType<typeof humanQuadraticPreparationScaled>["prepared"],
+): ISolved {
+  const next: IHumanQuadraticInteriorSessionSession | undefined =
+    session === undefined
+      ? undefined
+      : {
+          ...session,
+          scaling: session.scaling ?? { d: Float64Array.from(s.d), c: s.c },
+          prepared,
+        };
+  const { n, m, cols, lo, hi, weight, singleton }: IHumanQuadraticBandScaled =
+    s;
+
+  // The row of a hard equation of one variable that fixes it, by variable:
+  // -1 for none, -2 for a variable two such rows fix, which keep their
+  // equations.
+  const fixing: Int32Array = new Int32Array(n).fill(-1);
+  for (let r: number = 0; r < m; ++r) {
+    const single: number = singleton[r]!;
+    if (single < 0 || weight[r]! >= 0 || lo[r] !== hi[r]) continue;
+    const i: number = cols[single]!;
+    fixing[i] = fixing[i] === -1 ? r : -2;
+  }
+  const fixed: IHumanQuadraticInteriorRunFixed = fixedOf(s, fixing);
+  const ends: IEnds | undefined = endsOf(s, fixing);
+  if (ends === undefined) return { state: undefined, session: next };
+  const run: ReturnType<typeof prepareHumanQuadraticInteriorRun> =
+    prepareHumanQuadraticInteriorRun({ s, fixed, ...ends });
+
+  // A session's program of the same rows as its last converged one starts
+  // from that point (`humanQuadraticInteriorSessionWarm`); a warm solve that
+  // ends short of `ACCURACY` is solved again cold, so every answer is a
+  // converged solve's or the cold solve's.
+  const warm: IStart | undefined =
+    session?.point === undefined
+      ? undefined
+      : humanQuadraticInteriorSessionWarm(
+          s,
+          session.point,
+          ends.live,
+          ends.soft,
+          ends.free,
+          ends.bound,
+        );
+  const warmed: IRun | undefined =
+    // The point held each fixed variable at its value, up to the rounding
+    // of its unscaling.
+    warm === undefined ? undefined : run({ ...warm, x: held(warm.x, fixed) });
+  const ended: IRun = warmed?.converged
+    ? warmed
+    : run(coldStart(s, fixed, ends));
+  return {
+    state: ended.state,
+    session:
+      next === undefined || ended.point === undefined
+        ? next
+        : { ...next, point: ended.point },
   };
 }
 

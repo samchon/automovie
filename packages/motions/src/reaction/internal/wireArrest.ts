@@ -150,6 +150,8 @@ export namespace wireArrest {
     const caught: number = fall + brake;
     const held: number = caught + HOLD;
     const duration: number = held + lower;
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     function height(t: number): number {
       if (t < fall) return top - 0.5 * g * t * t;
       if (t < caught) {
@@ -159,7 +161,7 @@ export namespace wireArrest {
       if (t < held) return params.stop;
       return (
         params.stop *
-        (1 - AutoMovieEngineMotionSampling.minimumJerkShare((t - held) / lower))
+        (1 - share((t - held) / lower))
       );
     }
     return {

@@ -6,7 +6,7 @@ import {
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
-import { encodeHumanArm } from "./encodeHumanArm";
+import { prepareEncodeHumanArm } from "./encodeHumanArm";
 import { prepareResolveHumanArmChain } from "./resolveHumanArmChain";
 import type { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
@@ -76,12 +76,11 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
   let uncertain: IInspection["uncertain"];
 
   const resolve = prepareResolveHumanArmChain(setup)(frame);
+  const encode = prepareEncodeHumanArm(setup);
+  const pad = HumanArmTrajectoryPairs.preparePad(contact);
   function error(t: number): number {
-    const arm = resolve(encodeHumanArm(setup, played(t)));
-    return AutoMovieEngineVector3.distance(
-      HumanArmTrajectoryPairs.pad(arm, contact),
-      target(t),
-    );
+    const arm = resolve(encode(played(t)));
+    return AutoMovieEngineVector3.distance(pad(arm), target(t));
   }
   let left = error(ready);
   for (let i = first; i < last; ++i) {

@@ -18,7 +18,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { SupportHelperFollow } from "./SupportHelperFollow";
+import type { SupportHelperFollow, SupportHelperRead } from "./SupportHelperFollow";
 
 /*
  * Keep a helper's palm on the rising person's displayed palm throughout a
@@ -50,6 +50,8 @@ export function prepareSupportHelperGrip(
   const other: IAutoMovieHumanoidSurfaces.IFrame =
     partner.body.surfaces.regions[region];
   const requested: readonly AutoMovieHumanoidBone[] = [other.bone];
+  const bones: ReturnType<IAutoMovieMotionHumanPerformerReader["prepareBones"]> =
+    partner.prepareBones(requested);
   const index: number = AutoMovieEngineBoneIndex[other.bone];
   const pointOn: ReturnType<
     typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
@@ -78,23 +80,18 @@ export function prepareSupportHelperGrip(
   const end: number = grip.end * duration;
   // The grip's last second is read where it is the sequence's own.
   const closes: boolean = end >= duration;
-  return (
+  const read: SupportHelperRead = (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
-    channels?: readonly AutoMovieMotionHumanChannel[],
   ): IAutoMovieMotionHumanPosture => {
     const goal: IAutoMovieHumanLimbGoal | undefined = goalOf(posture);
     if (
       t < start ||
       (t >= end && !closes) ||
-      goal?.rotation === undefined ||
-      (channels !== undefined && !channels.includes(limb))
+      goal?.rotation === undefined
     )
       return posture;
-    const bone: IAutoMovieResolvedBone = partner.bones(
-      context.offset + t,
-      requested,
-    )[index]!;
+    const bone: IAutoMovieResolvedBone = bones(context.offset + t)[index]!;
     const point: IAutoMovieVector3 = pointOn(bone);
     const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       point,
@@ -102,6 +99,10 @@ export function prepareSupportHelperGrip(
     );
     return written(posture, { ...goal, point: wrist });
   };
+  return (channels?: readonly AutoMovieMotionHumanChannel[]): SupportHelperRead =>
+    channels === undefined || channels.includes(limb)
+      ? read
+      : (posture) => posture;
 }
 
 /*

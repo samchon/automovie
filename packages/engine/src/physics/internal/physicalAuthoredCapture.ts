@@ -1,4 +1,3 @@
-import type { AutoMovieEnginePhysicalBalanceTypes } from "../AutoMovieEnginePhysicalBalanceTypes";
 import type {
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSegment,
@@ -88,28 +87,22 @@ export namespace physicalAuthoredCapture {
     sense: ISense,
     state: Readonly<IAutoMoviePhysicalRecoveryState>,
   ) => IAutoMovieVector3 {
-    const weights: readonly number[] = profile.segments.map(
-      (segment: IAutoMoviePhysicalSegment): number =>
-        segment.mass / profile.mass,
-    );
+    const segments = profile.segments.map((segment: IAutoMoviePhysicalSegment) => ({
+      bone: segment.bone,
+      weight: segment.mass / profile.mass,
+      center: AutoMovieEnginePhysics.preparePhysicalSupportPoint(segment.centerOfMass),
+    }));
     return (sense, state) => {
       const offset: IAutoMovieVector3 = state.rootOffset ?? { x: 0, y: 0, z: 0 };
       const authored: IAutoMovieVector3 =
         sense.command?.center ??
-        profile.segments.reduce(
-          (
-            sum: IAutoMovieVector3,
-            segment: IAutoMoviePhysicalSegment,
-            index: number,
-          ): IAutoMovieVector3 =>
+        segments.reduce(
+          (sum: IAutoMovieVector3, segment): IAutoMovieVector3 =>
             AutoMovieEngineVector3.add(
               sum,
               AutoMovieEngineVector3.scale(
-                AutoMovieEnginePhysics.physicalSupportPoint(
-                  sense.targets[segment.bone]!,
-                  segment.centerOfMass,
-                ),
-                weights[index]!,
+                segment.center(sense.targets[segment.bone]!),
+                segment.weight,
               ),
             ),
           { x: 0, y: 0, z: 0 },

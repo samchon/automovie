@@ -22,13 +22,14 @@ export namespace AutoMovieEngineXpbdIntegration {
    *
    * @param gravity World gravitational acceleration, metres per second squared.
    * @param h The substep, seconds.
+   * @param derive The same substep's prepared velocity derivation.
    * @returns The prediction of one body.
    */
   export function preparePredict(
     gravity: IAutoMovieVector3,
     h: number,
+    derive: (body: AutoMovieEngineXpbdBody) => void = prepareDerive(h),
   ): (body: AutoMovieEngineXpbdBody) => void {
-    const derive: (body: AutoMovieEngineXpbdBody) => void = prepareDerive(h);
     const half: number = 0.5 * h;
     return (body) => {
       body.previousCenter = { ...body.center };

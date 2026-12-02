@@ -3,6 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+
 /**
  * Flexible lines hung under gravity between two points, such as reins, lead
  * ropes, traces, leashes and cables.
@@ -41,7 +43,9 @@ export namespace AutoMovieEngineMotionCatenary {
   export function prepare(
     props: IAutoMovieMotionCatenary.IProps,
   ): IAutoMovieMotionCatenary.ICurve {
-    const { from, to, length }: IAutoMovieMotionCatenary.IProps = props;
+    const from: IAutoMovieVector3 = AutoMovieEngineVector3.copy(props.from);
+    const to: IAutoMovieVector3 = AutoMovieEngineVector3.copy(props.to);
+    const length: number = props.length;
     const dx: number = to.x - from.x;
     const dz: number = to.z - from.z;
     const v: number = to.y - from.y;
@@ -71,6 +75,8 @@ export namespace AutoMovieEngineMotionCatenary {
     const za: number = uz * a;
 
     function point(share: number): IAutoMovieVector3 {
+      if (share === 0) return AutoMovieEngineVector3.copy(from);
+      if (share === 1) return AutoMovieEngineVector3.copy(to);
       const s: number = s0 + share * length;
       const run: number = a === 0 ? 0 : xm + a * Math.asinh(s / a);
       // sqrt(a² + s²) − sqrt(a² + s0²), formed without cancellation.
@@ -118,11 +124,15 @@ function prepareTaut(
     taut: true,
     parameter: Infinity,
     lowest: from.y <= to.y ? { ...from } : { ...to },
-    point: (share: number): IAutoMovieVector3 => ({
-      x: from.x + dx * share,
-      y: from.y + dy * share,
-      z: from.z + dz * share,
-    }),
+    point: (share: number): IAutoMovieVector3 => {
+      if (share === 0) return AutoMovieEngineVector3.copy(from);
+      if (share === 1) return AutoMovieEngineVector3.copy(to);
+      return {
+        x: from.x + dx * share,
+        y: from.y + dy * share,
+        z: from.z + dz * share,
+      };
+    },
     tangent: (): IAutoMovieVector3 => ({ ...direction }),
   };
 }

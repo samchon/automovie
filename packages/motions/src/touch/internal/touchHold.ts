@@ -1,6 +1,7 @@
 import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import {
   AutoMovieEngineFilmTolerance,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -26,19 +27,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
+import { prepareMotionHumanAuditDepths } from "../../audit/internal/prepareMotionHumanAuditDepths";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanTouchEffectorGoal } from "../../compose/internal/humanTouchEffectorGoal";
+import { prepareHumanTouchEffectorGoal } from "../../compose/internal/humanTouchEffectorGoal";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
-import { humanTouchFormTangent } from "../../compose/internal/humanTouchFormTangent";
-import { layHumanTouchPath } from "../../compose/internal/layHumanTouchPath";
+import { prepareHumanTouchFormTangent } from "../../compose/internal/humanTouchFormTangent";
+import { prepareLayHumanTouchPath } from "../../compose/internal/layHumanTouchPath";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HumanPerception } from "../../law/internal/HumanPerception";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { touchHoldRests } from "./touchHoldRests";
+import { prepareTouchPartnerRest } from "./touchHoldRests";
 import { touchLimb } from "./touchLimb";
 import { touchRegion } from "./touchRegion";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * How a touch reads the person it touches: as perceived on the way to them, and
@@ -71,9 +72,10 @@ export namespace touchHold {
   export function prepareHolding(
     clock: IAutoMovieMotionClock,
   ): (t: number) => boolean {
-    const ready: number = clock.time("ready");
-    const relax: number = clock.time("relax");
-    return (t: number): boolean => ready <= t && t < relax;
+    const holding = AutoMovieEngineKeyframeSearch.prepareFirstContaining([
+      { start: clock.time("ready"), end: clock.time("relax") },
+    ]);
+    return (t: number): boolean => holding(t) !== undefined;
   }
 
   /*
@@ -97,12 +99,11 @@ export namespace touchHold {
         );
         const bone: AutoMovieHumanoidBone =
           other.body.surfaces.regions[target.region].bone;
+        const requested: readonly AutoMovieHumanoidBone[] = [bone];
+        const region = StrikingBody.prepareRegion(other.body, target.region);
+        const bones = other.prepareBones(requested);
         return (t: number): IFeltResult =>
-          StrikingBody.region(
-            other.body,
-            other.bones(t - HumanPerception.HELD, [bone]),
-            target.region,
-          );
+          region(bones(t - HumanPerception.HELD));
       },
     };
   }
@@ -151,31 +152,23 @@ export namespace touchHold {
     const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
       target.subject,
     );
-    const resting: ReturnType<typeof touchHoldRests> = touchHoldRests(
+    const requested: readonly AutoMovieHumanoidBone[] =
+      partner.body.colliders.bones;
+    const resting = prepareTouchPartnerRest(
       partner.body,
+      requested,
       target.region,
       context.body.measure.hand,
     );
-    const requested: readonly AutoMovieHumanoidBone[] =
-      partner.body.colliders.bones;
+    const partnerBones = partner.prepareBones(requested);
     const holding: (t: number) => boolean = prepareHolding(clock);
     return (_: IAutoMovieMotionHumanPosture, t: number): IPerceivedResult2 => {
-      const bones: ReturnType<typeof partner.bones> = partner.bones(
+      const bones: IAutoMovieResolvedBones = partnerBones(
         context.offset +
           t -
           (holding(t) ? HumanPerception.HELD : HumanPerception.REACTION),
-        requested,
       );
-      const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-        HumanColliderPlacement(partner.body, bones);
-      const rests: (
-        segment: IAutoMovieMotionHumanColliders.IPlaced,
-      ) => boolean = resting(bones);
-      const clear: IAutoMovieMotionHumanColliders.IPlaced[] = [];
-      const lying: IAutoMovieMotionHumanColliders.IPlaced[] = [];
-      for (const segment of placed)
-        (rests(segment) ? lying : clear).push(segment);
-      return { clear, rests: lying };
+      return resting(bones)();
     };
   }
 
@@ -185,25 +178,18 @@ export namespace touchHold {
    * time behind its `start`, whatever second the plan reads them at, so no plan
    * reads the person ahead of the second it is made at
    * (`IAutoMovieMotionHumanArmCarry.ICarry.perceived`).
-   * Parameter context: The action's context.
-   * Parameter target: The person and the region the hand is laid on.
    * Parameter clock: The touch's clock.
    * Parameter perceived: The region as the touch reads it on the way.
+   * Parameter colliders: The same reader used during the touch.
    * Returns: The region and the colliders at the touch's start, at any posture
    * and second.
    */
   export function preparePerceived(
-    context: Pick<IAutoMovieMotionHumanActionContext, PerceivedContext>,
-    target: IPerceivedTarget,
     clock: IAutoMovieMotionClock,
     perceived: IAutoMovieMotionHumanTouch.ITouch["region"],
+    colliders: ReturnType<typeof prepareOthers>,
   ): IPerceivedResult {
     const start: number = clock.time("start");
-    const colliders: ReturnType<typeof prepareOthers> = prepareOthers(
-      context,
-      target,
-      clock,
-    );
     return {
       region: (
         posture: IAutoMovieMotionHumanPosture,
@@ -358,14 +344,9 @@ type IPerceivedResult = {
 type IPerceivedTarget = { subject: string; region: AutoMovieHumanoidRegion };
 
 /*
- * The alternatives of `PerceivedContext`'s site.
- */
-type PerceivedContext = "performer" | "start" | "body";
-
-/*
  * The alternatives of `OthersContext`'s site.
  */
-type OthersContext = "performer" | "start" | "body";
+type OthersContext = "performer" | "offset" | "body";
 
 /*
  * The record of `IFeltResult`'s site.
@@ -405,18 +386,23 @@ function prepareRubbed(
   place: Pick<IAutoMovieMotionHumanTarget.IPlace, RubbedPlace>,
 ) => IAutoMovieMotionHumanTouchForm.Tangent {
   const model: IAutoMovieMotionHumanAuditTangleModel.IModel = body.tangle;
-  const hand: IAutoMovieMotionHumanAuditTangleModel.IPart | undefined =
+  const part: IAutoMovieMotionHumanAuditTangleModel.IPart | undefined =
     model.parts.find(
       (part: IAutoMovieMotionHumanAuditTangleModel.IPart): boolean =>
         part.bone === `${side}Hand`,
     );
-  if (hand === undefined)
+  if (part === undefined)
     return (): IAutoMovieMotionHumanTouchForm.Tangent => "up";
-  const hang: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-    body,
-    posture,
-    side,
-  );
+  const { bone, probes } = part;
+  const hang: IAutoMovieVector3 =
+    AutoMovieMotionHumanBend.prepareHang(body, side)(posture);
+  const alongOf = prepareLayHumanTouchPath(body, side, elbow);
+  const goalAt = prepareHumanTouchEffectorGoal(body, side, effector);
+  const placeHand = prepareHumanColliderPlacement(body);
+  const tangentOf = {
+    up: prepareHumanTouchFormTangent("up", side),
+    across: prepareHumanTouchFormTangent("across", side),
+  };
   return (
     parts: readonly IAutoMovieMotionHumanColliders.IPlaced[],
     place: Pick<IAutoMovieMotionHumanTarget.IPlace, RubbedPlace>,
@@ -424,57 +410,39 @@ function prepareRubbed(
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       place.normal,
     );
+    const depths = parts.map((part) =>
+      prepareMotionHumanAuditDepths(part.shapes)(part),
+    );
     // How deep the hand goes into the other parts at the ends and the middle
     // of its travel on a tangent, laid along the arm's direction as the
     // stroke's goal lays it there.
     function sink(tangent: IAutoMovieMotionHumanTouchForm.Tangent): number {
-      const way: IAutoMovieVector3 = humanTouchFormTangent(
-        normal,
-        posture.yaw,
-        tangent,
-        side,
-      );
-      const along: IAutoMovieVector3 = layHumanTouchPath(
-        body,
-        posture,
-        side,
-        place.point,
-        normal,
-        way,
-        elbow,
-      );
+      const way: IAutoMovieVector3 = tangentOf[tangent](normal, posture.yaw);
+      const along: IAutoMovieVector3 = alongOf(posture, place.point, normal, way);
       let deepest: number = 0;
-      for (const share of SWEEP) {
-        const goal: IAutoMovieHumanLimbGoal = humanTouchEffectorGoal(
-          body,
-          side,
-          effector,
+      for (const ratio of SWEEP) {
+        const goal: IAutoMovieHumanLimbGoal = goalAt(
           AutoMovieEngineVector3.add(
             place.point,
-            AutoMovieEngineVector3.scale(way, share * travel),
+            AutoMovieEngineVector3.scale(way, ratio * travel),
           ),
           normal,
           along,
           hang,
         );
         const posed: IAutoMovieMotionHumanColliders.IPlaced[] =
-          HumanColliderPlacement(
-            body,
+          placeHand(
             listResolvedBones([
               {
-                bone: hand.bone,
+                bone,
                 worldPosition: goal.point,
                 worldRotation: goal.rotation!,
               } as IAutoMovieResolvedBone,
             ]),
           );
         for (const at of posed)
-          for (const part of parts)
-            for (const depth of AutoMovieMotionHumanAuditTangleModel.depths(
-              hand.probes,
-              at,
-              part,
-            ))
+          for (const depthOf of depths)
+            for (const depth of depthOf(probes, at))
               deepest = Math.max(deepest, depth);
       }
       return deepest;

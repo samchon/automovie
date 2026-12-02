@@ -17,6 +17,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
+import { useTool } from "../../tasks/internal/useTool";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -78,19 +81,27 @@ export function toolCases(
             "tool",
             [{ subject: "a", body: who.body }],
             AutoMovieMotionHumanChain.subject("a")
-              .stand({ hold: 0.3 })
-              .pickUp({
-                prop: "tool",
-                handle: "grip",
-                use: {
-                  tip: "face",
-                  line:
-                    tool === "saw" || tool === "screwdriver"
-                      ? "forearm"
-                      : "square",
+              .play({
+                name: "stand",
+                template: AutoMovieMotionHumanEveryday.stand,
+                params: { hold: 0.3 },
+              })
+              .play({
+                name: "pickUp",
+                template: AutoMovieMotionHumanHandling.pickUp,
+                params: {
+                  prop: "tool",
+                  handle: "grip",
+                  use: {
+                    tip: "face",
+                    line:
+                      tool === "saw" || tool === "screwdriver"
+                        ? "forearm"
+                        : "square",
+                  },
                 },
               })
-              .act("useTool", params).node,
+              .play({ name: "useTool", template: useTool, params }).node,
             props,
           ),
         );
@@ -120,9 +131,7 @@ export function toolCases(
         frame,
       );
       function tip(t: number): IAutoMovieVector3 {
-        const bones: ReturnType<
-          IAutoMovieMotionHumanPerformance.IView["bones"]
-        > = bonesOf(t);
+        const bones = bonesOf(t);
         const grip: IAutoMovieVector3 = gripAt(
           bones[AutoMovieEngineBoneIndex[frame.bone]]!,
         ).point;

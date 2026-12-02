@@ -5,7 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAffordance } from "../../affordance/AutoMovieMotionHumanAffordance";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { wipe } from "../../tasks/internal/wipe";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
@@ -55,12 +57,23 @@ export function householdCases(
       },
     };
     const chains: [string, AutoMovieMotionHumanChain][] = [
-      ["wipe", AutoMovieMotionHumanChain.subject("a").act("wipe", wiping)],
+      [
+        "wipe",
+        AutoMovieMotionHumanChain.subject("a").play({
+          name: "wipe",
+          template: wipe,
+          params: wiping,
+        }),
+      ],
       [
         "drawer-wipe",
         AutoMovieMotionHumanChain.subject("a")
-          .act("operate", drawer)
-          .act("wipe", wiping),
+          .play({
+            name: "operate",
+            template: AutoMovieMotionHumanAffordance.operate,
+            params: drawer,
+          })
+          .play({ name: "wipe", template: wipe, params: wiping }),
       ],
     ];
     for (const [label, chain] of chains) {

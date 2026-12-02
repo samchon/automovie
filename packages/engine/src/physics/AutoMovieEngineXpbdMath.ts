@@ -234,6 +234,7 @@ export namespace AutoMovieEngineXpbdMath {
     arm: IAutoMovieVector3,
   ): number[] {
     if (body === null || !body.dynamic) return [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    const inverseMass: number = body.inverseMass();
     const result: number[] = [];
     for (const e of [
       { x: 1, y: 0, z: 0 },
@@ -241,7 +242,7 @@ export namespace AutoMovieEngineXpbdMath {
       { x: 0, y: 0, z: 1 },
     ]) {
       const column: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(e, body.inverseMass()),
+        AutoMovieEngineVector3.scale(e, inverseMass),
         AutoMovieEngineVector3.cross(
           body.frozenInverseInertia(AutoMovieEngineVector3.cross(arm, e)),
           arm,

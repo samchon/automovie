@@ -12,7 +12,6 @@ import type {
   IAutoMovieMotionHumanCartwheel,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanGymnasticsWheel,
   IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
@@ -20,14 +19,15 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
+import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { GymnasticsWheel } from "./GymnasticsWheel";
 import { GymnasticsWheelPlants } from "./GymnasticsWheelPlants";
 import { edgeGymnasticsWheelFeet } from "./edgeGymnasticsWheelFeet";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { planStand } from "../../compose/locomotion/stand";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * A cartwheel: the body turns once about its front-to-back axis, sideways,
@@ -100,18 +100,9 @@ export namespace cartwheel {
   export function wheel(
     body: IAutoMovieMotionHumanBody,
   ): IAutoMovieMotionHumanExerciseKey.IKey {
-    return ExerciseKey.from(body, {}, { spread: 35, raise: 150, elbow: 3 });
-  }
-
-  /*
-   * How far the body has taken the wheel's shape at an angle of the turn: a
-   * minimum-jerk share over the first `SHAPE` degrees, and back over the last.
-   * Parameter angle: The wheel's turn, degrees, 0 to 360.
-   * Returns: The shape's share, 0 to 1.
-   */
-  export function shapeShare(angle: number): number {
-    return AutoMovieEngineMotionSampling.minimumJerkShare(
-      angle <= 180 ? angle / SHAPE : (360 - angle) / SHAPE,
+    return ExerciseKey.prepareFrom(body)(
+      {},
+      { spread: 35, raise: 150, elbow: 3 },
     );
   }
 
@@ -138,21 +129,20 @@ export namespace cartwheel {
     }).posture(0);
     // The shape leaves the body as the entry shows it, its stance and its
     // feet, and closes on the relaxed stand.
-    const entering: ReturnType<typeof ExerciseKey.prepareBlend> =
-      ExerciseKey.prepareBlend(
-        ExerciseKey.shown(context.entry.pose),
-        wheel(body),
-      );
-    const leaving: ReturnType<typeof ExerciseKey.prepareBlend> =
-      ExerciseKey.prepareBlend(ExerciseKey.standing(body), wheel(body));
+    const wheeled: IAutoMovieMotionHumanExerciseKey.IKey = wheel(body);
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const entering: ReturnType<typeof prepareExerciseKeyBlend> =
+      prepareExerciseKeyBlend(ExerciseKey.shown(context.entry.pose), wheeled);
+    const leaving: ReturnType<typeof prepareExerciseKeyBlend> =
+      prepareExerciseKeyBlend(ExerciseKey.standing(body), wheeled);
 
     // The body at an angle of the turn, its root at the origin.
     function shaped(angle: number): IAutoMovieMotionHumanPosture {
       return {
         ...ExerciseKey.posed(
           angle <= 180
-            ? entering(shapeShare(angle))
-            : leaving(shapeShare(angle)),
+            ? entering(share(angle / SHAPE))
+            : leaving(share((360 - angle) / SHAPE)),
           standing.yaw,
         ),
         roll: sign * angle,
@@ -161,11 +151,10 @@ export namespace cartwheel {
 
     // The spokes, each bearing at the height its joint has when it bears:
     // an ankle's when the body stands on it, a wrist's over a laid palm.
-    const entered: IAutoMovieResolvedBones = poseBones(
-      body,
-      context.entry.pose,
-      ["leftFoot", "rightFoot"],
-    );
+    const entered: IAutoMovieResolvedBones = preparePoseBones(body, [
+      "leftFoot",
+      "rightFoot",
+    ])(context.entry.pose);
     const laid: number = GymnasticsWheel.laid(body);
     // The leading side first, so the leading foot keeps the weight from the
     // stand, where both feet are level (`GymnasticsWheel.roll`'s tie rule).
@@ -246,17 +235,16 @@ export namespace cartwheel {
      * Read the current wheel angle and its interpolated support root.
      */
     function carried(t: number): IAutoMovieMotionHumanPosture {
-      const angle: number =
-        360 * AutoMovieEngineMotionSampling.minimumJerkShare(t / duration);
+      const angle: number = 360 * share(t / duration);
       return { ...shaped(angle), root: rolling.root(angle) };
     }
     // The bearing hands and feet laid where they came down, not turned with
     // the rigid shape, the hands in the T-shape: the first along the travel,
     // the second toward the way the body faces (`GymnasticsWheelPlants`).
-    const frame: IAutoMovieMotionHumanFrame = {
+    const pointAt = prepareHumanFramePoint({
       origin: { x: 0, y: 0, z: 0 },
       yaw: standing.yaw,
-    };
+    });
     // A foot rolled past the ankle's range bears on its forefoot's edge.
     const borne: IAutoMovieMotionHumanContactWindow[] = edgeGymnasticsWheelFeet(
       body,
@@ -270,8 +258,8 @@ export namespace cartwheel {
       duration,
       carried,
       {
-        first: humanFramePoint(frame, { x: -sign, y: 0, z: 0 }),
-        second: humanFramePoint(frame, { x: 0, y: 0, z: 1 }),
+        first: pointAt({ x: -sign, y: 0, z: 0 }),
+        second: pointAt({ x: 0, y: 0, z: 1 }),
       },
     );
     function turning(t: number): IAutoMovieMotionHumanPosture {
@@ -280,19 +268,17 @@ export namespace cartwheel {
     /*
      * The landing shape restarts at zero angle on the final support row.
      */
-    function landed(): IAutoMovieMotionHumanPosture {
-      return lay(
-        { ...shaped(360), roll: 0, root: rolling.rows.at(-1)!.root },
-        duration,
-      );
-    }
+    const landed: IAutoMovieMotionHumanPosture = lay(
+      { ...shaped(360), roll: 0, root: rolling.rows.at(-1)!.root },
+      duration,
+    );
     const goals: IAutoMovieMotionHumanActionPlan = {
       end: duration,
       events,
       contacts: borne,
       contact: "inverted",
       posture: (t: number): IAutoMovieMotionHumanPosture =>
-        t >= duration ? landed() : turning(t),
+        t >= duration ? landed : turning(t),
     };
     // The laid hands are goals the displayed arms follow on one coherent
     // trajectory (the performance's arm trajectory), so the law sets no arm path.
@@ -301,15 +287,15 @@ export namespace cartwheel {
       mode: "posture",
       phases: [
         {
-          from: duration,
-          to: duration,
+          start: duration,
+          end: duration,
           sample: (): IAutoMovieMotionHumanPlayback.ISample => ({
             posture: result.posture(duration),
           }),
         },
         {
-          from: 0,
-          to: duration,
+          start: 0,
+          end: duration,
           sample: (t: number): IAutoMovieMotionHumanPlayback.ISample => ({
             posture: result.posture(t),
           }),

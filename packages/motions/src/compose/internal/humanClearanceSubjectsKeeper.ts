@@ -6,16 +6,17 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
-import { prepareHumanClearanceSubjectsLay } from "./humanClearanceSubjectsLay";
+import {
+  type IHumanClearanceSubjectReader,
+  prepareHumanClearanceSubjectsLay,
+} from "./humanClearanceSubjectsLay";
 
 /*
  * An arm's kept subjects laid on its goals (`IAutoMovieMotionHumanReach.IArm`'s
  * `keep`): the goal read at a second gains the subjects' performer segments
  * in its `clear`, their other shapes in its `clearExternal` and the kept
- * clearance, so the planner holds the arm that far out of them. The
- * subjects are placed once per second, and every goal read then shares the
- * same sets, so the planner's grown sets (`humanLimbGoalClear`) are built
- * once per second, never per goal.
+ * clearance, so the planner holds the arm that far out of them. The fixed
+ * profiles are bound on first demand and the transforms follow the goal's second.
  * Parameter context: The occurrence's context.
  * Parameter keep: The kept subjects and clearance.
  * Returns: The goal at a second with the subjects laid on it.
@@ -25,14 +26,14 @@ export function prepareHumanClearanceSubjectsKeeper(
   context: IAutoMovieMotionHumanActionContext,
   keep: IAutoMovieMotionHumanReach.IKeep,
 ): (goal: IAutoMovieHumanLimbGoal, t: number) => IAutoMovieHumanLimbGoal {
-  const lays: readonly ((t: number) => IHumanClearanceSubjectsLaid)[] =
+  const lays: readonly (() => IHumanClearanceSubjectReader)[] =
     keep.subjects.map(
       (subject: IAutoMovieMotionHumanReach.IKeep["subjects"][number]) =>
         prepareHumanClearanceSubjectsLay(context, subject),
     );
   function at(film: number): IHumanClearanceSubjectsLaid {
     const each: readonly IHumanClearanceSubjectsLaid[] = lays.map(
-      (lay): IHumanClearanceSubjectsLaid => lay(film),
+      (lay): IHumanClearanceSubjectsLaid => lay().read(film),
     );
     return {
       clear: each.flatMap(

@@ -41,7 +41,7 @@ export function checkSupportTransferDock(
   start: number,
   end: number,
   coMoving: boolean,
-): void {
+): ITouchdown {
   const admission: AutoMovieEngineViolationCollector =
     new AutoMovieEngineViolationCollector();
   const levelFrom: ReturnType<typeof prepareCheckLevel> =
@@ -96,7 +96,7 @@ export function checkSupportTransferDock(
           fix: "Keep both props stationary through 82 percent of the transfer",
         });
     }
-    return;
+    return { platform, deck };
   }
 
   // The deck's rectangle where the platform's rigid motion carries it, and
@@ -114,6 +114,13 @@ export function checkSupportTransferDock(
       reason: "The deck moves relative to the platform during the crossing",
       fix: "Keep the dock gap fixed in the platform frame through trailing touchdown",
     });
+  return { platform, deck };
+}
+
+/* The admitted prop frames at trailing touchdown. */
+interface ITouchdown {
+  platform: IAutoMovieRigidTransform;
+  deck: IAutoMovieRigidTransform;
 }
 
 /*

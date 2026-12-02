@@ -76,10 +76,7 @@ export function stepOverPathSwing(
     left: prepareHumanFootPoint(body, "left", "mtp")(),
     right: prepareHumanFootPoint(body, "right", "mtp")(),
   };
-  const rocking: Record<
-    AutoMovieHumanSide,
-    ReturnType<ReturnType<ReturnType<typeof prepareHumanFootPivot>>>
-  > = {
+  const rocking: Record<AutoMovieHumanSide, RockFoot> = {
     left: prepareHumanFootPivot(
       body,
       "left",
@@ -98,9 +95,7 @@ export function stepOverPathSwing(
     pitch: number,
   ) => IAutoMovieMotionHumanFoot.IPlacement {
     const laid: stepOverPath.IPlan["flat"][AutoMovieHumanSide] = flat[side];
-    const rock: ReturnType<
-      ReturnType<ReturnType<typeof prepareHumanFootPivot>>
-    > = rocking[side];
+    const rock: RockFoot = rocking[side];
     const point: FootPoint = mtp[side];
     return (
       ankle: IAutoMovieVector3,
@@ -319,6 +314,9 @@ export function stepOverPathSwing(
  * (`prepareHumanFootPoint`).
  */
 type FootPoint = ReturnType<ReturnType<typeof prepareHumanFootPoint>>;
+
+/* A foot pivot's placement reader with its body and heading prepared. */
+type RockFoot = ReturnType<ReturnType<typeof prepareHumanFootPivot>>;
 
 /*
  * What a step over's swings read and what they are.

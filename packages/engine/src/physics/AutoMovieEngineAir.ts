@@ -58,7 +58,7 @@ export namespace AutoMovieEngineAir {
       p.drag === undefined
         ? undefined
         : (p.flight ??
-          ProjectileDragFlightImplementation.projectileDragFlight(p));
+          ProjectileDragFlightImplementation.prepareProjectileDragFlight(p));
     const state: (t: number) => IAutoMovieProjectileState =
       flight === undefined
         ? (t: number): IAutoMovieProjectileState => ({
@@ -301,7 +301,9 @@ export namespace AutoMovieEngineAir {
               best = { velocity: muzzle.velocity, time: t };
           }
         }
-        return best;
+        return best === null
+          ? null
+          : { velocity: { ...best.velocity }, time: best.time };
       }
 
       // Range equation for the launch angle θ above the horizontal.

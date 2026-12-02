@@ -104,7 +104,7 @@ export function appendCameraClearanceArtifact(
           const supplied: Set<number> = new Set(reportedSampleTimes);
           if (
             reportedSampleTimes.length - 1 < expectedIntervals ||
-            AutoMovieEngineMotionSampling.sampleTimes(duration, report.sampleRate).some(
+            AutoMovieEngineMotionSampling.prepareWindowSampleTimes(0, duration, report.sampleRate).some(
               (time: number): boolean => !supplied.has(time),
             )
           )

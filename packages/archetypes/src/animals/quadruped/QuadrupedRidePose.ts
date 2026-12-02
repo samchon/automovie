@@ -65,6 +65,7 @@ export namespace QuadrupedRidePose {
     const pose: PrepareQuadrupedPose.IPrepared<Id, Dimension> =
       PrepareQuadrupedPose.ride(animal, bindings.parts, bindings.contacts);
     const neutral: QuadrupedPosePlan.IState = pose.read();
+    const pitch = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
     function end(
       limb: AutoMovieArchetypeQuadrupedBody.Limb,
     ): QuadrupedRideTerminal.Binding {
@@ -108,30 +109,24 @@ export namespace QuadrupedRidePose {
         ],
       );
     // The limb bars' places among the parts, which every emitted model keeps in order.
-    const limbPlaces: readonly number[] = animal.parts.flatMap(
-      (part: IAutoMovieModelPart, index: number): number[] =>
-        limbBones.includes(part.id) ? [index] : [],
-    );
-    const limbFloors: readonly ((
-      transform: IAutoMovieTransform | null,
-    ) => number)[] = limbPlaces.map(
-      (place: number): ((transform: IAutoMovieTransform | null) => number) =>
-        prepareQuadrupedRestFloor(animal.parts[place]!),
+    const limbFloors = animal.parts.flatMap(
+      (part, place) => limbBones.includes(part.id)
+        ? [{ place, lowest: prepareQuadrupedRestFloor(part) }]
+        : [],
     );
 
     // The contacts a body bone carries, which the root, the pelvis and the
     // axial goals place alone: not one a limb or a shoulder blade carries,
     // whose chain only the full sample solves, nor the grip a held line turns.
     const blades: readonly string[] = Object.values(QuadrupedScapula.BONES);
-    const held: readonly string[] = (
-      animal.spans.flatMap((span: AutoMovieArchetypeSpan.ISpan): string[] =>
+    const held: readonly string[] = animal.spans.flatMap(
+      (span: AutoMovieArchetypeSpan.ISpan): string[] =>
         [span.from, span.to].flatMap(
           (end: AutoMovieArchetypeSpan.IEnd): string[] =>
             end.affordance !== undefined && end.overhang !== undefined
               ? [end.affordance]
               : [],
         ),
-      ),
     );
     const carried: readonly ICarried[] = animal.affordances.flatMap(
       (contact: IAutoMovieAffordance, place: number): ICarried[] => {
@@ -160,11 +155,7 @@ export namespace QuadrupedRidePose {
         neck: {
           kind: "rotation",
           rotation: AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.prepareAxisAngle({
-              x: 1,
-              y: 0,
-              z: 0,
-            })(nod),
+            pitch(nod),
             neutral.frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX.neck]!
               .rotation,
           ),
@@ -461,12 +452,12 @@ export namespace QuadrupedRidePose {
       // below the same floor. Verify those solids after exact FK.
       const roundoff: number = 256 * Number.EPSILON * coordinateScale;
       if (goals.leftFore.surface === undefined)
-        for (const [order, place] of limbPlaces.entries()) {
+        for (const { place, lowest } of limbFloors) {
           const part: IAutoMovieModelPart = result.parts[place]!;
-          const lowest: number = limbFloors[order]!(part.transform);
-          if (lowest < -roundoff)
+          const bottom: number = lowest(part.transform);
+          if (bottom < -roundoff)
             throw new RangeError(
-              `Quadruped ${part.id} penetrates its local floor by ${-lowest} m`,
+              `Quadruped ${part.id} penetrates its local floor by ${-bottom} m`,
             );
         }
       return result;

@@ -2,12 +2,11 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanGuard,
   IAutoMovieMotionHumanKick,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanWeapon,
 } from "@automovie/interface";
 
@@ -38,22 +37,15 @@ import { STRIKING_RANGES } from "./STRIKING_RANGES";
  * drives through. A round kick entered before another round kick's chamber
  * redirects it, landing at what is left of that kick's delivery.
  */
-export const kick: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanKick.IParams> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "kick",
-    interrupts: AutoMovieMotionHumanCut.table({
-      rows: [
-        {
-          target: "kick",
-          window: { start: 0, end: "chamber" },
-          kind: "redirect",
-          entry: 0,
-        },
-      ],
-    }),
+export function kick(
+  occurrence: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKick.IParams>,
+): IAutoMovieMotionHumanPrepared {
+  const context: typeof occurrence = {
+    ...occurrence,
     discipline: STRIKING_DISCIPLINE,
-    plan: planKick,
-  });
+  };
+  return AutoMovieMotionHumanAuthoring.prepare(context, planKick(context));
+}
 
 /*
  * The chamber's share of the delivery: the preparation and the chamber over
@@ -73,9 +65,21 @@ const PUSH: number = 0.8;
  */
 const SHORTEST: number = 0.12;
 
+const INTERRUPTS: ReturnType<typeof AutoMovieMotionHumanCut.table> =
+  AutoMovieMotionHumanCut.table({
+    rows: [
+      {
+        target: "kick",
+        window: { start: 0, end: "chamber" },
+        kind: "redirect",
+        entry: 0,
+      },
+    ],
+  });
+
 function planKick(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKick.IParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): Parameters<typeof AutoMovieMotionHumanAuthoring.prepare>[1] {
   const p: IAutoMovieMotionHumanKick.IParams = context.params;
   if (p.feint !== undefined && !(p.feint > 0 && p.feint <= CHAMBER))
     throw new AutoMovieMotionHumanRefusal({
@@ -134,7 +138,7 @@ function planKick(
       : p.at.kind === "person"
         ? { type: "stop" }
         : { type: "land" };
-  const parts: IAutoMovieMotionHumanAuthoring.IPart[] = [
+  const parts: IAutoMovieMotionHumanPreparedPart[] = [
     AutoMovieMotionHumanGuard.hold(context, {
       phases,
       start: "start",
@@ -171,13 +175,14 @@ function planKick(
       },
     }),
   ];
-  const base: IAutoMovieMotionHumanActionPlan =
+  const base: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBase.entered(context, { phases });
   return {
     phases,
     base,
     parts,
     decisive: "impact",
+    interrupts: INTERRUPTS,
   };
 }
 

@@ -256,11 +256,14 @@ function admitted(
 ): IInterval[] {
   const sign: number = frame?.sign ?? 1;
   const neutral: number = frame?.neutral ?? 0;
-  const first: number = (range.min - neutral) / sign;
-  const second: number = (range.max - neutral) / sign;
-  const low: number = Math.min(first, second) - swingTwistReachBound.MARGIN;
-  const high: number = Math.max(first, second) + swingTwistReachBound.MARGIN;
-  if (high - low >= 360) return [{ low: from, high: to }];
+  const width: number = range.max - range.min + 2 * swingTwistReachBound.MARGIN;
+  if (width >= 360) return [{ low: from, high: to }];
+  // Reduce before subtraction so even a large clinical neutral leaves a
+  // bounded turn index and the interval keeps its authored width.
+  const first: number = sign === 1 ? range.min : range.max;
+  const low: number =
+    ((first % 360) - (neutral % 360)) * sign - swingTwistReachBound.MARGIN;
+  const high: number = low + width;
   const out: IInterval[] = [];
   for (
     let turn: number = Math.ceil((from - high) / 360);

@@ -32,12 +32,12 @@ export namespace solveXpbdArticulationResponse {
             : 0,
         );
         // A locked axis's prescribed rate change brings its rate to zero.
-        const impulse: number[] = edge.axes.map((axis: IAxis): number =>
+        const impulse: number[] = edge.axes.map((axis: IAxis, k: number): number =>
           axis.locked === true
             ? -axis.present
             : (axis.fixed ??
               (axis.motor !== undefined
-                ? h * axis.motor.damping * (axis.motor.speed - axis.present)
+                ? damping[k]! * (axis.motor.speed - axis.present)
                 : 0)),
         );
         const solve: AutoMovieEngineXpbdArticulation.Solve | null =
@@ -176,12 +176,15 @@ export namespace solveXpbdArticulationResponse {
     );
     const offset: number[] = [c.x, c.y, c.z];
     const cross: number[] = [0, -c.z, c.y, c.z, 0, -c.x, -c.y, c.x, 0];
+    const inertia: (v: IAutoMovieVector3) => IAutoMovieVector3 =
+      body.prepareWorldInertia();
+    const square: number = AutoMovieEngineVector3.dot(c, c);
     for (let col: number = 0; col < 3; ++col) {
-      const rotational: IAutoMovieVector3 = body.worldInertia(AXES[col]!);
+      const rotational: IAutoMovieVector3 = inertia(AXES[col]!);
       const values: number[] = [rotational.x, rotational.y, rotational.z];
       for (let row: number = 0; row < 3; ++row) {
         const shift: number =
-          (row === col ? AutoMovieEngineVector3.dot(c, c) : 0) -
+          (row === col ? square : 0) -
           offset[row]! * offset[col]!;
         result[row * 6 + col] = values[row]! + m * shift;
         result[row * 6 + col + 3] = m * cross[row * 3 + col]!;

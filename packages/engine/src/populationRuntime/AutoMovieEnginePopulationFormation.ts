@@ -29,11 +29,12 @@ import {
 } from "@automovie/interface";
 
 import { IAutoMovieEngineIdentityFormationSlotState } from "../constants/IAutoMovieEngineIdentityFormationSlotState";
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineEnvelope } from "../motion/AutoMovieEngineEnvelope";
-import { readGroundHeight } from "../space/world/internal/readGroundHeight";
+import { prepareReadGroundHeight } from "../space/world/internal/readGroundHeight";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 
@@ -78,6 +79,7 @@ export namespace AutoMovieEnginePopulationFormation {
     const slots: Map<number, ICompileFormationStageMarksSlotsEntry> = new Map();
     const ids: Set<string> = new Set();
     const motions: IAutoMovieFormationSlotMotion[] = [];
+    const place = prepareFormationSlotPosition(local);
     let end: number = 0;
     for (const set of sets) {
       if (ids.has(set.id))
@@ -101,7 +103,7 @@ export namespace AutoMovieEnginePopulationFormation {
         assigned.add(mark.slot);
         const previous = slots.get(mark.slot);
         const origin: IAutoMovieVector3 =
-          previous?.rest ?? formationSlotPosition(local, mark.slot);
+          previous?.rest ?? place(mark.slot);
         const before: IAutoMovieFormationSlotState =
           previous?.target ?? IAutoMovieEngineIdentityFormationSlotState;
         const to: IAutoMovieFormationSlotState = {
@@ -135,7 +137,7 @@ export namespace AutoMovieEnginePopulationFormation {
    * source-owned.
    *
    * Exactly: translation is the slot position carried through the sampled
-   * formation state by {@link transformFormationPoint}, plus `source.translation
+   * formation state by {@link prepareTransformFormationPoint}, plus `source.translation
    * - base.translation`, and rotation is a yaw of `baseFacingDeg +
    * motion.facingOffsetDeg` degrees about +Y applied after
    * `inverse(base.rotation) * source.rotation`. The authored displacement is
@@ -151,24 +153,28 @@ export namespace AutoMovieEnginePopulationFormation {
    * @param baseFacingDeg Designed formation heading in degrees, default 0.
    * @returns A new world transform for the promoted hero.
    */
-  export function composeFormationHeroTransform(
+  export function prepareComposeFormationHeroTransform(
     base: IAutoMovieTransform,
-    source: IAutoMovieTransform,
     anchor: IAutoMovieVector3,
-    motion: IAutoMovieFormationMotionState,
     baseFacingDeg: number = 0,
-  ): IAutoMovieTransform {
-    return {
+  ): (
+    source: IAutoMovieTransform,
+    motion: IAutoMovieFormationMotionState,
+  ) => IAutoMovieTransform {
+    const turn = AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+    const place = prepareTransformFormationPoint(base.translation, anchor, baseFacingDeg);
+    const inverse = AutoMovieEngineQuaternion.inverse(base.rotation);
+    return (source, motion): IAutoMovieTransform => ({
       translation: AutoMovieEngineVector3.add(
-        transformFormationPoint(base.translation, anchor, motion, baseFacingDeg),
+        place(motion),
         AutoMovieEngineVector3.subtract(source.translation, base.translation),
       ),
       rotation: AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(UP, baseFacingDeg + motion.facingOffsetDeg),
-        AutoMovieEngineQuaternion.multiply(AutoMovieEngineQuaternion.inverse(base.rotation), source.rotation),
+        turn(baseFacingDeg + motion.facingOffsetDeg),
+        AutoMovieEngineQuaternion.multiply(inverse, source.rotation),
       ),
       scale: { ...source.scale },
-    };
+    });
   }
 
   /**
@@ -177,7 +183,7 @@ export namespace AutoMovieEnginePopulationFormation {
    *
    * Each cue interpolates its unit from `from` to `to`, so the ground covered
    * inside a cue is its straight-line x-z displacement scaled by the same eased
-   * progress `sampleFormationMotion` places the unit by: the two read one law,
+   * progress `prepareSampleFormationMotion` places the unit by: the two read one law,
    * and a member's feet cannot disagree with where its unit stands. Every
    * easing a formation cue allows is monotone, so an interval never covers
    * negative ground.
@@ -200,12 +206,11 @@ export namespace AutoMovieEnginePopulationFormation {
    * malformed input the input's own order is kept. A negative `time` yields no
    * segments.
    */
-  export function formationCadenceSegments(
+  export function prepareFormationCadenceSegments(
     motions: readonly IAutoMovieFormationMotion[],
     formation: string,
-    time: number,
-  ): IAutoMovieFormationCadenceSegment[] {
-    const cues: IAutoMovieFormationMotion[] = motions
+  ): IFormationCadenceReader {
+    const cues: ICadenceCue[] = motions
       .filter(
         (cue: IAutoMovieFormationMotion): boolean => cue.formation === formation,
       )
@@ -214,52 +219,160 @@ export namespace AutoMovieEnginePopulationFormation {
           left: IAutoMovieFormationMotion,
           right: IAutoMovieFormationMotion,
         ): number => left.start - right.start,
-      );
-    const end: number = Math.max(0, time);
-    const segments: IAutoMovieFormationCadenceSegment[] = [];
-    let cursor: number = 0;
-    let gait: string | null = null;
-    function hold(until: number): void {
-      if (until <= cursor) return;
-      segments.push({ gait, seconds: until - cursor, distance: 0, turn: 0 });
-      cursor = until;
-    }
-    for (const cue of cues) {
-      if (cue.start >= end) break;
-      hold(cue.start);
-      const closed: number = Math.min(cue.end, end);
-      // `at >= cue.end` is the sampler's own rule that a finished cue sits at its
-      // exact `to` state, which is what carries a `step` cue's whole displacement
-      // at its end instead of losing it to a curve that never reaches one.
-      function progress(at: number): number {
-        return at >= cue.end
-          ? 1
-          : AutoMovieEngineMotionSampling.ease(
-              cue.easing,
-              Math.max(0, Math.min(1, (at - cue.start) / (cue.end - cue.start))),
-            );
-      }
-      const covered: number = progress(closed) - progress(cursor);
-      const cueGait: string = cue.gait ?? cue.action;
-      segments.push({
-        gait: cueGait,
-        seconds: closed - cursor,
-        distance:
-          Math.hypot(
+      )
+      .map((cue: IAutoMovieFormationMotion): ICadenceCue => {
+        const ratio = prepareCueRatio(cue);
+        return {
+          start: cue.start,
+          end: cue.end,
+          gait: cue.gait ?? cue.action,
+          distance: Math.hypot(
             cue.to.translation.x - cue.from.translation.x,
             cue.to.translation.z - cue.from.translation.z,
-          ) * covered,
-        turn:
-          (Math.abs(cue.to.facingOffsetDeg - cue.from.facingOffsetDeg) *
-            Math.PI *
-            covered) /
-          180,
+          ),
+          turn: Math.abs(cue.to.facingOffsetDeg - cue.from.facingOffsetDeg) * Math.PI,
+          ratio: (t: number): number => t >= cue.end ? 1 : ratio(t),
+        };
       });
-      cursor = closed;
-      gait = cueGait;
+    function traverse(t: number): IAutoMovieFormationCadenceSegment[] {
+      const end: number = Math.max(0, t);
+      const segments: IAutoMovieFormationCadenceSegment[] = [];
+      let cursor: number = 0;
+      let gait: string | null = null;
+      function hold(end: number): void {
+        if (end <= cursor) return;
+        segments.push({ gait, seconds: end - cursor, distance: 0, turn: 0 });
+        cursor = end;
+      }
+      for (const cue of cues) {
+        if (cue.start >= end) break;
+        hold(cue.start);
+        const closed: number = Math.min(cue.end, end);
+        const covered: number = cue.ratio(closed) - cue.ratio(cursor);
+        segments.push({
+          gait: cue.gait,
+          seconds: closed - cursor,
+          distance: cue.distance * covered,
+          turn: (cue.turn * covered) / 180,
+        });
+        cursor = closed;
+        gait = cue.gait;
+      }
+      hold(end);
+      return segments;
     }
-    hold(end);
-    return segments;
+    if (cues.some((cue, index) =>
+      !Number.isFinite(cue.start) ||
+      !Number.isFinite(cue.end) ||
+      cue.start < (cues[index - 1]?.end ?? 0) ||
+      cue.end <= cue.start,
+    )) return Object.assign(traverse, {
+      prepareFold: <Value>(
+        start: Value,
+        add: (value: Value, segment: IAutoMovieFormationCadenceSegment) => Value,
+      ) => (t: number): Value => traverse(t).reduce(add, start),
+    });
+
+    const prefix: (() => IAutoMovieFormationCadenceSegment)[] = [];
+    let cursor = 0;
+    let gait: string | null = null;
+    const prepared = cues.map((cue) => {
+      if (cue.start > cursor) {
+        const gap: IAutoMovieFormationCadenceSegment = {
+          gait,
+          seconds: cue.start - cursor,
+          distance: 0,
+          turn: 0,
+        };
+        prefix.push(() => ({ ...gap }));
+      }
+      const throughGap = prefix.length;
+      let sample: (t: number) => IAutoMovieFormationCadenceSegment;
+      try {
+        const startRatio = cue.ratio(cue.start);
+        sample = (t) => {
+          const covered = cue.ratio(t) - startRatio;
+          return {
+            gait: cue.gait,
+            seconds: t - cue.start,
+            distance: cue.distance * covered,
+            turn: (cue.turn * covered) / 180,
+          };
+        };
+        const settled = sample(cue.end);
+        prefix.push(() => ({ ...settled }));
+      } catch (error) {
+        sample = (): never => { throw error; };
+        prefix.push(() => sample(cue.end));
+      }
+      cursor = cue.end;
+      gait = cue.gait;
+      return { ...cue, throughGap, throughCue: prefix.length, sample };
+    });
+    const firstIncomplete = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      prepared.length,
+      (index) => prepared[index]!.end,
+    );
+    function select(t: number): {
+      complete: number;
+      tail: (() => IAutoMovieFormationCadenceSegment) | undefined;
+    } {
+      const end = Math.max(0, t);
+      const index = firstIncomplete(end);
+      const next = prepared[index];
+      const prior = prepared[index - 1];
+      const complete = next !== undefined && next.start < end
+        ? next.throughGap
+        : (prior?.throughCue ?? 0);
+      if (next !== undefined && next.start < end)
+        return { complete, tail: () => next.sample(end) };
+      if (end > (prior?.end ?? 0))
+        return { complete, tail: () => ({
+          gait: prior?.gait ?? null,
+          seconds: end - (prior?.end ?? 0),
+          distance: 0,
+          turn: 0,
+        }) };
+      return { complete, tail: undefined };
+    }
+    const read = (t: number): IAutoMovieFormationCadenceSegment[] => {
+      if (Number.isNaN(t)) return traverse(t);
+      const { complete, tail } = select(t);
+      const segments = prefix.slice(0, complete).map((read) => read());
+      if (tail !== undefined) segments.push(tail());
+      return segments;
+    };
+    return Object.assign(read, {
+      prepareFold: <Value>(
+        start: Value,
+        add: (value: Value, segment: IAutoMovieFormationCadenceSegment) => Value,
+      ) => {
+        const folded: (() => Value)[] = [() => start];
+        for (const read of prefix) {
+          try {
+            const value = add(folded[folded.length - 1]!(), read());
+            folded.push(() => value);
+          } catch (error) {
+            folded.push((): never => { throw error; });
+          }
+        }
+        return (t: number): Value => {
+          if (Number.isNaN(t)) return traverse(t).reduce(add, start);
+          const { complete, tail } = select(t);
+          const value = folded[complete]!();
+          return tail === undefined ? value : add(value, tail());
+        };
+      },
+    });
+  }
+
+  /** Cadence segments or a consumer's fold with its completed prefix prepared. */
+  export interface IFormationCadenceReader {
+    (t: number): IAutoMovieFormationCadenceSegment[];
+    prepareFold<Value>(
+      start: Value,
+      add: (value: Value, segment: IAutoMovieFormationCadenceSegment) => Value,
+    ): (t: number) => Value;
   }
 
   /**
@@ -289,9 +402,10 @@ export namespace AutoMovieEnginePopulationFormation {
     const surfaces: readonly IAutoMovieWorldSurface[] | undefined =
       formation.ground;
     if (surfaces === undefined || surfaces.length === 0) return 0;
-    const here: number | null = readGroundHeight(surfaces, point);
+    const height = prepareReadGroundHeight(surfaces);
+    const here: number | null = height(point);
     if (here === null) return 0;
-    const datum: number | null = readGroundHeight(surfaces, formation.anchor);
+    const datum: number | null = height(formation.anchor);
     return datum === null ? 0 : here - datum;
   }
 
@@ -353,40 +467,131 @@ export namespace AutoMovieEnginePopulationFormation {
     slot: number,
     reform: IAutoMovieFormationReform | null = null,
   ): IAutoMovieVector3 {
-    if (slot < 0 || slot >= formation.count)
-      throw new RangeError(
-        `Formation "${formation.id}" slot ${slot} is outside 0..${formation.count - 1}.`,
-      );
-    // A design laid in blocks places the slot by its block's layout, then the block's facing and offset in the design's frame.
-    const blocked: ILocalPoint | null =
-      formation.blocks === undefined || formation.blocks.length === 0
-        ? null
-        : blockPoint(formation, slot);
-    const origin: ILocalPoint =
-      blocked ??
-      localFormationPoint(
+    assertFormationSlot(formation, slot);
+    const world = prepareWorldFormationPoint(formation, (point) =>
+      formationGroundRelief(formation, point),
+    );
+    return prepareFormationPlacement(formation, world)(slot, reform);
+  }
+
+  /** Prepare fixed terrain and heading for all of a formation's slots. */
+  export function prepareFormationSlotPosition(
+    formation: IAutoMovieFormationPlacement,
+  ): (slot: number, reform?: IAutoMovieFormationReform | null) => IAutoMovieVector3 {
+    return prepareFormationPlacement(formation, prepareGroundedFormationPoint(formation));
+  }
+
+  function prepareGroundedFormationPoint(
+    formation: IAutoMovieFormationPlacement,
+  ): (point: ILocalPoint) => IAutoMovieVector3 {
+    const ground = formation.ground;
+    const height = ground === undefined || ground.length === 0
+      ? undefined
+      : prepareReadGroundHeight(ground);
+    const datum = height?.(formation.anchor) ?? null;
+    return prepareWorldFormationPoint(formation, (point): number => {
+      if (datum === null) return 0;
+      const here = height!(point);
+      return here === null ? 0 : here - datum;
+    });
+  }
+
+  function prepareWorldFormationPoint(
+    formation: IAutoMovieFormationPlacement,
+    relief: (point: IAutoMovieGroundQueryPoint) => number,
+  ): (point: ILocalPoint) => IAutoMovieVector3 {
+    const radians: number = (formation.facingDeg * Math.PI) / 180;
+    const cosine: number = Math.cos(radians);
+    const sine: number = Math.sin(radians);
+    return (point) => {
+      const x: number = formation.anchor.x + point.x * cosine + point.z * sine;
+      const z: number = formation.anchor.z - point.x * sine + point.z * cosine;
+      return { x, y: formation.anchor.y + relief({ x, z }), z };
+    };
+  }
+
+  function prepareFormationPlacement(
+    formation: IAutoMovieFormationPlacement,
+    world: (point: ILocalPoint) => IAutoMovieVector3,
+  ): (slot: number, reform?: IAutoMovieFormationReform | null) => IAutoMovieVector3 {
+    const block = formation.blocks !== undefined && formation.blocks.length !== 0
+      ? prepareBlockPoint(formation, formation.blocks)
+      : undefined;
+    return (slot, reform = null): IAutoMovieVector3 => {
+      assertFormationSlot(formation, slot);
+      // Blocks place the slot in the design's frame before heading and terrain.
+      const blocked = block?.(slot) ?? null;
+      const origin: ILocalPoint = blocked ?? localFormationPoint(
         formation,
         slot,
         reform?.fromLayout ?? formation.layout,
       );
-    const point: ILocalPoint =
-      reform === null || blocked !== null
+      const point = reform === null || blocked !== null
         ? origin
         : blendLocalPoints(
             origin,
             localFormationPoint(formation, slot, reform.layout),
             reform.progress,
           );
-    const radians: number = (formation.facingDeg * Math.PI) / 180;
-    const cosine: number = Math.cos(radians);
-    const sine: number = Math.sin(radians);
-    const x: number = formation.anchor.x + point.x * cosine + point.z * sine;
-    const z: number = formation.anchor.z - point.x * sine + point.z * cosine;
-    return {
-      x,
-      y: formation.anchor.y + formationGroundRelief(formation, { x, z }),
-      z,
+      return world(point);
     };
+  }
+
+  function prepareReformSlots(
+    formation: IAutoMovieFormationPlacement,
+    reforms: readonly Pick<IAutoMovieFormationReform, "fromLayout" | "layout">[],
+  ): IFormationSlots {
+    const world = prepareGroundedFormationPoint(formation);
+    const rest = prepareFormationPlacement(formation, world);
+    if (reforms.length === 0 || (formation.blocks?.length ?? 0) > 0)
+      return { rest, prepareMember: (_slot, point) => () => point };
+
+    const layouts: IAutoMovieFormationLayout[] = [];
+    function index(layout: IAutoMovieFormationLayout): number {
+      const at = layouts.indexOf(layout);
+      return at === -1 ? layouts.push(layout) - 1 : at;
+    }
+    const pairs = reforms.map(({ fromLayout, layout }) => ({
+      from: index(fromLayout ?? formation.layout),
+      to: index(layout),
+    }));
+    const dressed = layouts.flatMap((layout) =>
+      layout.kind === "scatter" || layout.dressing === undefined ? [] : [layout.dressing],
+    );
+    const lateral = dressed.some((item) => item.lateral !== 0);
+    const depth = dressed.some((item) => item.depth !== 0);
+
+    return {
+      rest,
+      prepareMember: (slot, resting) => {
+        const dressing: IDressedFormationPointDressing = {
+          lateral: lateral ? AutoMovieEngineMath.seededValue(formation.seed, slot, 0x64726573) * 2 - 1 : 0,
+          depth: depth ? AutoMovieEngineMath.seededValue(formation.seed, slot, 0x73646570) * 2 - 1 : 0,
+        };
+        const points = layouts.map((layout) =>
+          localFormationPoint(formation, slot, layout, dressing),
+        );
+        const readers = pairs.map(({ from, to }) => {
+          const a = points[from]!;
+          const b = points[to]!;
+          const x = AutoMovieEngineEnvelope.prepareLerp(a.x, b.x);
+          const z = AutoMovieEngineEnvelope.prepareLerp(a.z, b.z);
+          const starting = world({ x: x(0), z: z(0) });
+          const settled = world({ x: x(1), z: z(1) });
+          return (progress: number): IAutoMovieVector3 =>
+            progress === 0 ? starting : progress === 1 ? settled : world({ x: x(progress), z: z(progress) });
+        });
+        return (sample) =>
+          sample === null ? resting : readers[sample.index]!(sample.progress);
+      },
+    };
+  }
+
+  function assertFormationSlot(formation: IAutoMovieFormationPlacement, slot: number): void {
+    if (slot < 0 || slot >= formation.count)
+      throw new RangeError(
+        `Formation "${formation.id}" slot ${slot} is outside 0..${formation.count - 1}.`,
+      );
   }
 
   /**
@@ -432,29 +637,31 @@ export namespace AutoMovieEnginePopulationFormation {
    * exactly as it always did; the member's own cue then displaces and turns it
    * inside the unit.
    */
-  export function placeFormationSlot(
-    props: IAutoMoviePlaceFormationSlot.IProps,
-  ): IAutoMovieFormationSlotPlacement {
-    const placed: IAutoMovieVector3 = transformFormationPoint(
-      props.position,
-      props.anchor,
-      props.unit,
-      props.baseFacingDeg,
-    );
-    const offset: IAutoMovieVector3 = prepareRotateFormationLocalOffset(
-      props.baseFacingDeg + props.unit.facingOffsetDeg,
-    )(props.member.offset);
-    return {
-      present: props.member.present,
-      position: {
-        x: placed.x + offset.x,
-        y: placed.y + offset.y,
-        z: placed.z + offset.z,
-      },
-      facingDeg:
-        props.facingDeg +
-        props.unit.facingOffsetDeg +
-        props.member.facingOffsetDeg,
+  export function preparePlaceFormationSlot(
+    anchor: IAutoMovieVector3,
+    baseFacingDeg: number,
+  ): (
+    unit: IAutoMovieFormationMotionState,
+  ) => (
+    props: Omit<IAutoMoviePlaceFormationSlot.IProps, "anchor" | "baseFacingDeg" | "unit">,
+  ) => IAutoMovieFormationSlotPlacement {
+    const place = prepareFormationFrame(anchor, baseFacingDeg);
+    return (unit) => {
+      const frame = place.at(unit);
+      return (props): IAutoMovieFormationSlotPlacement => {
+        const placed = frame.point(place.local(props.position));
+        const offset = frame.offset(props.member.offset);
+        return {
+          present: props.member.present,
+          position: {
+            x: placed.x + offset.x,
+            y: placed.y + offset.y,
+            z: placed.z + offset.z,
+          },
+          facingDeg:
+            props.facingDeg + unit.facingOffsetDeg + props.member.facingOffsetDeg,
+        };
+      };
     };
   }
 
@@ -464,7 +671,7 @@ export namespace AutoMovieEnginePopulationFormation {
    *
    * A member's offset is authored in its unit's own frame: `+x` is the unit's
    * left-to-right and `+z` its front-to-back, whichever way the unit happens to
-   * be pointing. {@link transformFormationPoint} rotates a unit's interior by
+   * be pointing. {@link prepareTransformFormationPoint} rotates a unit's interior by
    * the same total heading, so an offset joins a placed point only after this
    * turns it, and a member that stepped aside keeps stepping aside once its
    * unit turns.
@@ -491,72 +698,105 @@ export namespace AutoMovieEnginePopulationFormation {
   }
 
   /** Bound all eight transformed corners of a formation's axis-aligned box. */
-  export function transformFormationBounds(
+  export function prepareTransformFormationBounds(
     bounds: IAutoMovieFormationBounds,
     anchor: IAutoMovieVector3,
-    motion: IAutoMovieFormationMotionState,
     baseFacingDeg: number = 0,
-  ): IAutoMovieFormationBounds {
+  ): (motion: IAutoMovieFormationMotionState) => IAutoMovieFormationBounds {
+    const place = prepareFormationFrame(anchor, baseFacingDeg);
     const corners: IAutoMovieVector3[] = [bounds.min.x, bounds.max.x].flatMap(
-      (x: number): IAutoMovieVector3[] =>
-        [bounds.min.y, bounds.max.y].flatMap((y: number): IAutoMovieVector3[] =>
-          [bounds.min.z, bounds.max.z].map(
-            (z: number): IAutoMovieVector3 =>
-              transformFormationPoint({ x, y, z }, anchor, motion, baseFacingDeg),
-          ),
-        ),
+      (x) => [bounds.min.y, bounds.max.y].flatMap(
+        (y) => [bounds.min.z, bounds.max.z].map((z) => place.local({ x, y, z })),
+      ),
     );
-    return {
-      min: {
-        x: Math.min(
-          ...corners.map((point: IAutoMovieVector3): number => point.x),
-        ),
-        y: Math.min(
-          ...corners.map((point: IAutoMovieVector3): number => point.y),
-        ),
-        z: Math.min(
-          ...corners.map((point: IAutoMovieVector3): number => point.z),
-        ),
-      },
-      max: {
-        x: Math.max(
-          ...corners.map((point: IAutoMovieVector3): number => point.x),
-        ),
-        y: Math.max(
-          ...corners.map((point: IAutoMovieVector3): number => point.y),
-        ),
-        z: Math.max(
-          ...corners.map((point: IAutoMovieVector3): number => point.z),
-        ),
-      },
+    return (motion): IAutoMovieFormationBounds => {
+      const moved = corners.map(place.at(motion).point);
+      return {
+        min: {
+          x: Math.min(...moved.map((point) => point.x)),
+          y: Math.min(...moved.map((point) => point.y)),
+          z: Math.min(...moved.map((point) => point.z)),
+        },
+        max: {
+          x: Math.max(...moved.map((point) => point.x)),
+          y: Math.max(...moved.map((point) => point.y)),
+          z: Math.max(...moved.map((point) => point.z)),
+        },
+      };
     };
   }
 
   /** Apply one sampled formation state to a designed world-space point. */
-  export function transformFormationPoint(
+  export function prepareTransformFormationPoint(
     point: IAutoMovieVector3,
     anchor: IAutoMovieVector3,
-    motion: IAutoMovieFormationMotionState,
     baseFacingDeg: number = 0,
-  ): IAutoMovieVector3 {
+  ): (motion: IAutoMovieFormationMotionState) => IAutoMovieVector3 {
+    const read = prepareFormationFrame(anchor, baseFacingDeg);
+    const local = read.local(point);
+    return (motion): IAutoMovieVector3 => read.at(motion).point(local);
+  }
+
+  /** Prepare a shared formation frame for a group of points at one moment. */
+  export function prepareTransformFormationPoints(
+    anchor: IAutoMovieVector3,
+    baseFacingDeg: number,
+  ): (motion: IAutoMovieFormationMotionState) =>
+    (point: IAutoMovieVector3) => IAutoMovieVector3 {
+    const frame = prepareFormationFrame(anchor, baseFacingDeg);
+    return (motion) => {
+      const { point } = frame.at(motion);
+      return (world) => point(frame.local(world));
+    };
+  }
+
+  interface IFormationFrame {
+    point: (point: IAutoMovieVector3) => IAutoMovieVector3;
+    offset: (offset: IAutoMovieVector3) => IAutoMovieVector3;
+  }
+
+  function prepareFormationFrame(
+    anchor: IAutoMovieVector3,
+    baseFacingDeg: number,
+  ): {
+    local: (point: IAutoMovieVector3) => IAutoMovieVector3;
+    at: (motion: IAutoMovieFormationMotionState) => IFormationFrame;
+  } {
     const baseRadians: number = (baseFacingDeg * Math.PI) / 180;
     const baseCosine: number = Math.cos(baseRadians);
     const baseSine: number = Math.sin(baseRadians);
-    const deltaX: number = point.x - anchor.x;
-    const deltaZ: number = point.z - anchor.z;
-    const localX: number =
-      (deltaX * baseCosine - deltaZ * baseSine) * motion.spacingScale.lateral;
-    const localZ: number =
-      (deltaX * baseSine + deltaZ * baseCosine) * motion.spacingScale.depth;
-    const radians: number =
-      ((baseFacingDeg + motion.facingOffsetDeg) * Math.PI) / 180;
-    const cosine: number = Math.cos(radians);
-    const sine: number = Math.sin(radians);
-    return {
-      x: anchor.x + motion.translation.x + localX * cosine + localZ * sine,
-      y: point.y + motion.translation.y,
-      z: anchor.z + motion.translation.z - localX * sine + localZ * cosine,
+    const local = (point: IAutoMovieVector3): IAutoMovieVector3 => {
+      const deltaX: number = point.x - anchor.x;
+      const deltaZ: number = point.z - anchor.z;
+      return {
+        x: deltaX * baseCosine - deltaZ * baseSine,
+        y: point.y,
+        z: deltaX * baseSine + deltaZ * baseCosine,
+      };
     };
+    const at = (motion: IAutoMovieFormationMotionState): IFormationFrame => {
+      const radians: number =
+        ((baseFacingDeg + motion.facingOffsetDeg) * Math.PI) / 180;
+      const cosine: number = Math.cos(radians);
+      const sine: number = Math.sin(radians);
+      return {
+        point: (point): IAutoMovieVector3 => {
+          const localX: number = point.x * motion.spacingScale.lateral;
+          const localZ: number = point.z * motion.spacingScale.depth;
+          return {
+            x: anchor.x + motion.translation.x + localX * cosine + localZ * sine,
+            y: point.y + motion.translation.y,
+            z: anchor.z + motion.translation.z - localX * sine + localZ * cosine,
+          };
+        },
+        offset: (offset): IAutoMovieVector3 => ({
+          x: offset.x * cosine + offset.z * sine,
+          y: offset.y,
+          z: -offset.x * sine + offset.z * cosine,
+        }),
+      };
+    };
+    return { local, at };
   }
 
   /**
@@ -568,22 +808,15 @@ export namespace AutoMovieEnginePopulationFormation {
    * Retained translation, spacing and layout records alias authored inputs and
    * must be treated read-only.
    */
-  export function sampleFormationMotion(
+  export function prepareSampleFormationMotion(
     motions: readonly IAutoMovieFormationMotion[],
     formation: string,
-    time: number,
-  ): IAutoMovieSampledFormationMotion {
-    const cues: IAutoMovieFormationMotion[] = motions
-      .filter(
-        (cue: IAutoMovieFormationMotion): boolean => cue.formation === formation,
-      )
-      .sort(
-        (
-          left: IAutoMovieFormationMotion,
-          right: IAutoMovieFormationMotion,
-        ): number =>
-          left.start - right.start ||
-          AutoMovieEngineText.compareCodeUnits(left.id, right.id),
+  ): IFormationMotionReader {
+    const cues = motions
+      .filter((cue): boolean => cue.formation === formation)
+      .sort((left, right): number =>
+        left.start - right.start ||
+        AutoMovieEngineText.compareCodeUnits(left.id, right.id),
       );
     const identity: IAutoMovieSampledFormationMotion = {
       translation: { x: 0, y: 0, z: 0 },
@@ -591,83 +824,96 @@ export namespace AutoMovieEnginePopulationFormation {
       spacingScale: { lateral: 1, depth: 1 },
       reform: null,
     };
-    if (cues.length === 0 || time < cues[0]!.start) return identity;
-    // The arrangement the unit is standing in before the next cue moves it: the
-    // target of the last cue that finished, held at one, so a unit that
-    // re-formed stays re-formed instead of snapping back the moment its cue ends.
-    let retained: IAutoMovieSampledFormationMotion = {
-      ...cues[0]!.from,
-      reform: null,
-    };
-    for (const cue of cues) {
-      if (time < cue.start) return retained;
-      if (time < cue.end) {
-        const progress: number = AutoMovieEngineMotionSampling.ease(
-          cue.easing,
-          Math.max(0, Math.min(1, (time - cue.start) / (cue.end - cue.start))),
-        );
-        return {
-          translation: {
-            x: AutoMovieEngineEnvelope.lerp(
-              cue.from.translation.x,
-              cue.to.translation.x,
-              progress,
-            ),
-            y: AutoMovieEngineEnvelope.lerp(
-              cue.from.translation.y,
-              cue.to.translation.y,
-              progress,
-            ),
-            z: AutoMovieEngineEnvelope.lerp(
-              cue.from.translation.z,
-              cue.to.translation.z,
-              progress,
-            ),
-          },
-          facingOffsetDeg: AutoMovieEngineEnvelope.lerp(
-            cue.from.facingOffsetDeg,
-            cue.to.facingOffsetDeg,
-            progress,
-          ),
-          spacingScale: {
-            lateral: AutoMovieEngineEnvelope.lerp(
-              cue.from.spacingScale.lateral,
-              cue.to.spacingScale.lateral,
-              progress,
-            ),
-            depth: AutoMovieEngineEnvelope.lerp(
-              cue.from.spacingScale.depth,
-              cue.to.spacingScale.depth,
-              progress,
-            ),
-          },
-          reform:
-            cue.layout === undefined
-              ? retained.reform
-              : {
-                  ...(retained.reform === null
-                    ? {}
-                    : { fromLayout: retained.reform.layout }),
-                  layout: cue.layout,
-                  progress,
-                },
-        };
-      }
-      retained = {
-        ...cue.to,
-        reform:
-          cue.layout === undefined
-            ? retained.reform
-            : {
-                ...(retained.reform === null
-                  ? {}
-                  : { fromLayout: retained.reform.layout }),
-                layout: cue.layout,
-                progress: 1,
-              },
+    const initial: IAutoMovieSampledFormationMotion = cues.length === 0
+      ? identity
+      : { ...cues[0]!.from, reform: null };
+    let retained: IFormationMotionSample = { motion: initial, arrangement: null };
+    const layouts: Pick<IAutoMovieFormationReform, "fromLayout" | "layout">[] = [];
+    const segments = cues.map((cue) => {
+      const ratio = prepareCueRatio(cue);
+      const translation = prepareVectorBlend(cue.from.translation, cue.to.translation);
+      const facing = AutoMovieEngineEnvelope.prepareLerp(cue.from.facingOffsetDeg, cue.to.facingOffsetDeg);
+      const lateral = AutoMovieEngineEnvelope.prepareLerp(cue.from.spacingScale.lateral, cue.to.spacingScale.lateral);
+      const depth = AutoMovieEngineEnvelope.prepareLerp(cue.from.spacingScale.depth, cue.to.spacingScale.depth);
+      const previous: IAutoMovieFormationReform | null = retained.motion.reform;
+      const reform = cue.layout === undefined
+        ? previous
+        : {
+            ...(previous === null ? {} : { fromLayout: previous.layout }),
+            layout: cue.layout,
+            progress: 1,
+          };
+      const fixedArrangement: IFormationArrangementSample | null = cue.layout === undefined
+        ? retained.arrangement
+        : {
+            index: layouts.push({
+              ...(previous === null ? {} : { fromLayout: previous.layout }),
+              layout: cue.layout,
+            }) - 1,
+            progress: 1,
+          };
+      retained = { motion: { ...cue.to, reform }, arrangement: fixedArrangement };
+      return {
+        start: cue.start,
+        end: cue.end,
+        retained,
+        read: (t: number): IFormationMotionSample => {
+          const progress = ratio(t);
+          return {
+            motion: {
+              translation: translation(progress),
+              facingOffsetDeg: facing(progress),
+              spacingScale: { lateral: lateral(progress), depth: depth(progress) },
+              reform: cue.layout === undefined ? reform : { ...reform!, progress },
+            },
+            arrangement: cue.layout === undefined
+              ? fixedArrangement
+              : { index: fixedArrangement!.index, progress },
+          };
+        },
       };
-    }
-    return retained;
+    });
+    const sample = prepareHeldSegments<IFormationMotionSample>(
+      segments,
+      { motion: identity, arrangement: null },
+      { motion: initial, arrangement: null },
+    );
+    return Object.assign(
+      (t: number): IAutoMovieSampledFormationMotion => sample(t).motion,
+      {
+        sample,
+        prepareSlots: (design: IAutoMovieFormationPlacement): IFormationSlots =>
+          prepareReformSlots(design, layouts),
+      },
+    );
+  }
+
+  /** The sampled unit motion and its already selected arrangement. */
+  export interface IFormationMotionSample {
+    motion: IAutoMovieSampledFormationMotion;
+    arrangement: IFormationArrangementSample | null;
+  }
+
+  /** The layout pair selected by the unit's motion and its blend progress. */
+  export interface IFormationArrangementSample {
+    index: number;
+    progress: number;
+  }
+
+  /** A unit's motion, with a common stage for its member placements. */
+  export interface IFormationMotionReader {
+    (t: number): IAutoMovieSampledFormationMotion;
+    sample: (t: number) => IFormationMotionSample;
+    prepareSlots: (design: IAutoMovieFormationPlacement) => IFormationSlots;
+  }
+
+  /** The unit's designed placement and its member-specific reform readers. */
+  export interface IFormationSlots {
+    rest: (slot: number, reform?: IAutoMovieFormationReform | null) => IAutoMovieVector3;
+    prepareMember: (
+      slot: number,
+      rest: IAutoMovieVector3,
+    ) => (sample: IFormationArrangementSample | null) => IAutoMovieVector3;
   }
 
   /**
@@ -691,64 +937,110 @@ export namespace AutoMovieEnginePopulationFormation {
    * matches by start and code-unit id. Identity and retained states alias
    * module/input records; consumers must treat returned states as read-only.
    */
-  export function sampleFormationSlotMotion(
+  export function prepareSampleFormationSlotMotion(
     motions: readonly IAutoMovieFormationSlotMotion[],
     formation: string,
     slot: number,
-    time: number,
-  ): IAutoMovieFormationSlotState {
-    const cues: IAutoMovieFormationSlotMotion[] = motions
-      .filter(
-        (cue: IAutoMovieFormationSlotMotion): boolean =>
-          cue.formation === formation && cue.slots.includes(slot),
-      )
-      .sort(
-        (
-          left: IAutoMovieFormationSlotMotion,
-          right: IAutoMovieFormationSlotMotion,
-        ): number =>
-          left.start - right.start ||
-          AutoMovieEngineText.compareCodeUnits(left.id, right.id),
+  ): (t: number) => IAutoMovieFormationSlotState {
+    const cues = motions
+      .filter((cue): boolean => cue.formation === formation && cue.slots.includes(slot))
+      .sort((left, right): number =>
+        left.start - right.start ||
+        AutoMovieEngineText.compareCodeUnits(left.id, right.id),
       );
-    if (cues.length === 0 || time < cues[0]!.start)
-      return IAutoMovieEngineIdentityFormationSlotState;
-    let retained: IAutoMovieFormationSlotState = cues[0]!.from;
-    for (const cue of cues) {
-      if (time < cue.start) return retained;
-      if (time < cue.end) {
-        const progress: number = AutoMovieEngineMotionSampling.ease(
-          cue.easing,
-          Math.max(0, Math.min(1, (time - cue.start) / (cue.end - cue.start))),
-        );
-        return {
-          present: cue.from.present,
-          offset: {
-            x: AutoMovieEngineEnvelope.lerp(
-              cue.from.offset.x,
-              cue.to.offset.x,
-              progress,
-            ),
-            y: AutoMovieEngineEnvelope.lerp(
-              cue.from.offset.y,
-              cue.to.offset.y,
-              progress,
-            ),
-            z: AutoMovieEngineEnvelope.lerp(
-              cue.from.offset.z,
-              cue.to.offset.z,
-              progress,
-            ),
-          },
-          facingOffsetDeg: AutoMovieEngineEnvelope.lerp(
-            cue.from.facingOffsetDeg,
-            cue.to.facingOffsetDeg,
-            progress,
-          ),
-        };
-      }
-      retained = cue.to;
+    const segments = cues.map((cue) => {
+      const ratio = prepareCueRatio(cue);
+      const offset = prepareVectorBlend(cue.from.offset, cue.to.offset);
+      const facing = AutoMovieEngineEnvelope.prepareLerp(cue.from.facingOffsetDeg, cue.to.facingOffsetDeg);
+      return {
+        start: cue.start,
+        end: cue.end,
+        retained: cue.to,
+        read: (t: number): IAutoMovieFormationSlotState => {
+          const progress = ratio(t);
+          return {
+            present: cue.from.present,
+            offset: offset(progress),
+            facingOffsetDeg: facing(progress),
+          };
+        },
+      };
+    });
+    return prepareHeldSegments(
+      segments,
+      IAutoMovieEngineIdentityFormationSlotState,
+      cues[0]?.from ?? IAutoMovieEngineIdentityFormationSlotState,
+    );
+  }
+
+  interface IHeldSegment<State> {
+    start: number;
+    end: number;
+    retained: State;
+    read: (t: number) => State;
+  }
+
+  function prepareHeldSegments<State>(
+    segments: readonly IHeldSegment<State>[],
+    identity: State,
+    initial: State,
+  ): (t: number) => State {
+    // A cue can pass only after every preceding cue has passed. The prefix
+    // completion times preserve that priority even for overlapping cues.
+    let end = -Infinity;
+    const times = segments.map((segment): number => {
+      end = Math.max(
+        end,
+        Number.isNaN(segment.start) ? -Infinity : segment.start,
+        Number.isNaN(segment.end) ? -Infinity : segment.end,
+      );
+      return end;
+    });
+    const after = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      times.length,
+      (index) => times[index]!,
+    );
+    return (t): State => {
+      if (segments.length === 0 || t < segments[0]!.start) return identity;
+      const index = Number.isNaN(t) ? segments.length : after(t);
+      const segment = segments[index];
+      if (segment !== undefined && !(t < segment.start)) return segment.read(t);
+      return index === 0 ? initial : segments[index - 1]!.retained;
+    };
+  }
+
+  function prepareVectorBlend(
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+  ): (u: number) => IAutoMovieVector3 {
+    const x = AutoMovieEngineEnvelope.prepareLerp(from.x, to.x);
+    const y = AutoMovieEngineEnvelope.prepareLerp(from.y, to.y);
+    const z = AutoMovieEngineEnvelope.prepareLerp(from.z, to.z);
+    return (u: number): IAutoMovieVector3 => ({ x: x(u), y: y(u), z: z(u) });
+  }
+
+  function prepareCueRatio(
+    cue: Pick<IAutoMovieFormationMotion, "start" | "end" | "easing">,
+  ): (t: number) => number {
+    const { start, end } = cue;
+    const duration = end - start;
+    try {
+      const ease = AutoMovieEngineMotionSampling.prepareEase(cue.easing);
+      return (t: number): number =>
+        ease(Math.max(0, Math.min(1, (t - start) / duration)));
+    } catch (error) {
+      // A malformed cue used to fail only when a reader entered it.
+      return (): never => { throw error; };
     }
-    return retained;
+  }
+
+  interface ICadenceCue {
+    start: number;
+    end: number;
+    gait: string;
+    distance: number;
+    turn: number;
+    ratio: (t: number) => number;
   }
 
   /**
@@ -808,31 +1100,37 @@ export namespace AutoMovieEnginePopulationFormation {
    * offset. A slot beyond the blocks' counts takes the last block's place in
    * order, which the slot range check above already rules out.
    */
-  function blockPoint(
+  function prepareBlockPoint(
     formation: IAutoMovieFormationPlacement,
-    slot: number,
-  ): ILocalPoint {
-    const blocks: NonNullable<IAutoMovieFormationPlacement["blocks"]> =
-      formation.blocks!;
-    let within: number = slot;
-    let b: number = 0;
-    while (b + 1 < blocks.length && within >= blocks[b]!.count) {
-      within -= blocks[b]!.count;
-      ++b;
-    }
-    const block: NonNullable<IAutoMovieFormationPlacement["blocks"]>[number] =
-      blocks[b]!;
-    const own: ILocalPoint = localFormationPoint(
-      { ...formation, count: block.count, seed: block.seed ?? formation.seed },
-      within,
-      block.layout,
-    );
-    const radians: number = ((block.facing ?? 0) * Math.PI) / 180;
-    const cosine: number = Math.cos(radians);
-    const sine: number = Math.sin(radians);
-    return {
-      x: (block.offset?.lateral ?? 0) + own.x * cosine + own.z * sine,
-      z: (block.offset?.depth ?? 0) - own.x * sine + own.z * cosine,
+    blocks: NonNullable<IAutoMovieFormationPlacement["blocks"]>,
+  ): (slot: number) => ILocalPoint {
+    const rows = blocks.map((block) => {
+      const local = { ...formation, count: block.count, seed: block.seed ?? formation.seed };
+      const radians = ((block.facing ?? 0) * Math.PI) / 180;
+      const cosine = Math.cos(radians);
+      const sine = Math.sin(radians);
+      const lateral = block.offset?.lateral ?? 0;
+      const depth = block.offset?.depth ?? 0;
+      const layout = block.layout;
+      return {
+        count: block.count,
+        read: (within: number): ILocalPoint => {
+          const own = localFormationPoint(local, within, layout);
+          return {
+            x: lateral + own.x * cosine + own.z * sine,
+            z: depth - own.x * sine + own.z * cosine,
+          };
+        },
+      };
+    });
+    return (slot) => {
+      let within = slot;
+      let at = 0;
+      while (at + 1 < rows.length && within >= rows[at]!.count) {
+        within -= rows[at]!.count;
+        ++at;
+      }
+      return rows[at]!.read(within);
     };
   }
 
@@ -850,8 +1148,8 @@ export namespace AutoMovieEnginePopulationFormation {
     progress: number,
   ): ILocalPoint {
     return {
-      x: AutoMovieEngineEnvelope.lerp(from.x, to.x, progress),
-      z: AutoMovieEngineEnvelope.lerp(from.z, to.z, progress),
+      x: from.x * (1 - progress) + to.x * progress,
+      z: from.z * (1 - progress) + to.z * progress,
     };
   }
 
@@ -871,19 +1169,19 @@ export namespace AutoMovieEnginePopulationFormation {
     slot: number,
     layout: Exclude<IAutoMovieFormationLayout, { kind: "scatter" }>,
     point: ILocalPoint,
+    ratios?: IDressedFormationPointDressing,
   ): ILocalPoint {
     const dressing: IDressedFormationPointDressing | undefined = layout.dressing;
     if (dressing === undefined) return point;
-    function deviation(salt: number, bound: number): number {
+    function deviation(salt: number, bound: number, ratio: number | undefined): number {
       return bound === 0
         ? 0
-        : (AutoMovieEngineMath.seededValue(formation.seed, slot, salt) * 2 -
-            1) *
+        : (ratio ?? (AutoMovieEngineMath.seededValue(formation.seed, slot, salt) * 2 - 1)) *
             bound;
     }
     return {
-      x: point.x + deviation(0x64726573, dressing.lateral),
-      z: point.z + deviation(0x73646570, dressing.depth),
+      x: point.x + deviation(0x64726573, dressing.lateral, ratios?.lateral),
+      z: point.z + deviation(0x73646570, dressing.depth, ratios?.depth),
     };
   }
 
@@ -894,6 +1192,7 @@ export namespace AutoMovieEnginePopulationFormation {
     formation: IAutoMovieFormationPlacement,
     slot: number,
     layout: IAutoMovieFormationLayout,
+    ratios?: IDressedFormationPointDressing,
   ): ILocalPoint {
     if (layout.kind === "line" || layout.kind === "column") {
       const rank: number =
@@ -907,7 +1206,7 @@ export namespace AutoMovieEnginePopulationFormation {
       return dressedFormationPoint(formation, slot, layout, {
         x: (file - (layout.files - 1) / 2) * layout.spacing.lateral,
         z: rank * layout.spacing.depth,
-      });
+      }, ratios);
     }
     if (layout.kind === "wedge") {
       const row: number = Math.floor(Math.sqrt(slot));
@@ -915,7 +1214,7 @@ export namespace AutoMovieEnginePopulationFormation {
       return dressedFormationPoint(formation, slot, layout, {
         x: column * layout.spacing.lateral,
         z: row * layout.spacing.depth,
-      });
+      }, ratios);
     }
     if (layout.kind === "arc") {
       const ratio: number =
@@ -924,7 +1223,7 @@ export namespace AutoMovieEnginePopulationFormation {
       return dressedFormationPoint(formation, slot, layout, {
         x: Math.sin(radians) * layout.radius,
         z: Math.cos(radians) * layout.radius,
-      });
+      }, ratios);
     }
     const radius: number =
       Math.sqrt(

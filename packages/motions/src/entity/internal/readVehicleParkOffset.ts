@@ -1,47 +1,46 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import {
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineMotionSampling,
+} from "@automovie/engine";
 
 import type { IVehiclePark } from "./IVehiclePark";
 
 /*
- * The crank's total parking correction at a time: each park's ratio on the
- * minimum-jerk profile (Flash and Hogan 1985), which never falls, so a
- * correction under half a turn over a revolution keeps the crank forward.
- * The parks known when it is prepared are the parks it reads.
+ * The crank's total parking correction at an uncorrected angle. Completed
+ * parks contribute a fixed prefix, and the active park follows the
+ * minimum-jerk profile (Flash and Hogan 1985) over its available angle.
  */
 export function prepareVehicleParkOffset(
   parks: readonly IVehiclePark[],
-): (t: number) => number {
-  // Each park's ends and length, and whether it has no length, are fixed.
+): (angle: number) => number {
+  let offset: number = 0;
   const prepared: IPark[] = parks.map(
-    (park: IVehiclePark): IPark => ({
-      start: park.start,
-      end: park.end,
-      length: park.end - park.start,
-      empty: park.end <= park.start,
-      delta: park.delta,
-    }),
+    (park: IVehiclePark): IPark => {
+      const before: number = offset;
+      offset += park.delta;
+      return { ...park, before, after: offset, span: park.end - park.start };
+    },
   );
+  const entered: (angle: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      prepared.length,
+      (index: number): number => prepared[index]!.start,
+    );
   const { share }: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
   > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  return (t: number): number => {
-    let total: number = 0;
-    for (const park of prepared) {
-      if (t >= park.end || park.empty) {
-        if (t >= park.start) total += park.delta;
-        continue;
-      }
-      total += park.delta * share((t - park.start) / park.length);
-    }
-    return total;
+  return (angle: number): number => {
+    const park: IPark | undefined = prepared[entered(angle) - 1];
+    if (park === undefined) return 0;
+    return angle >= park.end
+      ? park.after
+      : park.before + park.delta * share((angle - park.start) / park.span);
   };
 }
 
 /* A park's ends, length and correction, prepared. */
-interface IPark {
-  start: number;
-  end: number;
-  length: number;
-  empty: boolean;
-  delta: number;
+interface IPark extends IVehiclePark {
+  before: number;
+  after: number;
+  span: number;
 }

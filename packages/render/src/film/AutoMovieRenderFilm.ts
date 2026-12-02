@@ -16,7 +16,6 @@ import type {
   IAutoMovieFilmShading,
   IAutoMovieFilmTimeline,
   IAutoMovieInspectionDiagnostics,
-  IAutoMovieMark,
   IAutoMoviePlanProductionRenderJobProps,
   IAutoMoviePlaybackEvent,
   IAutoMovieProductionAudioAssetIdentity,
@@ -41,7 +40,7 @@ import type { IAutoMovieRenderFilmProduction } from "./IAutoMovieRenderFilmProdu
 import { assertSingleGuidePass } from "./internal/assertSingleGuidePass";
 import { clampProductionSeconds } from "./internal/clampProductionSeconds";
 import { inspectFilmProduction } from "./internal/inspectFilmProduction";
-import { markFilmProduction } from "./internal/markFilmProduction";
+import { prepareMarkFilmProduction } from "./internal/markFilmProduction";
 import { normalizeAudioAssets } from "./internal/normalizeAudioAssets";
 import { normalizeRenderTier } from "./internal/normalizeRenderTier";
 import { resolveProductionRenderTierFrameFormat } from "./internal/resolveProductionRenderTierFrameFormat";
@@ -107,6 +106,7 @@ export namespace AutoMovieRenderFilm {
         function clamp(seconds: number): number {
           return clampProductionSeconds(seconds, film.durationSeconds);
         }
+        const marks = prepareMarkFilmProduction(production);
         const subject: IAutoMovieRenderDrawScene = {
           scene: production.scene,
           camera: production.camera,
@@ -182,8 +182,7 @@ export namespace AutoMovieRenderFilm {
               ...(verdicts === undefined ? {} : { verdicts }),
               sample,
             }),
-          marks: (seconds: number): IAutoMovieMark[] =>
-            markFilmProduction(production, seconds),
+          marks,
           seek: async (seconds: number): Promise<void> =>
             production.seek(clamp(seconds)),
           place: (seconds: number): void => production.seek(clamp(seconds)),

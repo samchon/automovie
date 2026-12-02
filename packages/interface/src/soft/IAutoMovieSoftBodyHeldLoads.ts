@@ -78,12 +78,6 @@ export namespace IAutoMovieSoftBodyHeldLoads {
      */
     tethers?: ITethers | null;
 
-    /**
-     * The step's dihedral bends, or null or absent for none. Each bend pushes
-     * every held particle of its four with `lambda grad / dt^2`, its angle's
-     * gradient read at the final positions.
-     */
-    bends?: IBends | null;
   }
 
   /** The tethers one step projected. */
@@ -101,18 +95,4 @@ export namespace IAutoMovieSoftBodyHeldLoads {
     lambda: Float64Array<ArrayBufferLike>;
   }
 
-  /** The dihedral bends one step projected. */
-  export interface IBends {
-    /**
-     * Four particle indices per bend, `[x0, x1, x2, x3]` with `x0`–`x1` the
-     * shared edge and `x2` and `x3` the opposite vertices.
-     */
-    vertices: Int32Array<ArrayBufferLike>;
-
-    /**
-     * One accumulated multiplier per bend in kg*m^2 from this step. Read
-     * without mutation.
-     */
-    lambda: Float64Array<ArrayBufferLike>;
-  }
 }

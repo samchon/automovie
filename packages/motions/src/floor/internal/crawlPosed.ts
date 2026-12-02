@@ -21,21 +21,11 @@ export function crawlPosed(
   degrees: number,
 ) => (ratio: number, hike?: number) => IAutoMovieMotionHumanPosture {
   const { body, yaw }: crawlPosed.IPrepared = prepared;
-  return (
-    degrees: number,
-  ): ((ratio: number, hike?: number) => IAutoMovieMotionHumanPosture) => {
-    const posed: (
-      ratio: number,
-      hike: number,
-    ) => IAutoMovieMotionHumanPosture = crawlFrame.preparePosed(
-      body,
-      yaw,
-      degrees,
-      -40,
-    );
-    return (ratio: number, hike: number = 0): IAutoMovieMotionHumanPosture =>
-      posed(ratio, hike);
-  };
+  const posed: ReturnType<typeof crawlFrame.preparePosed> =
+    crawlFrame.preparePosed(body, yaw);
+  return (degrees: number) =>
+    (ratio: number, hike: number = 0): IAutoMovieMotionHumanPosture =>
+      posed(degrees, -40, ratio, hike);
 }
 
 /*

@@ -7,7 +7,6 @@ import {
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -128,8 +127,8 @@ export function drawFromCarrierOver(
             {
               part: pulled.part,
               kind: "grip" as const,
-              from: 0,
-              to: 1,
+              start: 0,
+              end: 1,
               support: { kind: "prop" as const, subject: from.prop },
             },
           ]),
@@ -164,16 +163,12 @@ export function drawFromCarrierOver(
         ...(use === undefined ? {} : { use }),
       },
     ],
-    posture: (
-      t: number,
-      channels?: readonly AutoMovieMotionHumanChannel[],
-      projection?: IAutoMovieMotionHumanPosture.Projection,
-    ): IAutoMovieMotionHumanPosture => {
+    posture: (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
       const clamped: number = Math.min(duration, Math.max(0, t));
       const posture: IAutoMovieMotionHumanPosture = base.posture(
         clamped,
-        channels,
         projection,
+        evaluation,
       );
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
         ...posture.limbs,

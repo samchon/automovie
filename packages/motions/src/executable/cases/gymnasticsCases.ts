@@ -7,7 +7,9 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGymnastics,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanTemplate,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -22,6 +24,11 @@ import type { humanPolygonMan } from "../internal/humanPolygonMan";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+
+// This case waits for its action's prepared entry.
+const TEMPLATE:
+  | IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanGymnastics.IParams>
+  | undefined = undefined;
 
 /*
  * Capture case of the handstand: `gymnastics-handstand`, kicked up from quiet
@@ -41,12 +48,18 @@ export function gymnasticsCases(
 ): IMotionCaptureCase[] {
   const out: IMotionCaptureCase[] = [];
   for (const id of bodies) {
+    const name: string = `gymnastics-handstand${bodies.length === 1 ? "" : `-${id}`}`;
+    if (TEMPLATE === undefined) {
+      out.push(
+        FamilyCaseKit.refused(name, "gymnastics has no prepared template"),
+      );
+      continue;
+    }
     const man: humanPolygonMan.IPolygonMan = MotionBodies.population(id);
     const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.create(
       man.body.skeleton,
       man.body.profile,
     );
-    const name: string = `gymnastics-handstand${bodies.length === 1 ? "" : `-${id}`}`;
     let performance: IAutoMovieMotionHumanPerformance.IView;
 
     // Process boundary: a case that throws is reported as that case's refusal, and the remaining cases still run.
@@ -62,10 +75,11 @@ export function gymnasticsCases(
             proficiency: { type: "level", level: "trained" as const },
           },
         ],
-        composition: AutoMovieMotionHumanChain.subject("a").act(
-          "gymnastics",
-          {},
-        ).node,
+        composition: AutoMovieMotionHumanChain.subject("a").play({
+          name: "gymnastics",
+          template: TEMPLATE,
+          params: {},
+        }).node,
       });
     } catch (error) {
       out.push(FamilyCaseKit.refused(name, error));

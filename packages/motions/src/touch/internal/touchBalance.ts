@@ -14,7 +14,7 @@ import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJ
 import { placeHumanRoot } from "../../compose/internal/placeHumanRoot";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
-import { humanBalanceShift } from "../../compose/internal/humanBalanceShift";
+import { prepareHumanBalanceShift } from "../../compose/internal/humanBalanceShift";
 import { prepareHumanTrunkBalance } from "../../everyday/internal/prepareHumanTrunkBalance";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
@@ -114,9 +114,10 @@ export function touchBalance(
   // balance search's own resolution (`HUMAN_BALANCE_TOLERANCE`), a knot at
   // each of the clock's instants, where the touch's phase changes.
   const stance: IAutoMovieMotionHumanActionPlan = written();
+  const balance = prepareHumanBalanceShift(body);
   const shift: (t: number) => number[] = prepareHumanSampledTrajectory({
-    from: window.start,
-    to: window.end,
+    start: window.start,
+    end: window.end,
     marks: clock.instants.map(
       (instant: IAutoMovieMotionClock["instants"][number]): number =>
         instant.time,
@@ -124,8 +125,7 @@ export function touchBalance(
     sample: (t: number): number[] => {
       const at: IAutoMovieMotionHumanPosture = weighed(stance.posture(t));
       return [
-        humanBalanceShift(
-          body,
+        balance(
           (back: number): IAutoMovieMotionHumanPosture => moved(at, back),
         ),
       ];
@@ -142,7 +142,7 @@ export function touchBalance(
       const back: number = shift(t)[0]! * weightAt(t);
       return back === 0
         ? posture
-        : { ...posture, root: moved(weighed(posture), back).root };
+        : { ...posture, root: moved(posture, back).root };
     },
   };
 }

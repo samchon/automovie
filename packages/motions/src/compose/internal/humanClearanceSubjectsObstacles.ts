@@ -16,13 +16,11 @@ import { prepareHumanClearanceSubjectsYawed } from "./humanClearanceSubjectsYawe
  */
 export function prepareHumanClearanceSubjectsObstacles(
   scene: readonly IAutoMovieMotionHumanObstacle[],
-): (t: number) => readonly IAutoMovieMotionHumanColliders.IExternal[] {
+): IHumanClearanceObstacleReader {
   const yawed: ReturnType<typeof prepareHumanClearanceSubjectsYawed> =
     prepareHumanClearanceSubjectsYawed();
-  const prisms: readonly ((
-    t: number,
-  ) => IAutoMovieMotionHumanColliders.IExternal)[] = scene.map(
-    (obstacle: IAutoMovieMotionHumanObstacle) => {
+  const prisms: readonly IPrism[] = scene.map(
+    (obstacle: IAutoMovieMotionHumanObstacle): IPrism => {
       const points: IAutoMovieVector3[] = [
         ...obstacle.footprint.map(
           (corner: IAutoMovieVector3): IAutoMovieVector3 => ({
@@ -55,7 +53,7 @@ export function prepareHumanClearanceSubjectsObstacles(
         position: HUMAN_CLEARANCE_SUBJECTS_ORIGIN,
         rotation: AutoMovieEngineQuaternion.identity(),
       };
-      return (t: number): IAutoMovieMotionHumanColliders.IExternal => {
+      function read(t: number): IAutoMovieMotionHumanColliders.IExternal {
         const moved: IAutoMovieMotionHumanObstacle.IMotionResult | undefined =
           obstacle.motion?.(t);
         return {
@@ -71,9 +69,25 @@ export function prepareHumanClearanceSubjectsObstacles(
           shapes,
           rigid: true,
         };
-      };
+      }
+      return { shapes, read };
     },
   );
-  return (t: number): readonly IAutoMovieMotionHumanColliders.IExternal[] =>
-    prisms.map((prism): IAutoMovieMotionHumanColliders.IExternal => prism(t));
+  return {
+    profile: prisms,
+    read: (t: number): readonly IAutoMovieMotionHumanColliders.IExternal[] =>
+      prisms.map(
+        (prism): IAutoMovieMotionHumanColliders.IExternal => prism.read(t),
+      ),
+  };
+}
+
+export interface IHumanClearanceObstacleReader {
+  profile: readonly Pick<IAutoMovieMotionHumanColliders.IFramed, "shapes">[];
+  read: (t: number) => readonly IAutoMovieMotionHumanColliders.IExternal[];
+}
+
+interface IPrism {
+  shapes: IAutoMovieMotionHumanColliders.IFramed["shapes"];
+  read: (t: number) => IAutoMovieMotionHumanColliders.IExternal;
 }

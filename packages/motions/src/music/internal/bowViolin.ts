@@ -7,7 +7,6 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanBend,
@@ -15,6 +14,8 @@ import type {
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanVariation,
@@ -25,17 +26,21 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { prepareHumanArmMoveMove } from "../../compose/internal/AutoMovieMotionHumanArmMove";
+import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { prepareHumanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../../compose/internal/humanArmTargetPoint";
 import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanElbowPath } from "../../compose/internal/prepareHumanElbowPath";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -47,19 +52,6 @@ import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
 import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { prepareHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
-
-/*
- * One scored open-string stroke, with free coordination in the arm and the
- * lift after the last scored instant.
- */
-export const bowViolin: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanBowViolinParams> & {
-  name: "bowViolin";
-} = {
-  name: "bowViolin",
-  overlay: true,
-  interrupts: {},
-  plan: planStroke,
-};
 
 // Konczak, Vander Velden and Jaeger (2009, DOI 10.3200/JMBR.41.3.243-252)
 // measured less proximal excursion with practice. The elbow height used here
@@ -94,12 +86,11 @@ const LIFT: IAutoMovieMotionHumanVariation.IRange = {
 type Instant = "start" | "approach" | "ready" | "contact" | "lift" | "end";
 
 /*
- * Place the bow from its held frame, then pose its hand on the four stroke
- * phases.
+ * Prepare one scored open-string stroke and the lift after it.
  */
-function planStroke(
+export function bowViolin(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBowViolinParams>,
-): IAutoMovieMotionHumanActionPlan {
+): IAutoMovieMotionHumanPrepared {
   const {
     body,
     entry,
@@ -241,8 +232,10 @@ function planStroke(
     params.direction,
     BowViolinData.CLEARANCE,
   );
-  const base: IAutoMovieMotionHumanActionPlan =
-    AutoMovieMotionHumanBase.entered(context, { phases });
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
+    context,
+    phases.end,
+  );
   const surface: IAutoMovieVector3 = HumanHand.prepareOffset(
     body,
     "right",
@@ -260,19 +253,17 @@ function planStroke(
     { body, side: "right" },
     (
       t: number,
-    ): Omit<IAutoMovieMotionHumanBend.ISolve, "body" | "side" | "fallback"> => ({
+    ): Omit<
+      IAutoMovieMotionHumanBend.ISolve,
+      "body" | "side" | "fallback"
+    > => ({
       posture: base.posture(t),
       rotation,
       point: wrist(pointAt(t)).point,
     }),
   );
   const emit: ReturnType<typeof prepareHumanArmTargetTarget> =
-    prepareHumanArmTargetTarget(
-      body,
-      "right",
-      "grip",
-      "relaxed",
-    );
+    prepareHumanArmTargetTarget(body, "right", "grip", "relaxed");
   const wander: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range: WANDER });
   const noise: ReturnType<
@@ -311,43 +302,39 @@ function planStroke(
     end: phases.end,
     origin,
     target,
+    fingerShape: { shape: "relaxed" },
     weight: phases.ratio("approach", "ready"),
   });
-  const composed: IAutoMovieMotionHumanActionPlan =
-    AutoMovieMotionHumanAuthoring.act(context, {
-      base,
+  const carried: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanCustody.carry(context, {
       phases,
-      decisive: "contact",
-      parts: [
-        AutoMovieMotionHumanAuthoring.part({
-          primitives: [arm],
-          variations: [wander.use],
-        }),
-        AutoMovieMotionHumanCustody.carry(context, {
-          phases,
-          prop: params.bow,
-          sides: ["right"],
-          start: "start",
-          end: "end",
-        }),
-      ],
+      prop: params.bow,
+      sides: ["right"],
+      start: "start",
+      end: "end",
     });
-  const fingers: IAutoMovieMotionPropHold["fingers"] = composed.holds?.find(
-    (hold: IAutoMovieMotionPropHold): boolean =>
-      hold.side === "right" && hold.prop === params.bow,
-  )?.fingers;
+  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+    base,
+    clock: phases.clock,
+    contact: "contact",
+    primitives: [arm],
+  });
+  const fingers: IAutoMovieMotionPropHold["fingers"] = carried.holds[0]?.fingers;
   const endpoints: readonly NonNullable<
     IAutoMovieHumanLimbGoal["limits"]
   >[number][] = [frog.point, tip.point].map((point: IAutoMovieVector3) => ({
     contact: AutoMovieEngineVector3.add(surface, point),
     bound: 0.002,
   }));
-  const goals: IAutoMovieMotionHumanActionPlan = {
-    ...composed,
-    posture: (
-      ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-    ): IAutoMovieMotionHumanPosture => {
-      const posture: IAutoMovieMotionHumanPosture = composed.posture(...args);
+  function prepareFingers(
+    read: IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+      const posture: IAutoMovieMotionHumanPosture = read(
+        t,
+        projection,
+        evaluation,
+      );
       const arm: IAutoMovieHumanLimbGoal | undefined = posture.limbs.rightArm;
       return {
         ...posture,
@@ -360,9 +347,28 @@ function planStroke(
                 rightArm: { ...arm, limits: endpoints },
               },
       };
-    },
-  };
-  return trajectoryArmGoal({
+    };
+  }
+  function addFingers(
+    source: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanActionPlan {
+    const { prepare, preparePosture, ...plain } = source;
+    return {
+      ...plain,
+      posture: prepareFingers(source.posture),
+      ...(preparePosture === undefined
+        ? {}
+        : {
+            preparePosture: (channels) =>
+              prepareFingers(preparePosture.call(source, channels)),
+          }),
+      ...(prepare === undefined
+        ? {}
+        : { prepare: () => addFingers(prepare.call(source)) }),
+    };
+  }
+  const goals: IAutoMovieMotionHumanActionPlan = addFingers(composed);
+  const traced: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
     context,
     plan: goals,
     side: "right",
@@ -372,5 +378,36 @@ function planStroke(
       relax: phases.end,
       end: phases.end,
     },
+  });
+  const plan: ReturnType<typeof planHumanAction> = planHumanAction(
+    traced,
+    context,
+  );
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base:
+      context.carrier === undefined
+        ? prepareHumanPlan(planHumanAction(base, context))
+        : prepareHumanPart({}),
+    decisive: "contact",
+    overlay: true,
+    parts: [
+      prepareHumanPlan(
+        {
+          ...plan,
+          events: [],
+          contacts: plan.contacts.slice(base.contacts.length),
+          hands: ["right"],
+          variations: [wander.use],
+        },
+        {
+          name: "bowViolin.rightArm",
+          channels: ["rightArm", "rightHand"],
+          start: 0,
+          end: phases.end,
+        },
+      ),
+      carried,
+    ],
   });
 }

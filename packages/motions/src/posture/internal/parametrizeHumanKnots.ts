@@ -12,7 +12,7 @@ import type { IHumanPathParameterizationTimed } from "./IHumanPathParameterizati
 import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
 import { floorHumanKnotTiming } from "./floorHumanKnotTiming";
-import { humanKnotTimingExcess } from "./HumanKnotTimingExcess";
+import { prepareHumanKnotTimingExcess } from "./HumanKnotTimingExcess";
 import { prepareHumanLastAtOrBelow } from "./humanLastAtOrBelow";
 import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
@@ -101,6 +101,7 @@ export function parametrizeHumanKnots(
     );
   const at = prepareHumanLastAtOrBelow(stations, path.length - 1);
   const states = path.map((segment) => prepareHumanQuinticSegmentState(segment));
+  const excess = path.map(prepareHumanKnotTimingExcess);
   function curve(s: number): IHumanQuinticSegmentState {
     const j: number = at(s);
     return states[j]!(s - stations[j]!);
@@ -119,10 +120,10 @@ export function parametrizeHumanKnots(
       if ((gridpoints[i + 1]! - gridpoints[i]!) / 2 < least) continue;
       const j: number = at(gridpoints[i]!);
       const limit: IHumanKnotTimingLimit = segments[j]!;
-      const bound: IHumanKnotTimingExcessExcess = humanKnotTimingExcess(
-        path[j]!,
+      const bound: IHumanKnotTimingExcessExcess = excess[j]!(
         gridpoints[i]! - stations[j]!,
         gridpoints[i + 1]! - stations[j]!,
+      )(
         timed.velocities[i]! ** 2,
         timed.velocities[i + 1]! ** 2,
         timed.accelerations[i]!,
@@ -141,7 +142,7 @@ export function parametrizeHumanKnots(
         times: timed.times,
         velocities: timed.velocities,
         accelerations: timed.accelerations,
-        duration: timed.times[timed.times.length - 1]!,
+        end: timed.times[timed.times.length - 1]!,
       };
     if (pass === HUMAN_KNOT_TIMING_MAX_REFINEMENT)
       throw new Error(

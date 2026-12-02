@@ -207,14 +207,41 @@ export namespace AutoMovieEngineMotionCrowd {
     const pushed: (
       hit: steerAutoMovieCrowdGeometry.IHit | null,
     ) => IPush | null = preparePush(t0);
-    const footprints: readonly ((t: number) => IAutoMovieVector3[])[] =
-      obstacles.map(steerAutoMovieCrowdGeometry.prepareFootprint);
-    const velocities: readonly ((t: number) => IAutoMovieVector3)[] =
-      obstacles.map(steerAutoMovieCrowdGeometry.prepareVelocity);
     const prepareObstacle: (
       corners: readonly IAutoMovieVector3[],
     ) => steerAutoMovieCrowdGeometry.IObstacle =
       steerAutoMovieCrowdGeometry.prepareObstacle(t0, h);
+    function placeObstacle(
+      corners: readonly IAutoMovieVector3[],
+      velocity: IAutoMovieVector3,
+    ): IPlaced {
+      const edges: readonly steerAutoMovieCrowdGeometry.IEdge[] =
+        steerAutoMovieCrowdGeometry.edgesOf(corners);
+      return {
+        velocity,
+        distance: steerAutoMovieCrowdGeometry.prepareSignedDistance(edges),
+        polygon: steerAutoMovieCrowdGeometry.preparePolygon(edges),
+        line: prepareObstacle(corners),
+      };
+    }
+    const obstacleReaders: readonly IObstacleReader[] = obstacles.map(
+      (obstacle: IAutoMovieCrowdAgent.IObstacle): IObstacleReader => {
+        if (obstacle.motion === undefined) {
+          const placed: IPlaced = placeObstacle(obstacle.footprint, { x: 0, y: 0, z: 0 });
+          return { place: () => placed, distanceAt: () => placed.distance };
+        }
+        const footprint = steerAutoMovieCrowdGeometry.prepareFootprint(obstacle);
+        const velocity = steerAutoMovieCrowdGeometry.prepareVelocity(obstacle);
+        return {
+          place: (t: number): IPlaced => placeObstacle(footprint(t), velocity(t)),
+          distanceAt: (t: number): steerCrowdContacts.Distance =>
+            steerAutoMovieCrowdGeometry.prepareSignedDistance(
+              steerAutoMovieCrowdGeometry.edgesOf(footprint(t)),
+            ),
+        };
+      },
+    );
+    const obstacleDistances = obstacleReaders.map(({ distanceAt }) => distanceAt);
 
     // The right-hand side over the stacked state [x, z, vx, vz] per agent in canonical order.
     function f(
@@ -241,21 +268,8 @@ export namespace AutoMovieEngineMotionCrowd {
         Math.max(NEIGHBOURHOOD, 2 * (widest + fastest * t0)),
       );
       const dx: number[] = new Array<number>(4 * n).fill(0);
-      const placed: readonly IPlaced[] = footprints.map(
-        (
-          footprint: (t: number) => IAutoMovieVector3[],
-          o: number,
-        ): IPlaced => {
-          const corners: IAutoMovieVector3[] = footprint(t);
-          const edges: readonly steerAutoMovieCrowdGeometry.IEdge[] =
-            steerAutoMovieCrowdGeometry.edgesOf(corners);
-          return {
-            velocity: velocities[o]!(t),
-            distance: steerAutoMovieCrowdGeometry.prepareSignedDistance(edges),
-            polygon: steerAutoMovieCrowdGeometry.preparePolygon(edges),
-            line: prepareObstacle(corners),
-          };
-        },
+      const placed: readonly IPlaced[] = obstacleReaders.map(
+        ({ place }: IObstacleReader): IPlaced => place(t),
       );
       for (const [k, agent] of walkers.entries()) {
         if (t < agent.start) continue;
@@ -447,7 +461,7 @@ export namespace AutoMovieEngineMotionCrowd {
     const { arrival, contacts }: steerCrowdContacts.IResult =
       steerCrowdContacts(
         seated,
-        obstacles,
+        obstacleDistances,
         trajectory,
         props.start,
         props.end,
@@ -701,11 +715,17 @@ export namespace AutoMovieEngineMotionCrowd {
   }
 
   /*
-   * One obstacle at one evaluation.
+   * The steering and contact readers for one obstacle.
    */
+  interface IObstacleReader {
+    place: (t: number) => IPlaced;
+    distanceAt: steerCrowdContacts.DistanceAt;
+  }
+
+  /* One obstacle at one evaluation. */
   interface IPlaced {
     velocity: IAutoMovieVector3;
-    distance: (px: number, pz: number) => number;
+    distance: steerCrowdContacts.Distance;
     polygon: (
       px: number,
       pz: number,

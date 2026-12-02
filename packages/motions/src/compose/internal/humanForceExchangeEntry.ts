@@ -49,11 +49,12 @@ export function prepareHumanForceExchangeEntry(
   const read: ReturnType<typeof preparePoseBones> = preparePoseBones(
     context.body,
   );
+  const partner: (t: number) => IAutoMovieResolvedBones = reader.prepareBones();
   return (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
   ): IAutoMovieVector3 => {
-    const theirs: IAutoMovieResolvedBones = reader.bones(t);
+    const theirs: IAutoMovieResolvedBones = partner(t);
     const region: IAutoMovieVector3 = regionOn(theirs);
     const centre: IAutoMovieVector3 = stance(theirs).centre;
     const fulcrum: IAutoMovieVector3 = fulcrumOn(read(resolve(posture).pose));

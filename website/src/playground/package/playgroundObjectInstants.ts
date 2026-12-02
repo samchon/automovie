@@ -1,8 +1,5 @@
 import { AutoMovieEngineScheduleCut } from "@automovie/engine";
-import type {
-  IAutoMovieIntent,
-  IAutoMovieMotionHumanSegment,
-} from "@automovie/interface";
+import type { IAutoMovieIntent } from "@automovie/interface";
 import type { AutoMovieMotionHumanPerformance } from "@automovie/motions";
 
 import type { IPlaygroundComposition } from "../structures/IPlaygroundComposition";
@@ -173,41 +170,11 @@ export namespace playgroundObjectInstants {
     composition: IPlaygroundComposition,
     performance: AutoMovieMotionHumanPerformance,
   ): IPlaygroundComposition {
-    const segments: IAutoMovieMotionHumanSegment[] =
-      composition.performers.flatMap(
-        (
-          performer: IPlaygroundComposition.IPerformer,
-        ): IAutoMovieMotionHumanSegment[] => [
-          ...performance.segments(performer.subject),
-        ],
-      );
     function second(at: IPlaygroundComposition.Seconds): number {
       if (typeof at === "number") return at;
       return Math.max(
         ...at.map((instant: IPlaygroundComposition.IInstant): number => {
-          const segment: IAutoMovieMotionHumanSegment | undefined =
-            segments.find(
-              (s: IAutoMovieMotionHumanSegment): boolean => s.id === instant.of,
-            );
-          if (segment === undefined)
-            throw new Error(
-              `No action anchored ${instant.of} is placed for an object to wait on`,
-            );
-          const duration: number = segment.plan.duration;
-          const share: number | undefined =
-            instant.event === "start"
-              ? 0
-              : instant.event === "end"
-                ? 1
-                : segment.plan.events.find(
-                    (event: { name: string }): boolean =>
-                      event.name === instant.event,
-                  )?.share;
-          if (share === undefined)
-            throw new Error(
-              `The action ${instant.of} has no event ${instant.event}; its events are start, ${segment.plan.events.map((event: { name: string }): string => event.name).join(", ")}, end`,
-            );
-          return segment.start + share * duration + (instant.offset ?? 0);
+          return performance.time(instant);
         }),
       );
     }

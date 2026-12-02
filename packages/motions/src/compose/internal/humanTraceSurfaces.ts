@@ -5,11 +5,11 @@ import type { IHumanTraceTimed } from "./IHumanTraceTimed";
  * The window's spans the path lies on the surface, in action seconds.
  */
 export function prepareHumanTraceSurfaces(
-  traced: IHumanTraceTimed,
+  { timed }: IHumanTraceTimed,
 ): (start: number, end: number) => IHumanTraceSurface[] {
-  const total: number = traced.timed.end;
+  const total: number = timed.end;
   return (start: number, end: number): IHumanTraceSurface[] =>
-    traced.timed.surfaces.map(
+    timed.surfaces.map(
       (span: IHumanTracePathSpan): IHumanTraceSurface => ({
         start:
           span.start === 0
@@ -21,6 +21,27 @@ export function prepareHumanTraceSurfaces(
             : start + (end - start) * (span.end / total),
       }),
     );
+}
+
+/*
+ * The two endpoints and every pen transition, in order. A transition
+ * borders at least one surface span.
+ */
+export function humanTraceStops(
+  spans: readonly IHumanTraceSurface[],
+  start: number,
+  end: number,
+): number[] {
+  return [
+    ...new Set([
+      start,
+      ...spans.flatMap((span: IHumanTraceSurface): number[] => [
+        span.start,
+        span.end,
+      ]),
+      end,
+    ]),
+  ];
 }
 
 /*

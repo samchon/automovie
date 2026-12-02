@@ -198,6 +198,7 @@ export namespace StaggerPendulum {
     fixed: staggerPendulumEntry.IFixed,
   ): StaggerPendulum {
     const { w, centre, soles }: staggerPendulumEntry.IFixed = fixed;
+    const inverseFrequency: number = 1 / w;
     const pushed: IAutoMovieVector3 = flat(push);
     const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
       AutoMovieEngineMath.prepareConvexHull2D();
@@ -215,7 +216,7 @@ export namespace StaggerPendulum {
     function xi(state: staggerRecover.IState): IAutoMovieVector3 {
       return AutoMovieEngineVector3.add(
         state.s,
-        AutoMovieEngineVector3.scale(state.v, 1 / w),
+        AutoMovieEngineVector3.scale(state.v, inverseFrequency),
       );
     }
 
@@ -237,46 +238,49 @@ export namespace StaggerPendulum {
     function captured(state: staggerRecover.IState): boolean {
       const base: IAutoMovieVector3[] = bearing(state, ["left", "right"]);
       return (
-        base.length >= 3 && AutoMovieEngineMath.pointInHull(xi(state), base)
+        base.length >= 3 && AutoMovieEngineMath.preparePointInHull(base)(xi(state))
       );
     }
     function pressure(state: staggerRecover.IState): IAutoMovieVector3 {
       const last: staggerRecover.IPhase | undefined = state.phases.at(-1);
       return last === undefined
         ? staggerNearest.prepare(bearing(state, ["left", "right"]))(xi(state))
-        : (last.to ?? last.p);
+        : last.p;
+    }
+    function prepareHeld({ p, s, v }: staggerRecover.IPhaseState): staggerRecover.IPhase["read"] {
+      const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(s, p);
+      return (t: number): staggerRecover.IPhaseState => {
+        const ch: number = Math.cosh(w * t);
+        const sh: number = Math.sinh(w * t);
+        return {
+          p,
+          s: AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.add(p, AutoMovieEngineVector3.scale(offset, ch)),
+            AutoMovieEngineVector3.scale(v, sh / w),
+          ),
+          v: AutoMovieEngineVector3.add(
+            AutoMovieEngineVector3.scale(offset, w * sh),
+            AutoMovieEngineVector3.scale(v, ch),
+          ),
+        };
+      };
     }
     function advance(
       state: staggerRecover.IState,
       p: IAutoMovieVector3,
       duration: number,
     ): staggerRecover.IState {
-      const ch: number = Math.cosh(w * duration);
-      const sh: number = Math.sinh(w * duration);
+      const read: staggerRecover.IPhase["read"] = prepareHeld({ p, s: state.s, v: state.v });
+      const end: staggerRecover.IPhaseState = read(duration);
       return {
         feet: state.feet,
         phases: [
           ...state.phases,
-          { start: state.t, p, s: state.s, v: state.v },
+          { start: state.t, p, read },
         ],
         steps: state.steps,
-        s: AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(
-            p,
-            AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.subtract(state.s, p),
-              ch,
-            ),
-          ),
-          AutoMovieEngineVector3.scale(state.v, sh / w),
-        ),
-        v: AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.subtract(state.s, p),
-            w * sh,
-          ),
-          AutoMovieEngineVector3.scale(state.v, ch),
-        ),
+        s: end.s,
+        v: end.v,
         t: state.t + duration,
       };
     }
@@ -322,7 +326,7 @@ export namespace StaggerPendulum {
           )(duration);
         return AutoMovieEngineVector3.add(
           end.s,
-          AutoMovieEngineVector3.scale(end.v, 1 / w),
+          AutoMovieEngineVector3.scale(end.v, inverseFrequency),
         );
       };
       let p1: IAutoMovieVector3 = nearest(xi(state));
@@ -334,24 +338,23 @@ export namespace StaggerPendulum {
       }
 
       // One span in closed form over the whole shift (`staggerTransfer`).
-      const end: ReturnType<ReturnType<typeof prepareStaggerTransfer>> =
-        prepareStaggerTransfer(
-          { p: p0, s: state.s, v: state.v },
-          p1,
-          duration,
-          w,
-        )(duration);
+      const shift: ReturnType<typeof prepareStaggerTransfer> =
+        prepareStaggerTransfer({ p: p0, s: state.s, v: state.v }, p1, duration, w);
+      const end: staggerRecover.IPhaseState = shift(duration);
+      const rest: staggerRecover.IPhase["read"] = prepareHeld(end);
       return {
         feet: state.feet,
         phases: [
           ...state.phases,
           {
             start: state.t,
-            p: p0,
-            s: state.s,
-            v: state.v,
-            to: p1,
-            duration,
+            p: p1,
+            read: (t: number): staggerRecover.IPhaseState =>
+              t < duration
+                ? shift(t)
+                : t === duration
+                  ? { ...end, s: { ...end.s } }
+                  : rest(t - duration),
           },
         ],
         steps: state.steps,
@@ -376,7 +379,7 @@ export namespace StaggerPendulum {
         return flat(
           AutoMovieEngineVector3.add(
             end.s,
-            AutoMovieEngineVector3.scale(end.v, 1 / w),
+            AutoMovieEngineVector3.scale(end.v, inverseFrequency),
           ),
         );
       };

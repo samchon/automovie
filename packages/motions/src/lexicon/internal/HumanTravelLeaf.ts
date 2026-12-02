@@ -4,13 +4,12 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanTravelLeaf,
+  IAutoMovieMotionHumanTemplate,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -19,6 +18,9 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { prepareStand } from "../../compose/locomotion/prepareStand";
+import { planHumanAction } from "../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanTravelLeafWalk } from "./humanTravelLeafWalk";
 
@@ -56,18 +58,10 @@ export namespace HumanTravelLeaf {
   /*
    * Open a door by its handle and hold it for the action's duration.
    */
-  export const openDoor: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTravelLeaf.IParams> =
-    AutoMovieMotionHumanAuthoring.law<IAutoMovieMotionHumanTravelLeaf.IParams>({
-      name: "openDoor",
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [
-          { target: "walk", window: { start: 0, end: 1 }, blend: "deliberate" },
-        ],
-      }),
-      yields: ["head"],
-      plan: (
+  export const openDoor: IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanTravelLeaf.IParams> =
+      (
         context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTravelLeaf.IParams>,
-      ): IAutoMovieMotionHumanAuthoring.IAct => {
+      ): IAutoMovieMotionHumanPrepared => {
         const p: IAutoMovieMotionHumanTravelLeaf.IParams = context.params;
         const side: AutoMovieHumanSide = p.hand ?? "right";
         const door: IAutoMovieMotionHumanPropReader = context.prop(p.door);
@@ -96,12 +90,10 @@ export namespace HumanTravelLeaf {
             (a: IAutoMovieAffordance): boolean => a.id === p.handle,
           );
         const reach: number = AutoMovieEngineVector3.distance(
-          AutoMovieMotionHumanFrame.at(context, {
+          AutoMovieMotionHumanFrame.prepareAt(context, {
             target: { type: "link", link: `${side}Hand` },
-            seconds: 0,
-          }).position,
-          AutoMovieMotionHumanFrame.at(context, { target: handle, seconds: 0 })
-            .position,
+          })(0).position,
+          AutoMovieMotionHumanFrame.prepareAt(context, { target: handle })(0).position,
         );
         const phases: IAutoMovieMotionHumanPhases<Instant> =
           AutoMovieMotionHumanPhases.sequence(context, {
@@ -137,8 +129,11 @@ export namespace HumanTravelLeaf {
         // Standing while the arm holds the handle from there; walking round
         // with the leaf, the take's stance kept in its frame, once standing
         // would lose it.
-        const standing: IAutoMovieMotionHumanActionPlan =
-          AutoMovieMotionHumanBase.stand(context, { phases });
+        AutoMovieMotionHumanBase.requireStanding(context);
+        const standing: IAutoMovieMotionHumanActionPlan = {
+          ...prepareStand({ ...context, params: {} })(phases.end),
+          events: [],
+        };
         const walked: IAutoMovieMotionHumanActionPlan | null =
           humanTravelLeafWalk.plan(context, {
             duration: phases.end,
@@ -148,9 +143,16 @@ export namespace HumanTravelLeaf {
             standing,
           });
         const base: IAutoMovieMotionHumanActionPlan = walked ?? standing;
-        return {
+        const preparedBase = prepareHumanPlan(planHumanAction(base, context));
+        return AutoMovieMotionHumanAuthoring.prepare(context, {
+          interrupts: AutoMovieMotionHumanCut.table({
+            rows: [
+              { target: "walk", window: { start: 0, end: 1 }, blend: "deliberate" },
+            ],
+          }),
+          yields: ["head"],
           phases,
-          base,
+          base: preparedBase,
           parts: [
             AutoMovieMotionHumanGrip.on(
               context,
@@ -168,17 +170,15 @@ export namespace HumanTravelLeaf {
                 recourse: ["lean"],
                 // The reach's recourse judges the handle on this base, as
                 // the reach check at prepare does.
-                beneath: (t: number): IAutoMovieMotionHumanPosture =>
-                  base.posture(t),
+                beneath: preparedBase,
                 // The closure opens the hand on the way, fitted to the
                 // leaning reach.
                 digits: { open: "closure" },
               },
             ),
           ],
-        };
-      },
-    });
+        });
+      };
 }
 
 /*

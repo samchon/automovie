@@ -7,13 +7,13 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { crawlChain } from "./crawlChain";
 import { crawlFrame } from "./crawlFrame";
 import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 
 /*
  * The inchworm's posture at a placement of its hands and feet, by its
@@ -46,8 +46,7 @@ export namespace crawlInchwormPose {
    * Parameter laid: The existing fixed palm reader, or its original preparation
    * when absent.
    * Returns: A fresh clinical-posture builder for current local-metre
-   * foot-ball/wrist coordinates, borrowing optional FK/ROM inputs only during
-   * each actual synchronous call.
+   * foot-ball and wrist coordinates.
    */
   export function prepare(
     body: IAutoMovieMotionHumanBody,
@@ -60,39 +59,36 @@ export namespace crawlInchwormPose {
   ): (
     feet: Record<AutoMovieHumanSide, number>,
     wrists: Record<AutoMovieHumanSide, number>,
-    projector?: IAutoMovieMotionHumanPosture.Projection,
   ) => IAutoMovieMotionHumanLieDown.IPose {
     const DEG: number = 180 / Math.PI;
     const sides: readonly ["left", "right"] = ["left", "right"];
     const yaw: number = frame.yaw;
-    const floor: ReturnType<typeof humanFramePrepare> =
-      humanFramePrepare(frame);
+    const floor: ReturnType<typeof prepareHumanFrame> =
+      prepareHumanFrame(frame);
     const knee: number = KNEE * body.measure.shank;
     const pivots: Record<
       AutoMovieHumanSide,
-      ReturnType<typeof prepareHumanFootPivot>
+      ReturnType<ReturnType<typeof prepareHumanFootPivot>>
     > = {
-      left: prepareHumanFootPivot(
-        body,
-        "left",
-        "mtp",
+      left: prepareHumanFootPivot(body, "left", "mtp")(
         { x: 0, y: 0, z: 0 },
         yaw,
       ),
-      right: prepareHumanFootPivot(
-        body,
-        "right",
-        "mtp",
+      right: prepareHumanFootPivot(body, "right", "mtp")(
         { x: 0, y: 0, z: 0 },
         yaw,
       ),
     };
     const contacts: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-      left: { ...humanFootOffset(body, "left", "mtp") },
-      right: { ...humanFootOffset(body, "right", "mtp") },
+      left: prepareHumanFootOffset(body, "left", "mtp")(),
+      right: prepareHumanFootOffset(body, "right", "mtp")(),
     };
     const rootFor: ReturnType<typeof crawlFrame.prepareRootFor> =
       crawlFrame.prepareRootFor(body);
+    const posed: ReturnType<typeof crawlFrame.preparePosed> =
+      crawlFrame.preparePosed(body, yaw);
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
     return (
       feet: Record<AutoMovieHumanSide, number>,
       wrists: Record<AutoMovieHumanSide, number>,
@@ -108,12 +104,7 @@ export namespace crawlInchwormPose {
         ) *
           DEG -
         chain.lean;
-      const target: IAutoMovieMotionHumanPosture = crawlFrame.preparePosed(
-        body,
-        yaw,
-        pitch,
-        0,
-      )(1, 0);
+      const target: IAutoMovieMotionHumanPosture = posed(pitch, 0, 1, 0);
       const posture: IAutoMovieMotionHumanPosture = {
         ...target,
         root: rootFor(
@@ -148,17 +139,19 @@ export namespace crawlInchwormPose {
         };
         posture.joints[`${side}Toes`] = [shape.heel, 0, 0];
       }
-      const placed: IAutoMovieMotionHumanPosture = laid(
-        posture,
-        (side: AutoMovieHumanSide): IAutoMovieVector3 =>
-          floor.point({
+      function palm(side: AutoMovieHumanSide): IAutoMovieVector3 {
+        return floor.point({
             x: chain.palms[side],
             y: 0,
             z: wrists[side] - chain.wrists[side].z,
-          }),
+        });
+      }
+      const placed: IAutoMovieMotionHumanPosture = laid(
+        posture,
+        { left: palm("left"), right: palm("right") },
       );
       const joints: IAutoMovieMotionHumanLieDown.IPose["joints"] = {};
-      for (const j of resolveHumanPosture(body, placed).pose.joints)
+      for (const j of resolve(placed).pose.joints)
         joints[j.bone] = [j.flexion ?? 0, j.abduction ?? 0, j.twist ?? 0];
       return { pitch: posture.pitch, roll: 0, joints };
     };

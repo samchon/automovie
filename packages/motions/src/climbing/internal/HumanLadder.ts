@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
 /*
@@ -74,7 +74,13 @@ export function HumanLadder(
   AutoMovieMotionHumanRefusal.Bound.within("spacing", spacing, 0.25, 0.36, "m");
   const lean: number =
     (Math.acos(Math.min(1, Math.max(-1, rise.y / spacing))) * 180) / Math.PI;
-  AutoMovieMotionHumanRefusal.Bound.within("lean", lean, 0, HumanLadder.UPRIGHT, "degrees");
+  AutoMovieMotionHumanRefusal.Bound.within(
+    "lean",
+    lean,
+    0,
+    HumanLadder.UPRIGHT,
+    "degrees",
+  );
   const out: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.multiply(
       frame.rotation,
@@ -151,7 +157,13 @@ export function HumanLadder(
       material[index - 1]!.center,
     );
     const gap: number = AutoMovieEngineVector3.length(step);
-    AutoMovieMotionHumanRefusal.Bound.within(`${material[index]!.id}.spacing`, gap, 0.25, 0.36, "m");
+    AutoMovieMotionHumanRefusal.Bound.within(
+      `${material[index]!.id}.spacing`,
+      gap,
+      0.25,
+      0.36,
+      "m",
+    );
     AutoMovieMotionHumanRefusal.Bound.within(
       `${material[index]!.id}.lean`,
       (Math.atan2(Math.hypot(step.x, step.z), step.y) * 180) / Math.PI,
@@ -205,7 +217,7 @@ export namespace HumanLadder {
     x: number,
     surface?: "center" | "crown",
   ) => IAutoMovieVector3 {
-    const frame: IHumanFramePrepared = humanFramePrepare(ladder.frame);
+    const frame: IHumanFramePrepared = prepareHumanFrame(ladder.frame);
     const spacing: number = ladder.spacing;
     const ahead: number = ladder.ahead;
     const radius: number = ladder.radius;
@@ -243,4 +255,4 @@ export namespace HumanLadder {
 /*
  * The alternatives of `OfContext`'s site.
  */
-type OfContext = "prop" | "start";
+type OfContext = "prop" | "offset";

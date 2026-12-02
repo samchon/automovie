@@ -19,7 +19,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
+import { prepareHumanFrame } from "../../posture/internal/humanFramePrepare";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
 /*
@@ -239,7 +239,7 @@ export function prepareFloorSeat(
       bones[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition;
     const rightHip: IAutoMovieVector3 =
       bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition;
-    const floor: IHumanFramePrepared = humanFramePrepare({
+    const floor: IHumanFramePrepared = prepareHumanFrame({
       origin: {
         x: (leftHip.x + rightHip.x) / 2,
         y: 0,

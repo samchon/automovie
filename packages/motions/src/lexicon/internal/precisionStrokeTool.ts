@@ -15,11 +15,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
+import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
 import { StrikingQuality } from "../../striking/internal/StrikingQuality";
 import type { PrecisionStrokeForms } from "./PrecisionStrokeForms";
-import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
+import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
 
 /*
  * What a precision stroke strikes with, read from the implement as the hand
@@ -55,11 +56,11 @@ export function precisionStrokeTool(
   const read: IAutoMovieMotionHumanStrikingHeld.ITool =
     held === undefined
       ? StrikingHeld.bare(body, side)
-      : StrikingHeld.read(held, { tip: form.point });
+      : StrikingHeldFrame.read(held, { tip: form.point });
   const face: IAutoMovieVector3 =
     held === undefined
       ? palm(body, side, entry)
-      : humanHeldPoint(held, form.point).direction;
+      : prepareHumanHeldPoint(held)(form.point).direction;
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool =
     form.point === "tip"
       ? read
@@ -128,11 +129,11 @@ function palm(
 ): IAutoMovieVector3 {
   const hand: "leftHand" | "rightHand" =
     side === "left" ? "leftHand" : "rightHand";
-  const bones: IAutoMovieResolvedBones = poseBones(body, entry, [hand]);
+  const bones: IAutoMovieResolvedBones = preparePoseBones(body, [hand])(entry);
   return AutoMovieEngineQuaternion.rotateVector(
     AutoMovieEngineQuaternion.inverse(
       bones[AutoMovieEngineBoneIndex[hand]]!.worldRotation,
     ),
-    HumanHand.frame(body, bones, side, "palm").normal,
+    HumanHand.prepareFrame(body, side, "palm")(bones).normal,
   );
 }

@@ -19,14 +19,15 @@ export interface IAutoMovieEnginePhysicalSimulationCheckpointCapture {
     | "bones"
     | "segments"
     | "released"
-    | "contactReleased"
+    | "contactReleaseOrder"
     | "planned"
     | "supportPlanned"
     | "contactTargets"
     | "handoffs"
     | "settled"
     | "still"
-  >;
+  > &
+    Partial<Pick<IAutoMovieEnginePhysicalBinding, "spans">>;
   /** Open contact episodes. */
   active: readonly IAutoMovieContactReceipt[];
   /** Completed fixed step that keys the snapshots. */

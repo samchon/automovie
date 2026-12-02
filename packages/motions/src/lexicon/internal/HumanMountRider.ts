@@ -25,7 +25,6 @@ import { HumanMountReach } from "./HumanMountReach";
 import { prepareHumanMountRiderFreeHands } from "./HumanMountRiderFreeHands";
 import type { HumanRideHands } from "./HumanRideHands";
 import { prepareAnkleRidePedalFoot } from "./ankleRidePedalFoot";
-import { preparePlaceRideReinPalm } from "./placeRideReinPalm";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 
 /*
@@ -146,13 +145,13 @@ export namespace HumanMountRider {
       }
       if (material.reinPalm !== undefined)
         return {
-          ...preparePlaceRideReinPalm(material.reinPalm)(
+          ...material.reinPalm.wrist(
             grip,
             fingers,
             material.cross,
           ),
           fingers,
-          contact: material.reinPalm.point,
+          contact: material.reinPalm.frame.point,
         };
       return {
         point: AutoMovieEngineVector3.add(

@@ -318,6 +318,10 @@ function prepareBuild(
   base?: Readonly<Record<string, IAutoMovieRigidTransform>>,
   previous?: readonly number[],
 ) => Record<string, IAutoMovieRigidTransform> {
+  const updates = joints.map((joint, index) => ({
+    project: AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(joint),
+    set: AutoMovieEnginePhysics.prepareSetPhysicalTargetJointRotation(joint, descendants[index]!),
+  }));
   return (
     input: Pick<IPhysicalTargetForestInput, "targets">,
     parameters: readonly number[],
@@ -328,7 +332,7 @@ function prepareBuild(
     for (const [index, { at }] of coordinates.entries())
       if (previous === undefined || parameters[index] !== previous[index])
         changed[at] = true;
-    const poses: Record<string, IAutoMovieRigidTransform> = base
+    let poses: Record<string, IAutoMovieRigidTransform> = base
       ? { ...base }
       : Object.fromEntries(
           Object.entries(input.targets).map(
@@ -348,7 +352,7 @@ function prepareBuild(
       for (const [at, bones] of descendants.entries())
         if (changed[at])
           for (const bone of bones) poses[bone] = { ...base[bone]! };
-    for (const [at, joint] of joints.entries()) {
+    for (const [at, update] of updates.entries()) {
       if (base && !changed[at]) continue;
       const relative: IAutoMovieRigidTransform["rotation"] = {
         x: 0,
@@ -364,11 +368,9 @@ function prepareBuild(
           ) / 2,
         );
       const norm: number = Math.hypot(relative.x, relative.y, relative.z, 1);
-      AutoMovieEnginePhysics.setPhysicalTargetJointRotation(
+      poses = update.set(
         poses,
-        joint,
-        descendants[at]!,
-        AutoMovieEnginePhysics.projectPhysicalJointRotation(joint, {
+        update.project({
           x: relative.x / norm,
           y: relative.y / norm,
           z: relative.z / norm,

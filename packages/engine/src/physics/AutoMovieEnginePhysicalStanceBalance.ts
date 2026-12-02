@@ -149,6 +149,7 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
     dt: number,
   ): (input: IIntegrateInput) => IIntegral {
     const share: number = Math.min(1, dt / LOAD_SECONDS);
+    const gain: number = INTEGRAL * share;
     return (input: IIntegrateInput): IIntegral => {
       const { state, result } = input;
       const last: AutoMovieEnginePhysicalIcpPlannerTools.IFloor | undefined =
@@ -175,14 +176,12 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
       const omega2: number = result.omega * result.omega;
       const x: number =
         state.bias.x +
-        INTEGRAL *
-          share *
+        gain *
           (result.pressure.x -
             (input.real?.x ?? result.center.x - acceleration.x / omega2));
       const z: number =
         state.bias.z +
-        INTEGRAL *
-          share *
+        gain *
           (result.pressure.z -
             (input.real?.z ?? result.center.z - acceleration.z / omega2));
       const size: number = Math.hypot(x, z);

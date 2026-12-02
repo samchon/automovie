@@ -18,41 +18,41 @@ import type { IAutoMovieRenderFilmProduction } from "../IAutoMovieRenderFilmProd
  * `marks=joint` or `marks=contact` draws the same thing in every host. Call it
  * after the film's `seek` to the same second.
  */
-export function markFilmProduction(
+export function prepareMarkFilmProduction(
   production: Pick<IAutoMovieRenderFilmProduction, "marks" | "performance">,
-  seconds: number,
-): IAutoMovieMark[] {
+): (t: number) => IAutoMovieMark[] {
   const performance: IAutoMovieRenderFilmProduction["performance"] =
     production.performance;
   if (performance === undefined)
-    return [...(production.marks?.(seconds) ?? [])];
-  const supports:
-    | ReturnType<NonNullable<typeof performance.supports>>
-    | undefined = performance.supports?.();
-  return [
-    ...(production.marks?.(seconds) ?? []),
-    ...AutoMovieEnginePhysicalSkeleton.mark({
-      bodies: performance.bodies,
-      frame: performance.frame(),
-    }),
-    ...AutoMovieEngineCompositionContact.markContacts({
-      receipts: performance.contacts(),
-      seconds,
-      metresPerNewton: performance.metresPerNewton,
-      ...(performance.maximumArrowLength === undefined
-        ? {}
-        : { maximumLength: performance.maximumArrowLength }),
-      ...(performance.ownership === undefined
-        ? {}
-        : { ownership: performance.ownership() }),
-    }),
-    ...(supports === undefined
-      ? []
-      : AutoMovieEngineCompositionContact.markSupportWrenches({
-          wrenches: supports.wrenches,
-          interval: supports.interval,
-          seconds,
-          metresPerNewton: performance.metresPerNewton,
-        })),
-  ];
+    return (t) => [...(production.marks?.(t) ?? [])];
+  const markSkeleton = AutoMovieEnginePhysicalSkeleton.prepareMark(
+    performance.bodies,
+  );
+  const { metresPerNewton, maximumArrowLength } = performance;
+  return (t): IAutoMovieMark[] => {
+    const supports:
+      | ReturnType<NonNullable<typeof performance.supports>>
+      | undefined = performance.supports?.();
+    return [
+      ...(production.marks?.(t) ?? []),
+      ...markSkeleton(performance.frame()),
+      ...AutoMovieEngineCompositionContact.prepareMarkContacts({
+        receipts: performance.contacts(),
+        metresPerNewton,
+        ...(maximumArrowLength === undefined
+          ? {}
+          : { maximumLength: maximumArrowLength }),
+        ...(performance.ownership === undefined
+          ? {}
+          : { ownership: performance.ownership() }),
+      })(t),
+      ...(supports === undefined
+        ? []
+        : AutoMovieEngineCompositionContact.prepareMarkSupportWrenches({
+            wrenches: supports.wrenches,
+            interval: supports.interval,
+            metresPerNewton,
+          })(t)),
+    ];
+  };
 }

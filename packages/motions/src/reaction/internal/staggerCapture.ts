@@ -45,13 +45,14 @@ export function prepareStaggerCapture(
   }: typeof staggerBounds = staggerBounds;
   const w: number = pendulum.w;
   const body: StaggerPendulum["body"] = pendulum.body;
+  const { left, right }: StaggerPendulum["entered"] = pendulum.entered;
 
   // The most permissive bounds: the farthest sole point from its ankle, the
   // longest measured step, the shortest measured swing.
   const reach: number = Math.max(
     ...(["left", "right"] as const).flatMap(
       (side: AutoMovieHumanSide): number[] =>
-        pendulum.soles[side](pendulum.entered[side]).map(
+        pendulum.outlines[side].map(
           (q: IAutoMovieVector3): number =>
             Math.hypot(
               q.x - pendulum.entered[side].ankle.x,
@@ -68,8 +69,8 @@ export function prepareStaggerCapture(
     Math.max(STEP_LENGTH.forward, STEP_LENGTH.side, STEP_LENGTH.backward) *
       body.measure.stature +
     Math.hypot(
-      pendulum.entered.left.ankle.x - pendulum.entered.right.ankle.x,
-      pendulum.entered.left.ankle.z - pendulum.entered.right.ankle.z,
+      left.ankle.x - right.ankle.x,
+      left.ankle.z - right.ankle.z,
     );
   const shortest: number = Math.min(
     STEP_TIME.forward,
@@ -100,12 +101,8 @@ export function prepareStaggerCapture(
       pendulum.xi(state),
     );
     return Math.min(
-      ...(["left", "right"] as const).map((side: AutoMovieHumanSide): number =>
-        Math.hypot(
-          xi.x - pendulum.entered[side].ankle.x,
-          xi.z - pendulum.entered[side].ankle.z,
-        ),
-      ),
+      Math.hypot(xi.x - left.ankle.x, xi.z - left.ankle.z),
+      Math.hypot(xi.x - right.ankle.x, xi.z - right.ankle.z),
     );
   }
   return {

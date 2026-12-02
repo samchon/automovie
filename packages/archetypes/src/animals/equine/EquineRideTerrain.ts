@@ -81,6 +81,7 @@ export namespace EquineRideTerrain {
     plan: AutoMovieArchetypeTrajectory.IPlan,
     gait: AutoMovieArchetypeQuadrupedGait.Gait | undefined,
     rig: ReturnType<typeof QuadrupedJoints.read>,
+    fixedFooting: boolean,
   ): ITerrain<Id, D> {
     const footwork: EquineFootwork.IPlan = EquineFootwork.prepare(
       species.archetype,
@@ -107,6 +108,7 @@ export namespace EquineRideTerrain {
         species.archetype,
         trajectory.footing,
         footwork.slide !== undefined,
+        animal,
       );
     const corner: QuadrupedCorner.Clear = QuadrupedCorner.of(trajectory.footing);
     function mover(
@@ -130,6 +132,7 @@ export namespace EquineRideTerrain {
         rig.limbs[limb][4]!,
         rig.limbs[limb][0]!,
         ground,
+        fixedFooting,
       );
     }
     const banked: boolean =

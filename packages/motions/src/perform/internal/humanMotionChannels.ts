@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
+  IAutoMovieMotionHumanPreparedAim,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
@@ -64,6 +65,11 @@ function written(
     case "level":
       return [motionHumanChannel(track.bone)];
     case "aim":
-      return track.bones.map(motionHumanChannel);
+      return track.chain.map(
+        ({
+          bone,
+        }: IAutoMovieMotionHumanPreparedAim.ILink): AutoMovieMotionHumanChannel =>
+          motionHumanChannel(bone),
+      );
   }
 }

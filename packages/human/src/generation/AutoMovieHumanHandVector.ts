@@ -59,6 +59,6 @@ export namespace AutoMovieHumanHandVector {
   export function hull(points: IAutoMovieHumanHandVector.HullPoints): number {
     return points.length < 3
       ? 0
-      : AutoMovieEnginePlanarHull.perimeter(points, 0, 1);
+      : AutoMovieEnginePlanarHull.preparePerimeter(0, 1)(points);
   }
 }

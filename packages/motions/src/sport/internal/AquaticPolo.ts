@@ -14,12 +14,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPropHold } from "../../perform/internal/HumanPropHold";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { throwObjectLaunch } from "../../throwing/internal/throwObjectLaunch";
 import { AquaticPosture } from "./AquaticPosture";
 
@@ -46,6 +46,9 @@ export namespace AquaticPolo {
     const release: number = 1.28;
     const draw: number = 0.94;
     const relax: number = 1.57;
+    const intoThrow: number = release - draw;
+    const outOfThrow: number = relax - release;
+    const riseHeight: number = keeper ? 0.26 : 0.19;
     // The eggbeater stance: the legs kicking, both hands sculling under the
     // surface.
     const stance: IAutoMovieMotionHumanExerciseKey.ILimb = {
@@ -58,15 +61,18 @@ export namespace AquaticPolo {
     };
     const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
       AquaticPosture.prepareKey(entry.posture);
+    const exercise = ExerciseKey.prepareFrom(body);
+    const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const base: IAutoMovieMotionHumanPosture = keyed(
-      ExerciseKey.from(body, { neck: -5 }, stance),
+      exercise({ neck: -5 }, stance),
     );
     const mouth: number =
-      solveHumanTrunkRegion({
+      prepareHumanTrunkRegion({
         body,
-        posture: base,
         region: "mouth",
-      }).point.y - base.root.y;
+      })(base).point.y - base.root.y;
+    const mouthHeight: number = water + 0.055 - mouth;
+    const phaseOffset: number = params.ratio ?? 0;
 
     /*
      * One leg's researched cycle topology, with provisional angle ranges in
@@ -95,8 +101,7 @@ export namespace AquaticPolo {
       twist: 90,
     };
     const tuck: IAutoMovieMotionHumanPosture = keyed(
-      ExerciseKey.from(
-        body,
+      exercise(
         { yaw: -handed * 8, spine: [-8, 0, -handed * 18], neck: -8 },
         { shoulder: 30, raise: 65, elbow: 55 },
         side === "left" && attack ? cocked : {},
@@ -114,8 +119,7 @@ export namespace AquaticPolo {
     // leaves the water as the kick lifts the body into the throw (`rise`).
     const hold: IAutoMovieMotionHumanPosture = attack
       ? keyed(
-          ExerciseKey.from(
-            body,
+          exercise(
             { neck: -5 },
             stance,
             side === "left" ? cocked : {},
@@ -143,8 +147,7 @@ export namespace AquaticPolo {
       wrist: -10,
     };
     const reach: IAutoMovieMotionHumanPosture = keyed(
-      ExerciseKey.from(
-        body,
+      exercise(
         {
           yaw: attack ? handed * 9 : 0,
           spine: [attack ? 9 : -5, 0, attack ? handed * 16 : 0],
@@ -179,15 +182,14 @@ export namespace AquaticPolo {
     ): (t: number) => IAutoMovieMotionHumanPosture {
       return (t: number): IAutoMovieMotionHumanPosture => {
         t = Math.max(0, Math.min(limit, t));
-        const u: number = Math.PI * 2 * (t / 0.92 + (params.ratio ?? 0));
+        const u: number = Math.PI * 2 * (t / 0.92 + phaseOffset);
         const upper: IAutoMovieMotionHumanPosture =
           t < draw
             ? a(t / draw)
             : t <= release
-              ? b((t - draw) / (release - draw))
-              : c((t - release) / (relax - release));
-        const legs: IAutoMovieMotionHumanPosture["joints"] = ExerciseKey.from(
-          body,
+              ? b((t - draw) / intoThrow)
+              : c((t - release) / outOfThrow);
+        const legs: IAutoMovieMotionHumanPosture["joints"] = exercise(
           {},
           {},
           kick(u),
@@ -198,17 +200,8 @@ export namespace AquaticPolo {
         return {
           ...upper,
           root: along(
-            attack
-              ? 0.24 *
-                  AutoMovieEngineMotionSampling.minimumJerkShare(
-                    Math.min(1, t / minimum),
-                  )
-              : 0,
-            water +
-              0.055 -
-              mouth +
-              (keeper ? 0.26 : 0.19) * rise +
-              0.012 * Math.cos(2 * u),
+            attack ? 0.24 * share(Math.min(1, t / minimum)) : 0,
+            mouthHeight + riseHeight * rise + 0.012 * Math.cos(2 * u),
           ),
           joints: {
             ...upper.joints,
@@ -227,12 +220,13 @@ export namespace AquaticPolo {
     function flight(prop: string): IFlight {
       const preview: ReturnType<typeof preparePosture> =
         preparePosture(minimum);
+      const readGrip = HumanPropHold.prepareFrame(body, { side });
+      const resolve = prepareResolveHumanPosture(body);
+      const socketBone =
+        body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"].bone;
+      const bonesOf = preparePoseBones(body, [socketBone]);
       function grip(t: number): IAutoMovieRigidTransform {
-        return HumanPropHold.frame(
-          body,
-          poseBones(body, resolveHumanPosture(body, preview(t)).pose),
-          { side },
-        );
+        return readGrip(bonesOf(resolve(preview(t)).pose));
       }
       const ballProp: ReturnType<typeof context.prop> = context.prop(prop);
       // A round grip whose aperture is the ball's diameter, centred on the
@@ -260,7 +254,7 @@ export namespace AquaticPolo {
       const velocity: IAutoMovieVector3 | undefined =
         target === undefined
           ? undefined
-          : throwObjectLaunch.aimed(point, target, 24);
+          : throwObjectLaunch.prepareAimed(24)(point, target);
       if (target === undefined || velocity === undefined)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
@@ -279,10 +273,7 @@ export namespace AquaticPolo {
       // composition. Use the planned arc to choose flight time, then aim
       // from that authoritative origin instead of mixing two release frames.
       return {
-        duration: Math.max(
-          minimum,
-          release + flightSeconds + 0.12,
-        ),
+        duration: Math.max(minimum, release + flightSeconds + 0.12),
         launches: [
           {
             prop,
@@ -308,8 +299,7 @@ export namespace AquaticPolo {
       attack && params.prop !== undefined
         ? flight(params.prop)
         : { duration: minimum, launches: [] };
-    const posture: ReturnType<typeof preparePosture> =
-      preparePosture(duration);
+    const posture: ReturnType<typeof preparePosture> = preparePosture(duration);
     const contacts: IAutoMovieMotionHumanContactWindow[] = attack
       ? throwObjectLaunch.held(params.prop, side, release / duration)
       : [];

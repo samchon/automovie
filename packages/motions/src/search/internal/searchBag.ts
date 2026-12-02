@@ -4,6 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
+import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
+import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 import { RUMMAGE } from "./RUMMAGE";
 
 /*
@@ -18,20 +20,28 @@ export function searchBag<Chain extends AutoMovieMotionHumanChainCore>(
   params: IAutoMovieMotionHumanSearch.IBagSearch,
 ): Chain {
   const hand: AutoMovieHumanSide = params.hand ?? "right";
-  const searched: Chain = chain.act("touch", {
-    target: { kind: "prop", subject: params.bag, point: "inside" },
-    hand,
-    kind: "rub",
-    effector: "fingertips",
-    count: RUMMAGE,
+  const searched: Chain = chain.play({
+    name: "touch",
+    template: AutoMovieMotionHumanTouch.touch,
+    params: {
+      target: { kind: "prop", subject: params.bag, point: "inside" },
+      hand,
+      kind: "rub",
+      effector: "fingertips",
+      count: RUMMAGE,
+    },
   });
   // The author decides the outcome: a miss leaves the hand empty and every
   // item at its actual support, so no pickup or transfer event is planned.
   if (params.type === "no-find") return searched;
-  return searched.act("pickUp", {
-    prop: params.item,
-    handle: params.handle,
-    hand,
-    lift: params.depth,
+  return searched.play({
+    name: "pickUp",
+    template: AutoMovieMotionHumanHandling.pickUp,
+    params: {
+      prop: params.item,
+      handle: params.handle,
+      hand,
+      lift: params.depth,
+    },
   });
 }

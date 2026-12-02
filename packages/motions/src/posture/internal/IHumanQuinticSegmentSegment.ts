@@ -3,9 +3,9 @@
  */
 export interface IHumanQuinticSegmentSegment {
   /*
-   * The segment's duration T, seconds, positive.
+   * The segment's end on its local clock, positive seconds from zero.
    */
-  duration: number;
+  end: number;
 
   /*
    * Each coordinate's coefficients b0 to b5 on the normalised time τ = t / T,

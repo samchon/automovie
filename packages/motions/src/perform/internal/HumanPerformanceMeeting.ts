@@ -207,8 +207,7 @@ export namespace HumanPerformanceMeeting {
         HumanPerformanceRead.person(self, other.subject),
         other.subject,
         (): string => "partner",
-        true,
-      )(Infinity);
+      )(Infinity, true);
   }
 
   /*

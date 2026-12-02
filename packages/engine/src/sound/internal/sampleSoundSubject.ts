@@ -33,30 +33,34 @@ import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/Auto
  * `keys` (prepareSampleClipSequence), read for a node's translation and scale. Returns
  * undefined for an id that names none of the three.
  */
-export function sampleSoundSubject(
+export function prepareSampleSoundSubject(
   compiled: IAutoMovieCompiledShotSource,
   subject: string,
-  time: number,
   keys: readonly string[],
+): (
+  t: number,
   sampled: readonly (IAutoMovieSampledChannel | undefined)[],
-): sampleSoundSubject.ISample | undefined {
+) => prepareSampleSoundSubject.ISample | undefined {
   const node: IAutoMovieSceneNode | undefined = compiled.scene.nodes.find(
     (candidate: IAutoMovieSceneNode): boolean => candidate.id === subject,
   );
   if (node !== undefined) {
-    const translation: number[] | undefined =
-      sampled[keys.indexOf(`node:${subject}:translation`)]?.value;
-    const scale: IAutoMovieVector3 = vector(
-      sampled[keys.indexOf(`node:${subject}:scale`)]?.value,
-      node.transform.scale,
-    );
-    return {
-      centroid: vector(translation, node.transform.translation),
-      count: 1,
-      variance: 0,
-      model: node.model,
-      scale: Math.max(Math.abs(scale.x), Math.abs(scale.y), Math.abs(scale.z)),
-      moving: translation !== undefined,
+    const translationAt: number = keys.indexOf(`node:${subject}:translation`);
+    const scaleAt: number = keys.indexOf(`node:${subject}:scale`);
+    return (_t, sampled) => {
+      const translation: number[] | undefined = sampled[translationAt]?.value;
+      const scale: IAutoMovieVector3 = vector(
+        sampled[scaleAt]?.value,
+        node.transform.scale,
+      );
+      return {
+        centroid: vector(translation, node.transform.translation),
+        count: 1,
+        variance: 0,
+        model: node.model,
+        scale: Math.max(Math.abs(scale.x), Math.abs(scale.y), Math.abs(scale.z)),
+        moving: translation !== undefined,
+      };
     };
   }
   const formation: IAutoMovieCompiledFormation | undefined =
@@ -65,34 +69,34 @@ export function sampleSoundSubject(
         candidate.id === subject,
     );
   if (formation !== undefined) {
-    const motion: IAutoMovieSampledFormationMotion =
-      AutoMovieEnginePopulationFormation.sampleFormationMotion(
-        compiled.formationMotions ?? [],
-        formation.id,
-        time,
-      );
-    return {
-      centroid: AutoMovieEnginePopulationFormation.transformFormationPoint(
-        formation.centroid,
-        formation.anchor,
-        motion,
-        formation.facingDeg,
-      ),
-      count: formation.count,
-      variance: boxVariance(
-        AutoMovieEnginePopulationFormation.transformFormationBounds(
-          formation.bounds,
-          formation.anchor,
-          motion,
-          formation.facingDeg,
-        ),
-      ),
-      model: formation.model,
-      scale: 1,
-      moving: (compiled.formationMotions ?? []).some(
-        (cue: IAutoMovieFormationMotion): boolean =>
-          cue.formation === formation.id,
-      ),
+    const cues = compiled.formationMotions ?? [];
+    const sample = AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(
+      cues,
+      formation.id,
+    );
+    const centroidAt = AutoMovieEnginePopulationFormation.prepareTransformFormationPoint(
+      formation.centroid,
+      formation.anchor,
+      formation.facingDeg,
+    );
+    const boundsAt = AutoMovieEnginePopulationFormation.prepareTransformFormationBounds(
+      formation.bounds,
+      formation.anchor,
+      formation.facingDeg,
+    );
+    const moving = cues.some(
+      (cue: IAutoMovieFormationMotion): boolean => cue.formation === formation.id,
+    );
+    return (t) => {
+      const motion: IAutoMovieSampledFormationMotion = sample(t);
+      return {
+        centroid: centroidAt(motion),
+        count: formation.count,
+        variance: boxVariance(boundsAt(motion)),
+        model: formation.model,
+        scale: 1,
+        moving,
+      };
     };
   }
   const instances: IAutoMovieCompiledInstanceSet | undefined =
@@ -100,7 +104,7 @@ export function sampleSoundSubject(
       (candidate: IAutoMovieCompiledInstanceSet): boolean =>
         candidate.id === subject,
     );
-  return instances === undefined
+  const result = instances === undefined
     ? undefined
     : {
         centroid: instances.centroid,
@@ -110,9 +114,10 @@ export function sampleSoundSubject(
         scale: 1,
         moving: false,
       };
+  return () => result;
 }
 
-export namespace sampleSoundSubject {
+export namespace prepareSampleSoundSubject {
   /*
    * One subject's contribution to an event's sound source.
    */

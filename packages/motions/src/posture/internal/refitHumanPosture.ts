@@ -12,16 +12,16 @@ import type {
 } from "@automovie/interface";
 
 import { HumanLimbPair } from "./HumanLimbPair";
-import { applyHumanLimbFit } from "./applyHumanLimbFit";
-import { fitHumanLimbContact } from "./fitHumanLimbContact";
-import { orderHumanLimbs } from "./orderHumanLimbs";
+import { prepareApplyHumanLimbFit } from "./applyHumanLimbFit";
+import { prepareFitHumanLimbContact } from "./fitHumanLimbContact";
+import { prepareOrderHumanLimbs } from "./orderHumanLimbs";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import type { IHumanPostureRoute } from "./IHumanPostureRoute";
 import { prepareHumanLimbGoalWorld } from "./humanLimbGoalWorld";
 import { prepareHumanLimbAt } from "./prepareHumanLimbAt";
 import { humanLimbChain } from "./humanLimbChain";
-import { admitHumanLimbPose } from "./HumanLimbView";
+import { prepareAdmitHumanLimbPose } from "./HumanLimbView";
 
 /*
  * Fit one person's already placed pose in attachment order, with independent
@@ -36,21 +36,24 @@ import { admitHumanLimbPose } from "./HumanLimbView";
  * Parameter route: How the limbs are solved; the ordinary refit of any pose
  * when absent.
  * Returns: The reader of the pose, seeds and values, untouched records the
- * input's, from the pose to fit, the goals, world goals already turned, each
- * limb's nearby fit to continue, and the pair's assessment and incumbents.
+ * input's, with the single-limb fits it already prepared for this body.
  */
 export function prepareRefitHumanPosture(
   body: IAutoMovieMotionHumanBody,
   route: Pick<IHumanPostureRoute, "assembled" | "policy"> = {},
-): (
-  pose: IAutoMoviePose,
-  limbs: IAutoMovieMotionHumanPosture["limbs"],
-  near: IAutoMovieMotionHumanResolveHumanPosture.INear,
-  live?: Pick<IHumanPostureRoute, "assess" | "incumbents">,
-) => IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
+): IHumanPostureRefit {
   const assembled: boolean = route.assembled ?? false;
   const policy: NonNullable<IHumanPostureRoute["policy"]> =
     route.policy ?? "ordinary";
+  const admit = prepareAdmitHumanLimbPose(body);
+  const order = prepareOrderHumanLimbs();
+  const fittedPair = HumanLimbPair.prepareFitted(body);
+  const single: IHumanPostureRefit["single"] = {
+    leftArm: prepareApplyHumanLimbFit(body, "leftArm", policy),
+    rightArm: prepareApplyHumanLimbFit(body, "rightArm", policy),
+    leftLeg: prepareApplyHumanLimbFit(body, "leftLeg", policy),
+    rightLeg: prepareApplyHumanLimbFit(body, "rightLeg", policy),
+  };
   const planned: Record<AutoMovieHumanLimb, SeededAt> = {
     leftArm: prepareSeededAt(body, "leftArm"),
     rightArm: prepareSeededAt(body, "rightArm"),
@@ -59,7 +62,12 @@ export function prepareRefitHumanPosture(
   };
   const leftRival = prepareRival(body, "leftArm");
   const rightRival = prepareRival(body, "rightArm");
-  return (pose, limbs, near, live = {}) => {
+  function refit(
+    pose: IAutoMoviePose,
+    limbs: IAutoMovieMotionHumanPosture["limbs"],
+    near: IAutoMovieMotionHumanResolveHumanPosture.INear,
+    live: Pick<IHumanPostureRoute, "assess" | "incumbents"> = {},
+  ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
     if (
       limbs.leftLeg === undefined &&
       limbs.rightLeg === undefined &&
@@ -81,7 +89,7 @@ export function prepareRefitHumanPosture(
     // A pose the assembly just made holds one record a bone, each with the
     // bone's own name and three angles, so its admission has nothing to
     // refuse and is not run. The root is read by every fit's own reduced pose.
-    if (solved && !assembled) admitHumanLimbPose(body, pose);
+    if (solved && !assembled) admit(pose);
     const { leftArm, rightArm } = limbs;
     const paired: boolean =
       leftArm !== undefined &&
@@ -99,7 +107,7 @@ export function prepareRefitHumanPosture(
         ...(rightArm === undefined ? (["right"] as const) : []),
       ],
     };
-    const { placed: _placed, ...fit } = orderHumanLimbs(limbs).reduce(
+    const { placed: _placed, ...fit } = order(limbs).reduce(
       (at: IStage, limb: AutoMovieHumanLimb): IStage => {
         const goal: IAutoMovieHumanLimbGoal | undefined = limbs[limb];
         if (goal === undefined) return at;
@@ -136,16 +144,13 @@ export function prepareRefitHumanPosture(
         return advance(
           at,
           limb,
-          applyHumanLimbFit(
-            body,
+          single[limb](
             at.pose,
-            limb,
             goal,
             at.placed,
             rival,
             near[limb],
             true,
-            policy,
             live.incumbents?.[limb] ?? undefined,
           ),
         );
@@ -158,8 +163,7 @@ export function prepareRefitHumanPosture(
     function pair(at: IStage, side: AutoMovieHumanSide): IStage {
       if (at.placed.length !== 0)
         return { ...at, placed: [...at.placed, side] };
-      const pair: HumanLimbPair.IFitted = HumanLimbPair.fitted(
-        body,
+      const pair: HumanLimbPair.IFitted = fittedPair(
         at.pose,
         { left: leftArm!, right: rightArm! },
         {
@@ -183,7 +187,25 @@ export function prepareRefitHumanPosture(
         placed: [...at.placed, side],
       };
     }
-  };
+  }
+  return Object.assign(refit, { single });
+}
+
+/*
+ * A body's posture refit and the individual fits it uses.
+ */
+interface IHumanPostureRefit {
+  (
+    pose: IAutoMoviePose,
+    limbs: IAutoMovieMotionHumanPosture["limbs"],
+    near: IAutoMovieMotionHumanResolveHumanPosture.INear,
+    live?: Pick<IHumanPostureRoute, "assess" | "incumbents">,
+  ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded;
+
+  /* The prepared fits of single limbs, by limb. */
+  readonly single: Readonly<
+    Record<AutoMovieHumanLimb, ReturnType<typeof prepareApplyHumanLimbFit>>
+  >;
 }
 
 /*
@@ -269,6 +291,7 @@ function prepareSeededAt(
   const side: AutoMovieHumanSide =
     limb === "leftArm" || limb === "leftLeg" ? "left" : "right";
   const leg: boolean = limb === "leftLeg" || limb === "rightLeg";
+  const contact = prepareFitHumanLimbContact(side, leg);
   return (
     pose: IAutoMoviePose,
     goal: IAutoMovieHumanLimbGoal,
@@ -290,11 +313,9 @@ function prepareSeededAt(
 
     // A pass that places no chain gives the pass before it, of this one read.
     let last: IAutoMovieSeededChainFit = first;
-    return fitHumanLimbContact(
+    return contact(
       fit(pose, goal),
       goal,
-      side,
-      leg,
       (point: IAutoMovieVector3): IAutoMovieSeededChainFit => {
         if (point === goal.point) return first;
         last = place(point, seed.swivel, seed.branch) ?? last;

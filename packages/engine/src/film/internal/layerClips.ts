@@ -28,44 +28,44 @@ import type { IWeightedPose } from "./IWeightedPose";
  * rather than making discontinuous envelopes.
  */
 export function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMotion {
-  const envelopes: IClipEnvelope[] = clips.map(
-    (
-      clip: IAutoMovieMotion,
-    ): { clip: IAutoMovieMotion; first: number; last: number } => ({
-      clip,
-      first: clip.keyframes[0]!.time,
-      last: clip.keyframes[clip.keyframes.length - 1]!.time,
-    }),
-  );
+  const envelopes: IClipEnvelope[] = clips.map((clip): IClipEnvelope => ({
+    skeleton: clip.skeleton,
+    start: clip.keyframes[0]!.time,
+    end: clip.keyframes[clip.keyframes.length - 1]!.time,
+    sample: prepareSample(clip),
+  }));
+  const blend = AutoMovieEngineMotionSampling.prepareBlendPoses();
   const keyTimes: number[] = clips.flatMap((c: IAutoMovieMotion): number[] =>
     c.keyframes.map((k: IAutoMovieKeyframe): number => k.time),
   );
   const earliest: number = Math.min(
-    ...envelopes.map(
-      (e: { clip: IAutoMovieMotion; first: number; last: number }): number =>
-        e.first,
-    ),
+    ...envelopes.map((envelope): number => envelope.start),
   );
   const latest: number = Math.max(
-    ...envelopes.map(
-      (e: { clip: IAutoMovieMotion; first: number; last: number }): number =>
-        e.last,
-    ),
+    ...envelopes.map((envelope): number => envelope.end),
   );
-  for (const { first, last } of envelopes) {
-    if (first - earliest > BOUNDARY_EPSILON)
-      keyTimes.push(first - BOUNDARY_EPSILON);
-    if (latest - last > BOUNDARY_EPSILON) keyTimes.push(last + BOUNDARY_EPSILON);
+  for (const { start, end } of envelopes) {
+    if (start - earliest > BOUNDARY_EPSILON)
+      keyTimes.push(start - BOUNDARY_EPSILON);
+    if (latest - end > BOUNDARY_EPSILON) keyTimes.push(end + BOUNDARY_EPSILON);
   }
-  const times: number[] = keyTimes
-    .sort((a: number, b: number): number => a - b)
-    .filter(
-      (time: number, index: number, sorted: number[]): boolean =>
-        index === 0 || time !== sorted[index - 1],
-    );
+  // Filter malformed NaN-bearing input before sorting to retain first-occurrence
+  // order when the original numeric comparator cannot order two entries.
+  let times: number[];
+  if (keyTimes.some(Number.isNaN)) {
+    times = [];
+    for (const time of keyTimes)
+      if (!times.includes(time)) times.push(time === 0 ? 0 : time);
+    times.sort((a, b) => a - b);
+  } else {
+    times = keyTimes
+      .sort((a, b) => a - b)
+      .filter((time, index, sorted) => index === 0 || time !== sorted[index - 1])
+      .map((time) => time === 0 ? 0 : time);
+  }
   const keyframes: IAutoMovieKeyframe[] = times.map(
     (
-      time: number,
+      t: number,
     ): {
       time: number;
       pose: IAutoMoviePose;
@@ -77,14 +77,13 @@ export function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMot
       // clips rootless and out of span). That instant is honestly rest.
       const samples: IWeightedPose[] = [];
       let expression: IAutoMovieExpression | null = null;
-      for (const { clip, first, last } of envelopes) {
-        if (time < first - 1e-9) continue; // not started: no claim yet
-        const s: IAutoMovieMotionSample =
-          AutoMovieEngineMotionSampling.prepareSampleMotion(clip)(time);
-        if (time > last + 1e-9) {
+      for (const { skeleton, start, end, sample } of envelopes) {
+        if (t < start - 1e-9) continue; // not started: no claim yet
+        const s: IAutoMovieMotionSample = sample(t);
+        if (t > end + 1e-9) {
           if (s.pose.root !== null)
             samples.push({
-              pose: { skeleton: clip.skeleton, root: s.pose.root, joints: [] },
+              pose: { skeleton, root: s.pose.root, joints: [] },
               weight: 1,
             });
           continue; // ended: the root persists, the joints release
@@ -93,11 +92,11 @@ export function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMot
         if (s.expression !== null) expression = s.expression;
       }
       return {
-        time,
+        time: t,
         pose:
           samples.length === 0
             ? { skeleton: clips[0]!.skeleton, root: null, joints: [] }
-            : AutoMovieEngineMotionSampling.prepareBlendPoses()(samples),
+            : blend(samples),
         expression,
         easing: "linear",
         bezier: null,
@@ -123,4 +122,15 @@ export function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMot
     keyframes,
     gaitCycle: cycles.length === 1 ? cycles[0]! : null,
   };
+}
+
+/* Replay admission errors when the envelope first contributes to a key. */
+function prepareSample(clip: IAutoMovieMotion): (t: number) => IAutoMovieMotionSample {
+  try {
+    return AutoMovieEngineMotionSampling.prepareSampleMotion(clip);
+  } catch (error) {
+    return (): never => {
+      throw error;
+    };
+  }
 }

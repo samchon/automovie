@@ -78,12 +78,13 @@ export function prepareWalkStation(
   if (led < 1e-6) return plan;
 
   // The plan's way: the length its root has travelled at each sampled second.
-  const way: readonly IStretch[] = prepareWay(
-    plan.end,
-    plan.horizontalRoot ??
-      ((t: number): WalkStationHorizontalPoint =>
-        plan.posture(t, ["root"]).root),
-  );
+  let horizontal: WalkStationHorizontalRoot | undefined = plan.horizontalRoot;
+  if (horizontal === undefined) {
+    const root: IAutoMovieMotionHumanActionPlan.Read =
+      plan.preparePosture?.(["root"]) ?? plan.posture;
+    horizontal = (t: number): WalkStationHorizontalPoint => root(t).root;
+  }
+  const way: readonly IStretch[] = prepareWay(plan.end, horizontal);
   const whole: number = way[way.length - 1]!.to;
   if (whole < 1e-9) return plan;
   const cruise: number = way

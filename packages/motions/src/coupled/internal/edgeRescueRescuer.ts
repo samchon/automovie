@@ -6,7 +6,6 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
-  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -296,14 +295,14 @@ export function edgeRescueRescuer(
     },
   );
   const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-    t: number,
-    channels?: readonly AutoMovieMotionHumanChannel[],
-    projection?: IAutoMovieMotionHumanPosture.Projection,
+    t,
+    projection,
+    evaluation,
   ): IAutoMovieMotionHumanPosture => {
     const shown: IAutoMovieMotionHumanPosture = plan.posture(
       t,
-      channels,
       projection,
+      evaluation,
     );
     if (!scene.holds || t < scene.caught || t >= scene.kneel) return shown;
     const point: IAutoMovieVector3 = scene.gripAt(t);

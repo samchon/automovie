@@ -117,6 +117,8 @@ export namespace AutoMovieEngineSpectralField {
       spectrum.direction,
     );
     const axis: IAutoMovieVector3 = spreadAxis(direction);
+    const turn: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(axis);
     const ratio: number = spectrum.highest / spectrum.lowest;
     return Array.from(
       { length: spectrum.count },
@@ -127,14 +129,13 @@ export namespace AutoMovieEngineSpectralField {
             ? spectrum.highest
             : spectrum.lowest * ratio ** ((i + 1) / spectrum.count);
         const wavenumber: number = Math.sqrt(low * high);
-        const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-          axis,
+        const rotation: IAutoMovieQuaternion = turn(
           spectrum.spread * (2 * random.float(2 * i + 1) - 1),
         );
         return {
           amplitude: Math.sqrt(2 * variance(spectrum.density, low, high)),
           vector: AutoMovieEngineVector3.scale(
-            AutoMovieEngineQuaternion.rotateVector(turn, direction),
+            AutoMovieEngineQuaternion.rotateVector(rotation, direction),
             wavenumber,
           ),
           frequency: spectrum.dispersion(wavenumber),
@@ -152,40 +153,43 @@ export namespace AutoMovieEngineSpectralField {
    * Follows Tessendorf 2004, "Simulating Ocean Water", section 3.
    *
    * @param waves The waves.
-   * @param point The point, world metres.
-   * @param seconds Film seconds.
-   * @returns The value, slope, rate and shift.
+   * @returns The reader of value, slope, rate and shift at a world point and
+   *   film second.
    */
-  export function sample(
+  export function prepareSample(
     waves: readonly IWave[],
-    point: IAutoMovieVector3,
-    seconds: number,
-  ): ISample {
-    let value: number = 0;
-    let rate: number = 0;
-    const gradient: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    const shift: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    for (const wave of waves) {
-      const k: IAutoMovieVector3 = wave.vector;
-      const angle: number =
-        k.x * point.x +
-        k.y * point.y +
-        k.z * point.z -
-        wave.frequency * seconds +
-        wave.phase;
-      const sine: number = wave.amplitude * Math.sin(angle);
-      const length: number = Math.hypot(k.x, k.y, k.z);
-      value += wave.amplitude * Math.cos(angle);
-      rate += wave.frequency * sine;
-      gradient.x -= k.x * sine;
-      gradient.y -= k.y * sine;
-      gradient.z -= k.z * sine;
-      if (length === 0) continue;
-      shift.x -= (k.x * sine) / length;
-      shift.y -= (k.y * sine) / length;
-      shift.z -= (k.z * sine) / length;
-    }
-    return { value, gradient, rate, shift };
+  ): (point: IAutoMovieVector3, t: number) => ISample {
+    const prepared: IPreparedWave[] = waves.map(
+      (wave: IWave): IPreparedWave => ({
+        ...wave,
+        length: Math.hypot(wave.vector.x, wave.vector.y, wave.vector.z),
+      }),
+    );
+    return (point: IAutoMovieVector3, t: number): ISample => {
+      let value: number = 0;
+      let rate: number = 0;
+      const gradient: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      const shift: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      for (const { vector: k, amplitude, frequency, phase, length } of prepared) {
+        const angle: number =
+          k.x * point.x + k.y * point.y + k.z * point.z - frequency * t + phase;
+        const sine: number = amplitude * Math.sin(angle);
+        value += amplitude * Math.cos(angle);
+        rate += frequency * sine;
+        gradient.x -= k.x * sine;
+        gradient.y -= k.y * sine;
+        gradient.z -= k.z * sine;
+        if (length === 0) continue;
+        shift.x -= (k.x * sine) / length;
+        shift.y -= (k.y * sine) / length;
+        shift.z -= (k.z * sine) / length;
+      }
+      return { value, gradient, rate, shift };
+    };
+  }
+
+  interface IPreparedWave extends IWave {
+    length: number;
   }
 
   /*

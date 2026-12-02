@@ -23,12 +23,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
-import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareCarryHumanPosture } from "../../posture/internal/carryHumanPosture";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { LieTogetherData } from "./LieTogetherData";
 import { lieTogetherCurl } from "./lieTogetherCurl";
@@ -38,7 +38,7 @@ import { lieTogetherNeck } from "./lieTogetherNeck";
 import { lieTogetherReach } from "./lieTogetherReach";
 import { prepareLieTogetherShifted } from "./lieTogetherShifted";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * Lie together with a partner. Both already lie on the support (`lieDown`,
@@ -117,12 +117,8 @@ function planLieTogether(
   const shifted: (by: IAutoMovieVector3) => IAutoMovieMotionHumanPosture =
     prepareLieTogetherShifted(entry);
   const lowest: number = Math.min(
-    solveHumanTrunkRegion({
-      body,
-      posture: entry,
-      region: "upperBack",
-    }).point.y,
-    solveHumanTrunkRegion({ body, posture: entry, region: "sternum" }).point.y,
+    prepareHumanTrunkRegion({ body, region: "upperBack" })(entry).point.y,
+    prepareHumanTrunkRegion({ body, region: "sternum" })(entry).point.y,
   );
   if (lowest > body.measure.hipHeight / 2)
     throw new AutoMovieMotionHumanRefusal({
@@ -136,11 +132,11 @@ function planLieTogether(
   const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
     p.partner,
   );
-  const bones: IAutoMovieResolvedBones = partner.bones(context.offset);
+  const bones: IAutoMovieResolvedBones = partner.prepareBones()(context.offset);
   function region(
     name: AutoMovieHumanoidRegion,
   ): IAutoMovieMotionHumanStrikingBody.IRegionResult {
-    return StrikingBody.region(partner.body, bones, name);
+    return StrikingBody.prepareRegion(partner.body, name)(bones);
   }
   function flat(v: IAutoMovieVector3): IAutoMovieVector3 {
     return {
@@ -153,29 +149,24 @@ function planLieTogether(
   // The arm on the side the body lies on folds as it settles: spooning,
   // under the head; else up before the face.
   const lower: AutoMovieHumanSide =
-    solveHumanTrunkRegion({
-      body,
-      posture: entry,
-      region: "shoulderLeft",
-    }).point.y <=
-    solveHumanTrunkRegion({
-      body,
-      posture: entry,
-      region: "shoulderRight",
-    }).point.y
+    prepareHumanTrunkRegion({ body, region: "shoulderLeft" })(entry).point.y <=
+    prepareHumanTrunkRegion({ body, region: "shoulderRight" })(entry).point.y
       ? "left"
       : "right";
   const fold: Readonly<
     Record<LieTogetherData.ArmBone, readonly [number, number, number]>
   > = p.way === "spoon" ? LieTogetherData.PILLOW : LieTogetherData.FOLD;
+  const foldedArm: keyof IAutoMovieMotionHumanPosture["limbs"] = `${lower}Arm`;
+  const upperArm: AutoMovieHumanoidBone = `${lower}UpperArm`;
+  const lowerArm: AutoMovieHumanoidBone = `${lower}LowerArm`;
   function folded(
     posture: IAutoMovieMotionHumanPosture,
-    k: number,
+    ratio: number,
   ): IAutoMovieMotionHumanPosture {
     const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
       ...posture.limbs,
     };
-    delete limbs[`${lower}Arm`];
+    delete limbs[foldedArm];
     function blend(
       bone: AutoMovieHumanoidBone,
       to: readonly [number, number, number],
@@ -184,9 +175,9 @@ function planLieTogether(
         0, 0, 0,
       ];
       return [
-        from[0] + (to[0] - from[0]) * k,
-        from[1] + (to[1] - from[1]) * k,
-        from[2] + (to[2] - from[2]) * k,
+        from[0] + (to[0] - from[0]) * ratio,
+        from[1] + (to[1] - from[1]) * ratio,
+        from[2] + (to[2] - from[2]) * ratio,
       ];
     }
     return {
@@ -194,8 +185,8 @@ function planLieTogether(
       limbs,
       joints: {
         ...posture.joints,
-        [`${lower}UpperArm`]: blend(`${lower}UpperArm`, fold.upper),
-        [`${lower}LowerArm`]: blend(`${lower}LowerArm`, fold.lower),
+        [upperArm]: blend(upperArm, fold.upper),
+        [lowerArm]: blend(lowerArm, fold.lower),
       },
     };
   }
@@ -239,7 +230,7 @@ function planLieTogether(
             other.point,
             AutoMovieEngineVector3.scale(other.normal, LieTogetherData.REST),
           ),
-          solveHumanTrunkRegion({ body, posture: entry, region: mine }).point,
+          prepareHumanTrunkRegion({ body, region: mine })(entry).point,
         ),
       );
     }
@@ -258,16 +249,15 @@ function planLieTogether(
       of: IAutoMovieMotionHumanBody,
       bones: IAutoMovieResolvedBones,
     ): IAutoMovieMotionHumanColliders.IPlaced[] {
-      return HumanColliderPlacement(of, bones).filter(
+      return prepareHumanColliderPlacement(of)(bones).filter(
         (s: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
           s.bone === "hips",
       );
     }
     const mine: IAutoMovieMotionHumanColliders.IPlaced[] = hips(
       body,
-      poseBones(
-        body,
-        resolveHumanPosture(body, shifted(slide)).pose,
+      preparePoseBones(body)(
+        prepareResolveHumanPosture(body)(shifted(slide)).pose,
       ),
     );
     const yours: IAutoMovieMotionHumanColliders.IPlaced[] = hips(
@@ -292,23 +282,17 @@ function planLieTogether(
         ),
       );
   } else {
-    const left: IAutoMovieVector3 = solveHumanTrunkRegion({
-      body,
-      posture: entry,
-      region: "cheekLeft",
-    }).point;
-    const right: IAutoMovieVector3 = solveHumanTrunkRegion({
-      body,
-      posture: entry,
-      region: "cheekRight",
-    }).point;
+    const left: IAutoMovieVector3 = prepareHumanTrunkRegion({ body, region: "cheekLeft" })(entry).point;
+    const right: IAutoMovieVector3 = prepareHumanTrunkRegion({ body, region: "cheekRight" })(entry).point;
     own = left.y <= right.y ? "cheekLeft" : "cheekRight";
     const cheek: IAutoMovieVector3 = own === "cheekLeft" ? left : right;
-    const near: AutoMovieHumanoidRegion =
-      AutoMovieEngineVector3.distance(region("chestLeft").point, cheek) <=
-      AutoMovieEngineVector3.distance(region("chestRight").point, cheek)
-        ? "chestLeft"
-        : "chestRight";
+    const chestLeft = region("chestLeft");
+    const chestRight = region("chestRight");
+    const leftNear: boolean =
+      AutoMovieEngineVector3.distance(chestLeft.point, cheek) <=
+      AutoMovieEngineVector3.distance(chestRight.point, cheek);
+    const near: AutoMovieHumanoidRegion = leftNear ? "chestLeft" : "chestRight";
+    const nearPoint: IAutoMovieVector3 = leftNear ? chestLeft.point : chestRight.point;
     // The body slides toward that chest across the support until any part
     // but its head and neck comes `REST` off the partner, its arm folded
     // as it settles (the slide to the chest's middle ran the body 117 mm
@@ -318,15 +302,13 @@ function planLieTogether(
     slide = lieTogetherReach.slide(
       body,
       folded(entry, 1),
-      flat(AutoMovieEngineVector3.subtract(region(near).point, cheek)),
+      flat(AutoMovieEngineVector3.subtract(nearPoint, cheek)),
       partner.body,
       bones,
       LieTogetherData.REST,
     );
     const under: IAutoMovieMotionHumanColliders.IHit | undefined =
-      lieTogetherReach.beneath(
-        partner.body,
-        bones,
+      lieTogetherReach.prepareBeneath(partner.body, bones)(
         AutoMovieEngineVector3.add(cheek, slide),
       );
     if (under === undefined)
@@ -341,7 +323,7 @@ function planLieTogether(
     const shoulder: AutoMovieHumanoidRegion =
       near === "chestLeft" ? "shoulderLeft" : "shoulderRight";
     theirs =
-      AutoMovieEngineVector3.distance(region(near).point, under.point) <=
+      AutoMovieEngineVector3.distance(nearPoint, under.point) <=
       AutoMovieEngineVector3.distance(region(shoulder).point, under.point)
         ? near
         : shoulder;
@@ -396,10 +378,8 @@ function planLieTogether(
   // into the partner. The fold takes the free-space time of the hand's
   // arc about the shoulder, the arm's reach times the upper arm's largest
   // turn; the slide follows in its own transport time.
-  const was: readonly [number, number, number] = humanArmAnglesAngles(
-    context.entry.pose,
-    lower,
-  ).upper;
+  const was: readonly [number, number, number] =
+    prepareHumanArmAnglesAngles(lower)(context.entry.pose).upper;
   const folding: number = humanTimingTransport(
     apart *
       Math.max(
@@ -428,11 +408,14 @@ function planLieTogether(
   const carry: ReturnType<typeof prepareCarryHumanPosture> =
     prepareCarryHumanPosture(origin);
   // The minimum-jerk ratio of the way through a span of the plan's times.
-  function ratio(t: number, start: number, end: number): number {
-    return AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, Math.max(0, (t - start) / (end - start))),
-    );
+  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  function prepareRatio(start: number, end: number): (t: number) => number {
+    const span: number = end - start;
+    return (t: number): number =>
+      share(Math.min(1, Math.max(0, (t - start) / span)));
   }
+  const closing = prepareRatio(folding, settle);
+  const foldingAt = prepareRatio(0, folding);
   // Spooning, the free arm drapes over the partner (`lieTogetherDrape`).
   const drape: lieTogetherDrape.IDrape | undefined =
     p.way === "spoon"
@@ -446,6 +429,8 @@ function planLieTogether(
       : undefined;
   const draped: ReturnType<typeof lieTogetherDrape.prepareWrite> | undefined =
     drape === undefined ? undefined : lieTogetherDrape.prepareWrite(drape);
+  const settling = draped === undefined ? undefined : prepareRatio(0, settle);
+  const held = carry(draped === undefined ? settled : draped(settled, 1));
   const support: IAutoMovieMotionHumanContactWindow["support"] =
     p.on === undefined
       ? { kind: "ground" }
@@ -465,7 +450,10 @@ function planLieTogether(
       },
     ],
     posture: (t: number): IAutoMovieMotionHumanPosture => {
-      const k: number = ratio(t, folding, settle);
+      const k: number = closing(t);
+      const drapeRatio: number | undefined = settling?.(t);
+      if (k >= 1 && (drapeRatio === undefined || drapeRatio === 1))
+        return held(frameAt(context.offset + Math.min(duration, Math.max(0, t))));
       const lain: IAutoMovieMotionHumanPosture =
         k >= 1
           ? settled
@@ -474,11 +462,11 @@ function planLieTogether(
                 curled(shifted(AutoMovieEngineVector3.scale(travel, k)), k),
                 k,
               ),
-              ratio(t, 0, folding),
+              foldingAt(t),
             );
       // The draping arm's goal throughout, which its trajectory lays.
       return carry(
-        draped === undefined ? lain : draped(lain, ratio(t, 0, settle)),
+        draped === undefined ? lain : draped(lain, drapeRatio!),
       )(frameAt(context.offset + Math.min(duration, Math.max(0, t))));
     },
   };

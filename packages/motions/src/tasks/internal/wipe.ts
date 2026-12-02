@@ -2,13 +2,13 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanInterruptRow,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrace,
   IAutoMovieMotionHumanWipe,
 } from "@automovie/interface";
@@ -22,6 +22,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -54,33 +55,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * held cloth as a prop, and the task sequences (dishwashing, laundry, bed
  * making) that chain this with the grasp, affordance and bend laws.
  */
-export const wipe: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWipe.IParams> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "wipe",
-    overlay: true,
-    interrupts: {
-      stand: [cut()],
-      walk: [cut()],
-      operate: [cut()],
-    },
-    plan: planWipe,
-  });
-
-/*
- * The hand lifts off and the body stands, walks or operates.
- */
-function cut(): IAutoMovieMotionHumanInterruptRow {
-  return {
-    window: { start: "relax", end: 1 },
-    kind: "inertialize",
-    entry: 0,
-    blend: AutoMovieMotionHumanCut.blend("deliberate"),
-  };
-}
-
-function planWipe(
+export function wipe(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWipe.IParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const params: IAutoMovieMotionHumanWipe.IParams = context.params;
   const side: AutoMovieHumanSide = params.hand ?? "right";
   const defaulted = (
@@ -151,30 +128,34 @@ function planWipe(
     params.on.kind === "prop"
       ? { kind: "prop", subject: params.on.subject }
       : { kind: "ground" };
-  return {
+  const arm: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.arm(
+    context,
+    {
+      phases,
+      side,
+      stages: [
+        {
+          type: "trace",
+          path,
+          frame,
+          effector: palm,
+          align: "contact",
+          start: "strokeStart",
+          end: "strokeEnd",
+        },
+      ],
+      start: "start",
+      back: "end",
+      recourse: ["lean"],
+      shape: "flat",
+    },
+  );
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
-      AutoMovieMotionHumanReach.arm(context, {
-        phases,
-        side,
-        stages: [
-          {
-            type: "trace",
-            path,
-            frame,
-            effector: palm,
-            align: "contact",
-            start: "strokeStart",
-            end: "strokeEnd",
-          },
-        ],
-        start: "start",
-        back: "end",
-        recourse: ["lean"],
-        shape: "flat",
-      }),
-      AutoMovieMotionHumanAuthoring.part({
+      arm,
+      prepareHumanPart({
         defaults: [
           ...(counted === undefined ? [] : [counted.use]),
           radius.use,
@@ -185,14 +166,32 @@ function planWipe(
             kind: "plant",
             part: `${side}Hand`,
             support,
-            from: phases.time("strokeStart") / phases.end,
-            to: phases.time("strokeEnd") / phases.end,
+            start: phases.time("strokeStart") / phases.end,
+            end: phases.time("strokeEnd") / phases.end,
           },
         ],
       }),
-      ...balanced(context, phases),
+      ...balanced(context, phases, arm),
     ],
     decisive: "strokeStart",
+    overlay: true,
+    interrupts: {
+      stand: [cut()],
+      walk: [cut()],
+      operate: [cut()],
+    },
+  });
+}
+
+/*
+ * The hand lifts off and the body stands, walks or operates.
+ */
+function cut(): IAutoMovieMotionHumanInterruptRow {
+  return {
+    window: { start: "relax", end: 1 },
+    kind: "inertialize",
+    entry: 0,
+    blend: AutoMovieMotionHumanCut.blend("deliberate"),
   };
 }
 
@@ -203,17 +202,21 @@ function planWipe(
 function balanced(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWipe.IParams>,
   phases: IAutoMovieMotionHumanPhases<string>,
-): IAutoMovieMotionHumanAuthoring.IPart[] {
+  arm: IAutoMovieMotionHumanPreparedPart,
+): IAutoMovieMotionHumanPreparedPart[] {
   const balance: IAutoMovieMotionHumanBalance | undefined =
     context.params.balance;
   if (balance === undefined) return [];
   return [
-    AutoMovieMotionHumanBalance.keep(context, {
-      phases,
-      ...(balance.by === undefined ? {} : { by: balance.by }),
-      start: bound(balance.from, "strokeStart", "balance.from"),
-      end: bound(balance.to, "strokeEnd", "balance.to"),
-    }),
+    AutoMovieMotionHumanBalance.keep(
+      AutoMovieMotionHumanAuthoring.over(context, [arm]),
+      {
+        phases,
+        ...(balance.by === undefined ? {} : { by: balance.by }),
+        start: bound(balance.from, "strokeStart", "balance.from"),
+        end: bound(balance.to, "strokeEnd", "balance.to"),
+      },
+    ),
   ];
 }
 

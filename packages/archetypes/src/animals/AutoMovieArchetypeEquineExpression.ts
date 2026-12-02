@@ -1,6 +1,5 @@
 import {
   AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -26,6 +25,7 @@ import { EquineHeadClearance } from "./equine/EquineHeadClearance";
 import { EquineHeadTrajectory } from "./equine/EquineHeadTrajectory";
 import { EquineHeadReach } from "./equine/EquineHeadReach";
 import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
+import { prepareQuadrupedFrames } from "./quadruped/prepareQuadrupedFrames";
 
 /**
  * An equid's expression layer over any of its rides: attention, muzzle reaches
@@ -101,14 +101,9 @@ export namespace AutoMovieArchetypeEquineExpression {
       animal.archetype,
       cues,
     );
-    const rigOf: ReturnType<typeof AutoMovieArchetypeQuadrupedSkeleton.prepareOf> =
-      AutoMovieArchetypeQuadrupedSkeleton.prepareOf(animal);
-    const rest: readonly (IAutoMovieTransform | undefined)[] =
-      AutoMovieEngineKinematics.prepareArticulatedRig(
-        rigOf(animal),
-      )
-        .demand()
-        .read();
+    const framesOf: ReturnType<typeof prepareQuadrupedFrames> =
+      prepareQuadrupedFrames(animal, AutoMovieArchetypeQuadrupedSkeleton.BONES);
+    const rest: readonly IAutoMovieTransform[] = framesOf(animal);
     const prepared: EquineExpressionPose.IPrepared =
       EquineExpressionPose.prepare(
         animal,
@@ -283,15 +278,13 @@ export namespace AutoMovieArchetypeEquineExpression {
         Object.keys(channels.ears).length === 0
       )
         return base;
-      const current: readonly (IAutoMovieTransform | undefined)[] =
-        AutoMovieEngineKinematics.prepareArticulatedRig(
-          rigOf(base.archetype),
-        )
-          .demand()
-          .read();
+      const current: readonly IAutoMovieTransform[] = framesOf(base.archetype);
+      const target: IAutoMovieVector3 | undefined = heading?.aim === undefined
+        ? undefined
+        : EquineExpressionAdmission.local(base, heading.aim(t));
       if (heading !== undefined)
         channels.head = {
-          turn: trajectory(base, current, index, t),
+          turn: trajectory(base, barsOf(current), target, index, t),
           share: 1,
         };
       const posed: AutoMovieArchetypeRide.IPose<Id, D> =
@@ -300,10 +293,7 @@ export namespace AutoMovieArchetypeEquineExpression {
         EquineHeadClearance(
           animal.archetype,
           posed.archetype,
-          EquineExpressionAdmission.local(
-            base,
-            heading.aim!(t),
-          ),
+          target!,
         );
       return { ...posed, trajectory: base.trajectory };
     }
@@ -317,7 +307,8 @@ export namespace AutoMovieArchetypeEquineExpression {
      */
     function trajectory(
       base: AutoMovieArchetypeRide.ISample<Id, D>,
-      current: readonly (IAutoMovieTransform | undefined)[],
+      bars: EquineHeadReach.IBars,
+      target: IAutoMovieVector3 | undefined,
       index: number,
       t: number,
     ): EquineHeadReach.ITurn {
@@ -330,26 +321,32 @@ export namespace AutoMovieArchetypeEquineExpression {
         after !== undefined && after.cue.from === cue.to
           ? Infinity
           : (cue.to - t) / cue.ease;
-      const goal: EquineHeadReach.ITurn = turn(base, current, aim, t);
+      const goal: EquineHeadReach.ITurn = turn(bars, cue, target);
       if (rising >= 1 && falling >= 1) return goal;
       const start: EquineHeadReach.ITurn =
         rising < falling && before !== undefined && before.cue.to === cue.from
-          ? turn(base, current, before, t)
+          ? turn(
+              bars,
+              before.cue,
+              before.aim === undefined
+                ? undefined
+                : EquineExpressionAdmission.local(base, before.aim(t)),
+            )
           : still;
       const share: number = jerk.share(
         Math.max(0, Math.min(1, rising, falling)),
       );
-      const path: EquineHeadTrajectory.IPath =
+      const path: EquineHeadTrajectory.TurnReader =
         cue.kind === "reach" && cue.around !== undefined
           ? EquineHeadTrajectory.plan(
-              barsOf(current),
+              bars,
               radii,
               start,
               goal,
               obstacles(base, cue.around.at(t)),
             )
-          : { direct: true, via: start };
-      return EquineHeadTrajectory.shown(path, start, goal, share);
+          : EquineHeadTrajectory.prepareLeg(start, goal);
+      return path(share);
     }
 
     /*
@@ -460,26 +457,19 @@ export namespace AutoMovieArchetypeEquineExpression {
      * The full turns of a head-channel cue at a second.
      */
     function turn(
-      base: AutoMovieArchetypeRide.ISample<Id, D>,
-      current: readonly (IAutoMovieTransform | undefined)[],
-      aim: IAim,
-      t: number,
+      bars: EquineHeadReach.IBars,
+      cue: Heading,
+      target: IAutoMovieVector3 | undefined,
     ): EquineHeadReach.ITurn {
-      const cue: Heading = aim.cue;
-      const bars: EquineHeadReach.IBars = barsOf(current);
       if (cue.kind === "carriage")
         return EquineHeadReach.pitched(
           bars,
           ...EquineExpressionConstants.CARRIAGES[cue.carriage],
         );
-      const point: IAutoMovieVector3 = EquineExpressionAdmission.local(
-        base,
-        aim.aim!(t),
-      );
-      if (cue.kind === "attend") return EquineHeadReach.face(bars, point);
+      if (cue.kind === "attend") return EquineHeadReach.face(bars, target!);
       return EquineHeadReach.reach(
         bars,
-        point,
+        target!,
         cue.gap,
         animal.archetype,
         cue.act === "suckle",

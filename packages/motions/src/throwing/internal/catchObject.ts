@@ -45,15 +45,15 @@ import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace"
 import { motionClock } from "../../compose/internal/motionClock";
 import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanSegmentPose } from "../../perform/internal/HumanSegmentPose";
+import { HumanSegmentClock } from "../../perform/internal/HumanSegmentClock";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanGlove } from "./HumanGlove";
 import { catchObjectApproach } from "./catchObjectApproach";
-import { catchObjectFingers } from "./catchObjectFingers";
+import { prepareCatchObjectFingers } from "./catchObjectFingers";
 import { catchObjectSphereHands } from "./catchObjectSphereHands";
-import { planStand } from "../../compose/locomotion/stand";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import type { IHumanPalmOnSpherePlace } from "../../compose/internal/IHumanPalmOnSpherePlace";
 import type { IHumanPalmOnSphereAxes } from "../../compose/internal/IHumanPalmOnSphereAxes";
 import { humanPalmOnSphereAxes } from "../../compose/internal/humanPalmOnSphereAxes";
@@ -270,10 +270,8 @@ export namespace catchObject {
       context.params.ball,
       "ball",
     )(context.offset).radius;
-    const neutral: IAutoMovieMotionHumanPosture = planStand({
-      ...context,
-      params: { hold: 1 },
-    }).posture(0);
+    const neutral: IAutoMovieMotionHumanPosture =
+      AutoMovieMotionHumanBase.standEntry(context);
     const frame: IAutoMovieMotionHumanFrame = {
       origin: { ...neutral.root, y: 0 },
       yaw: neutral.yaw,
@@ -299,13 +297,13 @@ export namespace catchObject {
       interception === undefined ? undefined : context.carrier;
     // The way the ball arrives at the catcher: its velocity less the body's,
     // the carrier's root read over the shown pose's rate step
-    // (`HumanSegmentPose.STEP`) either side of the contact, so a catcher
+    // (`HumanSegmentClock.STEP`) either side of the contact, so a catcher
     // walking after a ball pushed ahead takes it on the side it closes on. A
     // standing catcher's is the ball's own.
     const arriving: IAutoMovieVector3 = ((): IAutoMovieVector3 => {
       const carrier: IAutoMovieMotionHumanActionContext["carrier"] = moving;
       if (carrier === undefined) return along;
-      const step: number = HumanSegmentPose.STEP;
+      const step: number = HumanSegmentClock.STEP;
       const ahead: IAutoMovieVector3 = carrier.posture(contact + step).root;
       const behind: IAutoMovieVector3 = carrier.posture(
         Math.max(0, contact - step),
@@ -330,25 +328,19 @@ export namespace catchObject {
       bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
       bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition,
     )(0.5);
-    if (
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(meet, shoulders),
-      ) >
-      arm + m.hand + m.shoulderHalfWidth
-    )
+    const distance: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(meet, shoulders),
+    );
+    if (distance > arm + m.hand + m.shoulderHalfWidth)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",
         axis: "partner",
         value: context.params.partner,
-        reason: `the object passes ${AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(meet, shoulders)).toFixed(2)} m from the shoulders, beyond the arms`,
+        reason: `the object passes ${distance.toFixed(2)} m from the shoulders, beyond the arms`,
         fix: "stand on the throw's path, or aim the throw at the catcher",
       });
 
-    const travel: number = prepareHumanTimingAimed(2 * radius)(
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(meet, shoulders),
-      ),
-    );
+    const travel: number = prepareHumanTimingAimed(2 * radius)(distance);
     const clock: IAutoMovieMotionClock = catchObject.clock(
       contact,
       travel,
@@ -469,23 +461,14 @@ export namespace catchObject {
         ),
       );
     }
-    function finger(
-      side: AutoMovieHumanSide,
-      outward: IAutoMovieVector3,
-      at: IAutoMovieVector3 = meet,
-    ): IAutoMovieVector3 {
-      return catchObjectFingers({
-        body,
-        standing,
-        yaw: frame.yaw,
-        side,
-        outward,
-        meet: at,
-        radius,
-        rolls: ROLLS,
-        pocketPoint,
-      });
-    }
+    const fingers = prepareCatchObjectFingers({
+      body,
+      standing,
+      yaw: frame.yaw,
+      radius,
+      rolls: ROLLS,
+      pocketPoint,
+    });
     // The hand's attitude at the chest-catch finish: its palm on the ball's
     // side across the catcher's left-right axis, where the ball is carried to
     // before the sternum, the fingers turned by the contact's own law there.
@@ -493,6 +476,7 @@ export namespace catchObject {
       side: AutoMovieHumanSide,
       shape: IAutoMovieMotionHumanHand.Shape,
       carried: IAutoMovieVector3,
+      finger: ReturnType<typeof fingers>,
     ): IAutoMovieQuaternion {
       const outward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         left,
@@ -505,7 +489,7 @@ export namespace catchObject {
       return prepareHumanHandTarget(body, side, outward, {
         surface: "palm",
         shape,
-        forward: finger(side, outward, carried),
+        forward: finger(outward, carried),
         bend: "hang",
       })(standing, point).rotation;
     }
@@ -546,7 +530,10 @@ export namespace catchObject {
     // At the first position there is room only toward the side. Centering the
     // band there spends part of it on the other palm and can exclude a wrist
     // attitude that keeps both hands in contact as they give with the ball.
-    function preferred(side: AutoMovieHumanSide): IHumanPalmOnSpherePlace {
+    function preferred(
+      side: AutoMovieHumanSide,
+      finger: ReturnType<typeof fingers>,
+    ): IHumanPalmOnSpherePlace {
       const first: number = spread(side);
       const outward: IAutoMovieVector3 =
         sides.length === 2
@@ -558,7 +545,7 @@ export namespace catchObject {
           AutoMovieEngineVector3.scale(outward, radius + supports[side]!),
         ),
         facing: AutoMovieEngineVector3.scale(outward, -1),
-        forward: finger(side, outward),
+        forward: finger(outward, meet),
       };
     }
     // The turns of two palms' contact: first toward the side-on limit, across
@@ -589,8 +576,9 @@ export namespace catchObject {
       : "relaxed";
     function prepareGrip(
       side: AutoMovieHumanSide,
+      finger: ReturnType<typeof fingers>,
     ): (values: readonly number[]) => IGrip {
-      const at: IHumanPalmOnSpherePlace = preferred(side);
+      const at: IHumanPalmOnSpherePlace = preferred(side, finger);
       const support: number = supports[side]!;
       // Only two hands that are not fitted to a sphere have a family of places.
       const place =
@@ -688,10 +676,11 @@ export namespace catchObject {
     function prepareHandAt(
       side: AutoMovieHumanSide,
     ): (values: readonly number[]) => IAutoMovieMotionHumanPrimitive {
-      const grip = prepareGrip(side);
+      const finger = fingers(side);
+      const grip = prepareGrip(side, finger);
       const finish: IAutoMovieQuaternion | undefined =
         sides.length === 2
-          ? finished(side, shape, chestward(standing))
+          ? finished(side, shape, chestward(standing), finger)
           : undefined;
       const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
         prepareHumanArmTargetOrigin(body, side, "palm")(entryBones, {
@@ -817,24 +806,43 @@ export namespace catchObject {
       const handAt = prepareHandAt(side);
       const own = side === "left" ? LEFT_ARM : RIGHT_ARM;
       const key: string = `catchObject:${side}`;
-      // One move for each value of the family over every moment: the family
-      // gives its values inside a moment (`IAutoMovieHumanLimbGoal.IFamily`).
-      const moves: IMove[] = [];
-      function moveAt(
-        values: readonly number[],
-      ): IAutoMovieMotionHumanPrimitive {
-        const known: IMove | undefined = moves.find(
-          (one: IMove): boolean => one.values.join(",") === values.join(","),
-        );
-        if (known !== undefined) return known.move;
-        const move: IAutoMovieMotionHumanPrimitive = handAt(values);
-        moves.push({ values, move });
-        return move;
-      }
-      let taken: readonly number[] = axes.map(
+      const owner: object = {};
+      const first: readonly number[] = axes.map(
         (axis: IAutoMovieHumanLimbGoalAxisRange): number => axis.from,
       );
-      const nominal: IAutoMovieMotionHumanPrimitive = moveAt(taken);
+      const nominal: IAutoMovieMotionHumanPrimitive = handAt(first);
+      const preferred = prepareWrite(nominal.write);
+      function prepareWrite(
+        write: IAutoMovieMotionHumanPrimitive["write"],
+      ): IAutoMovieMotionHumanPrimitive["write"] {
+        return (posture, t, read, projection, evaluation) => {
+          const written = write(posture, t, read, projection, evaluation);
+          const goal = own.read(written.limbs);
+          if (goal === undefined) return written;
+          // Read the ball on its flight, then where the hands give with and
+          // carry it. A fitted palm closes on it exactly at contact.
+          return {
+            ...written,
+            limbs: own.write(written.limbs, {
+              ...goal,
+              clearExternal: [
+                ...(goal.clearExternal ?? []),
+                ball(object(t, posture)),
+              ],
+              ...(spherical && t === contact ? { touch: true as const } : {}),
+              ...(goal.rotation === undefined ? {} : { freedom }),
+            }),
+          };
+        };
+      }
+      function prepare(
+        values: readonly number[],
+      ): IAutoMovieMotionHumanPrimitive["write"] {
+        return first.every((value, axis) => value === values[axis])
+          ? preferred
+          : prepareWrite(handAt(values).write);
+      }
+      if (axes.length === 0) return { ...nominal, write: preferred };
       return {
         ...nominal,
         write: (
@@ -844,25 +852,8 @@ export namespace catchObject {
           projection?: IAutoMovieMotionHumanPosture.Projection,
           evaluation?: IAutoMovieMotionHumanEvaluation,
         ): IAutoMovieMotionHumanPosture => {
-          // The ball where it is at every second (`object`): on its flight,
-          // then given with and carried in the hands, which keep their skin
-          // on it as on every obstacle, so a sweep reads the ball moving with
-          // the hands that hold it; fitted palms close on it exactly at
-          // contact (`IAutoMovieHumanLimbGoal.touch`).
-          function dressed(
-            goal: IAutoMovieHumanLimbGoal,
-          ): IAutoMovieHumanLimbGoal {
-            return {
-              ...goal,
-              clearExternal: [
-                ...(goal.clearExternal ?? []),
-                ball(object(t, posture)),
-              ],
-              ...(spherical && t === contact ? { touch: true as const } : {}),
-              ...(goal.rotation === undefined ? {} : { freedom }),
-            };
-          }
-          const written: IAutoMovieMotionHumanPosture = moveAt(taken).write(
+          const write = evaluation?.armChoices?.get(owner) ?? preferred;
+          const written: IAutoMovieMotionHumanPosture = write(
             posture,
             t,
             read,
@@ -873,34 +864,19 @@ export namespace catchObject {
             written.limbs,
           );
           if (goal === undefined) return written;
-          const family: IAutoMovieHumanLimbGoal.IFamily | undefined =
-            axes.length === 0
-              ? undefined
-              : {
-                  key,
-                  axes,
-                  choose: (values: readonly number[]): void => {
-                    taken = [...values];
-                  },
-                  at: (values: readonly number[]): IAutoMovieHumanLimbGoal =>
-                    dressed(
-                      own.read(
-                        moveAt(values).write(
-                          posture,
-                          t,
-                          read,
-                          projection,
-                          evaluation,
-                        ).limbs,
-                      )!,
-                    ),
-                };
+          const family: IAutoMovieHumanLimbGoal.IPreparedFamily = {
+            key,
+            axes,
+            owner,
+            prepare,
+            atPrepared: (candidate) =>
+              own.read(
+                candidate(posture, t, read, projection, evaluation).limbs,
+              )!,
+          };
           return {
             ...written,
-            limbs: own.write(written.limbs, {
-              ...dressed(goal),
-              ...(family === undefined ? {} : { family }),
-            }),
+            limbs: own.write(written.limbs, { ...goal, family }),
           };
         },
       };
@@ -911,6 +887,7 @@ export namespace catchObject {
       context,
       duration,
     );
+    const resolveBefore = prepareResolveHumanPosture(body);
     // The arm before the catch: the carrier's own as the reach begins,
     // its goal for this arm stripped, or the entry's when nothing carries
     // or the reach begins as the catch is entered. Entered there, the arm is
@@ -928,7 +905,7 @@ export namespace catchObject {
         side === "left"
           ? { ...(rightArm === undefined ? {} : { rightArm }) }
           : { ...(leftArm === undefined ? {} : { leftArm }) };
-      return prepareResolveHumanPosture(body)({
+      return resolveBefore({
         ...carried,
         limbs: { ...legs, ...other },
       }).pose;
@@ -972,7 +949,7 @@ export namespace catchObject {
     // The ball only needs the composed posture once it follows the sternum.
     function path(t: number): IAutoMovieVector3 {
       if (t < secured) return throughGive(t);
-      return object(t, composed.posture(t, undefined));
+      return object(t, composed.posture(t));
     }
     return {
       ...composed,
@@ -1169,14 +1146,6 @@ const RIGHT_ARM: IArm = {
   read: (limbs) => limbs?.rightArm,
   write: (limbs, rightArm) => ({ ...limbs, rightArm }),
 };
-
-/*
- * A hand's movement at the values its goal's family is read at.
- */
-interface IMove {
-  values: readonly number[];
-  move: IAutoMovieMotionHumanPrimitive;
-}
 
 /*
  * One hand's grip on the ball at a contact angle: the palm's outward direction

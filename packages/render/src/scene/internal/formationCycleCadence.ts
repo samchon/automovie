@@ -28,17 +28,28 @@ export function formationCycleCadence(
   cycle: IAutoMovieRenderFormationCycle,
   segments: readonly IAutoMovieFormationCadenceSegment[],
 ): IAutoMovieRenderFormationCadence {
-  let take: IAutoMovieRenderFormationCycleTake = cycle.fallback;
-  let advance: number = 0;
-  let turn: number = 0;
-  for (const segment of segments) {
-    take =
-      (segment.gait === null ? undefined : cycle.takes.get(segment.gait)) ??
-      cycle.fallback;
+  return segments.reduce(prepareAddFormationCycleCadence(cycle), {
+    take: cycle.fallback,
+    advance: 0,
+    turn: 0,
+  });
+}
+
+/** Prepare the cadence fold for one tier's fixed takes. */
+export function prepareAddFormationCycleCadence(
+  cycle: IAutoMovieRenderFormationCycle,
+): (
+  previous: IAutoMovieRenderFormationCadence,
+  segment: IAutoMovieFormationCadenceSegment,
+) => IAutoMovieRenderFormationCadence {
+  const { takes, fallback } = cycle;
+  return ({ advance, turn }, segment) => {
+    const take: IAutoMovieRenderFormationCycleTake =
+      (segment.gait === null ? undefined : takes.get(segment.gait)) ?? fallback;
     if (take.strideMeters > 0) {
       advance += segment.distance / take.strideMeters;
       turn += segment.turn / take.strideMeters;
     } else advance += segment.seconds / take.periodSeconds;
-  }
-  return { take, advance, turn };
+    return { take, advance, turn };
+  };
 }

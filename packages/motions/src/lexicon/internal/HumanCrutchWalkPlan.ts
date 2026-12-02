@@ -4,7 +4,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
   IAutoMovieAffordance,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
@@ -54,7 +53,7 @@ export function HumanCrutchWalkPlan(
     body,
     sound,
     "sole",
-  )({
+  )()({
     ankle: context.entry.feet[sound].ankle,
     rotation: context.entry.feet[sound].rotation,
   }).y;
@@ -288,13 +287,13 @@ export function HumanCrutchWalkPlan(
   // that key; between the keys of an advance the crutch rises over its own
   // lift, so each hand is carried by the grip's offset from the support's
   // minimum-jerk chord (the same share the advance blends by).
-  const carried: IAutoMovieMotionHumanActionPlan["posture"] = (
+  const prepareCarried = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read => (
     t,
-    channels,
     projection,
+    evaluation,
   ): IAutoMovieMotionHumanPosture =>
     carryCrutchHands(
-      plan.posture(t, channels, projection),
+      read(t, projection, evaluation),
       (side: AutoMovieHumanSide): IAutoMovieVector3 =>
         crutches[side].gripOffset(t),
     );
@@ -313,11 +312,14 @@ export function HumanCrutchWalkPlan(
           read: plan.posture,
         })
       : undefined;
-  const posture: IAutoMovieMotionHumanActionPlan["posture"] =
-    hold === undefined
+  function preparePosture(read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read {
+    const carried = prepareCarried(read);
+    return hold === undefined
       ? carried
-      : (t, channels, projection): IAutoMovieMotionHumanPosture =>
-          hold(carried(t, channels, projection), t);
+      : (t, projection, evaluation): IAutoMovieMotionHumanPosture =>
+          hold(carried(t, projection, evaluation), t);
+  }
+  const posture = preparePosture(plan.posture);
   // The feet bear where their planned toes stand still on the floor
   // (`HumanContactWindow.fromPath`), on the support each stance names.
   // Each toe joint stands at least as high as it bears on the floor at
@@ -335,15 +337,12 @@ export function HumanCrutchWalkPlan(
   // Each foot held where its contact locks it (`HumanContactWindow.prepareLocked`).
   const lock: ReturnType<typeof HumanContactWindow.prepareLocked> =
     HumanContactWindow.prepareLocked(bearing, plan.end);
-  const shown: IAutoMovieMotionHumanActionPlan["posture"] = (
-    t: number,
-    channels?: readonly AutoMovieMotionHumanChannel[],
-    projection?: IAutoMovieMotionHumanPosture.Projection,
-  ): IAutoMovieMotionHumanPosture =>
-    lock(posture(t, channels, projection), t);
+  const locked = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read =>
+    (t, projection, evaluation) => lock(read(t, projection, evaluation), t);
   return {
     ...plan,
-    posture: shown,
+    posture: locked(posture),
+    preparePosture: (channels) => locked(preparePosture(plan.preparePosture?.(channels) ?? plan.posture)),
     yields: ["head"],
     contacts: [
       ...bearing.windows,

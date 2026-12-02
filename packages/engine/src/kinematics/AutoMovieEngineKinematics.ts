@@ -145,6 +145,7 @@ import {
 import { hingedSwivelPole } from "./internal/hingedSwivelPole";
 import { hingedSwivelSwept } from "./internal/hingedSwivelSwept";
 import { indexResolvedBones } from "./internal/indexResolvedBones";
+import * as jointAxes from "./internal/jointAxes";
 import { prepareRefineHingedSwivel } from "./internal/refineHingedSwivel";
 import { prepareResolvePoseBone } from "./internal/resolvePoseBone";
 import { prepareSphericalBoxMiss } from "./internal/sphericalBoxMiss";
@@ -1619,23 +1620,7 @@ export namespace AutoMovieEngineKinematics {
     axes: IAutoMovieJointAxes,
     path: string,
   ): IAutoMovieJointAxes {
-    const issues: IAutoMovieJointAxesIssue[] =
-      AutoMovieEngineKinematics.validateJointAxesBasis(axes, path);
-    if (issues.length !== 0) {
-      const issue: IAutoMovieJointAxesIssue = issues[0]!;
-      throw new Error(`${issue.path} ${issue.expected}`);
-    }
-    return {
-      flexion: AutoMovieEngineVector3.normalize(axes.flexion),
-      abduction: AutoMovieEngineVector3.normalize(axes.abduction),
-      twist: AutoMovieEngineVector3.normalize(axes.twist),
-      ...(axes.twistPlacement === undefined
-        ? {}
-        : { twistPlacement: axes.twistPlacement }),
-      ...(axes.rotationOrder === undefined
-        ? {}
-        : { rotationOrder: axes.rotationOrder }),
-    };
+    return jointAxes.normalizeJointAxes(axes, path);
   }
 
   /**
@@ -3055,68 +3040,7 @@ export namespace AutoMovieEngineKinematics {
     axes: IAutoMovieJointAxes,
     path: string,
   ): IAutoMovieJointAxesIssue[] {
-    const issues: IAutoMovieJointAxesIssue[] = [];
-    let usable: number = 0;
-
-    for (const jointAxis of CLINICAL_AXES) {
-      const length: number = AutoMovieEngineVector3.length(axes[jointAxis]);
-      if (length <= MIN_AXIS_LENGTH)
-        issues.push({
-          path: `${path}.${jointAxis}`,
-          expected: "must have non-zero length",
-          value: axes[jointAxis],
-        });
-      else ++usable;
-    }
-
-    if (usable === CLINICAL_AXES.length) {
-      const unit: Record<ClinicalAxisName, IAutoMovieVector3> = {
-        flexion: AutoMovieEngineVector3.normalize(axes.flexion),
-        abduction: AutoMovieEngineVector3.normalize(axes.abduction),
-        twist: AutoMovieEngineVector3.normalize(axes.twist),
-      };
-      for (const [a, b] of CLINICAL_AXIS_PAIRS)
-        if (
-          Math.abs(AutoMovieEngineVector3.dot(unit[a], unit[b])) > MAX_AXIS_DOT
-        )
-          issues.push({
-            path: `${path}.${b}`,
-            expected: `${a} and ${b} axes must be orthogonal`,
-            value: { [a]: axes[a], [b]: axes[b] },
-          });
-    }
-
-    if (
-      axes.twistPlacement !== undefined &&
-      axes.twistPlacement !== "proximal" &&
-      axes.twistPlacement !== "distal"
-    )
-      issues.push({
-        path: `${path}.twistPlacement`,
-        expected: `must be "proximal" or "distal", but was ${String(axes.twistPlacement)}`,
-        value: axes.twistPlacement,
-      });
-
-    if (
-      axes.rotationOrder !== undefined &&
-      axes.rotationOrder !== "flexion-abduction-twist"
-    )
-      issues.push({
-        path: `${path}.rotationOrder`,
-        expected: `must be "flexion-abduction-twist", but was ${String(axes.rotationOrder)}`,
-        value: axes.rotationOrder,
-      });
-    else if (
-      axes.rotationOrder === "flexion-abduction-twist" &&
-      axes.twistPlacement === "proximal"
-    )
-      issues.push({
-        path: `${path}.twistPlacement`,
-        expected: 'must be "distal" or omitted for flexion-abduction-twist',
-        value: axes.twistPlacement,
-      });
-
-    return issues;
+    return jointAxes.validateJointAxesBasis(axes, path);
   }
 
   /**
@@ -4306,7 +4230,6 @@ export namespace AutoMovieEngineKinematics {
         | undefined = props.met;
       const seeded: IHingedArmScored = continueNear({
         probe: prober(stop, posed),
-        better,
         near,
         ...(delta === 0 ? {} : { start: near.swivel + delta }),
         ...(props.closed !== undefined &&
@@ -4970,11 +4893,10 @@ export namespace AutoMovieEngineKinematics {
     // record clamp returns for the record of those values (an unconstrained
     // bone's a fresh record of them, where the record clamp hands its input
     // back), on the same per-bone constraints and frames.
-    return Object.assign(
+    const clamp: IAutoMovieClampPose.IJoints = Object.assign(
       (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
         pairs[AutoMovieEngineBoneIndex[joint.bone]]!.joint(joint),
       {
-        owned: { constraint: undefined },
         values: (
           bone: AutoMovieHumanoidBone,
           flexion: number | null,
@@ -4989,6 +4911,7 @@ export namespace AutoMovieEngineKinematics {
           ),
       },
     );
+    return declareOwnedClamp(clamp, undefined);
   }
 
   /**
@@ -5089,7 +5012,7 @@ export namespace AutoMovieEngineKinematics {
    * an input or result joint. Unconstrained projection can return the input
    * itself; copy a selected/retained result before editing that scratch again.
    *
-   * The private `owned` mark comes only from of/resolved/prepare production.
+   * The declaration from of/resolved/prepare names its exact producer.
    * Unknown, wrapped, proxied or bound callbacks return undefined, so their
    * original fresh-input/callback behavior remains the consumer's fallback.
    * This lookup certifies no ROM, matching domain, projection outcome or input
@@ -5099,7 +5022,7 @@ export namespace AutoMovieEngineKinematics {
   export function borrowClampJoint(
     clamp: IClamp,
   ): ((joint: IAutoMovieJointPose) => IAutoMovieJointPose) | undefined {
-    return clamp.owned !== undefined ? clamp : undefined;
+    return clamp.owned?.producer === clamp ? clamp : undefined;
   }
 
   /**
@@ -5107,7 +5030,7 @@ export namespace AutoMovieEngineKinematics {
    * All-bone clamps and opaque callbacks have no one-joint constraint
    * identity.
    *
-   * The same private constructor binds and weakly registers the constraint.
+   * The declaration binds the constraint to the one-joint clamp that uses it.
    * Identity proves the fixed domain without constructing a joint, invoking the
    * clamp or retaining an input or projection result.
    */
@@ -5115,7 +5038,8 @@ export namespace AutoMovieEngineKinematics {
     clamp: IClamp,
     constraint: IAutoMovieJointConstraint,
   ): boolean {
-    return clamp.owned?.constraint === constraint;
+    const owned: IClamp.IOwned | undefined = clamp.owned;
+    return owned?.producer === clamp && owned.constraint === constraint;
   }
 
   /**
@@ -8624,36 +8548,6 @@ function validateReachDistance(distance: number): void {
     );
 }
 
-const CLINICAL_AXES: readonly ClinicalAxisName[] = [
-  "flexion",
-  "abduction",
-  "twist",
-];
-
-/*
- * Length at or below which an axis names no direction.
- */
-const MIN_AXIS_LENGTH: number = 1e-9;
-
-/*
- * Largest absolute cosine two axes may have and still count as orthogonal.
- */
-const MAX_AXIS_DOT: number = 1e-6;
-
-/*
- * The axis pairs whose orthogonality is checked, reported on the second.
- */
-const CLINICAL_AXIS_PAIRS: readonly (readonly [
-  ClinicalAxisName,
-  ClinicalAxisName,
-])[] = [
-  ["flexion", "abduction"],
-  ["flexion", "twist"],
-  ["abduction", "twist"],
-];
-
-type ClinicalAxisName = "flexion" | "abduction" | "twist";
-
 /*
  * How far either side of a twist breakpoint a candidate stands, degrees: far
  * above the rounding of the closed form at a swivel, far below the swivel's
@@ -9409,8 +9303,18 @@ type IClamp = {
 /* Named shapes of `IClamp`. */
 namespace IClamp {
   export interface IOwned {
-    constraint: IAutoMovieJointConstraint | null | undefined;
+    readonly producer: IClamp;
+    readonly constraint: IAutoMovieJointConstraint | null | undefined;
   }
+}
+
+/* Attach a fixed declaration to the exact callable it describes. */
+function declareOwnedClamp<Clamp extends IClamp>(
+  clamp: Clamp,
+  constraint: IClamp.IOwned["constraint"],
+): Clamp {
+  const owned: IClamp.IOwned = Object.freeze({ producer: clamp, constraint });
+  return Object.defineProperty(clamp, "owned", { value: owned });
 }
 
 /*
@@ -9424,9 +9328,9 @@ function prepareConstraintClamp(
   constraint: IAutoMovieJointConstraint | null,
   readRig: () => IAutoMovieJointRotationFrame | undefined,
 ): (joint: IAutoMovieJointPose) => IAutoMovieJointPose {
-  return Object.assign(
+  return declareOwnedClamp(
     prepareConstraintPair(bone, constraint, readRig).joint,
-    { owned: { constraint } },
+    constraint,
   );
 }
 

@@ -12,10 +12,9 @@ import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
 import { prepareHumanPathKeys } from "./prepareHumanPathKeys";
 import { prepareSwingHumanShuffleFoot } from "./swingHumanShuffleFoot";
-import { prepareWindowHumanShuffle } from "./windowHumanShuffle";
 
 /*
- * A foot's keys through its steps: each window on minimum-jerk progress (Flash
+ * A foot's keys through its steps: each window on a minimum-jerk curve (Flash
  * and Hogan 1985), at rest at both ends, keyed as closely as the evaluator's
  * curves need to keep the foot on its swing. A window that opens where the last
  * one closes shares its key.
@@ -25,32 +24,27 @@ export function keyHumanShuffleFoot(
   shuffle: IHumanShuffle,
   feet: readonly IHumanShuffleFeet[],
   side: AutoMovieHumanSide,
+  windows: readonly IHumanShuffle.ISpan[],
 ): IHumanLegKey[] {
   const prepareSwing: (
     index: number,
   ) => (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement =
     prepareSwingHumanShuffleFoot(body, shuffle, feet, side);
-  const windowOf: (index: number) => IHumanShuffle.ISpan | undefined =
-    prepareWindowHumanShuffle(shuffle, side);
-  return Array.from(
-    { length: shuffle.count },
-    (_unused: unknown, index: number): IHumanLegKey[] => {
-      const window: IHumanShuffle.ISpan | undefined = windowOf(index);
-      if (window === undefined) return [];
-      const { start, end }: IHumanShuffle.ISpan = window;
+  const share: (u: number) => number =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
+  return windows.flatMap(
+    ({ start, end }: IHumanShuffle.ISpan, index: number): IHumanLegKey[] => {
+      const span: number = end - start;
       const swing: (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement =
         prepareSwing(index);
       return prepareHumanPathKeys(
         (t: number): IAutoMovieRigidTransform => {
           const foot: IAutoMovieMotionHumanFoot.IPlacement = swing(
-            AutoMovieEngineMotionSampling.minimumJerkShare(
-              (t - start) / (end - start),
-            ),
+            share((t - start) / span),
           );
           return { position: foot.ankle, rotation: foot.rotation };
         },
-        start,
-        end,
+        [start, end],
       ).map(
         (key: IHumanPathKey): IHumanLegKey => ({
           type: key.type,
@@ -61,7 +55,6 @@ export function keyHumanShuffleFoot(
       );
     },
   )
-    .flat()
     .filter(
       (key: IHumanLegKey, i: number, all: readonly IHumanLegKey[]): boolean =>
         i === 0 || key.time > all[i - 1]!.time,

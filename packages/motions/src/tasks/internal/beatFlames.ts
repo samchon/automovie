@@ -3,13 +3,12 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanFirefight,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesTransport,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanReach,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -22,30 +21,15 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-export const beatFlames: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanFirefight.IBeatFlames> =
-  AutoMovieMotionHumanAuthoring.law({
-    name: "beatFlames",
-    interrupts: {
-      any: [
-        {
-          window: { start: "strokeEnd", end: 1 },
-          kind: "inertialize",
-          entry: 0,
-        },
-      ],
-    },
-    plan,
-  });
-
 // Staging values pending measured times and cloth excursions for this drill.
 const HALF_BEAT: number = 0.3;
 const RAISE: number = 0.3;
 const CLEAR: number = 0.02;
 const COUNT: number = 4;
 
-function plan(
+export function beatFlames(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFirefight.IBeatFlames>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const { prop, partner, region } = context.params;
   const count: number = Math.round(context.params.count ?? COUNT);
   if (count < 1)
@@ -148,7 +132,7 @@ function plan(
             end: "lastBeat",
           },
         ];
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -172,5 +156,14 @@ function plan(
       }),
     ],
     decisive: "strokeStart",
-  };
+    interrupts: {
+      any: [
+        {
+          window: { start: "strokeEnd", end: 1 },
+          kind: "inertialize",
+          entry: 0,
+        },
+      ],
+    },
+  });
 }

@@ -29,12 +29,19 @@ export function prepareHumanColliderPlacementMinima(
     const index: number =
       AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone];
     const groups: readonly number[] | undefined = selection?.membership[index];
-    if (selection === undefined) demanded.push({ segment, index, groups: [0] });
-    else if (groups !== undefined) demanded.push({ segment, index, groups });
+    if (selection !== undefined && groups === undefined) continue;
+    demanded.push({
+      segment,
+      index,
+      groups: groups ?? [0],
+      lows: segment.shapes.map((shape) =>
+        AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowestFromParent(shape),
+      ),
+    });
   }
   return (bones: IAutoMovieResolvedBones): number[] => {
     const result: number[] = new Array<number>(count).fill(Infinity);
-    for (const { segment, index, groups } of demanded) {
+    for (const { segment, index, groups, lows } of demanded) {
       const posed: IAutoMovieResolvedBone | undefined = bones[index];
       if (posed === undefined) continue;
       const origin: IAutoMovieVector3 = posed.worldPosition;
@@ -48,9 +55,8 @@ export function prepareHumanColliderPlacementMinima(
           posed.worldRotation,
           segment.rotation,
         );
-      for (const shape of segment.shapes) {
-        const low: number =
-          AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowestFromParent(shape)(position, rotation);
+      for (const read of lows) {
+        const low: number = read(position, rotation);
         for (const group of groups)
           result[group] = Math.min(result[group]!, low);
       }
@@ -66,4 +72,7 @@ interface IDemanded {
   segment: IAutoMovieMotionHumanColliders.ISegment;
   index: number;
   groups: readonly number[];
+  lows: readonly ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowestFromParent
+  >[];
 }

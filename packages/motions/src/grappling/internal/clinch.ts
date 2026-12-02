@@ -18,7 +18,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanClinch,
   IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionManner,
@@ -146,7 +145,7 @@ export namespace clinch {
     region: AutoMovieHumanoidRegion,
     across: number,
   ): (
-    bones: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]>,
+    bones: IAutoMovieResolvedBones,
   ) => IAutoMovieMotionHumanClinch.IPlaceResult {
     const frame: IAutoMovieHumanoidSurfaces.IFrame =
       body.surfaces.regions[region];
@@ -154,11 +153,12 @@ export namespace clinch {
     const shift: number = across * body.measure.shoulderHalfWidth;
     const place: ReturnType<
       typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal
-    > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
-      frame,
-    );
+    > =
+      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+        frame,
+      );
     return (
-      bones: ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]>,
+      bones: IAutoMovieResolvedBones,
     ): IAutoMovieMotionHumanClinch.IPlaceResult => {
       const placed: ReturnType<typeof place> = place(bones[index]!);
       if (across === 0) return placed;
@@ -214,10 +214,9 @@ export namespace clinch {
     /*
      * The partner's bones at an action time, read as the partner is shown.
      */
-    function partnerAt(
-      t: number,
-    ): ReturnType<IAutoMovieMotionHumanPerformerReader["bones"]> {
-      return partner.bones(context.offset + t, requested);
+    const partnerBones = partner.prepareBones(requested);
+    function partnerAt(t: number): IAutoMovieResolvedBones {
+      return partnerBones(context.offset + t);
     }
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
@@ -360,17 +359,12 @@ export namespace clinch {
         MOTION_CLOCK_START,
         "ready",
       );
-      return {
-        ...base,
-        posture: (
-          t: number,
-          channels?: readonly AutoMovieMotionHumanChannel[],
-          projection?: IAutoMovieMotionHumanPosture.Projection,
-          evaluation?: IAutoMovieMotionHumanEvaluation,
-        ): IAutoMovieMotionHumanPosture => {
-          const posture: IAutoMovieMotionHumanPosture = base.posture(
+      function prepareEntryPosture(
+        read: IAutoMovieMotionHumanActionPlan.Read,
+      ): IAutoMovieMotionHumanActionPlan.Read {
+        return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+          const posture: IAutoMovieMotionHumanPosture = read(
             t,
-            channels,
             projection,
             evaluation,
           );
@@ -383,8 +377,28 @@ export namespace clinch {
               z: posture.root.z + gap.z * entered,
             },
           };
-        },
-      };
+        };
+      }
+      function wrap(
+        source: IAutoMovieMotionHumanActionPlan,
+      ): IAutoMovieMotionHumanActionPlan {
+        const { prepare, preparePosture, ...rest } = source;
+        return {
+          ...rest,
+          posture: prepareEntryPosture(source.posture),
+          ...(preparePosture === undefined
+            ? {}
+            : {
+                preparePosture: (
+                  channels: readonly AutoMovieMotionHumanChannel[],
+                ) => prepareEntryPosture(preparePosture.call(source, channels)),
+              }),
+          ...(prepare === undefined
+            ? {}
+            : { prepare: () => wrap(prepare.call(source)) }),
+        };
+      }
+      return wrap(base);
     }
     const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
       base: entryBase(),

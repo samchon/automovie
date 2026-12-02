@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanLegGoal } from "../../compose/internal/humanLegGoal";
+import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AquaticPosture } from "./AquaticPosture";
@@ -34,8 +34,7 @@ export namespace AquaticDive {
     const open: IAutoMovieMotionHumanPosture = AquaticPosture.prepareKey(
       context.entry.posture,
     )(
-      ExerciseKey.from(
-        context.body,
+      ExerciseKey.prepareFrom(context.body)(
         { pitch: 116, neck: -7 },
         {
           shoulder: 165,
@@ -83,24 +82,22 @@ export namespace AquaticDive {
     const fall: number = (speed * immersion) / drop;
     const recover: ReturnType<typeof AquaticPosture.blend> =
       AquaticPosture.blend(context.body, flight.immersed, open);
-    const duration: number = flight.entry + immersion;
+    const end: number = flight.entry + immersion;
     return {
-      end: duration,
+      end,
       events: [
-        { name: "takeOff", ratio: flight.release / duration },
+        { name: "takeOff", ratio: flight.release / end },
         {
           name: "tuck",
           ratio:
-            (flight.release + 0.43 * (flight.entry - flight.release)) /
-            duration,
+            (flight.release + 0.43 * (flight.entry - flight.release)) / end,
         },
         {
           name: "open",
           ratio:
-            (flight.release + 0.68 * (flight.entry - flight.release)) /
-            duration,
+            (flight.release + 0.68 * (flight.entry - flight.release)) / end,
         },
-        { name: "waterEntry", ratio: flight.entry / duration },
+        { name: "waterEntry", ratio: flight.entry / end },
         { name: "relax", ratio: 1 },
       ],
       contacts: flight.contacts.map(
@@ -108,7 +105,7 @@ export namespace AquaticDive {
           contact: IAutoMovieMotionHumanContactWindow,
         ): IAutoMovieMotionHumanContactWindow => ({
           ...contact,
-          end: flight.release / duration,
+          end: flight.release / end,
         }),
       ),
       posture: (t: number): IAutoMovieMotionHumanPosture => {
@@ -164,9 +161,9 @@ export namespace AquaticDive {
     const release: number = tuck ? 0.52 : 0.48;
     const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
       AquaticPosture.prepareKey(original);
+    const exercise = ExerciseKey.prepareFrom(body);
     const low: IAutoMovieMotionHumanPosture = keyed(
-      ExerciseKey.from(
-        body,
+      exercise(
         {
           pitch: 26,
           spine: [18, 0, 0],
@@ -179,8 +176,7 @@ export namespace AquaticDive {
       },
     );
     const launch: IAutoMovieMotionHumanPosture = keyed(
-      ExerciseKey.from(
-        body,
+      exercise(
         {
           pitch: tuck ? 22 : 43,
         },
@@ -188,8 +184,7 @@ export namespace AquaticDive {
       ),
     );
     const folded: IAutoMovieMotionHumanPosture = keyed(
-      ExerciseKey.from(
-        body,
+      exercise(
         {
           pitch: tuck ? 99 : 61,
           spine: [24, 0, 0],
@@ -205,8 +200,7 @@ export namespace AquaticDive {
       ),
     );
     const final: IAutoMovieMotionHumanPosture = keyed(
-      ExerciseKey.from(
-        body,
+      exercise(
         {
           pitch: tuck ? 176 : 112,
           neck: -5,
@@ -297,6 +291,8 @@ export namespace AquaticDive {
       }),
     );
 
+    const leftGoal = prepareHumanLegGoal(body, "left");
+    const rightGoal = prepareHumanLegGoal(body, "right");
     return {
       release,
       entry: release + airtime,
@@ -312,14 +308,8 @@ export namespace AquaticDive {
           return {
             ...dry,
             limbs: {
-              leftLeg: humanLegGoal(body, dry, "left", entry.feet.left, true),
-              rightLeg: humanLegGoal(
-                body,
-                dry,
-                "right",
-                entry.feet.right,
-                true,
-              ),
+              leftLeg: leftGoal(dry, entry.feet.left, true),
+              rightLeg: rightGoal(dry, entry.feet.right, true),
             },
           };
         }

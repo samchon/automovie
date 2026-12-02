@@ -12,6 +12,8 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
+import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
+import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 import { prepareHumanTouchEffectorPad } from "../../compose/internal/humanTouchEffectorPad";
 import { prepareHumanTouchEffectorPoint } from "../../compose/internal/humanTouchEffectorPoint";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
@@ -106,8 +108,16 @@ export function affectionCases(
         return pair(
           body,
           facing,
-          AutoMovieMotionHumanChain.subject("a").act("touch", params),
-          AutoMovieMotionHumanChain.subject("b").stand({ hold: 8 }),
+          AutoMovieMotionHumanChain.subject("a").play({
+            name: "touch",
+            template: AutoMovieMotionHumanTouch.touch,
+            params,
+          }),
+          AutoMovieMotionHumanChain.subject("b").play({
+            name: "stand",
+            template: AutoMovieMotionHumanEveryday.stand,
+            params: { hold: 8 },
+          }),
         );
       }
       const attempted: IAutoMovieMotionHumanPerformance.IView | null =
@@ -242,11 +252,16 @@ export function affectionCases(
             pair(
               body,
               true,
-              AutoMovieMotionHumanChain.subject("a").act("kiss", {
-                partner: "b",
-                region,
+              AutoMovieMotionHumanChain.subject("a").play({
+                name: "kiss",
+                template: AutoMovieMotionHumanTouch.kiss,
+                params: { partner: "b", region },
               }),
-              AutoMovieMotionHumanChain.subject("b").stand({ hold: 6 }),
+              AutoMovieMotionHumanChain.subject("b").play({
+                name: "stand",
+                template: AutoMovieMotionHumanEveryday.stand,
+                params: { hold: 6 },
+              }),
               0.45,
             ),
         );
@@ -302,11 +317,15 @@ export function affectionCases(
               composition: new AutoMovieEngineChain({
                 type: "parallel",
                 parts: [
-                  AutoMovieMotionHumanChain.subject("a").act("highFive", {
-                    partner: "b",
+                  AutoMovieMotionHumanChain.subject("a").play({
+                    name: "highFive",
+                    template: AutoMovieMotionHumanTouch.highFive,
+                    params: { partner: "b" },
                   }).node,
-                  AutoMovieMotionHumanChain.subject("b").act("highFive", {
-                    partner: "a",
+                  AutoMovieMotionHumanChain.subject("b").play({
+                    name: "highFive",
+                    template: AutoMovieMotionHumanTouch.highFive,
+                    params: { partner: "a" },
                   }).node,
                 ],
               }).node,

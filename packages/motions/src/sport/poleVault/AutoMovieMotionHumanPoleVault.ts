@@ -234,10 +234,7 @@ export namespace AutoMovieMotionHumanPoleVault {
       z: ahead.z * speed * climbCosine,
     };
     const takeoff: IAutoMovieMotionHumanGymnasticsTakeoff.ITakeoff =
-      planTakeoff(
-        context,
-        (): IAutoMovieVector3 => ({ ...takeoffVelocity }),
-      );
+      planTakeoff(context, (): IAutoMovieVector3 => ({ ...takeoffVelocity }));
     const off: number = takeoff.end;
 
     // The plant's shoulders, on the take-off's trunk (`poleVaultTakeoffFrame`).
@@ -327,9 +324,10 @@ export namespace AutoMovieMotionHumanPoleVault {
       ),
       (hand: AutoMovieHumanSide): IAutoMovieVector3 => shoulders[hand]!,
     )[0]!.wrist;
-    const { share }: ReturnType<
-      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const {
+      share,
+    }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     // Each hand's unloaded bend hint.
     const hung: Record<
       AutoMovieHumanSide,
@@ -356,7 +354,6 @@ export namespace AutoMovieMotionHumanPoleVault {
       ): IAutoMovieMotionHumanPosture => {
         const base: IAutoMovieMotionHumanPosture = takeoff.plan.posture(
           t,
-          undefined,
           projection,
         );
         const u: number = share(t / off);

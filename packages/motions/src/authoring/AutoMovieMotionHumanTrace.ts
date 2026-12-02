@@ -1,7 +1,5 @@
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -12,9 +10,11 @@ import type {
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorHand,
   IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrace,
   IAutoMovieMotionHumanVariation,
+  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -23,13 +23,16 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
+import type { IHumanPathKey } from "../compose/prepared/IHumanPathKey";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanPathKeys } from "../compose/prepared/prepareHumanPathKeys";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
+import { prepareAssembleHumanPosture } from "../posture/internal/assembleHumanPosture";
 import { preparePoseBones } from "../posture/internal/preparePoseBones";
-import { prepareHumanAdaptiveKnots } from "../posture/internal/prepareHumanAdaptiveKnots";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
+import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 import type { IHumanTracePathTimed } from "../compose/internal/IHumanTracePathTimed";
 import { humanTracePathLayout } from "../compose/internal/humanTracePathLayout";
@@ -44,6 +47,7 @@ import { humanTraceLimits } from "../compose/internal/humanTraceLimits";
 import { humanTracePlace } from "../compose/internal/humanTracePlace";
 import {
   type IHumanTraceSurface,
+  humanTraceStops,
   prepareHumanTraceSurfaces,
 } from "../compose/internal/humanTraceSurfaces";
 import { prepareHumanTraceTimed } from "../compose/internal/humanTraceTimed";
@@ -124,7 +128,8 @@ export namespace AutoMovieMotionHumanTrace {
    * passing through the knots placed between them where the keyed curve would
    * stray more than a film refinement from the path (AutoKnots, Vitenti et al.
    * 2024); the hand keeps the turn and the elbow the place they have in the
-   * frame as the body is entered, and the arm is fitted once at each key there.
+   * frame when the window opens, and the arm is fitted once on the displayed
+   * body beneath each key.
    * When `contact` is given, a `bear` contact window of no load on a
    * site frame's entity over each stretch the path lies on the surface (its
    * height within `contact.touch`), none while the pen is up; the defaults
@@ -194,13 +199,24 @@ export namespace AutoMovieMotionHumanTrace {
       label: String(props.end),
     });
     const size: IHumanTraceSize = traced.size;
+    const beneath: (t: number) => IAutoMovieMotionHumanPosture =
+      prepareHumanBeneath(context);
+    const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
+      prepareAssembleHumanPosture(context.body);
+    const poseAt: (t: number) => IAutoMoviePose =
+      context.beneath?.length
+        ? (t: number): IAutoMoviePose => assemble(beneath(t)).pose
+        : (): IAutoMoviePose => context.entry.pose;
     const frame: (t: number) => IAutoMovieRigidTransform = prepareHumanFrame(
       context,
       props.frame,
-    )().at;
+    )(beneath).at;
+    const opening: IAutoMovieRigidTransform = frame(begins);
+    const opened: IAutoMoviePose = poseAt(begins);
     const held: IHeld = holdAt(
       context,
-      frame(begins),
+      opened,
+      opening,
       side,
       surface,
       humanTraceExtremes(traced),
@@ -213,46 +229,19 @@ export namespace AutoMovieMotionHumanTrace {
     // The path is at rest at both ends and at every pen transition, so those
     // are stop keys; the knots placed between them where the key curve would
     // stray from the path (AutoKnots) are passed through.
-    const rests: readonly number[] = [
-      begins,
-      ends,
-      ...spans.flatMap(({ start, end }: IHumanTraceSurface): number[] => [
-        start,
-        end,
-      ]),
-    ];
-    const ordered: readonly number[] = [...rests].sort(
-      (a: number, b: number): number => a - b,
-    );
-    const times: readonly number[] = prepareHumanAdaptiveKnots({
-      start: begins,
-      end: ends,
-      evaluate: (t: number): readonly number[] => {
-        const point: IAutoMovieVector3 = traced.local(t);
-        return [point.x, point.y, point.z];
-      },
-      tolerance: {
-        kind: "absolute",
-        absolute: AutoMovieEngineFilmTolerance.REFINEMENT,
-      },
-      requiredTimes: rests,
-    }).times;
     // The surface's point from the wrist, in the frame, as the hand is held.
     const lever: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       held.rotation,
       held.offset,
     );
     const input: string = side === "left" ? "trace.left" : "trace.right";
-    // Whether the path rests at a key's second: the first rest at or after it
-    // is that second.
-    const firstAtOrAfter: (t: number) => number =
-      AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
-        ordered.length,
-        (index: number): number => ordered[index]!,
-      );
-    function rested(time: number): boolean {
-      return ordered[firstAtOrAfter(time)] === time;
-    }
+    const path: readonly IHumanPathKey[] = prepareHumanPathKeys(
+      (time: number): IAutoMovieRigidTransform => ({
+        position: AutoMovieEngineVector3.subtract(traced.local(time), lever),
+        rotation: held.rotation,
+      }),
+      humanTraceStops(spans, begins, ends),
+    );
     return prepareHumanPart({
       tracks: [
         prepareHumanLimbTrack({
@@ -261,20 +250,13 @@ export namespace AutoMovieMotionHumanTrace {
           body: context.body,
           limb: side === "left" ? "leftArm" : "rightArm",
           input,
-          keys: times.map(
-            (time: number): IHumanLimbKey => ({
-              type: rested(time) ? "stop" : "pass",
+          keys: path.map(
+            ({ type, time, point, rotation }: IHumanPathKey): IHumanLimbKey => ({
+              type,
               time,
-              goal: {
-                point: AutoMovieEngineVector3.subtract(
-                  traced.local(time),
-                  lever,
-                ),
-                rotation: held.rotation,
-                bend: held.elbow,
-              },
-              pose: context.entry.pose,
-              frame: frame(time),
+              goal: { point, rotation, bend: held.elbow },
+              pose: time === begins ? opened : poseAt(time),
+              frame: time === begins ? opening : frame(time),
             }),
           ),
           command: "AutoMovieMotionHumanTrace.along",
@@ -390,7 +372,7 @@ export namespace AutoMovieMotionHumanTrace {
       humanTraceLimits(context).limit,
       prepareHumanTraceDefaulted(context)("contact.touch").value,
     );
-    return Math.max(humanTracePathLength(points) / props.speed, timed.duration);
+    return Math.max(humanTracePathLength(points) / props.speed, timed.end);
   }
 }
 
@@ -446,6 +428,7 @@ function handOf(
  */
 function holdAt(
   context: IAutoMovieMotionHumanActionContext,
+  pose: IAutoMoviePose,
   frame: IAutoMovieRigidTransform,
   side: AutoMovieHumanSide,
   surface: IAutoMovieMotionHumanHand.Surface,
@@ -454,7 +437,7 @@ function holdAt(
 ): IHeld {
   const left: boolean = side === "left";
   const bones: IAutoMovieResolvedBones = preparePoseBones(context.body)(
-    context.entry.pose,
+    pose,
   );
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     frame.rotation,

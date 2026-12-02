@@ -54,7 +54,7 @@ import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
 import { prepareHumanFootOffset } from "../posture/internal/prepareHumanFootOffset";
 import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeadingAngles";
-import { humanFloorRestHeight } from "../posture/internal/humanFloorRestHeight";
+import { prepareHumanFloorRestHeight } from "../posture/internal/humanFloorRestHeight";
 import type { IPrepareHumanFloorRestRest } from "../posture/internal/IPrepareHumanFloorRestRest";
 import { HUMAN_CHANNEL_ORDER } from "../compose/internal/HUMAN_CHANNEL_ORDER";
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
@@ -726,8 +726,8 @@ export namespace AutoMovieMotionHumanPose {
     context: IAutoMovieMotionHumanActionContext,
     props: Omit<IAutoMovieMotionHumanPose.IRest, "posture">,
   ): (posture: IAutoMovieMotionHumanPosture) => number {
-    const height: ReturnType<typeof humanFloorRestHeight> =
-      humanFloorRestHeight(context.body);
+    const height: ReturnType<typeof prepareHumanFloorRestHeight> =
+      prepareHumanFloorRestHeight(context.body);
     const floor: number = prepareHumanFrame(context, props.support)().at(0)
       .position.y;
     return (posture: IAutoMovieMotionHumanPosture): number =>

@@ -10,10 +10,10 @@ import type {
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEffort,
+  IAutoMovieMotionHumanEvaluation,
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPlayback,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanVariation,
@@ -22,8 +22,7 @@ import type {
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { prepareHumanArmJointCarry } from "../../compose/internal/motionHumanArmJointCarry";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
-import type { gesture } from "./gesture";
+import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
 import type { gestureAdmit } from "./gestureAdmit";
 import { gestureHands } from "./gestureHands";
 import { gestureJoints } from "./gestureJoints";
@@ -33,18 +32,18 @@ import { humanTrunkPoseBow } from "../../compose/internal/humanTrunkPoseBow";
 import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
 
 /*
- * A gesture's planned posture (`gesture.plan`): the envelope that rises in the
+ * The gesture stroke's prepared posture: the envelope that rises in the
  * preparation and falls in the retraction, a bow's pitch about the hips, the
  * posture before the arms with the head, shoulder and trunk angles and each
  * moving hand's request, the arms planned over the whole gesture as one
- * trajectory, and the plan with its prepared playback. Read from the plan's
+ * trajectory. Read from the prepared stroke's
  * context, Effort, phases, base and moving hands.
  * Parameter scope: What the gesture's plan is built from.
  * Returns: The plan.
  */
 export function gesturePlanned(
   scope: gesturePlanned.IScope,
-): IAutoMovieMotionHumanActionPlan {
+): gesturePlanned.IPlan {
   const {
     context,
     p,
@@ -66,7 +65,6 @@ export function gesturePlanned(
   }: gesturePlanned.IScope = scope;
   const duration: number = phases.end;
   const prepare: number = phases.time("strokeStart");
-  const strokeEnd: number = phases.time("strokeEnd");
   const retractAt: number = phases.time("retract");
   const rising: (t: number) => number = phases.ratio("prepare", "strokeStart");
   const falling: (t: number) => number = phases.ratio("retract", "end");
@@ -110,13 +108,14 @@ export function gesturePlanned(
     t: number,
     geometry: boolean = true,
     projection?: IAutoMovieMotionHumanPosture.Projection,
+    evaluation?: IAutoMovieMotionHumanEvaluation,
   ): gestureHands.IPrior {
     const envelope: number = weight(t);
     const u: number = stroking(t);
     let posture: IAutoMovieMotionHumanPosture = base.posture(
       t,
-      undefined,
       projection,
+      evaluation,
     );
     if (bowing !== undefined) posture = bowing.write(posture, t);
 
@@ -156,10 +155,9 @@ export function gesturePlanned(
           { start: 0, ready: prepare, relax: retractAt, end: duration },
           moving,
           (
-            at: number,
-            _channels?: readonly AutoMovieMotionHumanChannel[],
+            t: number,
             projection?: IAutoMovieMotionHumanPosture.Projection,
-          ): gestureHands.IPrior => prior(at, true, projection),
+          ): gestureHands.IPrior => prior(t, true, projection),
           weight,
           // The gesture's span is its own, timed by its tempo.
           humanArmPlannedTogether(context.handover, true, context.tempo),
@@ -189,8 +187,9 @@ export function gesturePlanned(
 
   const carry: ReturnType<typeof prepareHumanArmJointCarry> =
     prepareHumanArmJointCarry(body);
-  const planned: IAutoMovieMotionHumanActionPlan = {
+  const planned: gesturePlanned.IPlan = {
     end: duration,
+    phases,
     events,
     ...(variations.length === 0 ? {} : { variations }),
     ...HumanPhysics.declared(context.params, window),
@@ -212,15 +211,16 @@ export function gesturePlanned(
             (c: AutoMovieMotionHumanChannel): boolean => claimed.includes(c),
           ),
         }),
-    posture: (t, _channels, projection) => {
+    posture: (t, projection, evaluation) => {
       // The last instant of the gesture is read by clamping.
       const clamped: number = Math.min(duration, Math.max(0, t));
       if (clamped > 0 && clamped < duration)
-        return interior(clamped, projection);
+        return interior(clamped, projection, evaluation);
       const { posture, requests, envelope }: gestureHands.IPrior = prior(
         clamped,
         true,
         projection,
+        evaluation,
       );
       return arms === undefined
         ? posture
@@ -239,33 +239,17 @@ export function gesturePlanned(
   function interior(
     t: number,
     projection: IAutoMovieMotionHumanPosture.Projection | undefined,
+    evaluation: IAutoMovieMotionHumanEvaluation | undefined,
   ): IAutoMovieMotionHumanPosture {
-    const { posture }: gestureHands.IPrior = prior(t, false, projection);
+    const { posture }: gestureHands.IPrior = prior(
+      t,
+      false,
+      projection,
+      evaluation,
+    );
     return written === undefined ? posture : written(posture, t);
   }
 
-  const exact: IAutoMovieMotionHumanActionPlan["posture"] = planned.posture;
-  const bounds: readonly number[] = [
-    0,
-    prepare,
-    strokeEnd,
-    retractAt,
-    duration,
-  ];
-  const sourcePlayback: IAutoMovieMotionHumanPlayback = {
-    mode: "posture",
-    phases: bounds.slice(0, -1).map((from, index) => ({
-      from,
-      to: bounds[index + 1]!,
-      sample: (t, channels, projection) => ({
-        posture:
-          t === 0 || t === duration
-            ? exact(t, channels, projection)
-            : interior(t, projection),
-      }),
-    })),
-  };
-  HumanPreparedPlayback.attach(planned, body, sourcePlayback);
   return planned;
 }
 
@@ -273,6 +257,12 @@ export function gesturePlanned(
  * What a gesture's planned posture reads.
  */
 export namespace gesturePlanned {
+  /** The gesture owns whole channels when it plays over a carrier. */
+  export interface IPlan extends IHumanPlan {
+    phases: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant>;
+    channels?: readonly AutoMovieMotionHumanChannel[];
+  }
+
   /*
    * One moving hand: its arm at the entry and at rest, its stroke, its
    * prepared writer and its shape.
@@ -357,7 +347,7 @@ export namespace gesturePlanned {
     ) => gestureStroke.IInput;
 
     /* The shared clock for the base and the active gesture. */
-    phases: IAutoMovieMotionHumanPhases<gesture.Instant>;
+    phases: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant>;
 
     /*
      * The plan's events.

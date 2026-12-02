@@ -17,13 +17,7 @@ export function prepareHumanTrunkPoseCrouchBack(
   ratio: number,
   back: number,
 ) => IAutoMovieMotionHumanPosture {
-  const planted: (
-    posture: IAutoMovieMotionHumanPosture,
-  ) => IAutoMovieMotionHumanPosture = prepareHumanTrunkPosePlanted(
-    fit.body,
-    fit.feet,
-    fit.legs,
-  );
+  const planted = prepareHumanTrunkPosePlanted(fit.body, fit.legs);
   const sunk: (
     posture: IAutoMovieMotionHumanPosture,
     depth: number,
@@ -36,8 +30,9 @@ export function prepareHumanTrunkPoseCrouchBack(
     back: number,
   ): IAutoMovieMotionHumanPosture =>
     planted(
+      fit.feet,
       sunk(
-        planted(posture),
+        planted(fit.feet, posture),
         fit.depth * ratio,
         fit.pitch * ratio,
         back + fit.displacement * ratio,

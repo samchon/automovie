@@ -4,12 +4,12 @@
  */
 export interface IVehiclePark {
   /*
-   * The correction's first second.
+   * The uncorrected crank angle at which the correction starts, degrees.
    */
   start: number;
 
   /*
-   * Its last second, out of the interval.
+   * The uncorrected crank angle at which the correction reaches its end.
    */
   end: number;
 

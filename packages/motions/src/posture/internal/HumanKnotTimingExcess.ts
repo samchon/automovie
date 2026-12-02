@@ -29,7 +29,7 @@ export function prepareHumanKnotTimingExcess(
   a: number,
   b: number,
 ) => (xa: number, xb: number, u: number) => IHumanKnotTimingExcessExcess {
-  const T: number = segment.duration;
+  const T: number = segment.end;
   const coordinates: readonly ICoordinate[] = segment.coefficients.map(
     (c: readonly number[]): ICoordinate => ({
       snap: prepareSnap(c, T),

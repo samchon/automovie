@@ -6,51 +6,25 @@ const root: string = path.resolve(__dirname, "..");
 const packages: string = path.resolve(root, "..", "packages");
 const IMPORT: RegExp =
   /(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+)["']([^"']+)["']/g;
-const privateImports: Readonly<Record<string, string>> = {
-  "src/scenes/data/SceneBuildTypes.ts|../../../../packages/motions/src/lexicon/internal/HumanSocial":
-    path.resolve(packages, "motions/src/lexicon/internal/HumanSocial"),
-  "src/scenes/data/SceneBuildTypes.ts|../../../../packages/motions/src/lexicon/internal/shoulderClasp":
-    path.resolve(packages, "motions/src/lexicon/internal/shoulderClasp"),
-  "build/checkEverydayScenes.ts|../../packages/motions/src/posture/internal/HumanColliders":
-    path.resolve(packages, "motions/src/posture/internal/HumanColliders"),
-  "build/checkEverydayScenes.ts|../../packages/motions/src/posture/internal/HumanFoot":
-    path.resolve(packages, "motions/src/posture/internal/HumanFoot"),
-  "build/checkFarewellScene.ts|../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditPartner":
-    path.resolve(
-      packages,
-      "motions/src/audit/internal/AutoMovieMotionHumanAuditPartner",
-    ),
-  "build/checkFarewellScene.ts|../../packages/motions/src/posture/internal/HumanHand":
-    path.resolve(packages, "motions/src/posture/internal/HumanHand"),
-  "build/checkVehicleScenes.ts|../../packages/motions/src/posture/internal/HumanColliders":
-    path.resolve(packages, "motions/src/posture/internal/HumanColliders"),
-  "build/checkVehicleScenes.ts|../../packages/motions/src/posture/internal/HumanFoot":
-    path.resolve(packages, "motions/src/posture/internal/HumanFoot"),
-  "build/checkTourists.ts|../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangle":
-    path.resolve(
-      packages,
-      "motions/src/audit/internal/AutoMovieMotionHumanAuditTangle",
-    ),
-  "build/checkTourists.ts|../../packages/motions/src/posture/internal/HumanColliders":
-    path.resolve(packages, "motions/src/posture/internal/HumanColliders"),
-  "build/checkVictoryLap.ts|../../packages/motions/src/posture/internal/HumanFoot":
-    path.resolve(packages, "motions/src/posture/internal/HumanFoot"),
-  "build/catalogue/checkSnapshotCamera.ts|../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangle":
-    path.resolve(
-      packages,
-      "motions/src/audit/internal/AutoMovieMotionHumanAuditTangle",
-    ),
-  "build/catalogue/checkSnapshotCamera.ts|../../../packages/motions/src/posture/internal/HumanColliders":
-    path.resolve(packages, "motions/src/posture/internal/HumanColliders"),
-  "build/catalogue/checkSnapshotCamera.ts|../../../packages/motions/src/posture/internal/poseBones":
-    path.resolve(packages, "motions/src/posture/internal/poseBones"),
-  "build/qualifyMotionTakes.ts|../../packages/motions/src/compose/internal/motionPrepared":
-    path.resolve(packages, "motions/src/compose/internal/motionPrepared"),
-  "build/qualifyMotionTakes.ts|../../packages/motions/src/perform/internal/humanPreparationSwitches":
-    path.resolve(
-      packages,
-      "motions/src/perform/internal/humanPreparationSwitches",
-    ),
+const privateImports: Readonly<Record<string, readonly string[]>> = {
+  "build/checkEverydayScenes.ts": [
+    "posture/internal/HumanColliders",
+    "posture/internal/humanFootSockets",
+    "posture/internal/HUMAN_FOOT_BEARING",
+  ],
+  "build/checkFarewellScene.ts": ["audit/internal/AutoMovieMotionHumanAuditPartner"],
+  "build/checkVehicleScenes.ts": [
+    "everyday/internal/seated",
+    "posture/internal/HumanColliders",
+    "posture/internal/humanFootSockets",
+    "posture/internal/HUMAN_FOOT_BEARING",
+  ],
+  "build/checkTourists.ts": [
+    "audit/internal/AutoMovieMotionHumanAuditTangle",
+    "posture/internal/HumanColliderPlacement",
+  ],
+  "build/checkVictoryLap.ts": ["posture/internal/humanFootSockets"],
+  "build/catalogue/checkSnapshotCamera.ts": ["posture/internal/HumanColliderPlacement"],
 };
 const skippedDirectories = new Set(["node_modules", ".next", "out", ".shots"]);
 function walk(directory: string): string[] {
@@ -103,7 +77,10 @@ for (const file of walk(root)) {
       resolved !== null &&
       (resolved === packages || resolved.startsWith(packages + path.sep));
     const exactLeaf =
-      reachesPackage && privateImports[consumer + "|" + specifier] === resolved;
+      reachesPackage &&
+      privateImports[consumer]?.some((leaf) =>
+        path.resolve(packages, "motions/src", leaf) === resolved,
+      );
     const inventoryLeaf = reachesPackage && isInventoryLeaf(consumer, resolved);
     if (deepPackageImport || (reachesPackage && !exactLeaf && !inventoryLeaf)) {
       violations.push(consumer + ": " + specifier);

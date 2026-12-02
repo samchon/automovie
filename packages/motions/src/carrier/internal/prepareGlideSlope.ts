@@ -14,7 +14,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
-import { humanMaterialContactPrepare } from "../../posture/internal/humanMaterialContactPrepare";
+import { prepareHumanMaterialContact } from "../../posture/internal/humanMaterialContactPrepare";
 import { humanMaterialContactPerimeter } from "../../posture/internal/humanMaterialContactPerimeter";
 import { prepareHumanMaterialContactWorld } from "../../posture/internal/humanMaterialContactWorld";
 
@@ -53,7 +53,7 @@ export function prepareGlideSlope(
   )
     return refuse(`${subject} needs one fixed bearing surface`);
   const face: IHumanMaterialContactFace | undefined =
-    humanMaterialContactPrepare(read, named.id)(context.offset)?.at(
+    prepareHumanMaterialContact(read, named.id)(context.offset)?.at(
       context.offset,
     );
   if (face === undefined)

@@ -4,7 +4,6 @@ import type {
   IAutoMoviePhysicalSegment,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalSimulationInput,
-  IAutoMoviePreparePhysicalGeometry,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -17,6 +16,12 @@ import type {
 import { AutoMovieEnginePhysicalRotationVector } from "../AutoMovieEnginePhysicalRotationVector";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import { hasPhysicalHandoff } from "./hasPhysicalHandoff";
+import {
+  createNativePhysicalGeometryQueries,
+  preparePhysicalGeometryContact,
+  preparePhysicalGeometryMinimumY,
+  preparePhysicalGeometryShape,
+} from "./preparePhysicalGeometryQueries";
 
 /*
  * Reject an obstructed C1 return before advancing native bodies. This checks
@@ -31,40 +36,59 @@ export function prepareAssertPhysicalReturnPath(
 ): (tick: number, phase: "before" | "after") => void {
   const nativeRate: number = input.rate * input.substeps!;
   const tolerance: number = input.contactTolerance!;
+  const geometry = bound.geometry ?? createNativePhysicalGeometryQueries();
+  const jointReads = input.bodies.map((body) => body.profile.joints.map((joint) => ({
+    joint,
+    parentAnchor: AutoMovieEnginePhysics.preparePhysicalSupportPoint(joint.parentFrame.position),
+    childAnchor: AutoMovieEnginePhysics.preparePhysicalSupportPoint(joint.childFrame.position),
+    project: AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(joint),
+  })));
   const shapes: readonly IReturnShape[] = input.bodies.flatMap(
     (body: IAutoMoviePhysicalSimulationInput.IBody, at): IReturnShape[] =>
       body.profile.segments.flatMap(
         (segment: IAutoMoviePhysicalSegment, index): IReturnShape[] =>
           segment.shapes.map(
-            (shape: IAutoMoviePhysicalShape): IReturnShape => ({
-              body: at,
-              segment: index,
-              collider: { body: body.id, bone: segment.bone, shape },
-              compression:
-                body.profile.materials.find(
-                  (material: IAutoMoviePhysicalMaterial): boolean =>
-                    material.id === shape.material,
-                )?.maximumCompression ?? 0,
-            }),
+            (shape: IAutoMoviePhysicalShape): IReturnShape => {
+              const collider = { body: body.id, bone: segment.bone, shape };
+              return {
+                body: at,
+                segment: index,
+                geometry: preparePhysicalGeometryShape(geometry, collider),
+                minimumY: preparePhysicalGeometryMinimumY(geometry, collider),
+                compression:
+                  body.profile.materials.find(
+                    (material: IAutoMoviePhysicalMaterial): boolean =>
+                      material.id === shape.material,
+                  )?.maximumCompression ?? 0,
+              };
+            },
           ),
       ),
   );
-  // Every receiver a shape of a returning body may meet, by its place in the
-  // shapes.
-  const receivers: readonly (readonly number[])[] = shapes.map((source) =>
-    [...shapes.keys()].filter((place): boolean => {
-      const receiver: IReturnShape = shapes[place]!;
-      return !(
-        source === receiver ||
-        (receiver.body === source.body &&
-          AutoMovieEnginePhysics.isPhysicalProfilePairExcluded(
-            input.bodies[source.body]!.profile,
-            source.collider.bone,
-            receiver.collider.bone,
-          ))
-      );
-    }),
-  );
+  // Keep each returning body's shapes and each shape's receivers in the
+  // same profile order as the original checks.
+  const byBody: IShapePair[][] = input.bodies.map(() => []);
+  for (const source of shapes)
+    byBody[source.body]!.push({
+      source,
+      receivers: shapes.filter(
+        (receiver: IReturnShape): boolean =>
+          source !== receiver &&
+          (receiver.body !== source.body ||
+            !AutoMovieEnginePhysics.isPhysicalProfilePairExcluded(
+              input.bodies[source.body]!.profile,
+              source.geometry.collider.bone,
+              receiver.geometry.collider.bone,
+            )),
+      ).map((receiver): IReturnReceiver => ({
+        receiver,
+        contact: preparePhysicalGeometryContact(
+          geometry,
+          source.geometry,
+          receiver.geometry,
+        ),
+      })),
+    });
   return (tick, phase) => {
     if (
       !bound.handoffs.some(
@@ -78,16 +102,13 @@ export function prepareAssertPhysicalReturnPath(
     const poses: readonly (readonly IAutoMovieRigidTransform[])[] =
       bound.segments.map((segments: readonly AutoMovieEngineXpbdBody[]) =>
         segments.map(
-          (rigid: AutoMovieEngineXpbdBody): IAutoMovieRigidTransform => ({
-            position:
-              phase === "before" && rigid.isKinematic()
-                ? rigid.nextTranslation()
-                : rigid.translation(),
-            rotation:
-              phase === "before" && rigid.isKinematic()
-                ? rigid.nextRotation()
-                : rigid.rotation(),
-          }),
+          (rigid: AutoMovieEngineXpbdBody): IAutoMovieRigidTransform => {
+            const predicted: boolean = phase === "before" && rigid.isKinematic();
+            return {
+              position: predicted ? rigid.nextTranslation() : rigid.translation(),
+              rotation: predicted ? rigid.nextRotation() : rigid.rotation(),
+            };
+          },
         ),
       );
     function ratioOf(transition: IAutoMoviePhysicalHandoff): number {
@@ -103,7 +124,7 @@ export function prepareAssertPhysicalReturnPath(
       const transitions: readonly (IAutoMoviePhysicalHandoff | undefined)[] =
         bound.handoffs[at] ?? [];
       if (!hasPhysicalHandoff(transitions)) continue;
-      for (const [index, joint] of body.profile.joints.entries()) {
+      for (const [index, { joint, parentAnchor, childAnchor, project }] of jointReads[at]!.entries()) {
         const link: IAutoMovieEnginePhysicalBinding.ILink =
           bound.links[at]![index]!;
         if (transitions[link.child] || transitions[link.parent]) {
@@ -122,14 +143,8 @@ export function prepareAssertPhysicalReturnPath(
           const child: IAutoMovieRigidTransform = poses[at]![link.child]!;
           const distance: number = AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(
-              AutoMovieEnginePhysics.physicalSupportPoint(
-                parent,
-                joint.parentFrame.position,
-              ),
-              AutoMovieEnginePhysics.physicalSupportPoint(
-                child,
-                joint.childFrame.position,
-              ),
+              parentAnchor(parent),
+              childAnchor(child),
             ),
           );
           // The return poses are composed in float64; 64 ulps of their scale
@@ -178,10 +193,7 @@ export function prepareAssertPhysicalReturnPath(
           const error: number = AutoMovieEngineVector3.length(
             AutoMovieEnginePhysicalRotationVector.log(
               AutoMovieEngineQuaternion.multiply(
-                AutoMovieEnginePhysics.projectPhysicalJointRotation(
-                  joint,
-                  relative,
-                ),
+                project(relative),
                 AutoMovieEngineQuaternion.inverse(relative),
               ),
             ),
@@ -199,8 +211,7 @@ export function prepareAssertPhysicalReturnPath(
         }
       }
       if (phase === "after") continue;
-      for (const [place, source] of shapes.entries()) {
-        if (source.body !== at) continue;
+      for (const { source, receivers } of byBody[at]!) {
         const transition: IAutoMoviePhysicalHandoff | undefined =
           transitions[source.segment];
         if (transition === undefined) continue;
@@ -209,26 +220,16 @@ export function prepareAssertPhysicalReturnPath(
           tolerance +
           body.handoffLimits!.maximumLinearError *
             (2 * ratio ** 3 - 3 * ratio ** 2 + 1);
-        const placed: IAutoMoviePreparePhysicalGeometry.ICollider = {
-          ...source.collider,
-          pose: poses[at]![source.segment]!,
-        };
-        const clearance: number =
-          bound.geometry!.minimumY(placed) - input.floor;
+        const pose: IAutoMovieRigidTransform = poses[at]![source.segment]!;
+        const clearance: number = source.minimumY(pose) - input.floor;
         if (clearance < -source.compression - allowance)
           throw new Error(
-            `Physical return intersects floor: ${body.id}/${source.collider.bone} at ${t}: ${clearance} m`,
+            `Physical return intersects floor: ${body.id}/${source.geometry.collider.bone} at ${t}: ${clearance} m`,
           );
-        for (const other of receivers[place]!) {
-          const receiver: IReturnShape = shapes[other]!;
-          const contact: ReturnType<
-            IAutoMoviePreparePhysicalGeometry.IQueries["contact"]
-          > = bound.geometry!.contact(
-            placed,
-            {
-              ...receiver.collider,
-              pose: poses[receiver.body]![receiver.segment]!,
-            },
+        for (const { receiver, contact: measure } of receivers) {
+          const contact = measure(
+            pose,
+            poses[receiver.body]![receiver.segment]!,
             t,
           );
           if (
@@ -237,12 +238,22 @@ export function prepareAssertPhysicalReturnPath(
               -(source.compression + receiver.compression) - allowance
           )
             throw new Error(
-              `Physical return intersects receiver: ${body.id}/${source.collider.bone} with ${receiver.collider.body}/${receiver.collider.bone} at ${t}: ${contact.separation} m`,
+              `Physical return intersects receiver: ${body.id}/${source.geometry.collider.bone} with ${receiver.geometry.collider.body}/${receiver.geometry.collider.bone} at ${t}: ${contact.separation} m`,
             );
         }
       }
     }
   };
+}
+
+interface IShapePair {
+  source: IReturnShape;
+  receivers: readonly IReturnReceiver[];
+}
+
+interface IReturnReceiver {
+  receiver: IReturnShape;
+  contact: ReturnType<typeof preparePhysicalGeometryContact>;
 }
 
 /*
@@ -260,9 +271,11 @@ interface IReturnShape {
   segment: number;
 
   /*
-   * Its record for the geometry's queries, without a pose.
+   * Its prepared geometry, without a pose.
    */
-  collider: Omit<IAutoMoviePreparePhysicalGeometry.ICollider, "pose">;
+  geometry: ReturnType<typeof preparePhysicalGeometryShape>;
+
+  minimumY: ReturnType<typeof preparePhysicalGeometryMinimumY>;
 
   /*
    * Its material's maximum compression, metres.

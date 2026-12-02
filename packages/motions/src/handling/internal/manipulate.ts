@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { typeText } from "../../everyday/internal/typeText";
+import { HumanTypingPassage as typeText } from "../../compose/internal/HumanTypingPassage";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { manipulatePlan } from "./manipulatePlan";

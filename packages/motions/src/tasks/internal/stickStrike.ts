@@ -2,9 +2,9 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
@@ -15,8 +15,9 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { struckSurface } from "./struckSurface";
+import { prepareStruckSurface } from "./struckSurface";
 
 /*
  * One full stroke of a held stick on a fixed, upward-facing surface (a drum's
@@ -46,7 +47,7 @@ import { struckSurface } from "./struckSurface";
 export function stickStrike(
   context: IAutoMovieMotionHumanActionContext,
   props: stickStrike.IProps,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const { hand, stick, struck } = props;
   if (stick.length === 0)
     throw new AutoMovieMotionHumanRefusal({
@@ -65,8 +66,9 @@ export function stickStrike(
       fix: `name the fixed ${struck.axis}`,
     });
   if (
-    struckSurface(context.prop(struck.subject), context.offset, struck.site) ===
-    undefined
+    prepareStruckSurface(context.prop(struck.subject), struck.site)(
+      context.offset,
+    ) === undefined
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
@@ -85,8 +87,8 @@ export function stickStrike(
     entity: struck.subject,
     site: struck.site,
   };
-  // `struckSurface` admits a fixed upright frame. Bind the shared raised point
-  // for the travel measure, the throw and the rebound.
+  // Bind the raised point in the admitted upright frame for the travel
+  // measure, the throw and the rebound.
   const height: IAutoMovieMotionHumanVariation.IQuantified =
     AutoMovieMotionHumanVariation.quantity(context, { range: HEIGHT });
   const raised: IAutoMovieMotionFrameTarget = {
@@ -129,7 +131,7 @@ export function stickStrike(
         { name: "recover", length: { type: "transport", reach: travel } },
       ],
     });
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: [
@@ -168,10 +170,10 @@ export function stickStrike(
         tip: "face",
         from: "grip",
       }),
-      AutoMovieMotionHumanAuthoring.part({ variations: [height.use] }),
+      prepareHumanPart({ variations: [height.use] }),
     ],
     decisive: "contact1",
-  };
+  });
 }
 export namespace stickStrike {
   /** What one stroke strikes, with what. */

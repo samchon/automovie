@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
+import { HumanSupportContacts } from "./HumanSupportContacts";
 import { HumanSupportScrambleData } from "./HumanSupportScrambleData";
 import { GET_UP_POSES_POSES } from "../../compose/floor/getUpPoses";
 
@@ -17,36 +18,36 @@ function createScramble(): IAutoMovieMotionHumanSupport.IPreset {
    * phases share the same place so the knee stays down through hand release.
    */
   const rightKnee: IAutoMovieMotionHumanSupport.IContact =
-    HumanSupportScrambleData.on("rightKnee", 0.1);
+    HumanSupportContacts.on("rightKnee", 0.1);
   return {
     stances: [
       {
         contacts: [
-          ...HumanSupportScrambleData.FEET,
-          HumanSupportScrambleData.on("leftHand", 0.5),
-          HumanSupportScrambleData.on("rightHand", 0.5),
+          ...HumanSupportContacts.FEET,
+          HumanSupportContacts.on("leftHand", 0.5),
+          HumanSupportContacts.on("rightHand", 0.5),
         ],
       },
       {
         contacts: [
-          HumanSupportScrambleData.FEET[0]!,
-          HumanSupportScrambleData.on("leftHand", 0.5),
-          HumanSupportScrambleData.on("rightHand", 0.5),
+          HumanSupportContacts.FEET[0]!,
+          HumanSupportContacts.on("leftHand", 0.5),
+          HumanSupportContacts.on("rightHand", 0.5),
           rightKnee,
         ],
         prefer: HumanSupportScrambleData.HALF_KNEEL,
       },
       {
         contacts: [
-          HumanSupportScrambleData.on("leftHand", 0.5),
-          HumanSupportScrambleData.on("rightHand", 0.5),
+          HumanSupportContacts.on("leftHand", 0.5),
+          HumanSupportContacts.on("rightHand", 0.5),
           rightKnee,
-          HumanSupportScrambleData.on("leftFoot", 0.5),
+          HumanSupportContacts.on("leftFoot", 0.5),
         ],
         prefer: HumanSupportScrambleData.HALF_KNEEL,
       },
       {
-        contacts: [rightKnee, HumanSupportScrambleData.on("leftFoot", 0.5)],
+        contacts: [rightKnee, HumanSupportContacts.on("leftFoot", 0.5)],
         prefer: HumanSupportScrambleData.HALF_KNEEL,
         free: ["leftHand", "rightHand"],
         duration: 0.25,
@@ -54,8 +55,8 @@ function createScramble(): IAutoMovieMotionHumanSupport.IPreset {
       },
       {
         contacts: [
-          HumanSupportScrambleData.on("leftFoot", 0.5),
-          HumanSupportScrambleData.on("rightFoot", 0.5),
+          HumanSupportContacts.on("leftFoot", 0.5),
+          HumanSupportContacts.on("rightFoot", 0.5),
         ],
         prefer: GET_UP_POSES_POSES.stood,
         duration: 0.75,

@@ -50,6 +50,56 @@ export namespace StrikingLegGoals {
     });
   }
 
+  /* A pair of goals for feet with a fixed attitude and moving ankle points. */
+  export function prepareLifted(
+    body: IAutoMovieMotionHumanBody,
+    feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
+    sliding?: AutoMovieHumanSide,
+  ): (
+    rises: Record<AutoMovieHumanSide, number>,
+    planted: Record<AutoMovieHumanSide, boolean>,
+    slide?: ISlide,
+  ) => Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareResult> {
+    const left = lift("left");
+    const right = lift("right");
+    const slidesLeft: boolean = sliding === "left";
+    const slidesRight: boolean = sliding === "right";
+    function lift(
+      side: AutoMovieHumanSide,
+    ): (
+      rise: number,
+      planted: boolean,
+      slide: ISlide | undefined,
+    ) => IAutoMovieHumanLimbGoal {
+      const ankle: IAutoMovieVector3 = { ...feet[side].ankle };
+      const rotation: IAutoMovieQuaternion = { ...feet[side].rotation };
+      const offset: IAutoMovieVector3 = bendOffset(body, rotation);
+      const contact: IAutoMovieVector3 = prepareHumanFootOffset(
+        body,
+        side,
+        "mtp",
+      )();
+      return (rise, planted, slide): IAutoMovieHumanLimbGoal => {
+        const point: IAutoMovieVector3 = {
+          x: slide === undefined ? ankle.x : ankle.x + slide.x,
+          y: rise === 0 ? ankle.y : ankle.y + rise,
+          z: slide === undefined ? ankle.z : ankle.z + slide.z,
+        };
+        return goal(
+          point,
+          AutoMovieEngineVector3.add(point, offset),
+          { ...rotation },
+          planted,
+          planted ? { ...contact } : undefined,
+        );
+      };
+    }
+    return (rises, planted, slide) => ({
+      leftLeg: left(rises.left, planted.left, slidesLeft ? slide : undefined),
+      rightLeg: right(rises.right, planted.right, slidesRight ? slide : undefined),
+    });
+  }
+
   /*
    * A striking leg's knee hint: a shank above the ankle and half a shank ahead
    * along the foot's toes.
@@ -61,24 +111,23 @@ export namespace StrikingLegGoals {
     body: IBendBody,
     foot: IAutoMovieMotionHumanFoot.IPlacement,
   ): IAutoMovieVector3 {
-    const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      foot.rotation,
-      {
-        x: 0,
-        y: 0,
-        z: 1,
-      },
-    );
     return AutoMovieEngineVector3.add(
       foot.ankle,
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(toes, 0.5 * body.measure.shank),
-        {
-          x: 0,
-          y: body.measure.shank,
-          z: 0,
-        },
-      ),
+      bendOffset(body, foot.rotation),
+    );
+  }
+
+  function bendOffset(
+    body: IBendBody,
+    rotation: IAutoMovieQuaternion,
+  ): IAutoMovieVector3 {
+    const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      { x: 0, y: 0, z: 1 },
+    );
+    return AutoMovieEngineVector3.add(
+      AutoMovieEngineVector3.scale(toes, 0.5 * body.measure.shank),
+      { x: 0, y: body.measure.shank, z: 0 },
     );
   }
 
@@ -164,3 +213,8 @@ export namespace StrikingLegGoals {
  * The alternatives of `PrepareResult`'s site.
  */
 type PrepareResult = "leftLeg" | "rightLeg";
+
+interface ISlide {
+  x: number;
+  z: number;
+}

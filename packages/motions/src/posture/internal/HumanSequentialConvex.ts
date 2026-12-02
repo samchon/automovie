@@ -91,13 +91,12 @@ function prepareSqp<
         state,
       );
       state = model.state;
+      const oldMerit: number = current.objective + coefficient * current.violation;
       while (box >= parameters.minTrustBoxSize) {
         const step: IStep<X, S> = model.solve(box, state);
         state = step.state;
         if (step.failed) return { x, current, box, state, status: "failed" };
         const next: E = problem.evaluate(step.trial);
-        const oldMerit: number =
-          current.objective + coefficient * current.violation;
         const newMerit: number = next.objective + coefficient * next.violation;
         const approxMeritImprove: number = oldMerit - step.merit;
         const exactMeritImprove: number = oldMerit - newMerit;

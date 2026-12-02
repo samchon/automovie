@@ -110,8 +110,8 @@ export namespace groupDance {
       counts,
       p.lock,
     );
-    const offset: number =
-      vary * (2 * context.random("groupDance").float(0) - 1);
+    const draw: number = 2 * context.random("groupDance").float(0) - 1;
+    const offset: number = draw * (draw < 0 ? Math.min(vary, shared.lead) : vary);
     const beats: IAutoMovieMotionHumanDanceBeats = {
       ...shared,
       lead: shared.lead + offset,
@@ -137,6 +137,8 @@ export namespace groupDance {
         { name: "relax", time: beats.at(beats.count) },
       ],
     };
+    const support = { kind: "ground" } as const;
+    const feet = DanceFootwork.prepareFeet(context.body, trajectory, support);
     return DanceFootwork.compose(
       context.body,
       context.entry.posture,
@@ -145,11 +147,13 @@ export namespace groupDance {
         hips: DanceFootwork.over(
           context.body,
           context.entry,
-          trajectory,
+          trajectory.yaw,
+          feet,
           CROUCH * context.body.measure.stature,
         ),
       },
-      { kind: "ground" },
+      support,
+      feet,
     );
   }
 }

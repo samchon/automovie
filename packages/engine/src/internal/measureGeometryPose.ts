@@ -20,11 +20,10 @@ export function measureGeometryPose(
     props.compiled,
   );
 
-  const sampled: ReturnType<typeof reader.pose> = reader.pose(
+  const sampled: ReturnType<ReturnType<typeof reader.preparePose>> = reader.preparePose(
     request.actor,
     request.shot,
-    request.time,
-  );
+  )(request.time);
 
   return {
     kind: "measurement",

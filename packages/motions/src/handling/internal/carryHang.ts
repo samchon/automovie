@@ -1,11 +1,11 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieMotionHumanActionKey,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanCarryHang,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -35,61 +35,14 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * Events: `settled` once the loads hang, `SETTLE` seconds in, or halfway
  * through a carry shorter than two of them.
  */
-export namespace carryHang {
-  /*
-   * The action's name.
-   */
-  export const name: AutoMovieMotionHumanActionKey = "carryHang";
-
-  /*
-   * Cancel table: the arms may be taken over at any time.
-   */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
-    any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-  };
-
-  /*
-   * A carry of the arms is performed over a walk.
-   */
-  export const overlay: boolean = true;
-
-  /*
-   * Seconds the arms take to let the loads down (provisional).
-   */
-  export const SETTLE: number = 0.5;
-
-  /*
-   * Seconds a carry lasts when its parameters name none (provisional: a
-   * farmer's walk set of a few seconds).
-   */
-  export const SECONDS: number = 3;
-
-  /*
-   * Plan a carry with hanging arms: the law, composed of the public commands.
-   * Parameter context: The action's context.
-   * Returns: The plan.
-   * When the carry's length is not positive.
-   */
-  export const plan: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanCarryHang.IParams>["plan"] =
-    AutoMovieMotionHumanAuthoring.law({
-      name,
-      interrupts,
-      overlay,
-      plan: act,
-    }).plan;
-}
-
-/*
- * The act: the walk beneath, each holding arm let down and its prop kept.
- */
-function act(
+export function carryHang(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarryHang.IParams>,
-): IAutoMovieMotionHumanAuthoring.IAct {
+): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanCarryHang.IParams = context.params;
-  const duration: number = p.duration ?? carryHang.SECONDS;
+  const duration: number = p.duration ?? SECONDS;
   AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s");
   // The loads settle over `SETTLE`, or half a shorter carry, and hang the rest.
-  const settle: number = Math.min(carryHang.SETTLE, duration / 2);
+  const settle: number = Math.min(SETTLE, duration / 2);
   const phases: IAutoMovieMotionHumanPhases<CarryInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -100,11 +53,11 @@ function act(
   const sides: AutoMovieHumanSide[] = (["left", "right"] as const).filter(
     (side: AutoMovieHumanSide): boolean => p[side] !== undefined,
   );
-  return {
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     parts: sides.flatMap(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanAuthoring.IPart[] => [
+      (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart[] => [
         AutoMovieMotionHumanReach.arm(context, {
           phases,
           side,
@@ -142,9 +95,22 @@ function act(
         }),
       ],
     ),
+    interrupts: INTERRUPTS,
+    overlay: true,
     decisive: "settled",
-  };
+  });
 }
+
+/* The arms may be taken over at any time. */
+const INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] = {
+  any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+};
+
+/* Seconds the arms take to let the loads down (provisional). */
+const SETTLE: number = 0.5;
+
+/* Default carry length in seconds (provisional for a farmer's walk set). */
+const SECONDS: number = 3;
 
 /*
  * The carry's instants.

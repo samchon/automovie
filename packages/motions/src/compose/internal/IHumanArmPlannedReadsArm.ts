@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanArmPlanned } from "@automovie/interface";
+import type {
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanArmPlanned,
+} from "@automovie/interface";
 
 /*
  * One planned arm as its readings take it: the arm and the place of its
@@ -15,4 +18,7 @@ export interface IHumanArmPlannedReadsArm {
    * goal has none, or no family is chosen.
    */
   place: number;
+
+  /** The candidate that can become this arm's selected goal. */
+  choice?: IAutoMovieHumanLimbGoal.Choice;
 }

@@ -303,17 +303,21 @@ export function motionHumanLieDown<Instant extends string>(
       i: number,
     ): void => {
       placed.push(
-        i === lastStage && rollHeel !== undefined
-          ? prepareRolled(rollHeel, read, rollHeel(placed[i - 1]!(1)))
-          : i === 0 && feet !== undefined
-            ? prepareDescending(read, feet)
+        i === 0 && feet !== undefined
+          ? prepareDescending(read, feet)
+          : i === lastStage && rollHeel !== undefined
+            ? prepareRolled(
+                rollHeel,
+                read,
+                rollHeel(i === 0 ? stoodPose : placed[i - 1]!(1)),
+              )
             : (ratio: number): IAutoMovieMotionHumanPosture =>
                 rooted(read(ratio), settledShift, 0),
       );
     },
   );
   const release: LieDownReleaseRelease | undefined =
-    feet === undefined
+    feet === undefined || placed.length < 2
       ? undefined
       : prepareLieDownRelease({
           body,
@@ -385,9 +389,12 @@ export function motionHumanLieDown<Instant extends string>(
   // A clock states no order of the instants a route names, so each stage is
   // searched by the least start from it on: the last stage whose least start has
   // come is the last whose own start has.
-  const least: number[] = stages.map((_: IStage, i: number): number =>
-    Math.min(...stages.slice(i).map((s: IStage): number => s.start)),
-  );
+  const least: number[] = new Array(stages.length);
+  let nextStart: number = Infinity;
+  for (let index: number = stages.length - 1; index >= 0; --index) {
+    nextStart = Math.min(nextStart, stages[index]!.start);
+    least[index] = nextStart;
+  }
   const after: (t: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAfter(
       stages.length,

@@ -5,7 +5,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidRegion,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionCoupling,
   IAutoMovieMotionHumanBody,
@@ -31,6 +30,8 @@ export function prepareHumanCarriedCouplingPosePosture(
   body: IAutoMovieMotionHumanBody,
   coupling: IAutoMovieMotionCoupling,
   row: IAutoMovieMotionHumanCarried.IRow,
+  firstBody: IAutoMovieMotionHumanBody,
+  secondBody?: IAutoMovieMotionHumanBody,
 ): (
   bearer: IAutoMovieMotionHumanCarriedCouplingPose.IBearer,
   second?: IAutoMovieMotionHumanCarriedCouplingPose.IBearer,
@@ -45,10 +46,21 @@ export function prepareHumanCarriedCouplingPosePosture(
   const grips: readonly ICling[] = clinging.map(
     ({ on, part }: IAutoMovieMotionCoupling.IContact): ICling => {
       const left: boolean = part === "leftHand";
+      const onSecond: boolean = on.role === SECOND;
+      const frame = (onSecond ? secondBody : firstBody)?.surfaces.regions[
+        on.region
+      ];
       return {
         role: on.role,
-        onSecond: on.role === SECOND,
-        region: on.region,
+        onSecond,
+        surface: frame === undefined
+          ? undefined
+          : {
+              index: AutoMovieEngineBoneIndex[frame.bone],
+              read: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+                frame,
+              ),
+            },
         left,
         palm: prepareHumanHandGoal(body, left ? "left" : "right", {
           shape: "flat",
@@ -114,18 +126,14 @@ export function prepareHumanCarriedCouplingPosePosture(
     if (grips.length !== 0) {
       const back: IAutoMovieQuaternion =
         AutoMovieEngineQuaternion.inverse(turn);
-      for (const { role, onSecond, region, left, palm } of grips) {
+      for (const { role, onSecond, surface, left, palm } of grips) {
         const holder: IAutoMovieMotionHumanCarriedCouplingPose.IBearer = given(
           onSecond ? second : bearer,
           role,
         );
-        const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion] =
-          holder.body.surfaces.regions[region];
+        const { index, read } = surface!;
         const at: IAutoMovieMotionHumanCarriedCouplingPose.IHold =
-          AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
-            surface,
-            holder.bones[AutoMovieEngineBoneIndex[surface.bone]]!,
-          );
+          read(holder.bones[index]!);
         const goal: IAutoMovieHumanLimbGoal = palm(placed, {
           point: AutoMovieEngineVector3.add(
             root,
@@ -169,7 +177,12 @@ function given(
 interface ICling {
   role: string;
   onSecond: boolean;
-  region: AutoMovieHumanoidRegion;
+  surface: {
+    index: number;
+    read: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal
+    >;
+  } | undefined;
   left: boolean;
   palm: ReturnType<typeof prepareHumanHandGoal>;
 }

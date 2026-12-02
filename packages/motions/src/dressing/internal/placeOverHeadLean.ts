@@ -1,7 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
@@ -13,7 +12,6 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-
 
 import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
@@ -57,18 +55,16 @@ export function placeOverHeadLean(
   }: placeOverHeadLean.IScope = scope;
   // The stroke's progress and the step's envelope on the clock, read at a
   // second; the second hand lets go of the loop at `assisted` of its path.
-  const stroke: (t: number) => number = clock.ratio(
-    "strokeStart",
-    "strokeEnd",
-  );
+  const stroke: (t: number) => number = clock.ratio("strokeStart", "strokeEnd");
   const envelope: (t: number) => number = clock.envelope(
     ["start", "ready"],
     ["relax", "end"],
   );
   const assisted: number = path.assistUntil ?? 1;
-  const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const {
+    share,
+  }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   // A stepped stance is the base: the foot steps in over the reach and
   // back over the return, on the pick-up's minimum-jerk share
   // (`pickUpAdjust.plants`), as a touch's step is.
@@ -85,10 +81,7 @@ export function placeOverHeadLean(
             clock.end - clock.time("relax"),
             1,
           ),
-          posture: (
-            t: number,
-            _channels?: readonly AutoMovieMotionHumanChannel[],
-          ): IAutoMovieMotionHumanPosture =>
+          posture: (t: number): IAutoMovieMotionHumanPosture =>
             stride.at(envelope(t)),
         };
   const plan: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
@@ -179,8 +172,7 @@ export function placeOverHeadLean(
   const rise: number = span.end - span.relax;
   function hinge(t: number): number {
     return t < span.ready
-      ? hinged(0) *
-          share(span.ready > 0 ? Math.max(0, t / span.ready) : 1)
+      ? hinged(0) * share(span.ready > 0 ? Math.max(0, t / span.ready) : 1)
       : t < span.relax
         ? hinged(stroke(t))
         : hinged(1) * (1 - share(Math.min(1, (t - span.relax) / rise)));
@@ -188,18 +180,35 @@ export function placeOverHeadLean(
   const lean: ReturnType<typeof prepareHumanTrunkPoseLean> =
     prepareHumanTrunkPoseLean(body);
   const deepest: number = Math.max(...keyed);
+  function prepareLean(
+    read: IAutoMovieMotionHumanActionPlan.Read,
+  ): IAutoMovieMotionHumanActionPlan.Read {
+    return (t, projection, evaluation): IAutoMovieMotionHumanPosture =>
+      lean(read(t, projection, evaluation), hinge(t));
+  }
+  function wrap(
+    source: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanActionPlan {
+    const { prepare, preparePosture, ...moving } = humanTrunkPoseMoving(
+      source,
+      deepest,
+    );
+    return {
+      ...moving,
+      posture: prepareLean(source.posture),
+      ...(preparePosture === undefined
+        ? {}
+        : {
+            preparePosture: (channels) =>
+              prepareLean(preparePosture.call(source, channels)),
+          }),
+      ...(prepare === undefined
+        ? {}
+        : { prepare: () => wrap(prepare.call(source)) }),
+    };
+  }
   const leaned: IAutoMovieMotionHumanActionPlan =
-    deepest > 0
-      ? {
-          ...humanTrunkPoseMoving(plan, deepest),
-          posture: (
-            t: number,
-            channels?: readonly AutoMovieMotionHumanChannel[],
-            projection?: IAutoMovieMotionHumanPosture.Projection,
-          ): IAutoMovieMotionHumanPosture =>
-            lean(plan.posture(t, channels, projection), hinge(t)),
-        }
-      : plan;
+    deepest > 0 ? wrap(plan) : plan;
 
   return { leaned, span };
 }

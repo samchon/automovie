@@ -20,6 +20,7 @@ import type { IAutoMovieMotionHumanPrepared } from "./IAutoMovieMotionHumanPrepa
 import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
 import type { IAutoMovieMotionHumanSkill } from "./IAutoMovieMotionHumanSkill";
 import type { IAutoMovieMotionPropHold } from "./IAutoMovieMotionPropHold";
+import type { IAutoMovieMotionWeaponContact } from "./IAutoMovieMotionWeaponContact";
 
 /**
  * One scheduled and planned human action with its law, context, film placement
@@ -67,9 +68,12 @@ export interface IAutoMovieMotionHumanSegment {
    * Prepare its motion again in its own context, once every action is placed:
    * what it reads of the others is then the whole placed film.
    *
+   * @param stops The contacts committed on this action, on the film clock.
    * @returns The motion, its timing as it was placed.
    */
-  prepare?: () => IAutoMovieMotionHumanPrepared;
+  prepare?: (
+    stops: readonly IAutoMovieMotionWeaponContact[],
+  ) => IAutoMovieMotionHumanPrepared;
 
   /**
    * The course its carried arms are placed at, solved once on the action as it
@@ -133,6 +137,9 @@ export namespace IAutoMovieMotionHumanSegment {
 
     /** Placed actions, in film order. */
     segments: IAutoMovieMotionHumanSegment[];
+
+    /** The entered action at a film second, bound when placement is complete. */
+    entered?: (t: number) => IAutoMovieMotionHumanSegment | undefined;
 
     /**
      * Actions placed over those, in placement order: each takes its claimed

@@ -47,11 +47,20 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     /** The footstep, a world floor point. */
     target: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
 
+    /** The active swing in the action clock. */
+    flight: AutoMovieEnginePhysicalDisturbanceFollow.ISwing;
+
     /** The touchdown, local seconds. */
     touchdown: number;
 
     /** The single-support plan to the footstep. */
     plan: AutoMovieEnginePhysicalIcpPlanner.ISinglePlan;
+
+    /** Plan again on this step's fixed support if a push changes its landing. */
+    planAt: ReturnType<typeof AutoMovieEnginePhysicalDisturbancePlacement.preparePlan>;
+
+    /** Read the same stance's reach from a new centre and capture point. */
+    reachable: ReturnType<typeof AutoMovieEnginePhysicalDisturbancePlacement.prepareReachable>;
 
     /** Whether the footstep lies in the capture region. */
     viable: boolean;
@@ -72,7 +81,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     authored: AutoMovieEnginePhysicalIcpPlannerTools.IState;
 
     /** The closed-form pieces laid so far. */
-    pieces: AutoMovieEnginePhysicalDisturbanceForm.IPiece[];
+    pieces: AutoMovieEnginePhysicalDisturbanceFollow.IPreparedPiece[];
 
     /** The branch points passed so far. */
     branches: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanBranch[];
@@ -93,6 +102,15 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     doubleSupport: (
       input: AutoMovieEnginePhysicalPushRecovery.IDoubleSupportInput,
     ) => AutoMovieEnginePhysicalPushRecovery.IDoubleSupportResult;
+
+    /** Nominal swing trial times, in policy order. */
+    swingTimes: readonly number[];
+
+    /** Geometry of the currently planted limbs. */
+    support: IPreparedSupport;
+
+    /** The plan and support already bound to an interval solver. */
+    motion: AutoMovieEnginePhysicalDisturbanceFollow.IPreparedFollow;
 
     /** Where each foot stands. */
     placed: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[];
@@ -118,9 +136,6 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
 
     /** The phase now. */
     mode: AutoMovieEnginePhysicalDisturbanceForm.IPiece["phase"];
-
-    /** The plan's capture point now. */
-    reference: AutoMovieEnginePhysicalDisturbanceForm.IReference;
 
     /** When the capture point left the support, if it has. */
     outside: number | undefined;
@@ -149,9 +164,6 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
 
   /** The transfer to standing: its plan and when it ends. */
   export interface IResponseHold {
-    /** The transfer's capture-point plan. */
-    reference: AutoMovieEnginePhysicalDisturbanceForm.IReference;
-
     /** When the transfer ends, local seconds. */
     done: number;
 
@@ -178,6 +190,9 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
 
     /** The right side's foot. */
     right: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot;
+
+    /** The final pivot where this pair stands at rest. */
+    target: AutoMovieEnginePhysicalIcpPlannerTools.IState;
   }
 
   /**
@@ -196,6 +211,11 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
       position: { ...input.authored.position },
       velocity: { ...input.authored.velocity },
     };
+    const reference = AutoMovieEnginePhysicalDisturbanceForm.constant(
+      t0,
+      authored.position,
+    );
+    const support: IPreparedSupport = prepareSupport(input.feet, omega);
     return {
       input,
       omega,
@@ -209,6 +229,12 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
       reaction: Math.max(0, input.reactionSeconds ?? 0),
       tolerance: AutoMovieEnginePhysicalIcpPlanner.DEFAULTS.maxErrorToStanding,
       across: AutoMovieEnginePhysicalIcpController.ZULU.kpOrthogonal,
+      swingTimes: AutoMovieEnginePhysicalPushRecovery.swingTimes(
+        AutoMovieEnginePhysicalDisturbanceForm.ZULU.swingTime,
+        AutoMovieEnginePhysicalDisturbanceForm.ZULU.controlDt,
+      ),
+      support,
+      motion: support.follow(reference),
       doubleSupport: AutoMovieEnginePhysicalPushRecovery.prepareDoubleSupport({
         dt: AutoMovieEnginePhysicalDisturbanceForm.ZULU.controlDt,
         period: AutoMovieEnginePhysicalDisturbanceForm.ZULU.controlDt,
@@ -222,6 +248,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
         {
           start: t0,
           feet: input.feet.map((_, index: number): number => index),
+          outlines: support.outlines,
         },
       ],
       pair: undefined,
@@ -234,7 +261,6 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
       },
       t: t0,
       mode: "double",
-      reference: AutoMovieEnginePhysicalDisturbanceForm.constant(t0, authored.position),
       outside: undefined,
       recovery: AutoMovieEnginePhysicalPushRecovery.initial(),
       trigger: undefined,
@@ -244,6 +270,50 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
       footstep: undefined,
       fallen: undefined,
     };
+  }
+
+  /** Bind the plan to the prepared geometry of its current stance. */
+  export function withReference(
+    scope: IResponse,
+    reference: AutoMovieEnginePhysicalDisturbanceForm.IReference,
+  ): IResponse {
+    return {
+      ...scope,
+      motion: scope.support.follow(reference),
+    };
+  }
+
+  /** The outlines, hull and centroids laid at a contact change. */
+  export function prepareSupport(
+    feet: readonly AutoMovieEnginePhysicalDisturbanceForm.Foot[],
+    omega: number,
+  ): IPreparedSupport {
+    const contacts = feet.map(AutoMovieEnginePhysicalDisturbanceForm.contact);
+    const polygon = AutoMovieEnginePhysicalSupportSpanContacts.hull(contacts);
+    const inside = AutoMovieEnginePhysicalPlanarPolygon.prepareInside(polygon);
+    return {
+      polygon,
+      inside,
+      outlines: contacts,
+      follow: AutoMovieEnginePhysicalDisturbanceFollow.prepareSupportFollow(polygon, omega, inside),
+      centers: contacts.map((contact) =>
+        AutoMovieEnginePhysicalPlanarPolygon.centroid(
+          contacts.length === 1
+            ? polygon
+            : AutoMovieEnginePhysicalSupportSpanContacts.hull([contact]),
+        ),
+      ),
+    };
+  }
+
+  /** Fixed geometry until the next contact change. */
+  export interface IPreparedSupport {
+    polygon: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
+    outlines: readonly AutoMovieEnginePhysicalSupportSpanContacts.IContact[];
+    inside(point: AutoMovieEnginePhysicalPlanarPolygon.IPoint): boolean;
+    centers: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
+    follow(reference: AutoMovieEnginePhysicalDisturbanceForm.IReference):
+      AutoMovieEnginePhysicalDisturbanceFollow.IPreparedFollow;
   }
 
   /** The limbs planted now. */
@@ -277,9 +347,9 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
   export function merge(
     stance: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[],
     swing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
+    hull: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
   ): AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot {
     if (stance.length === 1) return stance[0]!;
-    const hull: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = supportOf(stance);
     const origin: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.toWorld(AutoMovieEnginePhysicalPlanarPolygon.centroid(hull));
     const frame: AutoMovieEnginePhysicalPlanarPolygon.IFrame = { origin, forward: swing.frame.forward };
     const local: (
@@ -325,7 +395,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
           foot: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
           index: number,
         ) => {
-          const at: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.toWorld(AutoMovieEnginePhysicalPlanarPolygon.centroid(supportOf([foot])));
+          const at: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalDisturbanceForm.toWorld(scope.support.centers[index]!);
           return {
             foot,
             index,
@@ -366,28 +436,33 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     stance: readonly AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot[],
     swing: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
   ): IAttemptResult {
+    const support = supportOf(stance);
     const reachable: (
       remaining: number,
     ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =
       AutoMovieEnginePhysicalDisturbancePlacement.prepareReachable(
         scope,
-        stance,
         swing,
-      );
-    const preferred: number = AutoMovieEnginePhysicalDisturbancePlacement.preparePreferred(
+        support,
+      )(scope.state);
+    const preferred = AutoMovieEnginePhysicalDisturbancePlacement.preferred(
       reachable,
-    )(AutoMovieEnginePhysicalDisturbanceForm.ZULU.swingTime);
-    if (preferred <= 0) return { holds: false, capturable: false };
+      AutoMovieEnginePhysicalDisturbanceForm.ZULU.swingTime,
+      scope.swingTimes,
+    );
+    if (preferred.time <= 0) return { holds: false, capturable: false };
     const duration: number = Math.max(
       AutoMovieEnginePhysicalDisturbanceForm.ZULU.minimumSwingTime,
-      Math.min(AutoMovieEnginePhysicalDisturbanceForm.ZULU.swingTime, preferred),
+      Math.min(AutoMovieEnginePhysicalDisturbanceForm.ZULU.swingTime, preferred.time),
     );
     const region: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] =
-      reachable(duration);
+      duration === preferred.time && preferred.region !== undefined
+        ? preferred.region
+        : reachable(duration);
     if (region.length < 3) return { holds: false, capturable: true };
     const projected: AutoMovieEnginePhysicalFootstepAdjustor.IResult =
       AutoMovieEnginePhysicalFootstepAdjustor.prepareAdjust({
-        support: AutoMovieEnginePhysicalPlanarPolygon.centroid(supportOf(stance)),
+        support: AutoMovieEnginePhysicalPlanarPolygon.centroid(support),
         region,
       })({
         position: AutoMovieEnginePhysicalDisturbanceForm.toLocal(swing.frame.origin),
@@ -400,14 +475,14 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
           scope.t,
           AutoMovieEnginePhysicalDisturbancePlacement.preparePlan(
             scope,
-            merge(stance, swing),
+            merge(stance, swing, support),
             swing,
           )(
             AutoMovieEnginePhysicalDisturbanceForm.toWorld(projected.position),
             duration,
           ),
         ),
-        support: supportOf(stance),
+        support,
         start: scope.t,
         end: scope.t + duration,
         xi: scope.state.xi,
@@ -443,22 +518,21 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
     };
   }
 
-  /**
-   * The standing target: the authored capture point while the feet stand as
-   * authored; after a step, the reference's own, the final pivot between the
-   * feet at rest, the right foot first
-   * (`AutoMovieEnginePhysicalIcpPlannerCmps.prepareBetween` l.345-350, l.399-401), as
-   * the authored stance no longer says where the body stands.
-   */
+  /** Prepare the standing target on newly planted feet, right foot first. */
+  export function preparePair(
+    left: AutoMovieEnginePhysicalDisturbanceForm.Foot,
+    right: AutoMovieEnginePhysicalDisturbanceForm.Foot,
+  ): IResponsePair {
+    const position = AutoMovieEnginePhysicalIcpPlannerCmps.prepareBetween(
+      right,
+      AutoMovieEnginePhysicalIcpPlanner.DEFAULTS,
+    )(left);
+    return { left, right, target: { position, velocity: { x: 0, z: 0 } } };
+  }
+
+  /** The authored capture point until a step fixes the new standing target. */
   export function target(scope: IResponse): AutoMovieEnginePhysicalIcpPlannerTools.IState {
-    if (scope.pair === undefined) return scope.authored;
-    return {
-      position: AutoMovieEnginePhysicalIcpPlannerCmps.prepareBetween(
-        scope.pair.right,
-        AutoMovieEnginePhysicalIcpPlanner.DEFAULTS,
-      )(scope.pair.left),
-      velocity: { x: 0, z: 0 },
-    };
+    return scope.pair?.target ?? scope.authored;
   }
 
   /**
@@ -475,18 +549,11 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
       state: scope.recovery,
       capture: AutoMovieEnginePhysicalDisturbanceForm.toLocal(scope.state.xi),
       desired: AutoMovieEnginePhysicalDisturbanceForm.toLocal(
-        AutoMovieEnginePhysicalDisturbanceForm.prepareEvaluate(
-          scope.reference,
-          scope.omega,
-        )(scope.t).position,
+        scope.motion.at(scope.t).position,
       ),
-      support: supportOf(feet),
-      feet: feet.map(
-        (
-          foot: AutoMovieEnginePhysicalBalanceTypes.IPrepareDisturbanceSpanFoot,
-        ): AutoMovieEnginePhysicalPlanarPolygon.IPoint =>
-          AutoMovieEnginePhysicalPlanarPolygon.centroid(supportOf([foot])),
-      ),
+      support: scope.support.polygon,
+      inside: scope.support.inside,
+      feet: scope.support.centers,
     });
     if (fall.swing === undefined)
       return {
@@ -516,6 +583,9 @@ export namespace AutoMovieEnginePhysicalDisturbanceResponse {
 
     /** The places in `IResponse.placed` of the limbs standing on the floor. */
     feet: number[];
+
+    /** The world contact outlines, in the same order. */
+    outlines: readonly AutoMovieEnginePhysicalSupportSpanContacts.IContact[];
   }
 
   interface IChooseRankedItem {

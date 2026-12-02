@@ -75,11 +75,12 @@ export namespace AutoMovieEngineModel {
               part.transform.rotation,
               part.transform.scale,
             );
-      if (part.attachedBone !== null && model.skeleton !== null)
-        bones ??= AutoMovieEngineKinematics.resolvePose(
-          { skeleton: model.skeleton.id, root: null, joints: [] },
-          model.skeleton,
-        );
+      if (part.attachedBone !== null && model.skeleton !== null && bones === null)
+        bones = AutoMovieEngineKinematics.prepareResolvePose(model.skeleton)({
+          skeleton: model.skeleton.id,
+          root: null,
+          joints: [],
+        });
       const bone: IAutoMovieResolvedBone | undefined =
         part.attachedBone === null || bones === null
           ? undefined
@@ -125,10 +126,11 @@ export namespace AutoMovieEngineModel {
       partMatrices(model);
     const parts: Map<IAutoMovieModelPart, IAutoMovieVector3[]> = new Map();
     const all: IAutoMovieVector3[] = [];
+    const identity: number[] = AutoMovieEngineMatrix4.identity();
     for (const part of model.parts) {
       const positions: readonly number[] = AutoMovieEngineGeometry.realizeGeometry(part.geometry)
         .mesh.positions;
-      const matrix: number[] = matrices.get(part) ?? AutoMovieEngineMatrix4.identity();
+      const matrix: number[] = matrices.get(part) ?? identity;
       const points: IAutoMovieVector3[] = [];
       for (let index: number = 0; index + 2 < positions.length; index += 3) {
         const point: IAutoMovieVector3 = AutoMovieEngineMatrix4.transformPoint(matrix, {

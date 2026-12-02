@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionVehicleDrive,
+  IAutoMovieMotionVehicleDriveFailure,
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
@@ -39,8 +40,9 @@ import { wrapVehicleAngle } from "./wrapVehicleAngle";
  * https://cyclingweekly.com/fitness/training/bike-handling-techniques-improve-cornering-148960).
  * The rider times the
  * last revolution before such a corner so the outside pedal arrives at the
- * bottom: the crank gains or loses less than half a turn over that
- * revolution on a minimum-jerk share, which keeps it turning forward. A ride
+ * bottom. Distribute the correction over pedalled angle on a minimum-jerk
+ * share, using the forward equivalent if a short lead-in cannot slow the
+ * crank without reversing. A ride
  * under a chain is admitted only forward, so the roll never decreases. The
  * left arm is up at whole turns and the right at half turns: the top dead
  * centres.
@@ -75,7 +77,7 @@ export namespace vehicleChain {
     trajectory: IAutoMovieMotionTrajectory.IPlan,
     cadence: number,
     lean: (t: number) => number,
-  ): IPrepared<Link> {
+  ): IPrepared<Link> | IAutoMovieMotionVehicleDriveFailure {
     const driven: IAutoMovieVehicle.IWheel<Link> = wheels.find(
       (wheel: IAutoMovieVehicle.IWheel<Link>): boolean =>
         wheel.spin === chain.driven,
@@ -122,11 +124,18 @@ export namespace vehicleChain {
     }
     // The roll at each coast or corner boundary is fixed. Keep it ready for
     // crank sampling and for the inverse searches that locate its instants.
-    const still: IStill[] = mergeVehicleWindows(windows)
-      .map((window: IVehicleWindow): IStill => {
+    let wheelAtResume: number = 0;
+    let pedalledAtResume: number = 0;
+    const still: IStill[] = mergeVehicleWindows(windows).map(
+      (window: IVehicleWindow): IStill => {
         const startRoll: number = roll(window.start);
-        return { ...window, startRoll, distance: roll(window.end) - startRoll };
-      });
+        const endRoll: number = roll(window.end);
+        const held: number = pedalledAtResume + (startRoll - wheelAtResume);
+        wheelAtResume = endRoll;
+        pedalledAtResume = held;
+        return { ...window, held, endRoll };
+      },
+    );
     // The stretches are sorted and disjoint, so the ones a time has entered
     // (`start <= t`) are the first `entered(t)` of them, and one holds `t`
     // while `t < end`.
@@ -140,14 +149,12 @@ export namespace vehicleChain {
       return count > 0 && t < still[count - 1]!.end;
     }
     function pedalled(t: number): number {
-      const current: number = roll(t);
-      let total: number = current;
       const count: number = entered(t);
-      for (let i: number = 0; i < count; ++i) {
-        const window: IStill = still[i]!;
-        total -= t < window.end ? current - window.startRoll : window.distance;
-      }
-      return total;
+      if (count === 0) return roll(t);
+      const window: IStill = still[count - 1]!;
+      return t < window.end
+        ? window.held
+        : window.held + (roll(t) - window.endRoll);
     }
 
     // Gear segments: the gear changes where the wheel's speed crosses the
@@ -193,34 +200,44 @@ export namespace vehicleChain {
       );
     }
 
-    // Park the outside pedal down for each corner the crank stops in. Each
-    // park reads the parks of the corners before it.
+    // Park the outside pedal down using the remaining pedalled angle before
+    // each corner. This leaves the crank still during every earlier coast.
     const parks: IVehiclePark[] = [];
-    let previous: number = start;
+    let previous: number = 0;
+    let offset: number = 0;
     for (const window of still) {
+      const endAngle: number = 360 * turns(window.start);
       if (window.target !== null) {
-        const before: number =
-          360 * turns(window.start) +
-          prepareVehicleParkOffset(parks)(window.start);
-        const delta: number = wrapVehicleAngle(window.target - before);
-        const goal: number = 360 * (turns(window.start) - 1);
-        const parkStart: number = Math.max(
-          previous,
-          goal <= 0
-            ? start
-            : prepareMonotoneInverse(
-                (t: number): number => 360 * turns(t),
-                start,
-                window.start,
-              )(goal),
+        const parkStart: number = Math.max(previous, endAngle - 360);
+        const span: number = endAngle - parkStart;
+        const shortest: number = wrapVehicleAngle(
+          window.target - (endAngle + offset),
         );
-        parks.push({ start: parkStart, end: window.start, delta });
+        if (shortest !== 0) {
+          if (!(span > 0))
+            return {
+              success: false,
+              axis: "trajectory",
+              value: window.start,
+              feasible: null,
+              reason:
+                "the crank has no pedalled travel to reach the outside-pedal phase before this corner",
+              fix: "give the rider a pedalled lead-in before the corner",
+            };
+          // The maximum derivative of 10u³ - 15u⁴ + 6u⁵ is 15/8 at u = 1/2.
+          const delta: number =
+            (15 / 8) * shortest < -span ? shortest + 360 : shortest;
+          parks.push({ start: parkStart, end: endAngle, delta });
+          offset += delta;
+        }
       }
-      previous = window.end;
+      // The uncorrected angle is constant throughout this window.
+      previous = endAngle;
     }
-    const parked: (t: number) => number = prepareVehicleParkOffset(parks);
+    const parked: (angle: number) => number = prepareVehicleParkOffset(parks);
     function crank(t: number): number {
-      return 360 * turns(t) + parked(t);
+      const angle: number = 360 * turns(t);
+      return angle + parked(angle);
     }
 
     const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
@@ -272,10 +289,10 @@ export namespace vehicleChain {
   }
 }
 
-/* Wheel roll at the start of and across a stretch without pedalling. */
+/* Pedalled roll held in a coast, and the wheel roll from which it resumes. */
 interface IStill extends IVehicleWindow {
-  startRoll: number;
-  distance: number;
+  held: number;
+  endRoll: number;
 }
 
 /* A stretch pedalled in one gear. */

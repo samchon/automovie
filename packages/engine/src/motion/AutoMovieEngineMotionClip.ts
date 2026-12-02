@@ -49,8 +49,8 @@ import { prepareActorWeightedArmPose } from "../perform/internal/actorWeightedAr
 import { AutoMovieEngineMotionRootNodeId } from "../resolve/AutoMovieEngineMotionRootNodeId";
 import { AutoMovieEngineResolve } from "../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
-import { lerpChannelValues } from "../resolve/internal/lerpChannelValues";
-import { slerpChannelValues } from "../resolve/internal/slerpChannelValues";
+import { prepareLerpChannelValues } from "../resolve/internal/lerpChannelValues";
+import { prepareSlerpChannelValues } from "../resolve/internal/slerpChannelValues";
 import { AutoMovieEngineHumanoidRestFrame } from "../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
@@ -294,6 +294,10 @@ export namespace AutoMovieEngineMotionClip {
         "The entity clip needs a finite positive sample rate.",
       );
 
+    const articulation: IPreparedLinks<Link> | undefined =
+      props.links === undefined || props.links.length === 0
+        ? undefined
+        : prepareEntityLinks(node, props.plan.entity, props.links);
     const filmTimes: number[] = (
       sampleRate === null
         ? [start, end]
@@ -308,25 +312,21 @@ export namespace AutoMovieEngineMotionClip {
       if (start <= instant.time && instant.time < end)
         filmTimes.push(instant.time);
 
-    const articulation: IPreparedLinks<Link> | undefined =
-      props.links === undefined || props.links.length === 0
-        ? undefined
-        : prepareEntityLinks(node, props.plan.entity, props.links);
+    const samples: number[] = ascending(filmTimes);
     const times: number[] = [];
-    const root: ITransformKeys = { node, positions: [], rotations: [] };
     let previous: number = -Infinity;
-    filmTimes.sort((a, b) => a - b);
-    for (let k: number = 0; k < filmTimes.length; ++k) {
-      const film: number = filmTimes[k]!;
-      if (film === filmTimes[k - 1]) continue;
+    for (const film of samples) {
       const local: number = film - window.start;
       if (local <= previous)
         throw new RangeError(
           "The shot clock cannot represent distinct entity keys.",
         );
       previous = local;
-      const pose: IAutoMovieMotionPose<Link> = plan.pose(film);
       times.push(local);
+    }
+    const root: ITransformKeys = { node, positions: [], rotations: [] };
+    for (const film of samples) {
+      const pose: IAutoMovieMotionPose<Link> = plan.pose(film);
       appendEntityFrame(root, pose.root);
       if (articulation !== undefined) {
         // The placement cancels in parent-local coordinates. Solve in the
@@ -638,9 +638,9 @@ export namespace AutoMovieEngineMotionClip {
 
   /**
    * Concatenate nonempty admitted same-skeleton clips in seconds. Durations
-   * must be finite and positive; later time-zero seam frames transfer their
-   * easing to the retained previous endpoint. Pose and expression values remain
-   * borrowed.
+   * must be finite and positive. Later time-zero frames that coincide with the
+   * preceding endpoint transfer their easing to that endpoint. Pose and
+   * expression values remain borrowed.
    */
   export function sequenceMotion(
     id: string,
@@ -653,19 +653,36 @@ export namespace AutoMovieEngineMotionClip {
     for (const part of parts) {
       if (part.skeleton !== skeleton)
         throw new Error("sequence part skeletons must match");
-      if (part.duration <= 0)
-        throw new Error("sequence part duration must be positive");
+      if (!(part.duration > 0 && part.duration < Infinity))
+        throw new Error("sequence part duration must be finite and positive");
+      if (part.keyframes.length === 0)
+        throw new Error("sequence parts must have keyframes");
     }
 
     const keyframes: IAutoMovieKeyframe[] = [];
     let offset: number = 0;
     for (let p: number = 0; p < parts.length; ++p) {
       const part: IAutoMovieMotion = parts[p]!;
+      const end: number = offset + part.duration;
+      if (!(end > offset && end < Infinity))
+        throw new RangeError(
+          "The sequence clock cannot represent the part's duration.",
+        );
+      const preceding: IAutoMovieMotion | undefined = parts[p - 1];
+      const hasSeam: boolean =
+        preceding !== undefined &&
+        preceding.keyframes.at(-1)?.time === preceding.duration;
       for (const k of part.keyframes) {
-        if (p > 0 && k.time === 0) {
+        const time: number = k.time + offset;
+        const seam: IAutoMovieKeyframe | undefined = keyframes.at(-1);
+        if (
+          seam !== undefined &&
+          k.time === 0 &&
+          seam.time === offset &&
+          hasSeam
+        ) {
           // the kept seam keyframe carries the incoming part's first-segment
           // easing, sampleMotion eases each segment from its start (#1012)
-          const seam: IAutoMovieKeyframe = keyframes[keyframes.length - 1]!;
           keyframes[keyframes.length - 1] = {
             ...seam,
             easing: k.easing,
@@ -673,9 +690,11 @@ export namespace AutoMovieEngineMotionClip {
           };
           continue;
         }
-        keyframes.push({ ...k, time: k.time + offset });
+        if (seam !== undefined && time <= seam.time)
+          throw new RangeError("The sequence clock cannot represent distinct keys.");
+        keyframes.push({ ...k, time });
       }
-      offset += part.duration;
+      offset = end;
     }
     // A concatenation keeps a stride clock only when every part carries the
     // SAME cycle and each part spans whole cycles, then the phase runs
@@ -702,7 +721,7 @@ export namespace AutoMovieEngineMotionClip {
       duration: offset,
       loop,
       keyframes,
-      gaitCycle: continuous ? first : null,
+      gaitCycle: continuous && first !== null ? { ...first } : null,
     };
   }
 
@@ -1276,13 +1295,16 @@ function reduceTrack(
       const right: number[] = rows[to]!;
       const start: number = times[from]!;
       const span: number = times[to]! - start;
+      const read = rotation
+        ? prepareSlerpChannelValues(left, right)
+        : prepareLerpChannelValues(left, right);
       return (sample: number): number => {
         const u: number = (times[sample]! - start) / span;
         const source: number[] = rows[sample]!;
         return rotation
-          ? geodesicDegrees(slerpChannelValues(left, right, u), source) /
+          ? geodesicDegrees(read(u), source) /
               tolerance.rotation
-          : transformDistance(lerpChannelValues(left, right, u), source) /
+          : transformDistance(read(u), source) /
               tolerance.translation;
       };
     },

@@ -73,13 +73,13 @@ export function planHumanShuffle<Instant extends string>(
         };
   const clock: Pick<
     IHumanShuffle,
-    "lift" | "land" | "trail" | "span" | "duration"
+    "lift" | "land" | "trail" | "span" | "end"
   > = {
     lift,
     land,
     ...(trail === undefined ? {} : { trail }),
     span: Math.max(land, trail?.end ?? land) - lift,
-    duration: props.phases.end,
+    end: props.phases.end,
   };
   admitHumanShuffleClock(props, { ...clock, count: choices.count });
   return {

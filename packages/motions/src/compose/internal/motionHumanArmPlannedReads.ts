@@ -1,23 +1,17 @@
 import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMoviePose,
-  IAutoMovieSwivelNear,
-  IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { prepareHumanArmObservationLongest } from "./humanArmObservationLongest";
-import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
 import { prepareHumanArmPlayedGrasp } from "./humanArmPlayedGrasp";
 import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
 import { prepareAimHumanArms } from "./aimHumanArms";
@@ -45,6 +39,7 @@ import type { IHumanArmPlannedReadsScope } from "./IHumanArmPlannedReadsScope";
  */
 export function motionHumanArmPlannedReads(
   scope: IHumanArmPlannedReadsScope,
+  prepared: IPreparedArmReads,
 ): IHumanArmPlannedReads {
   const {
     body,
@@ -58,8 +53,7 @@ export function motionHumanArmPlannedReads(
       ({ carry }: IHumanArmPlannedReadsArm): IAutoMovieMotionHumanArmPlanned.IPlanned =>
         carry,
     );
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
+  const { resolve, fits }: IPreparedArmReads = prepared;
   // A posture with the planned arms left out.
   const without: (
     p: IAutoMovieMotionHumanPosture,
@@ -90,37 +84,21 @@ export function motionHumanArmPlannedReads(
     instants.push(made);
     return made;
   }
-  // The instant resolved last and its limbs' seeds: an instant within a
-  // frame of it continues those fits instead of sweeping every swivel
-  // again, the frame-to-frame coherence an animation system's IK keeps
-  // (Aristidou et al. 2018, "Inverse kinematics techniques in computer
-  // graphics: a survey", Comput. Graph. Forum 37:35, section 7; the
-  // feasible swivel nearest the previous one, Tolani, Goswami and Badler
-  // 2000, section 3.2.4). An instant farther from it is solved cold.
-  let latest: ILatest | undefined;
+  // Refinement and family trials can request bases in any order. The prefix
+  // posture owns its branch at the requested time. The hold then continues
+  // its own fitted arms in chronological order.
   function at(t: number): IHumanArmPlannedAtResult {
     let found: IHumanArmPlannedReadEntry | undefined = read.find(
       ({ time }: IHumanArmPlannedReadEntry): boolean => time === t,
     );
     if (found === undefined) {
-      const posture: IAutoMovieMotionHumanPosture = before(
-        t,
-        undefined,
-        projection,
-      );
-      const near: IAutoMovieMotionHumanResolveHumanPosture.INear =
-        latest !== undefined && Math.abs(t - latest.time) <= CONTINUED
-          ? continuing(latest.seeds)
-          : {};
-      const solved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolve(without(posture), { near });
+      const posture: IAutoMovieMotionHumanPosture = before(t, projection);
       found = {
         time: t,
         posture,
-        pose: solved.pose,
+        pose: resolve(without(posture)).pose,
         goals: aims(posture, t, projection),
       };
-      latest = { time: t, seeds: solved.seeds };
       read.push(found);
     }
     return found;
@@ -139,7 +117,15 @@ export function motionHumanArmPlannedReads(
       const place: number = members[a]!.place;
       const values: readonly number[] | undefined =
         place < 0 ? undefined : choice.values[place];
-      return values === undefined ? goal : family.at(values);
+      if (values === undefined) return goal;
+      if ("at" in family) return family.at(values);
+      const prepared: IAutoMovieHumanLimbGoal.Choice | undefined =
+        members[a]!.choice;
+      return prepared !== undefined &&
+        "write" in prepared &&
+        prepared.owner === family.owner
+        ? family.atPrepared(prepared.write)
+        : goal;
     };
   }
   const arms: readonly IArm[] = carries.map(prepareArm);
@@ -150,7 +136,6 @@ export function motionHumanArmPlannedReads(
     a: number,
   ): IArm {
     const left: boolean = c.side === "left";
-    const limb: "leftArm" | "rightArm" = left ? "leftArm" : "rightArm";
     const goal: (t: number) => IAutoMovieHumanLimbGoal = aimed(a);
     const angles: (
       pose: IAutoMoviePose,
@@ -185,7 +170,7 @@ export function motionHumanArmPlannedReads(
     const both: readonly AutoMovieHumanSide[] = ["left", "right"];
     const other: readonly AutoMovieHumanSide[] = [left ? "right" : "left"];
     const fitLimb: ReturnType<typeof prepareFitHumanLimb> =
-      prepareFitHumanLimb(body, limb);
+      fits[a]!;
     function fit(t: number): IAutoMoviePose {
       const p: IAutoMovieMotionHumanPosture = at(t).posture;
       if (only) return fitLimb(at(t).pose, goal(t), both).pose;
@@ -231,11 +216,12 @@ export function motionHumanArmPlannedReads(
       // Travel and the initial guess share only completed fits of the same
       // cached endpoint inputs.
       fitted: (t: number): IAutoMovieMotionHumanArmAngles.IAngles => {
+        const sampled: IHumanArmPlannedInstant = instant(t);
         const known: IAutoMovieMotionHumanArmAngles.IAngles | undefined =
-          instant(t).fits[a];
+          sampled.fits[a];
         if (known !== undefined) return known;
         const found: IAutoMovieMotionHumanArmAngles.IAngles = angles(fit(t));
-        instant(t).fits[a] = found;
+        sampled.fits[a] = found;
         return found;
       },
     };
@@ -267,8 +253,9 @@ export function motionHumanArmPlannedReads(
   // (`AutoMovieMotionHumanArmPlayed`), shaped from the entry pose's own
   // fingers over the reach.
   function base(t: number): HumanArmTrajectory.IProblem["bases"][number] {
+    const sampled: IHumanArmPlannedInstant = instant(t);
     let found: HumanArmTrajectory.IProblem["bases"][number] | undefined =
-      instant(t).base;
+      sampled.base;
     if (found === undefined) {
       const goals: IAutoMovieHumanLimbGoal[] = arms.map(
         (arm: IArm): IAutoMovieHumanLimbGoal => arm.goal(t),
@@ -297,7 +284,6 @@ export function motionHumanArmPlannedReads(
               )(arm.weight(t))
             : shaped[a]!,
       );
-      instant(t).fingers = states;
       // On the hold the hand lies on what its goal lays it on: those
       // segments are its contact there, and obstacles on the way. What no
       // human body carries (a prop, an animal) is kept clear of too.
@@ -339,7 +325,8 @@ export function motionHumanArmPlannedReads(
               }),
         };
       }
-      instant(t).base = found;
+      sampled.fingers = states;
+      sampled.base = found;
     }
     return found;
   }
@@ -368,17 +355,12 @@ export function motionHumanArmPlannedReads(
 }
 
 /*
- * The spacing of the trajectory's waypoints, seconds at most: the frame grid
- * (`AutoMovieMotionHumanArmTrajectory.STEP`).
+ * Rig-only readers shared by the written goals and every family trial.
  */
-const STEP: number = HUMAN_ARM_PLANNED_STEP;
-
-/*
- * How far from the instant resolved last an instant's base continues its fits,
- * seconds: a frame of the grid and a half, so the next frame does and a
- * refinement's far instant does not.
- */
-const CONTINUED: number = 1.5 * STEP;
+interface IPreparedArmReads {
+  resolve: ReturnType<typeof prepareResolveHumanPosture>;
+  fits: readonly ReturnType<typeof prepareFitHumanLimb>[];
+}
 
 /*
  * One planned arm's readers.
@@ -464,40 +446,4 @@ function prepareWithout(
     const { rightArm, ...limbs } = kept;
     return { ...p, limbs };
   };
-}
-
-/*
- * The instant whose base was resolved last and the seed each of its limbs' fits
- * chose.
- */
-interface ILatest {
-  /*
-   * Its second.
-   */
-  time: number;
-
-  /*
-   * Each fitted limb's seed there.
-   */
-  seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"];
-}
-
-/*
- * Each limb's fit a frame away continued from its seed, refined to the cold
- * sweep's own resolution; a limb with no seed is solved cold.
- */
-function continuing(
-  seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"],
-): IAutoMovieMotionHumanResolveHumanPosture.INear {
-  const out: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelNear>> = {};
-  for (const [limb, seed] of Object.entries(seeds) as [
-    AutoMovieHumanLimb,
-    IAutoMovieSwivelSeed | null | undefined,
-  ][])
-    if (seed !== null && seed !== undefined)
-      out[limb] = {
-        ...seed,
-        tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-      };
-  return out;
 }

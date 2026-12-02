@@ -3,6 +3,7 @@ import {
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
 import type {
+  AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanGaze,
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPosture,
@@ -18,20 +19,19 @@ import { prepareHumanGazeTurn } from "./humanGazeTurn";
 import { prepareSplitHumanGaze } from "./splitHumanGaze";
 
 /*
- * A gaze layer: from `from` the eyes, head and trunk turn
- * toward the target on their own timings and track it; from `to` they return. A
- * request that begins while an earlier one still holds the gaze turns the parts
- * on from where that one has them, so the gaze moves from target to target
+ * A gaze modifier that receives the current posture before limb fitting.
+ * At `start` the eyes, head and trunk turn toward the target on their own
+ * timings and track it. At `end` they return. A new request begins from where
+ * an earlier one still holds the eyes, head and trunk, so gaze moves from target to target
  * without passing through rest.
- * Parameter requests: The gazes, in time order; each one's `from` after the
- * previous one's `from`.
- * Parameter name: The layer's name; `gaze` when absent.
- * Returns: The layer.
+ * Parameter requests: The gazes in order of their starting film seconds.
+ * Parameter name: The modifier's name, `gaze` when absent.
+ * Returns: The gaze posture modifier.
  */
 export function prepareHumanGazeLayer(
   requests: readonly IAutoMovieMotionHumanGaze.ILayer[],
   name: string = "gaze",
-): IAutoMovieMotionHumanLayer {
+): IHumanGazeModifier {
   const readers: readonly IRequest[] = requests.map(
     (request: IAutoMovieMotionHumanGaze.ILayer): IRequest => ({
       request,
@@ -82,12 +82,7 @@ export function prepareHumanGazeLayer(
     )
       ? ["head"]
       : ["head", "trunk"],
-    apply: (
-      context: IAutoMovieMotionHumanLayer.IContext,
-    ): ((
-      posture: IAutoMovieMotionHumanPosture,
-      t: number,
-    ) => IAutoMovieMotionHumanPosture) => {
+    apply: (context: IGazeContext) => {
       // What the person fixes, held once for each request and for the body.
       const direction: ReturnType<typeof prepareHumanGazeDirection> =
         prepareHumanGazeDirection(context.body);
@@ -191,6 +186,21 @@ export function prepareHumanGazeLayer(
   };
 }
 
+/* A prepared writer over the current posture, on film seconds. */
+export interface IHumanGazeModifier {
+  name: string;
+  channels: readonly AutoMovieMotionHumanChannel[];
+  apply(context: IGazeContext): (
+    posture: IAutoMovieMotionHumanPosture,
+    t: number,
+  ) => IAutoMovieMotionHumanPosture;
+}
+
+type IGazeContext = Pick<
+  IAutoMovieMotionHumanLayer.IContext,
+  "body" | "prepareAim"
+>;
+
 /*
  * One authored gaze and what no moment of it changes.
  */
@@ -234,7 +244,7 @@ interface IBound extends IRequest {
   /*
    * Where its target is at a second.
    */
-  aimAt: ReturnType<IAutoMovieMotionHumanLayer.IContext["prepareAim"]>;
+  aimAt: ReturnType<IGazeContext["prepareAim"]>;
 
   /*
    * The posture with the gaze of its parts on a point.

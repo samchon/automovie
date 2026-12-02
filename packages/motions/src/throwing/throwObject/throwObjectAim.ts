@@ -23,7 +23,7 @@ import { precisionThrow } from "../internal/precisionThrow";
 import { throwObjectForm } from "./throwObjectForm";
 import { throwObjectLever } from "./throwObjectLever";
 import { throwObjectRelease } from "./throwObjectRelease";
-import { planStand } from "../../compose/locomotion/stand";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
@@ -49,7 +49,7 @@ export function throwObjectAim(
   const probe: IAutoMovieMotionHumanPosture =
     style === "gridironSnap"
       ? (context.carrier?.posture(0) ?? context.entry.posture)
-      : planStand({ ...context, params: { hold: 1 } }).posture(0);
+      : AutoMovieMotionHumanBase.standEntry(context);
   const yaw: number = probe.yaw;
   const frame: IAutoMovieMotionHumanFrame = { origin: probe.root, yaw };
   const upperArm: AutoMovieHumanoidBone = `${side}UpperArm`;

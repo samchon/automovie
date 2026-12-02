@@ -18,6 +18,8 @@ import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
@@ -26,6 +28,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanOperate,
   IAutoMovieMotionHumanOperateDrive,
+  IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedJoint,
@@ -45,6 +48,7 @@ import type {
 
 import { operateDrive } from "../affordance/internal/operateDrive";
 import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../compose/internal/HUMAN_GRIP_CANDIDATES_CONTACT";
+import { HUMAN_CHANNEL_ORDER } from "../compose/internal/HUMAN_CHANNEL_ORDER";
 import { prepareHumanGripOnAt } from "../compose/internal/humanGripOnAt";
 import type { IHumanGripOnHeld } from "../compose/internal/IHumanGripOnHeld";
 import { humanCustodyFrame } from "../compose/internal/humanCustodyFrame";
@@ -59,9 +63,9 @@ import { prepareReadPreparedVector } from "../perform/internal/readPreparedVecto
 import { HUMAN_GRIP_CLOSING } from "../compose/internal/HUMAN_GRIP_CLOSING";
 import { prepareHumanGripBones } from "../compose/internal/humanGripBones";
 import { prepareHumanGripClearance } from "../compose/internal/prepareHumanGripClearance";
-import type { IHumanGripPressed } from "../compose/internal/IHumanGripPressed";
 import { HumanPrehension } from "../handling/internal/HumanPrehension";
 import { HumanPreshape } from "../handling/internal/HumanPreshape";
+import { preparePickUp as preparePickupMotion } from "../handling/internal/pickUp";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
 import { prepareHumanShapeBlend } from "../posture/internal/prepareHumanShapeBlend";
@@ -97,6 +101,23 @@ import { HumanHandShape } from "../posture/internal/HumanHandShape";
  * grip claims its site for the hand (`IAutoMovieMotionSlot`).
  */
 export namespace AutoMovieMotionHumanGrip {
+  /**
+   * Prepare the reach, closure and optional upright lift of one prop.
+   *
+   * A grip added by the second hand steadies the prop. A rigid capsule whose
+   * fingers miss the first grasp uses the calibrated wrist and digit trajectory.
+   *
+   * @param context The occurrence, including the prop, site, side and lift.
+   * @returns The phases and prepared parts of the pickup.
+   * @throws {AutoMovieMotionHumanRefusal} When the grip cannot be reached or
+   *   closed, or the lift is negative or asked of the steadying hand.
+   */
+  export function preparePickUp(
+    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
+  ): IAutoMovieMotionHumanAuthoring.IPrepare {
+    return preparePickupMotion(context, width, on);
+  }
+
   /**
    * Bind one hand's grip socket for a round handle whose world frame changes
    * during an action. The handle wraps along local +X and faces along local -Y.
@@ -577,7 +598,7 @@ export namespace AutoMovieMotionHumanGrip {
           { name: "grip", ratio: closed / duration },
           ...(release === undefined
             ? []
-            : [{ name: "release", share: release / duration }]),
+            : [{ name: "release", ratio: release / duration }]),
         ],
         claims: take
           ? claims.map(
@@ -1222,10 +1243,31 @@ export namespace AutoMovieMotionHumanGrip {
   export function operate(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanOperate.IParams,
-  ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanPlan(
-      planHumanAction(operateLaw.plan({ ...context, params: props })),
-    );
+  ): IAutoMovieMotionHumanGrip.IOperation {
+    const action: IAutoMovieMotionHumanActionPlan = operateLaw.plan({
+      ...context,
+      params: props,
+    });
+    const motion = planHumanAction(action, context);
+    const channels: IAutoMovieMotionHumanActionPlan["channels"] =
+      action.channels;
+    return {
+      ...prepareHumanPlan(
+        motion,
+        context.carrier === undefined || channels === undefined
+          ? undefined
+          : {
+              name: "operate",
+              channels: HUMAN_CHANNEL_ORDER.filter(
+                (channel) => channels.includes(channel),
+              ),
+              start: 0,
+              end: motion.end,
+            },
+      ),
+      end: motion.end,
+      ...(action.contact === undefined ? {} : { decisive: action.contact }),
+    };
   }
 
   /**

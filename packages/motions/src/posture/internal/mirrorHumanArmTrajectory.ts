@@ -4,7 +4,7 @@ import type { IHumanArmBase } from "./IHumanArmBase";
 import { HumanArmMirror } from "./HumanArmMirror";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { humanContactFreedomMirrored } from "./humanContactFreedomMirrored";
+import { prepareHumanContactFreedomMirrored } from "./humanContactFreedomMirrored";
 
 /*
  * A problem in the mirror image of its world: every arm on the other side,
@@ -15,6 +15,7 @@ import { humanContactFreedomMirrored } from "./humanContactFreedomMirrored";
 export function mirrorHumanArmTrajectory(
   problem: HumanArmTrajectory.IProblem,
 ): HumanArmTrajectory.IProblem {
+  const mirrorFreedom = prepareHumanContactFreedomMirrored(HumanArmMirror.flip);
   return {
     ...problem,
     bases: problem.bases.map(HumanArmMirror.mirrored),
@@ -37,7 +38,7 @@ export function mirrorHumanArmTrajectory(
           (
             s: HumanArmTrajectoryModel.ISite | undefined,
           ): HumanArmTrajectoryModel.ISite | undefined =>
-            s === undefined ? undefined : mirroredSite(s),
+            s === undefined ? undefined : mirroredSite(s, mirrorFreedom),
         ),
         ...(arm.rests === undefined
           ? {}
@@ -61,6 +62,7 @@ export function mirrorHumanArmTrajectory(
  */
 function mirroredSite(
   site: HumanArmTrajectoryModel.ISite,
+  mirrorFreedom: ReturnType<typeof prepareHumanContactFreedomMirrored>,
 ): HumanArmTrajectoryModel.ISite {
   return {
     ...site,
@@ -85,12 +87,7 @@ function mirroredSite(
     // contact is.
     ...(site.freedom === undefined
       ? {}
-      : {
-          freedom: humanContactFreedomMirrored(
-            site.freedom,
-            HumanArmMirror.flip,
-          ),
-        }),
+      : { freedom: mirrorFreedom(site.freedom) }),
 
     // A site riding another arm's segment, in that segment's own frame.
     ...(site.on === undefined

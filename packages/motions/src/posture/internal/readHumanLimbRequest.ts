@@ -42,11 +42,22 @@ export function prepareReadHumanLimbRequest(
     const image: IAutoMoviePose = left
       ? mirrorHumanPose(seen.pose)
       : seen.pose;
+    let place: IHumanLimbRead["place"];
     const carried: IAutoMovieHumanLimbGoal = world(
       image,
       left ? mirrorHumanLimbGoal(goal) : goal,
+      undefined,
+      (point: IHumanLimbRead["place"]): void => {
+        place = point;
+      },
     );
     admit(pose);
-    return { view: seen, left, image, request: request(image, carried) };
+    return {
+      view: seen,
+      left,
+      image,
+      request: request(image, carried),
+      place: place!,
+    };
   };
 }

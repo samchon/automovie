@@ -164,7 +164,7 @@ export namespace AutoMovieHumanFootConstruction {
     const line: IAutoMovieHumanFootWebLine.IWebLine =
       AutoMovieHumanFootWebLine.of({
         frame: k,
-        depth: AutoMovieHumanFootCrestForefoot.depth,
+        depth: AutoMovieHumanFootCrestForefoot.prepareDepth(),
       });
     const guides: IAutoMovieHumanFootBody.IGuides =
       AutoMovieHumanFootKnots.guides(k, line);

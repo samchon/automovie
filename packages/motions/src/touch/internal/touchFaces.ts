@@ -32,25 +32,26 @@ export function prepareTouchFaces(
   const right: IAutoMovieResolvedBone | undefined = bones[AutoMovieEngineBoneIndex.rightUpperArm];
   if (left === undefined || right === undefined)
     return (): undefined => undefined;
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
     left.worldPosition,
     right.worldPosition,
-    0.5,
-  );
+  )(0.5);
   const span: number =
     Math.hypot(
       left.worldPosition.x - right.worldPosition.x,
       left.worldPosition.z - right.worldPosition.z,
     ) / 2;
   const yaw: number = (entry.yaw * Math.PI) / 180;
+  const cos: number = Math.cos(yaw);
+  const sin: number = Math.sin(yaw);
   return (
     first: IAutoMovieVector3,
     second: IAutoMovieVector3,
   ): IAutoMovieVector3 | undefined => {
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(first, second, 0.5);
+    const middle: IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(first, second)(0.5);
     const aside: number =
-      (middle.x - centre.x) * Math.cos(yaw) -
-      (middle.z - centre.z) * Math.sin(yaw);
+      (middle.x - centre.x) * cos - (middle.z - centre.z) * sin;
     return Math.abs(aside) > span ? middle : undefined;
   };
 }

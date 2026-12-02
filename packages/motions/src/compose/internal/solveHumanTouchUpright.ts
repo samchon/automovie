@@ -11,7 +11,7 @@ import type {
 
 import { HUMAN_TOUCH_UPRIGHT_SPAN } from "./HUMAN_TOUCH_UPRIGHT_SPAN";
 import { prepareHumanTouchUprightTilt } from "./humanTouchUprightTilt";
-import { humanTouchUprightFacings } from "./humanTouchUprightFacings";
+import { prepareHumanTouchUprightFacings } from "./humanTouchUprightFacings";
 
 /*
  * The facing an upright vessel's arm reaches best, with its tilt: of the
@@ -38,6 +38,8 @@ export function prepareHumanTouchUpright(
 ) => IAutoMovieMotionHumanTouchUpright.IFacing {
   const tiltOf: ReturnType<typeof prepareHumanTouchUprightTilt> =
     prepareHumanTouchUprightTilt(body, side, effector);
+  const facings: ReturnType<typeof prepareHumanTouchUprightFacings> =
+    prepareHumanTouchUprightFacings(HUMAN_TOUCH_UPRIGHT_SPAN, side);
   return (
     posture: IAutoMovieMotionHumanPosture,
     place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
@@ -47,12 +49,7 @@ export function prepareHumanTouchUpright(
     if (level <= 1e-6) return { facing: place.normal, lean: 0, tilt: 0 };
     let best: IAutoMovieVector3 = place.normal;
     let least: number = Infinity;
-    for (const facing of humanTouchUprightFacings(
-      place.normal,
-      level,
-      HUMAN_TOUCH_UPRIGHT_SPAN,
-      side,
-    )) {
+    for (const facing of facings(place.normal, level)) {
       const error: number = tiltOf(posture, place, hint, facing);
       if (error < least - AutoMovieEngineRomTolerance) {
         least = error;

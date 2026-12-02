@@ -1,5 +1,6 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
@@ -7,7 +8,7 @@ import type {
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
 
-import { resolveHumanTarget } from "../../compose/internal/resolveHumanTarget";
+import { prepareResolveHumanTarget } from "../../compose/internal/resolveHumanTarget";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 
 /*
@@ -42,23 +43,19 @@ export namespace ReactionSource {
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanTarget.IPlace {
     if (from?.kind !== "person")
-      return (
-        t: number,
-        posture: IAutoMovieMotionHumanPosture,
-      ): IAutoMovieMotionHumanTarget.IPlace =>
-        resolveHumanTarget(context, from, t, posture, place);
+      return prepareResolveHumanTarget(context, from, place);
     const other: IAutoMovieMotionHumanPerformerReader = context.performer(
       from.subject,
     );
-    const requested: readonly AutoMovieHumanoidBone[] = [
-      StrikingBody.frame(other.body, from.region).bone,
-    ];
+    const frame: IAutoMovieHumanoidSurfaces.IFrame =
+      StrikingBody.frame(other.body, from.region);
+    const requested: readonly AutoMovieHumanoidBone[] = [frame.bone];
+    const read: ReturnType<typeof StrikingBody.prepareRegion> =
+      StrikingBody.prepareRegionFrame(frame);
+    const bones: ReturnType<IAutoMovieMotionHumanPerformerReader["prepareBones"]> =
+      other.prepareBones(requested);
     return (t: number): IAutoMovieMotionHumanTarget.IPlace => ({
-      ...StrikingBody.region(
-        other.body,
-        other.bones(t, requested),
-        from.region,
-      ),
+      ...read(bones(t)),
       solid: true,
     });
   }

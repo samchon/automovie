@@ -10,7 +10,6 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
-  AutoMovieMotionHumanChannel,
   IAutoMovieHumanLimbGoal,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionClock,
@@ -37,30 +36,30 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 
-import { humanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
+import { humanArmPhraseVisit } from "../../compose/internal/humanArmPhraseVisit";
+import { prepareHumanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
 import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { humanRiseLegs } from "../../compose/internal/humanRiseLegs";
+import { prepareHumanRiseLegs } from "../../compose/internal/humanRiseLegs";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_FRAME_STEP } from "../../posture/internal/HUMAN_ARM_FRAME_STEP";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { EmbraceFromBehindData } from "./EmbraceFromBehindData";
 import { embraceFromBehindSolve } from "./embraceFromBehindSolve";
 import { embraceTrunkClear } from "./embraceTrunkClear";
-import { kissBody } from "./kissBody";
+import { prepareKissBody } from "./kissBody";
 import { requireOtherPerformer } from "./requireOtherPerformer";
 import { touchClock } from "./touchClock";
-import { touchHoldRests } from "./touchHoldRests";
+import { prepareTouchPartnerRest } from "./touchHoldRests";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
-import { humanCollidersReading } from "../../posture/internal/HumanColliders";
+import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { prepareHumanCollidersReading } from "../../posture/internal/HumanColliders";
 import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
 
 /*
@@ -136,21 +135,25 @@ function planEmbraceFromBehind(
   const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
     p.partner,
   );
-  const bones: IAutoMovieResolvedBones = partner.bones(context.offset);
+  const carrying: AutoMovieHumanoidBone = partner.body.surfaces.regions[shoulder].bone;
+  const bellyBone: AutoMovieHumanoidBone = partner.body.surfaces.regions.abdomen.bone;
+  const bones: IAutoMovieResolvedBones = partner.prepareBones([
+    ...embraceFromBehindSolve.TORSO,
+    carrying,
+    bellyBone,
+  ])(context.offset);
 
   // Bind the partner's entry colliders once for the stance residuals. Godot's
   // GodotConvexPolygonShape3D::_setup similarly prepares the fixed geometry
   // before get_closest_point_to supplies each new probe.
-  const torso: IAutoMovieResolvedBones = bones.map(
-    (
-      bone: IAutoMovieResolvedBone | undefined,
-    ): IAutoMovieResolvedBone | undefined =>
-      bone !== undefined && embraceFromBehindSolve.TORSO.includes(bone.bone)
-        ? bone
-        : undefined,
+  const torso: IAutoMovieResolvedBones = listResolvedBones(
+    embraceFromBehindSolve.TORSO.flatMap((bone) => {
+      const resolved = bones[AutoMovieEngineBoneIndex[bone]];
+      return resolved === undefined ? [] : [resolved];
+    }),
   );
-  const backDistance: ReturnType<typeof humanCollidersReading>["segment"] =
-    humanCollidersReading(partner.body, torso).segment;
+  const readColliders = prepareHumanCollidersReading(partner.body);
+  const backDistance = readColliders(torso).segment;
   function back(
     point: IAutoMovieVector3,
   ): IAutoMovieMotionHumanColliders.IDistance {
@@ -158,19 +161,11 @@ function planEmbraceFromBehind(
   }
   // The chin rests on the top of the shoulder, the shoulder's region:
   // rested halfway to the neck's side, the head lay in the partner's neck.
-  const rest: IAutoMovieVector3 = StrikingBody.region(
-    partner.body,
-    bones,
-    shoulder,
-  ).point;
+  const rest: IAutoMovieVector3 = StrikingBody.prepareRegion(partner.body, shoulder)(bones).point;
   // The shoulder the head rests on: the colliders of the region's bone.
-  const carrying: AutoMovieHumanoidBone =
-    partner.body.surfaces.regions[shoulder].bone;
-  const topDistance: ReturnType<typeof humanCollidersReading>["segment"] =
-    humanCollidersReading(
-      partner.body,
-      listResolvedBones([bones[AutoMovieEngineBoneIndex[carrying]]!]),
-    ).segment;
+  const topDistance = readColliders(
+    listResolvedBones([bones[AutoMovieEngineBoneIndex[carrying]]!]),
+  ).segment;
   function top(
     point: IAutoMovieVector3,
   ): IAutoMovieMotionHumanColliders.IDistance {
@@ -191,10 +186,10 @@ function planEmbraceFromBehind(
   // Place both palms from the same abdominal station. A parallel ray outside
   // a narrow abdomen can land on the partner's arm instead of the torso.
   const belly: IAutoMovieMotionHumanStrikingBody.IRegionResult =
-    StrikingBody.region(partner.body, bones, "abdomen");
+    StrikingBody.prepareRegion(partner.body, "abdomen")(bones);
   const abdomen: IAutoMovieResolvedBone =
     bones[
-      AutoMovieEngineBoneIndex[partner.body.surfaces.regions.abdomen.bone]
+      AutoMovieEngineBoneIndex[bellyBone]
     ]!;
   const leftward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     abdomen.worldRotation,
@@ -229,11 +224,10 @@ function planEmbraceFromBehind(
     ...HumanHandShape("left", "flat"),
     ...HumanHandShape("right", "flat"),
   })({ skeleton: body.skeleton.id, root: null });
+  const leftPalm = HumanHand.prepareOffset(body, "left", "palm", "flat")();
   const tips: number =
     body.measure.hand -
-    AutoMovieEngineVector3.length(
-      HumanHand.offset(body, "left", "palm", "flat").point,
-    ) +
+    AutoMovieEngineVector3.length(leftPalm.point) +
     embraceFromBehindSolve.NEAR;
   function place(
     side: AutoMovieHumanSide,
@@ -244,16 +238,13 @@ function planEmbraceFromBehind(
       -sign,
     );
     const site: IAutoMovieMotionHumanStrikingBody.IRegionResult =
-      StrikingBody.region(partner.body, bones, "abdomen", {
+      StrikingBody.prepareRegion(partner.body, "abdomen", {
         up: 0,
         out: sign * tips,
-      });
-    const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
-      body,
-      side,
-      "palm",
-      "flat",
-    );
+      })(bones);
+    const palm: IAutoMovieMotionHumanHand.IFrame = side === "left"
+      ? leftPalm
+      : HumanHand.prepareOffset(body, side, "palm", "flat")();
     const hand: IAutoMovieResolvedBone =
       flat[
         side === "left"
@@ -268,10 +259,9 @@ function planEmbraceFromBehind(
           AutoMovieEngineQuaternion.rotateVector(
             inverse,
             AutoMovieEngineVector3.subtract(
-              AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePoint(
+              AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
                 tip,
-                flat[AutoMovieEngineBoneIndex[tip.bone]]!,
-              ),
+              )(flat[AutoMovieEngineBoneIndex[tip.bone]]!),
               hand.worldPosition,
             ),
           ),
@@ -309,20 +299,14 @@ function planEmbraceFromBehind(
       "flat",
     )({
       point: site.point,
-      rotation: alignHumanHandSurface(palm, { normal, forward }),
-      bend: AutoMovieMotionHumanBend.hang(body, entry, side, 0.2),
+      rotation: prepareAlignHumanHandSurface(palm)({ normal, forward }),
+      bend: AutoMovieMotionHumanBend.prepareHang(body, side, 0.2)(entry),
     });
   }
 
-  function chin(): IAutoMovieVector3 {
-    return solveHumanTrunkRegion({
-      body,
-      posture: entry,
-      region: "chin",
-    }).point;
-  }
+  const chin: IAutoMovieVector3 = prepareHumanTrunkRegion({ body, region: "chin" })(entry).point;
   const approach: number = humanTimingTransport(
-    AutoMovieEngineVector3.distance(chin(), rest),
+    AutoMovieEngineVector3.distance(chin, rest),
   );
   const clock: IAutoMovieMotionClock = touchClock.phrase(context, {
     reach: approach,
@@ -368,7 +352,8 @@ function planEmbraceFromBehind(
     advance: solved.advance,
     shift: solved.shift,
   };
-  const pose: IAutoMovieResolvedBones = poseBones(body, context.entry.pose);
+  const pose: IAutoMovieResolvedBones = preparePoseBones(body, ["leftHand", "rightHand"])(context.entry.pose);
+  const lean = prepareKissBody(body, stance, false);
   const frame: IAutoMovieMotionHumanFrame = {
     origin: entry.root,
     yaw: entry.yaw,
@@ -376,11 +361,11 @@ function planEmbraceFromBehind(
   function arm(side: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive {
     const target: IAutoMovieMotionHumanArmTarget.ITarget = place(side);
     return {
-      ...AutoMovieMotionHumanArmPhrase.visit({
+      ...humanArmPhraseVisit({
         body,
         clock,
         side,
-        origin: humanArmTargetOrigin(body, pose, frame, side, "palm"),
+        origin: prepareHumanArmTargetOrigin(body, side, "palm")(pose, frame),
         target: (): IAutoMovieMotionHumanArmTarget.ITarget => target,
       }),
       reads: ["root", `${side}Arm`, `${side}Hand`],
@@ -398,15 +383,15 @@ function planEmbraceFromBehind(
           posture: IAutoMovieMotionHumanPosture,
           t: number,
         ): IAutoMovieMotionHumanPosture =>
-          kissBody(body, posture, stance, leaning, share(t), false),
+          lean(posture, leaning, share(t)),
       },
       // Risen heels, the feet on their forefeet, as the kiss rises.
       ...(solved.raise > 0
-        ? humanRiseLegs({
+        ? prepareHumanRiseLegs({
             body,
             stance,
-            from: 0,
-            to: duration,
+            start: 0,
+            end: duration,
             degrees: (t: number): number => solved.raise * share(t),
           })
         : []),
@@ -437,43 +422,23 @@ function planEmbraceFromBehind(
   const around: readonly AutoMovieHumanoidBone[] = humanAuditModelSegments(
     partner.body,
   );
-  const placing: ReturnType<typeof prepareHumanCollidersPlaced> =
-    prepareHumanCollidersPlaced(partner.body, around);
-  const resting: ReturnType<typeof touchHoldRests> = touchHoldRests(
+  const partnerBones = partner.prepareBones(around);
+  const resting = prepareTouchPartnerRest(
     partner.body,
+    around,
     "abdomen",
     body.measure.hand,
   );
-  const encircled: IAutoMovieMotionHumanActionPlan = {
-    ...plan,
-    posture: (
-      t: number,
-      channels?: readonly AutoMovieMotionHumanChannel[],
-      projection?: IAutoMovieMotionHumanPosture.Projection,
-    ): IAutoMovieMotionHumanPosture => {
-      const shown: IAutoMovieMotionHumanPosture = plan.posture(
-        t,
-        channels,
-        projection,
-      );
+  function prepareEncircled(read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read {
+    return (t, projection, evaluation) => {
+      const shown: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
         ...shown.limbs,
       };
       if (limbs.leftArm === undefined && limbs.rightArm === undefined)
         return shown;
-      const now: IAutoMovieResolvedBones = partner.bones(
-        context.offset + t,
-        around,
-      );
-      const placed: IAutoMovieMotionHumanColliders.IPlaced[] = placing(now);
-      const lies: (segment: IAutoMovieMotionHumanColliders.IPlaced) => boolean =
-        resting(now);
-      const clear: IAutoMovieMotionHumanColliders.IPlaced[] = placed.filter(
-        (segment: IAutoMovieMotionHumanColliders.IPlaced): boolean =>
-          !lies(segment),
-      );
-      const rests: IAutoMovieMotionHumanColliders.IPlaced[] =
-        placed.filter(lies);
+      const now: IAutoMovieResolvedBones = partnerBones(context.offset + t);
+      const { clear, rests } = resting(now)();
       for (const limb of ["leftArm", "rightArm"] as const) {
         const goal: IAutoMovieHumanLimbGoal | undefined = limbs[limb];
         if (goal !== undefined)
@@ -484,7 +449,22 @@ function planEmbraceFromBehind(
           };
       }
       return { ...shown, limbs };
-    },
+    };
+  }
+  function wrap(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
+    const { prepare: _prepare, ...prepared } = source;
+    return {
+      ...prepared,
+      posture: prepareEncircled(source.posture),
+      preparePosture: (channels) =>
+        prepareEncircled(source.preparePosture?.(channels) ?? source.posture),
+    };
+  }
+  const encircled: IAutoMovieMotionHumanActionPlan = {
+    ...wrap(plan),
+    ...(plan.prepare === undefined
+      ? {}
+      : { prepare: () => wrap(plan.prepare!()) }),
   };
   const traced: IAutoMovieMotionHumanActionPlan = trajectoryArmGoal({
     context,
@@ -504,10 +484,7 @@ function planEmbraceFromBehind(
   });
   const from: number = clock.time("ready") / duration;
   const to: number = clock.time("relax") / duration;
-  return {
-    ...traced,
-    contacts: [
-      ...traced.contacts,
+  const contacts: readonly IAutoMovieMotionHumanContactWindow[] = [
       {
         part: "chest",
         kind: "bear",
@@ -543,8 +520,16 @@ function planEmbraceFromBehind(
           },
         }),
       ),
-    ],
-  };
+  ];
+  function withContacts(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
+    const { prepare, ...plan } = source;
+    return {
+      ...plan,
+      contacts: [...source.contacts, ...contacts],
+      ...(prepare === undefined ? {} : { prepare: () => withContacts(prepare()) }),
+    };
+  }
+  return withContacts(traced);
 }
 
 /*

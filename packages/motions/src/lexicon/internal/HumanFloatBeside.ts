@@ -91,7 +91,8 @@ function planHumanFloatBeside(
   const part: IAutoMovieAffordance | undefined = support.prop.affordances?.find(
     (contact: IAutoMovieAffordance): boolean => contact.id === hold,
   );
-  if (part === undefined || part.aperture! <= 0)
+  const aperture: number | undefined = part?.aperture;
+  if (part === undefined || aperture === undefined || aperture <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "hold",
@@ -442,7 +443,7 @@ function planHumanFloatBeside(
           skin,
           AutoMovieEngineVector3.addScaled(grip.point, axis, along),
         ) -
-          part.aperture! / 2,
+          aperture / 2,
       );
       if (miss > HumanFloatBesideForm.REACH)
         throw new AutoMovieMotionHumanRefusal({

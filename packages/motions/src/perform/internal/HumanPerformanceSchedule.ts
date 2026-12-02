@@ -306,15 +306,12 @@ export namespace HumanPerformanceSchedule {
     instant: string,
     entries: readonly IAutoMovieScheduleEntry[],
   ): (start: number) => number {
+    const place: (start: number) => IAutoMovieIntentTiming =
+      preparePlaceHumanIntent(self, intent, entries, true);
     return (start: number): number => {
       const meetings: number = self.meetings.length;
       const timings: number = self.timings.length;
-      const timing: IAutoMovieIntentTiming = preparePlaceHumanIntent(
-        self,
-        intent,
-        entries,
-        true,
-      )(start);
+      const timing: IAutoMovieIntentTiming = place(start);
       self.meetings.length = meetings;
       self.timings.length = timings;
       const share: number | undefined =

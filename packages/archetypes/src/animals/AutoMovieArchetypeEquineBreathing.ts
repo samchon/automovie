@@ -18,6 +18,7 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
 import { QuadrupedCarriage } from "./quadruped/QuadrupedCarriage";
@@ -154,11 +155,11 @@ export namespace AutoMovieArchetypeEquineBreathing {
       (part: IAutoMovieModelPart): boolean => NOSTRILS.includes(part.id),
     );
     const carried: readonly boolean[] = animal.parts.map(
-      (part: IAutoMovieModelPart, place: number): boolean =>
+      (_part: IAutoMovieModelPart, place: number): boolean =>
         carriers.parts[place] === "trunk",
     );
     const carriedContacts: readonly boolean[] = animal.affordances.map(
-      (contact: IAutoMovieAffordance, place: number): boolean =>
+      (_contact: IAutoMovieAffordance, place: number): boolean =>
         carriers.contacts[place] === "trunk",
     );
 
@@ -194,13 +195,19 @@ export namespace AutoMovieArchetypeEquineBreathing {
           1,
           Math.max(0, (now.rate - REST_RATE) / (FLARE.rate - REST_RATE)),
         );
-      const barrel: QuadrupedBarrel.IBar = QuadrupedBarrel.posed(
-        base.archetype,
-        "trunk",
-      );
-      const centre: IAutoMovieVector3 = barrel.frame.translation;
+      const model: AutoMovieArchetype<Id, D> = base.archetype;
+      const posedTrunk: IAutoMovieModelPart | undefined = model.parts[trunk];
+      const frame: IAutoMovieTransform | null | undefined = posedTrunk?.transform;
+      const barrel: QuadrupedBarrel.IBar | undefined =
+        posedTrunk?.id === "trunk" && frame != null
+          ? undefined
+          : QuadrupedBarrel.posed(model, "trunk");
+      const trunkFrame: IAutoMovieTransform = barrel?.frame ?? frame!;
+      const source: AutoMovieArchetypeQuadrupedBody.IBarrelPart =
+        AutoMovieArchetypeQuadruped.record(model).barrel.trunk;
+      const centre: IAutoMovieVector3 = trunkFrame.translation;
       const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        barrel.frame.rotation,
+        trunkFrame.rotation,
         { x: 0, y: 1, z: 0 },
       );
       function outward(frame: IAutoMovieTransform): IAutoMovieTransform {
@@ -227,16 +234,16 @@ export namespace AutoMovieArchetypeEquineBreathing {
       }
       // The barrel swells by the growth on both semi-axes; the grown section is published and its cell replaces the rest one, so the drawn and physical solid and every reader stay one.
       const section: QuadrupedBarrel.ISection = QuadrupedBarrel.grown(
-        barrel.section,
+        source.section,
         growth,
       );
       const cell: AutoMovieArchetypeConvexCell.ICell | null =
         growth === 0
           ? null
           : AutoMovieArchetypeConvexCell.of(
-              QuadrupedBarrel.points(section, barrel.length),
+              QuadrupedBarrel.points(section, source.length),
             );
-      const parts: IAutoMovieModelPart[] = base.archetype.parts.map(
+      const parts: IAutoMovieModelPart[] = model.parts.map(
         (part: IAutoMovieModelPart, index: number): IAutoMovieModelPart => {
           if (index === trunk)
             return cell === null ? part : { ...part, geometry: cell.geometry };
@@ -246,7 +253,7 @@ export namespace AutoMovieArchetypeEquineBreathing {
           return part;
         },
       );
-      const frames: IAutoMovieTransform[] = base.archetype.affordances.map(
+      const frames: IAutoMovieTransform[] = model.affordances.map(
         (contact: IAutoMovieAffordance, index: number): IAutoMovieTransform =>
           carriedContacts[index]!
             ? outward(contact.frame)
@@ -254,7 +261,7 @@ export namespace AutoMovieArchetypeEquineBreathing {
       );
       return {
         ...base,
-        archetype: base.archetype.reposed(
+        archetype: model.reposed(
           parts,
           frames,
           cell === null
@@ -297,25 +304,55 @@ export namespace AutoMovieArchetypeEquineBreathing {
   ): (t: number) => IBreath {
     const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    let completed: number = 0;
+    const recoveries: readonly IRecovery[] = efforts.map((effort): IRecovery => {
+      const rate: number = effort.rate - REST_RATE;
+      const integral: number = rate * effort.duration;
+      const recovery: IRecovery = {
+        start: effort.from,
+        duration: effort.duration,
+        rate,
+        depth: effort.depth - REST_DEPTH,
+        completed,
+        integral,
+      };
+      completed += (integral * 0.5) / 60;
+      return recovery;
+    });
+    const started: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        recoveries.length,
+        (index: number): number => recoveries[index]!.start,
+      );
     return (t: number): IBreath => {
       let cycles: number = (REST_RATE * t) / 60;
       let rate: number = REST_RATE;
       let depth: number = REST_DEPTH;
-      for (const effort of efforts) {
-        if (t < effort.from) continue;
-        const u: number = Math.min(1, (t - effort.from) / effort.duration);
+      const recovery: IRecovery | undefined = recoveries[started(t) - 1];
+      if (recovery !== undefined) {
+        const u: number = Math.min(1, (t - recovery.start) / recovery.duration);
 
         // The integral of 1 - s(u), s the minimum-jerk share 10u³ - 15u⁴ + 6u⁵, is u - (2.5u⁴ - 3u⁵ + u⁶).
         const integral: number = u - (2.5 * u ** 4 - 3 * u ** 5 + u ** 6);
-        cycles += ((effort.rate - REST_RATE) * effort.duration * integral) / 60;
+        cycles += recovery.completed;
+        cycles += (recovery.integral * integral) / 60;
         if (u < 1) {
           const left: number = 1 - share(u);
-          rate = REST_RATE + (effort.rate - REST_RATE) * left;
-          depth = REST_DEPTH + (effort.depth - REST_DEPTH) * left;
+          rate += recovery.rate * left;
+          depth += recovery.depth * left;
         }
       }
       return { phase: cycles - Math.floor(cycles), rate, depth, locked: false };
     };
+  }
+
+  interface IRecovery {
+    start: number;
+    duration: number;
+    rate: number;
+    depth: number;
+    completed: number;
+    integral: number;
   }
 
   /*

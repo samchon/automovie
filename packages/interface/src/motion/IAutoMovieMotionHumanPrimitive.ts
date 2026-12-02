@@ -1,5 +1,9 @@
 import type { AutoMovieMotionHumanChannel } from "./AutoMovieMotionHumanChannel";
+import type { IAutoMovieHumanLimbGoal } from "./IAutoMovieHumanLimbGoal";
 import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
+import type { IAutoMovieMotionHumanArmCarry } from "./IAutoMovieMotionHumanArmCarry";
+import type { IAutoMovieMotionHumanArmPlanned } from "./IAutoMovieMotionHumanArmPlanned";
+import type { IAutoMovieMotionHumanArmTrajectory } from "./IAutoMovieMotionHumanArmTrajectory";
 import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
 import type { IAutoMovieMotionHumanEvaluation } from "./IAutoMovieMotionHumanEvaluation";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
@@ -23,6 +27,12 @@ import type { IAutoMovieMotionWeaponPath } from "./IAutoMovieMotionWeaponPath";
  *   motion plays.
  */
 export interface IAutoMovieMotionHumanPrimitive {
+  /** The admitted goal movement selected while preparing this primitive. */
+  armChoice?: IAutoMovieHumanLimbGoal.IPreparedChoice;
+
+  /** A member of an arm group solved on the first member's preceding posture. */
+  armPlan?: IAutoMovieMotionHumanPrimitive.IArmPlan;
+
   /** The channels it writes. */
   channels: readonly AutoMovieMotionHumanChannel[];
 
@@ -67,7 +77,7 @@ export interface IAutoMovieMotionHumanPrimitive {
   /** Seconds since the action's start from which it writes. */
   start: number;
 
-  /** Seconds since the action's start until which it writes; not before `from`. */
+  /** Seconds since the action's start until which it writes; at or after `start`. */
   end: number;
 
   /** Contact windows it makes, shares of the action's duration. */
@@ -80,7 +90,7 @@ export interface IAutoMovieMotionHumanPrimitive {
    * The posture with this primitive's channels written.
    *
    * @param posture The posture so far at this second.
-   * @param t Seconds since the action's start, in [`from`, `to`].
+   * @param t Seconds since the action's start, in [`start`, `end`].
    * @param before The posture so far at any second of the action: the base and
    *   earlier primitives, optionally restricted to explicitly requested
    *   channels. A movement planned once over its span reads it, so its plan is
@@ -109,8 +119,9 @@ export interface IAutoMovieMotionHumanPrimitive {
    *
    * @param before The posture so far at any second of the action, as `write` is
    *   given it.
+   * @returns The primitive with its planned writer.
    */
-  prepare?(before: IAutoMovieMotionHumanPrimitive.Reader): void;
+  prepare?(before: IAutoMovieMotionHumanPrimitive.Reader): IAutoMovieMotionHumanPrimitive;
 
   /**
    * Solve what the primitive reads of other performers over its span once the
@@ -122,8 +133,13 @@ export interface IAutoMovieMotionHumanPrimitive {
    *
    * @param before The posture so far at any second of the action, as `write` is
    *   given it.
+   * @param base The placed base, including any prepared source goals it exposes.
+   * @returns The primitive prepared on the placed prefix.
    */
-  ready?(before: IAutoMovieMotionHumanPrimitive.Reader): void;
+  ready?(
+    before: IAutoMovieMotionHumanPrimitive.Reader,
+    base: IAutoMovieMotionHumanActionPlan,
+  ): IAutoMovieMotionHumanPrimitive;
 }
 
 /**
@@ -134,6 +150,20 @@ export interface IAutoMovieMotionHumanPrimitive {
  * preparation and writing share this same borrowed-result rule.
  */
 export namespace IAutoMovieMotionHumanPrimitive {
+  /** The authored group and this member's place in its declaration order. */
+  export interface IArmPlan {
+    group: IAutoMovieMotionHumanArmPlanned.ITogether;
+    member: number;
+    carry: IAutoMovieMotionHumanArmCarry.ICarry;
+    stage?: {
+      solve(
+        before: Reader,
+        members: readonly IAutoMovieMotionHumanArmCarry.ICarry[],
+      ): readonly IAutoMovieMotionHumanArmTrajectory.Played[];
+      bind(played: IAutoMovieMotionHumanArmTrajectory.Played): IAutoMovieMotionHumanPrimitive;
+    };
+  }
+
   /**
    * A dependency declaration as authored: tagged, a bare channel list read as
    * `fixed`, or a bare callback read as `sampled`.
@@ -149,5 +179,10 @@ export namespace IAutoMovieMotionHumanPrimitive {
    * borrow genuine same-body metadata only for this synchronous query. The
    * returned posture is borrowed and must not be mutated.
    */
-  export type Reader = IAutoMovieMotionHumanActionPlan["posture"];
+  export type Reader = (
+    t: number,
+    channels?: readonly AutoMovieMotionHumanChannel[],
+    projection?: IAutoMovieMotionHumanPosture.Projection,
+    evaluation?: IAutoMovieMotionHumanEvaluation,
+  ) => IAutoMovieMotionHumanPosture;
 }

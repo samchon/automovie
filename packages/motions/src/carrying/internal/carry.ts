@@ -1,22 +1,25 @@
-import { AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineBoneIndex } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieMotionHumanActionName,
   AutoMovieMotionHumanChannelClaim,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionGoal,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarry,
-  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanCut,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionManner,
   IAutoMovieQuaternion,
@@ -30,6 +33,7 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { loadedWalkPace } from "./loadedWalkPace";
 
@@ -73,185 +77,181 @@ import { loadedWalkPace } from "./loadedWalkPace";
  * a suitcase, the cart as a moving support, changing hands (`shiftLoad`) and
  * the load as a held prop (`AutoMovieMotionHumanCustody.carry`).
  */
-export namespace carry {
-  /*
-   * The action's name.
-   */
-  export const name: AutoMovieMotionHumanActionName = "carry";
+export function carry(
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarry.IParams>,
+): IAutoMovieMotionHumanPrepared {
+  const p: IAutoMovieMotionHumanCarry.IParams = context.params;
+  const how: IAutoMovieMotionHumanCarry.How = p.kind;
+  const loaded: AutoMovieHumanSide = p.hand ?? "right";
+  // A tenth of the body's mass when the author names none, the contract's
+  // default (`IAutoMovieMotionHumanCarry.IParams.load`).
+  const load: number = p.load ?? 0.1;
+  AutoMovieMotionHumanRefusal.Bound.within("load", load, 0, 0.25, "of the body's mass");
 
-  /*
-   * Cancel table: a carry ends into standing, putting down or handing over at
-   * its last footfall.
-   */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] =
-    AutoMovieMotionHumanCut.table({
-      rows: (["stand", "putDown", "handOver"] as const).map(
-        (target: "stand" | "putDown" | "handOver"): IAutoMovieMotionHumanCut.IRow => ({
-          target,
-          window: { start: "lastFootfall", end: 1 },
-          blend: 0.3,
-        }),
-      ),
-    });
-
-  /*
-   * Plan a carry.
-   * Parameter context: The action's context.
-   * Returns: The plan.
-   * Refuses (parameter, `load`) when the load's share lies outside
-   * [0, 0.25]; the walk refuses a destination it cannot reach.
-   */
-  export function plan(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarry.IParams>,
-  ): IAutoMovieMotionHumanActionPlan {
-    const p: IAutoMovieMotionHumanCarry.IParams = context.params;
-    const how: IAutoMovieMotionHumanCarry.How = p.kind;
-    const loaded: AutoMovieHumanSide = p.hand ?? "right";
-    // A tenth of the body's mass when the author names none, the contract's
-    // default (`IAutoMovieMotionHumanCarry.IParams.load`).
-    const load: number = p.load ?? 0.1;
-    AutoMovieMotionHumanRefusal.Bound.within("load", load, 0, 0.25, "of the body's mass");
-
-    // The walk: to the point, facing along the way, slowed by a held load.
-    const manner: IAutoMovieMotionManner = {
-      ...p.manner,
-      pace:
-        (p.manner?.pace ?? 1) * (how === "push" ? 1 : loadedWalkPace(load)),
-    };
-    const route: IAutoMovieMotionHumanBase.IRoute = {
-      target: {
-        type: "world",
-        transform: {
-          position: p.to,
-          rotation: IDENTITY,
-        },
+  // The walk: to the point, facing along the way, slowed by a held load.
+  const manner: IAutoMovieMotionManner = {
+    ...p.manner,
+    pace:
+      (p.manner?.pace ?? 1) * (how === "push" ? 1 : loadedWalkPace(load)),
+  };
+  const route: IAutoMovieMotionHumanBase.IRoute = {
+    target: {
+      type: "world",
+      transform: {
+        position: p.to,
+        rotation: IDENTITY,
       },
-      // The walker arrives facing along its way.
-      arrivalFacing: "path",
-      ...(p.pace === undefined ? {} : { pace: p.pace }),
-      manner,
-    };
-    const routed: IAutoMovieMotionHumanBase.IRouted =
-      AutoMovieMotionHumanBase.route(context, route);
-    // The hold grows in over the ramp, never past half the walk's steps.
-    const ramped: IAutoMovieMotionHumanDefault.INumbered =
-      AutoMovieMotionHumanDefaults.number(context, { key: "carry.ramp" });
-    const ramp: number = Math.min(ramped.value, routed.lastFootfall / 2);
-    const phases: IAutoMovieMotionHumanPhases<Instant> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "lift", length: ramp, fixed: true, event: false },
-          { name: "held", length: routed.duration - ramp, fixed: true },
-        ],
-      });
-
-    // The holds, each in the body's root frame.
-    const placed: IPlaces = places(context, how, loaded);
-    const holds: readonly IHold[] = placed.holds;
-    const arms: IAutoMovieMotionHumanReach.IArm<Instant>[] = holds.map(
-      (hold: IHold): IAutoMovieMotionHumanReach.IArm<Instant> => ({
-        phases,
-        side: hold.side,
-        start: "start",
-        stages: [
-          {
-            type: "goal",
-            start: "held",
-            goal: {
-              effector: { type: "hand", side: hold.side, surface: hold.surface },
-              target: hold.target,
-              ...(hold.margin === undefined ? {} : { margin: hold.margin }),
-              ...(hold.tolerance === undefined
-                ? {}
-                : { tolerance: hold.tolerance }),
-            },
-          },
-        ],
-        recourse: [],
-        ...(hold.shape === undefined ? {} : { shape: hold.shape }),
-      }),
-    );
-    // Two loaded hands reach together (left first, as `places` lists them).
-    const reach: IAutoMovieMotionHumanAuthoring.IPart =
-      arms.length === 2
-        ? AutoMovieMotionHumanReach.both(context, {
-            left: arms[0]!,
-            right: arms[1]!,
-          })
-        : AutoMovieMotionHumanReach.arm(context, arms[0]!);
-
-    // The lean into the load: its weight from the hands, or a cart's rolling
-    // resistance against the push at the handle.
-    const rolling: IAutoMovieMotionHumanDefault.INumbered | undefined =
-      how === "push"
-        ? AutoMovieMotionHumanDefaults.number(context, { key: "carry.rolling" })
-        : undefined;
-    const force: IAutoMovieMotionHumanBalance.IForce =
-      rolling !== undefined
-        ? {
-            type: "force",
-            newtons: {
-              x: 0,
-              y: 0,
-              z:
-                -rolling.value *
-                load *
-                context.body.profile.mass *
-                AutoMovieEngineGravity.STANDARD,
-            },
-            at: between(holds),
-          }
-        : {
-            type: "weight",
-            share: load,
-            at: holds.map((hold: IHold): IAutoMovieMotionFrameTarget => hold.target),
-          };
-    const lean: IAutoMovieMotionHumanAuthoring.IPart =
-      AutoMovieMotionHumanBalance.leanInto(context, {
-        phases,
-        force,
-        start: "start",
-        end: "end",
-        by: "trunk",
-      });
-
-    // The head and an arm no load holds are the walk's to yield, as a walk's
-    // own are: a one-hand or hip load leaves the other arm free.
-    const free: readonly AutoMovieHumanSide[] =
-      how === "oneHand" || how === "hip"
-        ? [loaded === "left" ? "right" : "left"]
-        : [];
-    return AutoMovieMotionHumanAuthoring.act(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.travel(context, {
-        ...route,
-        phases,
-        start: "start",
-        end: "end",
-      }),
-      parts: [
-        reach,
-        lean,
-        AutoMovieMotionHumanAuthoring.part({
-          defaults: [
-            ramped.use,
-            ...placed.uses,
-            ...(rolling === undefined ? [] : [rolling.use]),
-          ],
-        }),
-      ],
-      yields: [
-        "head",
-        ...free.flatMap(
-          (side: AutoMovieHumanSide): AutoMovieMotionHumanChannelClaim[] => [
-            `${side}Arm`,
-            `${side}Hand`,
-          ],
-        ),
+    },
+    // The walker arrives facing along its way.
+    arrivalFacing: "path",
+    ...(p.pace === undefined ? {} : { pace: p.pace }),
+    manner,
+  };
+  const routed: IAutoMovieMotionHumanBase.IRouted =
+    AutoMovieMotionHumanBase.route(context, route);
+  // The hold grows in over the ramp, never past half the walk's steps.
+  const ramped: IAutoMovieMotionHumanDefault.INumbered =
+    AutoMovieMotionHumanDefaults.number(context, { key: "carry.ramp" });
+  const ramp: number = Math.min(ramped.value, routed.lastFootfall / 2);
+  const phases: IAutoMovieMotionHumanPhases<Instant> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "lift", length: ramp, fixed: true, event: false },
+        { name: "held", length: routed.duration - ramp, fixed: true },
       ],
     });
-  }
+
+  // The holds, each in the body's root frame.
+  const placed: IPlaces = places(context, how, loaded);
+  const holds: readonly IHold[] = placed.holds;
+  const arms: IAutoMovieMotionHumanReach.IArm<Instant>[] = holds.map(
+    (hold: IHold): IAutoMovieMotionHumanReach.IArm<Instant> => ({
+      phases,
+      side: hold.side,
+      start: "start",
+      stages: [
+        {
+          type: "goal",
+          start: "held",
+          goal: {
+            effector: { type: "hand", side: hold.side, surface: hold.surface },
+            target: hold.target,
+            ...(hold.margin === undefined ? {} : { margin: hold.margin }),
+            ...(hold.tolerance === undefined
+              ? {}
+              : { tolerance: hold.tolerance }),
+          },
+        },
+      ],
+      recourse: [],
+      ...(hold.shape === undefined ? {} : { shape: hold.shape }),
+    }),
+  );
+  const base: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanBase.travel(context, {
+      ...route,
+      phases,
+      start: "start",
+      end: "end",
+    });
+  const walking: IAutoMovieMotionHumanActionContext =
+    AutoMovieMotionHumanAuthoring.over(context, [base]);
+
+  // The lean into the load: its weight from the hands, or a cart's rolling
+  // resistance against the push at the handle.
+  const rolling: IAutoMovieMotionHumanDefault.INumbered | undefined =
+    how === "push"
+      ? AutoMovieMotionHumanDefaults.number(context, { key: "carry.rolling" })
+      : undefined;
+  const force: IAutoMovieMotionHumanBalance.IForce =
+    rolling !== undefined
+      ? {
+          type: "force",
+          newtons: {
+            x: 0,
+            y: 0,
+            z:
+              -rolling.value *
+              load *
+              context.body.profile.mass *
+              AutoMovieEngineGravity.STANDARD,
+          },
+          at: between(holds),
+        }
+      : {
+          type: "weight",
+          share: load,
+          at: holds.map((hold: IHold): IAutoMovieMotionFrameTarget => hold.target),
+        };
+  const leaned: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanBalance.leanInto(walking, {
+      phases,
+      force,
+      start: "start",
+      end: "end",
+      by: "trunk",
+    });
+  // The travelling base owns the footfalls. Keep the trunk tilt and leave
+  // the stance command's ankle tracks to stationary bracing.
+  const lean: IAutoMovieMotionHumanPreparedPart = {
+    ...leaned,
+    tracks: leaned.tracks.filter((track) => track.type !== "limb"),
+  };
+  const loadedBody: IAutoMovieMotionHumanActionContext =
+    AutoMovieMotionHumanAuthoring.over(walking, [lean]);
+  // Two loaded hands reach together (left first, as `places` lists them).
+  const reach: IAutoMovieMotionHumanPreparedPart =
+    arms.length === 2
+      ? AutoMovieMotionHumanReach.both(loadedBody, {
+          left: arms[0]!,
+          right: arms[1]!,
+        })
+      : AutoMovieMotionHumanReach.arm(loadedBody, arms[0]!);
+
+  // The head and an arm no load holds are the walk's to yield, as a walk's
+  // own are: a one-hand or hip load leaves the other arm free.
+  const free: readonly AutoMovieHumanSide[] =
+    how === "oneHand" || how === "hip"
+      ? [loaded === "left" ? "right" : "left"]
+      : [];
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base,
+    interrupts: INTERRUPTS,
+    parts: [
+      reach,
+      lean,
+      prepareHumanPart({
+        defaults: [
+          ramped.use,
+          ...placed.uses,
+          ...(rolling === undefined ? [] : [rolling.use]),
+        ],
+      }),
+    ],
+    yields: [
+      "head",
+      ...free.flatMap(
+        (side: AutoMovieHumanSide): AutoMovieMotionHumanChannelClaim[] => [
+          `${side}Arm`,
+          `${side}Hand`,
+        ],
+      ),
+    ],
+  });
 }
+
+/* Cut into standing, putting down or handing over at the last footfall. */
+const INTERRUPTS: IAutoMovieMotionHumanPrepared["interrupts"] =
+  AutoMovieMotionHumanCut.table({
+    rows: (["stand", "putDown", "handOver"] as const).map(
+      (target): IAutoMovieMotionHumanCut.IRow => ({
+        target,
+        window: { start: "lastFootfall", end: 1 },
+        blend: 0.3,
+      }),
+    ),
+  });
 
 /*
  * The carry's instants.

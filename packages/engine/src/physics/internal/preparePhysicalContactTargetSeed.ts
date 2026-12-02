@@ -55,9 +55,9 @@ export function preparePhysicalContactTargetSeed(
     // Root forces already used these plans earlier in the same substep.
     const balance:
       | IAutoMovieEnginePhysicalBinding.IPlannedRecovery
-      | undefined = bound.planned[at];
+      | undefined = bound.planned[at]?.plan;
     const support: IAutoMoviePhysicalTargetInterval.IPlan | undefined =
-      bound.supportPlanned[at];
+      bound.supportPlanned[at]?.plan;
     const targets: Record<string, IAutoMovieRigidTransform> =
       support?.step === step && support.revision === revision
         ? support.targets

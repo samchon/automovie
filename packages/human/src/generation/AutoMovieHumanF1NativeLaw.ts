@@ -1,5 +1,6 @@
 import { AutoMovieHumanF1NativeBuild } from "./f1/AutoMovieHumanF1NativeBuild";
 import { AutoMovieHumanF1NativeCalibration } from "./AutoMovieHumanF1NativeCalibration";
+import { AutoMovieHumanF1BreastProjection } from "./AutoMovieHumanF1BreastProjection";
 import type {
   IAutoMovieHumanF1,
   IAutoMovieHumanF1NativeLaw,
@@ -37,6 +38,8 @@ export namespace AutoMovieHumanF1NativeLaw {
           nativeSourceReadAttempts++;
         },
       );
+    const breastProjection: AutoMovieHumanF1BreastProjection.IPrepared =
+      AutoMovieHumanF1BreastProjection.prepare(original, originals);
     const rootCalibrations: Map<
       string,
       IAutoMovieHumanF1NativeRoot.ICalibration
@@ -61,6 +64,7 @@ export namespace AutoMovieHumanF1NativeLaw {
             fields,
             rootCalibrations,
             projectionOwner,
+            breastProjection,
           );
         if (result.scope !== "all")
           throw new Error("complete native builder returned another scope");
@@ -78,6 +82,7 @@ export namespace AutoMovieHumanF1NativeLaw {
             fields,
             rootCalibrations,
             projectionOwner,
+            breastProjection,
           );
         if (result.scope !== "tapes")
           throw new Error("tape native builder returned another scope");

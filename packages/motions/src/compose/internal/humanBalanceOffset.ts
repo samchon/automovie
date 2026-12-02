@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
+import { prepareHumanBalanceReadingHeading } from "./humanBalanceReadingHeading";
 import { prepareHumanBalanceReadingPlacement } from "./humanBalanceReadingPlacement";
 import { humanBalanceReadingProjected } from "./humanBalanceReadingProjected";
 
@@ -19,6 +20,7 @@ export function prepareHumanBalanceOffset(
   const place: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IHumanBalanceReadingPlaced = prepareHumanBalanceReadingPlacement(body);
+  const heading = prepareHumanBalanceReadingHeading();
   return (posture: IAutoMovieMotionHumanPosture): number =>
-    humanBalanceReadingProjected(place(posture), posture.yaw);
+    humanBalanceReadingProjected(place(posture), heading(posture.yaw));
 }

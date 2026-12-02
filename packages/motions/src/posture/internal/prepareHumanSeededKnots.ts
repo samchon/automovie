@@ -55,7 +55,7 @@ export function prepareHumanSeededKnots<T>(
   }
 
   // Keep the exact endpoints and skip indistinguishable interior seconds.
-  const { from: start, to: end } = props;
+  const { start, end } = props;
   const grid: number[] = [start];
   for (let i: number = 1; i < INITIAL - 1; ++i) {
     const time: number | undefined = inside(

@@ -4,9 +4,13 @@ import type {
   IAutoMovieMotionHumanClearanceOwn,
 } from "@automovie/interface";
 
+import { prepareFirstHumanBinding } from "../../authoring/internal/prepareFirstHumanBinding";
 import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
 import { prepareHumanClearanceSubjectsEntity } from "./humanClearanceSubjectsEntity";
-import { prepareHumanClearanceSubjectsObstacles } from "./humanClearanceSubjectsObstacles";
+import {
+  type IHumanClearanceObstacleReader,
+  prepareHumanClearanceSubjectsObstacles,
+} from "./humanClearanceSubjectsObstacles";
 
 /*
  * A subject's colliders at a film second, split as the arm planner takes
@@ -22,15 +26,27 @@ export function prepareHumanClearanceSubjectsLay(
     IAutoMovieMotionHumanClearance.ISubject,
     IAutoMovieMotionHumanClearanceOwn
   >,
-): (t: number) => IHumanClearanceSubjectsLaid {
-  // The scene is asked for at the read, where a demand or a refusal stands.
-  if (subject.type === "obstacles")
-    return (t: number): IHumanClearanceSubjectsLaid => ({
-      clear: [],
-      external: prepareHumanClearanceSubjectsObstacles(context.obstacles())(t),
-    });
-  return prepareHumanClearanceSubjectsEntity(
-    context,
-    subject.type === "entity" ? subject.entity : subject.subject,
-  );
+): () => IHumanClearanceSubjectReader {
+  return prepareFirstHumanBinding((): IHumanClearanceSubjectReader => {
+    if (subject.type !== "obstacles")
+      return prepareHumanClearanceSubjectsEntity(
+        context,
+        subject.type === "entity" ? subject.entity : subject.subject,
+      );
+    const obstacles: IHumanClearanceObstacleReader =
+      prepareHumanClearanceSubjectsObstacles(context.obstacles());
+    return {
+      profile: obstacles.profile,
+      read: (t: number): IHumanClearanceSubjectsLaid => ({
+        clear: [],
+        external: obstacles.read(t),
+      }),
+    };
+  });
+}
+
+export interface IHumanClearanceSubjectReader {
+  /** Fixed shapes by their profile index, kept even if placements omit a bone. */
+  profile?: IHumanClearanceObstacleReader["profile"];
+  read: (t: number) => IHumanClearanceSubjectsLaid;
 }

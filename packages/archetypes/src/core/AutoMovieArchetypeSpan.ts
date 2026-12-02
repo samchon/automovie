@@ -8,7 +8,7 @@ import type {
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { poseArchetypeSpanGrips } from "./internal/poseArchetypeSpanGrips";
-import { resolveArchetypeSpanParts } from "./internal/resolveArchetypeSpanParts";
+import { prepareResolveArchetypeSpanParts } from "./internal/resolveArchetypeSpanParts";
 
 /**
  * A taut line between two frames of a model that move apart: a bowstring from a
@@ -295,22 +295,38 @@ export namespace AutoMovieArchetypeSpan {
     parts: IAutoMovieModelPart[],
     affordances: IAutoMovieAffordance[],
   ): IPose {
-    if (spans.length === 0) return { parts, affordances };
-    const resolved: ReturnType<typeof resolveArchetypeSpanParts> = resolve(
-      archetype,
-      spans,
-      parts,
-      affordances,
-    );
-    return {
-      parts: resolved.parts,
-      affordances: poseArchetypeSpanGrips(
-        archetype,
-        spans,
-        resolved.states,
-        affordances,
-      ),
-    };
+    return preparePose(archetype, spans, parts)(parts, affordances);
+  }
+
+  /** Prepare the fixed line attachment order for the same model's poses. */
+  export function preparePose(
+    archetype: string,
+    spans: readonly ISpan[],
+    rest: readonly IAutoMovieModelPart[],
+  ): (parts: IAutoMovieModelPart[], affordances: IAutoMovieAffordance[]) => IPose {
+    if (spans.length === 0) return (parts, affordances) => ({ parts, affordances });
+    try {
+      const resolve = prepareResolveArchetypeSpanParts(archetype, spans, rest);
+      return (parts, affordances) => {
+        const resolved = resolve(parts, (span, current) =>
+          state(archetype, span, current, affordances),
+        );
+        return {
+          parts: resolved.parts,
+          affordances: poseArchetypeSpanGrips(
+            archetype,
+            spans,
+            resolved.states,
+            affordances,
+          ),
+        };
+      };
+    } catch (error) {
+      // An invalid declaration still refuses after the articulation was read.
+      return () => {
+        throw error;
+      };
+    }
   }
 
   /*
@@ -322,10 +338,12 @@ export namespace AutoMovieArchetypeSpan {
     spans: readonly ISpan[],
     parts: IAutoMovieModelPart[],
     affordances: readonly IAutoMovieAffordance[],
-  ): ReturnType<typeof resolveArchetypeSpanParts> {
-    return resolveArchetypeSpanParts(
+  ): ReturnType<ReturnType<typeof prepareResolveArchetypeSpanParts>> {
+    return prepareResolveArchetypeSpanParts(
       archetype,
       spans,
+      parts,
+    )(
       parts,
       (span: ISpan, current: readonly IAutoMovieModelPart[]): IState =>
         state(archetype, span, current, affordances),

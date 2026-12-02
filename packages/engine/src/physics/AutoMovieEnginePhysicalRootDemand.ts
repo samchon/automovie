@@ -20,7 +20,7 @@ import { AutoMovieEnginePhysicalStanceSwing } from "./AutoMovieEnginePhysicalSta
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhysicalBalanceTrace";
-import { physicalSupportFootprint } from "./internal/physicalSupportFootprint";
+import { preparePhysicalSupportFootprint } from "./internal/physicalSupportFootprint";
 import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
 
@@ -70,6 +70,8 @@ export namespace AutoMovieEnginePhysicalRootDemand {
     prepared: IPrepareInput,
   ): (input: IInput) => AutoMovieEnginePhysicalRootDemand.IResult {
     const { settings, body, segments, base, limbs } = prepared;
+    const nativeSupport = preparePhysicalSupportFootprint.native(body.profile, segments);
+    const edge = limbs.map((limb) => preparePhysicalSupportFootprint(body.profile, limb, settings.floor));
     const ankles: readonly IComputeAnkle[] = limbs.map(
       (limb: IAutoMovieFootfallPattern.ILimb): IComputeAnkle => {
         const joint: IAutoMoviePhysicalJoint | undefined =
@@ -103,6 +105,8 @@ export namespace AutoMovieEnginePhysicalRootDemand {
       typeof AutoMovieEnginePhysicalStanceSwing.prepareMomentum
     > = AutoMovieEnginePhysicalStanceSwing.prepareMomentum(body.profile);
     const g: number = Math.abs(settings.gravity.y);
+    const gravityScale: number =
+      body.mode.kind === "exaggerated" ? body.mode.gravity : 1;
     const demand: ReturnType<
       typeof AutoMovieEnginePhysicalStanceDemand.prepareDemand
     > = AutoMovieEnginePhysicalStanceDemand.prepareDemand({
@@ -153,12 +157,7 @@ export namespace AutoMovieEnginePhysicalRootDemand {
             ...(flat > 0
               ? {}
               : {
-                  edge: physicalSupportFootprint(
-                    body.profile,
-                    physicalSupportFootprint.native(body.profile, segments),
-                    limb,
-                    settings.floor,
-                  ),
+                  edge: edge[place]!(nativeSupport),
                 }),
           };
         },
@@ -240,9 +239,7 @@ export namespace AutoMovieEnginePhysicalRootDemand {
           weight: body.compensateGravity
             ? AutoMovieEngineVector3.scale(
                 settings.gravity,
-                body.profile.mass *
-                  input.strength *
-                  (body.mode.kind === "exaggerated" ? body.mode.gravity : 1),
+                body.profile.mass * input.strength * gravityScale,
               )
             : { x: 0, y: 0, z: 0 },
           torque: input.orientation,
@@ -274,23 +271,27 @@ export namespace AutoMovieEnginePhysicalRootDemand {
         : undefined;
     const spin: IAutoMovieVector3 | undefined =
       body.rootTorque && body.rootTorque.damping > 0
-        ? AutoMovieEngineVector3.add(
-            rootIntent.angularVelocity,
-            AutoMovieEngineVector3.scale(
-              AutoMovieEnginePhysicalRotationVector.log(
-                AutoMovieEngineQuaternion.multiply(
-                  AutoMovieEnginePhysicalStanceBalance.saturate(
-                    base.rotation(),
-                    input.intended,
-                    AutoMovieEnginePhysicalStanceBalance.TORSO_ERROR,
-                  ),
-                  AutoMovieEngineQuaternion.inverse(base.rotation()),
-                ),
-              ),
-              turn * input.strength,
-            ),
-          )
+        ? turningSpin(base.rotation())
         : undefined;
+
+    function turningSpin(rotation: IAutoMovieQuaternion): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(
+        rootIntent.angularVelocity,
+        AutoMovieEngineVector3.scale(
+          AutoMovieEnginePhysicalRotationVector.log(
+            AutoMovieEngineQuaternion.multiply(
+              AutoMovieEnginePhysicalStanceBalance.saturate(
+                rotation,
+                input.intended,
+                AutoMovieEnginePhysicalStanceBalance.TORSO_ERROR,
+              ),
+              AutoMovieEngineQuaternion.inverse(rotation),
+            ),
+          ),
+          turn * input.strength,
+        ),
+      );
+    }
 
     // While the hip strategy turns the trunk, its spin along the strategy's
     // axis is left as it is.

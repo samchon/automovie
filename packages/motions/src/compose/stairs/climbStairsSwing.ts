@@ -48,7 +48,7 @@ export function prepareClimbStairsSwing(
       required,
     );
     const lifted: number = path.lifted(HUMAN_FOOT_BEARING);
-    const release: (travelled: number) => number = prepareRelease(lifted);
+    const release: (travelled: number) => number = prepareRelease(lifted, ease);
     return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => {
       const travelled: number = ease(Math.min(1, Math.max(0, ratio)));
       const at: IAutoMovieMotionHumanClearance.IPoint = path(travelled);
@@ -70,11 +70,12 @@ export function prepareClimbStairsSwing(
  * How far a swing's travel is released at a ratio of its arc, given the ratio
  * at which the path has lifted it; whole for a path that never lifts.
  */
-function prepareRelease(lifted: number): (travelled: number) => number {
+function prepareRelease(
+  lifted: number,
+  ease: (u: number) => number,
+): (travelled: number) => number {
   if (lifted >= 1) return (): number => 1;
   const span: number = Math.max(1e-9, Math.min(lifted, 1 - lifted));
-  const ease: (u: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
   return (travelled: number): number =>
     ease(Math.min(1, Math.max(0, (travelled - lifted) / span)));
 }

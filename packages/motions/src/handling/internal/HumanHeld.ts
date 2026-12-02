@@ -227,10 +227,17 @@ export namespace HumanHeld {
       side,
       subject,
     );
+    const grip = humanHeldGrip(held);
+    const holds = [humanHeldHold(context, held)];
+    function keep(source: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
+      const { prepare: _prepare, ...prepared } = source;
+      return { ...prepared, contacts: [...source.contacts, grip], holds };
+    }
     return {
-      ...plan,
-      contacts: [...plan.contacts, humanHeldGrip(held)],
-      holds: [humanHeldHold(context, held)],
+      ...keep(plan),
+      ...(plan.prepare === undefined
+        ? {}
+        : { prepare: () => keep(plan.prepare!()) }),
     };
   }
 

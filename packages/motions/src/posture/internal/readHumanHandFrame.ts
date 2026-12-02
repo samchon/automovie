@@ -50,13 +50,9 @@ export function prepareReadHumanHandFrame(
   }
   const actual: IAutoMovieHumanoidSurfaces.IFrame = region(body, side, surface);
   const digit: number = AutoMovieEngineBoneIndex[actual.bone];
+  const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(actual);
   return (bones: Bones): IAutoMovieMotionHumanHand.IFrame => {
-    const placed: ReturnType<
-      typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
-    > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-      actual,
-      bones[digit]!,
-    );
+    const placed = place(bones[digit]!);
     return {
       point: placed.point,
       normal: placed.normal,

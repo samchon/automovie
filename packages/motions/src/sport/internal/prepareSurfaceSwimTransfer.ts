@@ -14,11 +14,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
+import { prepareMixHumanPostureShapeFrom } from "../../posture/internal/mixHumanPosture";
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
 
 /*
@@ -35,14 +35,14 @@ export function prepareSurfaceSwimTransfer(
     previous?.family === "aquatic" &&
     (previous.params as IAutoMovieMotionHumanAquatic.IParams).kind ===
       "distress"
-      ? previous.plan.events.find(({ name }) => name === "submerge")
+      ? previous.motion.events.find(({ name }) => name === "submerge")
       : undefined;
   const mode: IAutoMovieMotionHumanSwim.Kind | "distress" | undefined =
     previous?.family === "swim"
       ? (previous.params as IAutoMovieMotionHumanSwim.IParams).kind
       : previous !== undefined &&
           submerge !== undefined &&
-          previous.share < submerge.share
+          previous.share < submerge.ratio
         ? "distress"
         : undefined;
   const { rotation: _turn, ...inherited } = state.posture;
@@ -69,16 +69,16 @@ export function prepareSurfaceSwimTransfer(
     limbs: {},
     joints: ExerciseKey.shown(state.pose).joints,
   };
+  const mix: ReturnType<typeof prepareMixHumanPostureShapeFrom> =
+    prepareMixHumanPostureShapeFrom(start);
   const begin = displayed?.rotation ?? turnHumanPosture(start).rotation;
   const yaw: number = start.yaw;
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
   );
-  const level: number = solveHumanTrunkRegion({
-    body,
-    posture: start,
-    region: "mouth",
-  }).point.y;
+  const mouth: ReturnType<typeof prepareHumanTrunkRegion> =
+    prepareHumanTrunkRegion({ body, region: "mouth" });
+  const level: number = mouth(start).point.y;
   const reversing: boolean = PITCH[mode] * PITCH[params.kind] < 0;
   const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   // Opposite horizontal headings turn on the surface and roll into the next stroke.
@@ -90,87 +90,88 @@ export function prepareSurfaceSwimTransfer(
     entry,
     connect(plan) {
       const settle: number = CHANGE * Math.min(plan.end, tempo);
-      const posture: IAutoMovieMotionHumanActionPlan["posture"] = (
-        t,
-        channels,
-        projection,
-      ) => {
-        const target: IAutoMovieMotionHumanPosture = plan.posture(
-          t,
-          channels,
-          projection,
-        );
-        if (t >= settle) return target;
-        const u: number = AutoMovieMotionHumanPhases.progress({
-          value: t,
-          from: 0,
-          to: settle,
-        });
-        const blended = mixHumanPosture(start, target, u);
-        const pointed = turnHumanPosture(target);
-        const facing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-          along,
-          pointed.rotation,
-          u,
-        );
-        const aimed: IAutoMovieQuaternion = reversing
-          ? AutoMovieEngineQuaternion.multiply(turn(-180 * (1 - u)), facing)
-          : facing;
-        const hinge: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-          hips,
-          AutoMovieEngineVector3.add(
+      const progress: (t: number) => number =
+        AutoMovieMotionHumanPhases.prepareProgress({ from: 0, to: settle });
+      function prepareTransfer(
+        read: IAutoMovieMotionHumanActionPlan.Read,
+      ): IAutoMovieMotionHumanActionPlan.Read {
+        return (t, projection, evaluation): IAutoMovieMotionHumanPosture => {
+          const target: IAutoMovieMotionHumanPosture = read(
+            t,
+            projection,
+            evaluation,
+          );
+          if (t >= settle) return target;
+          const u: number = progress(t);
+          const blended: ReturnType<typeof mix> = mix(target, u);
+          const pointed = turnHumanPosture(target);
+          const facing: IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.prepareSlerp(along, pointed.rotation)(u);
+          const aimed: IAutoMovieQuaternion = reversing
+            ? AutoMovieEngineQuaternion.multiply(turn(-180 * (1 - u)), facing)
+            : facing;
+          const targetHips: IAutoMovieVector3 = AutoMovieEngineVector3.add(
             pointed.position,
             AutoMovieEngineQuaternion.rotateVector(pointed.rotation, rest),
-          ),
-          u,
+          );
+          const hinge: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+            hips,
+            AutoMovieEngineVector3.scale(
+              AutoMovieEngineVector3.subtract(targetHips, hips),
+              u,
+            ),
+          );
+          const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+            hinge,
+            AutoMovieEngineQuaternion.rotateVector(aimed, rest),
+          );
+          const rotation: IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.multiply(aimed, inverse);
+          const projected: IAutoMovieMotionHumanPosture = {
+            ...blended,
+            root,
+            yaw,
+            pitch: 0,
+            roll: 0,
+            rotation: { about: root, turn: rotation },
+          };
+          if (t <= 0) return projected;
+          // Carry the actual breathing line through the turn to the new stroke.
+          const height: number = level + (mouth(target).point.y - level) * u;
+          const lifted: IAutoMovieVector3 = {
+            ...root,
+            y: root.y + height - mouth(projected).point.y,
+          };
+          return {
+            ...projected,
+            root: lifted,
+            rotation: { about: lifted, turn: rotation },
+          };
+        };
+      }
+      function wrap(
+        source: IAutoMovieMotionHumanActionPlan,
+      ): IAutoMovieMotionHumanActionPlan {
+        const { prepare, preparePosture, ...rest } = source;
+        return HumanPreparedPlayback.rebindPosture(
+          {
+            ...rest,
+            posture: prepareTransfer(source.posture),
+            ...(preparePosture === undefined
+              ? {}
+              : {
+                  preparePosture: (channels) =>
+                    prepareTransfer(preparePosture.call(source, channels)),
+                }),
+            ...(prepare === undefined
+              ? {}
+              : { prepare: () => wrap(prepare.call(source)) }),
+          },
+          source,
+          body,
         );
-        const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          hinge,
-          AutoMovieEngineQuaternion.rotateVector(aimed, rest),
-        );
-        const rotation: IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.multiply(aimed, inverse);
-        const projected: IAutoMovieMotionHumanPosture = {
-          ...blended,
-          root,
-          yaw,
-          pitch: 0,
-          roll: 0,
-          rotation: { about: root, turn: rotation },
-        };
-        if (t <= 0) return projected;
-        // Carry the actual breathing line through the turn to the new stroke.
-        const height: number =
-          level +
-          (solveHumanTrunkRegion({
-            body,
-            posture: target,
-            region: "mouth",
-          }).point.y -
-            level) *
-            u;
-        const lifted: IAutoMovieVector3 = {
-          ...root,
-          y:
-            root.y +
-            height -
-            solveHumanTrunkRegion({
-              body,
-              posture: projected,
-              region: "mouth",
-            }).point.y,
-        };
-        return {
-          ...projected,
-          root: lifted,
-          rotation: { about: lifted, turn: rotation },
-        };
-      };
-      return HumanPreparedPlayback.rebindPosture(
-        { ...plan, posture },
-        plan,
-        body,
-      );
+      }
+      return wrap(plan);
     },
   };
 }

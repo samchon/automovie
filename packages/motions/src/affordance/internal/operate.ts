@@ -291,12 +291,29 @@ export namespace operate {
         ],
       });
     }
-    const planned: IAutoMovieMotionHumanActionPlan = {
-      ...compose(humanArmPhraseStroke(stroke)),
+    const composed: IAutoMovieMotionHumanActionPlan = compose(
+      humanArmPhraseStroke(stroke),
+    );
+    const declared = {
       ...HumanPhysics.declared(context.params, window),
       ...(part === undefined
         ? {}
         : { drives: [operateDrive.drive(part, clock)] }),
+    };
+    const planned: IAutoMovieMotionHumanActionPlan = {
+      ...composed,
+      ...declared,
+      ...(composed.prepare === undefined
+        ? {}
+        : {
+            prepare: (): IAutoMovieMotionHumanActionPlan => ({
+              ...composed.prepare!(),
+              ...declared,
+              ...(planned.playback === undefined
+                ? {}
+                : { playback: planned.playback }),
+            }),
+          }),
     };
     if (grounded && (part === undefined || mechanism.kind === "hinge")) {
       // A bearing stroke discards its onset elbow. A hinged part still

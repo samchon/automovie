@@ -5,7 +5,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -13,6 +12,7 @@ import type {
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import { copyArchetypePose } from "../core/internal/copyArchetypePose";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "./AutoMovieArchetypeQuadrupedLateralRestPlan";
 import { AutoMovieArchetypeQuadrupedRest } from "./AutoMovieArchetypeQuadrupedRest";
@@ -129,11 +129,14 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
         ),
       };
     });
-    const sideSole: Bound = support(tuck(1), rotation(1));
+    const sideAnimal: AutoMovieArchetype<Id, D> = tuck(1);
+    const sidePlacement: IAutoMovieTransform = rotation(1);
+    const sideSole: Bound = support(sideAnimal, sidePlacement);
     if (sideSole.body > sideSole.lowest + 1e-9)
       throw new RangeError(
         `The ${side} lateral rest at ${rollDegrees} degrees rests on ${sideSole.sites.join(", ")} and leaves the flank ${sideSole.body - sideSole.lowest} m above the floor`,
       );
+    sidePlacement.translation.y = floorY - sideSole.lowest;
 
     return {
       duration: end,
@@ -230,11 +233,17 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
       }
       const entering: boolean = t < sideOn;
       const holding: boolean = t >= sideOn && t < sideOff;
+      if (holding || t === sideOff)
+        return {
+          kind: "lateral",
+          animal: copyArchetypePose(sideAnimal),
+          placement: AutoMovieArchetypeFrame.copy(sidePlacement),
+          support: [...sideSole.sites],
+          phase: holding ? "lateral" : "rolling-to-sternum",
+        };
       const fraction: number = entering
         ? jerk.profile((t - start) / turnSeconds).s
-        : holding
-          ? 1
-          : jerk.profile((sternal - t) / turnSeconds).s;
+        : jerk.profile((sternal - t) / turnSeconds).s;
       const animal: AutoMovieArchetype<Id, D> = tuck(fraction);
       const placement: IAutoMovieTransform = rotation(fraction);
       const bound: Bound = support(animal, placement);
@@ -244,11 +253,7 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
         animal,
         placement,
         support: bound.sites,
-        phase: entering
-          ? "rolling-to-side"
-          : holding
-            ? "lateral"
-            : "rolling-to-sternum",
+        phase: entering ? "rolling-to-side" : "rolling-to-sternum",
       };
     }
   }
