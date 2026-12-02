@@ -40,7 +40,7 @@ export namespace EquineFootwork {
     /*
      * Film second.
      */
-    seconds: number;
+    time: number;
     /*
      * The cue's name.
      */
@@ -179,8 +179,8 @@ export namespace EquineFootwork {
         );
         lateral.push(window);
         cues.push(
-          { seconds: window.from, label: `${window.kind}Start` },
-          { seconds: window.to, label: `${window.kind}End` },
+          { time: window.from, label: `${window.kind}Start` },
+          { time: window.to, label: `${window.kind}End` },
         );
         continue;
       }
@@ -195,8 +195,8 @@ export namespace EquineFootwork {
         );
         if (request === undefined)
           cues.push(
-            { seconds: end, label: "baulkStop" },
-            { seconds: end + leg.pause!, label: "baulkSettle" },
+            { time: end, label: "baulkStop" },
+            { time: end + leg.pause!, label: "baulkSettle" },
           );
         else if (jump !== undefined) refuse(index, "One ride plans one jump");
         else jump = request;
@@ -218,10 +218,10 @@ export namespace EquineFootwork {
         bank.push(window);
         edges.push(...EquineEdge.of(trajectory.legs, index, plan, hooves));
         cues.push(
-          { seconds: window.from, label: "bankSlideStart" },
-          { seconds: window.from + window.entry, label: "bankSlideSat" },
-          { seconds: window.to - window.exit, label: "bankSlideRise" },
-          { seconds: window.to, label: "bankSlideEnd" },
+          { time: window.from, label: "bankSlideStart" },
+          { time: window.from + window.entry, label: "bankSlideSat" },
+          { time: window.to - window.exit, label: "bankSlideRise" },
+          { time: window.to, label: "bankSlideEnd" },
         );
         continue;
       }
@@ -240,13 +240,13 @@ export namespace EquineFootwork {
         scramble.push(window);
         edges.push(...EquineEdge.of(trajectory.legs, index, plan, hooves));
         cues.push(
-          { seconds: window.from, label: "bankScrambleStart" },
+          { time: window.from, label: "bankScrambleStart" },
           ...window.bounds
             .slice(1, -1)
             .map(
               (seconds: number): IInstant => ({ seconds, label: "bankBound" }),
             ),
-          { seconds: window.to, label: "bankScrambleEnd" },
+          { time: window.to, label: "bankScrambleEnd" },
         );
         continue;
       }
@@ -300,11 +300,11 @@ export namespace EquineFootwork {
         ...(slide === undefined
           ? []
           : [
-              { seconds: slide.from, label: "slideStopEntry" },
-              { seconds: slide.contact, label: "slideStopContact" },
-              { seconds: slide.contact, label: "leftHindOn" },
-              { seconds: slide.contact, label: "rightHindOn" },
-              { seconds: plan.duration, label: "slideStopEnd" },
+              { time: slide.from, label: "slideStopEntry" },
+              { time: slide.contact, label: "slideStopContact" },
+              { time: slide.contact, label: "leftHindOn" },
+              { time: slide.contact, label: "rightHindOn" },
+              { time: plan.end, label: "slideStopEnd" },
             ]),
       ],
       slide,

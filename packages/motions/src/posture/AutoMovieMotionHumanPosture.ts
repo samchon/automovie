@@ -23,7 +23,7 @@ export namespace AutoMovieMotionHumanPosture {
    * contact.
    *
    * Use it to read where a key posture puts the body's bones and colliders as
-   * the viewer will show them. `AutoMovieMotionHumanPose.resolve` gives the
+   * the viewer will show them. `AutoMovieMotionHumanPose.prepareResolve` gives the
    * pose before the clamp and the planted refit; prefer it only where the
    * clamp must not apply, such as when measuring how far a goal leaves the
    * range.

@@ -15,7 +15,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../AutoMovieArchetypeEquineExpressionCue";
-import { QuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
+import { prepareQuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
 import { EquineBlend } from "./EquineBlend";
 
 /*
@@ -107,16 +107,10 @@ export namespace EquineRecumbency {
       ...posed.parts
         .filter((part: IAutoMovieModelPart): boolean => part.transform !== null)
         .map((part: IAutoMovieModelPart): number =>
-          QuadrupedRestFloor(
-            {
-              ...part,
-              transform: AutoMovieArchetypeFrame.compose(
-                turned,
-                part.transform!,
-              ),
-            },
+          prepareQuadrupedRestFloor(
+            part,
             cells,
-          ),
+          )(AutoMovieArchetypeFrame.compose(turned, part.transform!)),
         ),
     );
     const lying: IAutoMovieTransform = {
@@ -161,10 +155,10 @@ export namespace EquineRecumbency {
       duration: end,
       instants: [
         ...ride.instants,
-        { seconds: cue.from + cue.down, label: "lie:down" },
-        { seconds: rise, label: "lie:rise" },
-        { seconds: end, label: "lie:standing" },
-      ].sort((p: Instant, q: Instant): number => p.seconds - q.seconds),
+        { time: cue.from + cue.down, label: "lie:down" },
+        { time: rise, label: "lie:rise" },
+        { time: end, label: "lie:standing" },
+      ].sort((p: Instant, q: Instant): number => p.time - q.time),
       at,
       frame: (id: Id, t: number): IAutoMovieTransform => {
         const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(t);

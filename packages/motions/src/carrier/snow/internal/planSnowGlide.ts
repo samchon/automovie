@@ -48,6 +48,9 @@ export function planSnowGlide(
 
   const base: IAutoMovieMotionHumanActionPlan = HumanSurfaceGlide.plan(context);
   if (params.type === "plain") return base;
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   if (params.type === "alpine") {
     const transfer: IAutoMovieMotionHumanSurface.ISkiEdgeTransfer =
       params.edgeTransfer;
@@ -64,7 +67,7 @@ export function planSnowGlide(
       ...base,
       events: [
         ...base.events,
-        { name: "edgeChange", share: transfer.time / base.end },
+        { name: "edgeChange", ratio: transfer.time / base.end },
       ].sort(byShare),
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         const posture: IAutoMovieMotionHumanPosture = base.posture(t);
@@ -76,9 +79,7 @@ export function planSnowGlide(
         const ratio: number = first
           ? t / transfer.time
           : (t - transfer.time) / recovery;
-        const weight: number =
-          AutoMovieEngineMotionSampling.minimumJerkShare(2 * ratio) *
-          (1 - AutoMovieEngineMotionSampling.minimumJerkShare(2 * ratio - 1));
+        const weight: number = share(2 * ratio) * (1 - share(2 * ratio - 1));
         const twist: number =
           transfer.counter * weight * Math.sign(edge.degrees);
         const chest: readonly [number, number, number] = posture.joints
@@ -181,9 +182,7 @@ export function planSnowGlide(
         : posture.limbs.leftLeg;
       if (foot === undefined) return posture;
       const amount: number =
-        AutoMovieEngineMotionSampling.minimumJerkShare((t - start) / holding) *
-        (1 -
-          AutoMovieEngineMotionSampling.minimumJerkShare((t - end) / recovery));
+        share((t - start) / holding) * (1 - share((t - end) / recovery));
       const kick: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         foot.rotation!,
         {

@@ -14,7 +14,6 @@ import type {
 import { prepareHumanBall } from "../../ballStrike/internal/HumanBall";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { catchObject } from "./catchObject";
-import { readThrowObjectLaunch } from "./readThrowObjectLaunch";
 import { throwObject } from "./throwObject";
 import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
@@ -37,7 +36,7 @@ export function catchObjectApproach(
     context.params.partner,
   );
   const read: IAutoMovieMotionHumanThrowObjectLaunch.ILaunch | undefined =
-    readThrowObjectLaunch(placed.plan);
+    placed.motion.launch;
   if (read === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "participant",

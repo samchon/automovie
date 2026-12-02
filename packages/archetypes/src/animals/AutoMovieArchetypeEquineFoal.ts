@@ -258,7 +258,7 @@ export namespace AutoMovieArchetypeEquineFoal {
       plan: ride.plan,
       duration: timing.delivery + clip.duration - down,
       instants: [
-        { seconds: timing.delivery, label: "foal:delivered" },
+        { time: timing.delivery, label: "foal:delivered" },
         ...Object.entries(clip.events)
           .filter(([, seconds]: [string, number]): boolean => seconds > down)
           .map(

@@ -6,13 +6,14 @@ import {
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedBody";
-import { QuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
+import { prepareQuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
 import type { EquineJump } from "./EquineJump";
 import type { EquineObstacle } from "./EquineObstacle";
 import { EquinePitch } from "./EquinePitch";
@@ -71,22 +72,20 @@ export function leastEquineFlight(
         : midair.cells?.get(part.id)?.geometry !== part.geometry
     )
       continue;
-    const low: number = QuadrupedRestFloor(part, midair.cells);
+    const floor: (transform: IAutoMovieTransform | null) => number =
+      prepareQuadrupedRestFloor(part, midair.cells);
+    const low: number = floor(part.transform);
     const [, , rearmost, negatedForemost]: readonly number[] = SIDES.map(
       (rotation: IAutoMovieQuaternion): number =>
-        QuadrupedRestFloor(
-          {
-            ...part,
-            transform: AutoMovieArchetypeFrame.compose(
-              {
-                rotation,
-                translation: { x: 0, y: 0, z: 0 },
-                scale: AutoMovieArchetypeFrame.UNIT,
-              },
-              part.transform!,
-            ),
-          },
-          midair.cells,
+        floor(
+          AutoMovieArchetypeFrame.compose(
+            {
+              rotation,
+              translation: { x: 0, y: 0, z: 0 },
+              scale: AutoMovieArchetypeFrame.UNIT,
+            },
+            part.transform!,
+          ),
         ),
     );
     for (const obstacle of request.obstacles) {

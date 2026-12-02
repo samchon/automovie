@@ -61,13 +61,8 @@ export function solveHumanBehindHeadTurn(
     { x: 1, y: 0, z: 0 },
   );
   const still: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
-  const reach: ReturnType<typeof prepareHandReach> = prepareHandReach(
-    body,
-    posture,
-    side,
-    "palm",
-    "flat",
-  );
+  const reach: ReturnType<ReturnType<typeof prepareHandReach>> =
+    prepareHandReach(body, side, "palm", "flat")(posture);
   const extent: (direction: IAutoMovieVector3) => number = (
     direction: IAutoMovieVector3,
   ): number => reach(still, direction);

@@ -226,19 +226,19 @@ export namespace AutoMovieArchetypeEquineTie {
       ),
       instants: [
         ...ride.instants,
-        { seconds: tie.tie.from, label: "tie:start" },
-        { seconds: knotted, label: "tie:knot" },
+        { time: tie.tie.from, label: "tie:start" },
+        { time: knotted, label: "tie:knot" },
         ...(tie.untie === undefined
           ? []
           : [
-              { seconds: tie.untie.from, label: "untie:start" },
-              { seconds: end(tie.untie), label: "untie:free" },
+              { time: tie.untie.from, label: "untie:start" },
+              { time: end(tie.untie), label: "untie:free" },
             ]),
       ].sort(
         (
           p: AutoMovieArchetypeRide.IRide<Id, D>["instants"][number],
           q: AutoMovieArchetypeRide.IRide<Id, D>["instants"][number],
-        ): number => p.seconds - q.seconds,
+        ): number => p.time - q.time,
       ),
       at,
       frame: (id: Id, t: number): IAutoMovieTransform => {

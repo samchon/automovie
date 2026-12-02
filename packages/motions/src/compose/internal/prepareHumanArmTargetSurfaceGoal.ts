@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { assembleHumanArmTarget } from "./assembleHumanArmTarget";
 
 /*
@@ -26,8 +26,10 @@ export function prepareHumanArmTargetSurfaceGoal(
   >,
 ) => IAutoMovieHumanLimbGoal {
   const contact: IAutoMovieVector3 = {
-    ...HumanHand.offset(body, side, surface, shape).point,
+    ...HumanHand.prepareOffset(body, side, surface, shape)().point,
   };
+  const place: ReturnType<typeof preparePlaceHumanHandSurface> =
+    preparePlaceHumanHandSurface(contact);
   const hasContact: boolean = AutoMovieEngineVector3.length(contact) >= 1e-9;
   return (
     target: Pick<
@@ -36,7 +38,7 @@ export function prepareHumanArmTargetSurfaceGoal(
     >,
   ): IAutoMovieHumanLimbGoal =>
     assembleHumanArmTarget(
-      placeHumanHandSurface(contact, target.point, target.rotation),
+      place(target.point, target.rotation),
       target.bend,
       hasContact ? { ...contact } : contact,
       hasContact,

@@ -17,7 +17,7 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
  * the entry state and writing the refusal. A number is checked by
  * `AutoMovieMotionHumanRefusal.Bound`, a prop by `AutoMovieMotionHumanObject`
  * (`check`, `site`), and a target's distance by
- * `AutoMovieMotionHumanReach.measure`.
+ * `AutoMovieMotionHumanReach.prepareMeasure`.
  *
  * Every check reads the entry alone: it moves nothing, reports no default, and
  * skill and seed do not change it. It follows the preconditions of MoveIt

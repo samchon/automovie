@@ -262,10 +262,10 @@ export namespace AutoMovieArchetypeEquineStance {
         const cue: AutoMovieArchetypeEquineStanceCue.Cue = plan.cue;
         const held: number = cue.from + cue.entry;
         return [
-          { seconds: cue.from, label: `${cue.kind}:entry` },
-          { seconds: held, label: `${cue.kind}:hold` },
-          { seconds: held + cue.hold, label: `${cue.kind}:settle` },
-          { seconds: held + cue.hold + cue.exit, label: `${cue.kind}:end` },
+          { time: cue.from, label: `${cue.kind}:entry` },
+          { time: held, label: `${cue.kind}:hold` },
+          { time: held + cue.hold, label: `${cue.kind}:settle` },
+          { time: held + cue.hold + cue.exit, label: `${cue.kind}:end` },
           ...plan.events.map(
             (event: EquineStanceRows.IEvent): Instant => ({
               seconds: event.entry
@@ -278,7 +278,7 @@ export namespace AutoMovieArchetypeEquineStance {
           ),
         ];
       }),
-    ].sort((p: Instant, q: Instant): number => p.seconds - q.seconds);
+    ].sort((p: Instant, q: Instant): number => p.time - q.time);
     return {
       plan: ride.plan,
       duration: Math.max(ride.duration, last),

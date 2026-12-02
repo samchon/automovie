@@ -363,8 +363,8 @@ export namespace AutoMovieEnginePhysicalProp {
     return {
       success: true,
       value: {
-        from: props.start,
-        to: trajectory.end,
+        start: props.start,
+        end: trajectory.end,
         instants,
         rest,
         at: (t: number): IAutoMovieMotionFrameSample => {
@@ -445,8 +445,8 @@ function held(
   const still: (position: IAutoMovieVector3) => IAutoMovieMotionFrameSample =
     prepareStill(props);
   return {
-    from: props.start,
-    to: rest,
+    start: props.start,
+    end: rest,
     instants: [{ time: rest, label: "rest" }],
     rest,
     at: (): IAutoMovieMotionFrameSample => still(position),

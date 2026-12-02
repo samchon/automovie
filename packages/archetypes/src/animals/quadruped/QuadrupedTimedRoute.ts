@@ -95,12 +95,12 @@ export namespace QuadrupedTimedRoute {
             ["depart", 1],
           ] as const) {
             const near: number = mark.time + sign * 1e-6;
-            if (near < 0 || near > route.duration || route.at(near).speed === 0)
+            if (near < 0 || near > route.end || route.at(near).speed === 0)
               continue;
             let edge: number = mark.time;
             while (
               edge + sign * 0.01 >= 0 &&
-              edge + sign * 0.01 <= route.duration &&
+              edge + sign * 0.01 <= route.end &&
               route.at(edge + sign * 0.01).speed < least
             )
               edge += sign * 0.01;

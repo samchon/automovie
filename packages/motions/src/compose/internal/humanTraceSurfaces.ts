@@ -7,18 +7,18 @@ import type { IHumanTraceTimed } from "./IHumanTraceTimed";
 export function prepareHumanTraceSurfaces(
   traced: IHumanTraceTimed,
 ): (start: number, end: number) => IHumanTraceSurface[] {
-  const duration: number = traced.timed.duration;
+  const total: number = traced.timed.end;
   return (start: number, end: number): IHumanTraceSurface[] =>
     traced.timed.surfaces.map(
       (span: IHumanTracePathSpan): IHumanTraceSurface => ({
         start:
-          span.from === 0
+          span.start === 0
             ? start
-            : start + (end - start) * (span.from / duration),
+            : start + (end - start) * (span.start / total),
         end:
-          span.to === duration
+          span.end === total
             ? end
-            : start + (end - start) * (span.to / duration),
+            : start + (end - start) * (span.end / total),
       }),
     );
 }

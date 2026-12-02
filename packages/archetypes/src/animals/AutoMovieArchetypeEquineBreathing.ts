@@ -154,12 +154,12 @@ export namespace AutoMovieArchetypeEquineBreathing {
       (part: IAutoMovieModelPart): boolean => NOSTRILS.includes(part.id),
     );
     const carried: readonly boolean[] = animal.parts.map(
-      (part: IAutoMovieModelPart): boolean =>
-        carriers.parts[part.id] === "trunk",
+      (part: IAutoMovieModelPart, place: number): boolean =>
+        carriers.parts[place] === "trunk",
     );
     const carriedContacts: readonly boolean[] = animal.affordances.map(
-      (contact: IAutoMovieAffordance): boolean =>
-        carriers.contacts[contact.id] === "trunk",
+      (contact: IAutoMovieAffordance, place: number): boolean =>
+        carriers.contacts[place] === "trunk",
     );
 
     const clock: (t: number) => IBreath = prepareClock(efforts);

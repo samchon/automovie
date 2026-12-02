@@ -18,7 +18,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../AutoMovieArchetypeQuadrupedB
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadrupedSkeleton";
 import { QuadrupedCarriage } from "../quadruped/QuadrupedCarriage";
 import { QuadrupedLimb } from "../quadruped/QuadrupedLimb";
-import { QuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
+import { prepareQuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
 
 /*
  * A whole-body pose of an equid on its own hooves: its trunk moved as one rigid
@@ -233,6 +233,14 @@ export namespace EquineBodyPose {
     };
     const carriers: ReturnType<typeof QuadrupedCarriage.of> =
       QuadrupedCarriage.of(animal, AutoMovieArchetypeQuadruped.species(animal));
+    // Each part's floor reader, at the part's place; every posed model keeps the parts in order.
+    const floors: readonly ((transform: IAutoMovieTransform | null) => number)[] =
+      animal.parts.map(
+        (
+          part: IAutoMovieModelPart,
+        ): ((transform: IAutoMovieTransform | null) => number) =>
+          prepareQuadrupedRestFloor(part, animal.convexCells),
+      );
 
     function chain(
       limb: AutoMovieArchetypeQuadrupedBody.Limb,
@@ -367,18 +375,10 @@ export namespace EquineBodyPose {
             carriers.parts,
             carriers.contacts,
           );
-        const cells: AutoMovieArchetype["convexCells"] = model.convexCells;
-        for (const part of model.parts) {
+        for (const [place, part] of model.parts.entries()) {
           if (part.transform === null) continue;
-          const lowest: number = QuadrupedRestFloor(
-            {
-              ...part,
-              transform: AutoMovieArchetypeFrame.compose(
-                placement,
-                part.transform,
-              ),
-            },
-            cells,
+          const lowest: number = floors[place]!(
+            AutoMovieArchetypeFrame.compose(placement, part.transform),
           );
           if (lowest < -1e-9)
             throw new RangeError(

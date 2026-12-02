@@ -98,7 +98,7 @@ function prepareSweep(
       );
     let open: number[] = [];
     for (const event of events) {
-      // An empty window (`to` equal to `from`) closes before it opens.
+      // An empty window (`end` equal to `start`) closes before it opens.
       open = open.filter((index: number): boolean => index !== event.index);
       if (event.opens === 0) continue;
       open.push(event.index);

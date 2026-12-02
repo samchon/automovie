@@ -19,7 +19,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { seatedHandsThighs } from "./seatedHandsThighs";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * The geometry every seat law shares: where on a seat the body's seat socket
@@ -219,10 +219,11 @@ export namespace seated {
           { x: 0, y: lift, z: -back },
         ),
       );
-    return humanFramePoint(
-      { origin: seat.at, yaw: seat.yaw },
-      { x: 0, y: lift, z: -back },
-    );
+    return prepareHumanFramePoint({ origin: seat.at, yaw: seat.yaw })({
+      x: 0,
+      y: lift,
+      z: -back,
+    });
   }
 
   /*
@@ -284,7 +285,7 @@ export namespace seated {
 
   /*
    * How far a palm lying on its thigh lies slid along it, metres
-   * (`seatedHandsThighs.entered`): the rest a previous action left, as the
+   * (`seatedHandsThighs.prepareEntered`): the rest a previous action left, as the
    * action that bears on it reads it.
    * Parameter body: The body.
    * Parameter pose: The resolved pose.
@@ -295,8 +296,12 @@ export namespace seated {
     pose: IAutoMoviePose,
   ): (side: AutoMovieHumanSide) => number {
     const bones: IAutoMovieResolvedBones = preparePoseBones(body)(pose);
+    const left: ReturnType<typeof seatedHandsThighs.prepareEntered> =
+      seatedHandsThighs.prepareEntered(body, "left");
+    const right: ReturnType<typeof seatedHandsThighs.prepareEntered> =
+      seatedHandsThighs.prepareEntered(body, "right");
     return (side: AutoMovieHumanSide): number =>
-      seatedHandsThighs.entered(body, bones, side);
+      (side === "left" ? left : right)(bones);
   }
 
   /*

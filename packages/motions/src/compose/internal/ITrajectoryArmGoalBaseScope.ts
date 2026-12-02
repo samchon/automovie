@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 import type { ITrajectoryArmGoalArm } from "./ITrajectoryArmGoalArm";
 import type { ITrajectoryArmGoalProps } from "./ITrajectoryArmGoalProps";
-import type { TrajectoryArmGoalLimb } from "./TrajectoryArmGoalLimb";
 
 /*
  * What a trajectory builds its base from.
@@ -27,24 +26,16 @@ export interface ITrajectoryArmGoalBaseScope {
   arms: readonly ITrajectoryArmGoalArm[];
 
   /*
-   * Each arm's ending angles, solved when the traced plan is prepared.
+   * Each arm's ending angles, in the order of `arms`, written when the traced
+   * plan is prepared.
    */
-  kept: Partial<
-    Record<
-      TrajectoryArmGoalLimb,
-      IAutoMovieMotionHumanPosture["joints"] | undefined
-    >
-  >;
+  kept: readonly (IAutoMovieMotionHumanPosture["joints"] | undefined)[];
 
   /*
-   * Each arm's return target, solved when the trajectory is built.
+   * Each arm's return target, in the order of `arms`, solved when the
+   * trajectory is built.
    */
-  returned: Partial<
-    Record<
-      TrajectoryArmGoalLimb,
-      IAutoMovieMotionHumanPosture["joints"] | undefined
-    >
-  >;
+  returned: readonly IAutoMovieMotionHumanPosture["joints"][];
 
   /*
    * The plan's posture at a second.

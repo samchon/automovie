@@ -204,10 +204,14 @@ function bodies<Affordance extends string, Dimension extends string>(
       ],
     ),
   );
-  for (const [part, bone] of Object.entries(
-    QuadrupedCarriage.of(animal, species).parts,
-  ))
-    carried.get(bone === "neck" ? "head" : "trunk")!.push(part);
+  for (const [place, bone] of QuadrupedCarriage.of(
+    animal,
+    species,
+  ).parts.entries())
+    if (bone !== undefined)
+      carried
+        .get(bone === "neck" ? "head" : "trunk")!
+        .push(animal.parts[place]!.id);
   const masses: Readonly<Record<string, number>> = animal.masses;
   const result: IAutoMovieLinkBody<AutoMovieQuadrupedLink>[] = [];
   for (const [link, parts] of carried) {

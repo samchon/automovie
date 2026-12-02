@@ -11,7 +11,9 @@ import type {
   IAutoMovieAngleRange,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -19,13 +21,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { handReach } from "./handReach";
+import { prepareHandReach } from "./handReach";
 import type { prepareSeatedPalms } from "./prepareSeatedPalms";
 import { prepareThighSkin } from "./prepareThighSkin";
 import { prepareSeatedFlatHand } from "./seatedFlatHand";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 
 /*
  * Seated palms on the thighs (`seatedHands`): each palm's goal laid on its own
@@ -65,6 +67,28 @@ export namespace seatedHandsThighs {
       side === "left"
         ? AutoMovieEngineBoneIndex.leftLowerLeg
         : AutoMovieEngineBoneIndex.rightLowerLeg;
+    // The thigh's collider with the span of each of its shapes.
+    const place: ReturnType<
+      typeof prepareHumanCollidersPlaced<
+        ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>[]
+      >
+    > = prepareHumanCollidersPlaced(
+      body,
+      [side === "left" ? "leftUpperLeg" : "rightUpperLeg"],
+      (
+        segment: IAutoMovieMotionHumanColliders.ISegment,
+      ): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>[] =>
+        segment.shapes.map(
+          (shape: IAutoMoviePhysicalShape): ReturnType<
+            typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan
+          > => AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape),
+        ),
+    );
+    const wrist: ReturnType<typeof prepareHandReach> = prepareHandReach(
+      body,
+      side,
+      "wrist",
+    );
     return (
       shaped: IAutoMovieMotionHumanPosture,
       bones: IAutoMovieResolvedBones,
@@ -92,24 +116,14 @@ export namespace seatedHandsThighs {
         AutoMovieEngineVector3.normalize(radial);
       const only: IAutoMovieResolvedBones = listResolvedBones([thigh]);
       let surface: number = -Infinity;
-      for (const placed of HumanColliderPlacement(body, only))
-        for (const shape of placed.shapes)
-          surface = Math.max(
-            surface,
-            AutoMovieEnginePhysics.physicalShapeSpan(
-              placed.pose,
-              shape,
-              normal,
-            )[1],
-          );
+      for (const placed of place(only))
+        for (const span of placed.prepared)
+          surface = Math.max(surface, span(placed.pose, normal)[1]);
       if (surface === -Infinity) return point;
-      const depth: number = handReach(
-        body,
-        { ...shaped, limbs: {} },
-        side,
+      const depth: number = wrist({ ...shaped, limbs: {} })(
         rotation,
-        "wrist",
-      )(AutoMovieEngineVector3.scale(normal, -1));
+        AutoMovieEngineVector3.scale(normal, -1),
+      );
       return AutoMovieEngineVector3.addScaled(
         point,
         normal,
@@ -201,6 +215,8 @@ export namespace seatedHandsThighs {
       side === "left"
         ? AutoMovieEngineBoneIndex.leftLowerLeg
         : AutoMovieEngineBoneIndex.rightLowerLeg;
+    const palm: ReturnType<typeof HumanHand.prepareFrame> =
+      HumanHand.prepareFrame(body, side, "palm", "flat");
     return (bones: IAutoMovieResolvedBones): number => {
       const thigh: IAutoMovieResolvedBone = bones[thighAt]!;
       const region: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -218,7 +234,7 @@ export namespace seatedHandsThighs {
       );
       return AutoMovieEngineVector3.dot(
         AutoMovieEngineVector3.subtract(
-          HumanHand.frame(body, bones, side, "palm", "flat").point,
+          palm(bones).point,
           region,
         ),
         toward,
@@ -258,6 +274,12 @@ export namespace seatedHandsThighs {
       side,
       skin,
     );
+    const rotate: ReturnType<typeof HumanHand.prepareRotation> =
+      HumanHand.prepareRotation(side);
+    const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+      AutoMovieMotionHumanBend.prepareHang(body, side, 0.2);
+    const targetGoal: ReturnType<typeof prepareHumanArmTargetGoal> =
+      prepareHumanArmTargetGoal(body, side);
     return (
       posture: IAutoMovieMotionHumanPosture,
       bones: IAutoMovieResolvedBones,
@@ -302,7 +324,7 @@ export namespace seatedHandsThighs {
         normal,
         -AutoMovieEngineVector3.dot(reach, normal),
       );
-      const rotation: IAutoMovieQuaternion = HumanHand.rotation(side, {
+      const rotation: IAutoMovieQuaternion = rotate({
         fingers: headingOf(
           along,
           laidReach,
@@ -311,12 +333,12 @@ export namespace seatedHandsThighs {
         ),
         palm: AutoMovieEngineVector3.scale(normal, -1),
       });
-      return humanArmTargetGoal(body, side, {
+      return targetGoal({
         surface: "palm",
         shape: "flat",
         point: laidOn(posture, rotation, thigh, point, normal, slide > 0),
         rotation,
-        bend: AutoMovieMotionHumanBend.hang(body, posture, side, 0.2),
+        bend: hang(posture),
       });
     };
   }
@@ -349,6 +371,13 @@ export namespace seatedHandsThighs {
     const sagitta: number = (half * half) / (2 * body.measure.thighRadius);
     const flat: ReturnType<typeof prepareSeatedFlatHand> =
       prepareSeatedFlatHand(body, side);
+    const cast: ReturnType<typeof prepareThighSkin.prepareCast> =
+      prepareThighSkin.prepareCast(body);
+    const reachOf: ReturnType<typeof prepareHandReach> = prepareHandReach(
+      body,
+      side,
+      "palm",
+    );
     return (
       posture: IAutoMovieMotionHumanPosture,
       rotation: IAutoMovieQuaternion,
@@ -364,28 +393,12 @@ export namespace seatedHandsThighs {
       // The prepared skin hit is the region point's; a slid palm casts its own.
       const skin: IAutoMovieVector3 =
         prepared === undefined || slid
-          ? prepareThighSkin.cast(
-              body,
-              listResolvedBones([thigh]),
-              point,
-              normal,
-            )
+          ? cast(listResolvedBones([thigh]))(point, normal)
           : prepared.skin(thigh);
       const depth: number =
         prepared === undefined
-          ? handReach(
-              body,
-              flat({ ...posture, limbs: {} }, 1),
-              side,
-              rotation,
-              "palm",
-            )(inward)
-          : prepared.reach(
-              AutoMovieEngineQuaternion.rotateVector(
-                AutoMovieEngineQuaternion.inverse(rotation),
-                inward,
-              ),
-            );
+          ? reachOf(flat({ ...posture, limbs: {} }, 1))(rotation, inward)
+          : prepared.reach(rotation, inward);
       return AutoMovieEngineVector3.addScaled(skin, normal, depth + sagitta);
     };
   }
@@ -474,7 +487,7 @@ function prepareHeading(
       Math.PI;
     if (Math.abs(turn) <= deviation) return along;
     return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.fromAxisAngle(n, Math.sign(turn) * deviation),
+      AutoMovieEngineQuaternion.prepareAxisAngle(n)(Math.sign(turn) * deviation),
       r,
     );
   };

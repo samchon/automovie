@@ -103,7 +103,7 @@ export namespace AutoMovieArchetypeEquineLiberty {
           seconds: recline.from + seconds,
         }),
       ),
-    ].sort((p: Instant, q: Instant): number => p.seconds - q.seconds);
+    ].sort((p: Instant, q: Instant): number => p.time - q.time);
     return {
       plan: ride.plan,
       duration: Math.max(stance.duration, recline.from + clip.duration),

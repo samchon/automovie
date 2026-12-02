@@ -149,9 +149,9 @@ export namespace QuadrupedHoofTrack {
     plan: AutoMovieArchetypeTrajectory.IPlan,
     t: number,
   ): AutoMovieArchetypeTrajectory.IState {
-    if (t <= plan.duration) return plan.at(t);
-    const last: AutoMovieArchetypeTrajectory.IState = plan.at(plan.duration);
-    const over: number = (t - plan.duration) * last.speed;
+    if (t <= plan.end) return plan.at(t);
+    const last: AutoMovieArchetypeTrajectory.IState = plan.at(plan.end);
+    const over: number = (t - plan.end) * last.speed;
     if (over <= 0) return last;
     return {
       ...last,

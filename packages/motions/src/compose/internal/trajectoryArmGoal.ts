@@ -12,7 +12,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "./humanArmCarryCarried";
 import {
@@ -208,6 +208,8 @@ function lay(
   const beside: IAutoMovieMotionHumanArmPlanned.ITogether | undefined =
     props.beside;
   const kept: (IAutoMovieMotionHumanPosture["joints"] | undefined)[] = [];
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(props.context.body);
   function read(
     t: number,
     projection?: IAutoMovieMotionHumanPosture.Projection,
@@ -223,10 +225,7 @@ function lay(
       arm: ITrajectoryArmGoalArm,
       a: number,
     ): IAutoMovieMotionHumanPosture["joints"] => {
-      const back: IAutoMoviePose = resolveHumanPosture(
-        props.context.body,
-        read(spans[a]!.end),
-      ).pose;
+      const back: IAutoMoviePose = resolve(read(spans[a]!.end)).pose;
       const chain: readonly TrajectoryArmGoalBone[] = trajectoryArmGoalBones(
         arm.side,
       );
@@ -337,7 +336,7 @@ function lay(
         ...(span.relax < span.end - 1e-9
           ? {
               back: prepareHumanArmAnglesAngles(arm.side)(
-                resolveHumanPosture(props.context.body, read(span.end)).pose,
+                resolve(read(span.end)).pose,
               ),
             }
           : {}),

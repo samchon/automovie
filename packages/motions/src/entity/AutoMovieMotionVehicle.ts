@@ -256,17 +256,21 @@ export namespace AutoMovieMotionVehicle {
     function ground(t: number): number {
       return props.leader.root(t).position.y;
     }
-    const siteRate: ReturnType<typeof AutoMovieEngineMotionFrame.prepareSample> =
-      AutoMovieEngineMotionFrame.prepareSample(scope, {
-        type: "site",
-        entity: props.leader.entity,
-        site: props.site,
-      });
-    const rootRate: ReturnType<typeof AutoMovieEngineMotionFrame.prepareSample> =
-      AutoMovieEngineMotionFrame.prepareSample(scope, {
-        type: "root",
-        entity: props.leader.entity,
-      });
+    const siteTarget = {
+      type: "site",
+      entity: props.leader.entity,
+      site: props.site,
+    } as const;
+    const rootTarget = {
+      type: "root",
+      entity: props.leader.entity,
+    } as const;
+    const siteRate: ReturnType<
+      ReturnType<typeof AutoMovieEngineMotionFrame.prepareSample>
+    > = AutoMovieEngineMotionFrame.prepareSample(scope, siteTarget)(siteTarget);
+    const rootRate: ReturnType<
+      ReturnType<typeof AutoMovieEngineMotionFrame.prepareSample>
+    > = AutoMovieEngineMotionFrame.prepareSample(scope, rootTarget)(rootTarget);
 
     // The lever's horizontal reach and its turn from rest at a site's height.
     function lift(height: number, floor: number): ILift {

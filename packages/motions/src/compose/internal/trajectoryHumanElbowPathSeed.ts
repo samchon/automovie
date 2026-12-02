@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanArmPlayedWritten } from "./humanArmPlayedWritten";
 import { prepareReadHumanLimbSeed } from "../../posture/internal/readHumanLimbSeed";
 import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
@@ -30,11 +30,11 @@ export function prepareTrajectoryHumanElbowPathSeed(
     prepareReadHumanLimbSeed(body, limb);
   const written: ReturnType<typeof prepareHumanArmPlayedWritten> =
     prepareHumanArmPlayedWritten(trajectoryHumanElbowPathSide(limb));
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
     arm: IAutoMovieMotionHumanArmTrajectory.IPlayed,
   ): IAutoMovieSwivelSeed | null =>
-    seed(
-      resolveHumanPosture(body, written(posture, arm, arm.digits)).pose,
-    );
+    seed(resolve(written(posture, arm, arm.digits)).pose);
 }

@@ -511,7 +511,7 @@ export namespace AutoMovieArchetypeEquineExpression {
         (
           p: AutoMovieArchetypeEquineExpressionCue.IMark,
           q: AutoMovieArchetypeEquineExpressionCue.IMark,
-        ): number => p.seconds - q.seconds,
+        ): number => p.time - q.time,
       );
     const instants: Instant[] = [
       ...ride.instants,
@@ -524,18 +524,18 @@ export namespace AutoMovieArchetypeEquineExpression {
       ...cues.flatMap(
         (cue: AutoMovieArchetypeEquineExpressionCue.Cue): Instant[] =>
           cue.kind === "twitch"
-            ? [{ seconds: cue.at, label: `twitch:${cue.region}` }]
+            ? [{ time: cue.at, label: `twitch:${cue.region}` }]
             : [],
       ),
       ...held.flatMap((cue: Held): Instant[] =>
         cue.kind === "reach"
           ? [
-              { seconds: cue.from + cue.ease, label: `${cue.act}On` },
-              { seconds: cue.to - cue.ease, label: `${cue.act}Off` },
+              { time: cue.from + cue.ease, label: `${cue.act}On` },
+              { time: cue.to - cue.ease, label: `${cue.act}Off` },
             ]
           : [],
       ),
-    ].sort((p: Instant, q: Instant): number => p.seconds - q.seconds);
+    ].sort((p: Instant, q: Instant): number => p.time - q.time);
     return {
       plan: ride.plan,
       duration: ride.duration,

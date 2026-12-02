@@ -1,5 +1,5 @@
 /*
- * The clock of one action: its duration and its named instants, and the only
+ * The clock of one action: its end and its named instants, and the only
  * owner of progress between two of them.
  *
  * A primitive asks the clock how far the action is between two instants and
@@ -8,7 +8,7 @@
  * same names. The shared names are Kendon's gesture phases with a contact
  * (Kendon 1980; McNeill 1992): `prepare`, `strokeStart`, `contact`,
  * `strokeEnd`, `retract`. A family adds its own (`chamber`, `takeoff`,
- * `landing`). `start` and `end` always exist, at 0 and at the duration.
+ * `landing`). `start` and `end` always exist, at 0 and at the clock's end.
  */
 /*
  * The instant every clock has at 0 seconds.

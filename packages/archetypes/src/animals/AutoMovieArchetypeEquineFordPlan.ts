@@ -33,7 +33,7 @@ export namespace AutoMovieArchetypeEquineFordPlan {
   /** One labelled film second. */
   export interface IInstant {
     /** Film seconds. */
-    seconds: number;
+    time: number;
     /**
      * A hoof landing such as `leftForeOn`, a stroke start such as
      * `leftForeStroke`, or an `Event`.

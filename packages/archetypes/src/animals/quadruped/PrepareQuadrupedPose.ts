@@ -23,7 +23,7 @@ import { AutoMovieArchetypeQuadrupedSkeleton } from "../AutoMovieArchetypeQuadru
 import { QuadrupedBarrel } from "./QuadrupedBarrel";
 import { QuadrupedPoseAngles } from "./QuadrupedPoseAngles";
 import type { QuadrupedPosePlan } from "./QuadrupedPosePlan";
-import { QuadrupedRestFloor } from "./QuadrupedRestFloor";
+import { prepareQuadrupedRestFloor } from "./QuadrupedRestFloor";
 import { QuadrupedRigDelta } from "./QuadrupedRigDelta";
 
 /*
@@ -182,6 +182,21 @@ function prepare<Id extends string, Dimension extends string>(
   );
   const spans: readonly AutoMovieArchetypeSpan.ISpan[] = source.spans;
   const cells: AutoMovieArchetypeConvexCell.Table = source.convexCells;
+  // Each binding's floor reader, at the binding's place among the parts it selects.
+  const allFloors: readonly ((transform: IAutoMovieTransform | null) => number)[] =
+    bindings.map(
+      (
+        binding: IBinding,
+      ): ((transform: IAutoMovieTransform | null) => number) =>
+        prepareQuadrupedRestFloor(binding.part, cells),
+    );
+  const bodyFloors: readonly ((transform: IAutoMovieTransform | null) => number)[] =
+    bodyBindings.map(
+      (
+        binding: IBinding,
+      ): ((transform: IAutoMovieTransform | null) => number) =>
+        prepareQuadrupedRestFloor(binding.part, cells),
+    );
   const lengths: number[] = [];
   for (const bone of reader.bones) {
     const barrel: QuadrupedBarrel.IBar | undefined = QuadrupedBarrel.find(
@@ -253,6 +268,8 @@ function prepare<Id extends string, Dimension extends string>(
   ): number {
     const deltas: readonly (AutoMovieArchetypeFrame.IMotion | undefined)[] =
       QuadrupedRigDelta.between(neutral, frames);
+    const floors: readonly ((transform: IAutoMovieTransform | null) => number)[] =
+      spans.length === 0 ? bodyFloors : allFloors;
     const selected: readonly IBinding[] =
       spans.length === 0 ? bodyBindings : bindings;
     let current: IAutoMovieModelPart[] = selected.map(
@@ -287,9 +304,9 @@ function prepare<Id extends string, Dimension extends string>(
       );
     }
     let lowest: number = Infinity;
-    for (const part of current) {
+    for (const [place, part] of current.entries()) {
       if (limbParts.includes(part.id)) continue;
-      const floor: number = QuadrupedRestFloor(part, cells);
+      const floor: number = floors[place]!(part.transform);
       if (
         floor === Infinity &&
         part.geometry.type === "primitive" &&

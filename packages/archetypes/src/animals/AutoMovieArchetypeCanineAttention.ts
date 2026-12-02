@@ -198,16 +198,16 @@ export namespace AutoMovieArchetypeCanineAttention {
     const instants: ILayerInstant[] = [
       ...ride.instants,
       ...sorted.flatMap(
-        (cue: IAttend): { seconds: number; label: string }[] => [
-          { seconds: cue.from + cue.ease, label: "attendOn" },
-          { seconds: cue.to - cue.ease, label: "attendOff" },
+        (cue: IAttend): { time: number; label: string }[] => [
+          { time: cue.from + cue.ease, label: "attendOn" },
+          { time: cue.to - cue.ease, label: "attendOff" },
         ],
       ),
     ].sort(
       (
-        p: { seconds: number; label: string },
-        q: { seconds: number; label: string },
-      ): number => p.seconds - q.seconds,
+        p: { time: number; label: string },
+        q: { time: number; label: string },
+      ): number => p.time - q.time,
     );
     return {
       plan: ride.plan,
@@ -230,7 +230,7 @@ export namespace AutoMovieArchetypeCanineAttention {
   }
 
   interface ILayerInstant {
-    seconds: number;
+    time: number;
     label: string;
   }
 }

@@ -160,9 +160,19 @@ export namespace HumanFirearmReady {
         AutoMovieEngineVector3.scale(line, Math.cos(e)),
         AutoMovieEngineVector3.scale(up, Math.sin(e)),
       );
-      return StrikingHeld.hand(
+      return StrikingHeld.prepareHand(
         tool,
         tool.length,
+        bore,
+        roll === 0
+          ? sights
+          : AutoMovieEngineQuaternion.rotateVector(
+              AutoMovieEngineQuaternion.prepareAxisAngle(
+                AutoMovieEngineVector3.normalize(bore),
+              )(roll),
+              sights,
+            ),
+      )(
         AutoMovieEngineVector3.add(
           chest,
           AutoMovieEngineVector3.add(
@@ -170,16 +180,6 @@ export namespace HumanFirearmReady {
             AutoMovieEngineVector3.scale(up, rise * arm),
           ),
         ),
-        bore,
-        roll === 0
-          ? sights
-          : AutoMovieEngineQuaternion.rotateVector(
-              AutoMovieEngineQuaternion.fromAxisAngle(
-                AutoMovieEngineVector3.normalize(bore),
-                roll,
-              ),
-              sights,
-            ),
       );
     }
     const nominal: number[] = [

@@ -33,13 +33,12 @@ export function prepareHumanTouchEffectorLocal(
   return (
     effector: IAutoMovieMotionHumanTouchEffector.IEffector,
   ): IAutoMovieMotionHumanTouchEffector.ILocalResult => {
-    const surface: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
+    const surface: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
       body,
       side,
       effector.surface,
       effector.shape,
-      effector.curl ?? 0,
-    );
+    )(effector.curl ?? 0);
     let point: IAutoMovieVector3 = surface.point;
     for (const [name, share] of Object.entries(effector.tool ?? {}) as [
       keyof IAutoMovieMotionHumanTouchEffectorWeights,

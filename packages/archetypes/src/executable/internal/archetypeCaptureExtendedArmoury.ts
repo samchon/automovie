@@ -77,8 +77,8 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
     subjects[`siege-${kind}-throw`] = {
       duration: end,
       instants: [
-        { seconds: release, label: "pin-release" },
-        { seconds: end, label: "swing-period-end" },
+        { time: release, label: "pin-release" },
+        { time: end, label: "swing-period-end" },
       ],
       members: [
         {
@@ -117,9 +117,9 @@ export function archetypeCaptureExtendedArmoury(): Readonly<
   subjects["cannon-launch"] = {
     duration: fire + 0.04,
     instants: [
-      { seconds: 0, label: "aimed" },
-      { seconds: fire, label: "muzzle-release" },
-      { seconds: fire + 0.04, label: "drag-free-window-end" },
+      { time: 0, label: "aimed" },
+      { time: fire, label: "muzzle-release" },
+      { time: fire + 0.04, label: "drag-free-window-end" },
     ],
     members: [
       {

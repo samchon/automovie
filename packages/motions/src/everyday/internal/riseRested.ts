@@ -37,8 +37,8 @@ export function prepareRiseRested(
   ratio: number,
   kept?: seatedHandsThighs.Slides,
 ) => IAutoMovieMotionHumanPosture {
-  const lower: ReturnType<typeof prepareLowerHumanPosture> =
-    prepareLowerHumanPosture(body);
+  const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
+    prepareLowerHumanPosture(body)();
   const rested: ReturnType<typeof seatedHands.prepareRested> =
     seatedHands.prepareRested(body, rests, yaw, palms);
   return (

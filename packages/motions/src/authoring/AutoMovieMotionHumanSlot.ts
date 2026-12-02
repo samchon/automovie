@@ -4,6 +4,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedPart,
@@ -139,11 +140,16 @@ export namespace AutoMovieMotionHumanSlot {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanSlot.IFrame,
   ): IAutoMovieRigidTransform {
+    const target: IAutoMovieMotionFrameTarget.IEntity = {
+      type: "site",
+      entity: props.entity,
+      site: props.site,
+    };
     const site: IAutoMovieRigidTransform =
       AutoMovieEngineMotionFrame.prepareTransform(
         prepareHumanFrameScope(context)(),
-        { type: "site", entity: props.entity, site: props.site },
-      )(context.offset);
+        target,
+      )(target)(context.offset);
     if (props.posture === "seat") {
       const heading: Pick<
         IAutoMovieMotionHumanPosture,

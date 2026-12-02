@@ -1,8 +1,10 @@
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { AutoMovieMotionHumanChannelClaim } from "./AutoMovieMotionHumanChannelClaim";
+import type { IAutoMovieMotionHumanActionPlan } from "./IAutoMovieMotionHumanActionPlan";
 import type { IAutoMovieMotionHumanBalance } from "./IAutoMovieMotionHumanBalance";
 import type { IAutoMovieMotionHumanPreparedCuts } from "./IAutoMovieMotionHumanPreparedCuts";
 import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanPreparedPart";
+import type { IAutoMovieMotionHumanThrowObjectLaunch } from "./IAutoMovieMotionHumanThrowObjectLaunch";
 
 /**
  * A prepared motion: what an action template returns. It is data, and the
@@ -38,4 +40,17 @@ export interface IAutoMovieMotionHumanPrepared
 
   /** Channels an overlay may take, and when; none when absent. */
   yields?: readonly AutoMovieMotionHumanChannelClaim[];
+
+  /**
+   * The release a throw makes: where, when and how fast the object leaves the
+   * hand, so a catcher can meet its path; none when the motion throws nothing.
+   */
+  launch?: IAutoMovieMotionHumanThrowObjectLaunch.ILaunch;
+
+  /**
+   * What the motion offers a reader that knows its family, discriminated by the
+   * family: a kick's geometry, a catch's object path, a used tool's work; none
+   * when it offers nothing.
+   */
+  offers?: IAutoMovieMotionHumanActionPlan.IOffer;
 }

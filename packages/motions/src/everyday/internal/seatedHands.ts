@@ -18,11 +18,11 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { writtenHumanSeeds } from "../../posture/internal/writtenHumanSeeds";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareWrittenHumanSeeds } from "../../posture/internal/writtenHumanSeeds";
 import { prepareSeatedFlatHand } from "./seatedFlatHand";
 import { seatedHandsThighs } from "./seatedHandsThighs";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Seated hand placements on the thighs and armrests. A placement invocation
@@ -206,18 +206,18 @@ export namespace seatedHands {
     rest: IAutoMovieVector3,
     yaw: number,
   ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieHumanLimbGoal {
-    const rotation: IAutoMovieQuaternion = HumanHand.rotation(side, {
-      fingers: humanFramePoint(
-        { origin: { x: 0, y: 0, z: 0 }, yaw },
-        { x: 0, y: 0, z: 1 },
-      ),
+    const rotation: IAutoMovieQuaternion = HumanHand.prepareRotation(side)({
+      fingers: prepareHumanFramePoint({
+        origin: { x: 0, y: 0, z: 0 },
+        yaw,
+      })({ x: 0, y: 0, z: 1 }),
       palm: { x: 0, y: -1, z: 0 },
     });
     // The stated rest is beneath the wrist. The palm plane extends from
     // its centre back under the carpus to the bearing heel of the hand.
     const palm: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       rotation,
-      HumanHand.offset(body, side, "palm", "flat").point,
+      HumanHand.prepareOffset(body, side, "palm", "flat")().point,
     );
     const underside: IAutoMovieVector3 = { x: 0, y: Math.min(0, palm.y), z: 0 };
     const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -228,13 +228,15 @@ export namespace seatedHands {
       AutoMovieEngineQuaternion.inverse(rotation),
       underside,
     );
+    const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+      AutoMovieMotionHumanBend.prepareHang(body, side, 0.2);
     return (
       posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieHumanLimbGoal => ({
       point,
       contact,
       rotation,
-      bend: AutoMovieMotionHumanBend.hang(body, posture, side, 0.2),
+      bend: hang(posture),
       planted: true,
     });
   }
@@ -313,16 +315,14 @@ export namespace seatedHands {
           s >= 1
             ? at
             : {
-                point: AutoMovieEngineVector3.lerp(
+                point: AutoMovieEngineVector3.prepareLerp(
                   wrist.worldPosition,
                   at.point,
-                  s,
-                ),
-                rotation: AutoMovieEngineQuaternion.slerp(
+                )(s),
+                rotation: AutoMovieEngineQuaternion.prepareSlerp(
                   wrist.worldRotation,
                   at.rotation!,
-                  s,
-                ),
+                )(s),
                 bend: at.bend,
               };
         if (side === "left") limbs.leftArm = placed;
@@ -399,16 +399,15 @@ export namespace seatedHands {
           side === "left" ? goals.leftArm : goals.rightArm
         )!;
         const wrist: IAutoMovieResolvedBone = bones[hand]!;
-        const point: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+        const point: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
           wrist.worldPosition,
           goal.point,
-          ratio,
-        );
-        const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.slerp(
-          wrist.worldRotation,
-          goal.rotation!,
-          ratio,
-        );
+        )(ratio);
+        const rotation: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.prepareSlerp(
+            wrist.worldRotation,
+            goal.rotation!,
+          )(ratio);
         const placed: IAutoMovieHumanLimbGoal = {
           point: clear(shaped, bones, point, rotation),
           rotation,
@@ -461,13 +460,12 @@ export namespace seatedHands {
       body,
       requested,
     );
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body, requested);
+    const seeds: ReturnType<typeof prepareWrittenHumanSeeds> =
+      prepareWrittenHumanSeeds(body);
     return (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
-      read(
-        resolveHumanPosture(body, posture, {
-          near: writtenHumanSeeds(body, posture),
-          requested,
-        }).pose,
-      );
+      read(resolve(posture, { near: seeds(posture) }).pose);
   }
 
   /*

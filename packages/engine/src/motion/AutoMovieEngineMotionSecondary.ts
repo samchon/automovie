@@ -18,10 +18,10 @@ export namespace AutoMovieEngineMotionSecondary {
    * `step` apart and the drive is linear between them, so each interval has an
    * exact solution: the pose at a second is the same for repeated, shuffled and
    * any-rate reads, and the oscillator neither drifts nor loses stability with
-   * the spacing. The chain starts at rest at `from`, settled under its gravity
+   * the spacing. The chain starts at rest at `start`, settled under its gravity
    * alone as if its anchor had been still before; it holds that state before
-   * `from`, and after `to` it settles under its gravity alone as if the anchor
-   * had stopped there.
+   * `start`, and after `end` it settles under its gravity alone as if the
+   * anchor had stopped there.
    *
    * A read keeps every segment at its rest length from the previous segment's
    * displayed tip and clears each collider in turn on that length sphere, from

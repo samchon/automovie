@@ -3,10 +3,9 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { humanHandShape } from "../../compose/internal/humanHandShape";
+import { prepareHumanHandFingers } from "../../compose/internal/humanHandFingers";
 
 /*
  * A seated hand laid flat by a share: the flat shape with its thumb's
@@ -28,19 +27,19 @@ export function prepareSeatedFlatHand(
 ) => IAutoMovieMotionHumanPosture {
   const turn: number = body.flatThumb[side];
   const thumb: AutoMovieHumanoidBone = `${side}ThumbMetacarpal`;
+  const fingers: ReturnType<typeof prepareHumanHandFingers> =
+    prepareHumanHandFingers(side, "flat", 0);
   return (
     posture: IAutoMovieMotionHumanPosture,
     ratio: number,
   ): IAutoMovieMotionHumanPosture => {
-    // The primitive's own clock is read at 0; the ratio is its weight.
-    const flat: IAutoMovieMotionHumanPrimitive = humanHandShape({
-      side,
-      shape: "flat",
-      start: 0,
-      end: 1,
-      weight: (): number => ratio,
-    });
-    const shown: IAutoMovieMotionHumanPosture = flat.write(posture, 0);
+    const shown: IAutoMovieMotionHumanPosture = {
+      ...posture,
+      joints: {
+        ...posture.joints,
+        ...fingers(Math.min(1, Math.max(0, ratio)), posture.joints),
+      },
+    };
     if (turn === 0) return shown;
     const angle: readonly [number, number, number] = shown.joints[thumb]!;
     return {

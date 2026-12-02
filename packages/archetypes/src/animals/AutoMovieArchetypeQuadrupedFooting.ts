@@ -18,7 +18,7 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { QuadrupedFootingClip } from "./quadruped/QuadrupedFootingClip";
 import { QuadrupedObstacleShape } from "./quadruped/QuadrupedObstacleShape";
-import { QuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
+import { prepareQuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
 
 /** Authored world footing evaluated against emitted rigid parts. */
 export namespace AutoMovieArchetypeQuadrupedFooting {
@@ -426,13 +426,10 @@ function lowest(
   frame: IAutoMovieTransform,
   cells: AutoMovieArchetypeConvexCell.Table | undefined,
 ): number {
-  return QuadrupedRestFloor(
-    {
-      ...part,
-      transform: AutoMovieArchetypeFrame.compose(frame, part.transform!),
-    },
+  return prepareQuadrupedRestFloor(
+    part,
     cells,
-  );
+  )(AutoMovieArchetypeFrame.compose(frame, part.transform!));
 }
 
 type Interval = readonly [number, number];

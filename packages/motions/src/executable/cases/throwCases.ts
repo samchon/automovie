@@ -15,12 +15,11 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { catchObject } from "../../throwing/internal/catchObject";
-import { readThrowObjectLaunch } from "../../throwing/internal/readThrowObjectLaunch";
 import { throwObject } from "../../throwing/internal/throwObject";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { motionCaseSocket } from "./internal/motionCaseSocket";
+import { prepareMotionCaseSocket } from "./internal/motionCaseSocket";
 
 /*
  * Capture cases of the throw and catch family: performer `a` throws to
@@ -113,37 +112,31 @@ export function throwCases(
         );
       const thrown = performance.segments("a")[0]!;
       const caught = performance.segments("b")[0]!;
-      const launch: IAutoMovieMotionHumanThrowObjectLaunch.ILaunch =
-        readThrowObjectLaunch(thrown.plan)!;
+      const launch: IAutoMovieMotionHumanThrowObjectLaunch.ILaunch | undefined =
+        thrown.motion.launch;
+      if (launch === undefined)
+        throw new Error("The throw's motion publishes no launch");
       const release: number = FamilyCaseKit.event(performance, "release", "a");
       const contact: number = FamilyCaseKit.event(performance, "contact", "b");
       const held: number = FamilyCaseKit.event(performance, "held", "b");
 
       // The displayed launch: the grip socket and its velocity at release.
-      function grip(seconds: number): IAutoMovieVector3 {
-        return motionCaseSocket(
-          who.body,
-          performance,
-          "a",
-          seconds,
-          "gripRight",
-        );
-      }
+      const grip: ReturnType<typeof prepareMotionCaseSocket> =
+        prepareMotionCaseSocket(who.body, performance, "a", "gripRight");
       const h: number = 1 / 240;
       const from: IAutoMovieVector3 = grip(release);
       const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.subtract(grip(release + h), grip(release - h)),
         1 / (2 * h),
       );
+      const displayed: ReturnType<typeof throwObject.preparePath> =
+        throwObject.preparePath({ ...launch, point: from, velocity });
       let miss: number = Infinity;
       for (let u: number = 0; u <= 3; u += 1 / 2400)
         miss = Math.min(
           miss,
           AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(
-              throwObject.path({ ...launch, point: from, velocity }, u),
-              target,
-            ),
+            AutoMovieEngineVector3.subtract(displayed(u), target),
           ),
         );
       const planned: number = AutoMovieEngineVector3.length(launch.velocity);
@@ -151,22 +144,24 @@ export function throwCases(
 
       // The catching palms against the object's surface.
       const offer: IAutoMovieMotionHumanActionPlan.IOffer | undefined =
-        caught.plan.offers;
+        caught.motion.offers;
       if (offer?.family !== "catchObject")
-        throw new Error("The catch's plan offers no object path");
+        throw new Error("The catch's motion offers no object path");
       const catching: IAutoMovieMotionHumanActionPlanCaught = offer;
-      function object(seconds: number): IAutoMovieVector3 {
-        return catching.object(seconds - caught.offset);
+      function object(t: number): IAutoMovieVector3 {
+        return catching.object(t - caught.offset);
       }
-      function palmGap(seconds: number): number {
+      const palms: readonly ReturnType<typeof prepareMotionCaseSocket>[] = (
+        ["palmLeft", "palmRight"] as const
+      ).map((name) =>
+        prepareMotionCaseSocket(who.body, performance, "b", name),
+      );
+      function palmGap(t: number): number {
         return Math.max(
-          ...(["palmLeft", "palmRight"] as const).map((name) =>
+          ...palms.map((palm) =>
             Math.abs(
               AutoMovieEngineVector3.length(
-                AutoMovieEngineVector3.subtract(
-                  motionCaseSocket(who.body, performance, "b", seconds, name),
-                  object(seconds),
-                ),
+                AutoMovieEngineVector3.subtract(palm(t), object(t)),
               ) - 0.11,
             ),
           ),
@@ -176,9 +171,11 @@ export function throwCases(
       for (let t: number = contact; t <= held + 1e-9; t += 1 / 24)
         kept = Math.max(kept, palmGap(t));
 
+      const plannedPath: ReturnType<typeof throwObject.preparePath> =
+        throwObject.preparePath(launch);
       const trail: IAutoMovieVector3[] = [];
       for (let u: number = 0; u <= contact - release + 1e-9; u += 0.02)
-        trail.push(throwObject.path(launch, u));
+        trail.push(plannedPath(u));
       out.push({
         name: `throw-${style}${suffix}`,
         times: FamilyCaseKit.times(performance, 0.2, [

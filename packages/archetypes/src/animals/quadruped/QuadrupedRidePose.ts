@@ -22,7 +22,7 @@ import type { QuadrupedJoints } from "./QuadrupedJoints";
 import type { QuadrupedLimb } from "./QuadrupedLimb";
 import { QuadrupedPelvis } from "./QuadrupedPelvis";
 import type { QuadrupedPosePlan } from "./QuadrupedPosePlan";
-import { QuadrupedRestFloor } from "./QuadrupedRestFloor";
+import { prepareQuadrupedRestFloor } from "./QuadrupedRestFloor";
 import type { QuadrupedRidePoseGoals } from "./QuadrupedRidePoseGoals";
 import { QuadrupedRidePoseTypes } from "./QuadrupedRidePoseTypes";
 import { QuadrupedRideTerminal } from "./QuadrupedRideTerminal";
@@ -111,6 +111,12 @@ export namespace QuadrupedRidePose {
     const limbPlaces: readonly number[] = animal.parts.flatMap(
       (part: IAutoMovieModelPart, index: number): number[] =>
         limbBones.includes(part.id) ? [index] : [],
+    );
+    const limbFloors: readonly ((
+      transform: IAutoMovieTransform | null,
+    ) => number)[] = limbPlaces.map(
+      (place: number): ((transform: IAutoMovieTransform | null) => number) =>
+        prepareQuadrupedRestFloor(animal.parts[place]!),
     );
 
     // The contacts a body bone carries, which the root, the pelvis and the
@@ -455,9 +461,9 @@ export namespace QuadrupedRidePose {
       // below the same floor. Verify those solids after exact FK.
       const roundoff: number = 256 * Number.EPSILON * coordinateScale;
       if (goals.leftFore.surface === undefined)
-        for (const place of limbPlaces) {
+        for (const [order, place] of limbPlaces.entries()) {
           const part: IAutoMovieModelPart = result.parts[place]!;
-          const lowest: number = QuadrupedRestFloor(part);
+          const lowest: number = limbFloors[order]!(part.transform);
           if (lowest < -roundoff)
             throw new RangeError(
               `Quadruped ${part.id} penetrates its local floor by ${-lowest} m`,

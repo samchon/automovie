@@ -30,11 +30,11 @@ export function prepareHumanCustodyUpright(
   side: AutoMovieHumanSide,
   offset: IAutoMovieRigidTransform,
 ): (goal: IAutoMovieHumanLimbGoal) => IAutoMovieHumanLimbGoal {
-  const socket: IAutoMovieVector3 = HumanHand.offset(
+  const socket: IAutoMovieVector3 = HumanHand.prepareOffset(
     body,
     side,
     "grip",
-  ).point;
+  )().point;
   return (goal: IAutoMovieHumanLimbGoal): IAutoMovieHumanLimbGoal => {
     if (goal.on !== undefined || goal.rotation === undefined) return goal;
     const hand: IAutoMovieQuaternion = goal.rotation;

@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
+import { prepareMotionHumanAuditDepths } from "../../audit/internal/prepareMotionHumanAuditDepths";
 
 /*
  * Measure one pair of seated-body segments beyond their built-in overlap. Use
@@ -26,13 +27,23 @@ export function prepareSeatedPairDepth(
     (p: IAutoMovieMotionHumanAuditTangleModel.IPart): boolean =>
       p.bone === second,
   );
+  if (a < 0 || b < 0)
+    return (): number => 0;
+  const excessAB: ReturnType<
+    typeof AutoMovieMotionHumanAuditTangleModel.prepareExcess
+  > = AutoMovieMotionHumanAuditTangleModel.prepareExcess(model, a, b);
+  const excessBA: ReturnType<
+    typeof AutoMovieMotionHumanAuditTangleModel.prepareExcess
+  > = AutoMovieMotionHumanAuditTangleModel.prepareExcess(model, b, a);
+  const inA: ReturnType<typeof prepareMotionHumanAuditDepths> =
+    prepareMotionHumanAuditDepths(model.parts[a]!.shapes);
+  const inB: ReturnType<typeof prepareMotionHumanAuditDepths> =
+    prepareMotionHumanAuditDepths(model.parts[b]!.shapes);
   return (
     placed: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-  ): number => {
-    if (a < 0 || b < 0) return 0;
-    return Math.max(
-      AutoMovieMotionHumanAuditTangleModel.excess(model, placed, a, b),
-      AutoMovieMotionHumanAuditTangleModel.excess(model, placed, b, a),
+  ): number =>
+    Math.max(
+      excessAB(placed[a]!, inB(placed[b]!)),
+      excessBA(placed[b]!, inA(placed[a]!)),
     );
-  };
 }

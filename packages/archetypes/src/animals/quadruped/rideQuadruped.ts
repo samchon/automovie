@@ -500,7 +500,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     function tail(): QuadrupedTail.Follow<Affordance, Dimension> | undefined {
       if (trajectory.tailFollow !== true || trial) return undefined;
       following ??= {
-        tail: QuadrupedTail.follow(animal, species, quarters, plan.duration),
+        tail: QuadrupedTail.follow(animal, species, quarters, plan.end),
       };
       return following.tail;
     }

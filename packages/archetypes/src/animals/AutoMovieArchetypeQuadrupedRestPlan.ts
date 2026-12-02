@@ -76,11 +76,11 @@ export namespace AutoMovieArchetypeQuadrupedRestPlan {
      */
     windows: Readonly<Record<"body" | "fore" | "hind", IWindow>>;
 
-    /** Explicit carrier bone for every non-bone part, including ears and tack. */
-    parts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>;
+    /** Explicit carrier bone for each part at its place, none for a bone part; ears and tack included. */
+    parts: readonly (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[];
 
-    /** Explicit carrier bone for each source contact ID. */
-    contacts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>;
+    /** Explicit carrier bone for each source contact at its place. */
+    contacts: readonly AutoMovieArchetypeQuadrupedBody.Bone[];
   }
 
   /**

@@ -317,6 +317,15 @@ type Near = NonNullable<
 >;
 
 /*
+ * One arm of the group and its reader of the seed its rest shows, where the
+ * hold has no reach before it.
+ */
+interface IMember {
+  arm: IHumanArmTrajectoryProps["arms"][number];
+  seed?: ReturnType<typeof prepareReadHumanLimbSeed>;
+}
+
+/*
  * What a hold's first instant continues: the seeds of its arms' fits, and the
  * arms posed in first where they stand on the trajectory's own arms.
  */
@@ -364,27 +373,29 @@ function prepareEntered(
       arm: IHumanArmTrajectoryProps["arms"][number],
     ): IAutoMovieMotionHumanArmClearance.IArm => arm.rest,
   );
-  const seeds: ReturnType<typeof prepareReadHumanLimbSeed>[] = reached
-    ? []
-    : props.arms.map(
-        (
-          arm: IHumanArmTrajectoryProps["arms"][number],
-        ): ReturnType<typeof prepareReadHumanLimbSeed> =>
-          prepareReadHumanLimbSeed(
-            props.body,
-            arm.side === "left" ? "leftArm" : "rightArm",
-          ),
-      );
+  const members: readonly IMember[] = props.arms.map(
+    (arm: IHumanArmTrajectoryProps["arms"][number]): IMember => ({
+      arm,
+      ...(reached
+        ? {}
+        : {
+            seed: prepareReadHumanLimbSeed(
+              props.body,
+              arm.side === "left" ? "leftArm" : "rightArm",
+            ),
+          }),
+    }),
+  );
   return (base: IAutoMoviePose): IEntered => {
     let pose: IAutoMoviePose = base;
     if (!reached)
       for (const arm of props.arms)
         pose = HumanArmClearance.posed(pose, arm.side, arm.rest);
     let near: IAutoMovieMotionHumanResolveHumanPosture.INear = {};
-    for (const [a, arm] of props.arms.entries()) {
+    for (const { arm, seed: read } of members) {
       const left: boolean = arm.side === "left";
       const seed: IAutoMovieSwivelSeed | null =
-        arm.hold ?? (reached ? null : seeds[a]!(pose));
+        arm.hold ?? (read === undefined ? null : read(pose));
       if (seed !== null) {
         const refined: Near = {
           ...seed,

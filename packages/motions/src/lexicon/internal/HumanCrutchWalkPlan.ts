@@ -21,16 +21,16 @@ import type {
 
 import { standQuietKey } from "../../compose/locomotion/standQuietKey";
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
-import { poseBones } from "../../posture/internal/poseBones";
-import { carryCrutchHands } from "./carryCrutchHands";
-import { crutchHeldLeg } from "./crutchHeldLeg";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareCarryCrutchHands } from "./carryCrutchHands";
+import { prepareCrutchHeldLeg } from "./crutchHeldLeg";
 import { crutchWalkTrajectory } from "./crutchWalkTrajectory";
-import { readCrutchToePositions } from "./readCrutchToePositions";
+import { prepareReadCrutchToePositions } from "./readCrutchToePositions";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { supportContactPoints } from "../../compose/locomotion/supportContact";
+import { prepareSupportContactPoints } from "../../compose/locomotion/supportContact";
 import { planSupport } from "../../compose/locomotion/support";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * Plan a walk on two crutches: the crutch gait on the support law, the crutches
@@ -76,6 +76,7 @@ export function HumanCrutchWalkPlan(
       start,
       tip,
       moves,
+      frameAt: crutchWalkTrajectory.prepareFrameAt(moves, start),
       gripOffset: crutchWalkTrajectory.prepareGripOffset(moves, grip),
     };
   }
@@ -105,10 +106,10 @@ export function HumanCrutchWalkPlan(
   // The feet: the bearing ones, at entry and carried by each station.
   const feet: readonly AutoMovieHumanSide[] =
     pattern === "threePoint" ? [sound] : ["left", "right"];
-  const toesAtEntry: IAutoMovieVector3[] = supportContactPoints(body, entry, [
+  const toesAtEntry: IAutoMovieVector3[] = prepareSupportContactPoints(body, [
     { contact: { part: "leftFoot", kind: "bear" }, at: null },
     { contact: { part: "rightFoot", kind: "bear" }, at: null },
-  ]);
+  ])(entry);
   // Ground targets constrain the horizontal toe position. On a raised floor
   // the fitted target is the toe joint, at its displayed offset above the sole.
   const initial: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
@@ -117,16 +118,15 @@ export function HumanCrutchWalkPlan(
   };
   function tipAt(side: AutoMovieHumanSide, t: number): IAutoMovieVector3 {
     return crutchWalkTrajectory.tipAt(
-      crutchWalkTrajectory.frameAt(
-        crutches[side].moves,
-        crutches[side].start,
-        t,
-      ),
+      crutches[side].frameAt(t),
       crutches[side].tip,
     );
   }
   function tipsAt(t: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.lerp(tipAt("left", t), tipAt("right", t), 0.5);
+    return AutoMovieEngineVector3.prepareLerp(
+      tipAt("left", t),
+      tipAt("right", t),
+    )(0.5);
   }
 
   // Both feet turn about the entry station or the midpoint of the staged tips.
@@ -134,16 +134,18 @@ export function HumanCrutchWalkPlan(
   // How far ahead of the middle of each bearing foot's support, between its
   // heel and its ball, the foot's bear point (its toes' joint) lies along
   // the heading: read once on the entry's displayed sockets
-  // (`humanFootSockets`).
-  const bones: IAutoMovieResolvedBones = poseBones(body, context.entry.pose);
+  // (`prepareHumanFootSockets`).
+  const bones: IAutoMovieResolvedBones = preparePoseBones(body)(
+    context.entry.pose,
+  );
   const ahead: readonly number[] = feet.map(
     (side: AutoMovieHumanSide): number => {
       const [heel, ball]: IAutoMovieMotionHumanFoot.ISocket[] =
-        humanFootSockets(body, bones, side);
+        prepareHumanFootSockets(body, side)(bones);
       return AutoMovieEngineVector3.dot(
         AutoMovieEngineVector3.subtract(
           initial[side],
-          AutoMovieEngineVector3.lerp(heel!.point, ball!.point, 0.5),
+          AutoMovieEngineVector3.prepareLerp(heel!.point, ball!.point)(0.5),
         ),
         humanFrameForward(entry.yaw),
       );
@@ -251,11 +253,12 @@ export function HumanCrutchWalkPlan(
     },
   ];
   for (const [i, station] of params.stations.entries()) {
-    const at: crutchWalkTrajectory.IStationClock = timing.stations[i]!;
+    const stationTime: crutchWalkTrajectory.IStationClock =
+      timing.stations[i]!;
     // The crutches advance while the feet stand.
     stances.push({
       contacts: [...standing, hand("left"), hand("right")],
-      duration: at.plant - at.lift,
+      duration: stationTime.plant - stationTime.lift,
       turn: station.turn ?? 0,
       event: `crutchPlant${i + 1}`,
       prefer,
@@ -269,7 +272,7 @@ export function HumanCrutchWalkPlan(
     );
     stances.push({
       contacts: [...standing, hand("left"), hand("right")],
-      duration: at.land - at.plant,
+      duration: stationTime.land - stationTime.plant,
       turn: station.turn ?? 0,
       event: `footLand${i + 1}`,
       prefer,
@@ -285,12 +288,14 @@ export function HumanCrutchWalkPlan(
   // that key; between the keys of an advance the crutch rises over its own
   // lift, so each hand is carried by the grip's offset from the support's
   // minimum-jerk chord (the same share the advance blends by).
+  const carryHands: ReturnType<typeof prepareCarryCrutchHands> =
+    prepareCarryCrutchHands();
   const carried: IAutoMovieMotionHumanActionPlan["posture"] = (
     t,
     channels,
     projection,
   ): IAutoMovieMotionHumanPosture =>
-    carryCrutchHands(
+    carryHands(
       plan.posture(t, channels, projection),
       (side: AutoMovieHumanSide): IAutoMovieVector3 =>
         crutches[side].gripOffset(t),
@@ -298,9 +303,9 @@ export function HumanCrutchWalkPlan(
 
   // A three-point gait holds the injured leg off the floor once the hands
   // bear, held by the end of the first advance (`crutchHeldLeg`).
-  const hold: ReturnType<typeof crutchHeldLeg> | undefined =
+  const hold: ReturnType<typeof prepareCrutchHeldLeg> | undefined =
     pattern === "threePoint"
-      ? crutchHeldLeg({
+      ? prepareCrutchHeldLeg({
           body,
           side: injured,
           lifted: timing.ready,
@@ -320,26 +325,24 @@ export function HumanCrutchWalkPlan(
   // Each toe joint stands at least as high as it bears on the floor at
   // entry (`HumanContactWindow.IPath.floor`): the floor's height plus the
   // joint's height above its sole.
+  const toesOf: ReturnType<typeof prepareReadCrutchToePositions> =
+    prepareReadCrutchToePositions(body);
   const bearing: HumanContactWindow.IContacts = HumanContactWindow.fromPath({
     windows: plan.contacts,
-    duration: plan.end,
+    end: plan.end,
     floor: (foot: HumanContactWindow.Foot): number =>
       foot === "leftFoot" ? toesAtEntry[0]!.y : toesAtEntry[1]!.y,
-    toes: (t: number): HumanContactWindow.Toes =>
-      readCrutchToePositions(body, posture(t)),
+    toes: (t: number): HumanContactWindow.Toes => toesOf(posture(t)),
   });
-  // Each foot held where its contact locks it (`HumanContactWindow.locked`).
+  // Each foot held where its contact locks it (`HumanContactWindow.prepareLocked`).
+  const lock: ReturnType<typeof HumanContactWindow.prepareLocked> =
+    HumanContactWindow.prepareLocked(bearing, plan.end);
   const shown: IAutoMovieMotionHumanActionPlan["posture"] = (
     t: number,
     channels?: readonly AutoMovieMotionHumanChannel[],
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ): IAutoMovieMotionHumanPosture =>
-    HumanContactWindow.locked(
-      posture(t, channels, projection),
-      bearing,
-      t,
-      plan.end,
-    );
+    lock(posture(t, channels, projection), t);
   return {
     ...plan,
     posture: shown,
@@ -421,6 +424,9 @@ interface ICrutch {
    */
   moves: crutchWalkTrajectory.IAdvance[];
 
+  /* Its frame at an action second. */
+  frameAt: (t: number) => IAutoMovieRigidTransform;
+
   /* The grip displacement from its support chord at the requested second. */
-  gripOffset: (seconds: number) => IAutoMovieVector3;
+  gripOffset: (t: number) => IAutoMovieVector3;
 }

@@ -48,7 +48,11 @@ export function prepareHumanHeldGrasped(
 ): (
   wrist: IAutoMovieMotionHumanHeld.IGraspedWrist,
 ) => IAutoMovieMotionHumanHeld.IHeld {
-  const grip: IAutoMovieVector3 = HumanHand.offset(body, side, "grip").point;
+  const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
+    body,
+    side,
+    "grip",
+  )().point;
   return (
     wrist: IAutoMovieMotionHumanHeld.IGraspedWrist,
   ): IAutoMovieMotionHumanHeld.IHeld => {

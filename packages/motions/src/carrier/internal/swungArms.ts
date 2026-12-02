@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { HumanArmSwing } from "../../posture/internal/HumanArmSwing";
+import { prepareHumanArmSwing } from "../../posture/internal/HumanArmSwing";
 
 /*
  * A plan whose arms, written as joints with no hand goal, swing out by the
@@ -25,12 +25,15 @@ export function prepareSwungArms(
   sides: readonly AutoMovieHumanSide[] = SIDES,
 ): IAutoMovieMotionHumanActionPlan {
   if (sides.length === 0) return plan;
+  const swing: ReturnType<typeof prepareHumanArmSwing> = prepareHumanArmSwing(
+    body,
+    sides,
+  );
   return {
     ...plan,
     posture: (
       ...args: Parameters<IAutoMovieMotionHumanActionPlan["posture"]>
-    ): IAutoMovieMotionHumanPosture =>
-      HumanArmSwing(body, plan.posture(...args), sides, args[2]),
+    ): IAutoMovieMotionHumanPosture => swing(plan.posture(...args)),
   };
 }
 

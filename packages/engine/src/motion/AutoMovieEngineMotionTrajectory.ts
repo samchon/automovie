@@ -784,6 +784,8 @@ export namespace AutoMovieEngineMotionTrajectory {
     const groundHeight: (x: number, z: number) => number = prepareGroundHeight(
       props.ground,
     );
+    const yawRotation: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(WORLD_UP);
 
     const keyframes: IAutoMovieKeyframe[] = [];
     const frames: IAutoMoviePathFrame[] = [];
@@ -1084,7 +1086,9 @@ export namespace AutoMovieEngineMotionTrajectory {
       distance / (cycles * base.duration),
     );
     const facing: IAutoMovieQuaternion | undefined = faceTravel
-      ? yawRotation((Math.atan2(heading.x, heading.z) * 180) / Math.PI)
+      ? AutoMovieEngineQuaternion.prepareAxisAngle(WORLD_UP)(
+          (Math.atan2(heading.x, heading.z) * 180) / Math.PI,
+        )
       : undefined;
     return AutoMovieEngineMotionTrajectory.travelMotion(
       id,
@@ -1251,11 +1255,6 @@ const IDENTITY_SCALE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
 
 const WORLD_UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
-/*
- * Rotations about the fixed world-up axis.
- */
-const yawRotation: (angleDeg: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle(WORLD_UP);
 
 const RAD2DEG: number = 180 / Math.PI;
 

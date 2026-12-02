@@ -33,27 +33,28 @@ import { HumanHandShape } from "../../posture/internal/HumanHandShape";
  * frame, which the laid hand turns to the rotation, so the reach depends on the
  * shape alone, not on where the arm holds the hand.
  * Parameter body: The body.
- * Parameter posture: The posture whose hand is read; only its joints matter.
  * Parameter side: The hand.
  * Parameter surface: The hand surface laid on the place.
  * Parameter shape: The imposed hand shape. Omit it to observe the current finger
  * articulation.
- * Returns: For the world rotation the hand is laid at and a world direction,
- * the reach along it, metres.
+ * Returns: From the posture whose hand is read (only its joints matter), the
+ * reach for the world rotation the hand is laid at and a world direction,
+ * metres.
  */
 export function prepareHandReach(
   body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
   side: AutoMovieHumanSide,
   surface: IAutoMovieMotionHumanHand.Surface,
   shape?: IAutoMovieMotionHumanHand.Shape,
-): (rotation: IAutoMovieQuaternion, direction: IAutoMovieVector3) => number {
+): (
+  posture: IAutoMovieMotionHumanPosture,
+) => (rotation: IAutoMovieQuaternion, direction: IAutoMovieVector3) => number {
   const requested: readonly AutoMovieHumanoidBone[] = [
     ...body.colliders.bones,
   ].filter(
     (bone: AutoMovieHumanoidBone): boolean => HAND[side][bone] === true,
   );
-  const bones: IAutoMovieResolvedBones = preparePoseBones(
+  const read: ReturnType<typeof preparePoseBones> = preparePoseBones(
     body,
     [...requested, ...HumanHand.frameBones(body, side, surface)].filter(
       (
@@ -62,22 +63,15 @@ export function prepareHandReach(
         list: readonly AutoMovieHumanoidBone[],
       ): boolean => list.indexOf(value) === at,
     ),
-  )(
-    prepareResolveHumanPosture(body)(
-      shape === undefined
-        ? posture
-        : {
-            ...posture,
-            joints: { ...posture.joints, ...HumanHandShape(side, shape) },
-          },
-    ).pose,
   );
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const shaped: IAutoMovieMotionHumanPosture["joints"] | undefined =
+    shape === undefined ? undefined : HumanHandShape(side, shape);
   // The placement carries the span of each shape of the hand's colliders.
-  const placed: ReturnType<
-    ReturnType<
-      typeof prepareHumanCollidersPlaced<
-        ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>[]
-      >
+  const place: ReturnType<
+    typeof prepareHumanCollidersPlaced<
+      ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>[]
     >
   > = prepareHumanCollidersPlaced(
     body,
@@ -90,31 +84,37 @@ export function prepareHandReach(
           typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan
         > => AutoMovieEnginePhysics.preparePhysicalShapeSpan(s),
       ),
-  )(bones);
-  const point: IAutoMovieVector3 = HumanHand.prepareFrame(
-    body,
-    side,
-    surface,
-    shape,
-  )(bones).point;
-  const hand: IAutoMovieQuaternion =
-    bones[HAND_BONE[side]]!.worldRotation;
-  return (
-    rotation: IAutoMovieQuaternion,
-    direction: IAutoMovieVector3,
-  ): number => {
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      hand,
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(rotation),
-        direction,
-      ),
+  );
+  const frame: ReturnType<typeof HumanHand.prepareFrame> =
+    HumanHand.prepareFrame(body, side, surface, shape);
+  return (posture: IAutoMovieMotionHumanPosture) => {
+    const bones: IAutoMovieResolvedBones = read(
+      resolve(
+        shaped === undefined
+          ? posture
+          : { ...posture, joints: { ...posture.joints, ...shaped } },
+      ).pose,
     );
-    let high: number = -Infinity;
-    for (const segment of placed)
-      for (const span of segment.prepared)
-        high = Math.max(high, span(segment.pose, axis)[1]);
-    return high - AutoMovieEngineVector3.dot(point, axis);
+    const placed: ReturnType<typeof place> = place(bones);
+    const point: IAutoMovieVector3 = frame(bones).point;
+    const hand: IAutoMovieQuaternion = bones[HAND_BONE[side]]!.worldRotation;
+    return (
+      rotation: IAutoMovieQuaternion,
+      direction: IAutoMovieVector3,
+    ): number => {
+      const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        hand,
+        AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.inverse(rotation),
+          direction,
+        ),
+      );
+      let high: number = -Infinity;
+      for (const segment of placed)
+        for (const span of segment.prepared)
+          high = Math.max(high, span(segment.pose, axis)[1]);
+      return high - AutoMovieEngineVector3.dot(point, axis);
+    };
   };
 }
 

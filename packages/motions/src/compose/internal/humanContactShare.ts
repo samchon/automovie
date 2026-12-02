@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionEvent, IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
+import type { IAutoMovieMotionEvent } from "@automovie/interface";
 
 /*
  * A plan's decisive instant read as its own event: the plan names the event
@@ -13,9 +13,12 @@ import type { IAutoMovieMotionEvent, IAutoMovieMotionHumanActionPlan } from "@au
  * Returns: The share, or `undefined` when the plan names no contact.
  * When the plan names a contact no event of it bears.
  */
-export function humanContactShare(
-  plan: Pick<IAutoMovieMotionHumanActionPlan, "contact" | "events">,
-): number | undefined {
+export function humanContactShare(plan: {
+  /** The event at the decisive instant, none when absent. */
+  contact?: string | undefined;
+  /** The events. */
+  events: readonly IAutoMovieMotionEvent[];
+}): number | undefined {
   if (plan.contact === undefined) return undefined;
   const found: IAutoMovieMotionEvent | undefined = plan.events.find(
     (event: IAutoMovieMotionEvent): boolean => event.name === plan.contact,

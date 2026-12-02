@@ -51,11 +51,6 @@ export namespace crutchWalkTrajectory {
     end: number;
 
     /*
-     * The seconds from the lift to the plant.
-     */
-    span: number;
-
-    /*
      * The floor frames before and after.
      */
     floor: readonly [IAutoMovieRigidTransform, IAutoMovieRigidTransform];
@@ -171,10 +166,7 @@ export namespace crutchWalkTrajectory {
     station: IAutoMovieMotionHumanAidWalk.IStation | undefined,
   ): IAutoMovieRigidTransform {
     if (station === undefined) return start;
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-      UP,
-      station.turn ?? 0,
-    );
+    const turn: IAutoMovieQuaternion = turnAbout(station.turn ?? 0);
     return {
       position: AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.add(pivot, { x: station.x, y: 0, z: station.z }),
@@ -284,7 +276,6 @@ export namespace crutchWalkTrajectory {
         return {
           start: lift,
           end: plant,
-          span: plant - lift,
           floor: [before, next],
           position: AutoMovieEngineVector3.prepareLerp(
             before.position,
@@ -320,18 +311,18 @@ export namespace crutchWalkTrajectory {
         moves.length,
         (index: number): number => moves[index]!.end,
       );
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const advancing: ReturnType<typeof prepareAdvancing> =
+      prepareAdvancing(share);
     return (t: number): IAutoMovieRigidTransform => {
       const move: IAdvance | undefined = holding(t);
       if (move === undefined) {
         const done: number = ended(t);
         return done === 0 ? start : moves[done - 1]!.floor[1];
       }
-      const ratio: number = (t - move.start) / move.span;
-      return advancing(
-        move,
-        ratio,
-        AutoMovieEngineMotionSampling.minimumJerkShare(ratio),
-      );
+      const ratio: number = (t - move.start) / (move.end - move.start);
+      return advancing(move, ratio, share(ratio));
     };
   }
 
@@ -352,12 +343,15 @@ export namespace crutchWalkTrajectory {
     const holding: ReturnType<
       typeof AutoMovieEngineKeyframeSearch.prepareFirstContaining<IGripped>
     > = AutoMovieEngineKeyframeSearch.prepareFirstContaining(legs);
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const advancing: ReturnType<typeof prepareAdvancing> =
+      prepareAdvancing(share);
     return (t: number): IAutoMovieVector3 => {
       const leg: IGripped | undefined = holding(t);
       if (leg === undefined) return STILL;
-      const ratio: number = (t - leg.start) / leg.span;
-      const blend: number =
-        AutoMovieEngineMotionSampling.minimumJerkShare(ratio);
+      const ratio: number = (t - leg.start) / (leg.end - leg.start);
+      const blend: number = share(ratio);
       return AutoMovieEngineVector3.subtract(
         placePoint(advancing(leg, ratio, blend), grip),
         leg.chord(blend),
@@ -372,23 +366,28 @@ export namespace crutchWalkTrajectory {
 }
 
 /* The shared frame between the two planted poses of one advance. */
-function advancing(
+function prepareAdvancing(
+  share: (u: number) => number,
+): (
   move: crutchWalkTrajectory.IAdvance,
   ratio: number,
   blend: number,
-): IAutoMovieRigidTransform {
-  const position: IAutoMovieVector3 = move.position(blend);
-  return {
-    position: {
-      ...position,
-      y:
-        position.y +
-        crutchWalkTrajectory.LIFT *
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            2 * Math.min(ratio, 1 - ratio),
-          ),
-    },
-    rotation: move.rotation(blend),
+) => IAutoMovieRigidTransform {
+  return (
+    move: crutchWalkTrajectory.IAdvance,
+    ratio: number,
+    blend: number,
+  ): IAutoMovieRigidTransform => {
+    const position: IAutoMovieVector3 = move.position(blend);
+    return {
+      position: {
+        ...position,
+        y:
+          position.y +
+          crutchWalkTrajectory.LIFT * share(2 * Math.min(ratio, 1 - ratio)),
+      },
+      rotation: move.rotation(blend),
+    };
   };
 }
 
@@ -412,3 +411,9 @@ const STILL: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * World vertical.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+
+/*
+ * The turn about the world vertical by degrees.
+ */
+const turnAbout: (angle: number) => IAutoMovieQuaternion =
+  AutoMovieEngineQuaternion.prepareAxisAngle(UP);

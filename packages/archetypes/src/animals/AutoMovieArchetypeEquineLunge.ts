@@ -290,7 +290,7 @@ export namespace AutoMovieArchetypeEquineLunge {
         from: film,
         ride: AutoMovieArchetypeEquineStance.after(animal, going, cues),
       });
-      faces.push({ seconds: halt + turn, label: `rein${k + 1}:face` });
+      faces.push({ time: halt + turn, label: `rein${k + 1}:face` });
       film = cues.at(-1)!.from + turn + cues.at(-1)!.hold + settle;
       if (last) return;
 
@@ -363,7 +363,7 @@ export namespace AutoMovieArchetypeEquineLunge {
             ),
       )
       .concat(faces)
-      .sort((p: Instant, q: Instant): number => p.seconds - q.seconds);
+      .sort((p: Instant, q: Instant): number => p.time - q.time);
     const first: Ride = segments[0]!.ride;
     return {
       plan: {

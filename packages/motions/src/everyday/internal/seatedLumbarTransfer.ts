@@ -11,13 +11,12 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { prepareSeatedPairDepth } from "./seatedPairDepth";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 
 /*
@@ -47,11 +46,21 @@ export function prepareSeatedLumbarTransfer(
   );
   const placeSpine: ReturnType<typeof prepareHumanCollidersPlaced> =
     prepareHumanCollidersPlaced(body, requested);
+  const frozen: ReturnType<typeof GymnasticsFlight.prepareFrozen> =
+    GymnasticsFlight.prepareFrozen(body);
+  const readBones: IHumanPoseBones = preparePoseBones(body);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const resolveSpine: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, requested);
+  const place: ReturnType<typeof prepareHumanColliderPlacement> =
+    prepareHumanColliderPlacement(body);
+  // The spine's collider among the placed ones, in the order of the body's.
+  const spineIndex: number = body.colliders.segments.findIndex(
+    (segment): boolean => segment.bone === "spine",
+  );
   return (peak: IAutoMovieMotionHumanPosture): number => {
-    const pose: IAutoMovieMotionHumanPosture = GymnasticsFlight.frozen(
-      body,
-      peak,
-    );
+    const pose: IAutoMovieMotionHumanPosture = frozen(peak);
     const spine: NonNullable<typeof pose.joints.spine> = pose.joints.spine ?? [
       0, 0, 0,
     ];
@@ -63,15 +72,10 @@ export function prepareSeatedLumbarTransfer(
       (maximum ?? chest[0]) - chest[0],
     );
     if (limit <= 0) return 0;
-    const placed: ReturnType<typeof HumanColliderPlacement> =
-      HumanColliderPlacement(
-        body,
-        poseBones(body, resolveHumanPosture(body, pose).pose),
-      );
-    if (Math.max(left(placed), right(placed)) === 0) return 0;
-    const spineIndex: number = placed.findIndex(
-      (part): boolean => part.bone === "spine",
+    const placed: ReturnType<typeof place> = place(
+      readBones(resolve(pose).pose),
     );
+    if (Math.max(left(placed), right(placed)) === 0) return 0;
     function touching(angle: number): boolean {
       const joints: IAutoMovieMotionHumanPosture["joints"] = {
         ...pose.joints,
@@ -79,11 +83,8 @@ export function prepareSeatedLumbarTransfer(
         chest: [chest[0] + angle, chest[1], chest[2]],
       };
       const native: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolveHumanPosture(
-          body,
-          { ...pose, joints }, { requested },
-        );
-      const probed: ReturnType<typeof HumanColliderPlacement> = [
+        resolveSpine({ ...pose, joints });
+      const probed: ReturnType<typeof place> = [
         ...placed.slice(0, spineIndex),
         placeSpine(readSpine(native.pose))[0]!,
         ...placed.slice(spineIndex + 1),

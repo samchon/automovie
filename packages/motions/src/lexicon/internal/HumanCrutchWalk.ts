@@ -51,8 +51,9 @@ export const HumanCrutchWalk: IAutoMovieMotionHumanCrutchWalk.ILaw = {
       timing,
       localTip,
     );
-    return (t: number): IAutoMovieRigidTransform =>
-      crutchWalkTrajectory.frameAt(moves, start, t - offset);
+    const frameAt: (t: number) => IAutoMovieRigidTransform =
+      crutchWalkTrajectory.prepareFrameAt(moves, start);
+    return (t: number): IAutoMovieRigidTransform => frameAt(t - offset);
   },
 
   plan: HumanCrutchWalkPlan,

@@ -159,7 +159,7 @@ export namespace QuadrupedRideClock {
     function boundaries(pattern: RegExp): number[] {
       return plan.instants
         .filter(
-          (instant: { seconds: number; label: string }): boolean =>
+          (instant: { time: number; label: string }): boolean =>
             pattern.test(instant.label) && plan.at(instant.seconds).speed === 0,
         )
         .map(

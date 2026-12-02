@@ -33,10 +33,9 @@ export function prepareSeatedPalms(
       skin: prepareThighSkin(body, side),
       reach: prepareHandReach(
         body,
-        prepareSeatedFlatHand(body, side)(local, 1),
         side,
         "palm",
-      ),
+      )(prepareSeatedFlatHand(body, side)(local, 1)),
     };
   }
 }
@@ -55,5 +54,5 @@ interface IPalm {
    * Depth of the flat hand past its palm along a world direction at a world
    * rotation of the hand, metres.
    */
-  readonly reach: ReturnType<typeof prepareHandReach>;
+  readonly reach: ReturnType<ReturnType<typeof prepareHandReach>>;
 }

@@ -61,9 +61,9 @@ export function archetypeCaptureBreakage(): Readonly<
     "fracture-beer-bottle": {
       duration: event + 0.35,
       instants: [
-        { seconds: 0, label: "intact" },
-        { seconds: event, label: "fracture" },
-        { seconds: event + 0.35, label: "free-flight-window-end" },
+        { time: 0, label: "intact" },
+        { time: event, label: "fracture" },
+        { time: event + 0.35, label: "free-flight-window-end" },
       ],
       members: [
         {

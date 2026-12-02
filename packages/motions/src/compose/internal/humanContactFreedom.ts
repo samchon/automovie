@@ -39,7 +39,8 @@ export function humanContactFreedom(props: IHumanContactFreedomProps): IAutoMovi
         type: "hook",
         axis,
         across: AutoMovieEngineVector3.normalize(
-          HumanHand.offset(props.body, props.side, "palm", "relaxed").normal,
+          HumanHand.prepareOffset(props.body, props.side, "palm", "relaxed")()
+            .normal,
         ),
         diagonal: HUMAN_CONTACT_HOOK_DIAGONAL,
       };
@@ -56,7 +57,8 @@ export function humanContactFreedom(props: IHumanContactFreedomProps): IAutoMovi
     return {
       type: "slab",
       normal: AutoMovieEngineVector3.normalize(
-        HumanHand.offset(props.body, props.side, "palm", "flat").normal,
+        HumanHand.prepareOffset(props.body, props.side, "palm", "flat")()
+          .normal,
       ),
     };
   return { type: "fixed" };

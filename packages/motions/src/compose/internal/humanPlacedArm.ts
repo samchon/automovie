@@ -62,7 +62,7 @@ export function humanPlacedArm(
   // which the arm planner leaves the hand to turn about continuously: a
   // palm on a sphere's (`sphere`), or a face on a plane's.
   const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    HumanHand.offset(props.body, props.side, surface, shape).normal,
+    HumanHand.prepareOffset(props.body, props.side, surface, shape)().normal,
   );
   const free: IAutoMovieMotionContactFreedom | undefined =
     props.roll !== true

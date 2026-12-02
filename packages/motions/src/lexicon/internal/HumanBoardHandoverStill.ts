@@ -70,10 +70,14 @@ export function prepareHumanBoardHandoverStill(
     hand.side === "left" ? "leftHand" : "rightHand";
   const second: AutoMovieHumanoidBone =
     hand.side === "left" ? "rightHand" : "leftHand";
-  const posed: readonly ReturnType<typeof preparePoseBones>[] = [
-    preparePoseBones(context.body, [first]),
-    preparePoseBones(context.body, [first, second]),
-  ];
+  const alone: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    context.body,
+    [first],
+  );
+  const both: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    context.body,
+    [first, second],
+  );
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(context.body);
   return (
@@ -85,7 +89,7 @@ export function prepareHumanBoardHandoverStill(
     // fails slowly through all its starts, is not asked (a necessary
     // condition tested first, as the planner tests its hold before
     // its trajectory).
-    const fitted: IAutoMovieResolvedBones = posed[holds.length - 1]!(
+    const fitted: IAutoMovieResolvedBones = (holds.length === 1 ? alone : both)(
       resolve(
         holds.reduce(
           (
@@ -126,10 +130,10 @@ export function prepareHumanBoardHandoverStill(
             weight: (): number => 1,
             goal: (
               _posture: IAutoMovieMotionHumanPosture,
-              at: number,
+              armT: number,
             ): IAutoMovieHumanLimbGoal => {
               const reached: IAutoMovieMotionHumanPosture = reaches[held.side](
-                boarding(at),
+                boarding(armT),
                 held.point,
                 1,
               );

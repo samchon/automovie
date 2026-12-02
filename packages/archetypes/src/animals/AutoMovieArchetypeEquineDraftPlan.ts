@@ -94,7 +94,7 @@ export namespace AutoMovieArchetypeEquineDraftPlan {
   /** One labelled film second of the horse's ride. */
   export interface IInstant {
     /** Film seconds. */
-    seconds: number;
+    time: number;
     /** The ride's label, such as `stop1`. */
     label: string;
   }

@@ -10,39 +10,39 @@ import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { MOTION_CLOCK_END } from "./MOTION_CLOCK_END";
 
 /*
- * A clock from a duration and its named instants.
- * Parameter duration: Duration, seconds.
+ * A clock from its end and its named instants.
+ * Parameter end: The second the clock ends at, seconds from its start at 0.
  * Parameter instants: The named instants, in any order.
  * Returns: The clock.
- * On a duration that is not positive, a reserved or repeated
- * name, or an instant outside the duration.
+ * On an end that is not positive, a reserved or repeated
+ * name, or an instant outside the clock.
  */
 export function motionClock(
-  duration: number,
+  end: number,
   instants: readonly IAutoMovieMotionClockInstant[],
 ): IAutoMovieMotionClock {
-  if (duration <= 0) throw new Error("A clock lasts a positive time");
+  if (end <= 0) throw new Error("A clock lasts a positive time");
   const named: IAutoMovieMotionClockInstant[] = [
     { name: MOTION_CLOCK_START, time: 0 },
-    { name: MOTION_CLOCK_END, time: duration },
+    { name: MOTION_CLOCK_END, time: end },
   ];
   for (const instant of instants) {
     if (named.some((other): boolean => other.name === instant.name))
       throw new Error(`A clock names "${instant.name}" once`);
-    if (instant.time < 0 || instant.time > duration + 1e-9)
+    if (instant.time < 0 || instant.time > end + 1e-9)
       throw new Error(
         `The instant "${instant.name}" lies outside the clock's duration`,
       );
     named.push({
       name: instant.name,
-      time: Math.min(duration, instant.time),
+      time: Math.min(end, instant.time),
     });
   }
   const sorted: IAutoMovieMotionClockInstant[] = instants
     .map(
       (i: IAutoMovieMotionClockInstant): IAutoMovieMotionClockInstant => ({
         name: i.name,
-        time: Math.min(duration, i.time),
+        time: Math.min(end, i.time),
       }),
     )
     .sort(
@@ -77,7 +77,7 @@ export function motionClock(
     return (t: number): number => Math.max(0, risen(t) - fallen(t));
   }
   return {
-    end: duration,
+    end,
     instants: sorted,
     time: at,
     linear,
@@ -87,7 +87,7 @@ export function motionClock(
       sorted.map(
         (i: IAutoMovieMotionClockInstant): IAutoMovieMotionEvent => ({
           name: i.name,
-          ratio: i.time / duration,
+          ratio: i.time / end,
         }),
       ),
   };

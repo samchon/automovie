@@ -20,11 +20,11 @@ import { HumanSupportCarry } from "./HumanSupportCarry";
 import { HumanSurfaceBoardContact } from "./HumanSurfaceBoardContact";
 import { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
 import { PrepareSkateboardPhraseData } from "./PrepareSkateboardPhraseData";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { standingLegs } from "../../compose/locomotion/standingLegs";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 
 /*
  * Transfer the entered stance between street and deck, then follow the authored
@@ -87,12 +87,14 @@ export function prepareSkateboardPhrase(
         params.on,
         "each foot must start on the skateboard",
       );
+    const sole: IAutoMovieVector3 = prepareHumanFootOffset(
+      body,
+      side,
+      "sole",
+    )();
     const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       foot.ankle,
-      AutoMovieEngineQuaternion.rotateVector(
-        foot.rotation,
-        humanFootOffset(body, side, "sole"),
-      ),
+      AutoMovieEngineQuaternion.rotateVector(foot.rotation, sole),
     );
     const local: IAutoMovieVector3 = HumanSurfaceBoardContact.local(
       initial,
@@ -100,7 +102,7 @@ export function prepareSkateboardPhrase(
     );
     // A preceding prop support can bear at the ball or heel. Start from
     // the displayed sole, then settle the whole sole onto the deck.
-    const footDepth: number = Math.abs(humanFootOffset(body, side, "sole").y);
+    const footDepth: number = Math.abs(sole.y);
     if (Math.abs(local.y - board.centre.y) > footDepth)
       HumanSurfaceBoardContact.refuseBoard(
         side,
@@ -176,8 +178,8 @@ export function prepareSkateboardPhrase(
   // A push plants beside the deck while the other foot travels with it.
   const outside: number = other === "left" ? 1 : -1;
   const footLength: number = AutoMovieEngineVector3.distance(
-    humanFootOffset(body, other, "heel"),
-    humanFootOffset(body, other, "toe"),
+    prepareHumanFootOffset(body, other, "heel")(),
+    prepareHumanFootOffset(body, other, "toe")(),
   );
   const pushDeck: IAutoMovieVector3 = {
     x:
@@ -295,6 +297,12 @@ export function prepareSkateboardPhrase(
     HumanSurfaceBoardContact.prepareAnkle(body, "left");
   const ankleRight: ReturnType<typeof HumanSurfaceBoardContact.prepareAnkle> =
     HumanSurfaceBoardContact.prepareAnkle(body, "right");
+  const tailed: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+    AutoMovieEngineVector3.prepareLerp(rear, tail);
+  const rested: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+    AutoMovieEngineVector3.prepareLerp(enteredRear, behind);
+  const legsOf: ReturnType<typeof prepareStandingLegs> =
+    prepareStandingLegs(body);
 
   function posture(t: number): IAutoMovieMotionHumanPosture {
     const ratio: number = Math.max(0, Math.min(1, t / end));
@@ -309,11 +317,7 @@ export function prepareSkateboardPhrase(
 
     const takeoff: number = lifting(ratio) - falling(ratio);
     const settled: number = settling(ratio);
-    const tailFoot: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-      rear,
-      tail,
-      tailing(ratio),
-    );
+    const tailFoot: IAutoMovieVector3 = tailed(tailing(ratio));
     const leadsLeft: boolean = lead === "left";
     const leadPoint: IAutoMovieVector3 = at({
       ...front,
@@ -329,16 +333,14 @@ export function prepareSkateboardPhrase(
     const shiftBack: number = shifting(ratio);
     const swung: IAutoMovieVector3 =
       ratio < phases.push
-        ? AutoMovieEngineVector3.lerp(
-            at(AutoMovieEngineVector3.lerp(enteredRear, behind, settled)),
+        ? AutoMovieEngineVector3.prepareLerp(
+            at(rested(settled)),
             pushPoint,
-            departure,
-          )
-        : AutoMovieEngineVector3.lerp(
-            at(AutoMovieEngineVector3.lerp(tailFoot, rear, shiftBack)),
+          )(departure)
+        : AutoMovieEngineVector3.prepareLerp(
+            at(AutoMovieEngineVector3.prepareLerp(tailFoot, rear)(shiftBack)),
             pushPoint,
-            inStreet,
-          );
+          )(inStreet);
     const pushed: IAutoMovieVector3 = {
       ...swung,
       y:
@@ -352,21 +354,19 @@ export function prepareSkateboardPhrase(
       leadsLeft ? boardLeft : boardRight
     )(placed);
     const pushedRotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.slerp(
+      AutoMovieEngineQuaternion.prepareSlerp(
         (leadsLeft ? boardRight : boardLeft)(placed),
         pushRotation,
-        inStreet,
-      );
+      )(inStreet);
 
     // Compression prepares the pop and absorbs the landing. Let the
     // authored board carry the travel and keep the weight shift in the knees.
     const compression: number = popping(ratio) - lifting(ratio);
     const absorption: number = landing(ratio) - absorbing(ratio);
-    const balance: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const balance: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       moving.root,
-      AutoMovieEngineVector3.lerp(leadPoint, pushPoint, 0.5),
-      inStreet,
-    );
+      AutoMovieEngineVector3.prepareLerp(leadPoint, pushPoint)(0.5),
+    )(inStreet);
     const root: IAutoMovieVector3 = {
       ...balance,
       y:
@@ -403,10 +403,8 @@ export function prepareSkateboardPhrase(
       });
       root.y += inStreet * (lowered.root.y - root.y);
     }
-    const limbs: IAutoMovieMotionHumanPosture["limbs"] = standingLegs(
-      body,
+    const limbs: IAutoMovieMotionHumanPosture["limbs"] = legsOf(moving.yaw)(
       root,
-      moving.yaw,
       {
         left: leftGoal.point,
         right: rightGoal.point,

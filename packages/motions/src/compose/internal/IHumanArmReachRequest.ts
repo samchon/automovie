@@ -26,7 +26,7 @@ import type {
  * and abduction and the distal twist, which the rig takes in the forearm, so
  * the twist's range is the forearm's. The shoulder's and the wrist's angles
  * each have two families of solutions, the two Euler charts of one rotation
- * (`AutoMovieEngineMotionKinematics.fitHingedChainAtFree`'s `charts`), so, as
+ * (`AutoMovieEngineMotionKinematics.prepareHingedChainAt`'s `free` and its `charts`), so, as
  * the paper does, four problems are solved, one for each combination, and the
  * least F among those meeting the limits is taken. The flow is the paper's own
  * (Tables 2 and 3, p. 379): a

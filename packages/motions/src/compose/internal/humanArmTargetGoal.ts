@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
 import { prepareHumanArmTargetFromWrist } from "./humanArmTargetFromWrist";
 
 /*
@@ -29,23 +29,20 @@ export function prepareHumanArmTargetGoal(
   ): IAutoMovieHumanLimbGoal => {
     if (target.offset !== undefined)
       return prepareHumanArmTargetFromWrist({ ...target.offset })(
-        placeHumanHandSurface(target.offset, target.point, target.rotation),
+        preparePlaceHumanHandSurface(target.offset)(
+          target.point,
+          target.rotation,
+        ),
         target.bend,
       );
-    const wrist: IAutoMovieMotionHumanHand.IWrist = HumanHand.place(
-      body,
-      side,
-      target.surface,
-      target.point,
-      target.rotation,
-      target.shape,
-    );
-    const contact: IAutoMovieVector3 = HumanHand.offset(
+    const contact: IAutoMovieVector3 = HumanHand.prepareOffset(
       body,
       side,
       target.surface,
       target.shape,
-    ).point;
+    )().point;
+    const wrist: IAutoMovieMotionHumanHand.IWrist =
+      preparePlaceHumanHandSurface(contact)(target.point, target.rotation);
     return prepareHumanArmTargetFromWrist(contact)(wrist, target.bend);
   };
 }

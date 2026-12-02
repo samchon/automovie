@@ -526,7 +526,7 @@ export namespace archetypeCaptureCatalog {
 
   /** One element of `instants` of `ISubject`. */
   export interface ISubjectInstant {
-    seconds: number;
+    time: number;
     label: string;
   }
 }

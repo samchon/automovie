@@ -234,9 +234,9 @@ export namespace AutoMovieArchetypeEquineFall {
       ...ride.instants.filter(
         (instant: Instant): boolean => instant.seconds < cue.from,
       ),
-      { seconds: cue.from, label: "fall:start" },
-      { seconds: cue.from + cue.drop, label: "fall:down" },
-      { seconds: cue.from + stop, label: "fall:stop" },
+      { time: cue.from, label: "fall:start" },
+      { time: cue.from + cue.drop, label: "fall:down" },
+      { time: cue.from + stop, label: "fall:stop" },
       ...Object.entries(clip.events)
         .filter(([, seconds]: [string, number]): boolean => seconds > down)
         .map(
@@ -245,7 +245,7 @@ export namespace AutoMovieArchetypeEquineFall {
             seconds: cue.from + stop + seconds - down,
           }),
         ),
-    ].sort((p: Instant, q: Instant): number => p.seconds - q.seconds);
+    ].sort((p: Instant, q: Instant): number => p.time - q.time);
     return {
       plan: ride.plan,
       duration: risen + (away?.duration ?? 0),

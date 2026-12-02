@@ -66,8 +66,9 @@ import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
  * Catching an object thrown by another action: the hands meet it where its path
  * enters the reach, give with it, and bring it to the chest.
  *
- * The goal is an interception. The throw's plan carries its launch
- * (`readThrowObjectLaunch`), so the path is known in closed form, drag-free.
+ * The goal is an interception. The throw's prepared motion carries its launch
+ * (`IAutoMovieMotionHumanPrepared.launch`), so the path is known in closed form,
+ * drag-free.
  * The catch point is where the path first comes within `REACH` arm lengths
  * ahead of the catcher's root along its heading (provisional), and the contact
  * instant the path's time there; a path that never comes so near, or a point

@@ -67,26 +67,26 @@ export function prepareHumanTraceTimed(
     touch.value,
   );
   const length: number = end - start;
-  if (timing.duration > length)
+  if (timing.end > length)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: props.axis,
       value: length,
       feasible: {
         kind: "range",
-        minimum: timing.duration,
+        minimum: timing.end,
         maximum: null,
         unit: "s",
       },
-      reason: `the path needs at least ${timing.duration.toFixed(3)} s at the hand's rate limits, and its window is ${length.toFixed(3)} s`,
+      reason: `the path needs at least ${timing.end.toFixed(3)} s at the hand's rate limits, and its window is ${length.toFixed(3)} s`,
       fix: "lengthen the phase the path runs over, or shorten the path",
     });
   // The time-optimal timing stretched uniformly over the window.
-  const stretch: number = timing.duration / length;
+  const stretch: number = timing.end / length;
   const size: IHumanTraceSize = sized(
     context,
     props.path,
-    length / timing.duration,
+    length / timing.end,
   );
   const scaled: (point: IAutoMovieVector3) => IAutoMovieVector3 =
     prepareHumanTraceScaled(pivot, size.scale);

@@ -12,7 +12,7 @@ import type {
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { QuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
+import { prepareQuadrupedRestFloor } from "../quadruped/QuadrupedRestFloor";
 
 /*
  * An equid's body between two posed models of it at their placements, read in
@@ -96,16 +96,10 @@ export function EquineBlend<Id extends string, D extends string>(
     ...parts
       .filter((part: IAutoMovieModelPart): boolean => part.transform !== null)
       .map((part: IAutoMovieModelPart): number =>
-        QuadrupedRestFloor(
-          {
-            ...part,
-            transform: AutoMovieArchetypeFrame.compose(
-              toPlacement,
-              part.transform!,
-            ),
-          },
+        prepareQuadrupedRestFloor(
+          part,
           cells,
-        ),
+        )(AutoMovieArchetypeFrame.compose(toPlacement, part.transform!)),
       ),
   );
   const lift: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

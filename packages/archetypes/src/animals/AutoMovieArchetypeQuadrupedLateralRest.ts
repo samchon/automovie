@@ -19,7 +19,7 @@ import { AutoMovieArchetypeQuadrupedRest } from "./AutoMovieArchetypeQuadrupedRe
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
 import { QuadrupedRecord } from "./quadruped/QuadrupedRecord";
-import { QuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
+import { prepareQuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
 
 /** Deterministic lateral-rest planning for a quadruped. */
 export namespace AutoMovieArchetypeQuadrupedLateralRest {
@@ -90,13 +90,11 @@ export namespace AutoMovieArchetypeQuadrupedLateralRest {
       )
         .demand()
         .read();
-    const partCarriers: AutoMovieArchetypeQuadrupedRestPlan.IParams["parts"] = {
+    const partCarriers: AutoMovieArchetypeQuadrupedRestPlan.IParams["parts"] = [
       ...restParams.parts,
-    };
+    ];
     const contactCarriers: AutoMovieArchetypeQuadrupedRestPlan.IParams["contacts"] =
-      {
-        ...restParams.contacts,
-      };
+      [...restParams.contacts];
     const lowSide: readonly (readonly AutoMovieArchetypeQuadrupedBody.Bone[])[] =
       [
         AutoMovieArchetypeQuadrupedBody.BONES[
@@ -294,11 +292,10 @@ function support(
   for (const part of animal.parts) {
     if (part.transform === null)
       throw new RangeError(`Lateral rest requires a posed part ${part.id}`);
-    const posed: IAutoMovieModelPart = {
-      ...part,
-      transform: AutoMovieArchetypeFrame.compose(placement, part.transform),
-    };
-    const height: number = QuadrupedRestFloor(posed, cells);
+    const height: number = prepareQuadrupedRestFloor(
+      part,
+      cells,
+    )(AutoMovieArchetypeFrame.compose(placement, part.transform));
     lowest = Math.min(height, lowest);
     if (Object.hasOwn(barrel, part.id)) body = Math.min(body, height);
     bounds.push({ id: part.id, height });

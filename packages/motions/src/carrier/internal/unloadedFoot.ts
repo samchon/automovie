@@ -29,14 +29,15 @@ export function prepareUnloadedFoot(
   goal: IAutoMovieHumanLimbGoal,
   weight?: number,
 ) => IAutoMovieHumanLimbGoal {
+  const bend: ReturnType<typeof HumanMountPush.prepareBend> =
+    HumanMountPush.prepareBend(body);
   return (
     hip: IAutoMovieVector3,
     goal: IAutoMovieHumanLimbGoal,
     weight: number = 1,
   ): IAutoMovieHumanLimbGoal => {
     if (goal.rotation === undefined) return goal;
-    const bent: HumanMountPush.IBend | null = HumanMountPush.bend(
-      body,
+    const bent: HumanMountPush.IBend | null = bend(
       hip,
       goal.point,
       goal.bend,
@@ -48,7 +49,7 @@ export function prepareUnloadedFoot(
     return {
       ...goal,
       rotation: AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(bent.axis, excess),
+        AutoMovieEngineQuaternion.prepareAxisAngle(bent.axis)(excess),
         goal.rotation,
       ),
     };

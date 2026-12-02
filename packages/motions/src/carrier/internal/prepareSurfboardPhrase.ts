@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanSurfaceBoardContact } from "./HumanSurfaceBoardContact";
 import { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
 import { PrepareSurfboardPhraseData } from "./PrepareSurfboardPhraseData";
@@ -124,22 +124,20 @@ export function prepareSurfboardPhrase(
     limbs: {},
   };
   const proneBones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
-    resolveHumanPosture(body, pronePose).pose,
+    prepareResolveHumanPosture(body)(pronePose).pose,
   );
   const proneTurn: IAutoMovieQuaternion = humanPostureHeading(pronePose);
   const inverseProne: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.inverse(proneTurn);
   const proneHeight: number =
     AutoMovieEngineQuaternion.rotateVector(proneTurn, hips).y -
-    AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       sternum,
-      proneBones[AutoMovieEngineBoneIndex[sternum.bone]]!,
-    ).point.y;
-  const stanceMid: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    )(proneBones[AutoMovieEngineBoneIndex[sternum.bone]]!).point.y;
+  const stanceMid: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
     front,
     rear,
-    0.5,
-  );
+  )(0.5);
   const entryJoints: readonly AutoMovieHumanoidBone[] = Object.keys({
     ...start.joints,
     ...pronePose.joints,
@@ -215,13 +213,13 @@ export function prepareSurfboardPhrase(
   return {
     end: end,
     events: [
-      { name: "mount", share: phases.mount },
-      { name: "paddleEnd", share: phases.paddleEnd },
-      { name: "palms", share: phases.palms },
-      { name: "release", share: phases.release },
-      { name: "firstFoot", share: firstFoot },
-      { name: "feet", share: phases.feet },
-      { name: "settle", share: phases.settle },
+      { name: "mount", ratio: phases.mount },
+      { name: "paddleEnd", ratio: phases.paddleEnd },
+      { name: "palms", ratio: phases.palms },
+      { name: "release", ratio: phases.release },
+      { name: "firstFoot", ratio: firstFoot },
+      { name: "feet", ratio: phases.feet },
+      { name: "settle", ratio: phases.settle },
     ].sort(
       (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
         a.ratio - b.ratio,

@@ -30,6 +30,8 @@ export function prepareHumanLegGoalAt(
     side,
     "mtp",
   )();
+  const knee: ReturnType<typeof AutoMovieMotionHumanBend.prepareKnee> =
+    AutoMovieMotionHumanBend.prepareKnee(body, side);
   return (
     posture: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw">,
     point: IAutoMovieVector3,
@@ -40,7 +42,7 @@ export function prepareHumanLegGoalAt(
     formHumanLegGoal(
       point,
       rotation,
-      AutoMovieMotionHumanBend.knee(body, posture, side, heading),
+      knee(posture, heading),
       planted ? joint : undefined,
     );
 }

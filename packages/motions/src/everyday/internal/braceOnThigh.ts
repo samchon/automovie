@@ -168,11 +168,10 @@ export namespace braceOnThigh {
         0,
         prepareHandReach(
           body,
-          neutral,
           side,
           "palm",
           "flat",
-        )(AutoMovieEngineQuaternion.identity(), hand.normal),
+        )(neutral)(AutoMovieEngineQuaternion.identity(), hand.normal),
       ) + palmSagitta(body);
     const target: IAutoMovieMotionFrameTarget =
       segmentShare === undefined

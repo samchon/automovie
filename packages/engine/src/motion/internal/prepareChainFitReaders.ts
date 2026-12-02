@@ -66,11 +66,13 @@ function prepareFrames(
       props.jointAxes,
       props.restFrames,
     );
+  const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand | undefined =
+    poseResolution?.prepareBones([props.chain.effector]);
   const effector: (pose: IAutoMoviePose) => IAutoMovieChainBone =
-    poseResolution === undefined
+    demand === undefined
       ? (pose: IAutoMoviePose): IAutoMovieChainBone => resolve(pose)[index]!
       : (pose: IAutoMoviePose): IAutoMovieChainBone =>
-          poseResolution.resolve(pose, [props.chain.effector])[0]!;
+          demand.map(pose)[index]!;
   return {
     effector,
     rotation: (pose: IAutoMoviePose): IAutoMovieQuaternion =>

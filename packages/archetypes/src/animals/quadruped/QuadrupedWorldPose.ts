@@ -153,14 +153,14 @@ export namespace QuadrupedWorldPose {
    */
   export interface ICarriers {
     /*
-     * Carrier bone by non-bone part id.
+     * Carrier bone of each part at its place; none for a bone part.
      */
-    parts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>;
+    parts: readonly (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[];
 
     /*
-     * Carrier bone by contact id.
+     * Carrier bone of each contact at its place.
      */
-    contacts: Readonly<Record<string, AutoMovieArchetypeQuadrupedBody.Bone>>;
+    contacts: readonly AutoMovieArchetypeQuadrupedBody.Bone[];
   }
 
   /*

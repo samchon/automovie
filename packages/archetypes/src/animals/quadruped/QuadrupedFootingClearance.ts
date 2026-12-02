@@ -13,7 +13,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../AutoMovieArchetypeQuadrupedFooting";
-import { QuadrupedRestFloor } from "./QuadrupedRestFloor";
+import { prepareQuadrupedRestFloor } from "./QuadrupedRestFloor";
 
 /*
  * The least vertical lift that keeps every solid of a displayed model out of
@@ -59,21 +59,19 @@ export function QuadrupedFootingClearance(
       ...record,
       transform: AutoMovieArchetypeFrame.compose(placement, record.transform),
     };
+    const floor: (transform: IAutoMovieTransform | null) => number =
+      prepareQuadrupedRestFloor(part, cells);
     const [minX, maxX, minZ, maxZ]: number[] = SIDES.map(
       (rotation: IAutoMovieQuaternion): number =>
-        QuadrupedRestFloor(
-          {
-            ...part,
-            transform: AutoMovieArchetypeFrame.compose(
-              {
-                rotation,
-                translation: { x: 0, y: 0, z: 0 },
-                scale: AutoMovieArchetypeFrame.UNIT,
-              },
-              part.transform!,
-            ),
-          },
-          cells,
+        floor(
+          AutoMovieArchetypeFrame.compose(
+            {
+              rotation,
+              translation: { x: 0, y: 0, z: 0 },
+              scale: AutoMovieArchetypeFrame.UNIT,
+            },
+            part.transform!,
+          ),
         ),
     );
     for (const plane of scene.planes) {
@@ -90,22 +88,18 @@ export function QuadrupedFootingClearance(
         z: -plane.slope.z,
       });
       const rotation: IAutoMovieQuaternion = turn(normal, UP);
-      const separation: number = QuadrupedRestFloor(
-        {
-          ...part,
-          transform: AutoMovieArchetypeFrame.compose(
-            {
+      const separation: number = floor(
+        AutoMovieArchetypeFrame.compose(
+          {
+            rotation,
+            translation: AutoMovieEngineQuaternion.rotateVector(
               rotation,
-              translation: AutoMovieEngineQuaternion.rotateVector(
-                rotation,
-                AutoMovieEngineVector3.scale(plane.origin, -1),
-              ),
-              scale: AutoMovieArchetypeFrame.UNIT,
-            },
-            part.transform!,
-          ),
-        },
-        cells,
+              AutoMovieEngineVector3.scale(plane.origin, -1),
+            ),
+            scale: AutoMovieArchetypeFrame.UNIT,
+          },
+          part.transform!,
+        ),
       );
       if (separation < 0) lift = Math.max(lift, -separation / normal.y);
     }

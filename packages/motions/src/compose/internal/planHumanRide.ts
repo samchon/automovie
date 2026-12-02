@@ -205,11 +205,20 @@ function prepareRideSite(
   props: IAutoMovieMotionHumanBase.IRide<string>,
 ): (t: number) => IAutoMovieRigidTransform {
   if (props.feet === undefined)
-    return AutoMovieEngineMotionFrame.prepareTransform(scope, props.site);
+    return AutoMovieEngineMotionFrame.prepareTransform(
+      scope,
+      props.site,
+    )(props.site);
   const left: (t: number) => IAutoMovieRigidTransform =
-    AutoMovieEngineMotionFrame.prepareTransform(scope, props.feet.left);
+    AutoMovieEngineMotionFrame.prepareTransform(
+      scope,
+      props.feet.left,
+    )(props.feet.left);
   const right: (t: number) => IAutoMovieRigidTransform =
-    AutoMovieEngineMotionFrame.prepareTransform(scope, props.feet.right);
+    AutoMovieEngineMotionFrame.prepareTransform(
+      scope,
+      props.feet.right,
+    )(props.feet.right);
   return (t: number): IAutoMovieRigidTransform => mean([left(t), right(t)]);
 }
 

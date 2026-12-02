@@ -10,6 +10,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPreparedWeapon,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -18,7 +19,7 @@ import type {
 
 import { humanWeaponGirthArmRadii } from "../../compose/internal/humanWeaponGirthArmRadii";
 import { humanWeaponGirthLegRadii } from "../../compose/internal/humanWeaponGirthLegRadii";
-import { humanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
+import { prepareHumanCollidersDistanceToSegment } from "../../posture/internal/humanCollidersDistanceToSegment";
 
 /*
  * A striking limb as the capture audits it, measured on the displayed bones and
@@ -123,10 +124,18 @@ export namespace StrikingLimb {
     segment: IAutoMovieMotionHumanSegment,
     until: number,
   ): End {
-    const declared: End | undefined = segment.plan.record?.()?.limb;
+    // The strike's decisions ride on the one weapon of the motion that has them.
+    const declared: End | undefined = segment.motion.weapons
+      .find(
+        (weapon: IAutoMovieMotionHumanPreparedWeapon): boolean =>
+          weapon.record !== undefined,
+      )
+      ?.record?.()?.limb;
     if (declared !== undefined) return declared;
-    const start: Bones = performance.bones(subject)(segment.entryTime);
-    const mid: Bones = performance.bones(subject)(until);
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones(subject);
+    const start: Bones = bonesOf(segment.entryTime);
+    const mid: Bones = bonesOf(until);
     const punch: boolean = segment.name === "punch";
     const candidates: readonly End[] = punch
       ? ["leftHand", "rightHand"]
@@ -213,93 +222,109 @@ export namespace StrikingLimb {
    * strikes' own weapons carry (`humanWeaponGirthLegRadii`,
    * `humanWeaponGirthArmRadii`).
    * Parameter body: The limb's body.
-   * Parameter bones: Its posed bones.
    * Parameter limb: The end joint.
-   * Returns: The capsules, from the root outward.
+   * Returns: The reader of the capsules, from the root outward, from the limb's
+   * posed bones.
    */
-  export function capsules(
+  export function prepareCapsules(
     body: IAutoMovieMotionHumanBody,
-    bones: Bones,
     limb: End,
-  ): ICapsule[] {
+  ): (bones: Bones) => ICapsule[] {
     const s: AutoMovieHumanSide = side(limb);
     if (leg(limb)) {
-      const foot: IAutoMovieResolvedBone =
-        bones[AutoMovieEngineBoneIndex[`${s}Foot`]]!;
-      const knee: IAutoMovieVector3 =
-        bones[AutoMovieEngineBoneIndex[`${s}LowerLeg`]]!.worldPosition;
       const [thigh, shank, sole]: [
         readonly [number, number],
         readonly [number, number],
         readonly [number, number],
       ] = humanWeaponGirthLegRadii(body);
-      return [
-        {
-          name: "thigh",
-          a: bones[AutoMovieEngineBoneIndex[`${s}UpperLeg`]]!.worldPosition,
-          b: knee,
-          radius: thigh[0],
-          tail: thigh[1],
-        },
-        {
-          name: "shank",
-          a: knee,
-          b: foot.worldPosition,
-          radius: shank[0],
-          tail: shank[1],
-        },
-        {
-          name: "foot",
-          a: foot.worldPosition,
-          b: AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-            body.surfaces.sockets[s === "left" ? "ballLeft" : "ballRight"],
-            foot,
-          ).point,
-          radius: sole[0],
-          tail: sole[1],
-        },
-      ];
+      const ball: ReturnType<
+        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+      > =
+        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+          body.surfaces.sockets[s === "left" ? "ballLeft" : "ballRight"],
+        );
+      const hip: number = AutoMovieEngineBoneIndex[`${s}UpperLeg`];
+      const kneeAt: number = AutoMovieEngineBoneIndex[`${s}LowerLeg`];
+      const ankle: number = AutoMovieEngineBoneIndex[`${s}Foot`];
+      return (bones: Bones): ICapsule[] => {
+        const foot: IAutoMovieResolvedBone = bones[ankle]!;
+        const knee: IAutoMovieVector3 = bones[kneeAt]!.worldPosition;
+        return [
+          {
+            name: "thigh",
+            a: bones[hip]!.worldPosition,
+            b: knee,
+            radius: thigh[0],
+            tail: thigh[1],
+          },
+          {
+            name: "shank",
+            a: knee,
+            b: foot.worldPosition,
+            radius: shank[0],
+            tail: shank[1],
+          },
+          {
+            name: "foot",
+            a: foot.worldPosition,
+            b: ball(foot).point,
+            radius: sole[0],
+            tail: sole[1],
+          },
+        ];
+      };
     }
-    const hand: IAutoMovieResolvedBone =
-      bones[AutoMovieEngineBoneIndex[`${s}Hand`]]!;
-    const elbow: IAutoMovieVector3 =
-      bones[AutoMovieEngineBoneIndex[`${s}LowerArm`]]!.worldPosition;
-    const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-        body.surfaces.sockets[s === "left" ? "fistLeft" : "fistRight"],
-        hand,
-      ).point,
-      hand.worldPosition,
+    const fist: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      body.surfaces.sockets[s === "left" ? "fistLeft" : "fistRight"],
     );
-    const span: number = AutoMovieEngineVector3.length(reach);
     const [upper, [r]]: [
       readonly [number, number],
       readonly [number, number],
       readonly [number, number],
     ] = humanWeaponGirthArmRadii(body);
-    return [
-      {
-        name: "upper arm",
-        a: bones[AutoMovieEngineBoneIndex[`${s}UpperArm`]]!.worldPosition,
-        b: elbow,
-        radius: upper[0],
-        tail: upper[1],
-      },
-      { name: "forearm", a: elbow, b: hand.worldPosition, radius: r, tail: r },
-      {
-        name: "fist",
-        a: hand.worldPosition,
-        b: AutoMovieEngineVector3.add(
-          hand.worldPosition,
-          AutoMovieEngineVector3.scale(
-            reach,
-            Math.max(0, span - r) / Math.max(1e-9, span),
+    const shoulder: number = AutoMovieEngineBoneIndex[`${s}UpperArm`];
+    const elbowAt: number = AutoMovieEngineBoneIndex[`${s}LowerArm`];
+    const wrist: number = AutoMovieEngineBoneIndex[`${s}Hand`];
+    return (bones: Bones): ICapsule[] => {
+      const hand: IAutoMovieResolvedBone = bones[wrist]!;
+      const elbow: IAutoMovieVector3 = bones[elbowAt]!.worldPosition;
+      const reach: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        fist(hand).point,
+        hand.worldPosition,
+      );
+      const span: number = AutoMovieEngineVector3.length(reach);
+      return [
+        {
+          name: "upper arm",
+          a: bones[shoulder]!.worldPosition,
+          b: elbow,
+          radius: upper[0],
+          tail: upper[1],
+        },
+        {
+          name: "forearm",
+          a: elbow,
+          b: hand.worldPosition,
+          radius: r,
+          tail: r,
+        },
+        {
+          name: "fist",
+          a: hand.worldPosition,
+          b: AutoMovieEngineVector3.add(
+            hand.worldPosition,
+            AutoMovieEngineVector3.scale(
+              reach,
+              Math.max(0, span - r) / Math.max(1e-9, span),
+            ),
           ),
-        ),
-        radius: r,
-        tail: r,
-      },
-    ];
+          radius: r,
+          tail: r,
+        },
+      ];
+    };
   }
 
   /*
@@ -359,35 +384,52 @@ export namespace StrikingLimb {
    * capsules of the exact distance from the tapered capsule to the other body's
    * colliders.
    * Parameter body: The limb's body.
-   * Parameter bones: Its posed bones.
    * Parameter limb: The end joint.
    * Parameter other: The other body.
-   * Parameter others: The other body's posed bones.
-   * Returns: The gap, the other body's nearest bone and the limb's nearest
-   * capsule.
+   * Returns: The reader of the gap, the other body's nearest bone and the
+   * limb's nearest capsule, from the limb's posed bones and the other body's.
    */
-  export function gap(
+  export function prepareGap(
     body: IAutoMovieMotionHumanBody,
-    bones: Bones,
     limb: End,
     other: IAutoMovieMotionHumanBody,
-    others: Bones,
-  ): IGap {
-    let best: IGap = { distance: Infinity, bone: undefined, part: "nothing" };
-    for (const c of capsules(body, bones, limb)) {
-      const near: IAutoMovieMotionHumanColliders.IDistance =
-        humanCollidersDistanceToSegment(other, others, c.a, c.b, [
-          c.radius,
-          c.tail,
-        ]);
-      if (near.distance < best.distance)
-        best = {
-          distance: near.distance,
-          bone: near.bone,
-          part: c.name,
-        };
-    }
-    return best;
+  ): (bones: Bones, others: Bones) => IGap {
+    const capsules: ReturnType<typeof prepareCapsules> = prepareCapsules(
+      body,
+      limb,
+    );
+    // The taper of each capsule is the limb's own, so its distance reader is
+    // prepared once for the pair of bodies, by the capsule's place in the limb.
+    const arm: readonly [
+      readonly [number, number],
+      readonly [number, number],
+      readonly [number, number],
+    ] = humanWeaponGirthArmRadii(body);
+    const tapers: readonly (readonly [number, number])[] = leg(limb)
+      ? humanWeaponGirthLegRadii(body)
+      : [arm[0], [arm[1][0], arm[1][0]], [arm[1][0], arm[1][0]]];
+    const distances: readonly ReturnType<
+      typeof prepareHumanCollidersDistanceToSegment
+    >[] = tapers.map((taper) =>
+      prepareHumanCollidersDistanceToSegment(other, taper),
+    );
+    return (bones: Bones, others: Bones): IGap => {
+      let best: IGap = { distance: Infinity, bone: undefined, part: "nothing" };
+      const posed: ICapsule[] = capsules(bones);
+      for (let i: number = 0; i < posed.length; i++) {
+        const c: ICapsule = posed[i]!;
+        const near: IAutoMovieMotionHumanColliders.IDistance = distances[i]!(
+          others,
+        )(c.a, c.b);
+        if (near.distance < best.distance)
+          best = {
+            distance: near.distance,
+            bone: near.bone,
+            part: c.name,
+          };
+      }
+      return best;
+    };
   }
 
   /** The `body` argument of `length`. */

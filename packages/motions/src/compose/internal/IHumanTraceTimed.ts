@@ -16,6 +16,6 @@ export interface IHumanTraceTimed {
   pivot: IAutoMovieVector3;
   timed: IHumanTracePathTimed;
   size: IHumanTraceSize;
-  uses: IAutoMovieMotionHumanDefault.IUse[];
+  uses: readonly IAutoMovieMotionHumanDefault.IUse[];
   local: (t: number) => IAutoMovieVector3;
 }

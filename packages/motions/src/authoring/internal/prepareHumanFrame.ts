@@ -92,11 +92,11 @@ export function prepareHumanFrame(
       const transformOf: (
         values: IAutoMovieMotionFrameTarget.IEntity,
       ) => (film: number) => IAutoMovieRigidTransform =
-        AutoMovieEngineMotionFrame.prepareTransformOf(scope, read.shape);
+        AutoMovieEngineMotionFrame.prepareTransform(scope, read.shape);
       const sampleOf: (
         values: IAutoMovieMotionFrameTarget.IEntity,
       ) => (film: number) => IAutoMovieMotionFrameSample =
-        AutoMovieEngineMotionFrame.prepareSampleOf(scope, read.shape);
+        AutoMovieEngineMotionFrame.prepareSample(scope, read.shape);
       return {
         at: (t: number): IAutoMovieRigidTransform =>
           transformOf(read.at(offset + t))(offset + t),
@@ -105,9 +105,9 @@ export function prepareHumanFrame(
       };
     }
     const at: (film: number) => IAutoMovieRigidTransform =
-      AutoMovieEngineMotionFrame.prepareTransform(scope, read.fixed);
+      AutoMovieEngineMotionFrame.prepareTransform(scope, read.fixed)(read.fixed);
     const sample: (film: number) => IAutoMovieMotionFrameSample =
-      AutoMovieEngineMotionFrame.prepareSample(scope, read.fixed);
+      AutoMovieEngineMotionFrame.prepareSample(scope, read.fixed)(read.fixed);
     return {
       at: (t: number): IAutoMovieRigidTransform => at(offset + t),
       sample: (t: number): IAutoMovieMotionFrameSample => sample(offset + t),

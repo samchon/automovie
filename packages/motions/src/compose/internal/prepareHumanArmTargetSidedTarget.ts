@@ -23,7 +23,7 @@ export function prepareHumanArmTargetSidedTarget(
   >,
 ) => IAutoMovieMotionHumanArmTarget.ISided {
   const offset: IAutoMovieVector3 = Object.freeze({
-    ...HumanHand.offset(body, side, surface, shape).point,
+    ...HumanHand.prepareOffset(body, side, surface, shape)().point,
   });
   return (
     placement: Omit<

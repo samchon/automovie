@@ -26,12 +26,12 @@ export namespace crutchStairsFlight {
     /*
      * Lift, seconds since the climb's start.
      */
-    from: number;
+    start: number;
 
     /*
      * Plant, seconds since the climb's start.
      */
-    to: number;
+    end: number;
 
     /*
      * The level left.
@@ -112,8 +112,8 @@ export namespace crutchStairsFlight {
       (_v: unknown, i: number): IMove => {
         const t: number = ready + i * step;
         return sign > 0
-          ? { from: t + step / 2, to: t + step, level: i }
-          : { from: t, to: t + step / 2, level: i };
+          ? { start: t + step / 2, end: t + step, level: i }
+          : { start: t, end: t + step / 2, level: i };
       },
     );
     return {
@@ -201,10 +201,10 @@ export namespace crutchStairsFlight {
         rotation: start.rotation,
       };
     }
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     function clamp(v: number): number {
-      return AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, Math.max(0, v)),
-      );
+      return share(Math.min(1, Math.max(0, v)));
     }
     // Each move's window, its two levels and the frame its crutch rests in
     // after it.
@@ -213,9 +213,8 @@ export namespace crutchStairsFlight {
         const a: IAutoMovieVector3 = level(climb, move.level);
         const b: IAutoMovieVector3 = level(climb, move.level + 1);
         return {
-          start: move.from,
-          end: move.to,
-          span: move.to - move.from,
+          start: move.start,
+          end: move.end,
           a,
           run: b.z - a.z,
           rested: place(b),
@@ -238,7 +237,7 @@ export namespace crutchStairsFlight {
         const done: number = ended(t);
         return done === 0 ? planted : legs[done - 1]!.rested;
       }
-      const s: number = (t - leg.start) / leg.span;
+      const s: number = (t - leg.start) / (leg.end - leg.start);
       const along: number =
         climb.sign > 0 ? clamp((s - 0.3) / 0.7) : clamp(s / 0.6);
       const rise: number =
@@ -260,7 +259,6 @@ export namespace crutchStairsFlight {
   interface ILeg {
     start: number;
     end: number;
-    span: number;
     a: IAutoMovieVector3;
     run: number;
     rested: IAutoMovieRigidTransform;

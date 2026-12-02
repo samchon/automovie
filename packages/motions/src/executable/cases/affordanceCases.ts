@@ -11,13 +11,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { operate } from "../../affordance/internal/operate";
+import { operateState } from "../../affordance/internal/operateState";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
-import { motionCaseSocket } from "./internal/motionCaseSocket";
+import { prepareMotionCaseSocket } from "./internal/motionCaseSocket";
 
 /*
  * Capture cases of the articulated affordances family, each from quiet standing
@@ -108,41 +108,37 @@ export function affordanceCases(
       function progress(t: number): number {
         return t <= start ? 0 : t >= end ? 1 : (t - start) / (end - start);
       }
+      const bonesOf: ReturnType<typeof performance.bones> =
+        performance.bones("a");
+      // The hand's surface by film second, prepared for the mechanism.
+      const tip: ReturnType<typeof HumanHand.prepareFrame> =
+        HumanHand.prepareFrame(who.body, "right", "indexTip", "point");
+      const grip: ReturnType<typeof prepareMotionCaseSocket> =
+        prepareMotionCaseSocket(who.body, performance, "a", "gripRight");
       function surfaceAt(t: number): IAutoMovieVector3 {
-        return mechanism.kind === "button"
-          ? HumanHand.frame(
-              who.body,
-              performance.bones("a")(t),
-              "right",
-              "indexTip",
-              "point",
-            ).point
-          : motionCaseSocket(who.body, performance, "a", t, "gripRight");
+        return mechanism.kind === "button" ? tip(bonesOf(t)).point : grip(t);
       }
+      const stateAt: ReturnType<typeof operateState.prepare> =
+        operateState.prepare(mechanism, rest, hinge);
       // The plan moves the part on the clock's minimum-jerk progress.
       function smooth(t: number): number {
         const u: number = progress(t);
         return u * u * u * (10 - 15 * u + 6 * u * u);
       }
-      let worst: IAffordanceCasesWorst = { value: 0, at: ready };
+      let worst: IAffordanceCasesWorst = { value: 0, time: ready };
       for (let t: number = ready; t <= relax + 1e-9; t += 1 / 24) {
-        const want: IAutoMovieVector3 = operate.state(
-          mechanism,
-          rest,
-          hinge,
-          smooth(t),
-        ).point;
+        const want: IAutoMovieVector3 = stateAt(smooth(t)).point;
         const gap: number = AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(surfaceAt(t), want),
         );
-        if (gap > worst.value) worst = { value: gap, at: t };
+        if (gap > worst.value) worst = { value: gap, time: t };
       }
       const verdicts: IMotionCaptureCase.IVerdict[] = [
         ...everydayVerdicts.standard(performance, "a", who.body),
         {
           name: "hand on the moving part within 10 mm",
           passed: worst.value <= 0.01,
-          detail: `${(worst.value * 1000).toFixed(1)} mm, worst at ${worst.at.toFixed(2)} s`,
+          detail: `${(worst.value * 1000).toFixed(1)} mm, worst at ${worst.time.toFixed(2)} s`,
         },
       ];
       if (mechanism.kind === "button") {
@@ -182,8 +178,7 @@ export function affordanceCases(
       }
       if (mechanism.kind === "knob") {
         function turn(t: number) {
-          return performance.bones("a")(t)[AutoMovieEngineBoneIndex.rightHand]!
-            .worldRotation;
+          return bonesOf(t)[AutoMovieEngineBoneIndex.rightHand]!.worldRotation;
         }
         // The shorter of the two quaternions of one rotation (w >= 0), so a
         // turn reads within a half circle either way and not as its
@@ -233,7 +228,7 @@ export function affordanceCases(
 /*
  * The record of `IAffordanceCasesWorst`'s site.
  */
-type IAffordanceCasesWorst = { value: number; at: number };
+type IAffordanceCasesWorst = { value: number; time: number };
 
 /*
  * The record of `IAffordanceCasesMechanismsItem`'s site.

@@ -18,7 +18,7 @@ import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrup
 import { QuadrupedJoints } from "./quadruped/QuadrupedJoints";
 import { QuadrupedPose } from "./quadruped/QuadrupedPose";
 import type { QuadrupedPosePlan } from "./quadruped/QuadrupedPosePlan";
-import { QuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
+import { prepareQuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
 import { QuadrupedRestLimb } from "./quadruped/QuadrupedRestLimb";
 
 /** Plans an authored standing, sternal-rest and rise cycle for a quadruped. */
@@ -82,16 +82,13 @@ export namespace AutoMovieArchetypeQuadrupedRest {
       fore: directions(params.folded.fore),
       hind: directions(params.folded.hind),
     };
-    const partCarriers: Readonly<
-      Record<string, AutoMovieArchetypeQuadrupedBody.Bone>
-    > = {
-      ...params.parts,
-    };
-    const contactCarriers: Readonly<
-      Record<string, AutoMovieArchetypeQuadrupedBody.Bone>
-    > = {
+    const partCarriers: readonly (
+      | AutoMovieArchetypeQuadrupedBody.Bone
+      | undefined
+    )[] = [...params.parts];
+    const contactCarriers: readonly AutoMovieArchetypeQuadrupedBody.Bone[] = [
       ...params.contacts,
-    };
+    ];
     const prepared: QuadrupedPosePlan.IPrepared<Id, Dimension> = QuadrupedPose(
       animal,
       partCarriers,
@@ -125,7 +122,16 @@ export namespace AutoMovieArchetypeQuadrupedRest {
       (part: IAutoMovieModelPart): IAutoMovieModelPart => structuredClone(part),
     );
     const cells: AutoMovieArchetype["convexCells"] = animal.convexCells;
-    for (const part of animal.parts) QuadrupedRestFloor(part, cells);
+    // Each part's floor reader, at the part's place; every posed model keeps the parts in order.
+    const floors: readonly ((transform: IAutoMovieTransform | null) => number)[] =
+      animal.parts.map(
+        (
+          part: IAutoMovieModelPart,
+        ): ((transform: IAutoMovieTransform | null) => number) =>
+          prepareQuadrupedRestFloor(part, cells),
+      );
+    for (const [place, part] of animal.parts.entries())
+      floors[place]!(part.transform);
     const trunk: IAutoMovieModelPart = bar("trunk");
     const tilt: (angleDeg: number) => IAutoMovieTransform["rotation"] =
       AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
@@ -141,7 +147,13 @@ export namespace AutoMovieArchetypeQuadrupedRest {
         trunk.transform!,
       ),
     };
-    const lowRoot: number = floorY - QuadrupedRestFloor(rotatedTrunk, cells);
+    const lowRoot: number =
+      floorY -
+      floors[
+        animal.parts.findIndex(
+          (part: IAutoMovieModelPart): boolean => part.id === "trunk",
+        )
+      ]!(rotatedTrunk.transform);
 
     // The smallest sole correction preserves the reach of a source limb that
     // already stands straight; the remaining legs flex onto their own soles.
@@ -158,7 +170,7 @@ export namespace AutoMovieArchetypeQuadrupedRest {
               AutoMovieArchetypeQuadrupedBody.BONES[limb][3],
             );
             terminals[limb] = terminal;
-            return QuadrupedRestFloor(terminal);
+            return prepareQuadrupedRestFloor(terminal)(terminal.transform);
           },
         ),
       );
@@ -328,8 +340,8 @@ export namespace AutoMovieArchetypeQuadrupedRest {
       }
       let lowest: number = Infinity;
       let belly: number = Infinity;
-      for (const part of posed.parts) {
-        const clearance: number = QuadrupedRestFloor(part, cells) - floorY;
+      for (const [place, part] of posed.parts.entries()) {
+        const clearance: number = floors[place]!(part.transform) - floorY;
         lowest = Math.min(lowest, clearance);
         if (part.id === "trunk") belly = clearance;
         if (clearance < -roundoff)

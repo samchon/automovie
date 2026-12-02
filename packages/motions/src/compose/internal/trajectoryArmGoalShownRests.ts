@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanArmAnglesAngles } from "./AutoMovieMotionHumanArmAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareHumanArmObservationLimbs } from "./humanArmObservationReaching";
@@ -53,6 +53,8 @@ export function prepareTrajectoryArmGoalShownRests(
   arms: readonly ITrajectoryArmGoalArm[],
 ): (start: number) => readonly IAutoMovieMotionHumanArmAngles.IAngles[] {
   const body: IAutoMovieMotionHumanBody = context.body;
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   const events: readonly number[] = plan.events.map(
     (event: IAutoMovieMotionEvent): number => event.ratio * plan.end,
   );
@@ -61,6 +63,7 @@ export function prepareTrajectoryArmGoalShownRests(
       const left: boolean = arm.side === "left";
       return {
         limb: left ? "leftArm" : "rightArm",
+        seed: prepareReadHumanLimbSeed(body, left ? "leftArm" : "rightArm"),
         goal: left
           ? ({ limbs }) => limbs.leftArm
           : ({ limbs }) => limbs.rightArm,
@@ -92,7 +95,7 @@ export function prepareTrajectoryArmGoalShownRests(
     // An arm with no goal before its trajectory: the plan's own joints.
     const own: IAutoMoviePose | undefined =
       written.length < members.length
-        ? resolveHumanPosture(body, withoutArms(at, members)).pose
+        ? resolve(withoutArms(at, members)).pose
         : undefined;
     if (written.length === 0)
       return members.map(
@@ -106,14 +109,11 @@ export function prepareTrajectoryArmGoalShownRests(
     const entered: IAutoMoviePose = written.reduce(
       (pose: IAutoMoviePose, { posed, rest }: IArm): IAutoMoviePose =>
         posed(pose, rest()),
-      resolveHumanPosture(body, withoutArms(shown(0), written)).pose,
+      resolve(withoutArms(shown(0), written)).pose,
     );
     const entry: Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>> = {};
-    for (const { limb } of written) {
-      const seed: IAutoMovieSwivelSeed | null = prepareReadHumanLimbSeed(
-        body,
-        limb,
-      )(entered);
+    for (const { limb, seed: read } of written) {
+      const seed: IAutoMovieSwivelSeed | null = read(entered);
       if (seed === null) continue;
       if (limb === "leftArm") entry.leftArm = seed;
       else entry.rightArm = seed;
@@ -138,7 +138,7 @@ export function prepareTrajectoryArmGoalShownRests(
     )
       ? seeds.rightArm
       : undefined;
-    const pose: IAutoMoviePose = resolveHumanPosture(body, at, {
+    const pose: IAutoMoviePose = resolve(at, {
       near: {
         ...(left === undefined ? {} : { leftArm: prescribed(left) }),
         ...(right === undefined ? {} : { rightArm: prescribed(right) }),
@@ -162,6 +162,11 @@ interface IArm {
    * Its limb.
    */
   limb: TrajectoryArmGoalLimb;
+
+  /*
+   * Its swivel and branch in a pose.
+   */
+  seed: ReturnType<typeof prepareReadHumanLimbSeed>;
 
   /*
    * Its goal in a posture.

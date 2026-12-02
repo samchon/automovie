@@ -28,14 +28,14 @@ import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHum
 import { HumanSupportCarry } from "./HumanSupportCarry";
 import { HumanSupportFrame } from "./HumanSupportFrame";
 import { checkSupportTransferDock } from "./checkSupportTransferDock";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
 /*
  * Plan one staged, level boarding transfer. LA Metro asks passengers to wait
@@ -124,6 +124,11 @@ export function supportTransfer(
   const entryBones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
     entry.pose,
   );
+  // Translate the entry's stance to the landing station, keeping its width.
+  const mean: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
+    feet.left.ankle,
+    feet.right.ankle,
+  )(0.5);
   // A foot's lowest sole at the entry and the placement it lands at, both
   // admitted against the platform and the deck.
   function land(
@@ -133,11 +138,8 @@ export function supportTransfer(
   ): IStance {
     const support: IAutoMovieMotionHumanContactWindow.ISupport =
       HumanSupportFrame.contact(context, part);
-    const sockets: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
-      body,
-      entryBones,
-      side,
-    );
+    const sockets: IAutoMovieMotionHumanFoot.ISocket[] =
+      prepareHumanFootSockets(body, side)(entryBones);
     const sole: IAutoMovieMotionHumanFoot.ISocket = sockets.reduce(
       (
         low: IAutoMovieMotionHumanFoot.ISocket,
@@ -163,24 +165,19 @@ export function supportTransfer(
         "Start with both feet planted inside the platform surface",
       );
 
-    // Translate the entry's stance to the landing station, keeping its width.
-    const mean: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-      feet.left.ankle,
-      feet.right.ankle,
-      0.5,
-    );
     const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       standing.ankle,
       mean,
     );
-    const goal: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
-      body,
-      side,
-      { type: "socket", socket: "sole" },
-      AutoMovieEngineVector3.add(at, { ...d, y: 0 }),
-      humanFootHeading(standing.rotation),
-      0,
-    );
+    const goal: IAutoMovieMotionHumanFoot.IPlacement =
+      prepareHumanFootPivotPlacement(body, side, {
+        type: "socket",
+        socket: "sole",
+      })(
+        AutoMovieEngineVector3.add(at, { ...d, y: 0 }),
+        humanFootHeading(standing.rotation),
+        0,
+      );
     const distance: number = AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(goal.ankle, standing.ankle),
     );
@@ -191,12 +188,11 @@ export function supportTransfer(
         "A sole would need more than the draft's short-step reach",
         "Bring the landing station closer to the entry stance",
       );
-    if (
-      HUMAN_FOOT_SOCKETS.some(
-        (socket): boolean =>
-          !inTo(prepareHumanFootPoint(body, side, socket)(goal)),
-      )
-    )
+    const points: ReturnType<ReturnType<typeof prepareHumanFootPoint>>[] =
+      HUMAN_FOOT_SOCKETS.map((socket) =>
+        prepareHumanFootPoint(body, side, socket)(),
+      );
+    if (points.some((point): boolean => !inTo(point(goal))))
       refuse(
         "landing",
         side,
@@ -240,8 +236,13 @@ export function supportTransfer(
     HumanSupportCarry.prepareOf(from.frame(start), from.frame);
   const deckCarry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
     HumanSupportCarry.prepareOf(to.frame(start), to.frame);
+  // The deck's frame where the dock check left it (`checkSupportTransferDock`
+  // reads it once there, or takes the frame of a deck proven at rest).
   const dockedCarry: (t: number) => IAutoMovieMotionHumanSupportCarry.ICarry =
-    HumanSupportCarry.prepareOf(to.frame(start + dockEnd), to.frame);
+    HumanSupportCarry.prepareOf(
+      to.rests ? to.propFrame : to.frame(start + dockEnd),
+      to.frame,
+    );
   const lowerPosture: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPosture = prepareLowerHumanPosture(body)();
@@ -264,6 +265,8 @@ export function supportTransfer(
       progress: prepareMotionIntervalProgress(off, on),
       target: stance.target,
       anchor: stance.anchor.socket,
+      anchored: prepareHumanFootOffset(body, side, stance.anchor.socket),
+      soled: prepareHumanFootOffset(body, side, "sole"),
       entryToes: entryToes ?? 0,
       knee: { ...rest, z: rest.z + 1 },
     };
@@ -314,37 +317,32 @@ export function supportTransfer(
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
       ...entry.posture.joints,
     };
+    const kneeAt: ReturnType<typeof prepareHumanFramePoint> =
+      prepareHumanFramePoint({ origin: root, yaw: base.yaw });
     // A foot's goal between the entry and the landing, and its toes' flexion.
     function swing(leg: ILeg): { goal: IAutoMovieHumanLimbGoal; toes: number } {
       const s: number = leg.progress(ratio);
-      const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      const ankle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
         source.point(leg.standing.ankle),
         deck.point(leg.target.ankle),
-        s,
-      );
+      )(s);
       ankle.y += lift * 4 * s * (1 - s);
       const toes: number = leg.entryToes * (1 - s);
       const planted: boolean = ratio <= leg.off || ratio >= leg.on;
       const goal: IAutoMovieHumanLimbGoal = {
         point: ankle,
-        bend: humanFramePoint({ origin: root, yaw: base.yaw }, leg.knee),
-        rotation: AutoMovieEngineQuaternion.slerp(
+        bend: kneeAt(leg.knee),
+        rotation: AutoMovieEngineQuaternion.prepareSlerp(
           AutoMovieEngineQuaternion.multiply(
             source.turn,
             leg.standing.rotation,
           ),
           AutoMovieEngineQuaternion.multiply(deck.turn, leg.target.rotation),
-          s,
-        ),
+        )(s),
         ...(planted
           ? {
               planted,
-              contact: humanFootOffset(
-                body,
-                leg.side,
-                ratio <= leg.off ? leg.anchor : "sole",
-                toes,
-              ),
+              contact: (ratio <= leg.off ? leg.anchored : leg.soled)(toes),
             }
           : {}),
       };
@@ -445,7 +443,7 @@ export namespace supportTransfer {
 /*
  * The alternatives of `SupportTransferContext`'s site.
  */
-type SupportTransferContext = "body" | "entry" | "params" | "prop" | "start";
+type SupportTransferContext = "body" | "entry" | "params" | "prop" | "offset";
 /*
  * The alternatives of `SurfaceAxis`'s site.
  */
@@ -613,6 +611,8 @@ interface ILeg {
   progress: (t: number) => number;
   target: IAutoMovieMotionHumanFoot.IPlacement;
   anchor: IAutoMovieMotionHumanFoot.ISocket["socket"];
+  anchored: ReturnType<typeof prepareHumanFootOffset>;
+  soled: ReturnType<typeof prepareHumanFootOffset>;
   entryToes: number;
   knee: IAutoMovieVector3;
 }
@@ -622,15 +622,15 @@ interface ILeg {
  */
 function plant(
   part: "leftFoot" | "rightFoot",
-  from: number,
-  to: number,
+  start: number,
+  end: number,
   subject: string,
 ): IAutoMovieMotionHumanContactWindow {
   return {
     part,
     kind: "plant",
-    start: from,
-    end: to,
+    start,
+    end,
     support: { kind: "prop", subject },
   };
 }

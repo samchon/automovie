@@ -260,7 +260,7 @@ export namespace AutoMovieArchetypePassage {
       Math.max(
         from,
         ...participants.map(
-          (participant: IParticipant): number => participant.plan.duration,
+          (participant: IParticipant): number => participant.plan.end,
         ),
       );
     AutoMovieArchetypePassageSearch.admitWindow(

@@ -82,13 +82,13 @@ export function humanTracePathTime(
       (k: number): number => pieces[k]!.start,
     );
   return {
-    duration: pieces.at(-1)?.end ?? 0,
+    end: pieces.at(-1)?.end ?? 0,
     surfaces: pieces
       .filter((piece: IPiece): boolean => piece.surface)
       .map(
         (piece: IPiece): IHumanTracePathSpan => ({
-          from: piece.start,
-          to: piece.end,
+          start: piece.start,
+          end: piece.end,
         }),
       ),
     at: (t: number): IAutoMovieVector3 => {

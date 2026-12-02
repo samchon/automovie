@@ -6,9 +6,10 @@ import type { IHumanTracePathSpan } from "./IHumanTracePathSpan";
  */
 export interface IHumanTracePathTimed {
   /*
-   * The time-optimal duration under the limits, seconds.
+   * The second the time-optimal timing under the limits ends, seconds from its
+   * start at 0.
    */
-  duration: number;
+  end: number;
 
   /*
    * The stretches of the timing that lie on the surface, in order, seconds
@@ -18,7 +19,7 @@ export interface IHumanTracePathTimed {
 
   /*
    * The point at a second of the time-optimal timing, metres in the frame;
-   * the first point before 0 and the last after `duration`.
+   * the first point before 0 and the last after `end`.
    */
   at(t: number): IAutoMovieVector3;
 }

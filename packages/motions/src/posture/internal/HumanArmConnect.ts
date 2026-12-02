@@ -4,7 +4,8 @@ import type { IHumanRandomSeedsState } from "./IHumanRandomSeedsState";
 import { createHumanRandomSeeds } from "./createHumanRandomSeeds";
 import { nextHumanRandomSeed } from "./nextHumanRandomSeed";
 import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
-import { humanMersenneTwisterUniformReal } from "./humanMersenneTwisterUniformReal";
+import { prepareHumanMersenneTwisterUniformReal } from "./humanMersenneTwisterUniformReal";
+import type { IHumanMersenneTwisterDrawn } from "./humanMersenneTwisterNext";
 import { humanMersenneTwisterCreate } from "./humanMersenneTwisterCreate";
 import { humanMersenneTwisterUniform01 } from "./humanMersenneTwisterUniform01";
 
@@ -157,9 +158,21 @@ export namespace HumanArmConnect {
     const seeds: IHumanRandomSeedsState = createHumanRandomSeeds(
       HUMAN_RANDOM_SEEDS_DEFAULT_SEED,
     );
-    const simplifying: IHumanMersenneTwisterState = humanMersenneTwisterCreate(nextHumanRandomSeed(seeds));
-    const repairing: IHumanMersenneTwisterState = humanMersenneTwisterCreate(nextHumanRandomSeed(seeds));
-    const sampling: IHumanMersenneTwisterState = humanMersenneTwisterCreate(nextHumanRandomSeed(seeds));
+    const first: ReturnType<typeof nextHumanRandomSeed> =
+      nextHumanRandomSeed(seeds);
+    const second: ReturnType<typeof nextHumanRandomSeed> =
+      nextHumanRandomSeed(first.state);
+    const third: ReturnType<typeof nextHumanRandomSeed> =
+      nextHumanRandomSeed(second.state);
+    const simplifying: IHumanMersenneTwisterState = humanMersenneTwisterCreate(
+      first.value,
+    );
+    const repairing: IHumanMersenneTwisterState = humanMersenneTwisterCreate(
+      second.value,
+    );
+    let sampling: IHumanMersenneTwisterState = humanMersenneTwisterCreate(
+      third.value,
+    );
     const fired: ReturnType<typeof HumanArmPathSimplify.prepareFired> =
       HumanArmPathSimplify.prepareFired(ITERATIONS);
     const smooth: ReturnType<typeof HumanArmPathSimplify.prepareSmooth> =
@@ -187,7 +200,9 @@ export namespace HumanArmConnect {
 
       // Grow toward a uniform sample, then connect the other tree toward the
       // state added.
-      const sample: number[] = space.sample(sampling);
+      const drawn: ISampled = space.sample(sampling);
+      sampling = drawn.state;
+      const sample: number[] = drawn.sample;
       const grown: IGrowth = grow(tree, sample, false);
       if (grown.node === undefined) continue;
       tree.nodes.push(grown.node);
@@ -265,6 +280,28 @@ export namespace HumanArmConnect {
       draws[disc.y] = { ...draws[disc.y]!, disc };
     }
     const time: [number, number] = [query.start[dims]!, query.goal[dims]!];
+    // The uniform draws of a coordinate and of the time, fixed with the space.
+    const reals: readonly (
+      | ((state: IHumanMersenneTwisterState) => IHumanMersenneTwisterDrawn)
+      | undefined
+    )[] = draws.map(
+      ({
+        low,
+        high,
+        disc,
+      }: IDraw):
+        | ((state: IHumanMersenneTwisterState) => IHumanMersenneTwisterDrawn)
+        | undefined =>
+        disc === undefined
+          ? prepareHumanMersenneTwisterUniformReal(low, high)
+          : undefined,
+    );
+    const clock: (
+      state: IHumanMersenneTwisterState,
+    ) => IHumanMersenneTwisterDrawn = prepareHumanMersenneTwisterUniformReal(
+      time[0],
+      time[1],
+    );
     const joints: number = Math.hypot(
       ...query.low.map(
         (low: number, i: number): number => query.high[i]! - low,
@@ -343,13 +380,18 @@ export namespace HumanArmConnect {
           queue[next]!;
         const mid: number = Math.floor((first + second) / 2);
         const q: number[] = along(mid / nd);
-        const state: State = reading.state(q);
         const [near, far]: [
           Cover<State> | undefined,
           Cover<State> | undefined,
         ] = mid - from <= to - mid ? [before, after] : [after, before];
+        // The state is made at the first comparison, where a neighbour has a
+        // cover to compare it with.
+        const state: State | undefined =
+          near === undefined && far === undefined
+            ? undefined
+            : reading.state(q);
         let cover: Cover<State> | null | undefined;
-        if (near?.(state) !== true && far?.(state) !== true) {
+        if (near?.(state!) !== true && far?.(state!) !== true) {
           cover = reading.cover(q);
           if (cover === null) return false;
         }
@@ -385,21 +427,30 @@ export namespace HumanArmConnect {
       // `sampleUniform` within the space's own bounds: a disc's pair
       // uniformly within the disc (r = R sqrt(u), theta = 2 pi v), every other
       // coordinate within its range, then the time.
-      sample: (rng: IHumanMersenneTwisterState): number[] => {
+      sample: (rng: IHumanMersenneTwisterState): ISampled => {
         const q: number[] = new Array<number>(dims + 1).fill(0);
+        let state: IHumanMersenneTwisterState = rng;
         for (let i: number = 0; i < dims; ++i) {
-          const { low, high, disc }: IDraw = draws[i]!;
-          if (disc === undefined)
-            q[i] = humanMersenneTwisterUniformReal(rng, low, high);
-          else if (disc.x === i) {
-            const r: number = disc.radius * Math.sqrt(humanMersenneTwisterUniform01(rng));
-            const theta: number = 2 * Math.PI * humanMersenneTwisterUniform01(rng);
+          const { disc }: IDraw = draws[i]!;
+          if (disc === undefined) {
+            const real: IHumanMersenneTwisterDrawn = reals[i]!(state);
+            q[i] = real.value;
+            state = real.state;
+          } else if (disc.x === i) {
+            const radial: IHumanMersenneTwisterDrawn =
+              humanMersenneTwisterUniform01(state);
+            const turn: IHumanMersenneTwisterDrawn =
+              humanMersenneTwisterUniform01(radial.state);
+            state = turn.state;
+            const r: number = disc.radius * Math.sqrt(radial.value);
+            const theta: number = 2 * Math.PI * turn.value;
             q[disc.x] = r * Math.cos(theta);
             q[disc.y] = r * Math.sin(theta);
           }
         }
-        q[dims] = humanMersenneTwisterUniformReal(rng, time[0], time[1]);
-        return q;
+        const last: IHumanMersenneTwisterDrawn = clock(state);
+        q[dims] = last.value;
+        return { sample: q, state: last.state };
       },
       range: RANGE,
       time,
@@ -507,14 +558,17 @@ export namespace HumanArmConnect {
   ): number[] | null {
     const dims: number = query.low.length;
     const state: number[] = [...query.start];
+    let drawing: IHumanMersenneTwisterState = rng;
     for (let c: number = 0; c < ATTEMPTS; ++c)
       for (let i: number = 0; i < dims; ++i) {
         const reach: number = JIGGLE * (query.high[i]! - query.low[i]!);
-        state[i] = humanMersenneTwisterUniformReal(
-          rng,
-          Math.max(query.low[i]!, query.start[i]! - reach),
-          Math.min(query.high[i]!, query.start[i]! + reach),
-        );
+        const drawn: IHumanMersenneTwisterDrawn =
+          prepareHumanMersenneTwisterUniformReal(
+            Math.max(query.low[i]!, query.start[i]! - reach),
+            Math.min(query.high[i]!, query.start[i]! + reach),
+          )(drawing);
+        state[i] = drawn.value;
+        drawing = drawn.state;
         if (query.valid(state)) return state;
       }
     return null;
@@ -526,7 +580,7 @@ export namespace HumanArmConnect {
     /*
      * A uniform sample (`CompoundStateSampler::sampleUniform`).
      */
-    sample: (rng: IHumanMersenneTwisterState) => number[];
+    sample: (rng: IHumanMersenneTwisterState) => ISampled;
 
     /*
      * Whether a state is valid (`StateValidityChecker::isValid`).
@@ -555,6 +609,14 @@ export namespace HumanArmConnect {
     velocities: number[];
   }
 
+
+  /*
+   * A uniform sample and the generator advanced past its draws.
+   */
+  interface ISampled {
+    sample: number[];
+    state: IHumanMersenneTwisterState;
+  }
 
   /*
    * What a coordinate draws of a uniform sample.

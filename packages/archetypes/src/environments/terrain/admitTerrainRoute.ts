@@ -184,7 +184,7 @@ function routeGrade(
   const { from, to, length }: IPath["segments"][number] = segment;
   const dx: number = to.x - from.x;
   const dz: number = to.z - from.z;
-  const cuts: Set<number> = new Set([0, 1]);
+  const cuts: number[] = [0, 1];
   if (rule.kind === "heightfield") {
     addAxisCuts(cuts, from.x, to.x, rule.originX, rule.spacingX);
     addAxisCuts(cuts, from.z, to.z, rule.originZ, rule.spacingZ);
@@ -214,7 +214,7 @@ function routeGrade(
  * Insert only lattice boundaries strictly between the two axis coordinates.
  */
 function addAxisCuts(
-  cuts: Set<number>,
+  cuts: number[],
   from: number,
   to: number,
   origin: number,
@@ -228,6 +228,6 @@ function addAxisCuts(
     index += 1
   ) {
     const t: number = (origin + index * spacing - from) / (to - from);
-    if (0 < t && t < 1) cuts.add(t);
+    if (0 < t && t < 1 && !cuts.includes(t)) cuts.push(t);
   }
 }

@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditBalance } from "../../audit/internal/AutoMovieMotionHumanAuditBalance";
-import { readHumanFoot } from "../../posture/internal/readHumanFoot";
+import { prepareReadHumanFoot } from "../../posture/internal/readHumanFoot";
 
 /*
  * Measures of a held stance on displayed poses, shared by the step 4 capture
@@ -30,60 +30,66 @@ export namespace StanceVerdicts {
    * Parameter subject: The performer.
    * Parameter body: Their body.
    * Parameter side: The standing foot.
-   * Parameter seconds: Film seconds.
-   * Returns: Metres.
+   * Returns: The reader of the distance at a film second, metres.
    */
-  export function outside(
+  export function prepareOutside(
     performance: IAutoMovieMotionHumanPerformance.IView,
     subject: string,
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
-    seconds: number,
-  ): number {
-    function centre(t: number): IAutoMovieVector3 {
-      return AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPlace(
-        body.massModel,
-        performance.bones(subject)(t),
-      );
-    }
-    const before: number = Math.max(
-      0,
-      seconds - AutoMovieMotionHumanAuditBalance.STEP,
+  ): (t: number) => number {
+    const bonesOf: ReturnType<typeof performance.bones> =
+      performance.bones(subject);
+    const place: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(
+      body.massModel,
     );
-    const after: number = Math.min(
-      performance.end,
-      seconds + AutoMovieMotionHumanAuditBalance.STEP,
-    );
-    const a: IAutoMovieVector3 = centre(before);
-    const b: IAutoMovieVector3 = centre(after);
-    const span: number = after - before;
-    const velocity: IAutoMovieVector3 =
-      span > 0
-        ? {
-            x: (b.x - a.x) / span,
-            y: (b.y - a.y) / span,
-            z: (b.z - a.z) / span,
-          }
-        : { x: 0, y: 0, z: 0 };
-    return -AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassMargin(
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassExtrapolate(
-        centre(seconds),
-        velocity,
-        AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
-          body.measure.hipHeight,
-        ),
+    const extrapolate: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate
+    > = AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassExtrapolate(
+      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
+        body.measure.hipHeight,
       ),
-      readHumanFoot(body, performance.bones(subject)(seconds)).base([side]),
     );
+    const readFoot: ReturnType<typeof prepareReadHumanFoot> =
+      prepareReadHumanFoot(body);
+    function centre(t: number): IAutoMovieVector3 {
+      return place(bonesOf(t));
+    }
+    return (t: number): number => {
+      const before: number = Math.max(
+        0,
+        t - AutoMovieMotionHumanAuditBalance.STEP,
+      );
+      const after: number = Math.min(
+        performance.end,
+        t + AutoMovieMotionHumanAuditBalance.STEP,
+      );
+      const a: IAutoMovieVector3 = centre(before);
+      const b: IAutoMovieVector3 = centre(after);
+      const span: number = after - before;
+      const velocity: IAutoMovieVector3 =
+        span > 0
+          ? {
+              x: (b.x - a.x) / span,
+              y: (b.y - a.y) / span,
+              z: (b.z - a.z) / span,
+            }
+          : { x: 0, y: 0, z: 0 };
+      return -AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
+        readFoot(bonesOf(t)).base([side]),
+      )(extrapolate(centre(t), velocity));
+    };
   }
   /*
-   * The worst of `outside` over a window on the 24 Hz grid.
+   * The worst of `prepareOutside` over a window on the 24 Hz grid.
    * Parameter performance: The performance.
    * Parameter subject: The performer.
    * Parameter body: Their body.
    * Parameter side: The standing foot.
-   * Parameter from: Film seconds.
-   * Parameter to: Film seconds.
+   * Parameter start: Film seconds.
+   * Parameter end: Film seconds.
    * Returns: Metres and the second.
    */
   export function worstOutside(
@@ -91,13 +97,19 @@ export namespace StanceVerdicts {
     subject: string,
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
-    from: number,
-    to: number,
+    start: number,
+    end: number,
   ): IWorstOutsideWorst {
-    let worst: IWorstOutsideWorst = { value: -Infinity, at: from };
-    for (let t: number = from; t <= to + 1e-9; t += 1 / 24) {
-      const v: number = outside(performance, subject, body, side, t);
-      if (v > worst.value) worst = { value: v, at: t };
+    let worst: IWorstOutsideWorst = { value: -Infinity, time: start };
+    const outside: ReturnType<typeof prepareOutside> = prepareOutside(
+      performance,
+      subject,
+      body,
+      side,
+    );
+    for (let t: number = start; t <= end + 1e-9; t += 1 / 24) {
+      const v: number = outside(t);
+      if (v > worst.value) worst = { value: v, time: t };
     }
     return worst;
   }
@@ -107,16 +119,16 @@ export namespace StanceVerdicts {
    * Parameter performance: The performance.
    * Parameter subject: The performer.
    * Parameter bone: The joint.
-   * Parameter seconds: Film seconds.
+   * Parameter t: Film seconds.
    * Returns: Flexion, abduction and twist; zeros when the pose omits the joint.
    */
   export function joint(
     performance: Pick<IAutoMovieMotionHumanPerformance.IView, "pose">,
     subject: string,
     bone: AutoMovieHumanoidBone,
-    seconds: number,
+    t: number,
   ): [number, number, number] {
-    for (const j of performance.pose(subject)(seconds)
+    for (const j of performance.pose(subject)(t)
       .joints as IAutoMovieJointPose[])
       if (j.bone === bone)
         return [j.flexion ?? 0, j.abduction ?? 0, j.twist ?? 0];
@@ -131,7 +143,7 @@ export namespace StanceVerdicts {
    * Parameter a: The proximal joint's bone.
    * Parameter b: The middle joint's bone.
    * Parameter c: The distal joint's bone.
-   * Parameter seconds: Film seconds.
+   * Parameter t: Film seconds.
    * Returns: Degrees.
    */
   export function included(
@@ -140,9 +152,9 @@ export namespace StanceVerdicts {
     a: AutoMovieHumanoidBone,
     b: AutoMovieHumanoidBone,
     c: AutoMovieHumanoidBone,
-    seconds: number,
+    t: number,
   ): number {
-    const bones = performance.bones(subject)(seconds);
+    const bones = performance.bones(subject)(t);
     const p: IAutoMovieVector3 =
       bones[AutoMovieEngineBoneIndex[a]]!.worldPosition;
     const q: IAutoMovieVector3 =
@@ -161,4 +173,4 @@ export namespace StanceVerdicts {
 /*
  * The record of `IWorstOutsideWorst`'s site.
  */
-type IWorstOutsideWorst = { value: number; at: number };
+type IWorstOutsideWorst = { value: number; time: number };

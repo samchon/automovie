@@ -25,15 +25,15 @@ import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { seated } from "./seated";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 
 /*
@@ -140,10 +140,17 @@ export namespace seatedHeelBounce {
     const readBones: ReturnType<typeof preparePoseBones> =
       preparePoseBones(body);
     const bones: IAutoMovieResolvedBones = readBones(entry.pose);
+    const socketsOf: Record<
+      AutoMovieHumanSide,
+      ReturnType<typeof prepareHumanFootSockets>
+    > = {
+      left: prepareHumanFootSockets(body, "left"),
+      right: prepareHumanFootSockets(body, "right"),
+    };
     function flat(foot: AutoMovieHumanSide): boolean {
       return (
         (foot === "left" ? entry.feet.left : entry.feet.right).planted &&
-        humanFootSockets(body, bones, foot).every(
+        socketsOf[foot](bones).every(
           (socket: IAutoMovieMotionHumanFoot.ISocket): boolean =>
             Math.abs(socket.point.y - floor) <= HUMAN_FOOT_BEARING,
         )
@@ -172,24 +179,31 @@ export namespace seatedHeelBounce {
       body,
       side,
       "ball",
-    )(foot);
+    )()(foot);
     const heading: number = humanFootHeading(foot.rotation);
     const pitch: number = humanFootPitch(foot.rotation);
     const roll: number = humanFootRoll(foot.rotation);
     const toeEntry: number =
       entry.pose.joints.find((j): boolean => j.bone === toes)?.flexion ?? 0;
-    const toeOffset: IAutoMovieVector3 = humanFootOffset(
+    const toeOffset: IAutoMovieVector3 = prepareHumanFootOffset(
       body,
       side,
       "toe",
-      toeEntry,
-    );
-    const mtp: IAutoMovieVector3 = humanFootOffset(body, side, "mtp");
+    )(toeEntry);
+    const mtp: IAutoMovieVector3 = prepareHumanFootOffset(
+      body,
+      side,
+      "mtp",
+    )();
     const toeVector: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       toeOffset,
       mtp,
     );
-    const toeWorld: IAutoMovieVector3 = prepareHumanFootPoint(body, side, "toe", toeEntry)(foot);
+    const toeWorld: IAutoMovieVector3 = prepareHumanFootPoint(
+      body,
+      side,
+      "toe",
+    )(toeEntry)(foot);
     const toeY: number = AutoMovieEngineQuaternion.rotateVector(foot.rotation, {
       x: 0,
       y: toeVector.y,
@@ -213,7 +227,11 @@ export namespace seatedHeelBounce {
         z: 0,
       },
     ).y;
-    const footContact: IAutoMovieVector3 = humanFootOffset(body, side, "ball");
+    const footContact: IAutoMovieVector3 = prepareHumanFootOffset(
+      body,
+      side,
+      "ball",
+    )();
     const jointed: boolean =
       body.surfaces.sockets[side === "left" ? "toeLeft" : "toeRight"].bone ===
       toes;
@@ -221,15 +239,16 @@ export namespace seatedHeelBounce {
     /*
      * Rock about the sole's ball and keep the toe at its original height.
      */
-    const mtpOf: ReturnType<typeof prepareHumanFootPoint> =
-      prepareHumanFootPoint(body, side, "mtp");
-    const ballSocket = { type: "socket", socket: "ball" } as const;
+    const mtpOf: ReturnType<ReturnType<typeof prepareHumanFootPoint>> =
+      prepareHumanFootPoint(body, side, "mtp")();
+    const pivot: ReturnType<typeof prepareHumanFootPivotPlacement> =
+      prepareHumanFootPivotPlacement(body, side, {
+        type: "socket",
+        socket: "ball",
+      });
     function rock(angle: number): IAutoMovieMotionHumanPosture {
       if (angle === 0) return neutral;
-      const placed: IAutoMovieMotionHumanFoot.IPlacement = humanFootPivot(
-        body,
-        side,
-        ballSocket,
+      const placed: IAutoMovieMotionHumanFoot.IPlacement = pivot(
         ball,
         heading,
         pitch - angle,
@@ -289,6 +308,11 @@ export namespace seatedHeelBounce {
       ),
     );
 
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+
     /*
      * Whether the solved rig realizes a rotation and retains the forefoot.
      */
@@ -297,7 +321,7 @@ export namespace seatedHeelBounce {
       const toeAngle: number = posture.joints[toes]![0];
       if (toeAngle > (toeRange?.max ?? 0)) return false;
       const shown: IAutoMovieResolvedBones = readBones(
-        resolveHumanPosture(body, posture).pose,
+        resolve(posture).pose,
       );
       const actual: IAutoMovieResolvedBone =
         shown[
@@ -305,11 +329,8 @@ export namespace seatedHeelBounce {
             ? AutoMovieEngineBoneIndex.leftFoot
             : AutoMovieEngineBoneIndex.rightFoot
         ]!;
-      const sockets: IAutoMovieMotionHumanFoot.ISocket[] = humanFootSockets(
-        body,
-        shown,
-        side,
-      );
+      const sockets: IAutoMovieMotionHumanFoot.ISocket[] =
+        socketsOf[side](shown);
       return (
         Math.abs(humanFootPitch(actual.worldRotation) - (pitch - angle)) <=
           0.1 &&
@@ -393,10 +414,7 @@ export namespace seatedHeelBounce {
         const angle: number =
           clamped === duration
             ? 0
-            : amplitude *
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                1 - Math.abs(2 * ratio - 1),
-              );
+            : amplitude * share(1 - Math.abs(2 * ratio - 1));
         return rock(angle);
       },
     };

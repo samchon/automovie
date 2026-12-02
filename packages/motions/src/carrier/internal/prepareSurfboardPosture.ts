@@ -22,7 +22,7 @@ import { HumanSurfaceBoardContact } from "./HumanSurfaceBoardContact";
 import type { HumanSurfaceBoardData } from "./HumanSurfaceBoardData";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { standingLegs } from "../../compose/locomotion/standingLegs";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 
 /*
  * The posture of a staged surfboard phrase (`prepareSurfboardPhrase`) at a
@@ -119,7 +119,7 @@ export function prepareSurfboardPosture(
         body,
         side,
         "sole",
-      )({
+      )()({
         ankle: ankle.worldPosition,
         rotation: ankle.worldRotation,
       }),
@@ -145,13 +145,18 @@ export function prepareSurfboardPosture(
       palm,
       outward: left ? -1 : 1,
       cadence: left ? 0 : Math.PI,
-      contact: HumanHand.offset(body, side, "palm", "flat").point,
+      reach: HumanHand.prepareReach(body, side, "palm", "flat"),
+      contact: HumanHand.prepareOffset(body, side, "palm", "flat")().point,
     };
   }
   const sides: ISide[] = [
     prepareSide("left", leftPalm),
     prepareSide("right", rightPalm),
   ];
+  const centred: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+    AutoMovieEngineVector3.prepareLerp(prone, stanceMid);
+  const legsOf: ReturnType<typeof prepareStandingLegs> =
+    prepareStandingLegs(body);
   return (t: number): IAutoMovieMotionHumanPosture => {
     const ratio: number = Math.max(0, Math.min(1, t / end));
     if (ratio === 0) return start;
@@ -182,11 +187,7 @@ export function prepareSurfboardPosture(
     // Keep the shoulders in reach while the palms bear. Centre between the
     // new foot targets before rising over both soles.
     const balance: number = balancing(ratio);
-    const supportCentre: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
-      prone,
-      stanceMid,
-      balance,
-    );
+    const supportCentre: IAutoMovieVector3 = centred(balance);
     const bodyHeight: number =
       proneHeight +
       (BRACE_RISE * brace +
@@ -194,11 +195,10 @@ export function prepareSurfboardPosture(
         TUCK_RISE * tuck +
         STAND_RISE * standUp) *
         leg;
-    const hip: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const hip: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       entryHip,
       world({ ...supportCentre, y: supportCentre.y + bodyHeight }),
-      mount,
-    );
+    )(mount);
     const root: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       hip,
       AutoMovieEngineQuaternion.rotateVector(bodyRotation, hips),
@@ -241,18 +241,16 @@ export function prepareSurfboardPosture(
       const settledRotation: IAutoMovieQuaternion =
         AutoMovieEngineQuaternion.multiply(frame.rotation, side.settledTurn);
       const free: IAutoMovieVector3 = fromProne(side.sole);
-      const reach: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      const reach: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
         free,
         world(side.site),
-        raise,
-      );
+      )(raise);
       goals[index] = side.toGoal(
         reach,
-        AutoMovieEngineQuaternion.slerp(
+        AutoMovieEngineQuaternion.prepareSlerp(
           AutoMovieEngineQuaternion.multiply(carry, side.ankle.worldRotation),
           settledRotation,
-          raise,
-        ),
+        )(raise),
         ratio >= side.acquired,
       );
     }
@@ -260,10 +258,8 @@ export function prepareSurfboardPosture(
       left: goals[0]?.point ?? hip,
       right: goals[1]?.point ?? hip,
     };
-    const legs: IAutoMovieMotionHumanPosture["limbs"] = standingLegs(
-      body,
+    const legs: IAutoMovieMotionHumanPosture["limbs"] = legsOf(yaw)(
       root,
-      yaw,
       ankles,
     );
     for (const [index, side] of sides.entries()) {
@@ -272,11 +268,10 @@ export function prepareSurfboardPosture(
       if (goal !== undefined)
         rest.limbs[side.limb] = {
           ...goal,
-          bend: AutoMovieEngineVector3.lerp(
+          bend: AutoMovieEngineVector3.prepareLerp(
             fromProne(side.lowerLeg),
             legs[side.limb]!.bend,
-            swing[index]!,
-          ),
+          )(swing[index]!),
         };
 
       // A paddle lies outside the rail in the water. Palms then transfer
@@ -314,29 +309,25 @@ export function prepareSurfboardPosture(
           y: 0,
           z: -1,
         });
-      const wrist: ReturnType<typeof HumanHand.reach> = HumanHand.reach(
-        body,
-        side.side,
-        "palm",
-        { point: p, normal: palmNormal, forward: palmForward },
-        "flat",
-      );
+      const wrist: ReturnType<ISide["reach"]> = side.reach({
+        point: p,
+        normal: palmNormal,
+        forward: palmForward,
+      });
       const paddleStart: number = starting(ratio);
       rest.limbs[side.arm] = {
-        point: AutoMovieEngineVector3.lerp(
+        point: AutoMovieEngineVector3.prepareLerp(
           fromProne(side.proneWrist.worldPosition),
           wrist.point,
-          paddleStart,
-        ),
-        rotation: AutoMovieEngineQuaternion.slerp(
+        )(paddleStart),
+        rotation: AutoMovieEngineQuaternion.prepareSlerp(
           AutoMovieEngineQuaternion.multiply(
             carry,
             side.proneWrist.worldRotation,
           ),
           wrist.rotation,
-          paddleStart,
-        ),
-        bend: AutoMovieEngineVector3.lerp(
+        )(paddleStart),
+        bend: AutoMovieEngineVector3.prepareLerp(
           fromProne(side.lowerArm),
           world({
             ...palm,
@@ -344,8 +335,7 @@ export function prepareSurfboardPosture(
             y: palm.y + body.measure.upperArm,
             z: palm.z + body.measure.upperArm,
           }),
-          paddleStart,
-        ),
+        )(paddleStart),
         contact: side.contact,
         planted: ratio >= phases.palms && ratio <= phases.release,
       };
@@ -384,6 +374,7 @@ interface ISide {
   palm: IAutoMovieVector3;
   outward: 1 | -1;
   cadence: number;
+  reach: ReturnType<typeof HumanHand.prepareReach>;
   contact: IAutoMovieVector3;
 }
 

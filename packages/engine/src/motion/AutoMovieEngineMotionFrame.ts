@@ -79,7 +79,7 @@ export namespace AutoMovieEngineMotionFrame {
     if (shape.type === "offset") {
       const of: (
         values: IAutoMovieMotionFrameTarget.IEntity,
-      ) => (t: number) => IAutoMovieRigidTransform = prepareTransformOf(
+      ) => (t: number) => IAutoMovieRigidTransform = prepareTransform(
         scope,
         shape.of,
       );
@@ -106,7 +106,7 @@ export namespace AutoMovieEngineMotionFrame {
     if (shape.type === "mirror") {
       const of: (
         values: IAutoMovieMotionFrameTarget.IEntity,
-      ) => (t: number) => IAutoMovieRigidTransform = prepareTransformOf(
+      ) => (t: number) => IAutoMovieRigidTransform = prepareTransform(
         scope,
         shape.of,
       );
@@ -117,7 +117,7 @@ export namespace AutoMovieEngineMotionFrame {
         | null =
         shape.plane.type === "world"
           ? null
-          : prepareTransformOf(scope, shape.plane);
+          : prepareTransform(scope, shape.plane);
       return (
         values: IAutoMovieMotionFrameTarget.IEntity,
       ): ((t: number) => IAutoMovieRigidTransform) => {
@@ -149,19 +149,19 @@ export namespace AutoMovieEngineMotionFrame {
     if (shape.type === "turn") {
       const of: (
         values: IAutoMovieMotionFrameTarget.IEntity,
-      ) => (t: number) => IAutoMovieRigidTransform = prepareTransformOf(
+      ) => (t: number) => IAutoMovieRigidTransform = prepareTransform(
         scope,
         shape.of,
       );
       const from: (
         values: IAutoMovieMotionFrameTarget.IEntity,
-      ) => (t: number) => IAutoMovieRigidTransform = prepareTransformOf(
+      ) => (t: number) => IAutoMovieRigidTransform = prepareTransform(
         scope,
         shape.from,
       );
       const to: (
         values: IAutoMovieMotionFrameTarget.IEntity,
-      ) => (t: number) => IAutoMovieRigidTransform = prepareTransformOf(
+      ) => (t: number) => IAutoMovieRigidTransform = prepareTransform(
         scope,
         shape.to,
       );
@@ -236,13 +236,13 @@ export namespace AutoMovieEngineMotionFrame {
   ): (
     values: IAutoMovieMotionFrameTarget.IEntity,
   ) => (t: number) => IAutoMovieMotionFrameSample {
-    const analytic: ReturnType<typeof prepareAnalyticOf> = prepareAnalyticOf(
+    const analytic: ReturnType<typeof prepareAnalytic> = prepareAnalytic(
       scope,
       shape,
     );
     const difference: (
       values: IAutoMovieMotionFrameTarget.IEntity,
-    ) => (t: number) => IAutoMovieMotionFrameSample = prepareDifferenceOf(
+    ) => (t: number) => IAutoMovieMotionFrameSample = prepareDifference(
       scope,
       shape,
     );
@@ -337,7 +337,7 @@ const STILL: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * The exact sample where every step of the target carries its derivatives
  * unchanged or from a reader; null as soon as one step cannot.
  */
-function prepareAnalyticOf(
+function prepareAnalytic(
   scope: IAutoMovieMotionEntityReader.IScope,
   shape: IAutoMovieMotionFrameTarget.IEntity,
 ):
@@ -361,7 +361,7 @@ function prepareAnalyticOf(
     };
   if (shape.type === "offset") {
     if ((shape.axes ?? "of") !== "world") return null;
-    const of: ReturnType<typeof prepareAnalyticOf> = prepareAnalyticOf(
+    const of: ReturnType<typeof prepareAnalytic> = prepareAnalytic(
       scope,
       shape.of,
     );
@@ -395,7 +395,7 @@ function prepareAnalyticOf(
   if (shape.type === "turn") return null;
   if (shape.type === "mirror") {
     if (shape.plane.type !== "world") return null;
-    const of: ReturnType<typeof prepareAnalyticOf> = prepareAnalyticOf(
+    const of: ReturnType<typeof prepareAnalytic> = prepareAnalytic(
       scope,
       shape.of,
     );
@@ -515,7 +515,7 @@ function prepareTurnAbout(
  * revolution, which holds for any frame turning slower than pi / (2 STEP)
  * radians per second.
  */
-function prepareDifferenceOf(
+function prepareDifference(
   scope: IAutoMovieMotionEntityReader.IScope,
   shape: IAutoMovieMotionFrameTarget.IEntity,
 ): (
@@ -527,7 +527,7 @@ function prepareDifferenceOf(
   const transformOf: (
     values: IAutoMovieMotionFrameTarget.IEntity,
   ) => (t: number) => IAutoMovieRigidTransform =
-    AutoMovieEngineMotionFrame.prepareTransformOf(scope, shape);
+    AutoMovieEngineMotionFrame.prepareTransform(scope, shape);
   const turnRate: (
     from: IAutoMovieQuaternion,
     to: IAutoMovieQuaternion,

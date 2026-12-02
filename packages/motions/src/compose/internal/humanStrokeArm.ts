@@ -280,18 +280,18 @@ function prepareStrokeRead(
       const { timed, uses }: IHumanStrokeTraceTimed =
         prepareHumanStrokeTraceTimed(context)(closed);
       const nominal: number = (props.end - props.start) / props.count;
-      if (nominal < timed.duration)
+      if (nominal < timed.end)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "until",
           value: props.end,
           feasible: {
             kind: "range",
-            minimum: props.start + props.count * timed.duration,
+            minimum: props.start + props.count * timed.end,
             maximum: null,
             unit: "s",
           },
-          reason: `each cycle traces the path in ${nominal.toFixed(3)} s, and the hand's rate limits need ${timed.duration.toFixed(3)} s`,
+          reason: `each cycle traces the path in ${nominal.toFixed(3)} s, and the hand's rate limits need ${timed.end.toFixed(3)} s`,
           fix: "lengthen the window, make fewer cycles, or shorten the path",
         });
       const start: HumanReachTrajectoryRead = props.reader({
@@ -312,7 +312,7 @@ function prepareStrokeRead(
         if (at.ratio <= 0 || at.ratio >= 1) return goal;
         const local: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
           AutoMovieEngineVector3.subtract(
-            timed.at(at.ratio * timed.duration),
+            timed.at(at.ratio * timed.end),
             first,
           ),
           at.amplitude,

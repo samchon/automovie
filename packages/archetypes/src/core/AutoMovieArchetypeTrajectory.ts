@@ -150,7 +150,7 @@ export namespace AutoMovieArchetypeTrajectory {
      * The film second the trajectory ends: from 0, through any start second, to the
      * end.
      */
-    duration: number;
+    end: number;
 
     /** The greatest speed reached, metres per second. */
     peak: number;

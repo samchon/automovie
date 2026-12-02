@@ -250,10 +250,10 @@ export namespace AutoMovieArchetypeRide {
     }
     const ride: IRide<Id, D> = {
       plan,
-      duration: plan.duration,
+      duration: plan.end,
       instants: [...plan.instants, ...instants].sort(
-        (p: { seconds: number }, q: { seconds: number }): number =>
-          p.seconds - q.seconds,
+        (p: { time: number }, q: { time: number }): number =>
+          p.time - q.time,
       ),
       at,
       // A contact's frame reads only what carries it where the poser can
@@ -580,7 +580,7 @@ export namespace AutoMovieArchetypeRide {
   /** One element of `instants` of `IRide`. */
   export interface IRideInstant {
     /** The instant's second on the ride's clock. */
-    seconds: number;
+    time: number;
 
     /** The instant's name, from the trajectory or the support. */
     label: string;
@@ -589,7 +589,7 @@ export namespace AutoMovieArchetypeRide {
   /** One element of the `instants` argument of `along`. */
   export interface IAlongInstant {
     /** The added instant's second on the ride's clock. */
-    seconds: number;
+    time: number;
 
     /** The added instant's name, such as a crank's top dead centre. */
     label: string;
@@ -598,7 +598,7 @@ export namespace AutoMovieArchetypeRide {
   /** One element of `instants` of the `options` argument of `articulated`. */
   export interface IArticulatedOptionsInstant {
     /** The added instant's second on the ride's clock. */
-    seconds: number;
+    time: number;
 
     /** The added instant's name. */
     label: string;

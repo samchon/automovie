@@ -115,7 +115,7 @@ export namespace AutoMovieEngineMotionOrbit {
     heading: number;
 
     /** Seconds after ignition the pitch-over begins. */
-    pitchSecond: number;
+    pitchTime: number;
 
     /** The pitch-over's kick from vertical, degrees, above 0 and under 90. */
     pitch: number;
@@ -196,7 +196,7 @@ export namespace AutoMovieEngineMotionOrbit {
     start: number;
 
     /** The film second it reaches the corridor. */
-    corridorSecond: number;
+    corridorTime: number;
 
     /** The film second of contact. */
     end: number;
@@ -213,7 +213,7 @@ export namespace AutoMovieEngineMotionOrbit {
     | "thrust"
     | "tilt"
     | "ground"
-    | "seconds"
+    | "time"
     | "corridor";
 
   /**
@@ -365,8 +365,8 @@ export namespace AutoMovieEngineMotionOrbit {
     return {
       success: true,
       value: {
-        from: epoch,
-        to: Infinity,
+        start: epoch,
+        end: Infinity,
         instants,
         at,
         period,
@@ -464,7 +464,7 @@ export namespace AutoMovieEngineMotionOrbit {
    * @param props The burn, the pad and the limits.
    * @returns The landing, or a refusal: `thrust` or `tilt` (axis `touchdown`)
    *   past its limits: use a second in `feasible`; `ground` (axis `from`) for a
-   *   path under the pad: start higher; `seconds` (axis `touchdown`) not after
+   *   path under the pad: start higher; `time` (axis `touchdown`) not after
    *   `start`: move it later.
    * @todo Not implemented: the call throws until its body lands.
    */
@@ -485,7 +485,7 @@ export namespace AutoMovieEngineMotionOrbit {
    *
    * @param props The chaser, the port, the corridor and the seconds.
    * @returns The approach, or a refusal: `corridor` (axis `corridor`) not
-   *   before the port: lengthen it; `seconds` (axis `corridorSecond` or `end`)
+   *   before the port: lengthen it; `time` (axis `corridorTime` or `end`)
    *   that do not increase: move it later.
    * @todo Not implemented: the call throws until its body lands.
    */

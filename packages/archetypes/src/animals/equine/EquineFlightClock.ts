@@ -55,10 +55,10 @@ export namespace EquineFlightClock {
         absorb,
       ),
       instants: [
-        { seconds: strides.secondsAt(flight.approach), label: "jumpApproach" },
-        { seconds: takeoff, label: "jumpTakeoff" },
-        { seconds: landing, label: "jumpLanding" },
-        { seconds: strides.secondsAt(flight.recovery), label: "jumpRecovery" },
+        { time: strides.secondsAt(flight.approach), label: "jumpApproach" },
+        { time: takeoff, label: "jumpTakeoff" },
+        { time: landing, label: "jumpLanding" },
+        { time: strides.secondsAt(flight.recovery), label: "jumpRecovery" },
       ],
     };
   }

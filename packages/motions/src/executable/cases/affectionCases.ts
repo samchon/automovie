@@ -124,11 +124,10 @@ export function affectionCases(
         body,
         region: params.target.region,
       };
-      const pad: number = humanTouchEffectorPad(
+      const pad: number = prepareHumanTouchEffectorPad(
         body,
         "right",
-        effector,
-      );
+      )(effector);
       const ready: number = TouchVerdicts.event(performance, "a", "ready");
       const strokeStart: number = TouchVerdicts.event(
         performance,
@@ -141,19 +140,18 @@ export function affectionCases(
         "strokeEnd",
       );
       const relax: number = TouchVerdicts.event(performance, "a", "relax");
-      function off(t: number): number {
-        return Math.abs(
-          TouchVerdicts.off(
-            performance,
-            "a",
-            body,
-            "right",
-            effector,
-            region,
-            pad,
-            t,
-          ),
+      const offAt: ReturnType<typeof TouchVerdicts.prepareOff> =
+        TouchVerdicts.prepareOff(
+          performance,
+          "a",
+          body,
+          "right",
+          effector,
+          region,
+          pad,
         );
+      function off(t: number): number {
+        return Math.abs(offAt(t));
       }
       const form: IAutoMovieMotionHumanTouchForm.IForm =
         HUMAN_TOUCH_FORM_FORMS[kind];
@@ -384,7 +382,4 @@ function pair(
     performers: affectionCasePerformers(body, facing, gap),
     composition: new AutoMovieEngineChain({
       type: "parallel",
-      parts: [b.node, a.node],
-    }).node,
-  });
-}
+      parts: [

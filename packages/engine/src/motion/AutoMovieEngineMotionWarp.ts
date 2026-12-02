@@ -52,6 +52,8 @@ export namespace AutoMovieEngineMotionWarp {
     landing: IAutoMovieRigidTransform,
     target: IAutoMovieRigidTransform,
   ) => IAutoMovieMotionWarp.IDisplacement {
+    const about: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(UP);
     const weight: number = mask?.rotation ?? 1;
     const weights: IAutoMovieVector3 = mask?.translation ?? {
       x: 1,
@@ -319,6 +321,8 @@ export namespace AutoMovieEngineMotionWarp {
   export function prepareRotate(
     warp: IAutoMovieMotionWarp.IDisplacement,
   ): (rotation: IAutoMovieQuaternion, weight: number) => IAutoMovieQuaternion {
+    const about: (angleDeg: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(UP);
     return (
       rotation: IAutoMovieQuaternion,
       weight: number,
@@ -330,10 +334,9 @@ export namespace AutoMovieEngineMotionWarp {
 }
 
 /*
- * A rotation about world +Y, degrees.
+ * World +Y, the axis a warp turns about.
  */
-const about: (angleDeg: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /*
  * A rotation's heading: its +Z's direction about world +Y, degrees, 0 facing
