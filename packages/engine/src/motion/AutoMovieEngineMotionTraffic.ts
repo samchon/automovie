@@ -1,7 +1,8 @@
+import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+
 import { pendingKernel } from "../internal/pendingKernel";
 import type { AutoMovieEngineMotionPath } from "./AutoMovieEngineMotionPath";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
-import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
@@ -223,7 +224,9 @@ export namespace AutoMovieEngineMotionTraffic {
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieEnginePrepared<IDrive[]> | IAutoMovieEngineRefusal<RefusalKind> {
+  ):
+    | IAutoMovieMotionPreparationSuccess<IDrive[]>
+    | IAutoMovieEngineRefusal<RefusalKind> {
     return pendingKernel("AutoMovieEngineMotionTraffic.prepare", [props]);
   }
 }

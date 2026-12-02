@@ -1,11 +1,11 @@
 import type {
+  IAutoMovieMotionPreparationSuccess,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { pendingKernel } from "../internal/pendingKernel";
-import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
@@ -109,7 +109,9 @@ export namespace AutoMovieEngineMotionTwoBone {
    */
   export function prepare(
     job: IJob,
-  ): IAutoMovieEnginePrepared<IPrepared> | IAutoMovieEngineRefusal<RefusalKind> {
+  ):
+    | IAutoMovieMotionPreparationSuccess<IPrepared>
+    | IAutoMovieEngineRefusal<RefusalKind> {
     return pendingKernel("AutoMovieEngineMotionTwoBone.prepare", [job]);
   }
 }

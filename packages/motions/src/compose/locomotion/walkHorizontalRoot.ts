@@ -1,13 +1,13 @@
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanWalkGait,
-  IAutoMovieMotionHumanWalkSteps,
 } from "@automovie/interface";
 import { walkReachTurn } from "./walkReach";
 import { prepareHumanTrunkPosePivot } from "../internal/humanTrunkPosePivot";
 import { prepareHumanTrunkPosePelvisPitch } from "../internal/humanTrunkPosePelvisPitch";
-import type { WalkStationHorizontalRoot } from "./walkStation";
 import type { WalkStationHorizontalPoint } from "./walkStation";
+import type { IWalkStepsPlanResult } from "./walkSteps";
+import type { IWalkTempoPlan } from "./walkTempo";
 
 /*
  * Prepare the displayed root's horizontal path for speed matching.
@@ -19,21 +19,21 @@ import type { WalkStationHorizontalPoint } from "./walkStation";
 export function prepareWalkHorizontalRoot(
   body: IAutoMovieMotionHumanBody,
   gait: IAutoMovieMotionHumanWalkGait,
-  steps: IAutoMovieMotionHumanWalkSteps.IPlan,
-): WalkStationHorizontalRoot {
+  steps: IWalkStepsPlanResult,
+): NonNullable<IWalkTempoPlan["horizontalRoot"]> {
   const { lean }: IAutoMovieMotionHumanWalkGait = gait;
   const pivot: ReturnType<typeof prepareHumanTrunkPosePivot> =
     prepareHumanTrunkPosePivot(body);
   const pelvisPitch: ReturnType<typeof prepareHumanTrunkPosePelvisPitch> =
     prepareHumanTrunkPosePelvisPitch();
-  return (t: number): WalkStationHorizontalPoint => {
+  return (t: number, film?: number): WalkStationHorizontalPoint => {
     const inside: number = Math.min(steps.end, Math.max(0, t));
     const yaw: number = walkReachTurn(steps.yaw(inside), {
       left: steps.foot("left", inside),
       right: steps.foot("right", inside),
     }).yaw;
     return pivot(
-      { root: steps.root(inside), yaw, pitch: 0, roll: 0, joints: {}, limbs: {} },
+      { root: steps.root(inside, film), yaw, pitch: 0, roll: 0, joints: {}, limbs: {} },
       { pitch: pelvisPitch(lean * steps.amount(inside)), roll: 0 },
     ).root;
   };

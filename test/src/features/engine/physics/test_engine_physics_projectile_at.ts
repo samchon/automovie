@@ -6,21 +6,20 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieProjectile,
+  IAutoMovieProjectileState,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { vclose } from "../../internal/predicates";
+import { vclose } from "../../internal/vclose";
 
 /** Rounding of a few closed-form products, metres and radians. */
 const ROUNDING: number = 1e-9;
 
 /**
- * `projectileAt` reads a flight at a second: the closed form `p = origin + v t
- *
- * - G t^2 / 2`, `v(t) = v + g t` without drag, the engine's integrator with
- *   quadratic drag, and the body's attitude, a spin at its rate or the nose
- *   along the velocity, which leaves the centre's path as it is.
+ * A prepared flight reads position and velocity at a launch-relative second.
+ * Constant acceleration follows the closed form. Quadratic drag slows the
+ * flight, and spin or velocity alignment changes only the body's attitude.
  *
  * Scenarios:
  *
@@ -42,30 +41,21 @@ const ROUNDING: number = 1e-9;
 export function test_engine_physics_projectile_at(): void {
   // 1. The closed form.
   const g: IAutoMovieVector3 = { x: 0, y: -10, z: 0 };
-  const arc = AutoMovieEngineAir.projectileAt(
-    {
-      origin: { x: 0, y: 10, z: 0 },
-      velocity: { x: 5, y: 0, z: 0 },
-      gravity: g,
-    },
-    1,
-  );
-  const apex = AutoMovieEngineAir.projectileAt(
-    {
-      origin: { x: 0, y: 0, z: 0 },
-      velocity: { x: 0, y: 10, z: 0 },
-      gravity: g,
-    },
-    1,
-  );
-  const start = AutoMovieEngineAir.projectileAt(
-    {
-      origin: { x: 1, y: 2, z: 3 },
-      velocity: { x: 4, y: 5, z: 6 },
-      gravity: g,
-    },
-    0,
-  );
+  const arc = AutoMovieEngineAir.prepareProjectile({
+    origin: { x: 0, y: 10, z: 0 },
+    velocity: { x: 5, y: 0, z: 0 },
+    gravity: g,
+  })(1);
+  const apex = AutoMovieEngineAir.prepareProjectile({
+    origin: { x: 0, y: 0, z: 0 },
+    velocity: { x: 0, y: 10, z: 0 },
+    gravity: g,
+  })(1);
+  const start = AutoMovieEngineAir.prepareProjectile({
+    origin: { x: 1, y: 2, z: 3 },
+    velocity: { x: 4, y: 5, z: 6 },
+    gravity: g,
+  })(0);
   TestValidator.predicate(
     "the closed form",
     vclose(arc.position, { x: 5, y: 5, z: 0 }, ROUNDING) &&
@@ -85,11 +75,12 @@ export function test_engine_physics_projectile_at(): void {
     gravity: AutoMovieEngineGravity.DOWN,
     drag: { coefficient: 0, area: 0.01, mass: 1 },
   };
+  const zeroAt = AutoMovieEngineAir.prepareProjectile(zero);
   let matched: boolean = true;
   for (let k: number = 0; k <= 20; k++) {
     const t: number = k / 10;
     matched &&= vclose(
-      AutoMovieEngineAir.projectileAt(zero, t).position,
+      zeroAt(t).position,
       AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.add(
           origin,
@@ -119,34 +110,34 @@ export function test_engine_physics_projectile_at(): void {
         : {}),
     };
   }
-  const dragged: IAutoMovieProjectile = shot(true);
+  const draggedAt = AutoMovieEngineAir.prepareProjectile(shot(true));
   let previous: number = Infinity;
   let slowing: boolean = true;
   for (let k: number = 0; k <= 50; k++) {
     const speed: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineAir.projectileAt(dragged, k / 50).velocity,
+      draggedAt(k / 50).velocity,
     );
     slowing &&= speed < previous;
     previous = speed;
   }
-  function range(p: IAutoMovieProjectile): number {
+  function range(at: (t: number) => IAutoMovieProjectileState): number {
     let t: number = 0.01;
-    while (AutoMovieEngineAir.projectileAt(p, t).position.y > 1 && t < 60)
+    let position: IAutoMovieVector3 = at(t).position;
+    while (position.y > 1 && t < 60) {
       t += 0.01;
-    return AutoMovieEngineAir.projectileAt(p, t).position.z;
+      position = at(t).position;
+    }
+    return position.z;
   }
-  const a: IAutoMovieVector3 = AutoMovieEngineAir.projectileAt(
-    dragged,
+  const a: IAutoMovieVector3 = draggedAt(1.37).position;
+  const b: IAutoMovieVector3 = AutoMovieEngineAir.prepareProjectile(shot(true))(
     1.37,
   ).position;
-  const b: IAutoMovieVector3 = AutoMovieEngineAir.projectileAt(
-    shot(true),
-    1.37,
-  ).position;
+  const dragFreeAt = AutoMovieEngineAir.prepareProjectile(shot(false));
   TestValidator.predicate(
     "drag slows and shortens, the same every read",
     slowing &&
-      range(dragged) < range(shot(false)) &&
+      range(draggedAt) < range(dragFreeAt) &&
       a.x === b.x &&
       a.y === b.y &&
       a.z === b.z,
@@ -166,6 +157,8 @@ export function test_engine_physics_projectile_at(): void {
     ...launch,
     attitude: { kind: "velocity" },
   };
+  const spunAt = AutoMovieEngineAir.prepareProjectile(spun);
+  const nosedAt = AutoMovieEngineAir.prepareProjectile(nosed);
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   function turned(t: number): number {
     return Math.acos(
@@ -175,7 +168,7 @@ export function test_engine_physics_projectile_at(): void {
           1,
           AutoMovieEngineVector3.dot(
             AutoMovieEngineQuaternion.rotateVector(
-              AutoMovieEngineAir.projectileAt(spun, t).rotation!,
+              spunAt(t).rotation!,
               up,
             ),
             up,
@@ -189,11 +182,11 @@ export function test_engine_physics_projectile_at(): void {
     sameCentre &&=
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
-          AutoMovieEngineAir.projectileAt(spun, k / 10).position,
-          AutoMovieEngineAir.projectileAt(nosed, k / 10).position,
+          spunAt(k / 10).position,
+          nosedAt(k / 10).position,
         ),
       ) === 0;
-  const state = AutoMovieEngineAir.projectileAt(nosed, 0.4);
+  const state = nosedAt(0.4);
   TestValidator.predicate(
     "the attitude",
     turned(1) <= ROUNDING &&

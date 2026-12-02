@@ -10,7 +10,7 @@ Establish consequential time, place, clue, exchange, participants, alternatives,
 
 Give each promised experience an event or adopted narrator contribution at the required scope. Trace setups to their payoffs, a supported revision or a deliberately open handoff. Let tone, humor, perspective and recurring character facets serve the promise. Each repetition changes pressure, consequence or meaning, or serves the adopted form. Restating inherited state may serve continuity.
 
-Return new world facts to settings. Leave scene partition to scripts and finished speech, blocking and audiovisual execution to the screenplay. Carry any detail that determines a cause or result. Concise prose, lists or tables may settle the event.
+Return new world facts to settings. Leave scene partition to scripts and final dialogue and scene action to the screenplay. Carry any detail that determines a cause or result. Concise prose, lists or tables may settle the event.
 
 ## Information design
 

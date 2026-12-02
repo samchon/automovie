@@ -4,7 +4,9 @@ Stage screenplay beats in scene compositions. Recheck a scene after any change t
 
 ## Reading the scene
 
-Read each beat's action, dialogue and [record](../story/layers/notation.md#records). Include props, supports, entrances, exits, silence and off-screen action. [Trace values](../development/modules.md#documenting-source) to those elements.
+Read the scene's opening state, action and dialogue. Follow props, supports, entrances, exits, silence and off-screen action through the beats.
+
+Develop blocking, gestures, timing, framing, editing and sound within the screenplay's causes, outcomes, intended reveals and fixed requirements. Choose details that convey the action and atmosphere. [Trace the choices](../development/modules.md#documenting-source) to the beats they serve.
 
 ## Blocking
 
@@ -18,7 +20,7 @@ Route a walk through a built set with `AutoMovieEngineBuiltRoute.plan` from `@au
 
 Use [composition](compose/composition.md#choosing-movement) for each person's actions and reactions. Preserve authored pauses and anticipation.
 
-Give each person purposeful behavior, including off camera. Preserve authored stillness, and return missing actions to their [story owner](../story/correction/repair.md#upstream-defects).
+Give each person purposeful behavior, including off camera. Preserve authored stillness.
 
 Give each entity one transform owner. Fix reach and scale at their owners while preserving the authored outcome.
 

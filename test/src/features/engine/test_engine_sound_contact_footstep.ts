@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionPlanting,
   AutoMovieEngineSound,
 } from "@automovie/engine";
@@ -13,6 +14,7 @@ import type {
   IAutoMovieProductionSoundEvent,
   IAutoMovieProductionSoundPlan,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieSurface,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -39,32 +41,30 @@ import { shotContractFixture } from "../internal/shotContractFixture";
  */
 export function test_engine_sound_contact_footstep(): void {
   const planted: IAutoMoviePinStanceTargets.IResult =
-    AutoMovieEngineMotionPlanting.pinStanceTargets({
+    AutoMovieEngineMotionPlanting.preparePinStanceTargets({
       legs: [
         { foot: "leftFoot", upper: "leftUpperLeg", lower: "leftLowerLeg" },
         { foot: "rightFoot", upper: "rightUpperLeg", lower: "rightLowerLeg" },
       ],
       times: [0, 0.1, 0.2, 0.3],
-      resolved: [
-        sample({ x: 0, y: 0.3, z: 0 }, { x: 0.3, y: 0, z: 0 }),
-        sample({ x: 0.1, y: 0.1, z: 0 }, { x: 0.3, y: 0, z: 0 }),
-        sample({ x: 0.2, y: 0, z: 0 }, { x: 0.3, y: 0, z: 0 }),
-        sample({ x: 0.2, y: 0, z: 0 }, { x: 0.3, y: 0, z: 0 }),
-      ],
       groundAt: (): number => 0,
       tolerance: 0.02,
-    });
-  const left: IAutoMovieFootPlant = planted.plants.find(
-    (plant: IAutoMovieFootPlant): boolean => plant.foot === "leftFoot",
-  )!;
-  const right: IAutoMovieFootPlant = planted.plants.find(
-    (plant: IAutoMovieFootPlant): boolean => plant.foot === "rightFoot",
-  )!;
+    })([
+      sample({ x: 0, y: 0.3, z: 0 }, { x: 0.3, y: 0, z: 0 }),
+      sample({ x: 0.1, y: 0.1, z: 0 }, { x: 0.3, y: 0, z: 0 }),
+      sample({ x: 0.2, y: 0, z: 0 }, { x: 0.3, y: 0, z: 0 }),
+      sample({ x: 0.2, y: 0, z: 0 }, { x: 0.3, y: 0, z: 0 }),
+    ]);
+  const [left, right]: IAutoMovieFootPlant[] = planted.plants;
   TestValidator.predicate(
     "the run entered from swing records the step into it",
-    nclose(left.start, 0.2) &&
+    left?.foot === "leftFoot" &&
+      left.start === 0.2 &&
+      left.end === 0.3 &&
       left.touchdown !== undefined &&
       vclose(left.touchdown, { x: 1, y: -1, z: 0 }, 1e-9) &&
+      right?.foot === "rightFoot" &&
+      right.start === 0 &&
       right.touchdown === undefined,
   );
 
@@ -163,11 +163,11 @@ function footfall(
 function sample(
   left: IAutoMovieVector3,
   right: IAutoMovieVector3,
-): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-  return new Map([
-    ["leftFoot", bone("leftFoot", left)],
-    ["rightFoot", bone("rightFoot", right)],
-  ]);
+): IAutoMovieResolvedBones {
+  const bones: IAutoMovieResolvedBone[] = [];
+  bones[AutoMovieEngineBoneIndex.leftFoot] = bone("leftFoot", left);
+  bones[AutoMovieEngineBoneIndex.rightFoot] = bone("rightFoot", right);
+  return bones;
 }
 
 function bone(

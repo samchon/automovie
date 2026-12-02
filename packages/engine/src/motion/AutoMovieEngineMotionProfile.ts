@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMinimumJerk,
+  IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionProfile,
   IAutoMovieMotionProfileBraked,
   IAutoMovieMotionProfileDamped,
@@ -11,7 +12,6 @@ import type {
 
 import { pendingKernel } from "../internal/pendingKernel";
 import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
-import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { motionProfilePendulum } from "./internal/motionProfilePendulum";
 import { motionProfileRest } from "./internal/motionProfileRest";
@@ -187,7 +187,7 @@ export namespace AutoMovieEngineMotionProfile {
   export function transfer(
     transfer: ITransfer,
   ):
-    | IAutoMovieEnginePrepared<ITransferPlan>
+    | IAutoMovieMotionPreparationSuccess<ITransferPlan>
     | IAutoMovieEngineRefusal<TransferRefusal> {
     return pendingKernel("AutoMovieEngineMotionProfile.transfer", [transfer]);
   }

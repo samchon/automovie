@@ -19,7 +19,7 @@ import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { prepareAdmitHumanLimbGoal } from "./admitHumanLimbGoal";
 import { prepareSolveHumanLimbFit } from "./solveHumanLimbFit";
 import { prepareAdmitHumanLimbReach } from "./admitHumanLimbGoal";
-import type { IHumanContactFreedomAxis } from "./IHumanContactFreedomAxis";
+import type { AutoMovieMotionHumanContactFreedom } from "../../authoring/AutoMovieMotionHumanContactFreedom";
 import { humanContactFreedomAxis } from "./humanContactFreedomAxis";
 
 /*
@@ -115,7 +115,7 @@ function rolled(
   attached: IAutoMovieHumanLimbGoal,
   run: (goal: IAutoMovieHumanLimbGoal) => IAutoMovieSeededChainFit,
 ): IAutoMovieSeededChainFit {
-  const free: IHumanContactFreedomAxis | undefined =
+  const free: AutoMovieMotionHumanContactFreedom.ITurnAxis | undefined =
     humanContactFreedomAxis(attached.freedom);
   const asked: IAutoMovieQuaternion | undefined = attached.rotation;
   // A preferred turn (a slab's bias, a foot heel down) is tried first and

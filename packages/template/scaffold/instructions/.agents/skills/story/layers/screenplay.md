@@ -1,6 +1,6 @@
 # Screenplay
 
-Write what the audience sees, hears and learns in viewing order. Shape pressure, density and motifs across sections. Use the [screenplay criteria](../../contracts/story/principles/screenplay.md), [blocks](notation.md) and [shots and cuts](shots.md). Compare [recurring forms, voices and rhythm](../../contracts/story/obligations/screenplay.md#recurrent-frames).
+Write what the audience sees, hears and learns in viewing order. Shape pressure, density and motifs across sections. Use the [screenplay criteria](../../contracts/story/principles/screenplay.md) and [blocks](notation.md). Compare [recurring forms, voices and rhythm](../../contracts/story/obligations/screenplay.md#recurrent-frames).
 
 ## Scenes
 
@@ -21,12 +21,14 @@ On the short route with narrative passes, take instructions as the basis for eve
 
 For direct writing, base creative decisions on adopted instructions and assigned research.
 
-Stage for the representation in [project context](../../production/project-context.md). A faceless figure can turn toward someone, hesitate or step away. Use the installed distance bands when specifying spacing. Carry details beyond the coarse figure through a [direct film's detail option](../../video/direct-film.md) or a generated film's canon reference and prompt.
+Write for the commissioned representation in [project context](../../production/project-context.md). When it cannot display an essential cue, find a perceptible cue that preserves the effect or raise the limitation.
 
 ## Beats
 
-Read every beat in viewing order. For skilled practice, choose and time exchanges from the [performance study](../planning/research.md#performance-study). Check cues, reactions, timing and outcomes. Repair unsupported choices.
+Write one beat per exchange, ending when intent or initiative changes. Give speakers an aim and let reactions follow the cue the participant can see or hear.
 
-Write one beat per exchange, ending when intent or initiative changes. Give speakers an aim and let reactions follow the cue the participant can see or hear. Record consequential departures from default listening or breathing in the [beat record](notation.md#records).
+Show movement, circumstances and atmosphere through action and sound. Specify a gesture, view, sound, transition or synchronization when the audience's reading or a fixed requirement depends on it.
 
-Replay changed beats and joins firsthand when staging exists. Send unstageable story decisions to their [earliest owner](../correction/repair.md#upstream-defects) and errors in staging to the module owner. Finish required inspections and repairs before enabling Evidence.
+For skilled practice, use the [performance study](../planning/research.md#performance-study) for the cues, pace and reactions the outcome depends on. Cite the observation and put its consequence in the action.
+
+Reread the complete draft in viewing order and repair gaps before handing it to Evidence.

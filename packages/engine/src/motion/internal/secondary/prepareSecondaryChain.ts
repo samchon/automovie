@@ -6,10 +6,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { shortestArcBetween } from "../../../math/internal/shortestArcBetween";
-import { type dampedOscillator, prepareDampedOscillator } from "./dampedOscillator";
-import { prepareProjectSecondaryCollider } from "./projectSecondaryCollider";
+import {
+  type dampedOscillator,
+  prepareDampedOscillator,
+} from "./dampedOscillator";
+import {
+  type ProjectSecondaryCollider,
+  prepareProjectSecondaryCollider,
+} from "./projectSecondaryCollider";
 
 /*
  * Prepare a dangling chain's response to its anchor once, then read its pose
@@ -20,7 +27,8 @@ import { prepareProjectSecondaryCollider } from "./projectSecondaryCollider";
  * carriage obeys `e'' + 2ζω e' + ω² e = g - a`, where `a` is the carriage's
  * acceleration in the centre space and `g` the segment's extra gravity there,
  * the frame's own motion ignored as Godot's spring-bone centre space does
- * (scene/3d/spring_bone_simulator_3d.cpp, MIT). Every segment is driven by its
+ * (`_process_joints`, Godot 7c97c297793ce4711679491d34693a5719a79ebe,
+ * scene/3d/spring_bone_simulator_3d.cpp, MIT). Every segment is driven by its
  * own carriage on the anchor, not by the segment before it, so each is one
  * linear oscillator with an exact solution.
  *
@@ -31,9 +39,9 @@ import { prepareProjectSecondaryCollider } from "./projectSecondaryCollider";
  * (`dampedOscillator`), and the knot states are propagated once here. A read
  * evaluates only the interval it falls in from its knot state, so the pose is a
  * function of the second alone, the same for any read rate or order. The chain
- * starts at rest at `from`, settled under its gravity alone as if its anchor
+ * starts at rest at `start`, settled under its gravity alone as if its anchor
  * had been still before, so a standing start swings from its carriage; before
- * `from` it holds that state, and after `to` it settles under its gravity
+ * `start` it holds that state, and after `end` it settles under its gravity
  * alone, as if the anchor had stopped there.
  *
  * A read lays each tip at its carriage plus the displacement, puts it back at
@@ -51,14 +59,20 @@ export function prepareSecondaryChain(
     return refuse("the interval must end after it starts");
   if (step <= 0) return refuse("the knot step must be positive");
   let previous: IAutoMovieVector3 = props.root;
+  const offsets: IAutoMovieVector3[] = [];
   for (let index: number = 0; index < props.joints.length; ++index) {
     const joint: IAutoMovieSecondaryChain.IJoint = props.joints[index]!;
     if (joint.frequency <= 0)
       return refuse(`joint ${index} needs a positive natural frequency`);
     if (joint.damping < 0)
       return refuse(`joint ${index} needs a nonnegative damping ratio`);
-    if (AutoMovieEngineVector3.distance(joint.tip, previous) === 0)
+    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      joint.tip,
+      previous,
+    );
+    if (AutoMovieEngineVector3.length(offset) === 0)
       return refuse(`joint ${index} needs a positive length`);
+    offsets.push(offset);
     previous = joint.tip;
   }
 
@@ -67,56 +81,86 @@ export function prepareSecondaryChain(
     Math.ceil((props.end - props.start) / step),
   );
   const spacing: number = (props.end - props.start) / count;
-  const centreAt: (t: number) => IAutoMovieTransform = props.centre ?? world;
+  const { anchor: anchorAt, centre: centreAt, colliders: collidersAt } = props;
+  const worldRotation: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.identity();
+  const world: ICentre = { translation: ZERO, inverse: worldRotation };
+  const knotCentreAt: (t: number) => ICentre =
+    centreAt === undefined
+      ? (): ICentre => world
+      : (t: number): ICentre => {
+          const { translation, rotation } = centreAt(t);
+          return {
+            translation,
+            inverse: AutoMovieEngineQuaternion.inverse(rotation),
+          };
+        };
+  const rotationAt: (t: number) => IAutoMovieQuaternion =
+    centreAt === undefined
+      ? (): IAutoMovieQuaternion => worldRotation
+      : (t: number): IAutoMovieQuaternion => centreAt(t).rotation;
+  const times: number[] = [];
   const knots: IKnot[] = [];
   for (let knot: number = 0; knot <= count; ++knot) {
     const time: number =
       knot === count ? props.end : props.start + knot * spacing;
-    knots.push({
-      time,
-      anchor: props.anchor(time),
-      centre: centreAt(time),
-    });
+    times.push(time);
+    knots.push({ anchor: anchorAt(time), centre: knotCentreAt(time) });
   }
+  const last: number = times[count]!;
+  const first: number = times[0]!;
+  const locate: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareSegment(
+      times.length,
+      (index: number): number => times[index]!,
+      "next",
+    );
+  const spans: IKnotStep[] = times
+    .slice(1)
+    .map((time: number, index: number): IKnotStep => {
+      const duration: number = time - times[index]!;
+      return { duration, inverse: 1 / duration };
+    });
+  const acceleration: ReturnType<typeof prepareAcceleration> =
+    prepareAcceleration(count, spans[0]!.duration);
   const placeRoot: (frame: IAutoMovieTransform) => IAutoMovieVector3 =
     preparePlace(props.root);
   const joints: readonly IJoint[] = props.joints.map(
-    (joint: IAutoMovieSecondaryChain.IJoint): IJoint => {
-      const place: (frame: IAutoMovieTransform) => IAutoMovieVector3 =
-        preparePlace(joint.tip);
+    (joint: IAutoMovieSecondaryChain.IJoint, index: number): IJoint => {
       return {
-        place,
+        rest: prepareOffset(offsets[index]!),
         displacement: prepareDisplacement(
-          respond(joint, place, knots),
+          joint,
+          preparePlace(joint.tip),
           knots,
-          spacing,
+          spans,
+          acceleration,
         ),
-        project: prepareProjectSecondaryCollider(joint.radius),
+        radius: joint.radius,
       };
     },
   );
 
   function sample(t: number): IAutoMovieSecondaryChain.IPose {
-    const anchor: IAutoMovieTransform = props.anchor(t);
-    const centre: IAutoMovieQuaternion = centreAt(t).rotation;
-    const colliders: readonly IAutoMovieSecondaryChain.ICollider[] =
-      props.colliders?.(t) ?? [];
+    const anchor: IAutoMovieTransform = anchorAt(t);
+    const centre: IAutoMovieQuaternion = rotationAt(t);
+    const colliders: readonly ProjectSecondaryCollider[] =
+      collidersAt?.(t).map(prepareProjectSecondaryCollider) ?? [];
+    const index: number = t <= first ? -1 : t >= last ? count : locate(t);
+    const local: number = index < 0 ? 0 : t - times[index]!;
     const segments: IAutoMovieSecondaryChain.ISegment[] = [];
     let base: IAutoMovieVector3 = placeRoot(anchor);
-    let carriedBase: IAutoMovieVector3 = base;
-    for (const { place, displacement, project } of joints) {
-      const carried: IAutoMovieVector3 = place(anchor);
-      const rest: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        carried,
-        carriedBase,
-      );
-      const length: number = AutoMovieEngineVector3.length(rest);
+    let carried: IAutoMovieVector3 = base;
+    for (const { rest, displacement, radius } of joints) {
+      const offset: IAutoMovieVector3 = rest(anchor);
+      carried = AutoMovieEngineVector3.add(carried, offset);
+      const length: number = AutoMovieEngineVector3.length(offset);
       const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         AutoMovieEngineVector3.add(
           carried,
           AutoMovieEngineQuaternion.rotateVector(
             centre,
-            displacement(t),
+            displacement(index, local),
           ),
         ),
         base,
@@ -125,22 +169,20 @@ export function prepareSecondaryChain(
       let tip: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
         base,
         AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.length(toward) === 0 ? rest : toward,
+          AutoMovieEngineVector3.length(toward) === 0 ? offset : toward,
         ),
         length,
       );
-      for (const collider of colliders)
-        tip = project(collider, base, length, tip);
+      for (const project of colliders) tip = project(radius, base, length, tip);
       segments.push({
         base,
         tip,
         swing: shortestArcBetween(
-          rest,
+          offset,
           AutoMovieEngineVector3.subtract(tip, base),
         ),
       });
       base = tip;
-      carriedBase = carried;
     }
     return { segments };
   }
@@ -152,151 +194,119 @@ export function prepareSecondaryChain(
  * One segment's readers.
  */
 interface IJoint {
-  /*
-   * Its tip's carriage on an anchor, world.
-   */
-  place: (frame: IAutoMovieTransform) => IAutoMovieVector3;
+  /** The segment's rest offset after the live scale and rotation. */
+  rest: (frame: IAutoMovieTransform) => IAutoMovieVector3;
 
   /*
    * Its displacement from its carriage, centre space, at a second.
    */
-  displacement: (t: number) => IAutoMovieVector3;
+  displacement: (index: number, t: number) => IAutoMovieVector3;
 
   /*
-   * Its tip moved out of one collider.
+   * Its collision radius, metres.
    */
-  project: (
-    collider: IAutoMovieSecondaryChain.ICollider,
-    base: IAutoMovieVector3,
-    length: number,
-    tip: IAutoMovieVector3,
-  ) => IAutoMovieVector3;
+  radius: number;
 }
 
 /*
- * One segment's prepared oscillator.
+ * A knot interval's length and its inverse for preparing the drive slope.
  */
-interface IResponse {
-  /*
-   * The displacement at the first knot, at rest.
-   */
-  start: IAutoMovieVector3;
-
-  /*
-   * The state after a time in each interval.
-   */
-  intervals: readonly ((tau: number) => dampedOscillator.IState)[];
-
-  /*
-   * The state after a time past the last knot, under gravity alone in the last
-   * knot's centre space.
-   */
-  settling: (tau: number) => dampedOscillator.IState;
+interface IKnotStep {
+  duration: number;
+  inverse: number;
 }
 
 /*
- * A reader of a segment's displacement from its carriage, centre space, at a
- * second.
- */
-function prepareDisplacement(
-  { start, intervals, settling }: IResponse,
-  knots: readonly IKnot[],
-  spacing: number,
-): (t: number) => IAutoMovieVector3 {
-  const first: number = knots[0]!.time;
-  const last: number = knots[knots.length - 1]!.time;
-  const final: number = intervals.length - 1;
-  return (t: number): IAutoMovieVector3 => {
-    if (t <= first) return start;
-    if (t >= last) return settling(t - last).value;
-    const knot: number = Math.min(final, Math.floor((t - first) / spacing));
-    return intervals[knot]!(t - knots[knot]!.time).value;
-  };
-}
-
-/*
- * One knot: its second and the anchor and centre space read there.
+ * The anchor and centre space read at a knot.
  */
 interface IKnot {
-  time: number;
   anchor: IAutoMovieTransform;
-  centre: IAutoMovieTransform;
+  centre: ICentre;
+}
+
+/** The origin and inverse rotation of the centre space. */
+interface ICentre {
+  translation: IAutoMovieVector3;
+  inverse: IAutoMovieQuaternion;
 }
 
 /*
  * A segment's knot drives and the states they carry it through.
  */
-function respond(
+function prepareDisplacement(
   joint: IAutoMovieSecondaryChain.IJoint,
   place: (frame: IAutoMovieTransform) => IAutoMovieVector3,
   knots: readonly IKnot[],
-): IResponse {
+  spans: readonly IKnotStep[],
+  prepareCarriageAcceleration: ReturnType<typeof prepareAcceleration>,
+): IJoint["displacement"] {
   const count: number = knots.length - 1;
-  const acceleration: (
-    points: readonly IAutoMovieVector3[],
-    knot: number,
-  ) => IAutoMovieVector3 = prepareAcceleration(count, knots);
   const carriage: IAutoMovieVector3[] = knots.map(
     ({ anchor, centre }: IKnot): IAutoMovieVector3 =>
       AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(centre.rotation),
-        AutoMovieEngineVector3.subtract(
-          place(anchor),
-          centre.translation,
-        ),
+        centre.inverse,
+        AutoMovieEngineVector3.subtract(place(anchor), centre.translation),
       ),
   );
-  const pulls: IAutoMovieVector3[] = knots.map(
-    ({ centre }: IKnot): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(centre.rotation),
-        { x: 0, y: -joint.gravity, z: 0 },
-      ),
+  const acceleration: (knot: number) => IAutoMovieVector3 =
+    prepareCarriageAcceleration(carriage);
+  const pullAt: (knot: number) => IAutoMovieVector3 = prepareGravity(
+    knots,
+    joint.gravity,
   );
-  const drives: IAutoMovieVector3[] = pulls.map(
-    (pull: IAutoMovieVector3, knot: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.subtract(
-        pull,
-        acceleration(carriage, knot),
-      ),
+  const drives: IAutoMovieVector3[] = knots.map(
+    (_: IKnot, knot: number): IAutoMovieVector3 =>
+      AutoMovieEngineVector3.subtract(pullAt(knot), acceleration(knot)),
   );
   const omega: number = 2 * Math.PI * joint.frequency;
   const prepareResponse: (
     state: dampedOscillator.IState,
     alpha: IAutoMovieVector3,
     beta: IAutoMovieVector3,
-  ) => (tau: number) => dampedOscillator.IState = prepareDampedOscillator(
+  ) => (t: number) => dampedOscillator.IState = prepareDampedOscillator(
     omega,
     joint.damping,
   );
-  const intervals: ((tau: number) => dampedOscillator.IState)[] = [];
+  const intervals: ((t: number) => dampedOscillator.IState)[] = [];
   // The chain starts at rest under its gravity alone, as if its anchor had been
   // still before, and settles under it after the last knot, as if the anchor
   // stopped there: a drive read past the interval is not the anchor's.
   const start: dampedOscillator.IState = {
-    value: AutoMovieEngineVector3.scale(pulls[0]!, 1 / (omega * omega)),
+    value: AutoMovieEngineVector3.scale(pullAt(0), 1 / (omega * omega)),
     rate: ZERO,
   };
   let state: dampedOscillator.IState = start;
   for (let knot: number = 0; knot < count; ++knot) {
-    const tau: number = knots[knot + 1]!.time - knots[knot]!.time;
+    const { duration, inverse }: IKnotStep = spans[knot]!;
     const slope: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.subtract(drives[knot + 1]!, drives[knot]!),
-      1 / tau,
+      inverse,
     );
-    const interval: (tau: number) => dampedOscillator.IState = prepareResponse(
+    const interval: (t: number) => dampedOscillator.IState = prepareResponse(
       state,
       drives[knot]!,
       slope,
     );
     intervals.push(interval);
-    state = interval(tau);
+    state = interval(duration);
   }
-  return {
-    start: start.value,
-    intervals,
-    settling: prepareResponse(state, pulls[count]!, ZERO),
-  };
+  intervals.push(prepareResponse(state, pullAt(count), ZERO));
+  return (index: number, t: number): IAutoMovieVector3 =>
+    index < 0 ? start.value : intervals[index]!(t).value;
+}
+
+/** Express the joint's world gravity once in each knot's centre space. */
+function prepareGravity(
+  knots: readonly IKnot[],
+  gravity: number,
+): (knot: number) => IAutoMovieVector3 {
+  if (gravity === 0) return (): IAutoMovieVector3 => ZERO;
+  const down: IAutoMovieVector3 = { x: 0, y: -gravity, z: 0 };
+  const pulls: IAutoMovieVector3[] = knots.map(
+    ({ centre }: IKnot): IAutoMovieVector3 =>
+      AutoMovieEngineQuaternion.rotateVector(centre.inverse, down),
+  );
+  return (knot: number): IAutoMovieVector3 => pulls[knot]!;
 }
 
 /*
@@ -307,14 +317,12 @@ function respond(
  */
 function prepareAcceleration(
   count: number,
-  knots: readonly IKnot[],
-): (points: readonly IAutoMovieVector3[], knot: number) => IAutoMovieVector3 {
-  const spacing: number = knots[1]!.time - knots[0]!.time;
+  spacing: number,
+): (
+  points: readonly IAutoMovieVector3[],
+) => (knot: number) => IAutoMovieVector3 {
   const inverse: number = 1 / (spacing * spacing);
-  return (
-    points: readonly IAutoMovieVector3[],
-    knot: number,
-  ): IAutoMovieVector3 => {
+  return (points: readonly IAutoMovieVector3[]) => {
     const combine = (
       weights: readonly number[],
       first: number,
@@ -336,9 +344,11 @@ function prepareAcceleration(
         ),
         inverse,
       );
-    if (knot === 0) return combine(ONE_SIDED, 0, 1);
-    if (knot === count) return combine(ONE_SIDED, count, -1);
-    return combine(CENTRAL, knot - 1, 1);
+    return (knot: number): IAutoMovieVector3 => {
+      if (knot === 0) return combine(ONE_SIDED, 0, 1);
+      if (knot === count) return combine(ONE_SIDED, count, -1);
+      return combine(CENTRAL, knot - 1, 1);
+    };
   };
 }
 
@@ -348,26 +358,24 @@ function prepareAcceleration(
 function preparePlace(
   point: IAutoMovieVector3,
 ): (frame: IAutoMovieTransform) => IAutoMovieVector3 {
+  const offset: (frame: IAutoMovieTransform) => IAutoMovieVector3 =
+    prepareOffset(point);
   return (frame: IAutoMovieTransform): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
-      frame.translation,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-        x: point.x * frame.scale.x,
-        y: point.y * frame.scale.y,
-        z: point.z * frame.scale.z,
-      }),
-    );
+    AutoMovieEngineVector3.add(frame.translation, offset(frame));
 }
 
-/*
- * The world frame, the centre space of a chain that names none.
- */
-function world(): IAutoMovieTransform {
-  return {
-    translation: ZERO,
-    rotation: AutoMovieEngineQuaternion.identity(),
-    scale: { x: 1, y: 1, z: 1 },
-  };
+/** Rotate and scale a fixed local offset by the live frame. */
+function prepareOffset({
+  x,
+  y,
+  z,
+}: IAutoMovieVector3): (frame: IAutoMovieTransform) => IAutoMovieVector3 {
+  return (frame: IAutoMovieTransform): IAutoMovieVector3 =>
+    AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+      x: x * frame.scale.x,
+      y: y * frame.scale.y,
+      z: z * frame.scale.z,
+    });
 }
 
 /*

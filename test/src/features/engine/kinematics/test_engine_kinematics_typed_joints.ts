@@ -23,8 +23,8 @@ import { nclose } from "../../internal/nclose";
  * 2. A ratio coupling with offset sets the follower to `r·q + o` from its leader;
  *    a table coupling interpolates linearly and holds its ends.
  * 3. A reversible ratio and a reversible decreasing table derive the leader from a
- *    named follower; naming a non-reversible follower, or a follower and its
- *    leader with conflicting values, is refused.
+ *    named follower. Between two followers, the later input wins. Naming a
+ *    non-reversible follower, or conflicting follower and leader, is refused.
  * 4. A coupling cycle, a leader that is not a one-axis joint and a zero reversible
  *    ratio are refused when the rig is prepared.
  * 5. A cone limit admits a 30° swing within a 45° cone and refuses 60°, and
@@ -35,27 +35,32 @@ import { nclose } from "../../internal/nclose";
  *    (a table coupling) refuses an opening while locked, allows the door at
  *    rest and once the key has turned; an interlock held by a fixed link is
  *    refused when the rig is prepared.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the joint types, forward and inverse couplings, range checks and bolt interlock.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares in-memory rigid trees and reads their bound demands with positional angles or travels. Invalid definitions reach the preparation entry point.
+ * @evidence contracts/development/testing.md#independent-expectations Uses unit offsets, trigonometric positions and explicit coupling arithmetic to derive world positions, with adjacent range, lock and input refusals.
  */
 export function test_engine_kinematics_typed_joints(): void {
   const findings: string[] = [];
 
   // 1. One-axis joints.
-  const hinge: IAutoMovieArticulatedRigReader<string> = prepare([
+  const hinge: IAutoMovieArticulatedRigReader.IDemand = prepare([
     link("base", null, 0, { type: "fixed" }),
     link("leaf", "base", 0, revolute({ x: 0, y: 0, z: 1 }, -90, 90)),
     link("tip", "leaf", 1, { type: "fixed" }),
   ]);
-  at("hinge rest", hinge.read(), "tip", [1, 0, 0]);
+  const hingeOrder: readonly number[] = [1];
+  at("hinge rest", hinge.read(), 2, [1, 0, 0]);
   at(
     "hinge 90",
-    hinge.read(undefined, undefined, travels({ leaf: 90 })),
-    "tip",
+    hinge.read(undefined, undefined, [undefined, 90], hingeOrder),
+    2,
     [0, 1, 0],
   );
   refuses("hinge past range", (): unknown =>
-    hinge.read(undefined, undefined, travels({ leaf: 90.5 })),
+    hinge.read(undefined, undefined, [undefined, 90.5], hingeOrder),
   );
-  const wheel: IAutoMovieArticulatedRigReader<string> = prepare([
+  const wheel: IAutoMovieArticulatedRigReader.IDemand = prepare([
     link("base", null, 0, { type: "fixed" }),
     link("wheel", "base", 0, {
       type: "continuous",
@@ -65,28 +70,31 @@ export function test_engine_kinematics_typed_joints(): void {
   ]);
   at(
     "continuous 450",
-    wheel.read(undefined, undefined, travels({ wheel: 450 })),
-    "tip",
+    wheel.read(undefined, undefined, [undefined, 450], [1]),
+    2,
     [0, 1, 0],
   );
-  const drawer: IAutoMovieArticulatedRigReader<string> = prepare([
+  const drawer: IAutoMovieArticulatedRigReader.IDemand = prepare([
     link("base", null, 0, { type: "fixed" }),
     link("box", "base", 0, prismatic({ x: 1, y: 0, z: 0 }, 0, 0.5)),
   ]);
   at(
-    "prismatic 0.3",
-    drawer.read(undefined, undefined, travels({ box: 0.3 })),
-    "box",
-    [0.3, 0, 0],
+    "prismatic endpoint",
+    drawer.read(undefined, undefined, [undefined, 0.5], [1]),
+    1,
+    [0.5, 0, 0],
+  );
+  refuses("prismatic overshoot", (): unknown =>
+    drawer.read(undefined, undefined, [undefined, 0.5001], [1]),
   );
   refuses("travel to a fixed link", (): unknown =>
-    drawer.read(undefined, undefined, travels({ base: 1 })),
+    drawer.read(undefined, undefined, [1], [0]),
   );
 
   // 2. Couplings, forward.
-  const coupled: IAutoMovieArticulatedRigReader<string> = prepare([
+  const coupled: IAutoMovieArticulatedRigReader.IDemand = prepare([
     link("base", null, 0, { type: "fixed" }),
-    link("lead", "base", 0, prismatic({ x: 1, y: 0, z: 0 }, -1, 1)),
+    link("lead", "base", 0, prismatic({ x: 1, y: 0, z: 0 }, -2, 2)),
     link("ratio", "base", 0, {
       ...prismatic({ x: 0, y: 1, z: 0 }, -10, 10),
       coupling: {
@@ -111,31 +119,59 @@ export function test_engine_kinematics_typed_joints(): void {
       },
     }),
   ]);
-  const forward: ReadonlyMap<string, IAutoMovieTransform> = coupled.read(
-    undefined,
-    undefined,
-    travels({ lead: 0.5 }),
+  const leaderOrder: readonly number[] = [1];
+  const forward: readonly (IAutoMovieTransform | undefined)[] =
+    coupled.read(undefined, undefined, [undefined, 0.5], leaderOrder);
+  at("ratio follower", forward, 2, [0, -0.5, 0]);
+  at("table follower", forward, 3, [0, 0, 0.5]);
+  at(
+    "table holds its lower endpoint",
+    coupled.read(undefined, undefined, [undefined, -2], leaderOrder),
+    3,
+    [0, 0, 3],
   );
-  at("ratio follower", forward, "ratio", [0, -2 * 0.5 + 0.5, 0]);
-  at("table follower", forward, "table", [0, 0, 0.5]);
+  at(
+    "table holds its upper endpoint",
+    coupled.read(undefined, undefined, [undefined, 2], leaderOrder),
+    3,
+    [0, 0, 0],
+  );
 
   // 3. Couplings, reversed.
   at(
     "reversible ratio derives its leader",
-    coupled.read(undefined, undefined, travels({ ratio: -1.5 })),
-    "lead",
+    coupled.read(undefined, undefined, [undefined, undefined, -1.5], [2]),
+    1,
     [1, 0, 0],
   );
   at(
     "reversible table derives its leader",
-    coupled.read(undefined, undefined, travels({ table: 2 })),
-    "lead",
+    coupled.read(undefined, undefined, [undefined, undefined, undefined, 2], [3]),
+    1,
     [-0.5, 0, 0],
   );
-  refuses("conflicting leader and follower", (): unknown =>
-    coupled.read(undefined, undefined, travels({ lead: 0, ratio: -1.5 })),
+  const followerValues: readonly (number | undefined)[] = [
+    undefined,
+    undefined,
+    -1.5,
+    2,
+  ];
+  at(
+    "table follower supplied last",
+    coupled.read(undefined, undefined, followerValues, [2, 3]),
+    1,
+    [-0.5, 0, 0],
   );
-  const oneWay: IAutoMovieArticulatedRigReader<string> = prepare([
+  at(
+    "ratio follower supplied last",
+    coupled.read(undefined, undefined, followerValues, [3, 2]),
+    1,
+    [1, 0, 0],
+  );
+  refuses("conflicting leader and follower", (): unknown =>
+    coupled.read(undefined, undefined, [undefined, 0, -1.5], [1, 2]),
+  );
+  const oneWay: IAutoMovieArticulatedRigReader.IDemand = prepare([
     link("base", null, 0, { type: "fixed" }),
     link("lead", "base", 0, prismatic({ x: 1, y: 0, z: 0 }, -1, 1)),
     link("follow", "base", 0, {
@@ -144,7 +180,7 @@ export function test_engine_kinematics_typed_joints(): void {
     }),
   ]);
   refuses("non-reversible follower named", (): unknown =>
-    oneWay.read(undefined, undefined, travels({ follow: 0.2 })),
+    oneWay.read(undefined, undefined, [undefined, undefined, 0.2], [2]),
   );
 
   // 4. Admission.
@@ -182,7 +218,14 @@ export function test_engine_kinematics_typed_joints(): void {
   );
 
   // 5. Spherical limits and input types.
-  const ball: IAutoMovieArticulatedRigReader<string> = prepare([
+  const ballTip: IAutoMovieArticulatedRig.IBone<string> = link(
+    "tip",
+    "ball",
+    1,
+    { type: "fixed" },
+  );
+  ballTip.rest.translation.y = 1;
+  const ball: IAutoMovieArticulatedRigReader.IDemand = prepare([
     link("base", null, 0, { type: "fixed" }),
     link("ball", "base", 0, {
       type: "spherical",
@@ -194,26 +237,39 @@ export function test_engine_kinematics_typed_joints(): void {
       limit: { type: "cone", swing: 45, twist: { min: -10, max: 10 } },
       locked: ["abduction"],
     }),
+    ballTip,
   ]);
-  const ballJoints = (
-    flexion: number,
-    abduction: number,
-    twist: number,
-  ): Map<string, { flexion: number; abduction: number; twist: number }> =>
-    new Map([["ball", { flexion, abduction, twist }]]);
-  accepts("cone 30 swing", (): unknown => ball.read(ballJoints(30, 0, 0)));
-  refuses("cone 60 swing", (): unknown => ball.read(ballJoints(60, 0, 0)));
-  refuses("cone twist 20", (): unknown => ball.read(ballJoints(0, 0, 20)));
-  refuses("locked abduction", (): unknown => ball.read(ballJoints(0, 5, 0)));
+  at(
+    "cone 30 swing",
+    ball.read([undefined, { flexion: 30, abduction: 0, twist: 0 }]),
+    2,
+    [1, Math.sqrt(3) / 2, 0.5],
+  );
+  refuses("cone 60 swing", (): unknown =>
+    ball.read([undefined, { flexion: 60, abduction: 0, twist: 0 }]),
+  );
+  const twistRadians: number = (9.999 * Math.PI) / 180;
+  at(
+    "cone twist within limit",
+    ball.read([undefined, { flexion: 0, abduction: 0, twist: 9.999 }]),
+    2,
+    [Math.cos(twistRadians), 1, -Math.sin(twistRadians)],
+  );
+  refuses("cone twist overshoot", (): unknown =>
+    ball.read([undefined, { flexion: 0, abduction: 0, twist: 10.001 }]),
+  );
+  refuses("locked abduction", (): unknown =>
+    ball.read([undefined, { flexion: 0, abduction: 5, twist: 0 }]),
+  );
   refuses("travel to a spherical link", (): unknown =>
-    ball.read(undefined, undefined, travels({ ball: 1 })),
+    ball.read(undefined, undefined, [undefined, 1], [1]),
   );
   refuses("angles to a one-axis link", (): unknown =>
-    hinge.read(new Map([["leaf", { flexion: 0, abduction: 0, twist: 0 }]])),
+    hinge.read([undefined, { flexion: 0, abduction: 0, twist: 0 }]),
   );
 
   // 6. Interlock: a door's hinge held by its bolt, which a key retracts.
-  const door: IAutoMovieArticulatedRigReader<string> = prepare([
+  const door: IAutoMovieArticulatedRigReader.IDemand = prepare([
     link("frame", null, 0, { type: "fixed" }),
     link("key", "frame", 0, revolute({ x: 0, y: 0, z: 1 }, 0, 90)),
     link("bolt", "frame", 0, {
@@ -231,13 +287,17 @@ export function test_engine_kinematics_typed_joints(): void {
       ...revolute({ x: 0, y: 1, z: 0 }, 0, 100),
       interlock: { by: "bolt", free: { type: "range", min: 0.019, max: 0.02 } },
     }),
+    link("tip", "leaf", 1, { type: "fixed" }),
   ]);
   refuses("a locked door opened", (): unknown =>
-    door.read(undefined, undefined, travels({ leaf: 30 })),
+    door.read(undefined, undefined, [undefined, undefined, undefined, 30], [3]),
   );
-  accepts("a locked door at rest", (): unknown => door.read());
-  accepts("an unlocked door opened", (): unknown =>
-    door.read(undefined, undefined, travels({ key: 90, leaf: 30 })),
+  at("locked door at rest", door.read(), 4, [1, 0, 0]);
+  at(
+    "unlocked door opened",
+    door.read(undefined, undefined, [undefined, 90, undefined, 30], [1, 3]),
+    4,
+    [Math.sqrt(3) / 2, 0, -0.5],
   );
   refuses("an interlock held by a fixed link", (): unknown =>
     prepare([
@@ -252,44 +312,39 @@ export function test_engine_kinematics_typed_joints(): void {
 
   function at(
     label: string,
-    frames: ReadonlyMap<string, IAutoMovieTransform>,
-    bone: string,
+    frames: readonly (IAutoMovieTransform | undefined)[],
+    slot: number,
     expected: readonly [number, number, number],
   ): void {
     const p: IAutoMovieTransform["translation"] | undefined =
-      frames.get(bone)?.translation;
+      frames[slot]?.translation;
     if (
       p === undefined ||
       !nclose(p.x, expected[0], 1e-12) ||
       !nclose(p.y, expected[1], 1e-12) ||
       !nclose(p.z, expected[2], 1e-12)
     )
-      findings.push(`${label}: ${bone} at ${JSON.stringify(p)}`);
+      findings.push(`${label}: slot ${slot} at ${JSON.stringify(p)}`);
   }
 
   function refuses(label: string, run: () => unknown): void {
     try {
       run();
       findings.push(`${label} was accepted`);
-    } catch {}
-  }
-
-  function accepts(label: string, run: () => unknown): void {
-    try {
-      run();
     } catch (error) {
-      findings.push(`${label} was refused: ${String(error)}`);
+      if (!(error instanceof RangeError))
+        findings.push(`${label}: ${String(error)}`);
     }
   }
 }
 
 function prepare(
   bones: IAutoMovieArticulatedRig.IBone<string>[],
-): IAutoMovieArticulatedRigReader<string> {
+): IAutoMovieArticulatedRigReader.IDemand {
   return AutoMovieEngineKinematics.prepareArticulatedRig({
     id: "typed",
     bones,
-  });
+  }).demand();
 }
 
 function link(
@@ -324,8 +379,4 @@ function prismatic(
   max: number,
 ): IAutoMovieJointPrismatic {
   return { type: "prismatic", axis, limit: { type: "range", min, max } };
-}
-
-function travels(values: Record<string, number>): Map<string, number> {
-  return new Map(Object.entries(values));
 }

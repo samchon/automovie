@@ -1,5 +1,6 @@
 import { AutoMovieEngineSequence } from "@automovie/engine";
 import {
+  AutoMovieMotionLoop,
   IAutoMovieChannel,
   IAutoMovieClip,
   type IAutoMovieSampledChannel,
@@ -36,14 +37,18 @@ function track(
 function clip(
   tracks: IAutoMovieTrack[],
   duration: number,
-  loop: boolean = false,
+  loop: AutoMovieMotionLoop = "none",
 ): IAutoMovieClip {
   return { id: "c", name: null, duration, loop, tracks };
 }
 
-function val(c: IAutoMovieClip, t: number, key: string): number[] {
+function val(
+  clip: AutoMovieEngineSequence.ISampleClip,
+  t: number,
+  key: string,
+): number[] {
   const hit: IAutoMovieSampledChannel | undefined =
-    AutoMovieEngineSequence.sampleClip(c, t).get(key);
+    clip.sample(t)[clip.keys.indexOf(key)];
   if (hit === undefined) throw new Error(`${key} missing`);
   return hit.value;
 }
@@ -62,18 +67,14 @@ function close(a: number[], b: number[], eps: number = 1e-6): boolean {
  *
  * Scenarios:
  *
- * 1. Linear interpolation of a vec3 translation: 0→(10,20,30) at t=0.5 is
- *    (5,10,15); the result keys to `node:n:translation`.
- * 2. Step interpolation holds the left keyframe mid-segment, while an EXACT hit on
- *    an interior key takes that key's value (glTF `v_k for t_k <= t < t_(k+1)`,
- *    #1054): just-before stays held, and the final key clamps.
- * 3. A linear rotation track's identity→90°-about-Y midpoint passes the
- *    sign-insensitive predicate against a unit 45° quaternion. That predicate
- *    does not separately establish the observed norm or distinguish this
- *    symmetric midpoint from normalized lerp.
- * 4. Cubicspline with zero tangents reduces to the Hermite blend of the values:
- *    0→10 at t=0.5 is 5 (the `[in,value,out]` triplet layout is read
- *    correctly).
+ * 1. Linear translation from (0,0,0) to (10,20,30) reaches (5,10,15)
+ *    at 0.5 s on the channel keyed as `node:n:translation`.
+ * 2. Step interpolation holds the left key between knots, changes at an
+ *    exact interior key, and clamps at the final key.
+ * 3. Quaternion interpolation travels 45 degrees at half time and 22.5
+ *    degrees at quarter time along a 90 degree turn about Y.
+ * 4. A zero-tangent cubic spline from 0 to 10 gives 5 at 0.5 s and 1.5625
+ *    at 0.25 s using the stored `[in, value, out]` triplets.
  * 5. Cubicspline on a rotation renormalizes the drifted result to a unit
  *    quaternion.
  * 6. Sampling before the first keyframe time (which is > 0) returns the first
@@ -81,10 +82,9 @@ function close(a: number[], b: number[], eps: number = 1e-6): boolean {
  * 7. A single-keyframe track returns that key at any time.
  * 8. A three-keyframe track samples the _interior_ segment (selecting [1,2], not
  *    [0,1]): the segment search advances past the first pair.
- * 9. A looping clip wraps the query time into `[0, duration)`: t=1.25 → 0.25 and a
- *    negative t=−0.25 → 0.75.
- * 10. A non-looping clip clamps past the end (t=5 on a 1s clip → the last value),
- *     and a zero-duration clip normalizes finite times to 0.
+ * 9. A looping one-second clip wraps 1.25 s to 0.25 s and -0.25 s to 0.75 s.
+ * 10. A non-looping one-second clip holds its final value at 5 s. A clip with
+ *     zero duration reads at zero.
  * 11. Fixed-width channels reject tracks whose flattened value width does not match
  *     the channel's declared width, while `weights` remains variable-width.
  * 12. Negative clip duration and negative authored key times are refused.
@@ -96,52 +96,59 @@ function close(a: number[], b: number[], eps: number = 1e-6): boolean {
  *     finite midpoint and returns its authored interior key exactly. Negative
  *     queries distinguish wrapping from holding the first key.
  *
- * @evidence contracts/development/testing.md#behavioral-verification Samples typed clips to observe linear, step and cubic values, rotational norm, endpoint timing and variable weights width.
- * @evidence contracts/development/testing.md#independent-expectations Authored endpoints determine linear means and step holds. Opposite finite extrema cancel at half-time and the interior key gives its literal vector. Zero-tangent Hermite gives 5 between 0 and 10, and trigonometry supplies the tested quaternion midpoint.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares typed clips once per fixture and samples them to observe linear, step and cubic values, rotational norm, endpoint timing and variable weights width.
+ * @evidence contracts/development/testing.md#independent-expectations Authored endpoints determine linear means and step holds. Opposite finite extrema cancel at half-time and the interior key gives its literal vector. Zero-tangent Hermite gives 5 between 0 and 10, and trigonometry supplies the quaternion at half and quarter time.
  * @evidence contracts/development/common.md#meaningful-documentation Ordinary interpolation, opposing finite extrema, exact keys, wrap and clamp offsets exercise sampled value and time boundaries. Invalid times, track shapes and duplicate channels exercise refusal.
  */
 export function test_resolve_sample_clip(): void {
   // 1. linear vec3
-  const lin: IAutoMovieClip = clip(
-    [track(NODE("translation"), [0, 1], [0, 0, 0, 10, 20, 30], "linear")],
-    1,
+  const lin = AutoMovieEngineSequence.prepareSampleClip(
+    clip(
+      [track(NODE("translation"), [0, 1], [0, 0, 0, 10, 20, 30], "linear")],
+      1,
+    ),
   );
   TestValidator.predicate(
     "linear vec3 midpoint",
     close(val(lin, 0.5, "node:n:translation"), [5, 10, 15]),
   );
 
-  const multi: Map<string, IAutoMovieSampledChannel> =
-    AutoMovieEngineSequence.sampleClip(
-      clip(
-        [
-          track(PTR, [0, 1], [0, 1], "linear"),
-          track(NODE("scale"), [0, 1], [1, 1, 1, 2, 2, 2], "linear"),
-        ],
-        1,
-      ),
-      0.5,
-    );
+  const multi = AutoMovieEngineSequence.prepareSampleClip(
+    clip(
+      [
+        track(PTR, [0, 1], [0, 1], "linear"),
+        track(NODE("scale"), [0, 1], [1, 1, 1, 2, 2, 2], "linear"),
+      ],
+      1,
+    ),
+  );
+  const simultaneous: IAutoMovieSampledChannel[] = multi.sample(0.5);
   TestValidator.equals(
     "distinct channels sample together",
     namedFacts([
       [
         "closeMultiGet",
-        (): boolean => close(multi.get("ptr:/x")?.value ?? [], [0.5]),
+        (): boolean =>
+          close(simultaneous[multi.keys.indexOf("ptr:/x")]?.value ?? [], [0.5]),
       ],
       [
         "closeMultiGet2",
         (): boolean =>
-          close(multi.get("node:n:scale")?.value ?? [], [1.5, 1.5, 1.5]),
+          close(
+            simultaneous[multi.keys.indexOf("node:n:scale")]?.value ?? [],
+            [1.5, 1.5, 1.5],
+          ),
       ],
     ]),
     { closeMultiGet: true, closeMultiGet2: true },
   );
 
   // 2. step holds left
-  const stepClip: IAutoMovieClip = clip(
-    [track(NODE("translation"), [0, 1], [0, 0, 0, 10, 20, 30], "step")],
-    1,
+  const stepClip = AutoMovieEngineSequence.prepareSampleClip(
+    clip(
+      [track(NODE("translation"), [0, 1], [0, 0, 0, 10, 20, 30], "step")],
+      1,
+    ),
   );
   TestValidator.predicate(
     "step holds left keyframe",
@@ -152,9 +159,8 @@ export function test_resolve_sample_clip(): void {
   // v_k for t_k <= t < t_(k+1), and the fixed sampling clock makes exact
   // frame-aligned hits the norm, so holding the PREVIOUS key here played
   // every step change one sample late (#1054)
-  const stepThree: IAutoMovieClip = clip(
-    [track(PTR, [0, 1, 2], [10, 20, 30], "step")],
-    2,
+  const stepThree = AutoMovieEngineSequence.prepareSampleClip(
+    clip([track(PTR, [0, 1, 2], [10, 20, 30], "step")], 2),
   );
   TestValidator.equals(
     "step exact interior hit takes the hit key, asymptotes stay held",
@@ -184,9 +190,8 @@ export function test_resolve_sample_clip(): void {
     },
   );
 
-  const weights: IAutoMovieClip = clip(
-    [track(NODE("weights"), [0, 1], [0, 0, 1, 1], "linear")],
-    1,
+  const weights = AutoMovieEngineSequence.prepareSampleClip(
+    clip([track(NODE("weights"), [0, 1], [0, 0, 1, 1], "linear")], 1),
   );
   TestValidator.predicate(
     "weights channel accepts variable width",
@@ -195,29 +200,32 @@ export function test_resolve_sample_clip(): void {
 
   // 3. linear rotation slerps
   const s: number = Math.SQRT1_2;
-  const rot: IAutoMovieClip = clip(
-    [track(NODE("rotation"), [0, 1], [0, 0, 0, 1, 0, s, 0, s], "linear")],
-    1,
+  const rot = AutoMovieEngineSequence.prepareSampleClip(
+    clip(
+      [track(NODE("rotation"), [0, 1], [0, 0, 0, 1, 0, s, 0, s], "linear")],
+      1,
+    ),
   );
   const half: number[] = val(rot, 0.5, "node:n:rotation");
+  const quarter: number[] = val(rot, 0.25, "node:n:rotation");
   const c225: number = Math.cos(Math.PI / 8);
   const s225: number = Math.sin(Math.PI / 8);
   TestValidator.predicate(
-    "linear rotation slerps to the 45° quaternion",
+    "linear rotation slerps at the midpoint and quarter point",
     qclose(
       { x: half[0]!, y: half[1]!, z: half[2]!, w: half[3]! },
       { x: 0, y: s225, z: 0, w: c225 },
-    ),
+    ) && close(quarter, [0, Math.sin(Math.PI / 16), 0, Math.cos(Math.PI / 16)]),
   );
 
   // 4. cubicspline scalar, zero tangents → Hermite blend
-  const cubic: IAutoMovieClip = clip(
-    [track(PTR, [0, 1], [0, 0, 0, 0, 10, 0], "cubicspline")],
-    1,
+  const cubic = AutoMovieEngineSequence.prepareSampleClip(
+    clip([track(PTR, [0, 1], [0, 0, 0, 0, 10, 0], "cubicspline")], 1),
   );
   TestValidator.predicate(
-    "cubicspline zero-tangent midpoint",
-    close(val(cubic, 0.5, "ptr:/x"), [5]),
+    "cubicspline zero-tangent midpoint and quarter point",
+    close(val(cubic, 0.5, "ptr:/x"), [5]) &&
+      close(val(cubic, 0.25, "ptr:/x"), [1.5625]),
   );
   // sampling a cubicspline track at/after its end reads the keyframe value
   // through the [in, value, out] triplet offset (not the interior Hermite path)
@@ -227,41 +235,43 @@ export function test_resolve_sample_clip(): void {
   );
 
   // 5. cubicspline rotation renormalizes
-  const cubicRot: IAutoMovieClip = clip(
-    [
-      track(
-        NODE("rotation"),
-        [0, 1],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-          s,
-          0,
-          s,
-          0,
-          0,
-          0,
-          0,
-          0,
-          0,
-        ],
-        "cubicspline",
-      ),
-    ],
-    1,
+  const cubicRot = AutoMovieEngineSequence.prepareSampleClip(
+    clip(
+      [
+        track(
+          NODE("rotation"),
+          [0, 1],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            s,
+            0,
+            s,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+          ],
+          "cubicspline",
+        ),
+      ],
+      1,
+    ),
   );
   const cr: number[] = val(cubicRot, 0.5, "node:n:rotation");
   TestValidator.predicate(
@@ -270,9 +280,8 @@ export function test_resolve_sample_clip(): void {
   );
 
   // 6. before first (first key time > 0) and at/after last
-  const offset: IAutoMovieClip = clip(
-    [track(PTR, [0.5, 1], [3, 9], "linear")],
-    1,
+  const offset = AutoMovieEngineSequence.prepareSampleClip(
+    clip([track(PTR, [0.5, 1], [3, 9], "linear")], 1),
   );
   TestValidator.predicate(
     "before first keyframe returns first value",
@@ -284,16 +293,17 @@ export function test_resolve_sample_clip(): void {
   );
 
   // 7. single keyframe
-  const single: IAutoMovieClip = clip([track(PTR, [0.5], [7], "linear")], 1);
+  const single = AutoMovieEngineSequence.prepareSampleClip(
+    clip([track(PTR, [0.5], [7], "linear")], 1),
+  );
   TestValidator.predicate(
     "single keyframe returns its value",
     close(val(single, 0.5, "ptr:/x"), [7]),
   );
 
   // 8. interior segment of three keyframes
-  const three: IAutoMovieClip = clip(
-    [track(PTR, [0, 1, 2], [0, 10, 30], "linear")],
-    2,
+  const three = AutoMovieEngineSequence.prepareSampleClip(
+    clip([track(PTR, [0, 1, 2], [0, 10, 30], "linear")], 2),
   );
   TestValidator.predicate(
     "three-keyframe interior segment",
@@ -301,17 +311,15 @@ export function test_resolve_sample_clip(): void {
   );
 
   // 9. looping wrap (positive and negative)
-  const loop: IAutoMovieClip = clip(
-    [track(PTR, [0, 1], [0, 10], "linear")],
-    1,
-    true,
+  const loop = AutoMovieEngineSequence.prepareSampleClip(
+    clip([track(PTR, [0, 1], [0, 10], "linear")], 1, "repeat"),
   );
   TestValidator.predicate(
     "loop wraps t=1.25 to 0.25",
     close(val(loop, 1.25, "ptr:/x"), [2.5]),
   );
   TestValidator.predicate(
-    "loop wraps negative t=−0.25 to 0.75",
+    "loop wraps -0.25 s to 0.75 s",
     close(val(loop, -0.25, "ptr:/x"), [7.5]),
   );
 
@@ -320,7 +328,9 @@ export function test_resolve_sample_clip(): void {
     "non-loop clamps past end to last value",
     close(val(lin, 5, "node:n:translation"), [10, 20, 30]),
   );
-  const zero: IAutoMovieClip = clip([track(PTR, [0, 1], [4, 8], "linear")], 0);
+  const zero = AutoMovieEngineSequence.prepareSampleClip(
+    clip([track(PTR, [0, 1], [4, 8], "linear")], 0),
+  );
   TestValidator.predicate(
     "zero-duration normalizes to start",
     close(val(zero, 5, "ptr:/x"), [4]),
@@ -329,10 +339,9 @@ export function test_resolve_sample_clip(): void {
   TestValidator.predicate(
     "empty track keyframes reject sampling",
     throwsError(
-      (): Map<string, IAutoMovieSampledChannel> =>
-        AutoMovieEngineSequence.sampleClip(
+      (): AutoMovieEngineSequence.ISampleClip =>
+        AutoMovieEngineSequence.prepareSampleClip(
           clip([track(PTR, [], [], "linear")], 1),
-          0,
         ),
       'track "ptr:/x" must have keyframes to sample',
     ),
@@ -341,8 +350,8 @@ export function test_resolve_sample_clip(): void {
   TestValidator.predicate(
     "negative clip duration rejects",
     throwsError(
-      (): Map<string, IAutoMovieSampledChannel> =>
-        AutoMovieEngineSequence.sampleClip({ ...lin, duration: -1 }, 0),
+      (): AutoMovieEngineSequence.ISampleClip =>
+        AutoMovieEngineSequence.prepareSampleClip(clip([], -1)),
       ["clip duration", "non-negative", "-1"],
     ),
   );
@@ -350,10 +359,9 @@ export function test_resolve_sample_clip(): void {
   TestValidator.predicate(
     "track keyframe times reject negative start",
     throwsError(
-      (): Map<string, IAutoMovieSampledChannel> =>
-        AutoMovieEngineSequence.sampleClip(
+      (): AutoMovieEngineSequence.ISampleClip =>
+        AutoMovieEngineSequence.prepareSampleClip(
           clip([track(PTR, [-0.5, 0.5], [0, 1], "linear")], 1),
-          0,
         ),
       ['track "ptr:/x"', "keyframe times", "non-negative", "-0.5"],
     ),
@@ -362,10 +370,9 @@ export function test_resolve_sample_clip(): void {
   TestValidator.predicate(
     "track keyframe times reject past clip duration",
     throwsError(
-      (): Map<string, IAutoMovieSampledChannel> =>
-        AutoMovieEngineSequence.sampleClip(
+      (): AutoMovieEngineSequence.ISampleClip =>
+        AutoMovieEngineSequence.prepareSampleClip(
           clip([track(PTR, [0, 2], [0, 1], "linear")], 1),
-          0,
         ),
       ['track "ptr:/x"', "clip duration", "1", "2"],
     ),
@@ -374,8 +381,8 @@ export function test_resolve_sample_clip(): void {
   TestValidator.predicate(
     "duplicate track channels reject sampling",
     throwsError(
-      (): Map<string, IAutoMovieSampledChannel> =>
-        AutoMovieEngineSequence.sampleClip(
+      (): AutoMovieEngineSequence.ISampleClip =>
+        AutoMovieEngineSequence.prepareSampleClip(
           clip(
             [
               track(PTR, [0, 1], [0, 1], "linear"),
@@ -383,7 +390,6 @@ export function test_resolve_sample_clip(): void {
             ],
             1,
           ),
-          0.5,
         ),
       ["duplicate track channel", "ptr:/x"],
     ),
@@ -392,10 +398,9 @@ export function test_resolve_sample_clip(): void {
   TestValidator.predicate(
     "track keyframe times reject duplicates",
     throwsError(
-      (): Map<string, IAutoMovieSampledChannel> =>
-        AutoMovieEngineSequence.sampleClip(
+      (): AutoMovieEngineSequence.ISampleClip =>
+        AutoMovieEngineSequence.prepareSampleClip(
           clip([track(PTR, [0, 0], [0, 1], "linear")], 1),
-          0,
         ),
       ['track "ptr:/x"', "strictly increasing"],
     ),
@@ -404,10 +409,9 @@ export function test_resolve_sample_clip(): void {
   TestValidator.predicate(
     "track values reject empty payload",
     throwsError(
-      (): Map<string, IAutoMovieSampledChannel> =>
-        AutoMovieEngineSequence.sampleClip(
+      (): AutoMovieEngineSequence.ISampleClip =>
+        AutoMovieEngineSequence.prepareSampleClip(
           clip([track(PTR, [0], [], "linear")], 1),
-          0,
         ),
       ['track "ptr:/x"', "values", "must not be empty"],
     ),
@@ -416,10 +420,9 @@ export function test_resolve_sample_clip(): void {
   TestValidator.predicate(
     "track values reject uneven keyframe stride",
     throwsError(
-      (): Map<string, IAutoMovieSampledChannel> =>
-        AutoMovieEngineSequence.sampleClip(
+      (): AutoMovieEngineSequence.ISampleClip =>
+        AutoMovieEngineSequence.prepareSampleClip(
           clip([track(PTR, [0, 1], [0, 1, 2], "linear")], 1),
-          0,
         ),
       ['track "ptr:/x"', "values length", "divide evenly"],
     ),
@@ -428,10 +431,9 @@ export function test_resolve_sample_clip(): void {
   TestValidator.predicate(
     "cubicspline values reject non-triplet stride",
     throwsError(
-      (): Map<string, IAutoMovieSampledChannel> =>
-        AutoMovieEngineSequence.sampleClip(
+      (): AutoMovieEngineSequence.ISampleClip =>
+        AutoMovieEngineSequence.prepareSampleClip(
           clip([track(PTR, [0], [0, 1], "cubicspline")], 1),
-          0,
         ),
       ['track "ptr:/x"', "cubicspline", "divisible by 3"],
     ),
@@ -440,10 +442,9 @@ export function test_resolve_sample_clip(): void {
   TestValidator.predicate(
     "scalar channel rejects vec2-width values",
     throwsError(
-      (): Map<string, IAutoMovieSampledChannel> =>
-        AutoMovieEngineSequence.sampleClip(
+      (): AutoMovieEngineSequence.ISampleClip =>
+        AutoMovieEngineSequence.prepareSampleClip(
           clip([track(PTR, [0, 1], [0, 0, 1, 1], "linear")], 1),
-          0,
         ),
       ['track "ptr:/x"', "value width", "1", "2"],
     ),
@@ -452,13 +453,12 @@ export function test_resolve_sample_clip(): void {
   TestValidator.predicate(
     "rotation channel rejects vec3-width values",
     throwsError(
-      (): Map<string, IAutoMovieSampledChannel> =>
-        AutoMovieEngineSequence.sampleClip(
+      (): AutoMovieEngineSequence.ISampleClip =>
+        AutoMovieEngineSequence.prepareSampleClip(
           clip(
             [track(NODE("rotation"), [0, 1], [0, 0, 1, 0, 0, 1], "linear")],
             1,
           ),
-          0,
         ),
       ['track "node:n:rotation"', "value width", "4", "3"],
     ),
@@ -476,21 +476,26 @@ export function test_resolve_sample_clip(): void {
     ],
     2,
   );
+  const held = AutoMovieEngineSequence.prepareSampleClip(opposite);
+  const repeated = AutoMovieEngineSequence.prepareSampleClip({
+    ...opposite,
+    loop: "repeat",
+  });
   const translation: string = "node:n:translation";
   TestValidator.predicate(
     "opposing endpoints have a finite midpoint",
-    close(val(opposite, 0.5, translation), [0, 0, 2], 0),
+    close(val(held, 0.5, translation), [0, 0, 2], 0),
   );
   TestValidator.predicate(
     "the exact interior time samples the authored endpoint",
-    close(val(opposite, 1, translation), [extreme, -extreme, 4], 0),
+    close(val(held, 1, translation), [extreme, -extreme, 4], 0),
   );
   TestValidator.predicate(
     "negative looping seconds wrap to the finite midpoint",
-    close(val({ ...opposite, loop: true }, -1.5, translation), [0, 0, 2], 0),
+    close(val(repeated, -1.5, translation), [0, 0, 2], 0),
   );
   TestValidator.predicate(
     "negative nonlooping seconds hold the first key",
-    close(val(opposite, -1.5, translation), [-extreme, extreme, 0], 0),
+    close(val(held, -1.5, translation), [-extreme, extreme, 0], 0),
   );
 }

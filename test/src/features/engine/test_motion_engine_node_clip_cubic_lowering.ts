@@ -14,6 +14,7 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieSkeleton,
   IAutoMovieTrack,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -26,6 +27,8 @@ const HIPS_REST: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /** Rounding of the test's own angle and distance arithmetic. */
 const ROUNDING: number = 1e-9;
+
+const SKELETON: IAutoMovieSkeleton = skeleton();
 
 /** A cubic-spline track: per key, in-tangent, value and out-tangent. */
 function cubic(
@@ -52,7 +55,7 @@ function curved(): IAutoMovieClip {
     id: "cubic-take",
     name: null,
     duration: 1,
-    loop: false,
+    loop: "none",
     tracks: [
       cubic(
         "pelvis-node",
@@ -140,7 +143,7 @@ function lower(
 ): IAutoMovieMotion {
   return AutoMovieEngineMotionClip.importedNodeClipToAutoMovieMotion({
     clip,
-    sourceSkeleton: skeleton(),
+    sourceSkeleton: SKELETON,
     mapping: [
       { node: "spine-node", bone: "spine" },
       { node: "pelvis-node", bone: "hips" },
@@ -174,23 +177,6 @@ function degrees(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
   return (2 * Math.atan2(Math.hypot(x, y, z), Math.abs(w)) * 180) / Math.PI;
 }
 
-/** One sampled source channel's value. */
-function source(
-  clip: IAutoMovieClip,
-  time: number,
-  node: string,
-  path: "rotation" | "translation",
-): number[] {
-  for (const sampled of AutoMovieEngineSequence.sampleClip(clip, time).values())
-    if (
-      sampled.channel.kind === "node" &&
-      sampled.channel.node === node &&
-      sampled.channel.path === path
-    )
-      return sampled.value;
-  throw new Error(`no ${node} ${path} channel`);
-}
-
 /**
  * Whether the lowered motion stays within a bound of the cubic source at every
  * reference sample: the spine's local rotation, rest times articulation,
@@ -198,27 +184,24 @@ function source(
  * source less the rest offset.
  */
 function within(
-  clip: IAutoMovieClip,
+  source: AutoMovieEngineSequence.ISampleClip,
   motion: IAutoMovieMotion,
+  resolvePose: (pose: IAutoMoviePose) => IAutoMovieResolvedBone[],
   tolerance: IAutoMovieMotionKeyTolerance,
 ): boolean {
+  const samplePose = AutoMovieEngineMotionSampling.prepareSamplePose(motion);
+  const spineIndex: number = source.keys.indexOf("node:spine-node:rotation");
+  const hipsIndex: number = source.keys.indexOf("node:pelvis-node:translation");
   return GRID.every((time: number): boolean => {
-    const pose: IAutoMoviePose = AutoMovieEngineMotionSampling.samplePose(
-      motion,
-      time,
-    );
-    const spine: IAutoMovieResolvedBone = AutoMovieEngineKinematics.resolvePose(
-      pose,
-      skeleton(),
-      AutoMovieEngineHumanoidJointAxes,
-      AutoMovieEngineHumanoidRestFrame,
-    ).find((frame: IAutoMovieResolvedBone): boolean => frame.bone === "spine")!;
-    const [x, y, z, w] = source(clip, time, "spine-node", "rotation");
+    const pose: IAutoMoviePose = samplePose(time);
+    const spine: IAutoMovieResolvedBone = resolvePose(pose)[0]!;
+    const sampled = source.sample(time);
+    const [x, y, z, w] = sampled[spineIndex]!.value;
     const rotated: boolean =
       degrees(spine.localRotation, { x: x!, y: y!, z: z!, w: w! }) <=
       tolerance.rotation + ROUNDING;
-    if (pose.root === null) return rotated;
-    const travel: number[] = source(clip, time, "pelvis-node", "translation");
+    if (pose.root === null) return false;
+    const travel: number[] = sampled[hipsIndex]!.value;
     const at: IAutoMovieVector3 = pose.root.translation;
     return (
       rotated &&
@@ -271,8 +254,17 @@ export function test_motion_engine_node_clip_cubic_lowering(): void {
     rotation: 5,
     translation: 1e-2,
   };
-  const fine: IAutoMovieMotion = lower(curved(), tight);
-  const coarse: IAutoMovieMotion = lower(curved(), loose);
+  const clip: IAutoMovieClip = curved();
+  const source = AutoMovieEngineSequence.prepareSampleClip(clip);
+  const resolvePose = AutoMovieEngineKinematics.prepareResolvePose(
+    SKELETON,
+    AutoMovieEngineHumanoidJointAxes,
+    AutoMovieEngineHumanoidRestFrame,
+    undefined,
+    ["spine"],
+  );
+  const fine: IAutoMovieMotion = lower(clip, tight);
+  const coarse: IAutoMovieMotion = lower(clip, loose);
   TestValidator.predicate(
     "a curved take keeps its keys, adds knots and stays within its bound",
     keys(fine) &&
@@ -280,17 +272,17 @@ export function test_motion_engine_node_clip_cubic_lowering(): void {
       fine.keyframes.every(
         (frame: IAutoMovieKeyframe): boolean => frame.easing === "linear",
       ) &&
-      within(curved(), fine, tight),
+      within(source, fine, resolvePose, tight),
   );
   TestValidator.predicate(
     "a looser bound keeps fewer keyframes and still holds",
     keys(coarse) &&
       coarse.keyframes.length < fine.keyframes.length &&
-      within(curved(), coarse, loose),
+      within(source, coarse, resolvePose, loose),
   );
   TestValidator.predicate(
     "the default bound holds at every reference sample",
-    within(curved(), lower(curved()), {
+    within(source, lower(clip), resolvePose, {
       rotation: 0.01,
       translation: 1e-4,
     }),

@@ -8,6 +8,12 @@ Direct the commission within the user's [delegated choices](../story/planning/di
 
 Confirm [scope and authority](project-context.md#intake). [Register required production checks](checks.md) before drafting. Give the writer the instructions, inputs and deliverable. Follow the user's authority over roles and worker count. Assign [separate contexts](../story/workflow/routes.md#separate-contexts) to the writer and, when required, the Evidence answerer and independent reviewer. The independent reviewer owns the verdict. [Resume an interrupted worker](../multi-agent/continuing.md).
 
+### Feasibility before short screenplay acceptance
+
+Before Evidence, test the smallest passage that can resolve an essential cue's uncertain feasibility. Use the supported picture or sound path intended to carry it. Record the observed scope and limits under [passage observations](../review/delivery-review.md#passage-observations) and give the result to the writer. If the route cannot carry the cue, give the writer the limitation.
+
+Recheck before acceptance if a repair changes the tested cue or how it will be conveyed.
+
 ### First programming assignment
 
 At the start of commissioned performance, choose the smallest passage of the registered film that lets you judge the decisive screen relationship. Give the film author its lead-in, consequence and delivery view. Name the people and props that can change contact, placement or visibility. Mark layout-only participants separately. Keep the screenplay, the commissioned running time and every required role.

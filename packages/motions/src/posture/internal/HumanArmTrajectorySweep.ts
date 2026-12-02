@@ -286,19 +286,16 @@ export namespace HumanArmTrajectorySweep {
         // step of that step's, and a hull's distance to a convex shape
         // changes no more than its points move, so a step that clearance
         // still covers is clear and its cast is not read.
-        const bound: AutoMovieEngineMotionBound.IPrepared | undefined =
+        const bound: AutoMovieEngineMotionBound.IWindow | undefined =
           solid === undefined || frames.length <= 2
             ? undefined
             : shape.bound(steps, link.part);
         let anchor: number = -1;
         let margin: number = 0;
         for (let i: number = 0; i + 1 < frames.length; ++i) {
-          if (
-            bound !== undefined &&
-            anchor >= 0 &&
-            margin > bound.travel(bound.times[anchor]!, bound.times[i + 1]!)
-          )
-            continue;
+          const travelled: number | undefined =
+            anchor >= 0 ? bound?.travel(clock[anchor]!, clock[i + 1]!) : undefined;
+          if (travelled !== undefined && margin > travelled) continue;
           const clearance: number =
             solid === undefined
               ? -Infinity

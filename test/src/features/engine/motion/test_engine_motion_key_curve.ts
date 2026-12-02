@@ -1,4 +1,8 @@
-import { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionKeyCurve,
+  type IAutoMovieEngineRefusal,
+} from "@automovie/engine";
+import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 /**
@@ -42,6 +46,10 @@ import { TestValidator } from "@nestia/e2e";
  * 13. Rotation stops at identity and 90 degrees about Y, 0 and 1 second, turn
  *    on the shortest arc on the quintic: at 0.5 seconds 45 degrees, (0,
  *    sin 22.5°, 0, cos 22.5°).
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the original interpolation, rotation and refusal scenarios.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls all three public curve preparation methods and samples their readers.
+ * @evidence contracts/development/testing.md#independent-expectations Closed Hermite and minimum-jerk values and a shortest-arc midpoint distinguish the authored interpolation laws.
  */
 export function test_engine_motion_key_curve(): void {
   // 1.
@@ -51,86 +59,96 @@ export function test_engine_motion_key_curve(): void {
     { type: "velocity", time: 1.25, value: -1, velocity: -4 },
     { type: "pass", time: 2, value: -3 },
   ];
-  const curve: (time: number) => number =
-    AutoMovieEngineMotionKeyCurve.prepare(keys);
+  const curve: AutoMovieEngineMotionKeyCurve.IPrepared = admitted(
+    AutoMovieEngineMotionKeyCurve.prepare(keys),
+  );
   TestValidator.predicate(
     "each key's time reads its value, and the ends hold outside",
     keys.every(
       (key: AutoMovieEngineMotionKeyCurve.IKey): boolean =>
-        curve(key.time) === key.value,
+        curve.at(key.time) === key.value,
     ) &&
-      curve(-1) === 2 &&
-      curve(5) === -3,
+      curve.at(-1) === 2 &&
+      curve.at(5) === -3,
   );
 
   // 2.
-  const rest: (time: number) => number = AutoMovieEngineMotionKeyCurve.prepare([
-    { type: "stop", time: 0, value: 0 },
-    { type: "stop", time: 2, value: 10 },
-  ]);
+  const rest: AutoMovieEngineMotionKeyCurve.IPrepared = admitted(
+    AutoMovieEngineMotionKeyCurve.prepare([
+      { type: "stop", time: 0, value: 0 },
+      { type: "stop", time: 2, value: 10 },
+    ]),
+  );
   // A tenth of a millisecond from a stop the quintic's own slope is
   // 5 · 30 s^2 (1 - s)^2 per second with s = 5e-5, under 4e-7; the difference
   // quotient's rounding is about 1e-10.
   const h: number = 1e-4;
   TestValidator.predicate(
     "two stops read the minimum-jerk quintic and rest at both ends",
-    Math.abs(rest(1) - 5) <= 1e-12 &&
-      Math.abs(rest(0.5) - 1.03515625) <= 1e-12 &&
-      Math.abs((rest(h) - rest(0)) / h) <= 1e-6 &&
-      Math.abs((rest(2) - rest(2 - h)) / h) <= 1e-6,
+    Math.abs(rest.at(1) - 5) <= 1e-12 &&
+      Math.abs(rest.at(0.5) - 1.03515625) <= 1e-12 &&
+      Math.abs((rest.at(h) - rest.at(0)) / h) <= 1e-6 &&
+      Math.abs((rest.at(2) - rest.at(2 - h)) / h) <= 1e-6,
   );
 
   // 3.
-  const strike: (time: number) => number =
+  const strike: AutoMovieEngineMotionKeyCurve.IPrepared = admitted(
     AutoMovieEngineMotionKeyCurve.prepare([
       { type: "stop", time: 0, value: 0 },
       { type: "velocity", time: 1, value: 1, velocity: 3 },
       { type: "stop", time: 2, value: 4 },
-    ]);
+    ]),
+  );
   // Each side's second derivative at the key is 6 per second squared, so a
   // one-sided quotient over a microsecond is off by 3e-6, and its rounding by
   // about 1e-10.
   const d: number = 1e-6;
   TestValidator.predicate(
     "a velocity key is passed at its declared rate",
-    Math.abs(strike(0.5) - 0.125) <= 1e-12 &&
-      Math.abs(strike(1.5) - 2.875) <= 1e-12 &&
-      Math.abs((strike(1) - strike(1 - d)) / d - 3) <= 1e-5 &&
-      Math.abs((strike(1 + d) - strike(1)) / d - 3) <= 1e-5,
+    Math.abs(strike.at(0.5) - 0.125) <= 1e-12 &&
+      Math.abs(strike.at(1.5) - 2.875) <= 1e-12 &&
+      Math.abs((strike.at(1) - strike.at(1 - d)) / d - 3) <= 1e-5 &&
+      Math.abs((strike.at(1 + d) - strike.at(1)) / d - 3) <= 1e-5,
   );
 
   // 4.
-  const flat: (time: number) => number = AutoMovieEngineMotionKeyCurve.prepare(
-    [0, 1, 1, 1, 2].map(
-      (value: number, time: number): AutoMovieEngineMotionKeyCurve.IKey => ({
-        type: "pass",
-        time,
-        value,
-      }),
+  const flat: AutoMovieEngineMotionKeyCurve.IPrepared = admitted(
+    AutoMovieEngineMotionKeyCurve.prepare(
+      [0, 1, 1, 1, 2].map(
+        (value: number, time: number): AutoMovieEngineMotionKeyCurve.IKey => ({
+          type: "pass",
+          time,
+          value,
+        }),
+      ),
     ),
   );
   TestValidator.predicate(
     "three equal adjacent keys stay flat between them",
-    [1.1, 1.5, 2, 2.5, 2.9].every((time: number): boolean => flat(time) === 1),
+    [1.1, 1.5, 2, 2.5, 2.9].every(
+      (time: number): boolean => flat.at(time) === 1,
+    ),
   );
 
   // 5.
-  const angle: (time: number) => number = AutoMovieEngineMotionKeyCurve.prepare(
-    [
-      { type: "pass", time: 0, value: 170 },
-      { type: "pass", time: 1, value: -170 },
-    ],
-    { angle: true },
+  const angle: AutoMovieEngineMotionKeyCurve.IPrepared = admitted(
+    AutoMovieEngineMotionKeyCurve.prepare(
+      [
+        { type: "pass", time: 0, value: 170 },
+        { type: "pass", time: 1, value: -170 },
+      ],
+      { angle: true },
+    ),
   );
   TestValidator.predicate(
     "an angle turns the short way round",
-    Math.abs(angle(0.5) - 180) <= 1e-12,
+    Math.abs(angle.at(0.5) - 180) <= 1e-12,
   );
 
   // 6.
   const times: number[] = [0.1, 0.4, 0.7, 1.1, 1.6, 1.9];
-  const forward: number[] = times.map(curve);
-  const backward: number[] = [...times].reverse().map(curve).reverse();
+  const forward: number[] = times.map(curve.at);
+  const backward: number[] = [...times].reverse().map(curve.at).reverse();
   TestValidator.equals(
     "a time reads the same value in any order",
     backward,
@@ -138,26 +156,31 @@ export function test_engine_motion_key_curve(): void {
   );
 
   // 7.
-  TestValidator.error("key times that do not increase are refused", () =>
-    AutoMovieEngineMotionKeyCurve.prepare([
-      { type: "pass", time: 1, value: 0 },
-      { type: "pass", time: 1, value: 1 },
-    ]),
+  const wrongClock = AutoMovieEngineMotionKeyCurve.prepare([
+    { type: "pass", time: 1, value: 0 },
+    { type: "pass", time: 1, value: 1 },
+  ]);
+  TestValidator.predicate(
+    "key times that do not increase are refused",
+    !wrongClock.success &&
+      wrongClock.type === "times" &&
+      wrongClock.axis === "keys[1].time",
   );
 
   // 8.
-  const monotone: AutoMovieEngineMotionKeyCurve.IPrepared =
+  const monotone: AutoMovieEngineMotionKeyCurve.IPrepared = admitted(
     AutoMovieEngineMotionKeyCurve.prepare([
       { type: "pass", time: 0, value: 0 },
       { type: "pass", time: 1, value: 0.1 },
       { type: "pass", time: 2, value: 1 },
-    ]);
+    ]),
+  );
   const reads: number[] = Array.from({ length: 201 }, (_, i: number): number =>
-    monotone(i / 100),
+    monotone.at(i / 100),
   );
   TestValidator.predicate(
     "pass keys on monotone values never turn back",
-    Math.abs(monotone(0.5) - 0.0125) <= 1e-12 &&
+    Math.abs(monotone.at(0.5) - 0.0125) <= 1e-12 &&
       reads.every(
         (value: number, i: number): boolean =>
           i === 0 || value >= reads[i - 1]!,
@@ -165,43 +188,41 @@ export function test_engine_motion_key_curve(): void {
   );
 
   // 9.
-  let refusal: unknown;
-  try {
-    AutoMovieEngineMotionKeyCurve.prepare([
-      { type: "stop", time: 0, value: 0 },
-      { type: "velocity", time: 1, value: 1, velocity: 4 },
-    ]);
-  } catch (error: unknown) {
-    refusal = error;
-  }
+  const refusal = AutoMovieEngineMotionKeyCurve.prepare([
+    { type: "stop", time: 0, value: 0 },
+    { type: "velocity", time: 1, value: 1, velocity: 4 },
+  ]);
   TestValidator.predicate(
     "a rate that turns the curve back is refused with the monotone rates",
-    refusal instanceof AutoMovieEngineMotionKeyCurve.VelocityRefusal &&
-      refusal.key === 1 &&
-      refusal.min === 0 &&
-      refusal.max === 3,
+    !refusal.success &&
+      refusal.type === "velocity" &&
+      refusal.axis === "keys[1].velocity" &&
+      refusal.feasible?.minimum === 0 &&
+      refusal.feasible.maximum === 3,
   );
 
   // 10.
-  const impact: AutoMovieEngineMotionKeyCurve.IPrepared =
+  const impact: AutoMovieEngineMotionKeyCurve.IPrepared = admitted(
     AutoMovieEngineMotionKeyCurve.prepare([
       { type: "stop", time: 0, value: 0 },
       { type: "velocity", time: 1, value: 1, velocity: 3, after: 1 },
       { type: "stop", time: 2, value: 2 },
-    ]);
+    ]),
+  );
   TestValidator.predicate(
     "a key arriving and leaving at different rates keeps both",
-    Math.abs(impact(1.5) - 1.625) <= 1e-12 &&
+    Math.abs(impact.at(1.5) - 1.625) <= 1e-12 &&
       Math.abs(impact.rate(1 - 1e-9) - 3) <= 1e-6 &&
       Math.abs(impact.rate(1) - 1) <= 1e-12,
   );
 
   // 11.
-  const quintic: AutoMovieEngineMotionKeyCurve.IPrepared =
+  const quintic: AutoMovieEngineMotionKeyCurve.IPrepared = admitted(
     AutoMovieEngineMotionKeyCurve.prepare([
       { type: "stop", time: 0, value: 0 },
       { type: "stop", time: 1, value: 1 },
-    ]);
+    ]),
+  );
   TestValidator.predicate(
     "the quintic's rate peaks at 1.875 and rests outside the keys",
     Math.abs(quintic.rate(0.5) - 1.875) <= 1e-12 &&
@@ -210,12 +231,13 @@ export function test_engine_motion_key_curve(): void {
   );
 
   // 12.
-  const line: AutoMovieEngineMotionKeyCurve.IPreparedVector =
+  const line: AutoMovieEngineMotionKeyCurve.IPreparedVector = admitted(
     AutoMovieEngineMotionKeyCurve.prepareVector([
       { type: "stop", time: 0, value: { x: 0, y: 0, z: 0 } },
       { type: "stop", time: 1, value: { x: 1, y: 2, z: 3 } },
-    ]);
-  const quarter: { x: number; y: number; z: number } = line(0.25);
+    ]),
+  );
+  const quarter: { x: number; y: number; z: number } = line.at(0.25);
   TestValidator.predicate(
     "vector stops move along their line on the quintic",
     Math.abs(quarter.x - 0.103515625) <= 1e-12 &&
@@ -224,7 +246,7 @@ export function test_engine_motion_key_curve(): void {
   );
 
   // 13.
-  const turn: (time: number) => { x: number; y: number; z: number; w: number } =
+  const turn: AutoMovieEngineMotionKeyCurve.IPreparedRotation = admitted(
     AutoMovieEngineMotionKeyCurve.prepareRotation([
       { type: "stop", time: 0, value: { x: 0, y: 0, z: 0, w: 1 } },
       {
@@ -232,8 +254,9 @@ export function test_engine_motion_key_curve(): void {
         time: 1,
         value: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
       },
-    ]);
-  const half: { x: number; y: number; z: number; w: number } = turn(0.5);
+    ]),
+  );
+  const half: { x: number; y: number; z: number; w: number } = turn.at(0.5);
   TestValidator.predicate(
     "rotation stops turn on the shortest arc on the quintic",
     Math.abs(half.x) <= 1e-12 &&
@@ -241,4 +264,11 @@ export function test_engine_motion_key_curve(): void {
       Math.abs(half.z) <= 1e-12 &&
       Math.abs(half.w - Math.cos(Math.PI / 8)) <= 1e-12,
   );
+}
+
+function admitted<T>(
+  result: IAutoMovieMotionPreparationSuccess<T> | IAutoMovieEngineRefusal,
+): T {
+  if (!result.success) throw new Error(result.fix);
+  return result.value;
 }

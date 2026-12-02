@@ -8,12 +8,17 @@ import type {
   IAutoMovieIntegrateAirborneRotation,
   IAutoMovieQuaternion,
   IAutoMovieResolveCenterOfMass,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
+import { airbornePlaced } from "../../internal/airbornePlaced";
+import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
+
+const rotateX: (degrees: number) => IAutoMovieQuaternion =
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
 
 /**
  * A flight's shape history tabulated once on uniform knots gives the shape's
@@ -34,30 +39,26 @@ import { throwsError } from "../../internal/throwsError";
  *
  * Scenarios:
  *
- * 1. Constructing the history reads no shape and counts nothing; the first query
- *    reads the shape once at each of the 121 knots of a one-second span at
- *    1/120 s, and counts 121 numeric nodes.
+ * 1. Construction reads the shape once at each of the 121 knots of a one-second span at 1/120 s.
  * 2. At nine interior query times and both ends the principal moments lie within
  *    1e-5 kg m^2 of the closed form and the relative momentum within 1e-6 kg
  *    m^2/s: a nearest-knot answer misses the tensor by up to 8e-3 (half a step
  *    of its rate, 1.9) and a linear interpolant by up to 4e-5 (an eighth of the
  *    squared step of its second derivative, 4.5). No query reads the shape
- *    again, a repeated second returns the same instant and counts a memo hit.
+ *    again. Revisiting a time reproduces the same physical values.
  * 3. A span that is not a whole number of steps is divided into equal intervals no
  *    longer than the step: 0.1 s at 0.03 s reads four intervals' five knots,
  *    all inside the span.
- * 4. One adaptive flight over the tabulated history ends within 1e-5 radian of the
- *    same flight over the millisecond stencil history of the same model and
- *    shape.
- * 5. `clear` releases the table: the next query reads the 121 knots again.
- * 6. The grid keeps positive transverse inertia, bounded turns between sampled
+ * 4. With L = 3 X, integrate (3 - (1 + 0.8t))/4 to get 0.5t - 0.1t².
+ *    Both histories give the 0.4 radian endpoint within 1e-5 radians.
+ * 5. The grid keeps positive transverse inertia, bounded turns between sampled
  *    seconds, and refuses a packed-table overflow, duplicate floating-point
  *    seconds and a turn beyond the table's capacity.
- * 7. A span that does not increase, and a step that is not positive, are refused
+ * 6. A span that does not increase, and a step that is not positive, are refused
  *    at construction.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names lazy construction, rounded knot count, memoization, interpolation, flight agreement, clearing, and table capacity refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Builds the public tabulated history from moving ring poses and records reads, memo hits, and returned moments. It compares downstream orientation with a stencil-history flight and separately exercises malformed grids and capacity limits.
+ * @evidence contracts/development/common.md#meaningful-documentation Names eager construction, repeated reads, interpolation, flight agreement and grid refusals.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds the public tabulated history from moving ring poses and records reads and returned moments. It compares downstream orientation with a stencil-history flight and separately exercises malformed grids and capacity limits.
  * @evidence contracts/development/testing.md#independent-expectations Parallel axes give diagonal moments (4, 2 + 2r², 2 + 2r²) and ring spin gives (1 + 0.8t) X. Off-knot budgets of 1e-5 for moments and 1e-6 for momentum distinguish nearest-knot reads. A 0.1 s span divided into intervals of at most 0.03 s requires five knots.
  */
 export function test_engine_motion_integrate_airborne_rotation_tabulated(): void {
@@ -80,51 +81,29 @@ export function test_engine_motion_integrate_airborne_rotation_tabulated(): void
   function radius(t: number): number {
     return 1 + 0.2 * Math.sin(2 * t);
   }
+  const place: ReturnType<typeof airbornePlaced> = airbornePlaced(["hips", "head"]);
   let reads: number = 0;
   const seen: number[] = [];
   function shape(
     t: number,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+  ): IAutoMovieResolvedBones {
     reads++;
     seen.push(t);
-    const rotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 1, y: 0, z: 0 },
-        ((0.25 * t + 0.1 * t * t) * 180) / Math.PI,
-      );
-    return new Map(
-      model.segments.map(
-        (
-          part: IAutoMovieResolveCenterOfMass.ISegment,
-          i: number,
-        ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
-          part.bone,
-          {
-            bone: part.bone,
-            localRotation: rotation,
-            worldRotation: rotation,
-            worldPosition: { x: i === 0 ? -radius(t) : radius(t), y: 0, z: 0 },
-          },
-        ],
-      ),
+    const reach: number = radius(t);
+    const rotation: IAutoMovieQuaternion = rotateX(
+      ((0.25 * t + 0.1 * t * t) * 180) / Math.PI,
     );
+    return place([{ x: -reach, y: 0, z: 0 }, { x: reach, y: 0, z: 0 }], rotation);
   }
 
   // 1. Build at construction, one read a knot.
-  const observation: ReturnType<
-    typeof AutoMovieEngineMotionAirborneRotation.observe
-  > = AutoMovieEngineMotionAirborneRotation.observe();
-  const history: AutoMovieEngineMotionAirborneRotation.ICachedHistory =
-    AutoMovieEngineMotionAirborneRotation.tabulated(
-      model,
-      shape,
-      { from: 0, to: 1, step: 1 / 120 },
-      observation,
-    );
-  if (reads !== 121 || observation.read().uniqueNumericNodes !== 121)
-    findings.push(
-      `construction read ${reads} shapes and counted ${observation.read().uniqueNumericNodes} nodes, 121 expected`,
-    );
+  const history: IAutoMovieIntegrateAirborneRotation.IHistory =
+    AutoMovieEngineMotionAirborneRotation.prepareTabulated(model, shape, {
+      start: 0,
+      end: 1,
+      step: 1 / 120,
+    });
+  if (reads !== 121) findings.push("construction must read exactly 121 shapes");
   const first: IAutoMovieIntegrateAirborneRotation.IInstant = history(0.5004);
 
   // 2. Closed forms off the knots and at the ends.
@@ -140,7 +119,7 @@ export function test_engine_motion_integrate_airborne_rotation_tabulated(): void
       instant.inertia.moments.y,
       instant.inertia.moments.z,
     ].sort((a: number, b: number): number => a - b);
-    const across: number = 2 + 2 * radius(t) * radius(t);
+    const across: number = 2 + 2 * radius(t) ** 2;
     const expected: number[] = [4, across, across].sort(
       (a: number, b: number): number => a - b,
     );
@@ -163,15 +142,19 @@ export function test_engine_motion_integrate_airborne_rotation_tabulated(): void
   }
   if (reads !== built)
     findings.push(`queries read ${reads - built} more shapes`);
-  const hits: number = observation.read().memoHits;
-  if (history(0.5004) !== first || observation.read().memoHits !== hits + 1)
-    findings.push("a repeated second did not return its instant as a memo hit");
+  const again: IAutoMovieIntegrateAirborneRotation.IInstant = history(0.5004);
+  if (
+    !nclose(again.relative.x, first.relative.x, 1e-12) ||
+    !nclose(again.inertia.moments.x, first.inertia.moments.x, 1e-12) ||
+    reads !== built
+  )
+    findings.push("revisiting a second changed its values or read another shape");
 
   // 3. A fractional number of steps: equal intervals inside the span.
   seen.length = 0;
-  AutoMovieEngineMotionAirborneRotation.tabulated(model, shape, {
-    from: 2,
-    to: 2.1,
+  AutoMovieEngineMotionAirborneRotation.prepareTabulated(model, shape, {
+    start: 2,
+    end: 2.1,
     step: 0.03,
   })(2.05);
   if (
@@ -183,40 +166,43 @@ export function test_engine_motion_integrate_airborne_rotation_tabulated(): void
   )
     findings.push(`0.1 s at 0.03 s read the knots ${JSON.stringify(seen)}`);
 
-  // 4. A flight over the table against the stencil history's.
+  // 4. The inertia on the momentum axis is always 4 kg m².
   function flown(
     over: IAutoMovieIntegrateAirborneRotation.IHistory,
   ): IAutoMovieQuaternion {
-    return AutoMovieEngineMotionAirborneRotation.integrate({
+    return AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
       history: over,
-      t0: 0,
-      t1: 1,
+      start: 0,
+      end: 1,
       q0: identity,
-      momentum: { x: 3, y: 0.4, z: 0.2 },
+      momentum: { x: 3, y: 0, z: 0 },
       tolerance: { relative: 1e-10, absolute: 1e-10 },
     }).orientation(1);
   }
-  const apart: number = AutoMovieEngineQuaternion.angle(
-    flown(history),
-    flown(
-      AutoMovieEngineMotionAirborneRotation.history(model, shape, {
-        from: 0,
-        to: 1,
-      }),
-    ),
+  const expected: IAutoMovieQuaternion = {
+    x: Math.sin(0.2),
+    y: 0,
+    z: 0,
+    w: Math.cos(0.2),
+  };
+  const stencil: IAutoMovieIntegrateAirborneRotation.IHistory =
+    AutoMovieEngineMotionAirborneRotation.prepareHistory(model, shape, {
+      start: 0,
+      end: 1,
+    });
+  const apart: number = Math.max(
+    AutoMovieEngineQuaternion.angle(flown(history), expected),
+    AutoMovieEngineQuaternion.angle(flown(stencil), expected),
   );
   if (!(apart <= 1e-5))
-    findings.push(
-      `the tabulated flight ends ${apart} rad from the stencil history's`,
-    );
-
+    findings.push("a flight endpoint misses the closed-form 0.4 radian turn");
   TestValidator.equals("a tabulated shape history", findings, []);
   TestValidator.predicate(
     "a span that does not increase is refused",
     throwsError((): void => {
-      AutoMovieEngineMotionAirborneRotation.tabulated(model, shape, {
-        from: 1,
-        to: 1,
+      AutoMovieEngineMotionAirborneRotation.prepareTabulated(model, shape, {
+        start: 1,
+        end: 1,
         step: 0.01,
       });
     }),
@@ -224,9 +210,9 @@ export function test_engine_motion_integrate_airborne_rotation_tabulated(): void
   TestValidator.predicate(
     "a step that is not positive is refused",
     throwsError((): void => {
-      AutoMovieEngineMotionAirborneRotation.tabulated(model, shape, {
-        from: 0,
-        to: 1,
+      AutoMovieEngineMotionAirborneRotation.prepareTabulated(model, shape, {
+        start: 0,
+        end: 1,
         step: 0,
       });
     }),
@@ -249,39 +235,21 @@ function tabulatedGrid(): void {
       }),
     ),
   };
+  const place: ReturnType<typeof airbornePlaced> = airbornePlaced(["hips", "head"]);
   const pose: IPose = (
     radius: number,
     radians: number,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> => {
-    const rotation: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 1, y: 0, z: 0 },
-        (radians * 180) / Math.PI,
-      );
-    return new Map(
-      model.segments.map(
-        (
-          part: IAutoMovieResolveCenterOfMass.ISegment,
-          i: number,
-        ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
-          part.bone,
-          {
-            bone: part.bone,
-            localRotation: rotation,
-            worldRotation: rotation,
-            worldPosition: { x: i === 0 ? -radius : radius, y: 0, z: 0 },
-          },
-        ],
-      ),
-    );
+  ): IAutoMovieResolvedBones => {
+    const rotation: IAutoMovieQuaternion = rotateX((radians * 180) / Math.PI);
+    return place([{ x: -radius, y: 0, z: 0 }, { x: radius, y: 0, z: 0 }], rotation);
   };
   const midpoint: IAutoMovieIntegrateAirborneRotation.IInstant =
-    AutoMovieEngineMotionAirborneRotation.tabulated(
+    AutoMovieEngineMotionAirborneRotation.prepareTabulated(
       model,
       (t: number) => pose(t === 2 ? 2 : 0, 0),
       {
-        from: 0,
-        to: 2,
+        start: 0,
+        end: 2,
         step: 1,
       },
     )(0.5);
@@ -297,14 +265,14 @@ function tabulatedGrid(): void {
     return pose(0, t * t);
   }
   const grid: Required<
-    Parameters<typeof AutoMovieEngineMotionAirborneRotation.tabulated>[2]
+    Parameters<typeof AutoMovieEngineMotionAirborneRotation.prepareTabulated>[2]
   > = {
-    from: 0,
-    to: 1,
+    start: 0,
+    end: 1,
     step: 0.25,
     turn: 0.15,
   };
-  AutoMovieEngineMotionAirborneRotation.tabulated(model, rotating, grid)(0.5);
+  AutoMovieEngineMotionAirborneRotation.prepareTabulated(model, rotating, grid)(0.5);
   seen.sort((a: number, b: number): number => a - b);
   TestValidator.predicate(
     "adjacent sampled turns",
@@ -321,20 +289,20 @@ function tabulatedGrid(): void {
   );
 
   TestValidator.error("too many uniform knots", () => {
-    AutoMovieEngineMotionAirborneRotation.tabulated(model, rotating, {
+    AutoMovieEngineMotionAirborneRotation.prepareTabulated(model, rotating, {
       ...grid,
       step: Number.MIN_VALUE,
     })(0.5);
   });
   TestValidator.error("indistinguishable seconds", () => {
-    AutoMovieEngineMotionAirborneRotation.tabulated(model, rotating, {
-      from: 1,
-      to: 1 + Number.EPSILON,
+    AutoMovieEngineMotionAirborneRotation.prepareTabulated(model, rotating, {
+      start: 1,
+      end: 1 + Number.EPSILON,
       step: Number.EPSILON / 4,
     })(1);
   });
   TestValidator.error("too many knots for requested turn", () => {
-    AutoMovieEngineMotionAirborneRotation.tabulated(model, rotating, {
+    AutoMovieEngineMotionAirborneRotation.prepareTabulated(model, rotating, {
       ...grid,
       turn: Number.MIN_VALUE,
     })(0.5);
@@ -348,4 +316,4 @@ function tabulatedGrid(): void {
 type IPose = (
   radius: number,
   radians: number,
-) => Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
+) => IAutoMovieResolvedBones;

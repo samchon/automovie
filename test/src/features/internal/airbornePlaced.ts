@@ -1,7 +1,9 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -9,29 +11,32 @@ import type {
 const STILL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /**
- * Bones at given world places, unturned: each bone named in `at` sits at its
- * place with the identity rotation.
+ * Prepare synthetic bone placements in canonical slots.
  *
- * @param at The world place of each bone, metres.
- * @returns The resolved bones keyed by bone name.
+ * @param bones The placed bones, in the same order as the supplied positions.
+ * @returns A reader of positions in metres and a shared rotation.
  */
 export function airbornePlaced(
-  at: Record<string, IAutoMovieVector3>,
-): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-  return new Map(
-    Object.entries(at).map(
-      ([bone, place]: [string, IAutoMovieVector3]): [
-        AutoMovieHumanoidBone,
-        IAutoMovieResolvedBone,
-      ] => [
-        bone as AutoMovieHumanoidBone,
-        {
-          bone: bone as AutoMovieHumanoidBone,
-          localRotation: STILL,
-          worldPosition: place,
-          worldRotation: STILL,
-        },
-      ],
-    ),
+  bones: readonly AutoMovieHumanoidBone[],
+): (
+  positions: readonly IAutoMovieVector3[],
+  rotation?: IAutoMovieQuaternion,
+) => IAutoMovieResolvedBones {
+  const slots: readonly number[] = bones.map(
+    (bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone],
   );
+  return (
+    positions: readonly IAutoMovieVector3[],
+    rotation: IAutoMovieQuaternion = STILL,
+  ): IAutoMovieResolvedBones => {
+    const resolved: (IAutoMovieResolvedBone | undefined)[] = [];
+    for (let index: number = 0; index < slots.length; ++index)
+      resolved[slots[index]!] = {
+        bone: bones[index]!,
+        localRotation: rotation,
+        worldPosition: positions[index]!,
+        worldRotation: rotation,
+      };
+    return resolved;
+  };
 }

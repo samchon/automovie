@@ -1,21 +1,23 @@
-import { AutoMovieEngineMotionPlanting } from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieResolvedBone,
-} from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionPlanting,
+} from "@automovie/engine";
+import type { IAutoMovieContactMask } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { throwsError } from "../../internal/throwsError";
 
 /** A foot position at a height. */
-function foot(
-  y: number,
-): Map<AutoMovieHumanoidBone, Pick<IAutoMovieResolvedBone, "worldPosition">> {
-  return new Map([["leftFoot", { worldPosition: { x: 0, y, z: 0 } }]]);
+function leftFoot(y: number): IAutoMovieContactMask.IResolvedPosition[] {
+  const bones: IAutoMovieContactMask.IResolvedPosition[] = [];
+  bones[AutoMovieEngineBoneIndex.leftFoot] = {
+    worldPosition: { x: 0, y, z: 0 },
+  };
+  return bones;
 }
 
 /**
- * `contactMask` marks each frame in which the effector is at or below the
+ * `prepareContactMask` marks each sample in which the effector is at or below the
  * ground plus a tolerance.
  *
  * Scenarios:
@@ -30,33 +32,23 @@ function foot(
  * @evidence contracts/development/testing.md#independent-expectations With a ground height of 0 m and tolerance 0.05 m, 0.04 and 0.05 m qualify and 0.06 m does not. A missing left foot produces false because the frame contains no point to compare.
  */
 export function test_engine_motion_contact_mask(): void {
+  const contact: ReturnType<typeof AutoMovieEngineMotionPlanting.prepareContactMask> =
+    AutoMovieEngineMotionPlanting.prepareContactMask({
+      effector: "leftFoot",
+      groundAt: (): number => 0,
+      tolerance: 0.05,
+    });
   TestValidator.equals(
     "against the tolerance",
-    AutoMovieEngineMotionPlanting.contactMask({
-      effector: "leftFoot",
-      resolved: [foot(0.04), foot(0.05), foot(0.06)],
-      groundAt: (): number => 0,
-      tolerance: 0.05,
-    }),
-    [true, true, false],
-  );
-  TestValidator.equals(
-    "a missing effector",
-    AutoMovieEngineMotionPlanting.contactMask({
-      effector: "rightFoot",
-      resolved: [foot(0)],
-      groundAt: (): number => 0,
-      tolerance: 0.05,
-    }),
-    [false],
+    contact([leftFoot(0.04), leftFoot(0.05), leftFoot(0.06), []]),
+    [true, true, false, false],
   );
   TestValidator.predicate(
     "a negative tolerance",
     throwsError(
       () =>
-        AutoMovieEngineMotionPlanting.contactMask({
+        AutoMovieEngineMotionPlanting.prepareContactMask({
           effector: "leftFoot",
-          resolved: [foot(0)],
           groundAt: (): number => 0,
           tolerance: -1,
         }),

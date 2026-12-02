@@ -1,7 +1,11 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { pendingKernel } from "../internal/pendingKernel";
-import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineEnvelope } from "./AutoMovieEngineEnvelope";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
@@ -179,24 +183,19 @@ export namespace AutoMovieEngineMotionSail {
     /** The hull's waterline length, metres, positive. */
     length: number;
 
-    /** The bow wave's height, metres, positive. */
+    /** The bow crest's amplitude before shoulder depression and low-speed fade, metres. */
     height: number;
   }
 
   /** Why a hull is refused. */
-  export type RefusalKind =
-    | "size"
-    | "luff"
-    | "capsize"
-    | "speed"
-    | "porpoise";
+  export type RefusalKind = "size" | "luff" | "capsize" | "speed" | "porpoise";
 
   /**
    * Solves the speed, leeway and heel a hull settles at on one heading.
    *
-   * Follows hrosailing c5ac757, Apache-2.0, for the polar's conventions, and
-   * Larsson and Eliasson, Principles of Yacht Design, chapters 5 to 8, for the
-   * forces.
+   * See hrosailing c5ac7569070663f701f83b9c7d09eafa81a4f541, Apache-2.0,
+   * `hrosailing/core/computing.py`, `convert_true_wind_to_apparent`.
+   * A polar and righting-arm curve remain necessary to establish the balance.
    *
    * @param props The hull, sails, wind and heading.
    * @returns The steady state, or a refusal: `size` (axis `hull` or `sails[i]`)
@@ -207,7 +206,9 @@ export namespace AutoMovieEngineMotionSail {
    */
   export function steady(
     props: ISail,
-  ): IAutoMovieEnginePrepared<ISteady> | IAutoMovieEngineRefusal<RefusalKind> {
+  ):
+    | IAutoMovieMotionPreparationSuccess<ISteady>
+    | IAutoMovieEngineRefusal<RefusalKind> {
     return pendingKernel("AutoMovieEngineMotionSail.steady", [props]);
   }
 
@@ -217,7 +218,8 @@ export namespace AutoMovieEngineMotionSail {
    * The heading runs on `AutoMovieEngineMotionProfile`, and the boom crosses as
    * the wind passes the bow or the stern.
    *
-   * Follows hrosailing c5ac757, Apache-2.0, for the polar's conventions.
+   * Crossing a heading can be timed by the profile. A heel bound during the
+   * manoeuvre still needs a roll model or authored transient response.
    *
    * @param props The state before, the heading after and the turn.
    * @returns The manoeuvre, or a refusal: `luff` (axis `heading`) too close to
@@ -227,15 +229,19 @@ export namespace AutoMovieEngineMotionSail {
    */
   export function turn(
     props: ITurn,
-  ): IAutoMovieEnginePrepared<ITurnPlan> | IAutoMovieEngineRefusal<RefusalKind> {
+  ):
+    | IAutoMovieMotionPreparationSuccess<ITurnPlan>
+    | IAutoMovieEngineRefusal<RefusalKind> {
     return pendingKernel("AutoMovieEngineMotionSail.turn", [props]);
   }
 
   /**
    * Solves the trim, rise and resistance of a hard-chine hull at speed.
    *
-   * Follows Savitsky 1964, "Hydrodynamic design of planing hulls", Marine
-   * Technology 1:71. No open source under a usable licence was found.
+   * See OpenPlaning 8c2550ec34d1ff9d2322ff05a65406a53fc940f3, MIT,
+   * `openplaning/openplaning.py`, `PlaningBoat.get_steady_trim` and
+   * `check_porpoising`. Its porpoising chart covers 0 to 20 degrees of
+   * deadrise. Rise from rest also needs a static waterline datum.
    *
    * @param props The hull and its speed.
    * @returns The attitude, or a refusal: `size` (axis `mass`, `beam`,
@@ -246,25 +252,123 @@ export namespace AutoMovieEngineMotionSail {
    */
   export function plane(
     props: IPlane,
-  ): IAutoMovieEnginePrepared<IPlaning> | IAutoMovieEngineRefusal<RefusalKind> {
+  ):
+    | IAutoMovieMotionPreparationSuccess<IPlaning>
+    | IAutoMovieEngineRefusal<RefusalKind> {
     return pendingKernel("AutoMovieEngineMotionSail.plane", [props]);
   }
 
   /**
-   * Reads the water's height in a hull's wake at one point.
+   * Prepares the elevation of a straight-running hull's wake.
    *
-   * The pattern lies within `asin(1 / 3)`, 19.47 degrees, each side of the
-   * track at every speed. No refusal.
+   * A visual approximation combines transverse and divergent crests, a bow
+   * crest and a shoulder trough. Its wake arms follow the 19.47-degree Kelvin
+   * wedge with finite-width envelopes. Beam is `length / 3.8`.
    *
-   * Follows Thomson 1887, "On ship waves", and Lighthill 1978, Waves in Fluids,
-   * section 3.10.
-   *
-   * @param props The hull and its speed.
-   * @param point A point in the hull's frame, metres, +Z ahead.
-   * @returns The height over still water, metres.
-   * @todo Not implemented: the call throws until its body lands.
+   * @param props The hull and its constant speed.
+   * @returns A reader of a point in hull coordinates, metres from midships
+   *   with +Z ahead. It returns elevation above still water in metres.
    */
-  export function wake(props: IWake, point: IAutoMovieVector3): number {
-    return pendingKernel("AutoMovieEngineMotionSail.wake", [props, point]);
+  export function prepareWake(
+    props: IWake,
+  ): (point: IAutoMovieVector3) => number {
+    const { speed, length, height }: IWake = props;
+    if (speed <= 0.4 || length <= 0 || height <= 0) return (): number => 0;
+    const smooth: (ratio: number) => number =
+      AutoMovieEngineEnvelope.prepareSmooth();
+    const amplitude: number = (height / 1.45) * smooth((speed - 0.4) / 1.8);
+    const halfLength: number = length / 2;
+    const beam: number = length / 3.8;
+    const halfBeam: number = beam / 2;
+    const inverseBeam: number = 1 / beam;
+    const inverseTail: number =
+      1 / (1.35 * beam * (6 + Math.min(1.4, speed / 7) * 9));
+    const beamQuarter: number = beam * 0.25;
+    const armBase: number = beam * 0.14;
+    const wedgeWidth: number = beam * 1.6 + 2;
+    const centreInner: number = beam * 0.8;
+    const centreOuter: number = beam * 2.2;
+    const centreFloor: number = beam * 1.2;
+    const bow: number = halfLength + beam * 0.2;
+    const shoulder: number = beam * 0.7;
+    const bowWidth: number = 1 / (beam * 0.85);
+    const shoulderWidth: number = 1 / (beam * 1.5);
+    const waveNumber: number = 9.81 / Math.max(4, speed ** 2);
+    const divergentAlong: number = waveNumber / Math.cos(0.96);
+    const divergentAcross: number = divergentAlong * Math.tan(0.96);
+    return (point: IAutoMovieVector3): number => {
+      const lateral: number = Math.abs(point.x);
+      const run: number = halfLength - point.z;
+      const crestRadius: number = Math.hypot(lateral, point.z - bow) * bowWidth;
+      const troughRadius: number =
+        Math.hypot(lateral, point.z - shoulder) * shoulderWidth;
+      const bowWave: number =
+        1.45 * Math.exp(-Math.min(20, crestRadius ** 2)) -
+        0.55 * Math.exp(-Math.min(20, troughRadius ** 2));
+      const behind: number = smooth((run * inverseBeam + 0.3) / 0.8);
+      const tail: number = AutoMovieEngineMath.clampUnitInterval(
+        1 + point.z * inverseTail,
+      );
+      const wedgeLine: number = run * KELVIN_SLOPE;
+      const wedge: number =
+        1 - smooth((lateral - wedgeLine - halfBeam) / wedgeWidth);
+      if (behind === 0 || tail === 0 || wedge === 0) return amplitude * bowWave;
+      const radius: number = Math.max(1, run * inverseBeam);
+      const centre: number =
+        1 -
+        smooth(
+          (lateral - centreInner) /
+            (Math.max(wedgeLine + centreOuter, centreFloor) - centreInner),
+        );
+      const transverse: number =
+        (0.5 *
+          centre *
+          Math.cos(
+            waveNumber *
+              (run - (1.35 * lateral ** 2) / Math.max(run, halfBeam)),
+          )) /
+        Math.sqrt(radius);
+      const armOffset: number =
+        (lateral - wedgeLine - beamQuarter) /
+        Math.max(0.4, armBase + run * 0.022);
+      const envelope: number =
+        0.15 + 0.85 * Math.exp(-Math.min(24, (armOffset * 0.5) ** 2));
+      const divergent: number =
+        (1.05 *
+          envelope *
+          Math.cos(divergentAlong * run + divergentAcross * lateral)) /
+        Math.cbrt(radius);
+      return (
+        amplitude * (bowWave + (transverse + divergent) * wedge * tail * behind)
+      );
+    };
   }
 }
+
+/*
+ * Hull elevation adapted from web-ocean-3d 9a165f2f980700b00ad2863accb033c28c398ed4,
+ * src/physics/Wake.ts, Wake.createAccumulateMaterial. The authored crest height
+ * replaces the renderer's speed-squared amplitude. The phase is hull-relative.
+ *
+ * MIT License
+ * Copyright (c) 2026 Pranshul Chandhok and the Web Ocean 3D contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+const KELVIN_SLOPE: number = 1 / Math.sqrt(8);

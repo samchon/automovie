@@ -1,20 +1,24 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanPose } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { humanBendSearchStrained } from "../../../../../packages/motions/src/compose/internal/humanBendSearchStrained";
-import { searchHumanBendSearch } from "../../../../../packages/motions/src/compose/internal/searchHumanBendSearch";
 import type { IHumanBendSearchCandidate } from "../../../../../packages/motions/src/compose/internal/IHumanBendSearchCandidate";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { prepareSearchHumanBendSearch } from "../../../../../packages/motions/src/compose/internal/searchHumanBendSearch";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { motionActionContext } from "../../internal/motionActionContext";
 
 /**
  * The elbow search reads the forearm the fit places
@@ -22,7 +26,7 @@ import { standPosture } from "../../../../../packages/motions/src/compose/locomo
  * the search reads carries the twist the engine's fit gives it, so the place
  * the search admits is judged on the pose the fit produces.
  *
- * Scenarios, an average man in the quiet stance, his right hand sent to a grid
+ * Scenarios: an average man in the quiet stance, his right hand sent to a grid
  * of points about the shoulder under several rotations:
  *
  * 1. Wherever the search admits a place and the fit, told that place
@@ -36,15 +40,19 @@ import { standPosture } from "../../../../../packages/motions/src/compose/locomo
  */
 export async function test_motions_compose_bend_fitted_forearm(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const standing: IAutoMovieMotionHumanPosture = standPosture(
-    body,
-    { x: 0, y: 0, z: 0 },
-    0,
-  );
-  const shoulder: IAutoMovieVector3 = poseBones(
-    body,
-    resolveHumanPosture(body, standing).pose,
-  ).get("rightUpperArm")!.worldPosition;
+  const context = motionActionContext(body, {});
+  const standing: IAutoMovieMotionHumanPosture = context.entry.posture;
+  const resolve = AutoMovieMotionHumanPose.prepareResolve(context);
+  const read = body.poseResolution.prepareBones([
+    "rightUpperArm",
+    "rightLowerArm",
+  ]);
+  const standingBones: IAutoMovieResolvedBones = read.map(resolve(standing));
+  const shoulder: IAutoMovieVector3 =
+    standingBones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+  const search = prepareSearchHumanBendSearch(body, "right")({
+    posture: standing,
+  });
   let compared: number = 0;
   let worst: number = 0;
   for (const offset of OFFSETS)
@@ -54,40 +62,32 @@ export async function test_motions_compose_bend_fitted_forearm(): Promise<void> 
         y: shoulder.y + offset[1],
         z: shoulder.z + offset[2],
       };
-      const found: IHumanBendSearchCandidate | string =
-        searchHumanBendSearch(
-          { body, posture: standing, side: "right", point, rotation },
-          () => humanBendSearchStrained,
-        );
+      const found: IHumanBendSearchCandidate | string = search(
+        { point, rotation },
+        () => humanBendSearchStrained,
+      );
       if (typeof found === "string" || found.overshoot !== 0) continue;
-      const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-        poseBones(
-          body,
-          resolveHumanPosture(body, {
-            ...standing,
-            limbs: {
-              ...standing.limbs,
-              rightArm: { point, rotation, bend: found.elbow, elbow: "placed" },
-            },
-          }).pose,
-        );
-      const elbow: IAutoMovieVector3 =
-        bones.get("rightLowerArm")!.worldPosition;
+      const bones: IAutoMovieResolvedBones = read.map(
+        resolve({
+          ...standing,
+          limbs: {
+            ...standing.limbs,
+            rightArm: { point, rotation, bend: found.elbow, elbow: "placed" },
+          },
+        }),
+      );
+      const forearm: IAutoMovieResolvedBone =
+        bones[AutoMovieEngineBoneIndex.rightLowerArm]!;
       if (
-        Math.hypot(
-          elbow.x - found.elbow.x,
-          elbow.y - found.elbow.y,
-          elbow.z - found.elbow.z,
-        ) > 1e-3
+        AutoMovieEngineVector3.distance(forearm.worldPosition, found.elbow) >
+        1e-3
       )
         continue;
       ++compared;
       worst = Math.max(
         worst,
         AutoMovieEngineQuaternion.angle(
-          AutoMovieEngineQuaternion.normalize(
-            bones.get("rightLowerArm")!.worldRotation,
-          ),
+          AutoMovieEngineQuaternion.normalize(forearm.worldRotation),
           AutoMovieEngineQuaternion.normalize(found.forearm),
         ),
       );
@@ -115,7 +115,7 @@ const OFFSETS: readonly (readonly [number, number, number])[] = [
 /** Hand rotations from rest. */
 const ROTATIONS: readonly IAutoMovieQuaternion[] = [
   AutoMovieEngineQuaternion.identity(),
-  AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 60),
-  AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
-  AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, -45),
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(60),
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-45),
 ];

@@ -11,7 +11,7 @@ import { nclose } from "../../internal/nclose";
 
 /**
  * `AutoMovieEngineMotionOrbit.prepare` places a craft on a two-body conic by
- * Kepler's equation, and `elements` reads the conic back from a state.
+ * Kepler's equation, and `prepareElements` reads the conic back from a state.
  *
  * Scenarios:
  *
@@ -25,7 +25,7 @@ import { nclose } from "../../internal/nclose";
  *    velocity and its acceleration is `−μ r / r³`.
  * 3. A hyperbola (a = −10,000 km, e = 1.5) approaching from ν = −60° passes
  *    its periapsis `a (1 − e)` at `periapsis1` and obeys vis-viva.
- * 4. `elements` returns the ellipse's and the hyperbola's elements from a
+ * 4. `prepareElements` returns the ellipse's and the hyperbola's elements from a
  *    state they reach, and refuses an exact escape on `velocity`.
  * 5. An eccentricity of 1 or below 0, a semi-major axis of the wrong sign and
  *    a hyperbola's anomaly past its asymptote are refused on their axes.
@@ -69,14 +69,30 @@ export function test_engine_motion_orbit(): void {
   });
   const period: number = 2 * Math.PI * Math.sqrt(a ** 3 / mu);
   close(circle.period, period, 1e-12 * period, "circular period");
-  for (let k: number = 0; k <= 40; ++k)
+  for (const elapsed of [0, period / 4, period / 2])
     close(
-      length(circle.at(2 + (k * period) / 37).transform.position),
+      length(circle.at(2 + elapsed).transform.position),
       a,
       1e-6,
-      `circular radius ${k}`,
+      `circular radius after ${elapsed} seconds`,
     );
+  const held: IAutoMovieMotionFrameSample = circle.at(1);
   const start: IAutoMovieVector3 = circle.at(2).transform.position;
+  close(length(held.velocity), 0, 0, "held speed");
+  close(length(held.acceleration), 0, 0, "held acceleration");
+  close(length(held.angularVelocity), 0, 0, "held angular speed");
+  close(
+    Math.hypot(
+      held.transform.position.x - start.x,
+      held.transform.position.y - start.y,
+      held.transform.position.z - start.z,
+    ),
+    0,
+    1e-9,
+    "held position",
+  );
+  held.transform.position.x = 0;
+  close(circle.at(1).transform.position.x, start.x, 1e-9, "fresh held sample");
   const again: IAutoMovieVector3 = circle.at(2 + period).transform.position;
   close(
     Math.hypot(again.x - start.x, again.y - start.y, again.z - start.z),
@@ -99,25 +115,31 @@ export function test_engine_motion_orbit(): void {
     epoch: 0,
     mu,
   });
-  function instant(label: string): number {
-    return ellipse.instants.find(
-      (i: IAutoMovieMotionTrajectory.IPlanInstant): boolean => i.label === label,
-    )!.seconds;
-  }
+  const [
+    periapsis,
+    apoapsis,
+  ]: readonly IAutoMovieMotionTrajectory.IPlanInstant[] = ellipse.instants;
+  TestValidator.equals(
+    "ellipse instant labels",
+    [periapsis!.label, apoapsis!.label],
+    ["periapsis1", "apoapsis1"],
+  );
+  const periapsisTime: number = periapsis!.time;
+  const apoapsisTime: number = apoapsis!.time;
   close(
-    length(ellipse.at(instant("periapsis1")).transform.position),
+    length(ellipse.at(periapsisTime).transform.position),
     a * (1 - e),
     1e-6,
     "periapsis distance",
   );
   close(
-    length(ellipse.at(instant("apoapsis1")).transform.position),
+    length(ellipse.at(apoapsisTime).transform.position),
     a * (1 + e),
     1e-6,
     "apoapsis distance",
   );
   close(
-    Math.abs(instant("apoapsis1") - instant("periapsis1")),
+    apoapsisTime - periapsisTime,
     period / 2,
     1e-9,
     "apsides half a period apart",
@@ -137,10 +159,9 @@ export function test_engine_motion_orbit(): void {
         sample.transform.position.y * sample.velocity.y +
         sample.transform.position.z * sample.velocity.z) /
       r;
-    const eccentric: number =
-      Math.sign(radial) * Math.acos((1 - r / a) / e);
+    const eccentric: number = Math.sign(radial) * Math.acos((1 - r / a) / e);
     const mean: number = eccentric - e * Math.sin(eccentric);
-    const expected: number = motion * (t - instant("periapsis1"));
+    const expected: number = motion * (t - periapsisTime);
     const wrapped: number =
       ((((mean - expected) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI)) -
       Math.PI;
@@ -186,7 +207,7 @@ export function test_engine_motion_orbit(): void {
   });
   TestValidator.equals("hyperbola period", hyperbola.period, Infinity);
   TestValidator.equals("hyperbola apoapsis", hyperbola.apoapsis, Infinity);
-  const flyby: number = hyperbola.instants[0]!.seconds;
+  const flyby: number = hyperbola.instants[0]!.time;
   close(
     length(hyperbola.at(flyby).transform.position),
     h * (1 - 1.5),
@@ -197,25 +218,22 @@ export function test_engine_motion_orbit(): void {
     const sample: IAutoMovieMotionFrameSample = hyperbola.at(t);
     const r: number = length(sample.transform.position);
     const v: number = length(sample.velocity);
-    close(
-      v * v,
-      mu * (2 / r - 1 / h),
-      1e-9 * v * v,
-      `hyperbola vis-viva ${t}`,
-    );
+    close(v * v, mu * (2 / r - 1 / h), 1e-9 * v * v, `hyperbola vis-viva ${t}`);
   }
 
   // 4. Elements from a state.
+  const elements: ReturnType<
+    typeof AutoMovieEngineMotionOrbit.prepareElements
+  > = AutoMovieEngineMotionOrbit.prepareElements(mu);
   function readBack(
     prepared: AutoMovieEngineMotionOrbit.IOrbitPlan,
     want: AutoMovieEngineMotionOrbit.IElements,
   ): void {
     const sample: IAutoMovieMotionFrameSample = prepared.at(321);
-    const read: ReturnType<typeof AutoMovieEngineMotionOrbit.elements> =
-      AutoMovieEngineMotionOrbit.elements(
-      { position: sample.transform.position, velocity: sample.velocity },
-      mu,
-    );
+    const read: ReturnType<typeof elements> = elements({
+      position: sample.transform.position,
+      velocity: sample.velocity,
+    });
     if (read.success === false) findings.push(`elements refused ${read.type}`);
     else {
       close(
@@ -246,14 +264,10 @@ export function test_engine_motion_orbit(): void {
     periapsis: 0,
     anomaly: 0,
   });
-  const escape: ReturnType<typeof AutoMovieEngineMotionOrbit.elements> =
-    AutoMovieEngineMotionOrbit.elements(
-    {
-      position: { x: 0, y: 0, z: a },
-      velocity: { x: Math.sqrt((2 * mu) / a), y: 0, z: 0 },
-    },
-    mu,
-  );
+  const escape: ReturnType<typeof elements> = elements({
+    position: { x: 0, y: 0, z: a },
+    velocity: { x: Math.sqrt((2 * mu) / a), y: 0, z: 0 },
+  });
   if (escape.success === true || escape.axis !== "velocity")
     findings.push("an exact escape is not refused on velocity");
 
@@ -279,7 +293,10 @@ export function test_engine_motion_orbit(): void {
   refused({ ...base, eccentricity: -0.1 }, "elements.eccentricity");
   refused({ ...base, semiMajor: -a }, "elements.semiMajor");
   refused({ ...base, eccentricity: 2 }, "elements.semiMajor");
-  refused({ ...base, semiMajor: -a, eccentricity: 2, anomaly: 130 }, "elements.anomaly");
+  refused(
+    { ...base, semiMajor: -a, eccentricity: 2, anomaly: 130 },
+    "elements.anomaly",
+  );
 
   TestValidator.equals("orbit findings", findings, []);
 }

@@ -2,7 +2,7 @@ import { AutoMovieEngineWind } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { nclose } from "../../internal/nclose";
+import { vclose } from "../../internal/vclose";
 
 /**
  * The air's drag and lift on one surface element follow their closed forms.
@@ -18,14 +18,19 @@ import { nclose } from "../../internal/nclose";
  *    drag and lift 1, feels drag ½ ρ |v|² A cos 60° = 60 N against its motion
  *    and lift ½ ρ |v|² A sin² 60° = 90 N across it, along (0.5, −0.866): in
  *    all (−6.961524, −107.942286, 0) N.
- * 4. A plate moving with the air feels nothing.
+ * 4. With nonzero lift coefficient, obliquity below 10° produces only drag.
+ * 5. A plate moving with the air feels nothing.
+ *
+ * @evidence contracts/development/testing.md#behavioral-verification Reads the public force on one element with either face toward the wind, including zero relative velocity.
+ * @evidence contracts/development/testing.md#independent-expectations Uses projected drag and transverse lift at a trigonometric angle, and independently predicts drag alone within the lift cutoff.
+ * @evidence contracts/development/common.md#meaningful-documentation Identifies force direction, area, density and the lift threshold.
  */
 export function test_engine_physics_wind_force(): void {
-  near(
-    "head-on",
-    force(FACING_X, STILL, { x: -10, y: 0, z: 0 }, 0, false),
-    { x: -120, y: 0, z: 0 },
-  );
+  near("head-on", force(FACING_X, STILL, { x: -10, y: 0, z: 0 }, 0, false), {
+    x: -120,
+    y: 0,
+    z: 0,
+  });
   near(
     "behind one-sided",
     force(FACING_X, STILL, { x: 10, y: 0, z: 0 }, 0, false),
@@ -46,6 +51,11 @@ export function test_engine_physics_wind_force(): void {
       false,
     ),
     { x: -6.961524227066325, y: -107.94228634059948, z: 0 },
+  );
+  near(
+    "within ten degrees",
+    force(FACING_X, { x: 10, y: 1, z: 0 }, STILL, 1, false),
+    { x: -120, y: -12, z: 0 },
   );
   near(
     "with the air",
@@ -86,8 +96,6 @@ function near(
 ): void {
   TestValidator.predicate(
     `${label}: ${JSON.stringify(actual)}`,
-    nclose(actual.x, expected.x, 1e-9) &&
-      nclose(actual.y, expected.y, 1e-9) &&
-      nclose(actual.z, expected.z, 1e-9),
+    vclose(actual, expected, 1e-9),
   );
 }

@@ -154,6 +154,7 @@ export function trajectoryArmGoalBase(
   return {
     ...motion,
     goals: plan,
+    ...(base?.armChoices === undefined ? {} : { armChoices: base.armChoices }),
     posture: prepareRead(original),
     preparePosture: (channels) => prepareRead(original, channels),
     ...(prepare === undefined && base?.prepare === undefined
@@ -170,9 +171,9 @@ export function trajectoryArmGoalBase(
               ...motion,
               contacts: goals.contacts,
               goals,
-              ...(preceding?.armChoices === undefined
+              ...(source.armChoices === undefined
                 ? {}
-                : { armChoices: preceding.armChoices }),
+                : { armChoices: source.armChoices }),
               posture: prepareRead(source),
               preparePosture: (channels) => prepareRead(source, channels),
             };

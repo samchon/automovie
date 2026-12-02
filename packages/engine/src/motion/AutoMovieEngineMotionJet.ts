@@ -1,8 +1,10 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
-import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
@@ -90,11 +92,14 @@ export namespace AutoMovieEngineMotionJet {
    *   `period` or `mass`) not positive: give one that is; `shares` (axis
    *   `refill`) whose sum with `contraction` passes 1: shorten one; `drag`
    *   (axis `drag`) not positive: give one that is.
-   * @todo Not implemented: the call throws until its body lands.
+   * @todo Supply a full-cycle propulsion law. Section 2 solves the wake
+   * numerically. Section 3 prescribes constant speed during contraction.
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieEnginePrepared<IPlan> | IAutoMovieEngineRefusal<RefusalKind> {
+  ):
+    | IAutoMovieMotionPreparationSuccess<IPlan>
+    | IAutoMovieEngineRefusal<RefusalKind> {
     return pendingKernel("AutoMovieEngineMotionJet.prepare", [props]);
   }
 }

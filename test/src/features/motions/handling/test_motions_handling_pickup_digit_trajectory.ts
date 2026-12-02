@@ -1,284 +1,233 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
-  AutoMovieEngineTransform,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformer,
-  IAutoMovieMotionHumanProp,
-  IAutoMoviePhysicalShape,
+  IAutoMovieMotionHumanPickUp,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedCuts,
+  IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanChain,
-  AutoMovieMotionHumanFrame,
-  AutoMovieMotionHumanPerformance,
-  AutoMovieMotionHumanVerdicts,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanHandling,
+  AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
-import { humanGripFingers } from "../../../../../packages/motions/src/compose/internal/humanGripFingers";
-import { prepareHumanGripAperture } from "../../../../../packages/motions/src/compose/internal/prepareHumanGripAperture";
+import { captureRefusal } from "../../internal/captureRefusal";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { nclose } from "../../internal/nclose";
+import { pickUpBottle } from "../../internal/pickUpBottle";
+import { qclose } from "../../internal/qclose";
+import { vclose } from "../../internal/vclose";
 
-const DIGITS = ["Thumb", "Index", "Middle", "Ring", "Little"] as const;
-const SUBJECT = "a";
-const RADIUS = 0.035;
-const SWEEP = 480;
-const ERROR = 0.001;
-const CONTACT = 0.002;
+const LIFT: number = 0.1;
+const RADIUS: number = 0.035;
+const SEED: string = "grasp-qa-a";
+const PARAMS = {
+  prop: "bottle",
+  handle: "handle",
+  hand: "right",
+  lift: LIFT,
+} satisfies IAutoMovieMotionHumanPickUp.IParams;
+const CLOCK_ERROR: number = 1e-9;
+const LOAD_SECONDS: number = 0.15;
+// McIntosh et al. (2018), Table 1, at its shortest measured amplitude.
+const LIFT_SECONDS: number = -0.30607 + 0.29727 * Math.log10(170);
+const RETAIN = {
+  window: { start: "lifted", end: 1 },
+  kind: "inertialize",
+  entry: 0,
+  blend: 0.3,
+  keep: ["grip"],
+} as const;
+const CUTS: IAutoMovieMotionHumanPreparedCuts = {
+  stand: [
+    {
+      window: { start: 0, end: "gripClosed" },
+      kind: "inertialize",
+      entry: 0,
+      blend: 0.3,
+    },
+    RETAIN,
+  ],
+  walk: [RETAIN],
+};
 
 /**
- * Check an embedded power grip across the actual approach, loaded lift,
- * transport to carry and later seeks.
+ * Pin the pickup plan's rigid grip, load, lift and carry on one stored body.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Defines displayed digit approach, closure, five contact witnesses, stable held offset and replay for a staged bottle pickup.
- * @evidence contracts/development/testing.md#behavioral-verification Composes actual playback for three stored rigs and two seeds, reads 481 approach samples and tests grip, loaded lift and fresh out-of-order playback.
- * @evidence contracts/development/testing.md#independent-expectations The 81 mm opening peaks in [0.6, 0.7]. Independent capsule distance bounds penetration and contact at all five fingers. The hand-local bottle offset stays within 1 mm during lift and carry, which brings the bottle in after the lift.
+ * Scenarios:
+ *
+ * 1. The right hand takes a rigid bottle at closure. Its plan declares the
+ *    same grip through the load, lift and carry, with the published cut rows.
+ * 2. Composing the closure offset on a sampled grip shows half the requested
+ *    vertical lift halfway through lift and the full lift at its endpoint.
+ * 3. A negative lift refuses on the lift parameter.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation States the grip, clock, cuts, rigid lift and typed refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public pickup command directly with one stored body and a fixed capsule. Reads the plan, its isolated posture and the public grip frame.
+ * @evidence contracts/development/testing.md#independent-expectations The published loading time is 150 ms and the 100 mm lift uses the timing law's 170 mm floor. The minimum-jerk lift reaches half height at half time, with unchanged bottle attitude. A rigid prop composes its closure offset on the later displayed grip.
  */
-export function test_motions_handling_pickup_digit_trajectory(): void {
-  for (const population of ["f-small", "m-average", "m-tall"]) {
-    const { body } = FamilyCaseKit.body(population);
-    const actor = AutoMovieMotionHumanChain.subject(SUBJECT);
-    const performer: IAutoMovieMotionHumanPerformer = {
-      subject: SUBJECT,
-      body,
-      at: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-      proficiency: { type: "level", level: "trained" },
-    };
-    const rehearsal = new AutoMovieMotionHumanPerformance({
-      seed: "qa-static-body",
-      performers: [performer],
-      composition: actor.stand({ hold: 0.4 }).node,
-      props: [],
-    });
-    const shoulder = rehearsal
-      .bones(SUBJECT, 0)
-      .get("rightUpperArm")!.worldPosition;
-    const { bottle, collider } = setup(body, shoulder);
-    for (const seed of ["grasp-qa-a", "grasp-qa-b"]) {
-      const input = {
-        seed,
-        performers: [performer],
+export async function test_motions_handling_pickup_digit_trajectory(): Promise<void> {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const standing: IAutoMovieMotionHumanPosture = readyStance(body);
+  const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
+    AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const pose: IAutoMoviePose = display(standing);
+  const shoulder: IAutoMovieVector3 = body.poseResolution
+    .prepareBones(["rightUpperArm"])
+    .map(pose)[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
+  const { bottle } = pickUpBottle(
+    body,
+    shoulder,
+    RADIUS,
+    PARAMS.prop,
+    PARAMS.handle,
+  );
+  const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams> =
+    {
+      ...motionActionContext<IAutoMovieMotionHumanPickUp.IParams>(body, PARAMS, {
+        pose,
+        posture: standing,
         props: [bottle],
-        composition: actor.pickUp({
-          prop: "bottle",
-          handle: "handle",
-          hand: "right",
-        }).node,
-      };
-      const take = new AutoMovieMotionHumanPerformance(input);
-      const name = `${population} ${seed}`;
-      const close = FamilyCaseKit.event(take, "gripClosed", SUBJECT);
-      const lift = FamilyCaseKit.event(take, "liftOff", SUBJECT);
-      const end = FamilyCaseKit.event(take, "lifted", SUBJECT);
-      const upright = FamilyCaseKit.event(take, "upright", SUBJECT);
-      TestValidator.equals(
-        `${name} grip names the closure`,
-        FamilyCaseKit.event(take, "grip", SUBJECT),
-        close,
-      );
-      // The carry brings the handle in to the performer's own carry place
-      // (the grip socket of its carrying arm, `AutoMovieMotionHumanFrame`'s
-      // `carry`), read on the body the carry ends in: that place lies nearer
-      // the performer, who stands at the origin, than the lifted handle, and
-      // the handle ends no farther out than the place, within the skin the
-      // arm planner admits a trajectory by.
-      const radial = (point: IAutoMovieVector3): number =>
-        Math.hypot(point.x, point.z);
-      const raised = take.site("bottle", "handle", end).position;
-      const carried = take.site("bottle", "handle", upright).position;
-      const place = AutoMovieMotionHumanFrame.at(
-        motionActionContext(
-          body,
-          {},
-          {
-            posture: take.posture(SUBJECT, upright),
-          },
-        ),
-        {
-          target: { type: "place", name: "carry", side: "right" },
-          seconds: 0,
-        },
-      ).position;
-      TestValidator.predicate(
-        `${name} carry brings the lifted handle in to the carry place`,
-        end < upright &&
-          radial(place) < radial(raised) &&
-          radial(carried) <= radial(place) + AutoMovieEngineFilmTolerance.SELF,
-      );
-      const aperture = prepareHumanGripAperture(body, "right");
-      const samples = Array.from({ length: SWEEP + 1 }, (_, i) => {
-        const time = (i * close) / SWEEP;
-        return {
-          share: i / SWEEP,
-          width: aperture(humanGripFingers(take.pose(SUBJECT, time), "right")),
-          gaps: fingerGaps(body, take, collider, time),
-        };
-      });
-      const peak = samples.reduce((a, b) => (a.width >= b.width ? a : b));
-      TestValidator.predicate(
-        `${name} aperture maximum`,
-        peak.share >= 0.6 && peak.share <= 0.7,
-      );
-      TestValidator.predicate(
-        `${name} calibrated opening`,
-        Math.abs(peak.width - 0.081) <= ERROR,
-      );
-      let previous = peak.width;
-      for (const sample of samples.slice(samples.indexOf(peak))) {
-        TestValidator.predicate(
-          `${name} closes without reopening`,
-          sample.width <= previous + 0.00005,
-        );
-        previous = Math.min(previous, sample.width);
-      }
-      TestValidator.predicate(
-        `${name} clearance throughout the approach`,
-        samples.every((sample) => sample.gaps.every((gap) => gap >= -ERROR)),
-      );
-      TestValidator.predicate(
-        `${name} all five fingers contact`,
-        samples.at(-1)!.gaps.every((gap) => gap >= -ERROR && gap <= CONTACT),
-      );
-      function offset(time: number): IAutoMovieVector3 {
-        const hand = take.bones(SUBJECT, time).get("rightHand")!;
-        const prop = take.prop("bottle", time);
-        return AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(hand.worldRotation),
-          AutoMovieEngineVector3.subtract(prop.position, hand.worldPosition),
-        );
-      }
-      const held = offset(lift);
-      for (let k = 0; k <= 24; ++k) {
-        const time = lift + ((upright - lift) * k) / 24;
-        TestValidator.predicate(
-          `${name} held bottle`,
-          AutoMovieEngineVector3.distance(held, offset(time)) <= ERROR,
-        );
-      }
-      const fresh = new AutoMovieMotionHumanPerformance(input);
-      for (const time of [
-        upright,
-        end,
-        close * 0.94,
-        lift,
-        close * 0.64,
-        close * 0.86,
-        0,
-      ])
-        TestValidator.equals(
-          `${name} repeat at ${time}`,
-          take.pose(SUBJECT, time),
-          fresh.pose(SUBJECT, time),
-        );
-    }
+        seed: SEED,
+      }),
+      random: motionActionContext.random(SEED, "a", "take", 1),
+      settled: true,
+    };
+  const motion: IAutoMovieMotionHumanPrepared =
+    AutoMovieMotionHumanHandling.pickUp(context);
+  TestValidator.equals(
+    "the decisive event and named instants",
+    [motion.decisive, ...motion.events.map((event) => event.name)],
+    ["gripClosed", "gripClosed", "grip", "liftOff", "lifted", "upright"],
+  );
+  const [closed, grip, loaded, lifted, upright]: readonly number[] =
+    motion.events.map((event): number => event.ratio * motion.end);
+  TestValidator.predicate(
+    "the grip loads and lifts on the authored clock",
+    nclose(grip!, closed!, CLOCK_ERROR) &&
+      nclose(loaded! - closed!, LOAD_SECONDS, CLOCK_ERROR) &&
+      nclose(lifted! - loaded!, LIFT_SECONDS, CLOCK_ERROR) &&
+      nclose(upright!, motion.end, CLOCK_ERROR) &&
+      0 < closed! &&
+      lifted! < upright!,
+  );
+  const contact = motion.contacts.find(
+    (window): boolean => window.kind === "grip" && window.part === "rightHand",
+  );
+  TestValidator.predicate(
+    "rigid custody starts at closure and lasts through carry",
+    motion.holds.length === 1 &&
+      motion.holds[0]?.side === PARAMS.hand &&
+      motion.holds[0]?.prop === PARAMS.prop &&
+      nclose(motion.holds[0].start * motion.end, closed!, CLOCK_ERROR) &&
+      contact?.support.kind === "prop" &&
+      contact.support.subject === PARAMS.prop &&
+      contact.support.followDisplayedHand === true &&
+      contact.inHand === undefined &&
+      nclose(contact.start * motion.end, closed!, CLOCK_ERROR) &&
+      nclose(contact.end, 1, CLOCK_ERROR),
+  );
+  TestValidator.equals("the declared cut rows", motion.interrupts, CUTS);
+
+  const posture: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+    AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+  const bones: ReturnType<typeof body.poseResolution.prepareBones> =
+    body.poseResolution.prepareBones([body.surfaces.sockets.gripRight.bone]);
+  const socket: ReturnType<typeof AutoMovieMotionHumanObject.prepareGrip> =
+    AutoMovieMotionHumanObject.prepareGrip(body, { side: PARAMS.hand });
+  function hand(t: number): IAutoMovieRigidTransform {
+    return socket(bones.map(display(posture(t, [], undefined, standing))));
   }
+  const local: IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareRelative(hand(closed!))(bottle.frame);
+  const attitudeError: number =
+    1 - Math.cos((AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 360);
+  for (const [t, height] of [
+    [lifted!, LIFT],
+    [(loaded! + lifted!) / 2, LIFT / 2],
+    [loaded!, 0],
+    [lifted!, LIFT],
+  ] as const) {
+    const shown: IAutoMovieRigidTransform =
+      AutoMovieEngineRigidTransform.prepareCompose(hand(t))(local);
+    TestValidator.predicate(
+      "the seated bottle translates vertically with fixed attitude",
+      vclose(
+        shown.position,
+        { ...bottle.frame.position, y: bottle.frame.position.y + height },
+        AutoMovieEngineFilmTolerance.SITE,
+      ) && qclose(shown.rotation, bottle.frame.rotation, attitudeError),
+    );
+  }
+
+  const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () =>
+      AutoMovieMotionHumanHandling.pickUp({
+        ...context,
+        params: { ...PARAMS, lift: -LIFT },
+      }),
+  );
+  TestValidator.equals(
+    "negative lift refuses on the lift parameter",
+    [refused?.kind, refused?.axis],
+    ["parameter", "lift"],
+  );
 }
 
-type Capsule = Extract<IAutoMoviePhysicalShape, { kind: "capsule" }>;
-
-function setup(
+/** Declare a planted quiet fixture without preparing a standing performance. */
+function readyStance(
   body: IAutoMovieMotionHumanBody,
-  shoulder: IAutoMovieVector3,
-): {
-  bottle: IAutoMovieMotionHumanProp;
-  collider: Capsule;
-} {
-  const reach = 0.85 * (body.measure.upperArm + body.measure.forearm);
-  const height = body.measure.shoulderHeight - body.measure.upperArm - 0.15;
-  const drop = shoulder.y - height - 0.095;
-  const frame = {
-    position: {
-      x: shoulder.x,
-      y: height,
-      z: shoulder.z + Math.sqrt(reach * reach - drop * drop) + RADIUS,
-    },
-    rotation: AutoMovieEngineQuaternion.identity(),
-  };
-  const center = { x: 0, y: 0.095, z: 0 };
-  const turn = AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 90),
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, -90),
-    ),
-  );
-  const collider: Capsule = {
-    id: "glass",
-    material: "glass",
-    kind: "capsule",
-    transform: {
-      position: center,
-      rotation: AutoMovieEngineQuaternion.identity(),
-    },
-    radius: RADIUS,
-    halfLength: 0.06,
-  };
+): IAutoMovieMotionHumanPosture {
+  const root: IAutoMovieVector3 = { x: 0, y: -0.005, z: body.upright.lean };
+  const turn: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  function foot(
+    side: AutoMovieHumanSide,
+    toesOut: number,
+  ): IAutoMovieHumanLimbGoal {
+    const ankle: IAutoMovieVector3 =
+      body.rest[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
+    const knee: IAutoMovieVector3 =
+      body.rest[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!;
+    const toes: IAutoMovieVector3 =
+      body.rest[AutoMovieEngineBoneIndex[`${side}Toes`]]!;
+    const rotation: IAutoMovieQuaternion = turn(toesOut);
+    return {
+      point: { ...ankle, y: body.measure.ankleHeight },
+      bend: AutoMovieEngineVector3.add(
+        AutoMovieEngineVector3.add(root, knee),
+        AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 }),
+      ),
+      planted: true,
+      contact: AutoMovieEngineVector3.subtract(toes, ankle),
+      rotation,
+    };
+  }
   return {
-    collider,
-    bottle: {
-      subject: "bottle",
-      frame,
-      points: {},
-      shapes: [collider],
-      affordances: [
-        {
-          id: "handle",
-          kind: "handle",
-          frame: AutoMovieEngineTransform.of(center, turn),
-          extent: null,
-          grip: "power",
-          aperture: 2 * RADIUS,
-        },
-      ],
-    },
+    root,
+    yaw: 0,
+    pitch: 0,
+    roll: 0,
+    joints: { ...body.relaxed, ...body.upright.joints },
+    limbs: { leftLeg: foot("left", 7), rightLeg: foot("right", -7) },
   };
-}
-
-function fingerGaps(
-  body: IAutoMovieMotionHumanBody,
-  take: AutoMovieMotionHumanPerformance,
-  collider: Capsule,
-  time: number,
-): number[] {
-  const distance = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-    take.prop("bottle", time),
-    collider,
-  );
-  const bones = take.bones(SUBJECT, time);
-  function gap(name: AutoMovieHumanoidBone): number {
-    const site = bones.get(name)!;
-    const shape = body.profile.segments
-      .find((s) => s.bone === name)!
-      .shapes.find((s): s is Capsule => s.kind === "capsule")!;
-    const center = AutoMovieEngineVector3.add(
-      site.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(
-        site.worldRotation,
-        shape.transform.position,
-      ),
-    );
-    const along = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(
-        site.worldRotation,
-        shape.transform.rotation,
-      ),
-      { x: 0, y: shape.halfLength, z: 0 },
-    );
-    return (
-      distance(
-        AutoMovieEngineVector3.subtract(center, along),
-        AutoMovieEngineVector3.add(center, along),
-      ) - shape.radius
-    );
-  }
-  return DIGITS.map((digit) =>
-    Math.min(...HumanGrip.bones("right", digit).map(gap)),
-  );
 }

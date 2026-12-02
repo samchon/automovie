@@ -10,9 +10,7 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { spatialFrame } from "./internal/spatial/spatialFrame";
 
 /**
- * Ground fitting for any body on support points: the least-squares ground plane
- * under them and the body placed on it. Hooves, tyre patches and hull points
- * share it.
+ * Fit a world ground plane through support points and place a body on it.
  */
 export namespace AutoMovieEngineMotionGroundFit {
   /**
@@ -130,22 +128,16 @@ export namespace AutoMovieEngineMotionGroundFit {
   }
 
   /**
-   * Prepare the placing of a body on the ground over its support points: keep
-   * its plan position and heading, turn its up onto the fitted ground plane's
-   * normal and set its height so the support points' centroid lies on the
-   * plane.
+   * Prepare the placement of a body on its support points.
    *
-   * The ground is read under each support point at the body's level placement,
-   * the plane is fitted through those heights (`plane`), and the body's up is
-   * set to the plane's normal with its forward in the plane at exactly its
-   * level heading, so a car on a side slope still points where it was steered.
-   * The support points' centroid keeps its level plan position and lands on the
-   * plane, which fixes the translation in closed form. Tilting moves the other
-   * points horizontally by a second-order amount, which, with any unevenness
-   * the plane does not follow, the residuals report: a strut's travel or a
-   * leg's extra reach, not hidden error. Support points that lie on a plane
-   * parallel to the body's own `XZ` plane, set on a planar ground, have zero
-   * residuals.
+   * Fit the plane at the scaled, level positions of the support points. Keep
+   * the centroid's world plan position and the body's heading when tilting.
+   * Each residual is ground height minus placed point height in world metres,
+   * in contact order.
+   *
+   * Preparation copies the local contacts and prepares their centroid in
+   * linear time. A read applies the live scale to the centroid in constant
+   * time and takes linear time to sample the ground, fit and report residuals.
    *
    * @param props The support points and the ground.
    * @returns The reader of the level placement: the placement, plane and
@@ -159,8 +151,23 @@ export namespace AutoMovieEngineMotionGroundFit {
     | IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IFit>
     | IAutoMovieMotionGroundFit.IFailure {
     const ground: IAutoMovieMotionGround = props.ground ?? LEVEL;
-    const { contacts } = props;
+    const contacts: IAutoMovieVector3[] = props.contacts.map(
+      (contact: IAutoMovieVector3): IAutoMovieVector3 => ({ ...contact }),
+    );
     const count: number = contacts.length;
+    if (count === 0)
+      return (): IAutoMovieMotionGroundFit.IFailure => ({
+        success: false,
+        reason: "no support point carries the plane",
+      });
+    const headroom: number = 2 ** Math.ceil(Math.log2(count + 1));
+    const centroidX: ICentroidAxis = prepareCentroidAxis(contacts, "x", headroom);
+    const centroidY: ICentroidAxis = prepareCentroidAxis(contacts, "y", headroom);
+    const centroidZ: ICentroidAxis = prepareCentroidAxis(contacts, "z", headroom);
+    const deferDivision: boolean =
+      centroidX.divisor !== 1 ||
+      centroidY.divisor !== 1 ||
+      centroidZ.divisor !== 1;
     return (
       given: IAutoMovieMotionGroundFit.IProps["placement"],
     ):
@@ -186,22 +193,22 @@ export namespace AutoMovieEngineMotionGroundFit {
       if (fitted.success === false) return fitted;
       const surface: IAutoMovieMotionGroundFit.IPlane = fitted.value;
 
-      // The scaled local centroid, carried by the tilted rotation onto the
-      // plane's centroid point.
-      let lx: number = 0;
-      let ly: number = 0;
-      let lz: number = 0;
-      for (const contact of contacts) {
-        lx += contact.x * given.scale.x;
-        ly += contact.y * given.scale.y;
-        lz += contact.z * given.scale.z;
-      }
       const rotation: IAutoMovieQuaternion = spatialFrame.prepareOnPlane(
         heading,
       )(surface.normal);
+      const localCentroid: IAutoMovieVector3 = {
+        x: centroidX.numerator * given.scale.x,
+        y: centroidY.numerator * given.scale.y,
+        z: centroidZ.numerator * given.scale.z,
+      };
+      if (deferDivision) {
+        localCentroid.x /= centroidX.divisor;
+        localCentroid.y /= centroidY.divisor;
+        localCentroid.z /= centroidZ.divisor;
+      }
       const carried: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         rotation,
-        { x: lx / count, y: ly / count, z: lz / count },
+        localCentroid,
       );
       const placement: IAutoMovieTransform = {
         translation: {
@@ -227,6 +234,58 @@ export namespace AutoMovieEngineMotionGroundFit {
       };
     };
   }
+}
+
+/** A local centroid coordinate whose divisor is applied after live scale. */
+interface ICentroidAxis {
+  numerator: number;
+  divisor: number;
+}
+
+/**
+ * Prepare one scaled coordinate of the arithmetic centroid.
+ *
+ * Drake a09e1934, geometry/proximity/bvh.cc, ComputeCentroid, sums the
+ * coordinates and divides by their count. Sum in power-of-two units when the
+ * total exceeds the floating-point range, and restore the original units when
+ * cancellation makes that possible. Keep a subnormal mean as a sum and count
+ * so a large live scale can lift it into range before division.
+ */
+function prepareCentroidAxis(
+  contacts: readonly IAutoMovieVector3[],
+  axis: keyof IAutoMovieVector3,
+  headroom: number,
+): ICentroidAxis {
+  const count: number = contacts.length;
+  const reducedLimit: number = Number.MAX_VALUE / headroom;
+  let sum: number = 0;
+  let reduced: boolean = false;
+  for (const contact of contacts) {
+    const coordinate: number = contact[axis];
+    if (reduced) {
+      sum += coordinate / headroom;
+      if (Math.abs(sum) <= reducedLimit) {
+        sum *= headroom;
+        reduced = false;
+      }
+    } else {
+      const next: number = sum + coordinate;
+      if (Math.abs(next) > Number.MAX_VALUE) {
+        sum = sum / headroom + coordinate / headroom;
+        reduced = true;
+      } else sum = next;
+    }
+  }
+  if (reduced === false && Math.abs(sum) < count * 2 ** -1022 && sum !== 0)
+    return { numerator: sum, divisor: count };
+  // A mean of finite coordinates stays within range, up to roundoff.
+  const mean: number = reduced
+    ? Math.max(
+        -Number.MAX_VALUE,
+        Math.min(Number.MAX_VALUE, sum / (count / headroom)),
+      )
+    : sum / count;
+  return { numerator: mean, divisor: 1 };
 }
 
 /*

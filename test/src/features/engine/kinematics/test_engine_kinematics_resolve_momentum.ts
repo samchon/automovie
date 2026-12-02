@@ -5,12 +5,12 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieBodyMomentum,
   IAutoMovieIntegrateAirborneRotation,
   IAutoMovieQuaternion,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -40,32 +40,20 @@ const MODEL: IAutoMovieResolveCenterOfMass.IModel = {
 };
 
 /** The rings, both turned about X by 0.25 rad per second of `t`. */
-function bones(t: number): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-  const rotation: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 1, y: 0, z: 0 },
-      (0.25 * t * 180) / Math.PI,
-    );
-  return new Map(
-    MODEL.segments.map(
-      (
-        part: IAutoMovieResolveCenterOfMass.ISegment,
-        index: number,
-      ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [
-        part.bone,
-        {
-          bone: part.bone,
-          localRotation: rotation,
-          worldRotation: rotation,
-          worldPosition: { x: index === 0 ? -1 : 1, y: 0, z: 0 },
-        },
-      ],
-    ),
-  );
+function prepareRings(): (t: number) => IAutoMovieResolvedBones {
+  const place: ReturnType<typeof airbornePlaced> = airbornePlaced(["hips", "head"]);
+  const positions: readonly IAutoMovieVector3[] = [
+    { x: -1, y: 0, z: 0 },
+    { x: 1, y: 0, z: 0 },
+  ];
+  const turn: (angle: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  return (t: number): IAutoMovieResolvedBones =>
+    place(positions, turn((0.25 * t * 180) / Math.PI));
 }
 
 /**
- * `AutoMovieEngineKinematics.resolveAutoMovieMomentum` reduces posed parts to a
+ * `AutoMovieEngineKinematics.prepareResolveAutoMovieMomentum` reduces posed parts to a
  * centre of mass, an inertia tensor and, between two poses, a linear and
  * angular momentum.
  *
@@ -88,17 +76,17 @@ function bones(t: number): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
  * @evidence contracts/development/testing.md#independent-expectations Two rings supply angular momentum of one kg m squared/s. The intrinsic and parallel-axis terms sum to four times the identity. The flight read-back uses the imposed take-off momentum as its tolerance reference.
  */
 export function test_engine_kinematics_resolve_momentum(): void {
+  const bones: ReturnType<typeof prepareRings> = prepareRings();
+  const pose: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumPose> =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumPose(MODEL);
+  const between: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumBetween> =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumBetween(MODEL);
   const before: AutoMovieEngineKinematics.IPosedBody =
-    AutoMovieEngineKinematics.resolveAutoMovieMomentumPose(MODEL, bones(0.25));
+    pose(bones(0.25));
   const after: AutoMovieEngineKinematics.IPosedBody =
-    AutoMovieEngineKinematics.resolveAutoMovieMomentumPose(MODEL, bones(0.75));
+    pose(bones(0.75));
   const momentum: IAutoMovieBodyMomentum =
-    AutoMovieEngineKinematics.resolveAutoMovieMomentumBetween(
-      MODEL,
-      before,
-      after,
-      0.5,
-    );
+    between(before, after, 0.5);
   TestValidator.predicate(
     "stationary centre, spin momentum",
     AutoMovieEngineVector3.length(before.centre) <= ROUNDING &&
@@ -109,10 +97,7 @@ export function test_engine_kinematics_resolve_momentum(): void {
       ) <= ROUNDING,
   );
   const tensor: number[][] =
-    AutoMovieEngineKinematics.resolveAutoMovieMomentumInertia(
-      MODEL,
-      bones(0.5),
-    );
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumInertia(MODEL)(bones(0.5));
   TestValidator.predicate(
     "the composite tensor",
     tensor.every((row: number[], i: number): boolean =>
@@ -126,76 +111,53 @@ export function test_engine_kinematics_resolve_momentum(): void {
   TestValidator.predicate(
     "zero seconds",
     throwsError((): void => {
-      AutoMovieEngineKinematics.resolveAutoMovieMomentumBetween(
-        MODEL,
-        before,
-        after,
-        0,
-      );
+      between(before, after, 0);
     }),
   );
 }
 
 /** Scenario 4: the momentum read from the posed bones is the flight's. */
 function readBack(): boolean {
-  function shape(
-    t: number,
-  ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    return airbornePlaced({
-      hips: { x: 0, y: 0, z: 0 },
-      head: { x: 0, y: 0.6, z: 0.3 * Math.sin(2 * Math.PI * t) },
-      leftFoot: { x: 0, y: -0.6, z: -0.3 * Math.sin(2 * Math.PI * t) },
-    });
-  }
-  function turned(
-    t: number,
-    q: IAutoMovieQuaternion,
-  ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    return new Map(
-      [...shape(t)].map(
-        ([bone, resolved]: [AutoMovieHumanoidBone, IAutoMovieResolvedBone]): [
-          AutoMovieHumanoidBone,
-          IAutoMovieResolvedBone,
-        ] => [
-          bone,
-          {
-            ...resolved,
-            worldPosition: AutoMovieEngineQuaternion.rotateVector(
-              q,
-              resolved.worldPosition,
-            ),
-            worldRotation: AutoMovieEngineQuaternion.multiply(
-              q,
-              resolved.worldRotation,
-            ),
-          },
-        ],
-      ),
-    );
+  const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const place: ReturnType<typeof airbornePlaced> =
+    airbornePlaced(["hips", "head", "leftFoot"]);
+  const measure: ReturnType<typeof AutoMovieEngineKinematics.prepareResolveAutoMovieMomentum> =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentum(AIRBORNE_CORE);
+  function shape(t: number): IAutoMovieResolvedBones {
+    const oscillation: number = 0.3 * Math.sin(2 * Math.PI * t);
+    return place([origin, { x: 0, y: 0.6, z: oscillation }, { x: 0, y: -0.6, z: -oscillation }]);
   }
   const momentum: { x: number; y: number; z: number } = { x: 35, y: 6, z: -4 };
   const flight: IAutoMovieIntegrateAirborneRotation.IFlight =
-    AutoMovieEngineMotionAirborneRotation.integrate({
-      history: AutoMovieEngineMotionAirborneRotation.history(
+    AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
+      history: AutoMovieEngineMotionAirborneRotation.prepareHistory(
         AIRBORNE_CORE,
         shape,
       ),
-      t0: 0,
-      t1: 1,
+      start: 0,
+      end: 1,
       q0: IDENTITY,
       momentum,
     });
+  function turned(t: number): IAutoMovieResolvedBones {
+    const q: IAutoMovieQuaternion = flight.orientation(t);
+    return shape(t).map(
+      (resolved: IAutoMovieResolvedBone | undefined): IAutoMovieResolvedBone | undefined =>
+        resolved === undefined
+          ? undefined
+          : {
+              ...resolved,
+              worldPosition: AutoMovieEngineQuaternion.rotateVector(q, resolved.worldPosition),
+              worldRotation: AutoMovieEngineQuaternion.multiply(q, resolved.worldRotation),
+            },
+    );
+  }
   const step: number = 1e-3;
   let holds: boolean = true;
   for (let index: number = 1; index <= 20; ++index) {
     const t: number = index / 21;
     const read: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.resolveAutoMovieMomentum(
-        AIRBORNE_CORE,
-        turned(t - step, flight.orientation(t - step)),
-        turned(t + step, flight.orientation(t + step)),
-        2 * step,
-      ).angular;
+      measure(turned(t - step), turned(t + step), 2 * step).angular;
     holds &&=
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(read, momentum),

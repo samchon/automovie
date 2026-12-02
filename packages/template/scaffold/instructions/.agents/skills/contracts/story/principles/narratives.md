@@ -14,7 +14,7 @@ Identify what the exit earns and what carries the audience onward. A recurrence,
 
 ## Parent differentiation
 
-Does the unit do the work its parent leaves to it? In long work, treatments decide events and reveal order, and scripts shape them into first-draft scenes and exchanges. The screenplay writes the finished dialogue, action, sound and cuts. On a short, the screenplay develops the brief directly.
+Does the unit do the work its parent leaves to it? In long work, treatments decide events and reveal order. Scripts divide them into scenes and draft the exchanges. The screenplay writes the final dialogue and what the audience sees and hears. On a short, the screenplay develops the brief directly.
 
 Compare the unit with the decisions it inherits. Where the route requires independent classification, record for each paragraph whether its wording, imagery, explanatory labels, opening or execution comes from the parent. A change of vocabulary can leave the execution copied.
 

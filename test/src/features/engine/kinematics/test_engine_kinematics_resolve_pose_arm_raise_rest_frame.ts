@@ -1,13 +1,14 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineHumanoidJointAxes,
   AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
+  AutoMovieEngineSkeletonPose,
 } from "@automovie/engine";
 import {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMoviePose,
-  type IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -41,7 +42,7 @@ import { nclose } from "../../internal/nclose";
  *    rig −90), tying the semantics back to the raw rig articulation.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Covers symmetric clinical arm raise and drop, tying those movements to the opposite-sign raw rig angles.
- * @evidence contracts/development/testing.md#behavioral-verification Calls resolvePose on the code-authored identity-rest T-pose with and without the humanoid rest-frame table and reads hand heights.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads hand heights from prepared readers of the identity-rest T-pose with and without the humanoid rest-frame table.
  * @evidence contracts/development/testing.md#independent-expectations Clinical 180 maps to raw +90 on the left and -90 on the right in the given frames. A quarter turn of either horizontal limb raises its hand at those signs, while clinical zero drops it.
  */
 export function test_engine_kinematics_resolve_pose_arm_raise_rest_frame(): void {
@@ -96,22 +97,29 @@ export function test_engine_kinematics_resolve_pose_arm_raise_rest_frame(): void
       twist: null,
     };
   }
-  function yOf(
-    p: IAutoMoviePose,
-    b: AutoMovieHumanoidBone,
-    frames: boolean = false,
-  ): number {
-    return AutoMovieEngineKinematics.resolvePose(
-      p,
+  const raw = AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
+    skeleton,
+    AutoMovieEngineHumanoidJointAxes,
+  );
+  const rawArms = raw.prepareBones([
+    "leftUpperArm",
+    "rightUpperArm",
+    "leftHand",
+    "rightHand",
+  ]);
+  const clinicalHands =
+    AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
       skeleton,
       AutoMovieEngineHumanoidJointAxes,
-      frames ? AutoMovieEngineHumanoidRestFrame : undefined,
-    ).find((r: IAutoMovieResolvedBone): boolean => r.bone === b)!.worldPosition
-      .y;
-  }
-
-  const shoulderL: number = yOf(pose([]), "leftUpperArm");
-  const shoulderR: number = yOf(pose([]), "rightUpperArm");
+      AutoMovieEngineHumanoidRestFrame,
+    ).prepareBones(["leftHand", "rightHand"]);
+  const leftHand: number = AutoMovieEngineBoneIndex.leftHand;
+  const rightHand: number = AutoMovieEngineBoneIndex.rightHand;
+  const rest: IAutoMovieResolvedBones = rawArms.map(pose([]));
+  const shoulderL: number =
+    rest[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition.y;
+  const shoulderR: number =
+    rest[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.y;
 
   // 1. at rest the hands hang level with the shoulders (a horizontal T-pose arm)
   TestValidator.equals(
@@ -119,11 +127,12 @@ export function test_engine_kinematics_resolve_pose_arm_raise_rest_frame(): void
     namedFacts([
       [
         "ncloseYOfPose",
-        (): boolean => nclose(yOf(pose([]), "leftHand"), shoulderL, 1e-9),
+        (): boolean => nclose(rest[leftHand]!.worldPosition.y, shoulderL, 1e-9),
       ],
       [
         "ncloseYOfPose2",
-        (): boolean => nclose(yOf(pose([]), "rightHand"), shoulderR, 1e-9),
+        (): boolean =>
+          nclose(rest[rightHand]!.worldPosition.y, shoulderR, 1e-9),
       ],
     ]),
     { ncloseYOfPose: true, ncloseYOfPose2: true },
@@ -135,16 +144,17 @@ export function test_engine_kinematics_resolve_pose_arm_raise_rest_frame(): void
     arm("leftUpperArm", 180),
     arm("rightUpperArm", 180),
   ]);
+  const [leftUp, rightUp] = clinicalHands.resolve(up);
   TestValidator.equals(
     "clinical abduction 180 lifts both hands overhead (same value, no mirror)",
     namedFacts([
       [
         "yOfUpLeftHand",
-        (): boolean => yOf(up, "leftHand", true) > shoulderL + 0.3,
+        (): boolean => leftUp!.worldPosition.y > shoulderL + 0.3,
       ],
       [
         "yOfUpRightHand",
-        (): boolean => yOf(up, "rightHand", true) > shoulderR + 0.3,
+        (): boolean => rightUp!.worldPosition.y > shoulderR + 0.3,
       ],
     ]),
     { yOfUpLeftHand: true, yOfUpRightHand: true },
@@ -153,16 +163,17 @@ export function test_engine_kinematics_resolve_pose_arm_raise_rest_frame(): void
     arm("leftUpperArm", 0),
     arm("rightUpperArm", 0),
   ]);
+  const [leftDown, rightDown] = clinicalHands.resolve(down);
   TestValidator.equals(
     "clinical abduction 0 lets both hands hang below the shoulders",
     namedFacts([
       [
         "yOfDownLeftHand",
-        (): boolean => yOf(down, "leftHand", true) < shoulderL - 0.3,
+        (): boolean => leftDown!.worldPosition.y < shoulderL - 0.3,
       ],
       [
         "yOfDownRightHand",
-        (): boolean => yOf(down, "rightHand", true) < shoulderR - 0.3,
+        (): boolean => rightDown!.worldPosition.y < shoulderR - 0.3,
       ],
     ]),
     { yOfDownLeftHand: true, yOfDownRightHand: true },
@@ -173,16 +184,19 @@ export function test_engine_kinematics_resolve_pose_arm_raise_rest_frame(): void
   TestValidator.predicate(
     "left clinical 180 resolves to the same height as raw rig 90",
     nclose(
-      yOf(pose([arm("leftUpperArm", 180)]), "leftHand", true),
-      yOf(pose([arm("leftUpperArm", 90)]), "leftHand"),
+      clinicalHands.map(pose([arm("leftUpperArm", 180)]))[leftHand]!
+        .worldPosition.y,
+      rawArms.map(pose([arm("leftUpperArm", 90)]))[leftHand]!.worldPosition.y,
       1e-9,
     ),
   );
   TestValidator.predicate(
     "right clinical 180 resolves to the same height as raw rig −90",
     nclose(
-      yOf(pose([arm("rightUpperArm", 180)]), "rightHand", true),
-      yOf(pose([arm("rightUpperArm", -90)]), "rightHand"),
+      clinicalHands.map(pose([arm("rightUpperArm", 180)]))[rightHand]!
+        .worldPosition.y,
+      rawArms.map(pose([arm("rightUpperArm", -90)]))[rightHand]!.worldPosition
+        .y,
       1e-9,
     ),
   );

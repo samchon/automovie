@@ -4,18 +4,19 @@ import {
   AutoMovieEngineKinematics,
   AutoMovieEngineKinematicsChains,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineSkeletonPose,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCurlChainUntilContact,
-  IAutoMovieMotionHumanBody,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
+  IAutoMovieSkeletonTopology,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { humanFixture } from "../../internal/fixtures/humanFixture";
+import { nclose } from "../../internal/nclose";
 
 /**
  * A curled chain's gap is the least over every collider, whichever colliders
@@ -38,8 +39,9 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  * 3. The 50 mm sphere alone: the gap is -0.05 - 0.01 m.
  */
 export async function test_engine_kinematics_curl_colliders(): Promise<void> {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const skeleton = body.skeleton;
+  const { skeleton } = await humanFixture("m-average");
+  const topology: IAutoMovieSkeletonTopology =
+    AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
   const jointAxes = AutoMovieEngineKinematics.skeletonJointAxes(
     skeleton,
     AutoMovieEngineHumanoidJointAxes,
@@ -54,14 +56,23 @@ export async function test_engine_kinematics_curl_colliders(): Promise<void> {
     root: null,
     joints: [],
   };
-  const base: IAutoMovieVector3 = AutoMovieEngineKinematics.resolvePose(
-    rest,
+  const resolution = AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
     skeleton,
     jointAxes,
     AutoMovieEngineHumanoidRestFrame,
-  ).find(
-    (b: IAutoMovieResolvedBone): boolean => b.bone === "leftIndexProximal",
-  )!.worldPosition;
+    topology,
+  );
+  const base: IAutoMovieVector3 = resolution
+    .prepareBones(["leftIndexProximal"])
+    .resolve(rest)[0]!.worldPosition;
+  const curl = AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact({
+    skeleton,
+    chains: [{ bones, tip: { x: 0, y: 0, z: 0 }, radii: [0.01, 0.008, 0.006] }],
+    jointAxes,
+    restFrames: AutoMovieEngineHumanoidRestFrame,
+    topology,
+    resolution,
+  });
 
   /** A sphere collider of a radius centred at a world point. */
   function sphere(
@@ -84,21 +95,6 @@ export async function test_engine_kinematics_curl_colliders(): Promise<void> {
     };
   }
 
-  /** Curl the finger against colliders and return its one chain's report. */
-  function curl(
-    colliders: IAutoMovieCurlChainUntilContact.ICollider[],
-  ): IAutoMovieCurlChainUntilContact.IChainResult {
-    return AutoMovieEngineKinematicsChains.curlChainUntilContact({
-      skeleton,
-      pose: rest,
-      chains: [
-        { bones, tip: { x: 0, y: 0, z: 0 }, radii: [0.01, 0.008, 0.006] },
-      ],
-      colliders,
-      jointAxes,
-      restFrames: AutoMovieEngineHumanoidRestFrame,
-    }).chains[0]!;
-  }
   const shallow: IAutoMovieCurlChainUntilContact.ICollider = sphere(
     "shallow",
     0.05,
@@ -116,35 +112,40 @@ export async function test_engine_kinematics_curl_colliders(): Promise<void> {
   });
 
   // 1.
-  const both: IAutoMovieCurlChainUntilContact.IChainResult = curl([
+  const both: IAutoMovieCurlChainUntilContact.IChainResult = curl(rest, [
     shallow,
     deep,
-  ]);
+  ]).chains[0]!;
   TestValidator.predicate(
     "the chain inside both spheres stays at rest",
     both.flexion.every((f: number): boolean => f === 0),
   );
   TestValidator.predicate(
     "its gap is the deeper sphere's",
-    Math.abs(both.gap - (-0.2 - 0.01)) <= 1e-12,
+    nclose(both.gap, -0.2 - 0.01, 1e-12),
   );
 
   // 2.
-  const skipped: IAutoMovieCurlChainUntilContact.IChainResult = curl([
+  const skipped: IAutoMovieCurlChainUntilContact.IChainResult = curl(rest, [
     shallow,
     far,
     deep,
-  ]);
-  TestValidator.equals(
+  ]).chains[0]!;
+  TestValidator.predicate(
     "a far sphere changes no angle",
-    skipped.flexion,
-    both.flexion,
+    skipped.flexion.length === both.flexion.length &&
+      skipped.flexion.every(
+        (f: number, i: number): boolean => f === both.flexion[i],
+      ),
   );
-  TestValidator.equals("a far sphere changes no gap", skipped.gap, both.gap);
+  TestValidator.predicate(
+    "a far sphere changes no gap",
+    skipped.gap === both.gap,
+  );
 
   // 3.
   TestValidator.predicate(
     "the shallow sphere alone gives its own gap",
-    Math.abs(curl([shallow]).gap - (-0.05 - 0.01)) <= 1e-12,
+    nclose(curl(rest, [shallow]).chains[0]!.gap, -0.05 - 0.01, 1e-12),
   );
 }

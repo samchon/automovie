@@ -69,9 +69,10 @@ export function test_engine_physics_physical_icp_planner_cmps(): void {
   const left = foot("left", 0, 0);
   const right = foot("right", 0.3, 0.2);
 
+  const upcoming = cmps.centroid(right);
   // 1-2. The left support's pivots.
   near("left entry", cmps.entry(left, p), { x: 0, z: -0.005 });
-  near("left exit", cmps.exit(left, cmps.centroid(right), p), {
+  near("left exit", cmps.prepareExit(left, p)(upcoming), {
     x: 0.08,
     z: 0.025,
   });
@@ -87,16 +88,16 @@ export function test_engine_physics_physical_icp_planner_cmps(): void {
   );
 
   // 5. The final pivot.
-  near("between", cmps.between(left, right, p), { x: 0.15, z: 0.1 });
-  near("chicken 0", cmps.between(left, right, { ...p, chicken: 0 }), {
+  near("between", cmps.prepareBetween(left, p)(right), { x: 0.15, z: 0.1 });
+  near("chicken 0", cmps.prepareBetween(left, { ...p, chicken: 0 })(right), {
     x: 0,
     z: 0,
   });
-  near("chicken 1", cmps.between(left, right, { ...p, chicken: 1 }), {
+  near("chicken 1", cmps.prepareBetween(left, { ...p, chicken: 1 })(right), {
     x: 0.3,
     z: 0.2,
   });
-  near("chicken 0.25", cmps.between(left, right, { ...p, chicken: 0.25 }), {
+  near("chicken 0.25", cmps.prepareBetween(left, { ...p, chicken: 0.25 })(right), {
     x: 0.075,
     z: 0.05,
   });
@@ -104,11 +105,10 @@ export function test_engine_physics_physical_icp_planner_cmps(): void {
   // 6. A point foot.
   near(
     "point foot",
-    cmps.exit(
+    cmps.prepareExit(
       foot("left", 0, 0, [{ x: 0.02, y: 0.01 }]),
-      cmps.centroid(right),
       p,
-    ),
+    )(upcoming),
     { x: 0.02, z: -0.01 },
   );
 }

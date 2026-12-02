@@ -1,10 +1,14 @@
-import type { AutoMovieEngineMotionKeyCurve } from "./AutoMovieEngineMotionKeyCurve";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/** A vector channel on shared key times. */
+import type { AutoMovieEngineMotionKeyCurve as Curve } from "./AutoMovieEngineMotionKeyCurve";
+
+/** A vector value and its interpolation at each shared key second. */
 export interface IAutoMovieEngineMotionKeyChannelVector {
-  /** Selects a vector channel. */
-  type: "vector";
-
-  /** One key per shared time, its `time` equal to that time. */
-  keys: readonly AutoMovieEngineMotionKeyCurve.IVectorKey[];
+  readonly type: "vector";
+  readonly values: readonly IAutoMovieVector3[];
+  readonly interpolation: readonly (
+    | Omit<Curve.IVectorPassKey, "time" | "value">
+    | Omit<Curve.IVectorStopKey, "time" | "value">
+    | Omit<Curve.IVectorVelocityKey, "time" | "value">
+  )[];
 }

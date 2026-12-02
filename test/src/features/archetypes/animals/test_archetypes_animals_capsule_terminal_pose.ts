@@ -1,4 +1,7 @@
-import { AutoMovieArchetypeDog, AutoMovieArchetypeQuadruped } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeDog,
+  AutoMovieArchetypeQuadruped,
+} from "@automovie/archetypes";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
@@ -57,13 +60,8 @@ export function test_archetypes_animals_capsule_terminal_pose(): void {
       };
     },
   );
-  const frames: Map<string, IAutoMovieTransform> = new Map(
-    original.affordances.map(
-      (contact: IAutoMovieAffordance): [string, IAutoMovieTransform] => [
-        contact.id,
-        contact.frame,
-      ],
-    ),
+  const frames: IAutoMovieTransform[] = original.affordances.map(
+    (contact: IAutoMovieAffordance): IAutoMovieTransform => contact.frame,
   );
   const rounded: ReturnType<typeof AutoMovieArchetypeDog.create> = original.reposed(parts, frames);
   observeQuadrupedAttachment(

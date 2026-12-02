@@ -22,7 +22,7 @@ Programmed motion composes a production's performance from the installed motion 
 
 | Read | For |
 | --- | --- |
-| [Motion laws](laws/SKILL.md) | Register a row or declare a production law |
+| [Motion laws](laws/SKILL.md) | Name parameters or write a production template |
 | [Physical feedback](physical-feedback.md) | Realize a scripted simulated response |
 | [Retargeting](retargeting.md) | Adapt a supplied clip or a changed rig |
 | [Motion diffusion](diffusion/SKILL.md) | Generate or trace commissioned movement |

@@ -17,48 +17,64 @@ import type {
 } from "@automovie/interface";
 import type { HumanWorldFrameKey } from "./HumanWorldFrameKey";
 
-/*
- * Read a hand surface using its actual body-declared digit region bone.
- * HumanHand owns surface classification and local offset construction.
- */
+/** Bind the surface's geometry and the bones that carry it. */
 export function prepareReadHumanHandFrame(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   surface: IAutoMovieMotionHumanHand.Surface,
   offset: () => IAutoMovieMotionHumanHand.IFrame,
   digital: boolean,
-): (bones: Bones) => IAutoMovieMotionHumanHand.IFrame {
-  const wrist: number = AutoMovieEngineBoneIndex[`${side}Hand`];
-  const held = holdOffset(offset);
-  if ("refused" in held)
-    return (): IAutoMovieMotionHumanHand.IFrame => {
-      throw held.refused;
-    };
-  const { local } = held;
-  const normal = prepareTurn(local.normal);
-  const forward = prepareTurn(local.forward);
+): IHumanHandFrameRead {
+  const hand: AutoMovieHumanoidBone = `${side}Hand`;
+  const wrist: number = AutoMovieEngineBoneIndex[hand];
   if (!digital) {
+    const local: IAutoMovieMotionHumanHand.IFrame = offset();
     const point = prepareWorldPoint(local.point);
-    return (bones: Bones): IAutoMovieMotionHumanHand.IFrame => {
-      const hand: WorldBone = bones[wrist]!;
-      return {
-        point: point(hand.worldPosition, hand.worldRotation),
-        normal: normal(hand.worldRotation),
-        forward: forward(hand.worldRotation),
-      };
+    const normal = prepareTurn(local.normal);
+    const forward = prepareTurn(local.forward);
+    return {
+      requiredBones: () => [hand],
+      read: (bones: Bones): IAutoMovieMotionHumanHand.IFrame => {
+        const posed: WorldBone = bones[wrist]!;
+        return {
+          point: point(posed.worldPosition, posed.worldRotation),
+          normal: normal(posed.worldRotation),
+          forward: forward(posed.worldRotation),
+        };
+      },
     };
   }
   const actual: IAutoMovieHumanoidSurfaces.IFrame = region(body, side, surface);
-  const digit: number = AutoMovieEngineBoneIndex[actual.bone];
-  const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(actual);
-  return (bones: Bones): IAutoMovieMotionHumanHand.IFrame => {
-    const placed = place(bones[digit]!);
-    return {
-      point: placed.point,
-      normal: placed.normal,
+  const bone: AutoMovieHumanoidBone = actual.bone;
+  const digit: number = AutoMovieEngineBoneIndex[bone];
+  const missing: AutoMovieHumanoidBone | undefined =
+    body.rest[digit] === undefined
+      ? bone
+      : body.rest[wrist] === undefined
+        ? hand
+        : undefined;
+  if (missing !== undefined)
+    throw new TypeError(`Cannot prepare ${side} ${surface}: missing ${missing} bone`);
+  const place =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+      actual,
+    );
+  const palm: IAutoMovieHumanoidSurfaces.IFrame =
+    body.surfaces.sockets[side === "left" ? "palmLeft" : "palmRight"];
+  const forward = prepareTurn(palm.normal);
+  return {
+    requiredBones: () => requiredBones(hand, bone),
+    read: (bones: Bones): IAutoMovieMotionHumanHand.IFrame => ({
+      ...place(bones[digit]!),
       forward: forward(bones[wrist]!.worldRotation),
-    };
+    }),
   };
+}
+
+/** The fixed demand and projection for one surface. */
+interface IHumanHandFrameRead {
+  requiredBones(): readonly AutoMovieHumanoidBone[];
+  read(bones: Bones): IAutoMovieMotionHumanHand.IFrame;
 }
 
 /*
@@ -84,26 +100,11 @@ function prepareTurn(
     AutoMovieEngineQuaternion.rotateVector(rotation, v);
 }
 
-/*
- * Prepare a point-only read for fixed admitted body/side/surface/form
- * geometry: each actual bones map produces one fresh world point through the
- * same cold numerical owner. No normal/forward world rotations run. Digital
- * surfaces retain the complete original frame path, including the actual
- * region's custom bone and hand-forward behavior. Release this fixed
- * local-point reader with its owner; it keeps no pose, bones map, queried time,
- * world point or result history.
- */
+/** Bind the local point of a surface carried by the hand bone. */
 export function prepareHumanHandFramePoint(
-  body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  surface: IAutoMovieMotionHumanHand.Surface,
   offset: () => IAutoMovieMotionHumanHand.IFrame,
-  digital: boolean,
 ): (bones: Bones) => IAutoMovieVector3 {
-  if (digital) {
-    const frame = prepareReadHumanHandFrame(body, side, surface, offset, true);
-    return (bones: Bones): IAutoMovieVector3 => frame(bones).point;
-  }
   const wrist: number = AutoMovieEngineBoneIndex[`${side}Hand`];
   const held = holdOffset(offset);
   if ("refused" in held)
@@ -117,19 +118,7 @@ export function prepareHumanHandFramePoint(
   };
 }
 
-/*
- * Request precisely the frames the same surface read consumes.
- *
- * The boolean is HumanHand.digital's result for this surface; output is a
- * fresh set containing hand and any actual digital-region bone. The returned
- * dependency names mirror the numerical frame reader's actual map lookups.
- * One hand insertion and the same optional region lookup avoid duplicating
- * region-bone policy in consumers. No pose, guessed distal bone, default
- * region or unrelated body frame substitutes for declared geometry. Constant
- * lookup and at most two set entries without FK or a body traversal. The
- * query coordinates no retained work. Returns a fresh caller-owned set and
- * retains no body or metadata.
- */
+/** List the hand and any additional bone that carries a digit region. */
 export function humanHandFrameBones(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
@@ -137,8 +126,15 @@ export function humanHandFrameBones(
   digital: boolean,
 ): readonly AutoMovieHumanoidBone[] {
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
-  const digit: AutoMovieHumanoidBone = region(body, side, surface).bone;
-  return digital && digit !== hand ? [hand, digit] : [hand];
+  return digital ? requiredBones(hand, region(body, side, surface).bone) : [hand];
+}
+
+/** Include the hand's slot only once if it also carries the region. */
+function requiredBones(
+  hand: AutoMovieHumanoidBone,
+  digit: AutoMovieHumanoidBone,
+): readonly AutoMovieHumanoidBone[] {
+  return digit === hand ? [hand] : [hand, digit];
 }
 
 /*
@@ -178,7 +174,13 @@ function region(
   side: AutoMovieHumanSide,
   surface: IAutoMovieMotionHumanHand.Surface,
 ): IAutoMovieHumanoidSurfaces.IFrame {
-  return body.surfaces.regions[
-    `${surface}${side === "left" ? "Left" : "Right"}` as AutoMovieHumanoidRegion
-  ];
+  const key =
+    `${surface}${side === "left" ? "Left" : "Right"}` as AutoMovieHumanoidRegion;
+  const frame: IAutoMovieHumanoidSurfaces.IFrame | undefined =
+    body.surfaces.regions[key];
+  if (frame === undefined)
+    throw new TypeError(
+      `Cannot prepare ${side} ${surface}: missing region ${key}`,
+    );
+  return frame;
 }

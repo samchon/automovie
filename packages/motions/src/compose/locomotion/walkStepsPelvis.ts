@@ -121,7 +121,7 @@ export function walkStepsPelvis(
   ): IWalkStepFootScheduled {
     return side === "left" ? leftFoot(t) : rightFoot(t);
   }
-  const { root, amount }: Pick<IAutoMovieMotionHumanWalkSteps.IPlan, "root" | "amount"> =
+  const { root, amount }: Pick<IWalkStepsPelvisPelvis, "root" | "amount"> =
     inPlace
       ? {
           root: (): IAutoMovieVector3 => ({ ...placement }),
@@ -272,7 +272,7 @@ export interface IWalkStepsPelvisScope {
    * Parameter t: Action seconds.
    * Returns: The distance, metres.
    */
-  progress: (t: number) => number;
+  progress: (t: number, film?: number) => number;
 
   /*
    * The path's heading at a distance, nearest the starting heading.
@@ -317,7 +317,7 @@ export interface IWalkStepsPelvisPelvis {
   /*
    * The pelvis path (`IAutoMovieMotionHumanWalkSteps.IPlan.root`).
    */
-  root: IAutoMovieMotionHumanWalkSteps.IPlan["root"];
+  root: (t: number, film?: number) => IAutoMovieVector3;
 
   /*
    * The stride's amount (`IAutoMovieMotionHumanWalkSteps.IPlan.amount`).

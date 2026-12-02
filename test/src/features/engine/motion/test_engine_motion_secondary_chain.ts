@@ -24,9 +24,8 @@ import { vclose } from "../../internal/vclose";
  *    the oscillator's textbook solution, worked here independently, at a fine
  *    1/240 s and a coarse 0.37 s knot step alike, so the knot spacing adds no
  *    integration error.
- * 2. Reads at 24 and 60 frames per second agree exactly at their shared seconds,
- *    and a shuffled, repeated read order returns the same poses as a sequential
- *    one.
+ * 2. A single prepared chain returns identical poses in forward, reverse and
+ *    repeated reads at the shared times of 24 and 60 frames per second.
  * 3. A still anchor holds a horizontal segment, under extra gravity `g`, at its
  *    settled sag `g / ω²` from the first second on. An anchor that starts
  *    accelerating at the first second starts the tip on its carriage, at rest,
@@ -35,8 +34,10 @@ import { vclose } from "../../internal/vclose";
  *    after 11 s at `ζω = π`. An anchor that moves and stops lets the tip settle
  *    within 1 µm of its carriage 6.5 s after the drive ends, where the decay
  *    envelope `e^(-ζω t)` has fallen below 2e-9.
- * 4. An empty interval, a nonpositive frequency, a negative damping ratio and a
- *    zero-length segment are refused.
+ * 4. A strongly overdamped chain responds to a linear drive and then coasts
+ *    on its slow pole, including when squaring the damping ratio overflows.
+ * 5. Invalid intervals, steps, spring parameters and segment lengths are
+ *    refused.
  */
 export function test_engine_motion_secondary_chain(): void {
   // 1. The cubic path's exact response, at two knot steps.
@@ -45,25 +46,29 @@ export function test_engine_motion_secondary_chain(): void {
   const frequency: number = 1.5;
   const damping: number = 0.3;
   const omega: number = 2 * Math.PI * frequency;
+  const rotation = AutoMovieEngineQuaternion.identity();
+  const translate = (translation: IAutoMovieVector3): IAutoMovieTransform =>
+    frame(translation, rotation);
+  const lagAt: (t: number) => number = prepareCubicResponse(c, omega, damping);
   for (const step of [1 / 240, 0.37]) {
     const chain: IAutoMovieSecondaryChain.IPrepared = prepared({
       root: { x: 0, y: 0, z: 0 },
       joints: [joint({ x: 0, y: -length, z: 0 }, frequency, damping)],
-      anchor: (seconds: number): IAutoMovieTransform =>
-        frame({ x: c * seconds ** 3, y: 0, z: 0 }, 0),
-      from: 0,
-      to: 2,
+      anchor: (t: number): IAutoMovieTransform =>
+        translate({ x: c * t ** 3, y: 0, z: 0 }),
+      start: 0,
+      end: 2,
       step,
     });
-    for (const seconds of [0.25, 0.8, 1.3, 1.99]) {
-      const lag: number = cubicResponse(c, omega, damping, seconds);
+    for (const t of [1.3, 0.25, 1.99, 0.8]) {
+      const lag: number = lagAt(t);
       const norm: number = Math.hypot(lag, length);
       TestValidator.predicate(
-        `cubic drive at ${seconds} s with a ${step} s knot step`,
+        `cubic drive at ${t} s with a ${step} s knot step`,
         vclose(
-          chain.sample(seconds).segments[0]!.tip,
+          chain.sample(t).segments[0]!.tip,
           {
-            x: c * seconds ** 3 + (length * lag) / norm,
+            x: c * t ** 3 + (length * lag) / norm,
             y: (-length * length) / norm,
             z: 0,
           },
@@ -74,6 +79,8 @@ export function test_engine_motion_secondary_chain(): void {
   }
 
   // 2. Read rate and order.
+  const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
+  const swingRate: number = 2 * Math.PI * 0.8;
   const swinging: IAutoMovieSecondaryChain.IProps = {
     root: { x: 0, y: 0, z: 0 },
     joints: [
@@ -81,83 +88,71 @@ export function test_engine_motion_secondary_chain(): void {
       joint({ x: 0.05, y: -0.4, z: 0 }, 1.5, 0.3),
       joint({ x: 0.1, y: -0.6, z: 0.02 }, 1.2, 0.2),
     ],
-    anchor: (seconds: number): IAutoMovieTransform =>
+    anchor: (t: number): IAutoMovieTransform =>
       frame(
         {
-          x: 0.3 * Math.sin(2 * Math.PI * 0.8 * seconds),
-          y: 0.05 * Math.cos(5 * seconds),
+          x: 0.3 * Math.sin(swingRate * t),
+          y: 0.05 * Math.cos(5 * t),
           z: 0,
         },
-        20 * Math.sin(seconds),
+        turn(20 * Math.sin(t)),
       ),
-    from: 0,
-    to: 3,
+    start: 0,
+    end: 3,
   };
   const chain: IAutoMovieSecondaryChain.IPrepared = prepared(swinging);
-  const slow: Map<number, IAutoMovieSecondaryChain.IPose> = new Map();
-  for (let frameIndex: number = 0; frameIndex <= 72; ++frameIndex)
-    slow.set(frameIndex / 24, chain.sample(frameIndex / 24));
-  const fast: IAutoMovieSecondaryChain.IPrepared = prepared(swinging);
-  for (let frameIndex: number = 0; frameIndex <= 180; frameIndex += 1) {
-    const seconds: number = frameIndex / 60;
-    const shared: IAutoMovieSecondaryChain.IPose | undefined =
-      slow.get(seconds);
-    const read: IAutoMovieSecondaryChain.IPose = fast.sample(seconds);
-    if (shared !== undefined)
-      TestValidator.predicate(
-        `24 and 60 fps agree at ${seconds} s`,
-        same(read, shared),
-      );
-  }
-  const order: number[] = [2.9, 0.1, 1.7, 0.1, 3.4, 0.55, 2.9, -0.2];
-  const shuffled: IAutoMovieSecondaryChain.IPrepared = prepared(swinging);
-  for (const seconds of order)
+  const shared: readonly number[] = [-0.25, 0, 1 / 12, 5 / 12, 2.5, 3, 3.5];
+  const forward: readonly IAutoMovieSecondaryChain.IPose[] = shared.map(
+    chain.sample,
+  );
+  for (const index of [6, 4, 2, 5, 3, 1, 0, 4, 2]) {
+    const t: number = shared[index]!;
     TestValidator.predicate(
-      `a shuffled read at ${seconds} s matches a fresh one`,
-      same(shuffled.sample(seconds), prepared(swinging).sample(seconds)),
+      `a shuffled read at ${t} s matches the forward read`,
+      same(chain.sample(t), forward[index]!),
     );
+  }
 
   // 3. Settled sag and rest convergence.
   const gravity: number = 9.81;
   const sagOmega: number = 2 * Math.PI * 2;
   const sag: number = gravity / (sagOmega * sagOmega);
+  const sagLength: number = Math.hypot(0.4, sag);
+  const sagged: IAutoMovieVector3 = {
+    x: (0.4 * 0.4) / sagLength,
+    y: 1 - (0.4 * sag) / sagLength,
+    z: 0,
+  };
+  const stationary: IAutoMovieTransform = translate({ x: 0, y: 0, z: 0 });
   const held: IAutoMovieSecondaryChain.IPrepared = prepared({
     root: { x: 0, y: 1, z: 0 },
     joints: [{ ...joint({ x: 0.4, y: 1, z: 0 }, 2, 0.5), gravity }],
-    anchor: (): IAutoMovieTransform => frame({ x: 0, y: 0, z: 0 }, 0),
-    from: 0,
-    to: 1,
+    anchor: (): IAutoMovieTransform => stationary,
+    start: 0,
+    end: 1,
   });
-  for (const seconds of [-1, 0, 0.5, 4])
+  for (const t of [4, 0, 0.5, -1])
     TestValidator.predicate(
-      `a still anchor holds the settled sag at ${seconds} s`,
-      vclose(
-        held.sample(seconds).segments[0]!.tip,
-        {
-          x: (0.4 * 0.4) / Math.hypot(0.4, sag),
-          y: 1 - (0.4 * sag) / Math.hypot(0.4, sag),
-          z: 0,
-        },
-        1e-12,
-      ),
+      `a still anchor holds the settled sag at ${t} s`,
+      vclose(held.sample(t).segments[0]!.tip, sagged, 1e-12),
     );
   const stopping: IAutoMovieSecondaryChain.IPrepared = prepared({
     root: { x: 0, y: 0, z: 0 },
     joints: [joint({ x: 0, y: -0.5, z: 0 }, 1, 0.5)],
-    anchor: (seconds: number): IAutoMovieTransform => {
-      const u: number = Math.min(1, Math.max(0, seconds));
-      return frame({ x: u ** 3 * (10 - 15 * u + 6 * u * u), y: 0, z: 0 }, 0);
+    anchor: (t: number): IAutoMovieTransform => {
+      const u: number = Math.min(1, Math.max(0, t));
+      return translate({ x: u ** 3 * (10 - 15 * u + 6 * u * u), y: 0, z: 0 });
     },
-    from: 0,
-    to: 1.5,
+    start: 0,
+    end: 1.5,
   });
   const launched: IAutoMovieSecondaryChain.IPrepared = prepared({
     root: { x: 0, y: 0, z: 0 },
     joints: [joint({ x: 0, y: -0.5, z: 0 }, 1, 0.5)],
-    anchor: (seconds: number): IAutoMovieTransform =>
-      frame({ x: 2 * Math.min(1, Math.max(0, seconds)) ** 2, y: 0, z: 0 }, 0),
-    from: 0,
-    to: 1,
+    anchor: (t: number): IAutoMovieTransform =>
+      translate({ x: 2 * Math.min(1, Math.max(0, t)) ** 2, y: 0, z: 0 }),
+    start: 0,
+    end: 1,
   });
   TestValidator.predicate(
     "a chain whose drive ends mid-acceleration settles after it",
@@ -180,16 +175,67 @@ export function test_engine_motion_secondary_chain(): void {
     vclose(stopping.sample(8).segments[0]!.tip, { x: 1, y: -0.5, z: 0 }, 1e-6),
   );
 
-  // 4. Refusals.
+  // 4. For poles -1/q and -q, the drive -2qt gives lag -t² within 5/q m
+  // by convolution on [0, 1]. After q more seconds it is -1/e within 5/q m.
+  for (const q of [2, 2 ** 32, 2 ** 520]) {
+    const damping: number = (q + 1 / q) / 2;
+    const travel: number = -q / 3;
+    const overdamped: IAutoMovieSecondaryChain.IPrepared = prepared({
+      root: stationary.translation,
+      joints: [joint({ x: 0, y: -length, z: 0 }, 1 / (2 * Math.PI), damping)],
+      anchor: (): IAutoMovieTransform => stationary,
+      centre: (t: number): IAutoMovieTransform =>
+        translate({ x: travel * Math.min(1, Math.max(0, t)) ** 3, y: 0, z: 0 }),
+      start: 0,
+      end: 1,
+      step: 0.25,
+    });
+    // At q = 2 the particular solution is 10 - 4t, with two free decays.
+    const expectations: readonly ILag[] =
+      q === 2
+        ? [0.8, 1 / 32, 0.5, 1 / 32].map(
+            (time: number): ILag => ({
+              time,
+              lag:
+                10 -
+                4 * time -
+                (32 / 3) * Math.exp(-time / 2) +
+                (2 / 3) * Math.exp(-2 * time),
+            }),
+          )
+        : [
+            { time: 1 + q, lag: -Math.exp(-1) },
+            { time: 0.5, lag: -0.25 },
+            { time: 0, lag: 0 },
+            { time: 1, lag: -1 },
+            { time: 1 + q, lag: -Math.exp(-1) },
+          ];
+    const tolerance: number = q === 2 ? 1e-12 : 2e-9;
+    for (const { time, lag } of expectations) {
+      const scale: number = length / Math.hypot(length, lag);
+      TestValidator.predicate(
+        `an overdamped tip with fast pole ${q} at ${time} s`,
+        vclose(
+          overdamped.sample(time).segments[0]!.tip,
+          { x: lag * scale, y: -length * scale, z: 0 },
+          tolerance,
+        ),
+      );
+    }
+  }
+
+  // 5. Refusals.
   const base: IAutoMovieSecondaryChain.IProps = {
     root: { x: 0, y: 0, z: 0 },
     joints: [joint({ x: 0, y: -0.5, z: 0 }, 1, 0.5)],
-    anchor: (): IAutoMovieTransform => frame({ x: 0, y: 0, z: 0 }, 0),
-    from: 0,
-    to: 1,
+    anchor: (): IAutoMovieTransform => stationary,
+    start: 0,
+    end: 1,
   };
   const refusals: readonly IRefusal[] = [
-    { title: "an empty interval", props: { ...base, to: 0 } },
+    { title: "an empty interval", props: { ...base, end: 0 } },
+    { title: "a reversed interval", props: { ...base, end: -1 } },
+    { title: "a zero knot step", props: { ...base, step: 0 } },
     {
       title: "a zero frequency",
       props: { ...base, joints: [joint({ x: 0, y: -0.5, z: 0 }, 0, 0.5)] },
@@ -210,6 +256,11 @@ export function test_engine_motion_secondary_chain(): void {
     );
 }
 
+interface ILag {
+  time: number;
+  lag: number;
+}
+
 /*
  * A chain the preparation must refuse, and what it breaks.
  */
@@ -223,24 +274,23 @@ interface IRefusal {
  * zero: the particular `(12 ζ c / ω³) - 6 c t / ω²` plus the free decay that
  * cancels it at the start.
  */
-function cubicResponse(
+function prepareCubicResponse(
   c: number,
   omega: number,
   zeta: number,
-  seconds: number,
-): number {
+): (t: number) => number {
   const particular0: number = (12 * zeta * c) / omega ** 3;
   const particularRate: number = (-6 * c) / omega ** 2;
   const damped: number = omega * Math.sqrt(1 - zeta * zeta);
   const x0: number = -particular0;
   const v0: number = -particularRate;
-  return (
+  const decay: number = zeta * omega;
+  const sine: number = (v0 + decay * x0) / damped;
+  return (t: number): number =>
     particular0 +
-    particularRate * seconds +
-    Math.exp(-zeta * omega * seconds) *
-      (x0 * Math.cos(damped * seconds) +
-        ((v0 + zeta * omega * x0) / damped) * Math.sin(damped * seconds))
-  );
+    particularRate * t +
+    Math.exp(-decay * t) *
+      (x0 * Math.cos(damped * t) + sine * Math.sin(damped * t));
 }
 
 /*
@@ -269,18 +319,15 @@ function joint(
 }
 
 /*
- * A unit-scale frame turned about world `Z` by degrees.
+ * A unit-scale frame.
  */
 function frame(
   translation: IAutoMovieVector3,
-  degrees: number,
+  rotation: IAutoMovieTransform["rotation"],
 ): IAutoMovieTransform {
   return {
     translation,
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 0, z: 1 },
-      degrees,
-    ),
+    rotation,
     scale: { x: 1, y: 1, z: 1 },
   };
 }

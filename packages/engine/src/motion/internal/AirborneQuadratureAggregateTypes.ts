@@ -16,7 +16,7 @@ export namespace AirborneQuadratureAggregateTypes {
     /*
      * First second, ordering exact-score ties.
      */
-    a: number;
+    start: number;
     /*
      * Finite corrected integral coordinates.
      */

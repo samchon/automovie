@@ -140,6 +140,8 @@ function prepareQuery(
     | undefined =
     hull === undefined ? undefined : prepareSolveHullSegment(hull);
   const solid: ISolid = prepareSolid(shape, hull);
+  const boxEndpoint: ReturnType<typeof prepareBoxEndpoint> | undefined =
+    shape.kind === "box" ? prepareBoxEndpoint(shape.halfExtents) : undefined;
   return ({ centre, rotation }) => {
     const inverse: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.inverse(rotation);
@@ -175,6 +177,18 @@ function prepareQuery(
       }
       const widened: Widening = widening ?? zeroWidening;
       let parameter: number = 0;
+      if (!point && boxEndpoint !== undefined && widening === undefined) {
+        const start: IAutoMovieVector3 = along(0);
+        const end: IAutoMovieVector3 = along(1);
+        if (boxEndpoint(start, end))
+          return { parameter: 0, point: start, widened: 0 };
+        if (boxEndpoint(end, start)) {
+          // Distinct coordinates can round to the same surface distance.
+          if (solid.distance(end) < solid.distance(start))
+            return { parameter: 1, point: end, widened: 0 };
+          return { parameter: 0, point: start, widened: 0 };
+        }
+      }
       if (!point && hullSegment !== undefined && widening === undefined) {
         parameter = hullSegment(la, lb);
       } else if (!point) {
@@ -194,15 +208,10 @@ function prepareQuery(
           1,
           ALONG,
         );
-        let least: number = gap(0);
-        for (const [u, value] of [
-          [1, gap(1)],
-          [low.at, low.value],
-        ] satisfies readonly [number, number][])
-          if (value < least) {
-            least = value;
-            parameter = u;
-          }
+        const start: number = gap(0);
+        const end: number = gap(1);
+        if (end < start) parameter = 1;
+        if (low.value < (parameter === 0 ? start : end)) parameter = low.at;
       }
       return {
         parameter,
@@ -297,10 +306,20 @@ function prepareSolid(
 ): ISolid {
   if (shape.kind === "hull") {
     const source: IAutoMoviePhysicalHullFaces.IHull = hull!;
+    const { faces, flat } = source;
     const prepared: IAutoMoviePhysicalHullFaces.IHull =
-      source.flat === undefined && source.faces.length !== 0
-        ? { ...source, flat: physicalHullFlat(source) }
-        : source;
+      faces.length === 0
+        ? source
+        : {
+            faces,
+            flat: flat ?? physicalHullFlat({ faces }),
+            vertices: source.vertices,
+            centre: source.centre,
+            radius: source.radius,
+            depth: source.depth,
+            buried: source.buried,
+            tolerance: source.tolerance,
+          };
     return {
       local: prepareReadPhysicalHullFacesPoint(prepared, true),
       distance: prepareReadPhysicalHullFacesPoint(prepared, false),
@@ -315,6 +334,41 @@ function prepareSolid(
   shape satisfies never;
   throw new Error("Unknown physical shape kind");
 }
+
+/**
+ * Recognize an exterior endpoint whose box projection gives the minimum.
+ *
+ * Adapted from MuJoCo's mjraw_CapsuleBox endpoint projection and feature
+ * selection, Apache-2.0, Copyright 2016 Svetoslav Kolev.
+ * https://github.com/google-deepmind/mujoco/blob/da8449a12f4c/src/engine/engine_collision_box.c#L200
+ *
+ * Within a face prism the one exterior coordinate can only recede from the
+ * face. Along a parallel edge the clamped displacement stays identical.
+ * Both cases retain the existing ordered choice of segment endpoint, including
+ * flat minima. For a changing displacement on multiple exterior axes, the
+ * rounded norm can mask a tie. Leave those witnesses to the search.
+ */
+function prepareBoxEndpoint(
+  half: IAutoMovieVector3,
+): (start: IAutoMovieVector3, end: IAutoMovieVector3) => boolean {
+  return (start, end) => {
+    let outside: number = 0;
+    let recedes: boolean = false;
+    for (const axis of BOX_AXES) {
+      const from: number = start[axis];
+      const to: number = end[axis];
+      const h: number = half[axis];
+      if (Math.abs(from) <= h && Math.abs(to) <= h) continue;
+      if (!(from > h && to >= from) && !(from < -h && to <= from))
+        return false;
+      ++outside;
+      if (from !== to) recedes = true;
+    }
+    return outside === 1 || (outside > 1 && !recedes);
+  };
+}
+
+const BOX_AXES: readonly (keyof IAutoMovieVector3)[] = ["x", "y", "z"];
 
 /*
  * The nearest surface point, outward normal and signed distance of an

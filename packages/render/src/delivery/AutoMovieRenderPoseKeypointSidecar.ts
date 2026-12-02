@@ -1,23 +1,30 @@
 import {
   AutoMovieEngineBeat,
   AutoMovieEngineCamera,
+  AutoMovieEngineDefaultKeypointBones,
   AutoMovieEngineEditorial,
+  AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
   AutoMovieEnginePlayback,
   AutoMovieEngineProjection,
   AutoMovieEngineScene,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieMotion,
   IAutoMoviePlanPoseKeypointSidecarProps,
   IAutoMoviePlaybackLayer,
   IAutoMoviePlaybackTimeline,
   IAutoMoviePose,
+  IAutoMoviePoseKeypoint,
   IAutoMoviePoseKeypointActor,
   IAutoMoviePoseKeypointFrame,
   IAutoMoviePoseKeypointSidecar,
   IAutoMovieResolvedCamera,
   IAutoMovieShot,
+  IAutoMovieSkeleton,
+  IAutoMovieSkeletonTopology,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { shotBeat } from "../shotBeat";
@@ -105,7 +112,7 @@ function prepareActors(
     if (skeleton === undefined) return [];
     const offset = performance.startOffset;
     const read = prepareSidecarPose(motion);
-    const project = prepareSidecarProjection({ skeleton, node });
+    const project = prepareSidecarProjection(skeleton, node.transform);
     return [{
       node,
       pose: (t: number): IAutoMoviePose => read(Math.max(0, t - offset)).pose,
@@ -114,19 +121,15 @@ function prepareActors(
   });
   if (actors.length === 0) return () => [];
 
-  const projectThrough = AutoMovieEngineProjection.preparePoseKeypointCamera({
-    camera,
-    aspect: props.aspect,
-    crop: props.crop,
-  });
-  const cameraAt = prepareSidecarCamera(camera, shot.cameraMotion);
-  const fixed: AutoMovieEngineProjection.IPoseKeypointCamera | undefined =
-    shot.cameraMotion === null ? projectThrough(cameraAt(0)) : undefined;
+  const cameraAt = prepareSidecarCamera(
+    { camera, aspect: props.aspect, crop: props.crop },
+    shot.cameraMotion,
+  );
   const fog = scene.fog;
   return (t): IAutoMoviePoseKeypointActor[] => {
-    let view: AutoMovieEngineProjection.IPoseKeypointCamera | undefined = fixed;
+    let view: AutoMovieEngineProjection.IPoseKeypointCamera | undefined;
     function readView(): AutoMovieEngineProjection.IPoseKeypointCamera {
-      return (view ??= projectThrough(cameraAt(t)));
+      return (view ??= cameraAt(t));
     }
     return actors.map(({ node, pose: poseAt, project }) => {
       const pose = poseAt(t);
@@ -150,13 +153,28 @@ function prepareActors(
 }
 
 function prepareSidecarCamera(
-  camera: Parameters<typeof AutoMovieEngineProjection.preparePoseKeypointCamera>[0]["camera"],
+  props: Parameters<typeof AutoMovieEngineProjection.preparePoseKeypointCamera>[0],
   motion: IAutoMovieShot["cameraMotion"],
-): (t: number) => IAutoMovieResolvedCamera {
+): (t: number) => AutoMovieEngineProjection.IPoseKeypointCamera {
   try {
-    return AutoMovieEngineCamera.prepareResolveCameraAt(camera.transform, motion, camera.id);
+    const { camera } = props;
+    const projectThrough =
+      AutoMovieEngineProjection.preparePoseKeypointCamera(props);
+    const cameraAt: (t: number) => IAutoMovieResolvedCamera =
+      AutoMovieEngineCamera.prepareResolveCameraAt(
+        camera.transform,
+        motion,
+        camera.id,
+      );
+    if (motion !== null) return (t) => projectThrough(cameraAt(t));
+    const fixed: AutoMovieEngineProjection.IPoseKeypointCamera =
+      projectThrough(cameraAt(0));
+    return () => fixed;
   } catch (error) {
-    return (): never => { throw error; };
+    // Surface camera preparation errors after the actor's pose and rig.
+    return (): never => {
+      throw error;
+    };
   }
 }
 
@@ -172,10 +190,33 @@ function prepareSidecarPose(
 }
 
 function prepareSidecarProjection(
-  props: Parameters<typeof AutoMovieEngineProjection.preparePoseKeypoints>[0],
-): ReturnType<typeof AutoMovieEngineProjection.preparePoseKeypoints> {
+  skeleton: IAutoMovieSkeleton,
+  placement: IAutoMovieTransform,
+): (
+  pose: IAutoMoviePose,
+  readView: () => AutoMovieEngineProjection.IPoseKeypointCamera,
+) => IAutoMoviePoseKeypoint[] {
   try {
-    return AutoMovieEngineProjection.preparePoseKeypoints(props);
+    const topology: IAutoMovieSkeletonTopology =
+      AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
+    const joints: AutoMovieHumanoidBone[] =
+      AutoMovieEngineDefaultKeypointBones.filter(
+        (bone: AutoMovieHumanoidBone): boolean =>
+          topology.reachableBones.includes(bone),
+      );
+    const resolve = AutoMovieEngineKinematics.prepareResolvePoseMap(
+      skeleton,
+      undefined,
+      undefined,
+      topology,
+      joints,
+    );
+    const project = AutoMovieEngineProjection.prepareScenePoseKeypoints(
+      { joints },
+      placement,
+    );
+    return (pose, readView): IAutoMoviePoseKeypoint[] =>
+      project(resolve(pose), readView());
   } catch (error) {
     // Report rig preparation errors after that actor has sampled its pose.
     return (): never => {

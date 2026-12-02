@@ -1,7 +1,7 @@
-import { AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engine";
+import { AutoMovieEnginePhysics, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMoviePhysicalProfile,
   IAutoMovieRigidTransform,
-  IAutoMoviePhysicalProfile as P,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -13,12 +13,17 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
  * Actual-root feedback retains independently planted endpoints without moving
  * the root or solved bodies.
  *
+ * Scenarios:
+ *
+ * 1. A displaced actual root stays fixed while every planted endpoint remains
+ *    near its authored position and the borrowed targets stay intact.
+ *
  * @evidence contracts/development/common.md#meaningful-documentation Describes compensating actual root displacement while retaining planted world endpoints and borrowed goals.
  * @evidence contracts/development/testing.md#behavioral-verification Plans support on a typed quadrupod after shifting the actual root 0.03 m in x and reads each returned planted segment.
  * @evidence contracts/development/testing.md#independent-expectations The actual root position is the unmodified premise. Each planted segment must stay within 0.003 m of its original target and the source targets must remain identical.
  */
 export function test_engine_physics_plan_physical_root_support_targets(): void {
-  const profile: P = PhysicalModelFixtures.quadrupod();
+  const profile: IAutoMoviePhysicalProfile = PhysicalModelFixtures.quadrupod();
   const body: ReturnType<typeof PhysicalSupportFixtures.body> =
     PhysicalSupportFixtures.body(profile, 0);
   body.supportTracking = {
@@ -34,16 +39,17 @@ export function test_engine_physics_plan_physical_root_support_targets(): void {
   const before: string = JSON.stringify(targets);
   const actual: IAutoMovieRigidTransform = structuredClone(targets.body!);
   actual.position.x += 0.03;
-  const planned: ReturnType<typeof AutoMovieEnginePhysics.planPhysicalRootSupportTargets> =
-    AutoMovieEnginePhysics.planPhysicalRootSupportTargets({
-      body,
-      targets,
-      root: { bone: "body", pose: actual },
-    });
+  const actualBefore: string = JSON.stringify(actual);
+  const plan = AutoMovieEnginePhysics.preparePlanPhysicalRootSupportTargets(
+    body,
+    "body",
+  );
+  const planned: ReturnType<typeof plan> = plan({ targets }, actual);
   const findings: string[] = [];
   if (
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(planned.body!.position, actual.position)) >
-    PhysicalTolerance.ROUNDING
+    AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.subtract(planned.body!.position, actual.position),
+    ) > PhysicalTolerance.ROUNDING
   )
     findings.push("feedback changed the actual-root premise");
   for (const limb of body.supportTracking.pattern.limbs) {
@@ -56,7 +62,7 @@ export function test_engine_physics_plan_physical_root_support_targets(): void {
     if (error > 0.003)
       findings.push(`${limb.bone}: root-error compensation ${error}`);
   }
-  if (JSON.stringify(targets) !== before)
+  if (JSON.stringify(targets) !== before || JSON.stringify(actual) !== actualBefore)
     findings.push("authored inputs mutated");
   TestValidator.equals(
     "root error does not become planted support drift",

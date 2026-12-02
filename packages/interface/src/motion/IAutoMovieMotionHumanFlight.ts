@@ -14,6 +14,11 @@ import type { IAutoMovieMotionFrameTargetSite } from "./IAutoMovieMotionFrameTar
 import type { IAutoMovieMotionHumanFlightMomentum } from "./IAutoMovieMotionHumanFlightMomentum";
 import type { IAutoMovieMotionHumanFlightTurns } from "./IAutoMovieMotionHumanFlightTurns";
 import type { IAutoMovieMotionHumanPhases } from "./IAutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
+import type { IAutoMovieMotionHumanContactWindow } from "./IAutoMovieMotionHumanContactWindow";
+import type { IAutoMovieMotionHumanContactWindowGround } from "./IAutoMovieMotionHumanContactWindowGround";
+import type { IAutoMovieMotionHumanContactWindowPropSupport } from "./IAutoMovieMotionHumanContactWindowPropSupport";
+import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
 /**
  * A performer's airborne interval expressed as shares of the action's duration,
@@ -46,6 +51,62 @@ export interface IAutoMovieMotionHumanFlight {
 
 /** Companion types of {@link IAutoMovieMotionHumanFlight}. */
 export namespace IAutoMovieMotionHumanFlight {
+  /** A supported hands-first flight through its first descending water entry. */
+  export interface IWaterEntry {
+    /** A level launch support, read at action second zero and fixed to release. */
+    support:
+      | IAutoMovieMotionHumanContactWindowGround
+      | IAutoMovieMotionHumanContactWindowPropSupport;
+
+    /** The horizontal water plane's world height, metres. */
+    water: number;
+
+    /** When the feet leave the support, seconds from the action's start. */
+    release: number;
+
+    /** The direct joint posture at release, in world space. */
+    takeoff: IAutoMovieMotionHumanPosture;
+
+    /** The hands-first direct joint posture to place at entry. */
+    shape: IAutoMovieMotionHumanPosture;
+
+    /** The hips' world velocity at release, metres per second. */
+    velocity: IAutoMovieVector3;
+
+    /** Downward acceleration, m/s², positive. Defaults to standard gravity. */
+    gravity?: number;
+  }
+
+  /** The flight prepared by `AutoMovieMotionHumanFlight.prepareWaterEntry`. */
+  export interface IWaterEntryPrepared {
+    /** Water entry in seconds from action start. */
+    time: number;
+
+    /** The posture placed at the crossing. */
+    posture: IAutoMovieMotionHumanPosture;
+
+    /** The first wrist on the plane. Ties select the left wrist. */
+    hand: "leftHand" | "rightHand";
+
+    /** The leading wrist's crossing point in world metres. */
+    point: IAutoMovieVector3;
+
+    /** The hips' position at the crossing in world metres. */
+    hips: IAutoMovieVector3;
+
+    /** The world velocity at entry, metres per second. */
+    velocity: IAutoMovieVector3;
+
+    /** The `waterEntry` event relative to the duration `time`. */
+    event: IAutoMovieMotionEvent;
+
+    /** Foot plants through release, as shares of `time`. */
+    contacts: readonly IAutoMovieMotionHumanContactWindow[];
+
+    /** The world position of the hips, from release through entry. */
+    hipsAt(time: number): IAutoMovieVector3;
+  }
+
   /**
    * The landing's requirement on the handed-back rotation: whether the ground
    * phase already adopts the terminal yaw, how far the physical shooting may

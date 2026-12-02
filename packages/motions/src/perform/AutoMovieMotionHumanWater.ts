@@ -9,27 +9,25 @@ import type {
 import { HumanWater } from "./internal/HumanWater";
 
 /**
- * Read what water does to a posed human body: its buoyancy and drag, the root
- * height at which it floats, and the travel one stroke gives it.
+ * Prepare buoyancy, drag, float height and stroke travel in still water.
  *
- * Each segment takes the engine's hydrodynamic force on its colliders
- * (`AutoMovieEngineMotionHydrodynamics`): buoyancy by the submerged volume
- * (Archimedes) and quadratic drag, `½ ρ C_d A |v| v`, on its velocity relative
- * to still water. Fins (`IAutoMovieMotionHumanWater.fins`) add a flat plate's
- * drag across each submerged sole. Use it in a law that stages swimming,
- * floating or wading; a performance applies the same model to its performers
- * in water on its own. Skill and seed change nothing here.
+ * Each segment displaces water as a sphere of its colliders' combined volume
+ * at its posed centre of mass. Quadratic drag scales with its immersed volume
+ * fraction and opposes its velocity relative to the water.
+ *
+ * @see https://github.com/jrouwe/JoltPhysics/blob/7f019b736a52c6ab2585583d588308cd50615292/Jolt/Physics/Collision/Shape/SphereShape.cpp#L166
  */
 export namespace AutoMovieMotionHumanWater {
   /**
-   * The water's forces on a posed body moving at one velocity, summed over its
-   * segments.
+   * Prepare a force reader for a posed body moving at one velocity.
+   *
+   * A fin adds drag normal to the sole when its foot is at or below the
+   * surface. Edgewise motion contributes no fin drag.
    *
    * @param body The body.
-   * @param water The water's surface height and density.
-   * @returns The reader on the posed bones, world metres, and the body's
-   *   velocity relative to the water, world m/s: the buoyancy and drag,
-   *   newtons, and the submerged and whole volumes, cubic metres.
+   * @param water The water plane, density and optional fin blade area.
+   * @returns A reader of the posed bones and the body's velocity relative to
+   *   the water in world m/s. Supply the bones of every positive-volume segment.
    */
   export function prepareForces(
     body: IAutoMovieMotionHumanBody,
@@ -42,14 +40,13 @@ export namespace AutoMovieMotionHumanWater {
   }
 
   /**
-   * How far to raise the root of a still posed body so that its buoyancy
-   * equals its weight, the height at which it floats in that shape.
+   * Prepare the buoyant trim of a still posed body.
    *
-   * @param body The body; its mass is `profile.mass`.
+   * @param body The body whose weight is supported by buoyancy.
    * @param water The water.
-   * @returns The reader on the posed bones, world metres: metres to add to the
-   *   root's height (negative lowers it), or `null` for a body that sinks even
-   *   wholly submerged.
+   * @returns A reader of the posed bones. Add its result in metres to the root
+   *   height. A negative value lowers the body. `null` means that even full
+   *   immersion cannot support the body's weight.
    */
   export function prepareFloat(
     body: IAutoMovieMotionHumanBody,
@@ -59,31 +56,27 @@ export namespace AutoMovieMotionHumanWater {
   }
 
   /**
-   * The travel along a heading that one keyed stroke gives a body starting at
-   * rest, integrated over the stroke's phase.
+   * Prepare travel along a heading for one stroke starting from rest.
    *
-   * The posed limbs' own motion against still water is the propulsion; the body
-   * mass carries the hip, travel is kept on the heading, and heave and rotation
-   * are left out. Quadratic drag in still water makes the result independent of
-   * the stroke's duration once distances are read per unit phase: divide the
-   * phase velocity by the duration for metres per second.
+   * The prescribed limb motion generates drag at each segment. The solve uses
+   * the body's mass and constrains travel to the heading at the authored depth.
+   * It models segment drag alone and omits fin propulsion, added mass, free
+   * heave and rotation.
    *
    * @param body The swimming body.
-   * @param bonesAt The posed bones at a stroke phase from 0 to 1, at rest at
-   *   both ends, with the hip held in place.
-   * @param direction The world horizontal heading, unit.
-   * @param water The water.
-   * @returns The trajectory over the phase from 0 to 1, state `[distance,
-   *   phase velocity]`, metres and metres per unit phase.
+   * @param water The water plane and density.
+   * @returns A stroke planner. Its result reads `[distance, signed speed]` in
+   *   metres and m/s over local seconds from zero to the stroke duration.
+   * @throws {AutoMovieMotionHumanRefusal} When the planner receives a
+   *   nonpositive duration.
+   * @see https://doi.org/10.1299/jfst.2.56
    */
-  export function stroke(
+  export function prepareStroke(
     body: IAutoMovieMotionHumanBody,
-    bonesAt: (
-      phase: number,
-    ) => IAutoMovieResolvedBones,
-    direction: IAutoMovieVector3,
     water: IAutoMovieMotionHumanWater,
-  ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
-    return HumanWater.stroke(body, bonesAt, direction, water);
+  ): (
+    stroke: IAutoMovieMotionHumanWater.IStroke,
+  ) => IAutoMovieIntegrateMotionTrajectory.ITrajectory {
+    return HumanWater.prepareStroke(body, water);
   }
 }

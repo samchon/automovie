@@ -1,10 +1,10 @@
 # Video prompts
 
-Describe identity, appearance, visible action, setting, light and sound where inputs leave them open. Preserve positions, timing and camera supplied by the hint and references.
+Describe identity, appearance, action, setting, light and commissioned sound where the submitted inputs leave them open. Preserve the positions, timing and camera the request's adherence keeps.
 
 Use natural sentences for input roles, shared description, request and sound. Follow the chosen [model's guide](models.md) for its required format.
 
-A prompt assembles what the story already decided and invents no appearance or performance. A decision it needs and no record holds is made under [repair](../../story/correction/repair.md), never in the prompt.
+Take performance and framing from the staged scene and appearance from the adopted records. Return a missing realization choice to the film author. Refer a missing story decision under [concretization](../../story/correction/repair.md#concretization).
 
 ## Prompt parts
 
@@ -20,17 +20,9 @@ Cite the [shared descriptions](../../production/media-records.md) in each reques
 
 ### Request paragraph
 
-Write what happens in the request's interval from the [beat records](../../story/layers/notation.md#records) of its beats:
+Match each depicted person or prop to its [scene identity](../../story/document-layout.md#scene-elements) in the request record. In the prompt, use the model's reference token where available and describe a distinguishing feature or starting position. Track the same subject through crossings and handovers.
 
-| From the beats | The paragraph says |
-| --- | --- |
-| Cast | Which polygon man becomes which person |
-| Reaction | Each reaction the hint cannot show, such as a facial expression |
-| Camera | The depth of field and focus the screenplay decides |
-
-Match each depicted person or prop to its [scene identity](../../story/document-layout.md#scene-elements) in the request record. In the prompt, use the model's reference token where available and describe a distinguishing feature or starting position. Track the same subject through crossings and handovers. Write reactions in beat order.
-
-State action or camera details the hint does not carry. Where supported, time prompt segments from the performed beat's frames.
+Write missing action, reaction and camera information in beat order. Include a required expression or focus change that the submitted inputs leave open. Where supported, time prompt segments from the performed beat's frames.
 
 ### Sound
 
@@ -50,8 +42,8 @@ A model that takes only still frames gets no motion from the hint. Write one cam
 
 ## Pre-submission check
 
-Compare the prompt with the hint's start, middle and end frames:
+Compare the prompt with the submitted inputs. For moving inputs, inspect the start, middle, end and required changes within the interval.
 
-- every visible figure is named once;
-- no sentence contradicts the hint's positions, order or camera;
-- the prompt stays within the model's length limit.
+- Identify each tracked subject or group unambiguously.
+- Match the positions, order and camera the inputs are meant to carry.
+- Stay within the model's length limit.

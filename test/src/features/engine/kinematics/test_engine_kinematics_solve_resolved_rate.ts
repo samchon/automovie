@@ -28,7 +28,7 @@ import { nclose } from "../../internal/nclose";
  *    of the same physical equality.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Covers physical row scaling, compensated residual reports, finite admission, unrepresentable arithmetic and result ownership.
- * @evidence contracts/development/testing.md#behavioral-verification Calls solveResolvedRate on explicit square equalities, unit conversions, malformed data, and values that overflow or underflow during computation. It edits one result and re-runs the original equality.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares fixed physical row scales and solves explicit square equalities, unit conversions, malformed data, and values that overflow or underflow during computation. It edits one result and re-runs the original equality.
  * @evidence contracts/development/testing.md#independent-expectations The upper triangular inverse gives condition 93/20 and the mixed rows give (3, -2) at either scale. The stored binary64 third has residual -2^-54. Hand-picked extreme ratios separate invalid input, lost finite arithmetic and singular pivots.
  */
 export function test_engine_kinematics_solve_resolved_rate(): void {
@@ -39,10 +39,16 @@ export function test_engine_kinematics_solve_resolved_rate(): void {
   ];
   const right: number[] = [3, -6, 5];
   const scale: number[] = [1, 1, 1];
+  const solveTriangular = AutoMovieEngineKinematics.prepareSolveResolvedRate(scale);
+  const solveWithoutScales = AutoMovieEngineKinematics.prepareSolveResolvedRate([]);
+  const solveHalfScale = AutoMovieEngineKinematics.prepareSolveResolvedRate([0.5]);
+  const solveDoubleScale = AutoMovieEngineKinematics.prepareSolveResolvedRate([2]);
+  const solveSingle = AutoMovieEngineKinematics.prepareSolveResolvedRate([1]);
+  const solvePair = AutoMovieEngineKinematics.prepareSolveResolvedRate([1, 1]);
   const triangular: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsSolveResolvedRateSolved =
     expectRates(
       "triangular",
-      AutoMovieEngineKinematics.solveResolvedRate(matrix, right, scale),
+      solveTriangular(matrix, right),
       [3, -2, 1],
     );
   TestValidator.predicate(
@@ -55,26 +61,24 @@ export function test_engine_kinematics_solve_resolved_rate(): void {
   const mixed: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsSolveResolvedRateSolved =
     expectRates(
       "metres and radians",
-      AutoMovieEngineKinematics.solveResolvedRate(
+      AutoMovieEngineKinematics.prepareSolveResolvedRate([2, 1])(
         [
           [1, 2],
           [3, -1],
         ],
         [-1, 11],
-        [2, 1],
       ),
       [3, -2],
     );
   const converted: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsSolveResolvedRateSolved =
     expectRates(
       "millimetres and milliradians",
-      AutoMovieEngineKinematics.solveResolvedRate(
+      AutoMovieEngineKinematics.prepareSolveResolvedRate([2000, 1000])(
         [
           [1000, 2000],
           [3000, -1000],
         ],
         [-1000, 11000],
-        [2000, 1000],
       ),
       [3, -2],
     );
@@ -95,7 +99,7 @@ export function test_engine_kinematics_solve_resolved_rate(): void {
   const third: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsSolveResolvedRateSolved =
     expectRates(
       "stored binary64 third",
-      AutoMovieEngineKinematics.solveResolvedRate([[3]], [1], [1]),
+      solveSingle([[3]], [1]),
       [1 / 3],
     );
   TestValidator.predicate(
@@ -122,36 +126,34 @@ export function test_engine_kinematics_solve_resolved_rate(): void {
   TestValidator.equals(
     "dependent rows refuse without a unique rate",
     failureType(
-      AutoMovieEngineKinematics.solveResolvedRate(
+      solvePair(
         [
           [1, 2],
           [2, 4],
         ],
         [3, 6],
-        [1, 1],
       ),
     ),
     "singular",
   );
   TestValidator.equals(
     "zero task cannot manufacture a zero rate",
-    failureType(AutoMovieEngineKinematics.solveResolvedRate([[0]], [0], [1])),
+    failureType(solveSingle([[0]], [0])),
     "singular",
   );
   TestValidator.equals(
     "empty relation is unsupported",
-    failureType(AutoMovieEngineKinematics.solveResolvedRate([], [], [])),
+    failureType(solveWithoutScales([], [])),
     "unsupported",
   );
   TestValidator.equals(
     "rectangular relation is unsupported",
     failureType(
-      AutoMovieEngineKinematics.solveResolvedRate(
+      solvePair(
         [
           [1, 0, 0],
           [0, 1, 0],
         ],
-        [1, 1],
         [1, 1],
       ),
     ),
@@ -159,12 +161,12 @@ export function test_engine_kinematics_solve_resolved_rate(): void {
   );
   TestValidator.equals(
     "RHS dimension mismatch",
-    failureType(AutoMovieEngineKinematics.solveResolvedRate([[1]], [], [1])),
+    failureType(solveSingle([[1]], [])),
     "unsupported",
   );
   TestValidator.equals(
     "scale dimension mismatch",
-    failureType(AutoMovieEngineKinematics.solveResolvedRate([[1]], [1], [])),
+    failureType(solveWithoutScales([[1]], [1])),
     "unsupported",
   );
   const invalidScales: readonly number[] = [0, -1];
@@ -172,30 +174,27 @@ export function test_engine_kinematics_solve_resolved_rate(): void {
     TestValidator.equals(
       `invalid physical scale ${invalid}`,
       failureType(
-        AutoMovieEngineKinematics.solveResolvedRate([[1]], [1], [invalid]),
+        AutoMovieEngineKinematics.prepareSolveResolvedRate([invalid])(
+          [[1]],
+          [1],
+        ),
       ),
       "unsupported",
     );
-  for (const [label, rows, rate, scale] of [
-    ["scaled coefficient overflows", [[Number.MAX_VALUE]], [1], [0.5]],
-    ["scaled goal overflows", [[1]], [Number.MAX_VALUE], [0.5]],
-    ["scaled coefficient underflows", [[Number.MIN_VALUE]], [1], [2]],
-    ["scaled goal underflows", [[1]], [Number.MIN_VALUE], [2]],
-    ["velocity overflows", [[1e-308]], [10], [1]],
+  for (const [label, rows, rate, solve] of [
+    ["scaled coefficient overflows", [[Number.MAX_VALUE]], [1], solveHalfScale],
+    ["scaled goal overflows", [[1]], [Number.MAX_VALUE], solveHalfScale],
+    ["scaled coefficient underflows", [[Number.MIN_VALUE]], [1], solveDoubleScale],
+    ["scaled goal underflows", [[1]], [Number.MIN_VALUE], solveDoubleScale],
+    ["velocity overflows", [[1e-308]], [10], solveSingle],
     [
       "residual magnitude overflows",
       [[Number.MAX_VALUE]],
       [Number.MAX_VALUE],
-      [1],
+      solveSingle,
     ],
   ] as const)
-    TestValidator.equals(
-      label,
-      failureType(
-        AutoMovieEngineKinematics.solveResolvedRate(rows, rate, scale),
-      ),
-      "unrepresentable",
-    );
+    TestValidator.equals(label, failureType(solve(rows, rate)), "unrepresentable");
 
   triangular.velocity[0] = 99;
   triangular.residual[0] = 99;
@@ -203,7 +202,7 @@ export function test_engine_kinematics_solve_resolved_rate(): void {
   const fresh: AutoMovieEngineKinematicsTypes.IAutoMovieEngineKinematicsSolveResolvedRateSolved =
     expectRates(
       "fresh result",
-      AutoMovieEngineKinematics.solveResolvedRate(matrix, right, scale),
+      solveTriangular(matrix, right),
       [3, -2, 1],
     );
   expectZeros("fresh original residual", fresh.residual);

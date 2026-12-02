@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -7,218 +8,228 @@ import type {
   AutoMovieGripKind,
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieCurlChainUntilContact,
-  IAutoMovieJointPose,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanGrip,
-  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanProp,
+  IAutoMoviePhysicalShape,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanHand,
+  AutoMovieMotionHumanHandFrame,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPosture,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanHand } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanHand";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import type { IHumanColliderPlacementPlaced } from "../../../../../packages/motions/src/posture/internal/IHumanColliderPlacementPlaced";
-import { prepareHumanCollidersPlaced } from "../../../../../packages/motions/src/posture/internal/prepareHumanCollidersPlaced";
+import { motionActionContext } from "../../internal/motionActionContext";
+import { nclose } from "../../internal/nclose";
+
+const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+const POSTURE: IAutoMovieMotionHumanPosture = {
+  root: ZERO,
+  yaw: 0,
+  pitch: 0,
+  roll: 0,
+  joints: {},
+  limbs: {},
+};
+
+const GRIPS: readonly AutoMovieGripKind[] = ["power", "lateral", "hook", "precision"];
+const CLOSE_TIME: number = 0.6;
+const DIGIT: RegExp = /^(left|right)(Thumb|Index|Middle|Ring|Little)/;
 
 /**
- * `AutoMovieMotionHumanHand.closed` closes every digit without folding it
- * through a neighbour, at the body's per-phalanx radii.
+ * Keep adjacent digits clear when a prepared grip closes.
  *
  * Scenarios:
  *
- * 1. Over two bodies and both hands, close each grip kind (power, lateral,
- *    hook, precision) on a 30 mm box at the index tip, where the fingers curl
- *    past the box into a fist, and close a power grip on 24, 32 and 40 mm bars
- *    laid on the palm.
- * 2. No phalanx of one digit lies inside a phalanx of another digit of the
- *    same hand.
- * 3. The same call twice gives the same angles.
- *
- * @evidence contracts/development/common.md#meaningful-documentation Names the grip kinds, the objects, the neighbour clearance and determinism.
- * @evidence contracts/development/testing.md#behavioral-verification Closes stored bodies' hands through the public owner and reads the hand's placed colliders.
- * @evidence contracts/development/testing.md#independent-expectations Two solids that touch at most have a signed distance of zero; a phalanx folded through a neighbour reads a negative one, as the 1.2 mm a ring distal reached into a little finger's base before closure took its neighbours as obstacles.
+ * 1. Both hands of two stored bodies close four grip kinds on a 30 mm box
+ *    at the open index tip and a power grip on 24, 32 and 40 mm palm bars.
+ * 2. Cross-digit collider distances stay nonnegative within one micrometre.
+ * 3. Independently prepared grips on the 32 mm bar agree in angle.
  */
 export async function test_motions_authoring_hand_closed(): Promise<void> {
+  const barTurn: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
   for (const name of ["m-average", "f-small"] as const) {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody(name);
+    const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+    const pose = display(POSTURE);
     for (const side of ["left", "right"] as const) {
-      const rest: IAutoMovieResolvedBone = poseBones(body, {
-        skeleton: body.skeleton.id,
-        root: null,
-        joints: [],
-      }).get(`${side}Hand`)!;
-      const wrist: IAutoMovieMotionHumanHand.IWrist = {
-        point: rest.worldPosition,
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
-      };
-      const tip: IAutoMovieVector3 = place(
-        rest,
-        HumanHand.offset(body, side, "indexTip", "relaxed").point,
+      const clearance = prepareClearance(body, side);
+      const digits: readonly AutoMovieHumanoidBone[] = body.colliders.bones.filter(
+        (bone) => DIGIT.exec(bone)?.[1] === side,
       );
+      const tip = AutoMovieMotionHumanHandFrame.prepareOfPose(
+        body, side, "indexTip",
+      )(pose);
+      const palm = AutoMovieMotionHumanHandFrame.prepareOfPose(
+        body, side, "palm", "flat",
+      )(pose);
+      const box: IAutoMovieMotionHumanProp = solid(tip.point, IDENTITY, {
+        id: "box",
+        kind: "box",
+        material: "wood",
+        halfExtents: { x: 0.015, y: 0.015, z: 0.015 },
+        transform: { position: ZERO, rotation: IDENTITY },
+      });
       for (const grip of GRIPS) {
-        const closed: IAutoMovieMotionHumanGrip.ICloseResult =
-          AutoMovieMotionHumanHand.closed(body, {
-            side,
-            grip,
-            hand: wrist,
-            colliders: [box(tip, 0.03)],
-          });
-        const deepest: number = neighbours(body, side, closed.joints);
+        const read = prepareGrip(body, side, grip, box);
+        const closed: IAutoMovieMotionHumanPosture = read(CLOSE_TIME);
         TestValidator.predicate(
-          `${name} ${side} ${grip} on a 30 mm box: no digit inside another (${(deepest * 1000).toFixed(2)} mm)`,
-          deepest >= -ROUNDING,
+          `${name} ${side} ${grip} box clearance`,
+          clearance(body.colliderBones.map(display(closed))) >= -1e-6,
         );
       }
-      const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.offset(
-        body,
-        side,
-        "palm",
-        "flat",
-      );
       for (const radius of [0.012, 0.016, 0.02]) {
-        const at: IAutoMovieVector3 = place(
-          rest,
+        const bar: IAutoMovieMotionHumanProp = solid(
           AutoMovieEngineVector3.addScaled(palm.point, palm.normal, radius),
-        );
-        const bar: IAutoMovieCurlChainUntilContact.ICollider = {
-          shape: {
+          barTurn,
+          {
             id: "bar",
             kind: "capsule",
             material: "steel",
             radius,
             halfLength: 0.1,
-            transform: {
-              position: { x: 0, y: 0, z: 0 },
-              rotation: { x: 0, y: 0, z: 0, w: 1 },
-            },
+            transform: { position: ZERO, rotation: IDENTITY },
           },
-          frame: {
-            position: at,
-            rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-              { x: 1, y: 0, z: 0 },
-              90,
+        );
+        const read = prepareGrip(body, side, "power", bar);
+        const closed: IAutoMovieMotionHumanPosture = read(CLOSE_TIME);
+        TestValidator.predicate(
+          `${name} ${side} ${radius * 2000} mm bar clearance`,
+          clearance(body.colliderBones.map(display(closed))) >= -1e-6,
+        );
+        if (radius === 0.016) {
+          const replay = prepareGrip(body, side, "power", bar);
+          const source: IAutoMovieMotionHumanPosture = read(0);
+          const again: IAutoMovieMotionHumanPosture = replay(CLOSE_TIME);
+          TestValidator.predicate(
+            `${name} ${side} closure moves a digit from its source angles`,
+            digits.some((bone) =>
+              closed.joints[bone]?.some(
+                (angle, axis) => !nclose(angle, source.joints[bone]?.[axis] ?? 0, 1e-6),
+              ),
             ),
-          },
-        };
-        const closed: IAutoMovieMotionHumanGrip.ICloseResult =
-          AutoMovieMotionHumanHand.closed(body, {
-            side,
-            grip: "power",
-            hand: wrist,
-            colliders: [bar],
-          });
-        TestValidator.predicate(
-          `${name} ${side} power on a ${radius * 2000} mm bar: no digit inside another`,
-          neighbours(body, side, closed.joints) >= -ROUNDING,
-        );
-        const again: IAutoMovieMotionHumanGrip.ICloseResult =
-          AutoMovieMotionHumanHand.closed(body, {
-            side,
-            grip: "power",
-            hand: wrist,
-            colliders: [bar],
-          });
-        TestValidator.predicate(
-          `${name} ${side} power on a ${radius * 2000} mm bar: deterministic`,
-          JSON.stringify(again) === JSON.stringify(closed),
-        );
+          );
+          TestValidator.predicate(
+            `${name} ${side} repeated closure angles`,
+            digits.every((bone) => {
+              const angles = closed.joints[bone];
+              const repeated = again.joints[bone];
+              return angles === undefined
+                ? repeated === undefined
+                : repeated !== undefined &&
+                    angles.every((angle, axis) =>
+                      nclose(angle, repeated[axis]!, 1e-9),
+                    );
+            }),
+          );
+        }
       }
     }
   }
 }
 
-/* The deepest any phalanx of one digit lies in a phalanx of another, metres. */
-function neighbours(
+/** Prepare the action's closing tracks on a rigid target and read over rest. */
+function prepareGrip(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  joints: IAutoMovieMotionHumanPosture["joints"],
-): number {
-  const digits: readonly string[] = ["Thumb", "Index", "Middle", "Ring", "Little"];
-  const names: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>(
-    digits.flatMap((digit: string): AutoMovieHumanoidBone[] =>
-      ["Metacarpal", "Proximal", "Intermediate", "Distal"].map(
-        (part: string): AutoMovieHumanoidBone =>
-          `${side}${digit}${part}` as AutoMovieHumanoidBone,
-      ),
+  grip: AutoMovieGripKind,
+  target: IAutoMovieMotionHumanProp,
+): (t: number) => IAutoMovieMotionHumanPosture {
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body, {}, { posture: POSTURE, props: [target] },
+  );
+  const phases: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
+    context, { approach: { type: "at", time: CLOSE_TIME }, hold: 0.5, release: 0.4 },
+  );
+  const motion: IAutoMovieMotionHumanPrepared = AutoMovieMotionHumanAuthoring.prepare(
+    context,
+    {
+      phases,
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanHand.close(context, {
+          phases,
+          side,
+          grip,
+          target: { type: "site", entity: target.subject, site: "face" },
+          start: "contact",
+          end: "release",
+        }),
+      ],
+    },
+  );
+  const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+  return (t: number): IAutoMovieMotionHumanPosture =>
+    read(t, [], undefined, POSTURE);
+}
+
+/** Bind one test solid at its world frame. */
+function solid(
+  position: IAutoMovieVector3,
+  rotation: IAutoMovieQuaternion,
+  shape: IAutoMoviePhysicalShape,
+): IAutoMovieMotionHumanProp {
+  return { subject: "solid", frame: { position, rotation }, points: {}, shapes: [shape] };
+}
+
+/** Bind the neutral collider frames and every cross-digit shape pair. */
+function prepareClearance(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+): (bones: IAutoMovieResolvedBones) => number {
+  const segments = body.colliders.segments.flatMap((segment) => {
+    const match: RegExpExecArray | null = DIGIT.exec(segment.bone);
+    if (match?.[1] !== side) return [];
+    const index: number = AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone];
+    return [{
+      digit: match[2],
+      shapes: segment.shapes,
+      frame: (bones: IAutoMovieResolvedBones): IAutoMovieRigidTransform => {
+        const bone = bones[index]!;
+        return {
+          position: AutoMovieEngineVector3.add(
+            bone.worldPosition,
+            AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, segment.offset),
+          ),
+          rotation: AutoMovieEngineQuaternion.multiply(bone.worldRotation, segment.rotation),
+        };
+      },
+    }];
+  });
+  const pairs = segments.flatMap((a, i) =>
+    segments.slice(i + 1).flatMap((b, j) =>
+      a.digit === b.digit
+        ? []
+        : a.shapes.flatMap((shapeA) =>
+            b.shapes.map((shapeB) => ({
+              a: i,
+              b: i + 1 + j,
+              distance: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(shapeA, shapeB),
+            })),
+          ),
     ),
   );
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(body, {
-      skeleton: body.skeleton.id,
-      root: null,
-      joints: (Object.keys(joints) as AutoMovieHumanoidBone[]).map(
-        (bone: AutoMovieHumanoidBone): IAutoMovieJointPose => {
-          const [flexion, abduction, twist] = joints[bone]!;
-          return { bone, flexion, abduction, twist };
-        },
-      ),
-    });
-  const placed: readonly IHumanColliderPlacementPlaced[] =
-    prepareHumanCollidersPlaced(body, names)(bones);
-  function digitOf(bone: string): string {
-    return digits.find((digit: string): boolean => bone.includes(digit))!;
-  }
-  let deepest: number = Infinity;
-  for (let i: number = 0; i < placed.length; ++i)
-    for (let j: number = i + 1; j < placed.length; ++j) {
-      const a: IHumanColliderPlacementPlaced = placed[i]!;
-      const b: IHumanColliderPlacementPlaced = placed[j]!;
-      if (digitOf(a.bone) === digitOf(b.bone)) continue;
-      for (const sa of a.shapes)
-        for (const sb of b.shapes)
-          deepest = Math.min(
-            deepest,
-            AutoMovieEnginePhysics.physicalShapePairDistance(
-              a.pose,
-              sa,
-              b.pose,
-              sb,
-            ),
-          );
-    }
-  return deepest;
-}
-
-function place(
-  rest: IAutoMovieResolvedBone,
-  local: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
-    rest.worldPosition,
-    AutoMovieEngineQuaternion.rotateVector(rest.worldRotation, local),
-  );
-}
-
-function box(
-  at: IAutoMovieVector3,
-  size: number,
-): IAutoMovieCurlChainUntilContact.ICollider {
-  return {
-    shape: {
-      id: "box",
-      kind: "box",
-      material: "wood",
-      halfExtents: { x: size / 2, y: size / 2, z: size / 2 },
-      transform: {
-        position: { x: 0, y: 0, z: 0 },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
-      },
-    },
-    frame: { position: at, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  TestValidator.predicate(`${side} has cross-digit collider pairs`, pairs.length > 0);
+  return (bones: IAutoMovieResolvedBones): number => {
+    const frames = segments.map((segment) => segment.frame(bones));
+    return pairs.reduce(
+      (minimum, pair) => Math.min(minimum, pair.distance(frames[pair.a]!, frames[pair.b]!)),
+      Infinity,
+    );
   };
 }
-
-const GRIPS: readonly AutoMovieGripKind[] = [
-  "power",
-  "lateral",
-  "hook",
-  "precision",
-];
-
-/* Rounding of a contact the closure stops at, metres. */
-const ROUNDING: number = 1e-6;

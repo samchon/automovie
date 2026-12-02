@@ -26,9 +26,8 @@ const PATH_ROUNDING: number = 128 * Number.EPSILON;
  *
  * 1. A 4 m straight rising 3 m, a reversed right quarter turn of radius 2 and a 1
  *    m straight lay 5 + π + 1 m of path, the turn's span starting at 5 m; half
- *    way up the slope the root is 2 m on and 1.5 m up, facing as it started,
- *    and the reverse arc ends 2 m on either side, facing as a trajectory started at
- *    heading 0 does.
+ *    way up the slope the root is 2 m on and 1.5 m up. The reverse arc ends
+ *    two metres west and south of its entry, with its facing due north.
  * 2. A near-vertical grade whose slope squared overflows still has its
  *    representable length, and half of it projects exactly.
  * 3. Large and subnormal grades keep both projections and the descent's sign.
@@ -58,25 +57,23 @@ export function test_engine_motion_trajectory_path(): void {
       nclose(laid.legSpans[1]!.from, 5, PATH_ROUNDING) &&
       nclose(laid.legSpans[2]!.from, 5 + Math.PI, PATH_ROUNDING),
   );
-  const halfway: IAutoMovieMotionTrajectory.IState = laid.at(laid.when(2.5));
+  const halfway: IAutoMovieMotionTrajectory.IState = laid.at(2.5);
   TestValidator.predicate(
     "half way uphill covers two metres east and rises one and a half metres",
     vclose(
       halfway.placement.translation,
       { x: 3, y: 1.5, z: 2 },
       PATH_ROUNDING,
-    ) && vclose(facing(halfway), facing(laid.at(laid.when(0))), PATH_ROUNDING),
+    ) &&
+      vclose(facing(halfway), { x: 1, y: 0, z: 0 }, PATH_ROUNDING) &&
+      nclose(laid.when(2.5), 2.5, PATH_ROUNDING),
   );
-  const north: IAutoMovieMotionTrajectory.IState = planned({
-    ...trajectory,
-    start: { x: 0, z: 0, heading: 0 },
-    legs: [{ kind: "straight", length: 1 }],
-  }).at(0);
-  const exit: IAutoMovieMotionTrajectory.IState = laid.at(laid.when(5 + Math.PI));
+  const exit: IAutoMovieMotionTrajectory.IState = laid.at(5 + Math.PI);
   TestValidator.predicate(
     "the reverse arc backs west and south while facing turns from east to north",
     vclose(exit.placement.translation, { x: 3, y: 3, z: 0 }, PATH_ROUNDING) &&
-      vclose(facing(exit), facing(north), PATH_ROUNDING),
+      vclose(facing(exit), { x: 0, y: 0, z: 1 }, PATH_ROUNDING) &&
+      nclose(laid.when(5 + Math.PI), 5 + Math.PI, PATH_ROUNDING),
   );
 
   function grade(run: number, rise: number): IAutoMovieMotionTrajectory.IPlan {

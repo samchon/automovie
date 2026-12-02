@@ -46,6 +46,6 @@ Pass facts that vary by production as constructor inputs or parameters. Each con
 
 Write doc comments under the [writing rules](../prompting/documentation.md).
 
-Beside each authored value and relied-on default, name the source fact or decision, and explain how the value realizes it.
+Beside each authored value and relied-on default, name the fact or decision it realizes. Explain a staging choice that changes how a beat reads at the source that owns it. Cite the beat anchor and any governing study there. Refer to that decision from dependent values.
 
 Beyond [meaningful documentation](../contracts/development/common.md#meaningful-documentation), give each module's doc comment one short composition example.

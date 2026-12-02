@@ -8,7 +8,7 @@ Does the film play every scene file of its screenplay folder in screenplay order
 
 Cite each scene file in the order the film plays it, as `@evidence docs/body/screenplay/<film folder>/<scene file> <what it plays>`. Every scene file belongs to a film. An `OMITTED` scene file is covered by an `@evidenceExclude` on the film. Ask the user to add a missing scene file to a fixed screenplay before citing it.
 
-A scene that ends with a [transition block](../../story/layers/notation.md#records) leaves through that transition in the film's `playback` sequence, and every other scene cuts to the next. Each title and subtitle the scene files mark as screen text shows its wording at its beat. It is drawn in the film's picture or, where the picture is generated, composited from its clean render under [compositing](../../video/finishing.md#compositing).
+Keep transitions specified in the screenplay in the film's `playback` sequence. Preserve the words and placement of required screen text. Draw it in the film's picture or [composite](../../video/finishing.md#compositing) it from a clean render where the picture is generated.
 
 ## Delivery profile
 
@@ -20,20 +20,20 @@ A direct 3D film's [loudness record](../../audio/soundtrack.md#loudness-record) 
 
 ## Camera response
 
-Does a direct 3D film's camera response follow the adopted look and finishing approach? Is each scene's exposure metered from its key subject, and each exposure change it marks decided by the screenplay?
+For a direct 3D film, do its camera response choices follow its adopted look, finishing approach and metering?
 
-A direct 3D film's [camera response](../../video/direct-film.md#camera-response) takes its grade from the adopted [look](../../production/project-context.md#overview-and-look). It takes its tone curve and metering rule from the [finishing approach](../../production/project-context.md#finishing-approach). Each scene's `ev100` comes from that scene's key subject, metered under that rule. Each exposure change it marks with `change` in its exposure continuity check cites the screenplay decision behind it. Check `optics` against the look, the finishing approach and the metered key subjects, and each marked change against the screenplay.
+Check the grade, tone curve and each scene's `ev100` under [camera response](../../video/direct-film.md#camera-response). For each deliberate exposure change, locate its staging choice or screenplay cue. For each `change: true`, cite the screenplay cue that authorizes the diagnostic exemption.
 
 ## Sound list
 
-Where a direct 3D film declares a sound list, does it carry each line its scenes speak and each cue their beats sound? Is each speaker bound to the staged actor who plays that speaker?
+Where the film declares a sound list, does it carry each line and cue assigned to it? Is each speaker bound to the staged actor who plays that speaker?
 
-The [sound list](../../audio/soundtrack.md#sound-list) carries each line its scenes speak, with the screenplay's text and a start frame within its beat. It carries each cue their beats sound. It binds each speaker to the staged actor who plays that speaker. Check `sound.lines`, `sound.cues` and `sound.speakers` against the cited scene files and the subjects their scenes bind.
+Check `sound.lines`, `sound.cues` and `sound.speakers` under [sound list](../../audio/soundtrack.md#sound-list). Compare them with the cited scene files and the subjects their scenes bind. Keep required wording and each line's start frame within its beat.
 
 ## Composition only
 
-Does the film compose only its scenes and accepted module capabilities using installed operators and the screenplay's decisions?
+Does the film use only its scenes, accepted module capabilities and installed operators to assemble the screenplay?
 
-Resolve the ordered scenes once from one seed. Place absolute time only at screenplay anchors and follow the [composition rules](../../development/modules.md#how-the-parts-work-together).
+Resolve the ordered scenes once from one seed. Follow [composition rules](../../development/modules.md#how-the-parts-work-together) and [frame evaluation](../../motion/frame-evaluation.md#output-time-and-performance).
 
-Trace film choices in [source comments](../../development/modules.md#documenting-source) to the screenplay, profile, look, finishing approach or metered key subject.
+Trace film choices in [source comments](../../development/modules.md#documenting-source) to the screenplay, staged scenes or adopted delivery requirements.

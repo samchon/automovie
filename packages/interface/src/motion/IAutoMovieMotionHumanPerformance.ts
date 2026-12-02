@@ -1,32 +1,41 @@
 import type { IAutoMovieInteractionEvent } from "../cinematics/IAutoMovieInteractionEvent";
+import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieEntity } from "../entity/IAutoMovieEntity";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
+import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
+import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieMotionHumanScheduledInstant } from "./AutoMovieMotionHumanScheduledInstant";
 import type { IAutoMovieCheckLegality } from "./IAutoMovieCheckLegality";
 import type { IAutoMovieComposition } from "./IAutoMovieComposition";
 import type { IAutoMovieMotionEntityPlan } from "./IAutoMovieMotionEntityPlan";
 import type { IAutoMovieMotionEntityReader } from "./IAutoMovieMotionEntityReader";
 import type { IAutoMovieMotionHumanBlast } from "./IAutoMovieMotionHumanBlast";
+import type { IAutoMovieMotionHumanBody } from "./IAutoMovieMotionHumanBody";
 import type { IAutoMovieMotionHumanForce } from "./IAutoMovieMotionHumanForce";
+import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
 import type { IAutoMovieMotionHumanLayer } from "./IAutoMovieMotionHumanLayer";
+import type { IAutoMovieMotionHumanMeasureFailure } from "./IAutoMovieMotionHumanMeasureFailure";
 import type { IAutoMovieMotionHumanObject } from "./IAutoMovieMotionHumanObject";
 import type { IAutoMovieMotionHumanObstacle } from "./IAutoMovieMotionHumanObstacle";
 import type { IAutoMovieMotionHumanPerformanceAim } from "./IAutoMovieMotionHumanPerformanceAim";
 import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerformer";
+import type { IAutoMovieMotionHumanPerformerReader } from "./IAutoMovieMotionHumanPerformerReader";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
+import type { IAutoMovieMotionHumanPreparedContact } from "./IAutoMovieMotionHumanPreparedContact";
 import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanPropFlight } from "./IAutoMovieMotionHumanPropFlight";
 import type { IAutoMovieMotionHumanPropFracture } from "./IAutoMovieMotionHumanPropFracture";
 import type { IAutoMovieMotionHumanSegment } from "./IAutoMovieMotionHumanSegment";
 import type { IAutoMovieMotionHumanSharedCarry } from "./IAutoMovieMotionHumanSharedCarry";
 import type { IAutoMovieMotionHumanSimulation } from "./IAutoMovieMotionHumanSimulation";
+import type { IAutoMovieMotionInterval } from "./IAutoMovieMotionInterval";
+import type { IAutoMovieMotionPreparationSuccess } from "./IAutoMovieMotionPreparationSuccess";
 import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 import type { IAutoMovieSchedule } from "./IAutoMovieSchedule";
 import type { IAutoMovieScheduleCue } from "./IAutoMovieScheduleCue";
-import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
 
 /**
  * The construction input of a performance of people and props,
@@ -166,6 +175,154 @@ export namespace IAutoMovieMotionHumanPerformance {
     entity(id: string): IAutoMovieMotionEntityReader;
   }
 
+  /** A performer bound to the displayed bones of a placed performance. */
+  export interface IDisplayedPerformer extends Pick<
+    IAutoMovieMotionHumanPerformerReader,
+    "prepareBones"
+  > {
+    /** The body whose canonical rig the bone reader uses. */
+    readonly body: IAutoMovieMotionHumanBody;
+  }
+
+  /** Fixed projections for one film instant, in caller order. */
+  export interface IDisplayDemand {
+    readonly people?: readonly IDisplayedDemand[];
+    readonly props?: readonly IDisplayedPropDemand[];
+  }
+
+  /** One performer's selected display fields. */
+  export interface IDisplayedDemand {
+    readonly subject: string;
+    readonly pose?: true;
+    readonly posture?: true;
+    readonly bones?: "all" | readonly AutoMovieHumanoidBone[];
+    readonly handSurfaces?: readonly IHandSurfaceDemand[];
+    readonly contacts?: true;
+  }
+
+  /** A surface on one of the performer's hands. */
+  export interface IHandSurfaceDemand {
+    readonly side: AutoMovieHumanSide;
+    readonly surface: IAutoMovieMotionHumanHand.Surface;
+  }
+
+  /** One prop's world frame, named sites and independent travel. */
+  export interface IDisplayedPropDemand {
+    readonly subject: string;
+    readonly frame?: true;
+    readonly sites?: readonly string[];
+    readonly state?: true;
+  }
+
+  /** A sample owned by the caller for all consumers of that instant. */
+  export interface IDisplayBatch {
+    readonly requestedTime: number;
+    /** Film second clamped to the display span. */
+    readonly time: number;
+    readonly people: readonly IDisplayedFrame[];
+    readonly props: readonly IDisplayedProp[];
+  }
+
+  /** One performer's requested fields, using their effective pose second. */
+  export interface IDisplayedFrame {
+    readonly subject: string;
+    readonly time: number;
+    readonly pose?: IAutoMoviePose;
+    readonly posture?: IAutoMovieMotionHumanPosture;
+    readonly bones?: IAutoMovieResolvedBones;
+    /** Unique surfaces in first-request order. */
+    readonly handSurfaces?: readonly IAutoMovieMotionHumanHand.IFrame[];
+    readonly contacts?: IDisplayedContacts;
+  }
+
+  /** A prop's requested world projections. */
+  export interface IDisplayedProp {
+    readonly subject: string;
+    readonly frame?: IAutoMovieRigidTransform;
+    /** Unique sites in first-request order. */
+    readonly sites?: readonly IAutoMovieRigidTransform[];
+    /** Travel in declared independent degree order and each degree's unit. */
+    readonly state?: readonly number[];
+  }
+
+  /** A prepared request and its declared placed contact windows. */
+  export interface IDisplayReader {
+    (requestedTime: number): IDisplayBatch;
+    readonly contacts: readonly IPlacedContact[];
+  }
+
+  /** One realized contact declaration on the film clock. */
+  export interface IPlacedContact extends IAutoMovieMotionInterval {
+    readonly id: number;
+    readonly subject: string;
+    readonly occurrence: number;
+    readonly index: number;
+    readonly contact: IAutoMovieMotionHumanPreparedContact;
+  }
+
+  /** Half-open active windows and exact boundary events on the requested clock. */
+  export interface IDisplayedContacts {
+    readonly active: readonly IDisplayedContact[];
+    readonly events: readonly IContactEvent[];
+  }
+
+  /** A declaration and the independently available endpoints as displayed. */
+  export interface IDisplayedContact {
+    readonly window: IPlacedContact;
+    readonly effector: IContactPoint;
+    readonly support: IContactPoint;
+    readonly supportFrame?: IAutoMovieRigidTransform;
+  }
+
+  /** One endpoint, with the geometry supplied by its declared source. */
+  export interface IContactPoint {
+    readonly geometry: IPoint | INormal | IContactFrame | IUnavailable;
+  }
+
+  /** A point in world metres. */
+  export interface IPoint {
+    readonly type: "point";
+    readonly point: IAutoMovieVector3;
+  }
+
+  /** A world point and an outward unit normal. */
+  export interface INormal {
+    readonly type: "normal";
+    readonly point: IAutoMovieVector3;
+    readonly normal: IAutoMovieVector3;
+  }
+
+  /** A world contact basis with its outward normal along +Y. */
+  export interface IContactFrame {
+    readonly type: "frame";
+    readonly point: IAutoMovieVector3;
+    readonly normal: IAutoMovieVector3;
+    readonly rotation: IAutoMovieQuaternion;
+  }
+
+  /** A declared endpoint whose point is unavailable. */
+  export interface IUnavailable {
+    readonly type: "unavailable";
+    readonly reason:
+      | "missingSubject"
+      | "missingSite"
+      | "unsupportedGeometry"
+      | "unresolvedAnchor";
+  }
+
+  /** A displayed boundary event in the placed event order. */
+  export interface IContactEvent {
+    readonly time: number;
+    readonly order: number;
+    readonly event: IContactBoundary;
+  }
+
+  /** A start or end observing the displayed pair at the boundary. */
+  export interface IContactBoundary {
+    readonly type: "start" | "end";
+    readonly contact: IDisplayedContact;
+  }
+
   /**
    * What a reader of a placed performance reads: the performance's schedule,
    * film length, performers and film-second reads, without its construction.
@@ -175,6 +332,22 @@ export namespace IAutoMovieMotionHumanPerformance {
    * (`simulations`).
    */
   export interface IView {
+    /**
+     * Bind the shared projections of one film instant.
+     *
+     * Duplicate subject rows share one union record at their original output
+     * positions. The reader evaluates each call independently. Explicit
+     * unknown subjects, sites and unavailable hand geometry fail at binding.
+     *
+     * @param demand The fixed person and prop projections in caller order.
+     * @returns The admitted reader or the first binding failure.
+     */
+    frame(
+      demand: IDisplayDemand,
+    ):
+      | IAutoMovieMotionPreparationSuccess<IDisplayReader>
+      | IAutoMovieMotionHumanMeasureFailure;
+
     /** The resolved schedule. Use {@link time} to resolve a played action cue. */
     readonly schedule: IAutoMovieSchedule;
 
@@ -183,6 +356,16 @@ export namespace IAutoMovieMotionHumanPerformance {
 
     /** The people, as the performance was given them. */
     readonly performers: readonly IAutoMovieMotionHumanPerformer[];
+
+    /**
+     * Bind a performer before preparing bone demands.
+     *
+     * @param subject The person.
+     * @returns Their body and preparation for displayed world bones, including
+     *   baked motion, sampled in film seconds.
+     * @throws {AutoMovieMotionHumanRefusal} When the subject is unknown.
+     */
+    preparePerformer(subject: string): IDisplayedPerformer;
 
     /**
      * A person's displayed canonical pose at a film second.
@@ -383,5 +566,4 @@ export namespace IAutoMovieMotionHumanPerformance {
      */
     simulations?(): readonly IAutoMovieMotionHumanSimulation[];
   }
-
 }

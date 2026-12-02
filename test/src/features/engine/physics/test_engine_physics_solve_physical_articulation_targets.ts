@@ -2,6 +2,7 @@ import { AutoMovieEngineVector3, AutoMovieEnginePhysics } from "@automovie/engin
 import type {
   IAutoMoviePhysicalSegment,
   IAutoMovieRigidTransform,
+  IAutoMovieSolvePhysicalArticulationTargets,
   IAutoMoviePhysicalProfile as P,
   IAutoMovieVector3 as V,
 } from "@automovie/interface";
@@ -25,15 +26,15 @@ import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
  * @evidence contracts/development/testing.md#independent-expectations The independently reachable target has a 0.1 mm tolerance. A solver stopping merely because each improvement is small leaves an observable residual above that threshold.
  */
 export function test_engine_physics_solve_physical_articulation_targets(): void {
-  const segment: IAutoMoviePhysicalSegment =
-    PhysicalFixtures.sphere().segments[0]!;
+  const sphere: P = PhysicalFixtures.sphere();
+  const segment: IAutoMoviePhysicalSegment = sphere.segments[0]!;
   const profile: P = {
     id: "small-lever",
     mass: 2,
     centerOfMass: { x: 0, y: 1, z: 0 },
     provenance:
       "Two equal rigid bodies joined at their common origin; an observed local point is 0.25 mm from the hinge.",
-    materials: PhysicalFixtures.sphere().materials,
+    materials: sphere.materials,
     segments: [
       { ...structuredClone(segment), bone: "root" },
       { ...structuredClone(segment), bone: "child" },
@@ -65,6 +66,10 @@ export function test_engine_physics_solve_physical_articulation_targets(): void 
       },
     ],
   };
+  const solve = AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets({
+    profile,
+    bones: ["child"],
+  });
   const targets: Record<string, IAutoMovieRigidTransform> = Object.fromEntries(
     profile.segments.map(
       (item: IAutoMoviePhysicalSegment): [string, IAutoMovieRigidTransform] => [
@@ -75,33 +80,31 @@ export function test_engine_physics_solve_physical_articulation_targets(): void 
   );
   const initial: string = JSON.stringify(targets);
   const point: V = { x: 0.00025, y: 0, z: 0 };
+  const supportPoint = AutoMovieEnginePhysics.preparePhysicalSupportPoint(point);
   const goal: V = {
     x: point.x * Math.cos(0.8),
     y: 1 + point.x * Math.sin(0.8),
     z: 0,
   };
-  const result: ReturnType<typeof AutoMovieEnginePhysics.solvePhysicalArticulationTargets> =
-    AutoMovieEnginePhysics.solvePhysicalArticulationTargets({
-      profile,
-      bones: ["child"],
-      targets,
-      iterations: 64,
-      tolerance: 0.0001,
-      measure: (
-        poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-      ): number[] => {
-        const difference: V = AutoMovieEngineVector3.subtract(
-          AutoMovieEnginePhysics.physicalSupportPoint(poses.child!, point),
-          goal,
-        );
-        return [difference.x, difference.y, difference.z];
-      },
-    });
+  const result: IAutoMovieSolvePhysicalArticulationTargets.IResult = solve({
+    targets,
+    iterations: 64,
+    tolerance: 0.0001,
+    measure: (
+      poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
+    ): number[] => {
+      const difference: V = AutoMovieEngineVector3.subtract(
+        supportPoint(poses.child!),
+        goal,
+      );
+      return [difference.x, difference.y, difference.z];
+    },
+  });
   TestValidator.predicate(
     "actual residual reaches declared tolerance",
     AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
-        AutoMovieEnginePhysics.physicalSupportPoint(result.targets.child!, point),
+        supportPoint(result.targets.child!),
         goal,
       ),
     ) <= 0.0001 && result.residual <= 0.0001,

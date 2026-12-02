@@ -21,7 +21,7 @@ import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrup
 import { EquineExpressionAdmission } from "./equine/EquineExpressionAdmission";
 import { EquineExpressionConstants } from "./equine/EquineExpressionConstants";
 import { EquineExpressionPose } from "./equine/EquineExpressionPose";
-import { EquineHeadClearance } from "./equine/EquineHeadClearance";
+import { prepareEquineHeadClearance } from "./equine/EquineHeadClearance";
 import { EquineHeadTrajectory } from "./equine/EquineHeadTrajectory";
 import { EquineHeadReach } from "./equine/EquineHeadReach";
 import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
@@ -145,6 +145,10 @@ export namespace AutoMovieArchetypeEquineExpression {
           cue.kind === "carriage",
       )
       .sort((p: Heading, q: Heading): number => p.from - q.from);
+    const clearReach: ReturnType<typeof prepareEquineHeadClearance> | undefined =
+      heads.some((cue: Heading): boolean => cue.kind === "reach")
+        ? prepareEquineHeadClearance(animal)
+        : undefined;
 
     const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
@@ -290,11 +294,7 @@ export namespace AutoMovieArchetypeEquineExpression {
       const posed: AutoMovieArchetypeRide.IPose<Id, D> =
         pose(base, current, channels);
       if (heading?.cue.kind === "reach")
-        EquineHeadClearance(
-          animal.archetype,
-          posed.archetype,
-          target!,
-        );
+        clearReach!(posed.archetype, target!);
       return { ...posed, trajectory: base.trajectory };
     }
 

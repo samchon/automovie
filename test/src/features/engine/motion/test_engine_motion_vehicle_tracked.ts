@@ -4,7 +4,7 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/nclose";
 
 /**
- * `AutoMovieEngineMotionVehicle.tracked` gives each belt the speed of the
+ * `AutoMovieEngineMotionVehicle.prepareTracked` gives each belt the speed of the
  * ground under it, `v ∓ ω track / 2`, scaled by `1 / (1 − slip)`.
  *
  * Scenarios:
@@ -23,35 +23,38 @@ import { nclose } from "../../internal/nclose";
  */
 export function test_engine_motion_vehicle_tracked(): void {
   const findings: string[] = [];
+  const read = AutoMovieEngineMotionVehicle.prepareTracked({ track: 2 });
+  const readWithSlip = AutoMovieEngineMotionVehicle.prepareTracked({
+    track: 2,
+    slip: 0.2,
+  });
   function belts(
-    props: AutoMovieEngineMotionVehicle.ITracked,
+    got: AutoMovieEngineMotionVehicle.IBelts,
     left: number,
     right: number,
     what: string,
   ): void {
-    const got: AutoMovieEngineMotionVehicle.IBelts =
-      AutoMovieEngineMotionVehicle.tracked(props);
     if (!nclose(got.left, left, 1e-12) || !nclose(got.right, right, 1e-12))
       findings.push(`${what}: ${got.left}, ${got.right}, not ${left}, ${right}`);
   }
 
   // 1. Straight.
-  belts({ track: 2, curvature: 0, speed: 4 }, 4, 4, "straight");
-  belts({ track: 2, curvature: 0, speed: -4 }, -4, -4, "reverse");
+  belts(read({ curvature: 0, speed: 4 }), 4, 4, "straight");
+  belts(read({ curvature: 0, speed: -4 }), -4, -4, "reverse");
 
   // 2. Bends.
-  belts({ track: 2, curvature: 0.1, speed: 5 }, 4.5, 5.5, "left bend");
-  belts({ track: 2, curvature: -0.1, speed: 5 }, 5.5, 4.5, "right bend");
+  belts(read({ curvature: 0.1, speed: 5 }), 4.5, 5.5, "left bend");
+  belts(read({ curvature: -0.1, speed: 5 }), 5.5, 4.5, "right bend");
 
   // 3. In place.
   belts(
-    { track: 2, curvature: 0, speed: 0, yaw: 30 },
+    read({ curvature: 0, speed: 0, yaw: 30 }),
     -Math.PI / 6,
     Math.PI / 6,
     "in place",
   );
   belts(
-    { track: 2, curvature: 0.1, speed: 5, yaw: 90 },
+    read({ curvature: 0.1, speed: 5, yaw: 90 }),
     4.5,
     5.5,
     "yaw unread while moving",
@@ -59,7 +62,7 @@ export function test_engine_motion_vehicle_tracked(): void {
 
   // 4. Slip.
   belts(
-    { track: 2, curvature: 0.1, speed: 5, slip: 0.2 },
+    readWithSlip({ curvature: 0.1, speed: 5 }),
     4.5 * 1.25,
     5.5 * 1.25,
     "slip",

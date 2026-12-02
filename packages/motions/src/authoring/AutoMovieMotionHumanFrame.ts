@@ -499,13 +499,14 @@ export namespace AutoMovieMotionHumanFrame {
    * A frame target's world frame, with its velocity, angular velocity and
    * acceleration, read at a second of the action.
    *
-   * The derivatives are the carrier's own closed form for the acting
-   * performer's root over a carrier that states one, and central differences of
-   * the frame at the engine's plan step otherwise
-   * (`AutoMovieEngineMotionFrame.prepareSample`), whose error is second order in that
-   * step. Use it for a command that moves with its frame (a give, a warp to a
-   * moving target, a ride's lean, a grip released at speed); for the frame
-   * alone, `prepareAt` is cheaper. Skill and seed change nothing here.
+   * The acting performer's root on a carrier uses the carrier's supplied frame
+   * and rates at the requested action second. Fixed world-axis offsets and
+   * fixed world mirrors carry those rates through the engine's composition.
+   * The engine takes central differences at its plan step for timed target
+   * values or where rates are unavailable, with second-order error for smooth
+   * motion. Use this for a command that moves with its frame, such as a grip
+   * released at speed. For the frame alone, `prepareAt` is cheaper. Skill and
+   * seed change nothing here.
    *
    * @param context The action's context.
    * @param props The target and the reaction delay.

@@ -4,7 +4,7 @@ Assemble the delivered video to the scope in [project context](project-context.m
 
 ## Film assembly
 
-Build one film per screenplay folder. Check [scene realization](../contracts/development/composition.md#screenplay-realization) and [order](../contracts/development/films.md#scene-order) for missing or unintended repeated beats. Preserve scene order, cuts, pauses, transitions, titles and [control channels](../motion/control-channels.md). Schedule cuts with [frame evaluation](../motion/frame-evaluation.md).
+Build one film per screenplay folder. Check [scene realization](../contracts/development/composition.md#screenplay-realization) and [order](../contracts/development/films.md#scene-order) for missing or unintended repeated beats. Carry the composed cuts, pauses, transitions, titles and [control channels](../motion/control-channels.md) into assembly. Schedule cuts with [frame evaluation](../motion/frame-evaluation.md).
 
 The render, capture and inspector use the film's `playback` transitions. `crossDissolve` mixes overlapping shots. `fade` dips through black. Both require [`seekShot`](../development/modules.md#shots-and-films).
 

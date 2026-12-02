@@ -128,6 +128,7 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
       ],
       levers,
     );
+    if (speed === undefined) return { misses: [], unsupported: true };
     const right = error(end);
     if (left > tolerance || right > tolerance)
       return {

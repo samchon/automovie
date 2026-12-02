@@ -39,7 +39,7 @@ export function test_engine_motion_ballistic(): void {
       velocity: { x: 0, y: 0, z: 0 },
       gravity,
       radius: 0.12,
-      to: 3,
+      end: 3,
       impacts: [
         {
           point: { x: 0, y: 0, z: 0 },
@@ -59,71 +59,74 @@ export function test_engine_motion_ballistic(): void {
   );
 
   // 2.
-  const fall: number | null = AutoMovieEngineMotionBallistic.gate(
-    { x: 0, y: 3.5, z: 0 },
-    { x: 0, y: 0, z: 0 },
+  const fall: number | null = AutoMovieEngineMotionBallistic.prepareGate(
     gravity,
     0.12,
-    { centre: { x: 0, y: 3.041, z: 0 }, normal: { x: 0, y: -1, z: 0 }, radius: 0.2286 },
+    {
+      centre: { x: 0, y: 3.041, z: 0 },
+      normal: { x: 0, y: -1, z: 0 },
+      radius: 0.2286,
+    },
     2,
-  );
+  )({ x: 0, y: 3.5, z: 0 }, { x: 0, y: 0, z: 0 });
   TestValidator.predicate(
     "a ball falling through the hoop scores at its crossing",
     fall !== null &&
       Math.abs(fall - Math.sqrt(0.918 / g)) <= 1e-12 &&
-      AutoMovieEngineMotionBallistic.gate(
-        { x: 0, y: 3.5, z: 0 },
-        { x: 0, y: 0, z: 0 },
+      AutoMovieEngineMotionBallistic.prepareGate(
         gravity,
         0.12,
-        { centre: { x: 0, y: 3.041, z: 0 }, normal: { x: 0, y: 1, z: 0 }, radius: 0.2286 },
+        {
+          centre: { x: 0, y: 3.041, z: 0 },
+          normal: { x: 0, y: 1, z: 0 },
+          radius: 0.2286,
+        },
         2,
-      ) === null &&
-      AutoMovieEngineMotionBallistic.gate(
-        { x: 0.2, y: 3.5, z: 0 },
-        { x: 0, y: 0, z: 0 },
+      )({ x: 0, y: 3.5, z: 0 }, { x: 0, y: 0, z: 0 }) === null &&
+      AutoMovieEngineMotionBallistic.prepareGate(
         gravity,
         0.12,
-        { centre: { x: 0, y: 3.041, z: 0 }, normal: { x: 0, y: -1, z: 0 }, radius: 0.2286 },
+        {
+          centre: { x: 0, y: 3.041, z: 0 },
+          normal: { x: 0, y: -1, z: 0 },
+          radius: 0.2286,
+        },
         2,
-      ) === null,
+      )({ x: 0.2, y: 3.5, z: 0 }, { x: 0, y: 0, z: 0 }) === null,
   );
 
   // 3.
   TestValidator.predicate(
     "a point above the rim stands off its section",
     Math.abs(
-      AutoMovieEngineMotionBallistic.torusDistance(
-        { x: 0.2286, y: 0.05, z: 0 },
-        {
-          centre: { x: 0, y: 0, z: 0 },
-          axis: { x: 0, y: 1, z: 0 },
-          major: 0.2286,
-          minor: 0.008,
-        },
-      ) - 0.042,
+      AutoMovieEngineMotionBallistic.prepareTorusDistance({
+        centre: { x: 0, y: 0, z: 0 },
+        axis: { x: 0, y: 1, z: 0 },
+        major: 0.2286,
+        minor: 0.008,
+      })({ x: 0.2286, y: 0.05, z: 0 }) - 0.042,
     ) <= 1e-12,
   );
 
   // 4.
   const launch: AutoMovieEngineMotionBallistic.ILaunch | null =
-    AutoMovieEngineMotionBallistic.leastSpeed(
+    AutoMovieEngineMotionBallistic.prepareLeastSpeed({ x: 0, y: -9.81, z: 0 })(
       { x: 0, y: 0, z: 0 },
       { x: 10, y: 0, z: 0 },
-      { x: 0, y: -9.81, z: 0 },
     );
   const speed: number = Math.sqrt(98.1);
   TestValidator.predicate(
     "the least-speed launch on the level is at 45 degrees",
     launch !== null &&
-      Math.abs(Math.hypot(launch.velocity.x, launch.velocity.y) - speed) <= 1e-9 &&
+      Math.abs(Math.hypot(launch.velocity.x, launch.velocity.y) - speed) <=
+        1e-9 &&
       Math.abs(launch.velocity.x - launch.velocity.y) <= 1e-9 &&
       Math.abs(launch.time - 10 / (speed * Math.SQRT1_2)) <= 1e-9,
   );
 
   // 5.
   const coast: AutoMovieEngineMotionBallistic.ICoast =
-    AutoMovieEngineMotionBallistic.dragCoast(2, 0.5, 1);
+    AutoMovieEngineMotionBallistic.prepareDragCoast(2, 0.5)(1);
   TestValidator.predicate(
     "a drag coast halves its speed in a second here",
     Math.abs(coast.speed - 1) <= 1e-12 &&

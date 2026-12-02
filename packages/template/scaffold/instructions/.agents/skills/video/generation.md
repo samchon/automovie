@@ -10,7 +10,7 @@ Before batching, prove one representative contact, performance and identity case
 
 ### Submission
 
-Record each request with the exact input bytes and source revision under [media records](../production/media-records.md). Check the existing job before retrying. Respect cost and quality limits and retain downloaded originals separately.
+Before submission, check the [request record](requests.md#record) and [prompt](diffusion/prompts.md#pre-submission-check). Fill a cue gap at its source or choose an input the model can use. Record the exact input bytes and source revision under [media records](../production/media-records.md). Check the existing job before retrying. Respect cost and quality limits and retain downloaded originals separately.
 
 Check the provider's content policy, including refusal billing and account limits. Describe the scripted movement and impact. Report a refused beat for the user's decision on allowed alternatives.
 
@@ -33,13 +33,13 @@ Repair a take by its cause:
 | A framing the takes keep losing | Change the hint's [camera](../motion/cameras-and-lights.md) |
 | Drifting motion or camera | Set a stricter adherence or shorten the request |
 
-Preserve action, identity and causality through cuts. Repair framing in the hint's camera within the screenplay entry.
+Repair framing in the hint's camera within the beat's required view and space.
 
 ### Placement in time
 
 <!-- @reference The [FFmpeg filter guide](https://ffmpeg.org/ffmpeg-filters.html) covers trim, setpts and fps. -->
 
-Place takes by decoded timestamps and time base. Keep trims, retimes and rebases distinct. Preserve required material when aligning streams. Avoid truncation or silent padding that hides loss.
+Place takes by decoded timestamps and time base. Keep trims, retimes and rebases distinct. Check that aligned picture and sound keep the required material.
 
 If an extension returns its input joined to new footage, place only the new footage. Measure every edit. Recheck new takes, trims and speed changes against their neighbors.
 

@@ -2,6 +2,7 @@ import type {
   IAutoMovieHumanoidRetargetProps,
   IAutoMovieHumanoidRetargetResult,
   IAutoMovieHumanoidRigCharacterization,
+  IAutoMovieMotionPreparationSuccess,
   IAutoMoviePlantChain,
   IAutoMoviePose,
   IAutoMoviePreserveRetargetContacts,
@@ -41,7 +42,6 @@ import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngine
 import { AutoMovieEngineHumanoidLegChains } from "./AutoMovieEngineHumanoidLegChains";
 import { AutoMovieEngineMotionPlanting } from "./AutoMovieEngineMotionPlanting";
 import type { IAutoMovieEngineMotionRetargetChains } from "./IAutoMovieEngineMotionRetargetChains";
-import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { prepareChainFitWorkspace } from "./internal/prepareChainFitWorkspace";
 import { prepareSolveChainFit } from "./internal/solveChainFit";
@@ -519,7 +519,9 @@ export namespace AutoMovieEngineMotionRetargeting {
   export function retargetChains(
     props: IAutoMovieEngineMotionRetargetChains.IProps,
   ):
-    | IAutoMovieEnginePrepared<IAutoMovieEngineMotionRetargetChains.IPrepared>
+    | IAutoMovieMotionPreparationSuccess<
+        IAutoMovieEngineMotionRetargetChains.IPrepared
+      >
     | IAutoMovieEngineRefusal<IAutoMovieEngineMotionRetargetChains.RefusalKind> {
     return pendingKernel("AutoMovieEngineMotionRetargeting.retargetChains", [
       props,

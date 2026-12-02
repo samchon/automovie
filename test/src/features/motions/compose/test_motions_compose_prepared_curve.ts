@@ -80,7 +80,7 @@ export function test_motions_compose_prepared_curve(): void {
       {
         type: "stop",
         time: 1,
-        value: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 90),
+        value: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
       },
     ],
   });

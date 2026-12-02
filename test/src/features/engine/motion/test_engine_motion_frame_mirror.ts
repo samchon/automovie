@@ -48,8 +48,8 @@ export function test_engine_motion_frame_mirror(): void {
   const mirror: IAutoMovieRigidTransform = {
     position: { x: 0.5, y: 1, z: 5 },
     rotation: AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 25),
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, -80),
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(25),
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-80),
     ),
   };
   const n: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -68,19 +68,19 @@ export function test_engine_motion_frame_mirror(): void {
   const frame: IAutoMovieRigidTransform = {
     position: { x: 1.2, y: 1.6, z: 2.1 },
     rotation: AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 70),
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 30),
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(70),
+      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(30),
     ),
   };
-  const seen: IAutoMovieRigidTransform = AutoMovieEngineMotionFrame.transform(
+  const fixed = {
+    type: "mirror",
+    of: { type: "world", transform: frame },
+    plane: { type: "world", transform: mirror },
+  } as const;
+  const seen = AutoMovieEngineMotionFrame.prepareTransform(
     scope(null),
-    {
-      type: "mirror",
-      of: { type: "world", transform: frame },
-      plane: { type: "world", transform: mirror },
-    },
-    0,
-  );
+    fixed,
+  )(fixed)(0);
   const depth: number = AutoMovieEngineVector3.dot(
     AutoMovieEngineVector3.subtract(frame.position, mirror.position),
     n,
@@ -100,8 +100,16 @@ export function test_engine_motion_frame_mirror(): void {
         AutoMovieEngineVector3.scale(H(axis(frame.rotation, 1, 0, 0)), -1),
         1e-12,
       ) &&
-      vclose(axis(seen.rotation, 0, 1, 0), H(axis(frame.rotation, 0, 1, 0)), 1e-12) &&
-      vclose(axis(seen.rotation, 0, 0, 1), H(axis(frame.rotation, 0, 0, 1)), 1e-12),
+      vclose(
+        axis(seen.rotation, 0, 1, 0),
+        H(axis(frame.rotation, 0, 1, 0)),
+        1e-12,
+      ) &&
+      vclose(
+        axis(seen.rotation, 0, 0, 1),
+        H(axis(frame.rotation, 0, 0, 1)),
+        1e-12,
+      ),
   );
 
   // 2. Exact rates through a fixed mirror.
@@ -112,11 +120,10 @@ export function test_engine_motion_frame_mirror(): void {
   };
   const t: number = 0.9;
   const base: IAutoMovieMotionFrameSample = circle(t);
-  const exact: IAutoMovieMotionFrameSample = AutoMovieEngineMotionFrame.sample(
+  const exact = AutoMovieEngineMotionFrame.prepareSample(
     scope(true),
     target,
-    t,
-  );
+  )(target)(t);
   TestValidator.predicate(
     "a fixed mirror reflects the reader's rates exactly",
     vclose(exact.velocity, H(base.velocity), 1e-12) &&
@@ -130,8 +137,10 @@ export function test_engine_motion_frame_mirror(): void {
 
   // 3. Differenced rates through a fixed mirror.
   const bound: number = R * OMEGA ** 3 * h * h;
-  const differenced: IAutoMovieMotionFrameSample =
-    AutoMovieEngineMotionFrame.sample(scope(null), target, t);
+  const differenced = AutoMovieEngineMotionFrame.prepareSample(
+    scope(null),
+    target,
+  )(target)(t);
   TestValidator.predicate(
     "without a reader rate the differences match within their bound",
     vclose(differenced.velocity, H(base.velocity), bound) &&
@@ -144,27 +153,29 @@ export function test_engine_motion_frame_mirror(): void {
   );
 
   // 4. A moving mirror.
-  const tilt: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+  const tilt: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
     { x: 0, y: 0, z: 1 },
-    -60,
-  );
+  )(-60);
   const point: IAutoMovieVector3 = { x: 0.4, y: 1.5, z: -0.8 };
-  const moving: IAutoMovieMotionFrameSample = AutoMovieEngineMotionFrame.sample(
-    scope(true),
-    {
-      type: "mirror",
-      of: {
-        type: "world",
-        transform: { position: point, rotation: AutoMovieEngineQuaternion.identity() },
-      },
-      plane: {
-        type: "offset",
-        of: { type: "root" },
-        transform: { position: { x: 0, y: 0, z: 0 }, rotation: tilt },
+  const movingTarget = {
+    type: "mirror",
+    of: {
+      type: "world",
+      transform: {
+        position: point,
+        rotation: AutoMovieEngineQuaternion.identity(),
       },
     },
-    t,
-  );
+    plane: {
+      type: "offset",
+      of: { type: "root" },
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: tilt },
+    },
+  } as const;
+  const moving = AutoMovieEngineMotionFrame.prepareSample(
+    scope(true),
+    movingTarget,
+  )(movingTarget)(t);
   const normal: IAutoMovieVector3 = axis(
     AutoMovieEngineQuaternion.multiply(base.transform.rotation, tilt),
     0,
@@ -203,15 +214,12 @@ export function test_engine_motion_frame_mirror(): void {
  * The cart's root circles the origin in the XZ plane from +X toward +Z,
  * turning with its heading: angular velocity −ω ŷ.
  */
-function circle(seconds: number): IAutoMovieMotionFrameSample {
-  const theta: number = OMEGA * seconds;
+function circle(t: number): IAutoMovieMotionFrameSample {
+  const theta: number = OMEGA * t;
   return {
     transform: {
       position: { x: R * Math.cos(theta), y: 0, z: R * Math.sin(theta) },
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 1, z: 0 },
-        (-theta * 180) / Math.PI,
-      ),
+      rotation: { x: 0, y: -Math.sin(theta / 2), z: 0, w: Math.cos(theta / 2) },
     },
     velocity: {
       x: -R * OMEGA * Math.sin(theta),
@@ -234,22 +242,20 @@ function circle(seconds: number): IAutoMovieMotionFrameSample {
 function scope(analytic: true | null): IAutoMovieMotionEntityReader.IScope {
   const reader: IAutoMovieMotionEntityReader = {
     entity: "cart",
-    root: (seconds: number): IAutoMovieRigidTransform =>
-      circle(seconds).transform,
-    link: (): IAutoMovieRigidTransform => {
+    root: (t: number): IAutoMovieRigidTransform => circle(t).transform,
+    link: (): never => {
       throw new Error("the cart has no links");
     },
-    site: (): IAutoMovieRigidTransform => {
+    site: (): never => {
       throw new Error("the cart has no sites");
     },
-    segment: (): IAutoMovieRigidTransform => {
+    segment: (): never => {
       throw new Error("the cart has no links");
     },
-    rate: (
-      target: IAutoMovieMotionEntityReader.ITarget,
-      seconds: number,
-    ): IAutoMovieMotionFrameSample | null =>
-      analytic !== null && target.type === "root" ? circle(seconds) : null,
+    rate:
+      (target: IAutoMovieMotionEntityReader.ITarget) =>
+      (t: number): IAutoMovieMotionFrameSample | null =>
+        analytic !== null && target.type === "root" ? circle(t) : null,
     cycle: () => undefined,
     instant: (): undefined => undefined,
     claims: () => [],

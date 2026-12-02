@@ -1,8 +1,10 @@
-import type { IAutoMovieMotionVehicle } from "@automovie/interface";
+import type {
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieMotionVehicle,
+} from "@automovie/interface";
 
 import { pendingKernel } from "../internal/pendingKernel";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
-import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
@@ -368,14 +370,16 @@ export namespace AutoMovieEngineMotionVehicle {
       ISlip,
       "wheelbase" | "track" | "rear" | "front" | "friction" | "peak"
     >,
-  ) => IAutoMovieEnginePrepared<ISlipResult> | IAutoMovieEngineRefusal<SlipRefusal> {
+  ) =>
+    | IAutoMovieMotionPreparationSuccess<ISlipResult>
+    | IAutoMovieEngineRefusal<SlipRefusal> {
     return (
       path: Omit<
         ISlip,
         "wheelbase" | "track" | "rear" | "front" | "friction" | "peak"
       >,
     ):
-      | IAutoMovieEnginePrepared<ISlipResult>
+      | IAutoMovieMotionPreparationSuccess<ISlipResult>
       | IAutoMovieEngineRefusal<SlipRefusal> =>
       pendingKernel("AutoMovieEngineMotionVehicle.slip", [vehicle, path]);
   }

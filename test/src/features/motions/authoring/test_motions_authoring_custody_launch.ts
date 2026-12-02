@@ -5,19 +5,22 @@ import {
 import type {
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanAuthoringLaunch,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionPropLaunch,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-import { AutoMovieMotionHumanCustody } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
+
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -28,8 +31,8 @@ import { vclose } from "../../internal/vclose";
  * from where the hand shows it, on the parabola that reaches the aim.
  *
  * Scenarios, on an m-average performer holding a ball in the right hand, over
- * a reach's phases (approach 0.5 s, hold 0.2 s, release 0.4 s) released at
- * `contact`, the posture read as the entry's:
+ * a reach with a 0.5 s approach, 0.2 s hold and 0.4 s release. The ball
+ * leaves the hand at contact from the entry posture:
  *
  * 1. The part claims no channel; its right hand's grip window on the ball runs
  *    from the start to the release's share.
@@ -53,7 +56,7 @@ import { vclose } from "../../internal/vclose";
  *    which holds nothing, is refused.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the grip's end, both aims, the rebound and both refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Builds launch parts through the owner and resolves the launch record on a reader of the entry posture.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds launch parts through the owner and reads each prepared launch record.
  * @evidence contracts/development/testing.md#independent-expectations The arrival point is computed by hand from the record's point and velocity with g = 9.81 m/s² down; the release point is the ball's displayed frame at the entry.
  */
 export async function test_motions_authoring_custody_launch(): Promise<void> {
@@ -65,23 +68,26 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(
     body,
     {},
-    { props: [ball()], holds: { right: "ball" }, carried: { right: carried } },
+    {
+      offset: 2,
+      props: [ball()],
+      holds: { right: "ball" },
+      carried: { right: carried },
+    },
   );
   const phases: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
     context,
     { approach: 0.5, hold: 0.2, release: 0.4 },
   );
-  const release: number = phases.at("contact");
-  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const reader = (): IAutoMovieMotionHumanPosture => entry;
+  const release: number = 0.5;
   const target: IAutoMovieVector3 = { x: 0, y: 1, z: 6 };
 
-  const aimed: IAutoMovieMotionHumanAuthoring.IPart =
+  const aimed: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanCustody.launch(context, {
       phases,
       prop: "ball",
       sides: ["right"],
-      at: "contact",
+      time: "contact",
       aim: {
         type: "target",
         target: {
@@ -91,24 +97,28 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
             rotation: AutoMovieEngineQuaternion.identity(),
           },
         },
-        seconds: 0.8,
+        duration: 0.8,
       },
     });
-  const window = aimed.contacts![0]!;
+  const window = aimed.contacts[0]!;
   TestValidator.predicate(
     "the right hand's grip window, claiming no channel, ends at the release",
-    aimed.primitives.length === 0 &&
+    aimed.tracks.length === 0 &&
+      aimed.contacts.length === 1 &&
       window.part === "rightHand" &&
-      window.from === 0 &&
-      window.to === release / phases.duration,
+      window.kind === "grip" &&
+      window.support.kind === "prop" &&
+      window.support.subject === "ball" &&
+      window.start === 0 &&
+      nclose(window.end, release / (0.5 + 0.2 + 0.4), 1e-12),
   );
-  const record: IAutoMovieMotionPropLaunch = launched(aimed).resolve(reader);
-  TestValidator.predicate("release second", record.seconds === release);
+  const record: IAutoMovieMotionPropLaunch = launched(aimed);
+  TestValidator.predicate("release second", nclose(record.time, release, 1e-12));
   TestValidator.predicate(
     "release point",
     vclose(
       record.point,
-      context.prop("ball").frame(context.start).position,
+      context.prop("ball").frame(context.entry.time).position,
       1e-6,
     ),
   );
@@ -128,7 +138,7 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
   TestValidator.predicate(
     "reports the touch default and the scatter",
     aimed.defaults.some((u) => u.key === "contact.touch") &&
-      (aimed.variations ?? []).some((u) => u.key === "custody.release"),
+      aimed.variations.some((u) => u.key === "custody.release"),
   );
 
   // With a 0.25 m catching radius the arrival lands within it, the same for
@@ -139,15 +149,15 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
         phases,
         prop: "ball",
         sides: ["right"],
-        at: "contact",
+        time: "contact",
         aim: {
           type: "target",
           target: world(target),
-          seconds: 0.8,
+          duration: 0.8,
           tolerance: 0.25,
         },
       }),
-    ).resolve(reader);
+    );
   const first: IAutoMovieMotionPropLaunch = loose();
   const landing: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     AutoMovieEngineVector3.add(
@@ -170,10 +180,10 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
       phases,
       prop: "ball",
       sides: ["right"],
-      at: "contact",
+      time: "contact",
       aim: { type: "velocity", velocity },
     }),
-  ).resolve(reader);
+  );
   TestValidator.predicate("stated velocity", vclose(stated.velocity, velocity));
 
   // At 50 degrees to a point 4 m ahead and 1 m above the release point, the
@@ -188,10 +198,10 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
       phases,
       prop: "ball",
       sides: ["right"],
-      at: "contact",
+      time: "contact",
       aim: { type: "angle", target: world(above), elevation: 50 },
     }),
-  ).resolve(reader);
+  );
   const horizontal: number = Math.hypot(angled.velocity.x, angled.velocity.z);
   TestValidator.predicate(
     "release angle",
@@ -212,23 +222,25 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
       1e-5,
     ) && nclose(angled.velocity.x, 0, 1e-5),
   );
-  TestValidator.error("too flat to reach", (): void => {
-    launched(
-      AutoMovieMotionHumanCustody.launch(context, {
-        phases,
-        prop: "ball",
-        sides: ["right"],
-        at: "contact",
-        aim: {
-          type: "angle",
-          target: world(
-            AutoMovieEngineVector3.add(record.point, { x: 0, y: 3, z: 2 }),
-          ),
-          elevation: 5,
-        },
-      }),
-    ).resolve(reader);
-  });
+  const tooFlat = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    AutoMovieMotionHumanCustody.launch(context, {
+      phases,
+      prop: "ball",
+      sides: ["right"],
+      time: "contact",
+      aim: {
+        type: "angle",
+        target: world(
+          AutoMovieEngineVector3.add(record.point, { x: 0, y: 3, z: 2 }),
+        ),
+        elevation: 5,
+      },
+    }),
+  );
+  TestValidator.predicate(
+    "too flat to reach",
+    tooFlat?.kind === "reach" && tooFlat.axis === "aim.elevation",
+  );
 
   // A dribble from the entry hand back into it at `end`, off a floor at y = 0
   // that returns 0.8 of the vertical speed.
@@ -236,31 +248,30 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
     body,
     {},
     {
+      offset: 2,
       props: [ball(0.8)],
       holds: { right: "ball" },
       carried: { right: carried },
     },
   );
-  const dribble: IAutoMovieMotionHumanAuthoring.IPart =
+  const dribble: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanCustody.launch(bouncing, {
       phases,
       prop: "ball",
       sides: ["right"],
-      at: "contact",
-      aim: { type: "rebound", at: "end", surface: world({ x: 0, y: 0, z: 0 }) },
+      time: "contact",
+      aim: { type: "rebound", time: "end", surface: world({ x: 0, y: 0, z: 0 }) },
     });
-  const hold = dribble.attachments.find(
-    (a: IAutoMovieMotionHumanAuthoring.IAttachment): boolean =>
-      a.type === "hold",
-  );
+  const hold = dribble.holds[0]!;
   TestValidator.predicate(
     "held again at the end",
-    hold?.type === "hold" &&
+    dribble.holds.length === 1 &&
       hold.side === "right" &&
-      hold.from === phases.at("end") / phases.duration,
+      hold.prop === "ball" &&
+      hold.start === 1,
   );
-  const pushed: IAutoMovieMotionPropLaunch = launched(dribble).resolve(reader);
-  const T: number = phases.at("end") - release;
+  const pushed: IAutoMovieMotionPropLaunch = launched(dribble);
+  const T: number = 0.2 + 0.4;
   // The bounce second, the root of y0 + v t - g t^2 / 2 = 0 for the push.
   const g: number = 9.81;
   const y0: number = pushed.point.y;
@@ -279,21 +290,25 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
         1e-12,
       ),
   );
-  TestValidator.error("no restitution", (): void => {
+  const noBounce = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanCustody.launch(context, {
       phases,
       prop: "ball",
       sides: ["right"],
-      at: "contact",
-      aim: { type: "rebound", at: "end" },
-    });
-  });
-  TestValidator.error("no flight time", (): void => {
+      time: "contact",
+      aim: { type: "rebound", time: "end" },
+    }),
+  );
+  TestValidator.predicate(
+    "no restitution",
+    noBounce?.kind === "affordance" && noBounce.axis === "prop",
+  );
+  const noTime = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanCustody.launch(context, {
       phases,
       prop: "ball",
       sides: ["right"],
-      at: "contact",
+      time: "contact",
       aim: {
         type: "target",
         target: {
@@ -303,34 +318,37 @@ export async function test_motions_authoring_custody_launch(): Promise<void> {
             rotation: AutoMovieEngineQuaternion.identity(),
           },
         },
-        seconds: 0,
+        duration: 0,
       },
-    });
-  });
-  TestValidator.error("left holds nothing", (): void => {
+    }),
+  );
+  TestValidator.predicate(
+    "no flight time",
+    noTime?.kind === "parameter" && noTime.axis === "aim.seconds",
+  );
+  const noHold = captureRefusal(AutoMovieMotionHumanRefusal, () =>
     AutoMovieMotionHumanCustody.launch(context, {
       phases,
       prop: "ball",
       sides: ["left"],
-      at: "contact",
+      time: "contact",
       aim: { type: "velocity", velocity },
-    });
-  });
+    }),
+  );
+  TestValidator.predicate(
+    "left holds nothing",
+    noHold?.kind === "affordance" && noHold.axis === "prop",
+  );
 }
 
 /*
- * The part's launch attachment.
+ * The part's single prepared launch.
  */
 function launched(
-  part: IAutoMovieMotionHumanAuthoring.IPart,
-): IAutoMovieMotionHumanAuthoringLaunch {
-  const found: IAutoMovieMotionHumanAuthoring.IAttachment | undefined =
-    part.attachments.find(
-      (a: IAutoMovieMotionHumanAuthoring.IAttachment): boolean =>
-        a.type === "launch",
-    );
-  if (found?.type !== "launch") throw new Error("The part records no launch");
-  return found;
+  part: IAutoMovieMotionHumanPreparedPart,
+): IAutoMovieMotionPropLaunch {
+  TestValidator.equals("one launch", part.launches.length, 1);
+  return part.launches[0]!;
 }
 
 /*

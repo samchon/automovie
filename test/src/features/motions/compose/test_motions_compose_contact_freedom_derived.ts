@@ -1,205 +1,323 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  AutoMovieGripKind,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieResolvedBone,
   IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanGrip,
+  AutoMovieMotionHumanHandFrame,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HUMAN_CONTACT_HOOK_DIAGONAL } from "../../../../../packages/motions/src/compose/internal/HUMAN_CONTACT_HOOK_DIAGONAL";
-import { humanContactFreedom } from "../../../../../packages/motions/src/compose/internal/humanContactFreedom";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
+const ROUNDING: number = 1e-9;
+const PALM_RADIUS: number = 0.04;
+const BREADTH_ROUNDING: number = 1e-8;
+
 /**
- * `humanContactFreedom` derives a held hand's freedom from the
- * affordance alone, so every law holding an affordance declares the same one.
+ * Derives the grip's freedom in the resting hand's frame.
  *
  * Scenarios:
  *
- * 1. A round part in a power grip is a cylinder whose axis is the wrapped axis
- *    carried into the closed hand's frame, over a grid of hand rotations, axes
- *    and both hands: rotating the cylinder's axis by the hand returns the
- *    world axis.
- * 2. With a declared length, the slide is half the length less the hand's
- *    breadth each way; a length no wider than the hand slides nowhere and
- *    declares no slide.
- * 3. A round part in a hook grip is a hook about the same axis, its diagonal
- *    about the palm's normal bounded by the cited HOOK_DIAGONAL.
- * 4. A flat surface with no grip kind is a slab about the palm's normal.
- * 5. A round part in a precision grip, a non-round handle and a button hold
- *    the whole frame.
+ * 1. Round power grips follow the grip's forward axis in two site orientations.
+ * 2. Longer bars slide half their excess breadth each way. A narrow bar holds.
+ * 3. A hook keeps the bar axis and allows a 45-degree palm-normal diagonal.
+ * 4. Three ungripped bearing surfaces permit turns about the palm normal.
+ * 5. A precision grip, a non-round handle and a button keep the frame fixed.
+ * 6. A missing affordance gives the authored site in a typed refusal.
  *
- * @evidence contracts/development/common.md#meaningful-documentation States the mapping from affordance to freedom and each branch it pins.
- * @evidence contracts/development/testing.md#behavioral-verification Derives freedoms for authored affordances over grids of hand rotations, axes and both hands of a recorded body.
- * @evidence contracts/development/testing.md#independent-expectations The cylinder's axis is checked by rotating it back to the world axis, the slide against the length and the hand's own measured half breadth, the slab against the palm's own normal.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the affordance branches, axes and slide and turn bounds.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads the public grip-freedom command with one rigid prop and the two hands of a recorded body.
+ * @evidence contracts/development/testing.md#independent-expectations A sphere centered at each palm has known breadth 8 cm. Public hand frames give the local anatomical axes.
  */
 export async function test_motions_compose_contact_freedom_derived(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const Q: typeof AutoMovieEngineQuaternion = AutoMovieEngineQuaternion;
-  const V: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
-  function affordance(
-    extra: Partial<IAutoMovieAffordance>,
-  ): IAutoMovieAffordance {
-    return {
-      id: "grip",
-      kind: "handle",
-      frame: {
-        translation: { x: 0, y: 0, z: 0 },
-        rotation: Q.identity(),
-        scale: { x: 1, y: 1, z: 1 },
-      },
-      extent: null,
-      ...extra,
-    } as IAutoMovieAffordance;
-  }
-  const hands: IAutoMovieQuaternion[] = [
-    Q.identity(),
-    Q.fromAxisAngle(V.normalize({ x: 1, y: 2, z: 0.5 }), 61),
-    Q.fromAxisAngle({ x: 0, y: 0, z: 1 }, -140),
+  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+  const rest: IAutoMovieRigidTransform = {
+    position: { x: 0, y: 0, z: 0 },
+    rotation,
+  };
+  const round: IAutoMovieAffordance = {
+    id: "round",
+    kind: "handle",
+    frame: {
+      translation: rest.position,
+      rotation,
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    extent: null,
+    symmetry: "round",
+    aperture: 0.04,
+  };
+  const hands: readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone] = [
+    "leftHand",
+    "rightHand",
   ];
-  const axes: IAutoMovieVector3[] = [
-    { x: 1, y: 0, z: 0 },
-    V.normalize({ x: 0.3, y: -0.4, z: 0.8 }),
-  ];
-  const sides: AutoMovieHumanSide[] = ["left", "right"];
-
-  // 1. A round part in a power grip.
-  let carried: boolean = true;
-  for (const side of sides)
-    for (const hand of hands)
-      for (const axis of axes) {
-        const f: IAutoMovieMotionContactFreedom = humanContactFreedom({
-          body,
-          side,
-          affordance: affordance({ symmetry: "round" }),
-          grip: "power",
-          axis,
-          hand,
-        });
-        carried &&=
-          f.type === "cylinder" &&
-          f.slide === undefined &&
-          vclose(Q.rotateVector(hand, f.axis), axis, 1e-12);
-      }
-  TestValidator.predicate(
-    "a round power grip is a cylinder about the wrapped axis in the hand's frame",
-    carried,
+  const measured: IAutoMovieMotionHumanBody = {
+    ...body,
+    colliders: {
+      bones: hands,
+      segments: hands.map(
+        (
+          bone: AutoMovieHumanoidBone,
+          i: number,
+        ): IAutoMovieMotionHumanColliders.ISegment => ({
+          bone,
+          offset:
+            body.surfaces.sockets[i === 0 ? "palmLeft" : "palmRight"].point,
+          rotation,
+          shapes: [
+            {
+              id: bone,
+              kind: "sphere",
+              radius: PALM_RADIUS,
+              material: "solid",
+              transform: rest,
+            },
+          ],
+        }),
+      ),
+    },
+  };
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    measured,
+    {},
+    {
+      props: [
+        {
+          subject: "fixture",
+          frame: {
+            ...rest,
+            rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+              x: 0,
+              y: 0,
+              z: 1,
+            })(90),
+          },
+          points: {},
+          shapes: [
+            {
+              id: "solid",
+              kind: "sphere",
+              radius: 0.02,
+              material: "solid",
+              transform: rest,
+            },
+          ],
+          affordances: [
+            round,
+            {
+              ...round,
+              id: "skew",
+              frame: {
+                ...round.frame,
+                rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+                  x: 0,
+                  y: 1,
+                  z: 0,
+                })(61),
+              },
+            },
+            { ...round, id: "long", length: 0.5 },
+            { ...round, id: "medium", length: 0.3 },
+            { ...round, id: "short", length: 0.01 },
+            { ...round, id: "surface", kind: "surface", symmetry: "half" },
+            { ...round, id: "ledge", kind: "ledge", symmetry: "half" },
+            {
+              ...round,
+              id: "stack-top",
+              kind: "stack-top",
+              symmetry: "half",
+              extent: [
+                { x: 0, y: 0, z: 0 },
+                { x: 1, y: 0, z: 0 },
+                { x: 0, y: 0, z: 1 },
+              ],
+            },
+            { ...round, id: "half", symmetry: "half" },
+            { ...round, id: "button", kind: "button", symmetry: "half" },
+          ],
+        },
+      ],
+    },
   );
-
-  // 2. The slide over a declared length.
-  let slid: boolean = true;
-  for (const side of sides) {
-    const half: number = HumanHand.halfBreadth(body, side)!;
-    for (const length of [0.5, 0.3, 2 * half + 0.01]) {
-      const f: IAutoMovieMotionContactFreedom = humanContactFreedom({
-        body,
-        side,
-        affordance: affordance({ symmetry: "round", length }),
-        grip: "power",
-        axis: axes[0]!,
-        hand: hands[1]!,
-      });
-      const expected: number = (length - 2 * half) / 2;
-      slid &&=
-        f.type === "cylinder" &&
-        f.slide !== undefined &&
-        nclose(f.slide.back, expected, 1e-12) &&
-        nclose(f.slide.ahead, expected, 1e-12);
-    }
-    const narrow: IAutoMovieMotionContactFreedom = humanContactFreedom({
-      body,
+  function freedom(
+    side: AutoMovieHumanSide,
+    site: string,
+    grip: AutoMovieGripKind,
+  ): IAutoMovieMotionContactFreedom {
+    return AutoMovieMotionHumanGrip.freedom(context, {
       side,
-      affordance: affordance({ symmetry: "round", length: 2 * half }),
-      grip: "power",
-      axis: axes[0]!,
-      hand: hands[0]!,
+      target: { type: "site", entity: "fixture", site },
+      grip,
     });
-    slid &&= narrow.type === "cylinder" && narrow.slide === undefined;
   }
-  TestValidator.predicate(
-    "a declared length slides half its excess over the hand's breadth each way",
-    slid,
-  );
 
-  // 3. A round hook.
-  const hooked: IAutoMovieMotionContactFreedom = humanContactFreedom({
-    body,
-    side: "right",
-    affordance: affordance({ symmetry: "round" }),
-    grip: "hook",
-    axis: axes[1]!,
-    hand: hands[2]!,
-  });
-  TestValidator.predicate(
-    "a round hook is a hook about its bar, its diagonal about the palm's normal bounded",
-    hooked.type === "hook" &&
-      vclose(Q.rotateVector(hands[2]!, hooked.axis), axes[1]!, 1e-12) &&
-      vclose(
-        hooked.across,
-        V.normalize(HumanHand.offset(body, "right", "palm", "relaxed").normal),
-        1e-12,
-      ) &&
-      hooked.diagonal === HUMAN_CONTACT_HOOK_DIAGONAL,
-  );
-
-  // 4. A flat surface.
-  let flat: boolean = true;
-  for (const side of sides)
-    for (const kind of ["surface", "ledge", "stack-top"] as const) {
-      const f: IAutoMovieMotionContactFreedom = humanContactFreedom({
+  for (const side of ["left", "right"] as const) {
+    const bones: (
+      | Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">
+      | undefined
+    )[] = [];
+    bones[AutoMovieEngineBoneIndex[`${side}Hand`]] = {
+      worldPosition: rest.position,
+      worldRotation: rotation,
+    };
+    const grip: IAutoMovieMotionHumanHand.IFrame =
+      AutoMovieMotionHumanHandFrame.prepareOf(
         body,
         side,
-        affordance: affordance({ kind }),
-        grip: "power",
-        axis: axes[0]!,
-        hand: hands[1]!,
-      });
-      flat &&=
-        f.type === "slab" &&
-        f.turn === undefined &&
-        vclose(
-          f.normal,
-          V.normalize(HumanHand.offset(body, side, "palm", "flat").normal),
-          1e-12,
-        );
-    }
-  TestValidator.predicate("a flat surface is a slab about the palm's normal", flat);
+        "grip",
+        "flat",
+      )(bones);
+    const palm: IAutoMovieMotionHumanHand.IFrame =
+      AutoMovieMotionHumanHandFrame.prepareOf(
+        body,
+        side,
+        "palm",
+        "flat",
+      )(bones);
+    const relaxed: IAutoMovieMotionHumanHand.IFrame =
+      AutoMovieMotionHumanHandFrame.prepareOf(
+        body,
+        side,
+        "palm",
+        "relaxed",
+      )(bones);
+    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.addScaled(
+        grip.forward,
+        grip.normal,
+        -AutoMovieEngineVector3.dot(grip.forward, grip.normal),
+      ),
+    );
+    const cylinder: IAutoMovieMotionContactFreedom = freedom(
+      side,
+      "round",
+      "power",
+    );
+    TestValidator.predicate(
+      `${side} round power grip`,
+      cylinder.type === "cylinder" &&
+        cylinder.slide === undefined &&
+        vclose(cylinder.axis, axis, ROUNDING),
+    );
+    const skew: IAutoMovieMotionContactFreedom = freedom(side, "skew", "power");
+    TestValidator.predicate(
+      `${side} rotated site keeps the wrapped axis in the hand's frame`,
+      skew.type === "cylinder" &&
+        skew.slide === undefined &&
+        vclose(skew.axis, axis, ROUNDING),
+    );
 
-  // 5. Grips that hold the whole frame.
-  const held: boolean = [
-    humanContactFreedom({
-      body,
-      side: "left",
-      affordance: affordance({ symmetry: "round" }),
-      grip: "precision",
-      axis: axes[0]!,
-      hand: hands[0]!,
-    }),
-    humanContactFreedom({
-      body,
-      side: "left",
-      affordance: affordance({ symmetry: "half" }),
-      grip: "power",
-      axis: axes[0]!,
-      hand: hands[0]!,
-    }),
-    humanContactFreedom({
-      body,
-      side: "left",
-      affordance: affordance({ kind: "button" }),
-      grip: "precision",
-      axis: axes[0]!,
-      hand: hands[0]!,
-    }),
-  ].every((f: IAutoMovieMotionContactFreedom): boolean => f.type === "fixed");
+    const long: IAutoMovieMotionContactFreedom = freedom(side, "long", "power");
+    const medium: IAutoMovieMotionContactFreedom = freedom(
+      side,
+      "medium",
+      "power",
+    );
+    TestValidator.predicate(
+      `${side} slide is half the bar's excess over the 8 cm palm breadth`,
+      long.type === "cylinder" &&
+        medium.type === "cylinder" &&
+        long.slide !== undefined &&
+        medium.slide !== undefined &&
+        nclose(
+          long.slide.back,
+          (0.5 - 2 * PALM_RADIUS) / 2,
+          BREADTH_ROUNDING,
+        ) &&
+        nclose(
+          medium.slide.back,
+          (0.3 - 2 * PALM_RADIUS) / 2,
+          BREADTH_ROUNDING,
+        ) &&
+        nclose(long.slide.back, long.slide.ahead, ROUNDING) &&
+        nclose(medium.slide.back, medium.slide.ahead, ROUNDING) &&
+        nclose(long.slide.back - medium.slide.back, 0.1, ROUNDING),
+    );
+    const short: IAutoMovieMotionContactFreedom = freedom(
+      side,
+      "short",
+      "power",
+    );
+    TestValidator.predicate(
+      `${side} short bar has no slide`,
+      short.type === "cylinder" && short.slide === undefined,
+    );
+
+    const hook: IAutoMovieMotionContactFreedom = freedom(side, "round", "hook");
+    TestValidator.predicate(
+      `${side} hook axis and diagonal`,
+      hook.type === "hook" &&
+        vclose(hook.axis, axis, ROUNDING) &&
+        vclose(
+          hook.across,
+          AutoMovieEngineVector3.normalize(relaxed.normal),
+          ROUNDING,
+        ) &&
+        hook.diagonal === 45,
+    );
+    for (const site of ["surface", "ledge", "stack-top"]) {
+      const slab: IAutoMovieMotionContactFreedom = freedom(side, site, "power");
+      TestValidator.predicate(
+        `${side} ${site} turns about its palm normal`,
+        slab.type === "slab" &&
+          slab.turn === undefined &&
+          vclose(
+            slab.normal,
+            AutoMovieEngineVector3.normalize(palm.normal),
+            ROUNDING,
+          ),
+      );
+    }
+  }
+
+  TestValidator.equals(
+    "precision grip",
+    freedom("left", "round", "precision").type,
+    "fixed",
+  );
+  TestValidator.equals(
+    "non-round handle",
+    freedom("left", "half", "power").type,
+    "fixed",
+  );
+  TestValidator.equals(
+    "button",
+    freedom("left", "button", "precision").type,
+    "fixed",
+  );
+  let refusal: unknown;
+  try {
+    freedom("left", "missing", "power");
+  } catch (error) {
+    refusal = error;
+  }
   TestValidator.predicate(
-    "a precision grip, a non-round handle and a button hold the whole frame",
-    held,
+    "a missing site is a grip refusal with the authored id",
+    refusal instanceof AutoMovieMotionHumanRefusal &&
+      refusal.kind === "reach" &&
+      refusal.axis === "affordance" &&
+      refusal.value === "missing",
   );
 }

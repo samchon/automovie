@@ -80,16 +80,16 @@ export namespace hingedSwivelBounded {
   /*
    * Prepare the sweep's choice over the branches, in their order.
    *
-   * The steps of a branch are visited in the order of their bracket's bound
-   * (the step and its refinement, a step either way), and the visit stops at
-   * the first whose bound exceeds the least exact deviation of a legal
-   * (zero-overshoot) candidate already read. A step not visited, and the
-   * refinement of its bracket, are strictly behind that legal candidate, so
-   * behind the full sweep's choice, and leaving strictly worse candidates out
-   * of a first-of-equals choice changes nothing. Every candidate the full sweep
-   * could choose has a bracket bound at most the final least deviation, so its
-   * step is visited. A visited step decides whether it is a local minimum
-   * against its two neighbours as the sweep does: a neighbour whose own bound
+   * Bound contiguous groups before bounding individual brackets, in the
+   * lower-bound order of FCL's distance traversal (`distanceRecurse`,
+   * ae86ecde7880, `include/fcl/narrowphase/detail/traversal/traversal_recurse-inl.h`).
+   * A group's interval includes each of its brackets, a step either way.
+   * Stop at a group or bracket whose bound exceeds the least exact deviation
+   * of a legal (zero-overshoot) candidate already read. The step and refinement
+   * of a pruned bracket are strictly behind that candidate. Every candidate
+   * the full sweep could choose has a group and bracket bound at most the
+   * final least deviation, so its step is visited. A visited step checks for
+   * a local minimum against both neighbours as the sweep does. A neighbour whose own bound
    * exceeds a legal step's exact deviation is behind it without being scored,
    * and any other neighbour is scored. The choice is then folded over the
    * scored steps and the visited minima's refinements in the sweep's own order,
@@ -148,46 +148,74 @@ export namespace hingedSwivelBounded {
 
         // The steps the refusal spares, as the sweep spares them.
         const out: boolean[] = [];
-        const bracket: number[] = [];
         // A step's own bound is read only for the neighbours of a visited
         // legal step, once.
         const own: (number | undefined)[] = [];
+        const refused: IBranch<T>["refused"] = branch.refused;
+        if (refused !== null)
+          for (let step: number = 0; step < COUNT; ++step) {
+            const angle: number = step * STEP;
+            if (!refused(angle - 2 * STEP, angle + 2 * STEP)) continue;
+            out[step] = true;
+            skipped = true;
+          }
+        const groups: IRange[] = [];
+        for (let start: number = 0; start < COUNT; start += GROUP_SIZE) {
+          let first: number = start;
+          let last: number = Math.min(start + GROUP_SIZE, COUNT) - 1;
+          while (first <= last && out[first]) ++first;
+          if (first > last) continue;
+          while (out[last]) --last;
+          groups.push({
+            first,
+            last,
+            bound: branch.bound(first * STEP - STEP, last * STEP + STEP),
+          });
+        }
+        groups.sort(compareGroups);
+        const bracket: number[] = [];
         const order: number[] = [];
-        for (let step: number = 0; step < COUNT; ++step) {
-          const angle: number = step * STEP;
-          out[step] =
-            branch.refused !== null &&
-            branch.refused(angle - 2 * STEP, angle + 2 * STEP);
-          if (out[step]) skipped = true;
+        function compareBounds(a: number, b: number): number {
+          return bracket[a]! - bracket[b]! || a - b;
         }
-        // Only admitted brackets enter the visit.
-        for (let step: number = 0; step < COUNT; ++step) {
-          if (out[step]) continue;
-          bracket[step] = branch.bound(step * STEP - STEP, step * STEP + STEP);
-          order.push(step);
-        }
-        order.sort(
-          (a: number, b: number): number => bracket[a]! - bracket[b]! || a - b,
-        );
         const minima: boolean[] = [];
-        for (const step of order) {
-          if (key(bracket[step]!) > best) break;
+        for (const group of groups) {
+          if (key(group.bound) > best) break;
+          if (group.first === group.last) {
+            readStep(group.first);
+            continue;
+          }
+          order.length = 0;
+          for (let step: number = group.first; step <= group.last; ++step) {
+            if (out[step]) continue;
+            const angle: number = step * STEP;
+            bracket[step] = branch.bound(angle - STEP, angle + STEP);
+            order.push(step);
+          }
+          order.sort(compareBounds);
+          for (const step of order) {
+            if (key(bracket[step]!) > best) break;
+            readStep(step);
+          }
+        }
+
+        function readStep(step: number): void {
           const here: T = steps[step] ?? branch.probe(step * STEP);
           steps[step] = here;
-          best = noted(best, here);
-          const before: number = (step + COUNT - 1) % COUNT;
-          const after: number = (step + 1) % COUNT;
-          if (out[before] || out[after]) continue;
-          if (
-            branch.refused !== null &&
-            branch.refused(step * STEP - STEP, step * STEP + STEP)
-          )
-            continue;
-          // A legal step is ahead of a neighbour without scoring it when that
-          // neighbour's own bound already exceeds its exact deviation.
           const exact: number | undefined = hingedSwivelAhead.legal(here)
             ? key(hingedSwivelAhead.exact(here))
             : undefined;
+          if (exact !== undefined) best = Math.min(best, exact);
+          const before: number = (step + COUNT - 1) % COUNT;
+          const after: number = (step + 1) % COUNT;
+          if (out[before] || out[after]) return;
+          if (
+            refused !== null &&
+            refused(step * STEP - STEP, step * STEP + STEP)
+          )
+            return;
+          // A legal step is ahead of a neighbour without scoring it when that
+          // neighbour's own bound already exceeds its exact deviation.
           // Each neighbour, null where this step is ahead of it unscored.
           if (exact !== undefined)
             own[before] ??= branch.bound(before * STEP, before * STEP);
@@ -197,7 +225,7 @@ export namespace hingedSwivelBounded {
               : (steps[before] ?? branch.probe(before * STEP));
           if (left !== null) {
             steps[before] = left;
-            if (better(left, here)) continue;
+            if (better(left, here)) return;
           }
           if (exact !== undefined)
             own[after] ??= branch.bound(after * STEP, after * STEP);
@@ -207,7 +235,7 @@ export namespace hingedSwivelBounded {
               : (steps[after] ?? branch.probe(after * STEP));
           if (right !== null) {
             steps[after] = right;
-            if (better(right, here)) continue;
+            if (better(right, here)) return;
           }
           if (
             left !== null &&
@@ -215,7 +243,7 @@ export namespace hingedSwivelBounded {
             right !== null &&
             !better(here, right)
           )
-            continue;
+            return;
           const least: T = refined[step] ?? refine(branch.probe, step * STEP);
           refined[step] = least;
           best = noted(best, least);
@@ -285,3 +313,18 @@ const STEP: number = AutoMovieEngineHingedArmSwivel.STEP;
  * The steps of a turn.
  */
 const COUNT: number = Math.ceil(360 / STEP);
+
+/* Balance the number of group bounds against the cost of opening a group. */
+const GROUP_SIZE: number = Math.ceil(Math.sqrt(COUNT));
+
+/* A group of coarse steps, with the bound of the brackets it contains. */
+interface IRange {
+  first: number;
+  last: number;
+  bound: number;
+}
+
+/* Visit lower bounds first, with a group's first step breaking a tie. */
+function compareGroups(a: IRange, b: IRange): number {
+  return a.bound - b.bound || a.first - b.first;
+}

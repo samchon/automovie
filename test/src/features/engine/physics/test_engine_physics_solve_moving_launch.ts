@@ -61,18 +61,18 @@ export function test_engine_physics_solve_moving_launch(): void {
     (): IAutoMovieVector3 => still,
     16,
   )!;
-  const fixed = AutoMovieEngineAir.solveBallisticLaunch(ORIGIN, still, 16)!;
+  const fixed = AutoMovieEngineAir.prepareSolveBallisticLaunch(ORIGIN, 16)(still)!;
   TestValidator.predicate(
     "a held target",
     vclose(held.velocity, fixed.velocity, PhysicalTolerance.CONVERGED) &&
-      nclose(held.hitTime, fixed.hitTime, PhysicalTolerance.CONVERGED) &&
+      nclose(held.time, fixed.time, PhysicalTolerance.CONVERGED) &&
       nclose(
         Math.hypot(held.velocity.x, held.velocity.y, held.velocity.z),
         16,
         PhysicalTolerance.CONVERGED,
       ) &&
       vclose(
-        flown(held.velocity, held.hitTime),
+        flown(held.velocity, held.time),
         still,
         PhysicalTolerance.CONVERGED,
       ),
@@ -97,15 +97,15 @@ export function test_engine_physics_solve_moving_launch(): void {
   );
   TestValidator.predicate(
     "a sliding target",
-    lead.hitTime > 0 &&
+    lead.time > 0 &&
       vclose(
-        flown(lead.velocity, lead.hitTime),
-        slide(lead.hitTime),
+        flown(lead.velocity, lead.time),
+        slide(lead.time),
         MEETING,
       ) &&
       partial !== null &&
-      partial.hitTime > 0 &&
-      !nclose(partial.hitTime, lead.hitTime, PhysicalTolerance.CONVERGED),
+      partial.time > 0 &&
+      !nclose(partial.time, lead.time, PhysicalTolerance.CONVERGED),
   );
   TestValidator.equals(
     "no iteration",
@@ -131,16 +131,16 @@ export function test_engine_physics_solve_moving_launch(): void {
     };
   }
   let guess: number = Math.hypot(20, 1 - ORIGIN.y) / 20;
-  const iterates: { hitTime: number; residual: number }[] = [];
+  const iterates: { time: number; residual: number }[] = [];
   for (let i: number = 0; i < 4; ++i) {
     const at: IAutoMovieVector3 = accel(guess);
     const d2: number = at.x ** 2 + (at.y - ORIGIN.y) ** 2 + at.z ** 2;
     const linear: number = 400 - 9.81 * (at.y - ORIGIN.y);
-    const hitTime: number = Math.sqrt(
+    const time: number = Math.sqrt(
       (2 * d2) / (linear + Math.sqrt(linear ** 2 - 9.81 ** 2 * d2)),
     );
-    iterates.push({ hitTime, residual: Math.abs(hitTime - guess) });
-    guess = hitTime;
+    iterates.push({ time, residual: Math.abs(time - guess) });
+    guess = time;
   }
   const closest = iterates.reduce((a, b) => (b.residual < a.residual ? b : a));
   const last = iterates[3]!;
@@ -157,8 +157,8 @@ export function test_engine_physics_solve_moving_launch(): void {
     "the closest iterate",
     closest !== last &&
       capped !== null &&
-      nclose(capped.hitTime, closest.hitTime, PhysicalTolerance.ACCUMULATED) &&
-      !nclose(capped.hitTime, last.hitTime, PhysicalTolerance.CONVERGED),
+      nclose(capped.time, closest.time, PhysicalTolerance.ACCUMULATED) &&
+      !nclose(capped.time, last.time, PhysicalTolerance.CONVERGED),
   );
 
   // 4. Unreachable.

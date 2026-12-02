@@ -43,9 +43,10 @@ export namespace AutoMovieEngineSequence {
   }
 
   /**
-   * Prepare the sampling of every admitted track at clip-local time, clamped
-   * or duration-wrapped. STEP changes at exact keys, LINEAR uses quaternion
-   * slerp where declared, and cubic Hermite scales tangents by segment
+   * Prepare every admitted track on the native playback clock.
+   *
+   * Repeat seams select the opening state. STEP changes at exact keys. LINEAR
+   * uses quaternion slerp where declared. Cubic Hermite scales tangents by segment
    * duration and normalizes interpolated rotations. Before/after-key endpoints
    * copy authored values verbatim.
    *
@@ -69,10 +70,10 @@ export namespace AutoMovieEngineSequence {
   }
 
   /**
-   * Prepare the selection of each channel's latest first key that has started
-   * at finite shot time, breaking equal starts by later clip order. All clips
-   * are validated at preparation, but future tracks acquire no authority. The
-   * winning sampled record of each channel is read by its place among `keys`.
+   * Prepare each channel's latest started track, with ties by clip order.
+   *
+   * Select the track by the requested second before folding its clip clock.
+   * Each winning record is returned at its channel's place among `keys`.
    */
   export function prepareSampleClipSequence(
     clips: readonly IAutoMovieClip[],

@@ -49,36 +49,37 @@ export function test_engine_physics_physical_shape_nearest(): void {
     rotation: AutoMovieEngineQuaternion.identity(),
   };
   const half: number = 0.05;
-  const shapes: Record<string, IAutoMoviePhysicalShape> = {
-    sphere: {
+  const shapes: IAutoMoviePhysicalShape[] = [
+    {
       id: "sphere",
       material: "solid",
       transform: still,
       kind: "sphere",
       radius: half,
     },
-    capsule: {
+    {
       id: "capsule",
       material: "solid",
       transform: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 1, y: 0, z: 0 },
-          90,
-        ),
+        rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+          x: 1,
+          y: 0,
+          z: 0,
+        })(90),
       },
       kind: "capsule",
       radius: half,
       halfLength: 0.2,
     },
-    box: {
+    {
       id: "box",
       material: "solid",
       transform: still,
       kind: "box",
       halfExtents: { x: half, y: half, z: half },
     },
-    hull: {
+    {
       id: "hull",
       material: "solid",
       transform: still,
@@ -95,7 +96,7 @@ export function test_engine_physics_physical_shape_nearest(): void {
         ),
       ),
     },
-  };
+  ];
   const h: number = 0.3;
   const a: IAutoMovieVector3 = { x: -0.5, y: h, z: 0 };
   const b: IAutoMovieVector3 = { x: 0.5, y: h, z: 0 };
@@ -112,16 +113,20 @@ export function test_engine_physics_physical_shape_nearest(): void {
   const flat: number =
     (h - half) * Math.sqrt(1 - k * k) - r0 - k * (0.5 - half);
   const at: number = 0.5 + (k * h) / Math.sqrt(1 - k * k);
-  for (const [name, shape] of Object.entries(shapes)) {
+  for (const shape of shapes) {
+    const falling = AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape, [
+      r0,
+      r1,
+    ]);
     const read: IAutoMoviePhysicalShapeNearest.IResult =
-      AutoMovieEnginePhysics.physicalShapeNearest(still, shape, a, b, [r0, r1]);
+      falling(still, a, b);
     const expected: number =
-      name === "sphere" || name === "capsule" ? round : flat;
+      shape.kind === "sphere" || shape.kind === "capsule" ? round : flat;
     TestValidator.predicate(
-      `${name}: a falling taper reads ${expected} m (${read.distance})`,
+      `${shape.kind}: a falling taper reads ${expected} m (${read.distance})`,
       close(read.distance, expected),
     );
-    if (name === "sphere")
+    if (shape.kind === "sphere")
       TestValidator.predicate(
         `sphere: the nearest segment point is the closed form's (${read.at.x})`,
         Math.abs(read.at.x - (a.x + at)) <= PhysicalTolerance.CONVERGED,
@@ -129,22 +134,16 @@ export function test_engine_physics_physical_shape_nearest(): void {
   }
 
   // 3. One radius on both ends is the bare segment less that radius.
-  for (const [name, shape] of Object.entries(shapes)) {
-    const bare: number = AutoMovieEnginePhysics.physicalShapeNearest(
-      still,
+  for (const shape of shapes) {
+    const bare: number = AutoMovieEnginePhysics.preparePhysicalShapeNearest(
       shape,
-      a,
-      b,
-    ).distance;
-    const widened: number = AutoMovieEnginePhysics.physicalShapeNearest(
-      still,
+    )(still, a, b).distance;
+    const widened: number = AutoMovieEnginePhysics.preparePhysicalShapeNearest(
       shape,
-      a,
-      b,
       [0.04, 0.04],
-    ).distance;
+    )(still, a, b).distance;
     TestValidator.predicate(
-      `${name}: a constant taper is the bare distance less it (${bare}, ${widened})`,
+      `${shape.kind}: a constant taper is the bare distance less it (${bare}, ${widened})`,
       close(widened, bare - 0.04),
     );
   }

@@ -1,5 +1,7 @@
 import {
   IAutoMovieHit,
+  IAutoMovieMotionInterval,
+  type IAutoMovieMotionPreparationSuccess,
   IAutoMoviePhysicalShape,
   IAutoMovieProjectile,
   IAutoMovieProjectileContinue,
@@ -26,9 +28,244 @@ import { prepareProjectileShapeDeparture } from "./internal/projectileShapeDepar
 import { physicalShapeQueryImplementation } from "./internal/physicalShapeQueryImplementation";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { IAutoMoviePhysicalShapeNearest } from "@automovie/interface";
+import type { AutoMovieEngineMotionBallistic } from "../motion/AutoMovieEngineMotionBallistic";
+import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
+import {
+  MotionKeyFraction as Fraction,
+  type IMotionKeyFraction,
+} from "../math/internal/motionKeyFraction";
 
 /** Samples projectile flight and resolves its continuation and contacts. */
 export namespace AutoMovieEnginePhysicalProjectile {
+  /** Search window and initial episode on the physical leg clock. */
+  export interface IPlaneContactOptions {
+    /** Half-open search in elapsed physical seconds. Infinity clips to the leg. */
+    readonly window: IAutoMovieMotionInterval;
+
+    /** Also own the requested finite closing instant. */
+    readonly includeEnd?: true;
+
+    /** Input slot of an already resolved touch at the window start. */
+    readonly departing?: number;
+  }
+
+  /** First contact in input order when exact times tie. */
+  export interface IPlaneContact {
+    /** Classification of the first contact. */
+    readonly type: "overlap" | "touch" | "entry" | "tangent";
+
+    /** Witness second on the physical leg clock. */
+    readonly time: number;
+
+    /** Closed enclosure of the mathematical contact second. */
+    readonly bracket: IAutoMovieMotionInterval;
+
+    /** Input collider slot. */
+    readonly collider: number;
+
+    /** Identifier from the selected collider. */
+    readonly id: string;
+
+    /** Nearest position on the plane and its world outward unit normal. */
+    readonly witness: IAutoMovieProjectileFirstContact.INearest;
+
+    /** Physical leg sample at the witness second. */
+    readonly before: AutoMovieEngineMotionBallistic.IFlightLegState;
+  }
+
+  /** The input constraint or proof preventing a fixed-plane result. */
+  export type PlaneContactRefusal =
+    | "span"
+    | "shape"
+    | "departure"
+    | "resolution";
+
+  /**
+   * Find the first contact of a prepared point or sphere with fixed planes.
+   *
+   * Pass colliders from {@link planeCollider}. Project the trajectory onto
+   * each stored unit normal and solve its signed gap. The query reports initial overlap
+   * or touch and retains isolated representable tangencies. An opening
+   * departure at an already resolved touch suppresses just that episode.
+   * A `resolution` refusal means the first witness or its order is unproved.
+   * A successful null means the owned window has no fresh contact.
+   */
+  export function firstPlaneContact(
+    flight: AutoMovieEngineMotionBallistic.IFlightLeg,
+    colliders: readonly IAutoMovieProjectileFirstContact.ICollider[],
+    options: IPlaneContactOptions,
+  ):
+    | IAutoMovieMotionPreparationSuccess<IPlaneContact | null>
+    | IAutoMovieEngineRefusal<PlaneContactRefusal> {
+    const { start, end: requested }: IAutoMovieMotionInterval = options.window;
+    const end: number = Math.min(requested, flight.interval.end);
+    if (start < flight.interval.start || requested < start || start > end)
+      return refusePlaneContact(
+        "span",
+        "window.start",
+        start,
+        "Search a forward window covered by the leg.",
+      );
+    const includeEnd: boolean =
+      options.includeEnd === true && end === requested;
+    const departing: number | undefined = options.departing;
+    if (
+      departing !== undefined &&
+      !(
+        Number.isInteger(departing) &&
+        departing >= 0 &&
+        departing < colliders.length
+      )
+    )
+      return refusePlaneContact(
+        "departure",
+        "departing",
+        departing,
+        "Give the input slot of the resolved touch.",
+      );
+    if (start === end && !includeEnd) return { success: true, value: null };
+
+    const begin: IMotionKeyFraction = Fraction.from(start);
+    const close: IMotionKeyFraction = Fraction.from(end);
+    const radius: IMotionKeyFraction = Fraction.from(flight.radius);
+    const trajectory: IPlaneTrajectory = {
+      origin: planeVector(flight.origin),
+      velocity: planeVector(flight.velocity),
+      gravity: planeVector(flight.gravity),
+    };
+    const candidates: IPlaneCandidate[] = [];
+    let first: IPlaneCandidate | undefined;
+    for (let slot: number = 0; slot < colliders.length; ++slot) {
+      const { id, plane }: IAutoMovieProjectileFirstContact.ICollider =
+        colliders[slot]!;
+      if (
+        plane === undefined ||
+        AutoMovieEngineVector3.length(plane.normal) === 0
+      )
+        return refusePlaneContact(
+          "shape",
+          `colliders[${slot}]`,
+          slot,
+          "Bind a fixed plane with a nonzero outward normal.",
+        );
+      const gap: IPlaneGap = planeGap(trajectory, plane, radius);
+      const initial: bigint = valueAt(gap, begin).numerator;
+      let crossing: IPlaneCrossing | undefined;
+      if (slot === departing && initial <= 0n) {
+        const slope: IMotionKeyFraction = Fraction.add(
+          gap.linear,
+          Fraction.scale(Fraction.multiply(gap.quadratic, begin), 2n),
+        );
+        if (
+          initial < 0n ||
+          slope.numerator < 0n ||
+          (slope.numerator === 0n && gap.quadratic.numerator <= 0n)
+        )
+          return refusePlaneContact(
+            "departure",
+            `colliders[${slot}]`,
+            start,
+            "Supply an exact initial touch with an opening normal trajectory.",
+          );
+        if (gap.quadratic.numerator < 0n)
+          crossing = rationalPlaneRoot(
+            Fraction.subtract(
+              Fraction.divide(Fraction.scale(gap.linear, -1n), gap.quadratic),
+              begin,
+            ),
+            "entry",
+            begin,
+            close,
+            includeEnd,
+          );
+      } else if (initial <= 0n) {
+        crossing = {
+          type: initial < 0n ? "overlap" : "touch",
+          bracket: { start, end: start },
+        };
+      } else if (start < end) {
+        crossing = enteringPlaneRoot(gap, begin, close, start, end, includeEnd);
+      }
+      if (crossing === undefined) continue;
+      const candidate: IPlaneCandidate = { ...crossing, slot, id, plane, gap };
+      candidates.push(candidate);
+      if (
+        first === undefined ||
+        candidate.bracket.end < first.bracket.end ||
+        (candidate.bracket.end === first.bracket.end &&
+          candidate.bracket.start < first.bracket.start)
+      )
+        first = candidate;
+    }
+    if (first === undefined) return { success: true, value: null };
+
+    for (const candidate of candidates) {
+      if (candidate === first || first.bracket.end < candidate.bracket.start)
+        continue;
+      if (
+        first.bracket.end === candidate.bracket.start &&
+        (first.bracket.start < first.bracket.end ||
+          candidate.bracket.start < candidate.bracket.end)
+      )
+        continue;
+      if (
+        candidate.bracket.start === first.bracket.start &&
+        candidate.bracket.end === first.bracket.end &&
+        (first.bracket.start === first.bracket.end ||
+          samePlaneGap(first.gap, candidate.gap))
+      ) {
+        if (candidate.slot < first.slot) first = candidate;
+        continue;
+      }
+      return refusePlaneContact(
+        "resolution",
+        `colliders[${candidate.slot}]`,
+        candidate.bracket.end,
+        "Separate the first-contact times at binary64 resolution.",
+      );
+    }
+    const time: number = first.bracket.end;
+    const gap: IMotionKeyFraction = valueAt(first.gap, Fraction.from(time));
+    if (gap.numerator > 0n || (time === end && !includeEnd))
+      return refusePlaneContact(
+        "resolution",
+        `colliders[${first.slot}]`,
+        time,
+        "Provide scope and geometry with a representable contact witness.",
+      );
+    const before: AutoMovieEngineMotionBallistic.IFlightLegState =
+      flight.at(time);
+    const height: IMotionKeyFraction = first.gap.height(before.position);
+    if (Fraction.compare(height, radius) > 0)
+      return refusePlaneContact(
+        "resolution",
+        `colliders[${first.slot}]`,
+        time,
+        "Use geometry whose sampled state preserves contact at the witness second.",
+      );
+    const distance: number = Fraction.round(height);
+    return {
+      success: true,
+      value: {
+        type: first.type,
+        time,
+        bracket: first.bracket,
+        collider: first.slot,
+        id: first.id,
+        before,
+        witness: {
+          distance,
+          point: AutoMovieEngineVector3.addScaled(
+            before.position,
+            first.plane.normal,
+            -distance,
+          ),
+          normal: { ...first.plane.normal },
+        },
+      },
+    };
+  }
+
   /**
    * What a projectile does after a contact, by the outcome the caller decided:
    *
@@ -569,19 +806,22 @@ export namespace AutoMovieEnginePhysicalProjectile {
      * Parameter normal: Its outward normal, non-zero.
      * Returns: The collider.
      */
-    const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(normal);
+    const n: IAutoMovieVector3 = Object.freeze(
+      AutoMovieEngineVector3.normalize(normal),
+    );
+    const fixedPoint: IAutoMovieVector3 = Object.freeze({ ...point });
     /*
      * The signed plane height of one endpoint.
      */
     function height(endpoint: IAutoMovieVector3): number {
       return AutoMovieEngineVector3.dot(
-        AutoMovieEngineVector3.subtract(endpoint, point),
+        AutoMovieEngineVector3.subtract(endpoint, fixedPoint),
         n,
       );
     }
     return {
       id,
-      plane: { point: { ...point }, normal: n },
+      plane: { point: fixedPoint, normal: n },
       speed: (): number => 0,
       distance: (a, b): number => Math.min(height(a), height(b)),
       departure: colliderDeparture((projectile, options) =>
@@ -851,6 +1091,245 @@ function prepareSegmentSphere(
 interface IPlaneCollider {
   collider: IAutoMovieProjectileFirstContact.ICollider;
   plane: IAutoMovieProjectileFirstContact.IPlane;
+}
+
+/** Signed distance polynomial to the plane, offset by the sphere radius. */
+interface IPlaneGap {
+  readonly quadratic: IMotionKeyFraction;
+  readonly linear: IMotionKeyFraction;
+  readonly constant: IMotionKeyFraction;
+  height(point: Readonly<IAutoMovieVector3>): IMotionKeyFraction;
+}
+
+/** Exact coordinates of a point or a vector for a plane projection. */
+interface IPlaneVector {
+  readonly x: IMotionKeyFraction;
+  readonly y: IMotionKeyFraction;
+  readonly z: IMotionKeyFraction;
+}
+
+interface IPlaneTrajectory {
+  readonly origin: IPlaneVector;
+  readonly velocity: IPlaneVector;
+  readonly gravity: IPlaneVector;
+}
+
+interface IPlaneCrossing {
+  readonly type: AutoMovieEnginePhysicalProjectile.IPlaneContact["type"];
+  readonly bracket: IAutoMovieMotionInterval;
+}
+
+interface IPlaneCandidate extends IPlaneCrossing {
+  readonly slot: number;
+  readonly id: string;
+  readonly plane: IAutoMovieProjectileFirstContact.IPlane;
+  readonly gap: IPlaneGap;
+}
+
+function refusePlaneContact(
+  type: AutoMovieEnginePhysicalProjectile.PlaneContactRefusal,
+  axis: string,
+  value: number,
+  fix: string,
+): IAutoMovieEngineRefusal<AutoMovieEnginePhysicalProjectile.PlaneContactRefusal> {
+  return { success: false, type, axis, value, feasible: null, fix };
+}
+
+/** Project the leg and plane point onto the bound normal once. */
+function planeGap(
+  flight: IPlaneTrajectory,
+  plane: IAutoMovieProjectileFirstContact.IPlane,
+  radius: IMotionKeyFraction,
+): IPlaneGap {
+  const { x, y, z }: IPlaneVector = planeVector(plane.normal);
+  function project(v: IPlaneVector): IMotionKeyFraction {
+    return Fraction.add(
+      Fraction.add(Fraction.multiply(x, v.x), Fraction.multiply(y, v.y)),
+      Fraction.multiply(z, v.z),
+    );
+  }
+  // Jolt 7f019b73, CastSphereVsTriangles.cpp, tests signed height against
+  // radius and intersects the linear cast. Gravity adds the quadratic term.
+  const surface: IMotionKeyFraction = project(planeVector(plane.point));
+  return {
+    quadratic: Fraction.scale(project(flight.gravity), 1n, 2n),
+    linear: project(flight.velocity),
+    constant: Fraction.subtract(
+      Fraction.subtract(project(flight.origin), surface),
+      radius,
+    ),
+    height: (point: Readonly<IAutoMovieVector3>): IMotionKeyFraction =>
+      Fraction.subtract(project(planeVector(point)), surface),
+  };
+}
+
+function planeVector(v: Readonly<IAutoMovieVector3>): IPlaneVector {
+  return {
+    x: Fraction.from(v.x),
+    y: Fraction.from(v.y),
+    z: Fraction.from(v.z),
+  };
+}
+
+function valueAt(gap: IPlaneGap, time: IMotionKeyFraction): IMotionKeyFraction {
+  return Fraction.add(
+    Fraction.multiply(
+      Fraction.add(Fraction.multiply(gap.quadratic, time), gap.linear),
+      time,
+    ),
+    gap.constant,
+  );
+}
+
+function samePlaneGap(a: IPlaneGap, b: IPlaneGap): boolean {
+  return (
+    Fraction.compare(a.quadratic, b.quadratic) === 0 &&
+    Fraction.compare(a.linear, b.linear) === 0 &&
+    Fraction.compare(a.constant, b.constant) === 0
+  );
+}
+
+/** A rational root can be rounded directly in both directions. */
+function rationalPlaneRoot(
+  root: IMotionKeyFraction,
+  type: "entry" | "tangent",
+  begin: IMotionKeyFraction,
+  close: IMotionKeyFraction,
+  includeEnd: boolean,
+): IPlaneCrossing | undefined {
+  const right: number = Fraction.compare(root, close);
+  if (
+    Fraction.compare(root, begin) <= 0 ||
+    right > 0 ||
+    (right === 0 && !includeEnd)
+  )
+    return undefined;
+  return {
+    type,
+    bracket: { start: Fraction.round(root, -1), end: Fraction.round(root, 1) },
+  };
+}
+
+/** Select the descending root or an isolated tangent from positive clearance. */
+function enteringPlaneRoot(
+  gap: IPlaneGap,
+  begin: IMotionKeyFraction,
+  close: IMotionKeyFraction,
+  start: number,
+  end: number,
+  includeEnd: boolean,
+): IPlaneCrossing | undefined {
+  const { quadratic: a, linear: b, constant: c }: IPlaneGap = gap;
+  if (a.numerator === 0n)
+    return b.numerator >= 0n
+      ? undefined
+      : rationalPlaneRoot(
+          Fraction.divide(Fraction.scale(c, -1n), b),
+          "entry",
+          begin,
+          close,
+          includeEnd,
+        );
+  const discriminant: IMotionKeyFraction = Fraction.subtract(
+    Fraction.multiply(b, b),
+    Fraction.scale(Fraction.multiply(a, c), 4n),
+  );
+  if (discriminant.numerator < 0n) return undefined;
+  if (discriminant.numerator === 0n)
+    return rationalPlaneRoot(
+      Fraction.divide(Fraction.scale(b, -1n), Fraction.scale(a, 2n)),
+      "tangent",
+      begin,
+      close,
+      includeEnd,
+    );
+
+  // The descending root obeys 2at + b = -sqrt(discriminant). Comparing
+  // on the negative branch by squared magnitude keeps window tests exact.
+  const sign: number = a.numerator > 0n ? 1 : -1;
+  const twice: IMotionKeyFraction = Fraction.scale(a, 2n);
+  function compare(time: IMotionKeyFraction): number {
+    const reduced: IMotionKeyFraction = Fraction.add(
+      Fraction.multiply(twice, time),
+      b,
+    );
+    return reduced.numerator >= 0n
+      ? sign
+      : sign *
+          Fraction.compare(discriminant, Fraction.multiply(reduced, reduced));
+  }
+  if (compare(begin) >= 0) return undefined;
+  const closing: number = compare(close);
+  if (closing < 0 || (closing === 0 && !includeEnd)) return undefined;
+  if (closing === 0) return { type: "entry", bracket: { start: end, end } };
+
+  // Press et al., Numerical Recipes §5.6, chooses q without subtracting
+  // near-equal terms. Use the estimate only to seed the exact comparison.
+  const scale: IMotionKeyFraction = Fraction.maximum(
+    Fraction.absolute(a),
+    Fraction.maximum(Fraction.absolute(b), Fraction.absolute(c)),
+  );
+  const linear: number = Fraction.round(Fraction.divide(b, scale));
+  const radical: number = Fraction.sqrt(
+    Fraction.divide(discriminant, Fraction.multiply(scale, scale)),
+    0,
+  );
+  const q: number = -(linear + (b.numerator >= 0n ? radical : -radical)) / 2;
+  const estimate: number =
+    b.numerator >= 0n
+      ? q / Fraction.round(Fraction.divide(a, scale))
+      : Fraction.round(Fraction.divide(c, scale)) / q;
+  const bracket: IAutoMovieMotionInterval = bracketPlaneRoot(
+    compare,
+    estimate,
+    start,
+    end,
+  );
+  return { type: "entry", bracket };
+}
+
+/** Enclose a root between adjacent nonnegative binary64 seconds. */
+function bracketPlaneRoot(
+  compare: (t: IMotionKeyFraction) => number,
+  estimate: number,
+  start: number,
+  end: number,
+): IAutoMovieMotionInterval {
+  const view: DataView = new DataView(new ArrayBuffer(8));
+  function bits(t: number): bigint {
+    view.setFloat64(0, t === 0 ? 0 : t);
+    return view.getBigUint64(0);
+  }
+  function seconds(binary: bigint): number {
+    view.setBigUint64(0, binary);
+    return view.getFloat64(0);
+  }
+  let low: bigint = bits(start);
+  let high: bigint = bits(end);
+  if (start < estimate && estimate < end) {
+    const order: number = compare(Fraction.from(estimate));
+    if (order === 0) return { start: estimate, end: estimate };
+    const candidate: bigint = bits(estimate);
+    const neighboring: bigint = candidate + (order < 0 ? 1n : -1n);
+    const neighbor: number = seconds(neighboring);
+    const other: number = compare(Fraction.from(neighbor));
+    if (other === 0) return { start: neighbor, end: neighbor };
+    if (order !== other)
+      return order < 0
+        ? { start: estimate, end: neighbor }
+        : { start: neighbor, end: estimate };
+    if (order < 0) low = neighboring;
+    else high = neighboring;
+  }
+  while (high - low > 1n) {
+    const middle: bigint = (low + high) >> 1n;
+    const time: number = seconds(middle);
+    const order: number = compare(Fraction.from(time));
+    if (order === 0) return { start: time, end: time };
+    if (order < 0) low = middle;
+    else high = middle;
+  }
+  return { start: seconds(low), end: seconds(high) };
 }
 
 function contactStep(

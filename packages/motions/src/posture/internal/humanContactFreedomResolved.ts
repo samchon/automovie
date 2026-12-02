@@ -1,5 +1,13 @@
-import type { IAutoMovieMotionContactFreedomPath, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionContactFreedomCylinder } from "@automovie/interface";
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineVector3,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+  IAutoMovieQuaternion,
+  IAutoMovieMotionContactFreedomCylinder,
+} from "@automovie/interface";
 
 /*
  * A path freedom as the cylinder it is at one `t`, in closed form: the
@@ -8,36 +16,29 @@ import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/en
  * to the run's ends) gives the slide left to each end, and the run's
  * direction, carried into the hand's frame, is the axis the hand rolls
  * about. Every planner reads the cylinder, never the path.
- * Parameter freedom: The path freedom.
- * Returns: The reader of the cylinder, its axis in the hand's frame, at the
- * run's world frame, the contact's world point and the hand's world rotation.
+ * A fixed run's world direction is computed once.
  */
 export function prepareHumanContactFreedomResolved(
-  freedom: IAutoMovieMotionContactFreedomPath,
+  length: number,
+  run: IAutoMovieRigidTransform | ((t: number) => IAutoMovieRigidTransform),
 ): (
-  run: IAutoMovieRigidTransform,
+  t: number,
   contact: IAutoMovieVector3,
   hand: IAutoMovieQuaternion,
 ) => IAutoMovieMotionContactFreedomCylinder {
-  const half: number = freedom.length / 2;
-  return (
-    run: IAutoMovieRigidTransform,
+  const half: number = length / 2;
+  function resolve(
+    origin: IAutoMovieVector3,
+    direction: IAutoMovieVector3,
     contact: IAutoMovieVector3,
     hand: IAutoMovieQuaternion,
-  ): IAutoMovieMotionContactFreedomCylinder => {
-    const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(run.rotation, {
-        x: 1,
-        y: 0,
-        z: 0,
-      }),
-    );
+  ): IAutoMovieMotionContactFreedomCylinder {
     const along: number = Math.min(
       half,
       Math.max(
         -half,
         AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(contact, run.position),
+          AutoMovieEngineVector3.subtract(contact, origin),
           direction,
         ),
       ),
@@ -50,5 +51,22 @@ export function prepareHumanContactFreedomResolved(
       ),
       slide: { back: along + half, ahead: half - along },
     };
+  }
+  if (typeof run !== "function") {
+    const origin: IAutoMovieVector3 = { ...run.position };
+    const direction: IAutoMovieVector3 = runDirection(run.rotation);
+    return (_t, contact, hand): IAutoMovieMotionContactFreedomCylinder =>
+      resolve(origin, direction, contact, hand);
+  }
+  return (t, contact, hand): IAutoMovieMotionContactFreedomCylinder => {
+    const frame: IAutoMovieRigidTransform = run(t);
+    return resolve(frame.position, runDirection(frame.rotation), contact, hand);
   };
+}
+
+/** The run's +X in world space. */
+function runDirection(rotation: IAutoMovieQuaternion): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.normalize(
+    AutoMovieEngineQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
+  );
 }

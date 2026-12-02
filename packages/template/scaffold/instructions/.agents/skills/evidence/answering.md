@@ -10,6 +10,4 @@ Repair the code at its owner under development and update its answers in the sam
 
 ## Film composition
 
-To check [screenplay realization](../contracts/development/composition.md#screenplay-realization), replay the cited exchange at speed and compare cue, action and outcome with the screenplay. Route discrepancies, including defects exposed by faithful staging, through [film repairs](../review/delivery-review.md#repairs).
-
-Keep the code answer grounded in the declaration. Attribute playback observations to their viewer in the [film record](../review/delivery-review.md#acceptance-record). If playback is unavailable, identify the interval that still needs viewing.
+Answer [screenplay realization](../contracts/development/composition.md#screenplay-realization) from the declaration and its cited beats. Keep judgments about the played exchange in the [film record](../review/delivery-review.md#acceptance-record). If playback is unavailable, identify the interval that still needs viewing.

@@ -9,7 +9,7 @@ import { TestValidator } from "@nestia/e2e";
 import { nclose } from "../../internal/predicates";
 
 /**
- * Read world heights from resident surface records.
+ * Prepared world readers sample height rules and select ground in authored order.
  *
  * Scenarios:
  *
@@ -24,7 +24,7 @@ import { nclose } from "../../internal/predicates";
  *    seams, clamped axes, and rounded sample positions.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names constant, planar, and lattice reads, clamping, missing samples, precision cases, and first-containing ground selection.
- * @evidence contracts/development/testing.md#behavioral-verification Passes typed resident surface records to `surfaceHeight`, `groundSurface`, `groundHeight` and `groundSample`. The queries exercise clamping, missing samples, large magnitudes, overlap order, seams, footprint edges and absent ground.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares `prepareSurfaceHeight`, `prepareGroundSurface`, `prepareGroundHeight` and `prepareGroundSample` readers from typed resident records. Only the query point varies within each prepared case. Queries exercise clamping, missing samples, large magnitudes, overlap order, seams, footprint edges and absent ground.
  * @evidence contracts/development/testing.md#independent-expectations The (-4, -6) grid with 10 m pitches and samples 0, 1, 4, and 10 has center 3.75, partial derivatives 0.35 and 0.65, and edge means 0.5 and 2. Opposite finite extremes cancel at the midpoint. The represented knot offsets around 2^53 give heights 18, 6, 11, and 40. At X -11/8 the local cell fraction rounds to 1 - 2^-53, yielding 2^53 - 1.
  */
 export function test_engine_space_world_surface_height(): void {
@@ -187,16 +187,15 @@ export function test_engine_space_world_surface_height(): void {
     ],
     [correctedCell, [[-11 / 8, 0, coarseOrigin - 1]]],
   ];
-  for (const [surface, queries] of cases)
+  for (const [surface, queries] of cases) {
+    const height: ReturnType<typeof AutoMovieEngineWorld.prepareSurfaceHeight> =
+      AutoMovieEngineWorld.prepareSurfaceHeight(surface);
     for (const [x, z, expected] of queries)
       TestValidator.predicate(
         `${surface.id} at (${x}, ${z})`,
-        nclose(
-          AutoMovieEngineWorld.surfaceHeight(surface, { x, z }),
-          expected,
-          0,
-        ),
+        nclose(height({ x, z }), expected, 0),
       );
+  }
 
   const step: IAutoMovieWorldSurface = {
     ...flat,
@@ -209,54 +208,59 @@ export function test_engine_space_world_surface_height(): void {
     ],
     height: { kind: "constant", value: 1.5 },
   };
+  const stepFirst: readonly IAutoMovieWorldSurface[] = [step, flat];
+  const stepFirstSurface: ReturnType<
+    typeof AutoMovieEngineWorld.prepareGroundSurface
+  > = AutoMovieEngineWorld.prepareGroundSurface(stepFirst);
+  const flatFirstSurface: ReturnType<
+    typeof AutoMovieEngineWorld.prepareGroundSurface
+  > = AutoMovieEngineWorld.prepareGroundSurface([flat, step]);
+  const stepFirstHeight: ReturnType<
+    typeof AutoMovieEngineWorld.prepareGroundHeight
+  > = AutoMovieEngineWorld.prepareGroundHeight(stepFirst);
+  const origin: IAutoMovieGroundQueryPoint = { x: 0, z: 0 };
   TestValidator.predicate(
     "the first declared containing surface supplies the height",
-    AutoMovieEngineWorld.groundSurface([step, flat], { x: 0, z: 0 }) === step &&
-      AutoMovieEngineWorld.groundSurface([flat, step], { x: 0, z: 0 }) ===
-        flat &&
-      AutoMovieEngineWorld.groundHeight([step, flat], { x: 0, z: 0 }) === 1.5,
+    stepFirstSurface(origin) === step &&
+      flatFirstSurface(origin) === flat &&
+      nclose(stepFirstHeight(origin) ?? NaN, 1.5, 0),
   );
+  const stepOnly: readonly IAutoMovieWorldSurface[] = [step];
+  const stepSurface: ReturnType<
+    typeof AutoMovieEngineWorld.prepareGroundSurface
+  > = AutoMovieEngineWorld.prepareGroundSurface(stepOnly);
+  const stepHeight: ReturnType<
+    typeof AutoMovieEngineWorld.prepareGroundHeight
+  > = AutoMovieEngineWorld.prepareGroundHeight(stepOnly);
+  const emptyHeight: ReturnType<
+    typeof AutoMovieEngineWorld.prepareGroundHeight
+  > = AutoMovieEngineWorld.prepareGroundHeight([]);
+  const uncovered: IAutoMovieGroundQueryPoint = { x: 40, z: 0 };
   TestValidator.predicate(
     "an edge and corner count as ground, while absence stays null",
-    AutoMovieEngineWorld.groundSurface([step], { x: 2, z: 0 }) === step &&
-      AutoMovieEngineWorld.groundSurface([step], { x: -2, z: 2 }) === step &&
-      AutoMovieEngineWorld.groundSurface([step], { x: 40, z: 0 }) === null &&
-      AutoMovieEngineWorld.groundHeight([step], { x: 40, z: 0 }) === null &&
-      AutoMovieEngineWorld.groundHeight([], { x: 0, z: 0 }) === null,
+    stepSurface({ x: 2, z: 0 }) === step &&
+      stepSurface({ x: -2, z: 2 }) === step &&
+      stepSurface(uncovered) === null &&
+      stepHeight(uncovered) === null &&
+      emptyHeight(origin) === null,
   );
 
-  hit(
-    "first surface at an overlapping edge",
-    [step, ramp],
-    { x: 2, z: 2 },
-    1.5,
-    0,
-    0,
-  );
-  hit(
-    "reversed order at the same edge",
-    [ramp, step],
-    { x: 2, z: 2 },
-    2,
-    0,
-    0.5,
-  );
-  hit(
-    "bilinear partials at the cell centre",
-    [asymmetric],
-    { x: 1, z: -1 },
-    3.75,
-    0.35,
-    0.65,
-  );
-  hit(
-    "constant extension over a clamped X axis",
-    [asymmetric],
-    { x: -5, z: -1 },
-    2,
-    0,
-    0.4,
-  );
+  checkHits([step, ramp], [
+    ["first surface at an overlapping edge", { x: 2, z: 2 }, 1.5, 0, 0],
+  ]);
+  checkHits([ramp, step], [
+    ["reversed order at the same edge", { x: 2, z: 2 }, 2, 0, 0.5],
+  ]);
+  checkHits([asymmetric], [
+    [
+      "bilinear partials at the cell centre",
+      { x: 1, z: -1 },
+      3.75,
+      0.35,
+      0.65,
+    ],
+    ["constant extension over a clamped X axis", { x: -5, z: -1 }, 2, 0, 0.4],
+  ]);
 
   const seamed: IAutoMovieWorldSurface = {
     ...asymmetric,
@@ -272,24 +276,12 @@ export function test_engine_space_world_surface_height(): void {
       samples: [0, 2, 8, 2, 4, 10],
     },
   };
-  hit("the cell before the seam", [seamed], { x: -3, z: -5 }, 2, 1, 1);
-  hit("the selected cell at the seam", [seamed], { x: -2, z: -5 }, 3, 3, 1);
-  hit(
-    "the interior normal at the lattice edge",
-    [seamed],
-    { x: 0, z: -5 },
-    9,
-    3,
-    1,
-  );
-  hit(
-    "the constant extension beyond that edge",
-    [seamed],
-    { x: 1, z: -5 },
-    9,
-    0,
-    1,
-  );
+  checkHits([seamed], [
+    ["the cell before the seam", { x: -3, z: -5 }, 2, 1, 1],
+    ["the selected cell at the seam", { x: -2, z: -5 }, 3, 3, 1],
+    ["the interior normal at the lattice edge", { x: 0, z: -5 }, 9, 3, 1],
+    ["the constant extension beyond that edge", { x: 1, z: -5 }, 9, 0, 1],
+  ]);
 
   const worldRounded: IAutoMovieWorldSurface = {
     ...rounded,
@@ -300,50 +292,68 @@ export function test_engine_space_world_surface_height(): void {
       { x: coarseOrigin, z: coarseOrigin + 10 },
     ],
   };
-  hit(
-    "partials use represented widths",
-    [worldRounded],
-    { x: coarseOrigin + 2, z: coarseOrigin + 2 },
-    6,
-    3,
-    3,
-  );
+  checkHits([worldRounded], [
+    [
+      "partials use represented widths",
+      { x: coarseOrigin + 2, z: coarseOrigin + 2 },
+      6,
+      3,
+      3,
+    ],
+  ]);
 
+  const extremeSample: ReturnType<
+    typeof AutoMovieEngineWorld.prepareGroundSample
+  > = AutoMovieEngineWorld.prepareGroundSample([opposing]);
   const steep: IAutoMovieWorldGroundSample | null =
-    AutoMovieEngineWorld.groundSample([opposing], { x: 0.5, z: 0.5 });
+    extremeSample({ x: 0.5, z: 0.5 });
   TestValidator.predicate(
     "opposite extreme samples still give a finite upward normal",
-    steep?.height === 0 &&
-      steep.normal?.x === -1 &&
-      steep.normal.y === 0.5 / limit &&
-      steep.normal.z === 0,
+    steep !== null &&
+      nclose(steep.height, 0, 0) &&
+      steep.normal !== null &&
+      nclose(steep.normal.x, -1, 0) &&
+      nclose(steep.normal.y, 0.5 / limit, 0) &&
+      nclose(steep.normal.z, 0, 0),
   );
+  const stepSample: ReturnType<
+    typeof AutoMovieEngineWorld.prepareGroundSample
+  > = AutoMovieEngineWorld.prepareGroundSample(stepOnly);
   TestValidator.equals(
     "an uncovered point has no height or normal",
-    AutoMovieEngineWorld.groundSample([step], { x: 40, z: 0 }),
+    stepSample(uncovered),
     null,
   );
 }
 
-/* Compare the paired hit with an independently known height and gradient. */
-function hit(
-  title: string,
+/* Compare paired hits with independently known heights and gradients. */
+function checkHits(
   surfaces: readonly IAutoMovieWorldSurface[],
-  point: IAutoMovieGroundQueryPoint,
-  height: number,
-  slopeX: number,
-  slopeZ: number,
+  queries: readonly (readonly [
+    title: string,
+    point: IAutoMovieGroundQueryPoint,
+    height: number,
+    slopeX: number,
+    slopeZ: number,
+  ])[],
 ): void {
-  const result: IAutoMovieWorldGroundSample | null =
-    AutoMovieEngineWorld.groundSample(surfaces, point);
-  const length: number = Math.hypot(slopeX, 1, slopeZ);
-  TestValidator.predicate(
-    title,
-    result?.height === height &&
-      result.height === AutoMovieEngineWorld.groundHeight(surfaces, point) &&
-      result.normal !== null &&
-      nclose(result.normal.x, -slopeX / length, 1e-12) &&
-      nclose(result.normal.y, 1 / length, 1e-12) &&
-      nclose(result.normal.z, -slopeZ / length, 1e-12),
-  );
+  const sample: ReturnType<typeof AutoMovieEngineWorld.prepareGroundSample> =
+    AutoMovieEngineWorld.prepareGroundSample(surfaces);
+  const groundHeight: ReturnType<
+    typeof AutoMovieEngineWorld.prepareGroundHeight
+  > = AutoMovieEngineWorld.prepareGroundHeight(surfaces);
+  for (const [title, point, height, slopeX, slopeZ] of queries) {
+    const result: IAutoMovieWorldGroundSample | null = sample(point);
+    const length: number = Math.hypot(slopeX, 1, slopeZ);
+    TestValidator.predicate(
+      title,
+      result !== null &&
+        nclose(result.height, height, 0) &&
+        nclose(groundHeight(point) ?? NaN, height, 0) &&
+        result.normal !== null &&
+        nclose(result.normal.x, -slopeX / length, 1e-12) &&
+        nclose(result.normal.y, 1 / length, 1e-12) &&
+        nclose(result.normal.z, -slopeZ / length, 1e-12),
+    );
+  }
 }

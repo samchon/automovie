@@ -1,6 +1,6 @@
 # Supervisor
 
-The supervisor manages its workers directly. It assigns scopes, relays between the user and the workers, routes needs, audits and pushes audited revisions.
+The lead supervisor assigns scopes, relays user orders, resolves needs across groups and pushes audited revisions.
 
 The supervisor does no other work. It researches nothing, reads only its instructions, worker reports and audit evidence, and writes only briefs, messages and audit reports.
 
@@ -15,6 +15,7 @@ Size the roster by the sources that change independently, not by the amount of w
 - Ownership
   - Give each source one writer.
   - Give each cause one owner, even when its fix spans files.
+  - Give each SDK feature one owner for code, docs, unit tests and cost.
   - Assign every uncommitted change to the owner of its paths.
 - Roster changes
   - Merge workers whose work overlaps or shares a mutable input.
@@ -28,7 +29,19 @@ Size the roster by the sources that change independently, not by the amount of w
     - A change there moves every dependent worker's results.
   - Add a writer there only for a part sharing no source or measurement.
 
+### Subject groups
+
+The lead supervises up to eight active workers directly. With more than eight, group workers by subject into teams of 8–15. Assign one middle manager to each team.
+
+Use a wider shared subject when a narrow subject has fewer than eight workers. Rebalance groups as the roster changes. Count active workers when sizing teams.
+
+The lead assigns each manager a subject, roster and scope of decisions. The manager relays orders to its workers, routes their needs, audits their work and coordinates corrections within that scope.
+
+The manager reports findings, check results and roster changes to the lead. The lead coordinates shared sources, resolves cross-group needs and retains responsibility for the final audit and push.
+
 ## Starting workers
+
+Use a short name that identifies the worker's scope. Omit prefixes.
 
 Start every worker as a new subagent. Give it a self-contained brief with its scope, the user's rules, the audit terms and the [worker rules](worker.md).
 

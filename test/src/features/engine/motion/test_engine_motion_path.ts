@@ -30,9 +30,8 @@ import { vclose } from "../../internal/vclose";
  *    point beside the corner reads the corner.
  * 4. A smooth path through unevenly spaced collinear points reads distance
  *    itself.
- * 5. A smooth path passes through its points with a continuous tangent, its
- *    chords measure the distances read, its curvature is its tangent's rate,
- *    and the nearest place to a point on it is that place.
+ * 5. Equal Catmull-Rom knot widths give a closed-form midpoint and tangent.
+ *    An asymmetric curve also checks continuity, curvature and projection.
  * 6. A closed path wraps, and its frame returns to its start although the loop
  *    is not planar.
  * 7. A tilt of 0, 90 and 90 degrees turns the frame 45 degrees half way along
@@ -76,7 +75,8 @@ export function test_engine_motion_path(): void {
     "the nearest place is found",
     nclose(beside.distance, 2, 1e-12) &&
       nclose(beside.gap, Math.sqrt(5), 1e-12) &&
-      nclose(corner.nearest(point(-1, 0, 5)).distance, 4, 1e-12),
+      nclose(corner.nearest(point(-1, 0, 5)).distance, 4, 1e-12) &&
+      nclose(corner.nearest(point(1, 0, 3)).distance, 3, 1e-12),
   );
 
   // 4.
@@ -98,6 +98,20 @@ export function test_engine_motion_path(): void {
     );
 
   // 5.
+  const symmetric: AutoMovieEngineMotionPath.IPrepared = path({
+    points: [point(-1, 0, 1), point(0, 0, 0), point(1, 0, 1), point(2, 0, 0)],
+  });
+  // Equal chord lengths give central endpoint tangents (1, 0, 0).
+  // The central polynomial is (u, 0, 3u² - 2u³) with half-turn symmetry.
+  const midpoint: AutoMovieEngineMotionPath.ISample = symmetric.at(
+    symmetric.length / 2,
+  );
+  TestValidator.predicate(
+    "half the arc lies at the central cubic's symmetry point",
+    vclose(midpoint.point, point(0.5, 0, 0.5), 1e-10) &&
+      vclose(midpoint.tangent, point(2 / Math.sqrt(13), 0, 3 / Math.sqrt(13)), 1e-10) &&
+      vclose(midpoint.curvature, point(0, 0, 0), 1e-10),
+  );
   const points: IAutoMovieVector3[] = [
     point(0, 0, 0),
     point(1, 0.5, 2),

@@ -24,7 +24,6 @@ import type {
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
   IAutoMovieRekeyPlantedFeet,
-
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieResolvedJointAngles,
@@ -47,6 +46,7 @@ import { AutoMovieEngineKinematicsChains } from "../kinematics/AutoMovieEngineKi
 import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineSwingTwistRange } from "../kinematics/AutoMovieEngineSwingTwistRange";
 import { prepareHingedArmSpan } from "../kinematics/internal/prepareHingedArmSpan";
+import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineSpace } from "../space/AutoMovieEngineSpace";
 import { AutoMovieEngineHumanoidLegChains } from "./AutoMovieEngineHumanoidLegChains";
 import { AutoMovieEngineMotionDistalTwist } from "./AutoMovieEngineMotionDistalTwist";
@@ -90,18 +90,18 @@ export namespace AutoMovieEngineMotionPlanting {
   ): (resolved: IAutoMovieContactMask.IProps["resolved"]) => boolean[] {
     const { groundAt, tolerance } = props;
     const index: number = AutoMovieEngineBoneIndex[props.effector];
-    return (resolved: IAutoMovieContactMask.IProps["resolved"]): boolean[] => {
-      if (tolerance < 0)
-        throw new Error("contact tolerance must be non-negative");
-      return resolved.map(
-        (bones: readonly (IContactPoint | undefined)[]): boolean => {
-          const p: IAutoMovieVector3 | undefined = bones[index]?.worldPosition;
-          if (p === undefined) return false;
-          const height: number = groundAt(p.x, p.z);
-          return p.y <= height + tolerance;
-        },
+    if (tolerance < 0)
+      throw new Error("contact tolerance must be non-negative");
+    const height: ReadContactHeight = prepareContactHeight(
+      index,
+      groundAt,
+      tolerance,
+    );
+    return (resolved: IAutoMovieContactMask.IProps["resolved"]): boolean[] =>
+      resolved.map(
+        (bones: readonly (IContactPoint | undefined)[]): boolean =>
+          height(bones) !== null,
       );
-    };
   }
 
   /**
@@ -122,71 +122,7 @@ export namespace AutoMovieEngineMotionPlanting {
       "resolved" | "openingTargets"
     >,
   ): PinStance {
-    if (props.support !== undefined)
-      return preparePinTimedStanceTargets(props, props.support);
-    const { times, groundAt, tolerance } = props;
-    const legs: readonly IPinLeg[] = props.legs.map(
-      ({ foot }: IAutoMovieFootLeg): IPinLeg => ({
-        bone: foot,
-        foot: AutoMovieEngineBoneIndex[foot],
-        contactOf: AutoMovieEngineMotionPlanting.prepareContactMask({
-          effector: foot,
-          groundAt,
-          tolerance,
-        }),
-      }),
-    );
-    return (
-      resolved: IAutoMoviePinStanceTargets.IProps["resolved"],
-      openingTargets?: IAutoMoviePinStanceTargets.IProps["openingTargets"],
-    ): IAutoMoviePinStanceTargets.IResult => {
-    const plants: IAutoMovieFootPlant[] = [];
-    const targets: (IAutoMovieVector3 | undefined)[][] = times.map(
-      (): undefined[] => [],
-    );
-
-    for (const { bone, foot, contactOf } of legs) {
-      const contact: boolean[] = contactOf(resolved);
-      for (const run of stanceRuns(contact)) {
-        const startFoot: IAutoMovieVector3 = resolved[run.start]![foot]!.worldPosition;
-        const carried: IAutoMovieVector3 | undefined =
-          run.start === 0 ? openingTargets?.[foot] : undefined;
-        const target: IAutoMovieVector3 =
-          carried === undefined
-            ? {
-                x: startFoot.x,
-                y: groundAt(startFoot.x, startFoot.z),
-                z: startFoot.z,
-              }
-            : { ...carried };
-        for (let f: number = run.start; f <= run.end; ++f)
-          targets[f]![foot] = target;
-        // The sample before a run is in swing by construction, so the step into
-        // the run's first sample is the foot's approach to the ground.
-        const swing: IAutoMovieVector3 | undefined =
-          run.start === 0
-            ? undefined
-            : resolved[run.start - 1]![foot]?.worldPosition;
-        plants.push({
-          foot: bone,
-          start: times[run.start]!,
-          end: times[run.end]!,
-          position: target,
-          ...(swing === undefined
-            ? {}
-            : {
-                touchdown: stepVelocity(
-                  swing,
-                  startFoot,
-                  times[run.start]! - times[run.start - 1]!,
-                ),
-              }),
-        });
-      }
-    }
-
-    return { plants, targets };
-    };
+    return preparePinLegs(props)(props.times);
   }
 
   /** The plants and targets of prepared legs, from their resolved samples. */
@@ -195,13 +131,92 @@ export namespace AutoMovieEngineMotionPlanting {
     openingTargets?: IAutoMoviePinStanceTargets.IProps["openingTargets"],
   ) => IAutoMoviePinStanceTargets.IResult;
 
-  /** One leg, its foot's index and its contact. */
-  interface IPinLeg {
-    bone: AutoMovieHumanoidBone;
-    foot: number;
-    contactOf: (
-      resolved: IAutoMovieContactMask.IProps["resolved"],
-    ) => boolean[];
+  /** Bind leg slots and ground before receiving the clip's sample clock. */
+  function preparePinLegs(
+    props: Pick<
+      IAutoMoviePinStanceTargets.IProps,
+      "legs" | "groundAt" | "tolerance" | "support"
+    >,
+  ): (times: readonly number[]) => PinStance {
+    const legs: readonly IPinLeg[] = props.legs.map(
+      ({ foot }: IAutoMovieFootLeg): IPinLeg => ({
+        foot,
+        index: AutoMovieEngineBoneIndex[foot],
+      }),
+    );
+    const { groundAt, tolerance, support } = props;
+    if (support !== undefined)
+      return preparePinTimedStanceTargets(legs, tolerance, support);
+    if (legs.length !== 0 && tolerance < 0)
+      throw new Error("contact tolerance must be non-negative");
+    const fixed: readonly IStaticPinLeg[] = legs.map(
+      (leg: IPinLeg): IStaticPinLeg => ({
+        ...leg,
+        height: prepareContactHeight(leg.index, groundAt, tolerance),
+      }),
+    );
+    return (times: readonly number[]): PinStance =>
+      preparePinStaticStanceTargets(fixed, times);
+  }
+
+  /** Prepare static pinning on the clip's sampling clock. */
+  function preparePinStaticStanceTargets(
+    legs: readonly IStaticPinLeg[],
+    times: readonly number[],
+  ): PinStance {
+    const steps: readonly number[] = sampleSteps(times);
+    return (
+      resolved: IAutoMoviePinStanceTargets.IProps["resolved"],
+      openingTargets?: IAutoMoviePinStanceTargets.IProps["openingTargets"],
+    ): IAutoMoviePinStanceTargets.IResult => {
+      const plants: IAutoMovieFootPlant[] = [];
+      const targets: (IAutoMovieVector3 | undefined)[][] = times.map(
+        (): undefined[] => [],
+      );
+
+      for (const { foot, index, height } of legs) {
+        const heights: (number | null)[] = resolved.map(height);
+        for (const run of stanceRuns(heights)) {
+          const startFoot: IAutoMovieVector3 =
+            resolved[run.start]![index]!.worldPosition;
+          const carried: IAutoMovieVector3 | undefined =
+            run.start === 0 ? openingTargets?.[index] : undefined;
+          const target: IAutoMovieVector3 =
+            carried === undefined
+              ? {
+                  x: startFoot.x,
+                  y: heights[run.start]!,
+                  z: startFoot.z,
+                }
+              : { ...carried };
+          for (let f: number = run.start; f <= run.end; ++f)
+            targets[f]![index] = target;
+          // The sample before a run is in swing by construction, so the step into
+          // the run's first sample is the foot's approach to the ground.
+          const swing: IAutoMovieVector3 | undefined =
+            run.start === 0
+              ? undefined
+              : resolved[run.start - 1]![index]?.worldPosition;
+          plants.push({
+            foot,
+            start: times[run.start]!,
+            end: times[run.end]!,
+            position: target,
+            ...(swing === undefined
+              ? {}
+              : {
+                  touchdown: stepVelocity(
+                    swing,
+                    startFoot,
+                    steps[run.start]!,
+                  ),
+                }),
+          });
+        }
+      }
+
+      return { plants, targets };
+    };
   }
 
   /**
@@ -243,9 +258,7 @@ export namespace AutoMovieEngineMotionPlanting {
       AutoMovieEngineKinematics.indexSkeletonTopology(props.skeleton);
     const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand | undefined =
       props.poseResolution?.prepareBones(
-        legs
-          .map((leg: IAutoMovieFootLeg): AutoMovieHumanoidBone => leg.foot)
-          .filter((foot, at, feet): boolean => feet.indexOf(foot) === at),
+        legs.map((leg: IAutoMovieFootLeg): AutoMovieHumanoidBone => leg.foot),
       );
     const resolve: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =
       demand === undefined
@@ -266,56 +279,58 @@ export namespace AutoMovieEngineMotionPlanting {
         poseResolution: props.poseResolution,
       });
     const support: IAutoMovieTimedGround | undefined = props.support;
+    const pin: (times: readonly number[]) => PinStance = preparePinLegs({
+      legs,
+      groundAt,
+      support,
+      tolerance,
+    });
+    const { sampleRate } = props;
     return (
       motion: IAutoMovieMotion,
       openingPlants?: IPlantStanceFeetProps["openingPlants"],
     ): IAutoMoviePlantedFeet => {
-    const times: number[] = sampleStanceTimes(
-      motion.duration,
-      props.sampleRate,
-      support?.boundaries,
-    );
-    const sample: (t: number) => IAutoMovieMotionSample =
-      AutoMovieEngineMotionSampling.prepareSampleMotion(motion);
-    const poses: IAutoMovieMotionSample[] = times.map(
-      (t: number): IAutoMovieMotionSample => sample(t),
-    );
-    if (support !== undefined)
-      poses.forEach((sampled: IAutoMovieMotionSample, i: number): void => {
-        support.at(
-          times[i]!,
-          sampled.pose.root?.translation ?? { x: 0, y: 0, z: 0 },
-          "root",
-        );
-      });
-    const resolved: IAutoMovieResolvedBones[] =
-      poses.map(
-        (
-          sampled: IAutoMovieMotionSample,
-        ): IAutoMovieResolvedBones => resolve(sampled.pose),
+      const times: number[] = sampleStanceTimes(
+        motion.duration,
+        sampleRate,
+        support?.boundaries,
       );
+      const pinOnClock: PinStance = pin(times);
+      const sample: (t: number) => IAutoMovieMotionSample =
+        AutoMovieEngineMotionSampling.prepareSampleMotion(motion);
+      const poses: IAutoMovieMotionSample[] = times.map(
+        (t: number): IAutoMovieMotionSample => sample(t),
+      );
+      if (support !== undefined)
+        poses.forEach((sampled: IAutoMovieMotionSample, i: number): void => {
+          support.at(
+            times[i]!,
+            sampled.pose.root?.translation ?? { x: 0, y: 0, z: 0 },
+            "root",
+          );
+        });
+      const resolved: IAutoMovieResolvedBones[] =
+        poses.map(
+          (
+            sampled: IAutoMovieMotionSample,
+          ): IAutoMovieResolvedBones => resolve(sampled.pose),
+        );
 
-    const openingTargets: (IAutoMovieVector3 | undefined)[] = [];
-    for (const plant of openingPlants ?? [])
-      openingTargets[AutoMovieEngineBoneIndex[plant.foot]] = plant.position;
+      const openingTargets: (IAutoMovieVector3 | undefined)[] = [];
+      for (const plant of openingPlants ?? [])
+        openingTargets[AutoMovieEngineBoneIndex[plant.foot]] = plant.position;
 
-    // A stance run per leg pinned to its start contact; per-frame solve targets.
-    const { plants, targets }: IAutoMoviePinStanceTargets.IResult =
-      AutoMovieEngineMotionPlanting.preparePinStanceTargets({
-        legs,
-        times,
-        groundAt,
-        support,
-        tolerance,
-      })(resolved, openingTargets);
+      // A stance run per leg pinned to its start contact; per-frame solve targets.
+      const { plants, targets }: IAutoMoviePinStanceTargets.IResult =
+        pinOnClock(resolved, openingTargets);
 
-    const keyframes: IAutoMovieKeyframe[] = rekey({ times, poses, targets });
+      const keyframes: IAutoMovieKeyframe[] = rekey({ times, poses, targets });
 
-    return AutoMovieEngineMotionPlanting.assemblePlantedFeet(
-      motion,
-      keyframes,
-      plants,
-    );
+      return AutoMovieEngineMotionPlanting.assemblePlantedFeet(
+        motion,
+        keyframes,
+        plants,
+      );
     };
   }
 
@@ -664,6 +679,7 @@ export namespace AutoMovieEngineMotionPlanting {
     }
     function domainOf(
       bone: AutoMovieHumanoidBone,
+      record: IAutoMovieBone | undefined,
     ): IAutoMovieJointRotationDomain {
       return fixed !== null && bone === props.chain.upper
         ? fixed.upperDomain
@@ -673,7 +689,7 @@ export namespace AutoMovieEngineMotionPlanting {
               bone,
               constraint: AutoMovieEngineKinematics.getConstraint(
                 bone,
-                recordOf(bone)?.constraint ?? null,
+                record?.constraint ?? null,
               ),
             };
     }
@@ -717,14 +733,18 @@ export namespace AutoMovieEngineMotionPlanting {
     }
     function prepareJoint(bone: AutoMovieHumanoidBone): IChainRigJoint {
       const record: IAutoMovieBone | undefined = recordOf(bone);
-      const domain: IAutoMovieJointRotationDomain = domainOf(bone);
+      const domain: IAutoMovieJointRotationDomain = domainOf(bone, record);
       const frame: IAutoMovieRestFrame | undefined = props.restFrames?.[bone];
       const basis: IAutoMovieJointAxes = basisOf(
         bone,
         "jointToQuaternion axes",
       );
-      return {
+      const range: IAutoMovieJointRotationFrame | undefined = rangeOf(
         bone,
+        domain,
+        clampAxes[bone],
+      );
+      return {
         record,
         domain,
         basis,
@@ -737,8 +757,7 @@ export namespace AutoMovieEngineMotionPlanting {
         clamp: AutoMovieEngineKinematics.prepareClampJointToSkeletonResolved(
           bone,
           record,
-          (): IAutoMovieJointRotationFrame | undefined =>
-            rangeOf(bone, domain, clampAxes[bone]),
+          (): IAutoMovieJointRotationFrame | undefined => range,
         ),
         overshoot: AutoMovieEngineKinematics.prepareJointRomOvershoot(
           bone,
@@ -750,24 +769,31 @@ export namespace AutoMovieEngineMotionPlanting {
         ),
       };
     }
-    const joints: IChainRigJoint[] = [
-      props.chain.upper,
-      props.chain.lower,
-      props.chain.effector,
-    ].map(prepareJoint);
-    function jointOf(bone: AutoMovieHumanoidBone): IChainRigJoint {
-      return (
-        joints.find(
-          (candidate: IChainRigJoint): boolean => candidate.bone === bone,
-        ) ?? prepareJoint(bone)
-      );
+    const chain: IAutoMoviePlantChain = props.chain;
+    const upper: IChainRigJoint = prepareJoint(chain.upper);
+    const lower: IChainRigJoint = prepareJoint(chain.lower);
+    const effector: IChainRigJoint = prepareJoint(chain.effector);
+    function boundJoint(bone: AutoMovieHumanoidBone): IChainRigJoint | undefined {
+      switch (bone) {
+        case chain.upper:
+          return upper;
+        case chain.lower:
+          return lower;
+        case chain.effector:
+          return effector;
+        default:
+          return undefined;
+      }
     }
-
-    const [upper, , effector] = joints as [
-      IChainRigJoint,
-      IChainRigJoint,
-      IChainRigJoint,
-    ];
+    function jointOf(bone: AutoMovieHumanoidBone): IChainRigJoint {
+      return boundJoint(bone) ?? prepareJoint(bone);
+    }
+    function jointBasis(
+      bone: AutoMovieHumanoidBone,
+      path: string,
+    ): IAutoMovieJointAxes {
+      return boundJoint(bone)?.basis ?? basisOf(bone, path);
+    }
     const effectorRest: IAutoMovieQuaternion =
       fixed?.effectorBaseRotation ??
       effector.record?.rest.rotation ??
@@ -809,15 +835,7 @@ export namespace AutoMovieEngineMotionPlanting {
         jointOf(bone).record,
       domain: (bone: AutoMovieHumanoidBone): IAutoMovieJointRotationDomain =>
         jointOf(bone).domain,
-      basis: (
-        bone: AutoMovieHumanoidBone,
-        path: string,
-      ): IAutoMovieJointAxes =>
-        joints.some(
-          (candidate: IChainRigJoint): boolean => candidate.bone === bone,
-        )
-          ? jointOf(bone).basis
-          : basisOf(bone, path),
+      basis: jointBasis,
       composer: (
         bone: AutoMovieHumanoidBone,
         frame: IAutoMovieRestFrame | undefined,
@@ -832,15 +850,7 @@ export namespace AutoMovieEngineMotionPlanting {
               frame,
             );
       },
-      jointBasis: (
-        bone: AutoMovieHumanoidBone,
-        path: string,
-      ): IAutoMovieJointAxes =>
-        joints.some(
-          (candidate: IChainRigJoint): boolean => candidate.bone === bone,
-        )
-          ? jointOf(bone).basis
-          : basisOf(bone, path),
+      jointBasis,
       clamp: (
         bone: AutoMovieHumanoidBone,
       ): ((joint: IAutoMovieJointPose) => IAutoMovieJointPose) =>
@@ -1042,106 +1052,138 @@ type IContactPoint =
   | IAutoMovieResolvedBone
   | Pick<IAutoMovieResolvedBone, "worldPosition">;
 
+/** The height of an admitted contact, or null for an absent or swinging foot. */
+type ReadContactHeight = (bones: readonly (IContactPoint | undefined)[]) =>
+  number | null;
+
+function prepareContactHeight(
+  index: number,
+  groundAt: (x: number, z: number) => number,
+  tolerance: number,
+): ReadContactHeight {
+  return (bones: readonly (IContactPoint | undefined)[]): number | null => {
+    const point: IAutoMovieVector3 | undefined = bones[index]?.worldPosition;
+    if (point === undefined) return null;
+    const height: number = groundAt(point.x, point.z);
+    return point.y <= height + tolerance ? height : null;
+  };
+}
+
 /*
  * Prepare legs on the scope clock, which track each contacting foot and reuse a
  * pin while its surface remains eligible.
  */
 function preparePinTimedStanceTargets(
-  props: Omit<IAutoMoviePinStanceTargets.IProps, "resolved" | "openingTargets">,
+  feet: readonly IPinLeg[],
+  tolerance: number,
   support: NonNullable<IAutoMoviePinStanceTargets.IProps["support"]>,
-): AutoMovieEngineMotionPlanting.PinStance {
-  const { times, tolerance } = props;
-  const feet: readonly IPinFoot[] = props.legs.map(
-    ({ foot }: IAutoMovieFootLeg): IPinFoot => ({
-      foot,
-      index: AutoMovieEngineBoneIndex[foot],
-    }),
+): (times: readonly number[]) => AutoMovieEngineMotionPlanting.PinStance {
+  const boundaries: readonly number[] = [...support.boundaries].sort(
+    (a: number, b: number): number => a - b,
   );
+  const firstBoundary: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      boundaries.length,
+      (index: number): number => boundaries[index]!,
+    );
+  return (times: readonly number[]): AutoMovieEngineMotionPlanting.PinStance => {
+    const steps: readonly number[] = sampleSteps(times);
+    const bounded: readonly boolean[] = times.map(
+      (time: number): boolean => boundaries[firstBoundary(time)] === time,
+    );
+    return (
+      resolved: IAutoMoviePinStanceTargets.IProps["resolved"],
+      openingTargets?: IAutoMoviePinStanceTargets.IProps["openingTargets"],
+    ): IAutoMoviePinStanceTargets.IResult => {
+      const plants: IAutoMovieFootPlant[] = [];
+      const targets: (IAutoMovieVector3 | undefined)[][] = times.map(
+        (): undefined[] => [],
+      );
+      for (const { foot, index } of feet) {
+        let active: IAutoMovieFootPlant | null = null;
+        // The previous sample's foot while it was in swing, or undefined while it
+        // was in stance or unsampled: only a run entered from swing touches down.
+        let swing: IAutoMovieVector3 | undefined;
+        for (const [i, time] of times.entries()) {
+          const point: IAutoMovieVector3 | undefined =
+            resolved[i]![index]?.worldPosition;
+          const height: number | null =
+            point === undefined ? null : support.at(time, point, "foot");
 
-  // Whether each sample stands on a support boundary.
-  const bounded: readonly boolean[] = times.map((time: number): boolean =>
-    support.boundaries.includes(time),
-  );
-  return (
-    resolved: IAutoMoviePinStanceTargets.IProps["resolved"],
-    openingTargets?: IAutoMoviePinStanceTargets.IProps["openingTargets"],
-  ): IAutoMoviePinStanceTargets.IResult => {
-  const plants: IAutoMovieFootPlant[] = [];
-  const targets: (IAutoMovieVector3 | undefined)[][] = times.map(
-    (): undefined[] => [],
-  );
-  for (const { foot, index } of feet) {
-    let active: IAutoMovieFootPlant | null = null;
-    // The previous sample's foot while it was in swing, or undefined while it
-    // was in stance or unsampled: only a run entered from swing touches down.
-    let swing: IAutoMovieVector3 | undefined;
-    for (const [i, time] of times.entries()) {
-      const point: IAutoMovieVector3 | undefined =
-        resolved[i]![index]?.worldPosition;
-      const height: number | null =
-        point === undefined ? null : support.at(time, point, "foot");
-
-      if (
-        point === undefined ||
-        height === null ||
-        point.y > height + tolerance
-      ) {
-        active = null;
-        swing = point;
-        continue;
+          if (
+            point === undefined ||
+            height === null ||
+            point.y > height + tolerance
+          ) {
+            active = null;
+            swing = point;
+            continue;
+          }
+          if (active !== null && bounded[i]!) {
+            const retained: number | null = support.at(
+              time,
+              active.position,
+              "foot",
+            );
+            if (
+              retained === null ||
+              Math.abs(retained - active.position.y) > STATIC_SUPPORT_HEIGHT_EPSILON
+            )
+              active = null;
+          }
+          if (active === null) {
+            const carried: IAutoMovieVector3 | undefined =
+              i === 0 ? openingTargets?.[index] : undefined;
+            const target: IAutoMovieVector3 =
+              carried === undefined
+                ? { x: point.x, y: height, z: point.z }
+                : { ...carried };
+            active = {
+              foot,
+              start: time,
+              end: time,
+              position: target,
+              ...(swing === undefined
+                ? {}
+                : {
+                    touchdown: stepVelocity(
+                      swing,
+                      point,
+                      steps[i]!,
+                    ),
+                  }),
+            };
+            plants.push(active);
+          }
+          swing = undefined;
+          active.end = time;
+          targets[i]![index] = active.position;
+        }
       }
-      if (active !== null && bounded[i]!) {
-        const retained: number | null = support.at(
-          time,
-          active.position,
-          "foot",
-        );
-        if (
-          retained === null ||
-          Math.abs(retained - active.position.y) > STATIC_SUPPORT_HEIGHT_EPSILON
-        )
-          active = null;
-      }
-      if (active === null) {
-        const carried: IAutoMovieVector3 | undefined =
-          i === 0 ? openingTargets?.[index] : undefined;
-        const target: IAutoMovieVector3 =
-          carried === undefined
-            ? { x: point.x, y: height, z: point.z }
-            : { ...carried };
-        active = {
-          foot,
-          start: time,
-          end: time,
-          position: target,
-          ...(swing === undefined
-            ? {}
-            : {
-                touchdown: stepVelocity(
-                  swing,
-                  point,
-                  time - times[i - 1]!,
-                ),
-              }),
-        };
-        plants.push(active);
-      }
-      swing = undefined;
-      active = { ...active, end: time };
-      plants[plants.length - 1] = active;
-      targets[i]![index] = active.position;
-    }
-  }
-  return { plants, targets };
+      return { plants, targets };
+    };
   };
 }
 
 /*
  * One pinned foot and its bone's index.
  */
-interface IPinFoot {
+interface IPinLeg {
   foot: AutoMovieHumanoidBone;
   index: number;
+}
+
+/** A leg's bound contact classifier on a fixed ground. */
+interface IStaticPinLeg extends IPinLeg {
+  height: ReadContactHeight;
+}
+
+/** Elapsed seconds from each preceding sample. */
+function sampleSteps(times: readonly number[]): number[] {
+  return times.map(
+    (time: number, index: number): number =>
+      index === 0 ? 0 : time - times[index - 1]!,
+  );
 }
 
 /*
@@ -1161,28 +1203,23 @@ function stepVelocity(
 }
 
 /*
- * Contiguous `true` runs of a contact mask, as inclusive frame ranges.
+ * Contiguous runs of admitted heights, as inclusive sample index ranges.
  */
-function stanceRuns(contact: readonly boolean[]): Array<IStanceRunsResultItem> {
-  const runs: Array<IStanceRunsRun> = [];
+function stanceRuns(heights: readonly (number | null)[]): IStanceRun[] {
+  const runs: IStanceRun[] = [];
   let start: number = -1;
-  contact.forEach((inContact: boolean, index: number): void => {
-    if (inContact && start === -1) start = index;
-    else if (!inContact && start !== -1) {
+  heights.forEach((height: number | null, index: number): void => {
+    if (height !== null && start === -1) start = index;
+    else if (height === null && start !== -1) {
       runs.push({ start, end: index - 1 });
       start = -1;
     }
   });
-  if (start !== -1) runs.push({ start, end: contact.length - 1 });
+  if (start !== -1) runs.push({ start, end: heights.length - 1 });
   return runs;
 }
 
-interface IStanceRunsResultItem {
-  start: number;
-  end: number;
-}
-
-interface IStanceRunsRun {
+interface IStanceRun {
   start: number;
   end: number;
 }
@@ -1237,16 +1274,16 @@ function preparePlantedJoints(
       > = { skeleton, chain, topology, jointAxes: axes, restFrames };
       const place: (pose: IAutoMoviePose) => IAutoMoviePreparedChainPlant | null =
         AutoMovieEngineMotionPlanting.prepareChainPlant(source, poseResolution);
-      let fixed: AutoMovieEngineMotionPlanting.IChainConstants | null | undefined;
+      const fixed: AutoMovieEngineMotionPlanting.IChainConstants | null =
+        AutoMovieEngineMotionPlanting.prepareChainConstants(source);
       return {
         index: AutoMovieEngineBoneIndex[leg.foot],
         chain,
         place: (pose: IAutoMoviePose): IAutoMoviePreparedChainPlant | null => {
           const posed: IAutoMoviePreparedChainPlant | null = place(pose);
-          if (posed === null) return null;
-          if (fixed === undefined)
-            fixed = AutoMovieEngineMotionPlanting.prepareChainConstants(source);
-          return fixed === null ? posed : { ...posed, rig: fixed.rig };
+          return posed === null || fixed === null
+            ? posed
+            : { ...posed, rig: fixed.rig };
         },
       };
     },
@@ -1296,11 +1333,6 @@ interface IPlantedLeg {
  * One chain joint's rig-only members, prepared with the rig.
  */
 interface IChainRigJoint {
-  /*
-   * The joint's bone.
-   */
-  bone: AutoMovieHumanoidBone;
-
   /*
    * The skeleton's record of the bone, when it has one.
    */

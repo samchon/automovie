@@ -14,6 +14,7 @@ import {
 import type {
   IAutoMovieModelPart,
   IAutoMoviePhysicalShape,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -48,17 +49,23 @@ export function test_archetypes_animals_annular_fittings(): void {
     AutoMovieArchetypeHobble.create(0.04, {
       strap: 0.4,
     });
-  for (const side of ["leftCuff", "rightCuff"]) {
-    const at: IAutoMovieTransform = hobble.parts.find(
-      (part: IAutoMovieModelPart): boolean => part.id === side,
-    )!.transform!;
+  const cuffs = [
+    { id: "leftCuff", cannon: "leftForeCannon", anchor: -0.048 },
+    { id: "rightCuff", cannon: "rightForeCannon", anchor: 0.048 },
+  ].map(({ id, cannon, anchor }) => ({
+    id,
+    cannon,
+    anchor: { x: anchor, y: 0, z: 0 },
+    index: hobble.parts.findIndex((part) => part.id === id),
+    cells: hobble.parts
+      .map((part, index) => ({ id: part.id, index }))
+      .filter((part) => part.id.startsWith(id)),
+  }));
+  const hobbleShapes: IAutoMoviePhysicalShape[] = hobble.shapes();
+  for (const { id, index } of cuffs) {
     probes(
-      hobble
-        .shapes()
-        .filter((value: IAutoMoviePhysicalShape): boolean =>
-          value.id.startsWith(side),
-        ),
-      at,
+      hobbleShapes.filter((value) => value.id.startsWith(id)),
+      hobble.parts[index]!.transform!,
       0.04,
       0.008,
     );
@@ -99,6 +106,26 @@ export function test_archetypes_animals_annular_fittings(): void {
 
   const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
     AutoMovieArchetypeHorse.create({ tack: "bare" });
+  const pitch: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  const fittings = cuffs.map(({ id, cannon, anchor, cells }) => {
+    const part: IAutoMovieModelPart = horse.parts.find(
+      (candidate) => candidate.id === cannon,
+    )!;
+    if (
+      part.geometry.type !== "primitive" ||
+      (part.geometry.shape.type !== "cylinder" &&
+        part.geometry.shape.type !== "capsule")
+    )
+      throw new Error(`the cuff test needs the actual round cannon ${cannon}`);
+    const frame: IAutoMovieTransform = part.transform!;
+    const center: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(frame, {
+      x: 0,
+      y: part.geometry.shape.height / 2 - 0.05,
+      z: 0,
+    });
+    return { id, cells, anchor, center, rotation: frame.rotation };
+  });
   const carrier: ReturnType<
     typeof AutoMovieArchetypeRide.along<
       AutoMovieArchetypeEquine.Affordance,
@@ -117,44 +144,42 @@ export function test_archetypes_animals_annular_fittings(): void {
       archetype: horse,
       placement: {
         ...state.placement,
-        rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 1, y: 0, z: 0 },
-          18 * seconds,
-        ),
+        rotation: pitch(18 * seconds),
       },
     }),
   );
   const worn: ReturnType<typeof AutoMovieArchetypeEquineHobble.ride> =
     AutoMovieArchetypeEquineHobble.ride(hobble, carrier);
-  for (const time of [1.3, 0.2, 1.75, 0.2]) {
-    const actual = worn.at(time).archetype;
-    for (const id of ["leftCuff", "rightCuff"]) {
-      const sleeve: IAutoMovieModelPart[] = actual.parts.filter(
-        (part: IAutoMovieModelPart): boolean => part.id.startsWith(id),
-      );
-      const first: IAutoMovieTransform = sleeve[0]!.transform!;
+  for (const seconds of [1.3, 0.2, 1.75, 0.2]) {
+    const actual = worn.at(seconds).archetype;
+    const strap = actual.span("strap");
+    const halfAngle: number = (Math.PI * seconds) / 20;
+    const parent: IAutoMovieTransform = {
+      ...AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: seconds }),
+      rotation: { x: Math.sin(halfAngle), y: 0, z: 0, w: Math.cos(halfAngle) },
+    };
+    for (const { id, cells, anchor, center, rotation } of fittings) {
+      const expected: IAutoMovieTransform = {
+        translation: AutoMovieArchetypeFrame.point(parent, center),
+        rotation: AutoMovieEngineQuaternion.multiply(parent.rotation, rotation),
+        scale: parent.scale,
+      };
       TestValidator.predicate(
-        "every circumferential cell follows the same live cuff",
-        sleeve.length > 1 &&
-          sleeve.every(
-            (part: IAutoMovieModelPart): boolean =>
-              qclose(part.transform!.rotation, first.rotation, 1e-12) &&
-              vclose(part.transform!.translation, first.translation, 1e-12),
-          ),
-      );
-      const end: IAutoMovieVector3 =
-        id === "leftCuff" ? actual.span("strap").from : actual.span("strap").to;
-      TestValidator.predicate(
-        "the strap stays attached on the body's moving wall",
-        vclose(
-          end,
-          AutoMovieArchetypeFrame.point(first, {
-            x: id === "leftCuff" ? -0.048 : 0.048,
-            y: 0,
-            z: 0,
+        `${id} cells follow the cannon at ${seconds} seconds`,
+        cells.length > 1 &&
+          cells.every(({ id, index }): boolean => {
+            const part: IAutoMovieModelPart | undefined = actual.parts[index];
+            return (
+              part?.id === id &&
+              qclose(part.transform!.rotation, expected.rotation, 1e-12) &&
+              vclose(part.transform!.translation, expected.translation, 1e-12)
+            );
           }),
-          1e-12,
-        ),
+      );
+      const end: IAutoMovieVector3 = id === "leftCuff" ? strap.from : strap.to;
+      TestValidator.predicate(
+        `${id} strap end follows the cuff at ${seconds} seconds`,
+        vclose(end, AutoMovieArchetypeFrame.point(expected, anchor), 1e-12),
       );
     }
   }
@@ -174,22 +199,17 @@ function probes(
         (cell: IAutoMoviePhysicalShape): boolean => cell.kind === "hull",
       ),
   );
+  const distances: AutoMovieEnginePhysics.ISegmentDistance[] = cells.map(
+    (cell) =>
+      AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(cell)(IDENTITY),
+  );
   function distance(radial: number, angle: number = 0): number {
     const point: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(frame, {
       x: radial * Math.cos(angle),
       y: 0,
       z: radial * Math.sin(angle),
     });
-    return Math.min(
-      ...cells.map((cell: IAutoMoviePhysicalShape): number =>
-        AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-          IDENTITY,
-          cell,
-          point,
-          point,
-        ),
-      ),
-    );
+    return Math.min(...distances.map((read): number => read(point, point)));
   }
   TestValidator.predicate(
     "the central bore retains the actual inner radius",

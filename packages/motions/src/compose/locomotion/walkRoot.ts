@@ -21,7 +21,7 @@ import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
  */
 export function prepareWalkRoot(
   props: IProps,
-): Pick<IAutoMovieMotionHumanWalkSteps.IPlan, "root" | "amount"> {
+): IWalkRoot {
   const a: IAutoMovieVector3 =
     props.body.rest[AutoMovieEngineBoneIndex.leftFoot]!;
   const b: IAutoMovieVector3 =
@@ -110,7 +110,7 @@ export function prepareWalkRoot(
     props.stop,
     sheds,
   );
-  function planned(t: number): IAutoMovieVector3 {
+  function planned(t: number, film?: number): IAutoMovieVector3 {
     const yaw: number = props.yaw(t);
     const centre: IAutoMovieVector3 = prepareHumanFramePoint({
       origin: { x: 0, y: 0, z: 0 },
@@ -128,7 +128,7 @@ export function prepareWalkRoot(
           l *
           (props.bob.mean -
             props.bob.amplitude * Math.cos((2 * Math.PI * (t - middle)) / T));
-    const distance: number = props.progress(t);
+    const distance: number = props.progress(t, film);
     // Each heel-strike interval advances exactly its planned distance.
     // The spatial derivative 1 + contrast*cos is positive, including on
     // the shortened departure and arrival steps, and agrees across strikes.
@@ -158,9 +158,9 @@ export function prepareWalkRoot(
   };
   return {
     amount,
-    root: (t: number): IAutoMovieVector3 => {
+    root: (t: number, film?: number): IAutoMovieVector3 => {
       const fade: number = 1 - share(t / WalkPace.FIRST);
-      const point: IAutoMovieVector3 = planned(t);
+      const point: IAutoMovieVector3 = planned(t, film);
       return {
         x: point.x + offset.x * fade,
         y: point.y + offset.y * fade,
@@ -168,6 +168,11 @@ export function prepareWalkRoot(
       };
     },
   };
+}
+
+interface IWalkRoot {
+  root: (t: number, film?: number) => IAutoMovieVector3;
+  amount: IAutoMovieMotionHumanWalkSteps.IPlan["amount"];
 }
 
 /*
@@ -330,7 +335,7 @@ interface IProps {
   /*
    * Distance along the fixed path at each action second, metres.
    */
-  progress: (t: number) => number;
+  progress: (t: number, film?: number) => number;
 
   /*
    * Pelvis heading at each second, degrees.

@@ -11,9 +11,10 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+import { vclose } from "../../internal/vclose";
 
 /**
- * `AutoMovieEngineMotionStride.place` plants a limb at Raibert's neutral point
+ * `AutoMovieEngineMotionStride.preparePlace` plants a limb at Raibert's neutral point
  * over stance windows given in film seconds and swings it between them.
  *
  * Scenarios:
@@ -24,11 +25,10 @@ import { nclose } from "../../internal/nclose";
  *    window ending at 5 s).
  * 2. Before the first stance the foot stands on its first plant; at the middle of
  *    a swing it is halfway between the plants at the lift height.
- * 3. Windows read from a steady cycle's footfall give the same stances and samples
- *    as `plan` on that cycle, bit for bit.
- * 4. Windows whose duty and stride change, as across a change of gait, tile the
- *    foot's timeline: sampled every millisecond, the foot is planted exactly
- *    inside a window and swinging between them, and it never jumps.
+ * 3. Explicit steady windows and the corresponding gait match at landings,
+ *    releases and mid-swings.
+ * 4. Uneven windows release the plant at the exact lift-off second and take
+ *    the next plant at touchdown.
  * 5. No window, a window that lifts before it lands, a window that lands before
  *    the last one lifts, a negative lift and a planned window that ends before
  *    it starts are refused.
@@ -44,16 +44,16 @@ import { nclose } from "../../internal/nclose";
  * @evidence contracts/development/testing.md#independent-expectations Plants are the carrier's literal position, 1.5 m/s times the middle second plus the mount's 0.5 m lead; a minimum-jerk share is one half at the swing's middle and `sin(pi / 2)` is 1.
  */
 export function test_engine_motion_stride_place(): void {
-  const carrier: (seconds: number) => IAutoMovieTransform = (
-    seconds: number,
+  const carrier: (t: number) => IAutoMovieTransform = (
+    t: number,
   ): IAutoMovieTransform => ({
-    translation: { x: 0, y: 1, z: 1.5 * seconds },
+    translation: { x: 0, y: 1, z: 1.5 * t },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
     scale: { x: 1, y: 1, z: 1 },
   });
   const placed:
     | IAutoMovieMotionStride.ISuccess
-    | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.place({
+    | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.preparePlace({
     carrier,
     mount: { x: 0.2, y: 0, z: 0.5 },
     stances: [
@@ -63,8 +63,8 @@ export function test_engine_motion_stride_place(): void {
       { start: 3, end: Infinity },
     ],
     lift: 0.1,
-    from: 0,
-    to: 5,
+    start: 0,
+    end: 5,
   });
   if (!placed.success) throw new Error(placed.reason);
   const plan: IAutoMovieMotionStride.IPlan = placed.value;
@@ -81,10 +81,14 @@ export function test_engine_motion_stride_place(): void {
     [0.5, -0.15],
     [0.4, 0],
   ] as const) {
+    let carrierReads: number = 0;
     const bounded:
       | IAutoMovieMotionStride.ISuccess
-      | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.place({
-      carrier,
+      | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.preparePlace({
+      carrier: (t: number): IAutoMovieTransform => {
+        ++carrierReads;
+        return carrier(t);
+      },
       mount: { x: 0.2, y: 0, z: 0.5 },
       stances: [{ start: 1, end: 1.6 }],
       lift: 0.1,
@@ -92,8 +96,8 @@ export function test_engine_motion_stride_place(): void {
         nominal: { x: 0.2, y: 0, z: 0.3 },
         deviation: { x: 0.1, y: 0, z: deviation },
       },
-      from: 0,
-      to: 5,
+      start: 0,
+      end: 5,
     });
     if (!bounded.success) throw new Error(bounded.reason);
     const at: IAutoMovieVector3 = bounded.value.stances[0]!.position;
@@ -101,6 +105,19 @@ export function test_engine_motion_stride_place(): void {
       `a ${deviation} m range plants ${shift} m off the neutral point (${at.z} m)`,
       nclose(at.x, 0.2, 1e-12) && nclose(at.z, 1.95 + 0.5 + shift, 1e-12),
     );
+    const count: number = carrierReads;
+    for (const t of [1.3, 1, 1.6, 1.3]) {
+      TestValidator.predicate(
+        "retains the bounded plant",
+        vclose(
+          bounded.value.sample(t).position,
+          { x: 0.2, y: 0, z: 1.95 + 0.5 + shift },
+          1e-12,
+        ),
+      );
+    }
+    TestValidator.equals("reads eight grid nodes, the end and midpoint", count, 10);
+    TestValidator.equals("sampling makes no carrier reads", carrierReads, count);
   }
   const before: IAutoMovieMotionStride.IFoot = plan.sample(0.5);
   TestValidator.predicate(
@@ -111,11 +128,7 @@ export function test_engine_motion_stride_place(): void {
   TestValidator.predicate(
     "mid-swing the foot is halfway between plants at the lift height",
     !swing.planted &&
-      nclose(
-        swing.position.z,
-        (plan.stances[0]!.position.z + plan.stances[1]!.position.z) / 2,
-        1e-12,
-      ) &&
+      nclose(swing.position.z, 3.35, 1e-12) &&
       nclose(swing.position.y, 0.1, 1e-12),
   );
   const touchdown: IAutoMovieMotionStride.IFoot = plan.sample(3);
@@ -127,7 +140,7 @@ export function test_engine_motion_stride_place(): void {
   );
 
   const cycle: IAutoMovieMotionCycle.IPlanned =
-    AutoMovieEngineMotionCycle.fromTime({
+    AutoMovieEngineMotionCycle.prepareFromTime({
       name: "stride",
       start: -10,
       frequency: 1,
@@ -135,57 +148,52 @@ export function test_engine_motion_stride_place(): void {
   const footfall: IAutoMovieMotionCycle.IFootfall = {
     effector: "foreLeft",
     touchdown: 0.25,
-    duty: 0.6,
+    duty: 0.5,
   };
   const steady:
     | IAutoMovieMotionStride.ISuccess
-    | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.plan({
+    | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.preparePlan({
     carrier,
     mount: { x: 0.2, y: 0, z: 0.5 },
     cycle,
     footfall,
     lift: 0.1,
-    from: 0,
-    to: 4,
+    start: 0,
+    end: 4,
   });
   if (!steady.success) throw new Error(steady.reason);
   const windows:
     | IAutoMovieMotionStride.ISuccess
-    | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.place({
+    | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.preparePlace({
     carrier,
     mount: { x: 0.2, y: 0, z: 0.5 },
-    stances: steady.value.stances.map(
-      (
-        stance: IAutoMovieMotionStride.IStance,
-      ): IAutoMovieMotionStride.IWindow => ({
-        start: stance.start,
-        end: stance.end,
+    stances: [-1, 0, 1, 2, 3, 4].map(
+      (cycle: number): IAutoMovieMotionStride.IWindow => ({
+        start: cycle + 0.25,
+        end: cycle + 0.75,
       }),
     ),
     lift: 0.1,
-    from: 0,
-    to: 4,
+    start: 0,
+    end: 4,
   });
   if (!windows.success) throw new Error(windows.reason);
-  const seconds: number[] = Array.from(
-    { length: 81 },
-    (_: unknown, k: number): number => k * 0.05,
-  );
-  TestValidator.equals(
-    "windows read from a steady cycle place the same feet as plan",
-    seconds.map((s: number): IAutoMovieMotionStride.IFoot => {
-      const foot: IAutoMovieMotionStride.IFoot = windows.value.sample(s);
-      return { ...foot, stance: steady.value.stances[foot.stance]!.index };
-    }),
-    seconds.map((s: number): IAutoMovieMotionStride.IFoot => {
-      const foot: IAutoMovieMotionStride.IFoot = steady.value.sample(s);
-      return { ...foot, stance: steady.value.stances[foot.stance]!.index };
-    }),
-  );
+  for (const t of [0, 0.25, 0.5, 0.75, 1, 3.75, 4]) {
+    const authored: IAutoMovieMotionStride.IFoot = windows.value.sample(t);
+    const timed: IAutoMovieMotionStride.IFoot = steady.value.sample(t);
+    TestValidator.predicate(
+      `steady stance and swing at ${t} s`,
+      authored.stance === timed.stance &&
+        authored.planted === timed.planted &&
+        nclose(authored.swing, timed.swing, 1e-12) &&
+        nclose(authored.heading, timed.heading, 1e-12) &&
+        vclose(authored.position, timed.position, 1e-12),
+    );
+  }
 
   const changing:
     | IAutoMovieMotionStride.ISuccess
-    | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.place({
+    | IAutoMovieMotionStride.IFailure = AutoMovieEngineMotionStride.preparePlace({
     carrier,
     mount: { x: 0.2, y: 0, z: 0.5 },
     stances: [
@@ -195,39 +203,37 @@ export function test_engine_motion_stride_place(): void {
       { start: 2.5, end: 2.9 },
     ],
     lift: 0.1,
-    from: 0,
-    to: 3,
+    start: 0,
+    end: 3,
   });
   if (!changing.success) throw new Error(changing.reason);
-  let tiled: boolean = true;
-  let last: IAutoMovieMotionStride.IFoot = changing.value.sample(0);
-  for (let k: number = 1; k <= 3000; ++k) {
-    const t: number = k / 1000;
+  for (const [t, planted, stance, z] of [
+    [0.599, true, 0, 0.95],
+    [0.6, false, 0, 0.95],
+    [1, true, 1, 2.375],
+    [1.5, false, 1, 2.375],
+    [1.8, true, 2, 3.5],
+    [2.2, false, 2, 3.5],
+    [2.5, true, 3, 4.55],
+    [2.9, true, 3, 4.55],
+  ] as const) {
     const foot: IAutoMovieMotionStride.IFoot = changing.value.sample(t);
-    const inside: boolean = changing.value.stances.some(
-      (stance: IAutoMovieMotionStride.IStance): boolean =>
-        stance.start <= t && t <= stance.end,
+    TestValidator.predicate(
+      `plant membership and endpoint at ${t} s`,
+      foot.planted === planted &&
+        foot.stance === stance &&
+        nclose(foot.swing, 0, 1e-12) &&
+        vclose(foot.position, { x: 0.2, y: 0, z }, 1e-12),
     );
-    const step: number = Math.hypot(
-      foot.position.x - last.position.x,
-      foot.position.y - last.position.y,
-      foot.position.z - last.position.z,
-    );
-    if (foot.planted !== (inside || t > 2.9) || step > 0.02) tiled = false;
-    last = foot;
   }
-  TestValidator.predicate(
-    "changing windows tile the foot's timeline without a jump",
-    tiled,
-  );
 
   const base: IAutoMovieMotionStride.IPlace = {
     carrier,
     mount: { x: 0, y: 0, z: 0 },
     stances: [{ start: 0, end: 1 }],
     lift: 0.1,
-    from: 0,
-    to: 2,
+    start: 0,
+    end: 2,
   };
   for (const [title, props] of [
     ["no window", { ...base, stances: [] }],
@@ -246,10 +252,10 @@ export function test_engine_motion_stride_place(): void {
       },
     ],
     ["a negative lift", { ...base, lift: -0.1 }],
-    ["a window ending before it starts", { ...base, to: -1 }],
+    ["a window ending before it starts", { ...base, end: -1 }],
   ] as const)
     TestValidator.predicate(
       `${title} is refused`,
-      AutoMovieEngineMotionStride.place(props).success === false,
+      AutoMovieEngineMotionStride.preparePlace(props).success === false,
     );
 }

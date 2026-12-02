@@ -18,9 +18,9 @@ const ROUNDING: number = 1e-12;
 const H: number = 1e-6;
 
 /**
- * `minimumJerk` is Flash and Hogan's (1985) normalised rest-to-rest movement,
+ * `prepareMinimumJerk` prepares Flash and Hogan's (1985) normalised rest-to-rest movement,
  * `s(u) = u³ (10 − 15 u + 6 u²)` with rate `30 u² (1 − u)²`, held at its ends;
- * `superposeMinimumJerk` sums such units, each its own start, duration and
+ * `prepareSuperposeMinimumJerk` prepares a sum of such units, each its own start, end and
  * displacement (Flash and Henis 1991), so overlapping units add.
  *
  * Scenarios:
@@ -43,21 +43,15 @@ const H: number = 1e-6;
  */
 export function test_engine_motion_minimum_jerk(): void {
   // 1. The normalised unit.
+  const { share, rate } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const remainder = AutoMovieEngineMotionSampling.prepareMinimumJerkRemainder();
   TestValidator.predicate(
     "the closed form, clamped",
     [-1, 0, 0.25, 0.5, 0.75, 1, 2].every((t: number): boolean => {
       const u: number = Math.max(0, Math.min(1, t));
       return (
-        nclose(
-          AutoMovieEngineMotionSampling.minimumJerkShare(t),
-          u ** 3 * (10 - 15 * u + 6 * u * u),
-          ROUNDING,
-        ) &&
-        nclose(
-          AutoMovieEngineMotionSampling.minimumJerkRate(t),
-          30 * u * u * (1 - u) ** 2,
-          ROUNDING,
-        )
+        nclose(share(t), u ** 3 * (10 - 15 * u + 6 * u * u), ROUNDING) &&
+        nclose(rate(t), 30 * u * u * (1 - u) ** 2, ROUNDING)
       );
     }),
   );
@@ -73,18 +67,17 @@ export function test_engine_motion_minimum_jerk(): void {
   TestValidator.predicate(
     "the remaining factor stays representable before a tiny phase is cubed",
     remainders.every(([phase, expected]: [number, number]): boolean =>
-      nclose(
-        AutoMovieEngineMotionSampling.minimumJerkRemainder(phase),
-        expected,
-        0,
-      ),
+      nclose(remainder(phase), expected, 0),
     ),
   );
 
   // 2. No unit.
   const origin: IAutoMovieVector3 = { x: 3, y: 2, z: 1 };
   const empty: IAutoMovieVector3 =
-    AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(origin, [], 0);
+    AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition([])(
+      origin,
+      0,
+    );
   TestValidator.predicate(
     "no unit leaves the origin",
     empty !== origin && empty.x === 3 && empty.y === 2 && empty.z === 1,
@@ -92,22 +85,20 @@ export function test_engine_motion_minimum_jerk(): void {
 
   // 3. Two units in turn.
   const units: IAutoMovieSuperposeMinimumJerk.IUnit[] = [
-    { start: 0, duration: 1, displacement: { x: 2, y: 0, z: 0 } },
-    { start: 1, duration: 1, displacement: { x: 0, y: -1, z: 0 } },
+    { start: 0, end: 1, displacement: { x: 2, y: 0, z: 0 } },
+    { start: 1, end: 2, displacement: { x: 0, y: -1, z: 0 } },
   ];
-  function at(t: number): IAutoMovieSuperposeMinimumJerk.IState {
-    return AutoMovieEngineMotionTrajectory.superposeMinimumJerk(
-      origin,
-      units,
-      t,
-    );
-  }
+  const at = AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerk(
+    units,
+  ).bind(undefined, origin);
+  const midpoint: IAutoMovieSuperposeMinimumJerk.IState = at(0.5);
+  const seam: IAutoMovieSuperposeMinimumJerk.IState = at(1);
   TestValidator.predicate(
     "two units in turn",
-    nclose(at(0.5).position.x, 4, ROUNDING) &&
-      nclose(at(0.5).velocity.x, 3.75, ROUNDING) &&
-      nclose(at(1).position.x, 5, ROUNDING) &&
-      nclose(at(1).velocity.x, 0, ROUNDING) &&
+    nclose(midpoint.position.x, 4, ROUNDING) &&
+      nclose(midpoint.velocity.x, 3.75, ROUNDING) &&
+      nclose(seam.position.x, 5, ROUNDING) &&
+      nclose(seam.velocity.x, 0, ROUNDING) &&
       nclose(at(2).position.y, 1, ROUNDING) &&
       nclose(at(1e9).position.y, 1, ROUNDING),
   );
@@ -115,31 +106,25 @@ export function test_engine_motion_minimum_jerk(): void {
   // 4. Overlapping units.
   const overlapping: IAutoMovieSuperposeMinimumJerk.IUnit[] = [
     units[0]!,
-    { ...units[1]!, start: 0.25 },
+    { ...units[1]!, start: 0.25, end: 1.25 },
   ];
-  const point: IAutoMovieVector3 =
-    AutoMovieEngineMotionTrajectory.superposeMinimumJerkPosition(
-      origin,
+  const overlapAt =
+    AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerk(
       overlapping,
-      0.5,
-    );
+    ).bind(undefined, origin);
+  const point: IAutoMovieVector3 =
+    AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition(
+      overlapping,
+    )(origin, 0.5);
   TestValidator.predicate(
     "overlapping units add and carry across their seams",
     nclose(point.x, 4, ROUNDING) &&
       nclose(point.y, 2 - 53 / 512, ROUNDING) &&
       [0.25, 1, 1.25].every((seam: number): boolean => {
         const left: IAutoMovieSuperposeMinimumJerk.IState =
-          AutoMovieEngineMotionTrajectory.superposeMinimumJerk(
-            origin,
-            overlapping,
-            seam - H,
-          );
+          overlapAt(seam - H);
         const right: IAutoMovieSuperposeMinimumJerk.IState =
-          AutoMovieEngineMotionTrajectory.superposeMinimumJerk(
-            origin,
-            overlapping,
-            seam + H,
-          );
+          overlapAt(seam + H);
         return (["x", "y"] satisfies (keyof IAutoMovieVector3)[]).every(
           (axis: keyof IAutoMovieVector3): boolean =>
             Math.abs(left.position[axis] - right.position[axis]) <= 2 * H * 4 &&
@@ -156,11 +141,9 @@ export function test_engine_motion_minimum_jerk(): void {
     "a unit of no duration is refused",
     throwsError(
       (): IAutoMovieSuperposeMinimumJerk.IState =>
-        AutoMovieEngineMotionTrajectory.superposeMinimumJerk(
-          origin,
-          [{ ...units[1]!, duration: 0 }],
-          1,
-        ),
+        AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerk([
+          { ...units[1]!, end: units[1]!.start },
+        ])(origin, 1),
     ),
   );
 }

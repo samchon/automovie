@@ -1,4 +1,10 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineQuaternion, AutoMovieEngineSkeletonPose } from "@automovie/engine";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineHumanoidJointAxes,
+  AutoMovieEngineHumanoidRestFrame,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineSkeletonPose,
+} from "@automovie/engine";
 import {
   IAutoMovieAttachment,
   IAutoMoviePose,
@@ -18,7 +24,7 @@ import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 
 /**
- * `AutoMovieEngineSkeletonPose.resolveAttachment`: the cross-skeleton joint that fixes a child model's root
+ * `AutoMovieEngineSkeletonPose.prepareResolveAttachment`: the cross-skeleton joint that fixes a child model's root
  * into a bone of a posed parent (a rider in a horse's saddle). It runs FK on
  * the parent, reads the attachment bone's world position + orientation, and
  * composes the offset into that frame.
@@ -42,7 +48,7 @@ import { vclose } from "../../internal/vclose";
  *    rig-space FK. No displayed hand is observed by this CPU case.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Covers rest and rotated attachments, offset and scale ownership, missing bones and clinical frame conversion.
- * @evidence contracts/development/testing.md#behavioral-verification Calls resolveAttachment with a named skeleton joint, offset transforms and parent poses. It edits one returned scale and compares clinical and raw rig-space paths.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls prepareResolveAttachment with a named skeleton joint, offset transforms and parent poses. It edits one returned scale and compares clinical and raw rig-space paths.
  * @evidence contracts/development/testing.md#independent-expectations The stacked neutral offsets sum to 1.4 metres. A +Y quarter turn carries a +Z offset to +X, whose sign distinguishes the frame convention. The framed FK comparison is a numerical reference for the clinical attachment.
  */
 export function test_engine_kinematics_resolve_attachment(): void {
@@ -56,7 +62,11 @@ export function test_engine_kinematics_resolve_attachment(): void {
     scale: { x: 2, y: 2, z: 2 },
   };
   const att1: IAutoMovieAttachment = { parentBone: "chest", offset: idOffset };
-  const r1: IAutoMovieTransform = AutoMovieEngineSkeletonPose.resolveAttachment(restPose, skeleton, att1);
+  const attachAtChest = AutoMovieEngineSkeletonPose.prepareResolveAttachment(
+    skeleton,
+    att1,
+  );
+  const r1: IAutoMovieTransform = attachAtChest(restPose);
   TestValidator.equals(
     "child sits on chest world pos (0,1.4,0)",
     namedFacts([
@@ -90,7 +100,11 @@ export function test_engine_kinematics_resolve_attachment(): void {
       scale: { x: 1, y: 1, z: 1 },
     },
   };
-  const r2: IAutoMovieTransform = AutoMovieEngineSkeletonPose.resolveAttachment(restPose, skeleton, att2);
+  const attachSeat = AutoMovieEngineSkeletonPose.prepareResolveAttachment(
+    skeleton,
+    att2,
+  );
+  const r2: IAutoMovieTransform = attachSeat(restPose);
   TestValidator.equals(
     "seat offset added to chest pos",
     namedFacts([
@@ -102,16 +116,17 @@ export function test_engine_kinematics_resolve_attachment(): void {
 
   // 3. yaw the whole rig via the pose root: child inherits the bone's world
   //    rotation and the offset is carried into that frame
-  const yaw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    90,
-  );
+  const yaw: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0,
+    y: 1,
+    z: 0,
+  })(90);
   const yawed: IAutoMoviePose = makePose([], {
     translation: { x: 0, y: 0, z: 0 },
     rotation: yaw,
     scale: { x: 1, y: 1, z: 1 },
   });
-  const r3: IAutoMovieTransform = AutoMovieEngineSkeletonPose.resolveAttachment(yawed, skeleton, att2);
+  const r3: IAutoMovieTransform = attachSeat(yawed);
 
   // A +Y quarter-turn maps +Z to +X and leaves Y unchanged.
   TestValidator.predicate(
@@ -137,12 +152,10 @@ export function test_engine_kinematics_resolve_attachment(): void {
     "attaching to a missing bone throws",
     throwsError(
       (): IAutoMovieTransform =>
-        AutoMovieEngineSkeletonPose.resolveAttachment(
-          restPose,
-          skeleton,
-          { parentBone: "rightFoot", offset: idOffset },
-          undefined,
-        ),
+        AutoMovieEngineSkeletonPose.prepareResolveAttachment(skeleton, {
+          parentBone: "rightFoot",
+          offset: idOffset,
+        })(restPose),
       'parent bone "rightFoot" is not in the skeleton',
     ),
   );
@@ -150,34 +163,38 @@ export function test_engine_kinematics_resolve_attachment(): void {
   // a referenced bone the fixture DOES have, with a non-rest articulation, also
   // resolves (exercises the jointAxes-less articulation path through FK)
   const posed: IAutoMoviePose = makePose([joint("spine", { flexion: 20 })]);
-  AutoMovieEngineSkeletonPose.resolveAttachment(posed, skeleton, att1);
+  attachAtChest(posed);
 
-  // 5. clinical parent pose → same FK path as the renderer/player
+  // 5. clinical parent pose through the numerical rest-frame table
   const raised: IAutoMoviePose = makePose([
     joint("leftUpperArm", { abduction: 180 }),
   ]);
-  const framed: IAutoMovieTransform = AutoMovieEngineSkeletonPose.resolveAttachment(
-    raised,
-    skeleton,
-    { parentBone: "leftHand", offset: idOffset },
-    AutoMovieEngineHumanoidJointAxes,
-    AutoMovieEngineHumanoidRestFrame,
-  );
-  const raw: IAutoMovieTransform = AutoMovieEngineSkeletonPose.resolveAttachment(
-    raised,
-    skeleton,
-    { parentBone: "leftHand", offset: idOffset },
-    AutoMovieEngineHumanoidJointAxes,
-  );
-  const visibleHand: IAutoMovieResolvedBone = AutoMovieEngineKinematics.resolvePose(
-    raised,
-    skeleton,
-    AutoMovieEngineHumanoidJointAxes,
-    AutoMovieEngineHumanoidRestFrame,
-  ).find((r: IAutoMovieResolvedBone): boolean => r.bone === "leftHand")!;
+  const hand: IAutoMovieAttachment = {
+    parentBone: "leftHand",
+    offset: idOffset,
+  };
+  const framed: IAutoMovieTransform =
+    AutoMovieEngineSkeletonPose.prepareResolveAttachment(
+      skeleton,
+      hand,
+      AutoMovieEngineHumanoidJointAxes,
+      AutoMovieEngineHumanoidRestFrame,
+    )(raised);
+  const raw: IAutoMovieTransform =
+    AutoMovieEngineSkeletonPose.prepareResolveAttachment(
+      skeleton,
+      hand,
+      AutoMovieEngineHumanoidJointAxes,
+    )(raised);
+  const resolvedHand: IAutoMovieResolvedBone =
+    AutoMovieEngineKinematics.prepareResolvePose(
+      skeleton,
+      AutoMovieEngineHumanoidJointAxes,
+      AutoMovieEngineHumanoidRestFrame,
+    )(raised).find((bone: IAutoMovieResolvedBone) => bone.bone === "leftHand")!;
   TestValidator.predicate(
     "rest-framed attachment matches the numerical framed hand",
-    vclose(framed.translation, visibleHand.worldPosition, 1e-9),
+    vclose(framed.translation, resolvedHand.worldPosition, 1e-9),
   );
   TestValidator.predicate(
     "clinical attachment differs from raw rig-space FK",

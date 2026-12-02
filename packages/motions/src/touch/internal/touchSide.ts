@@ -94,11 +94,11 @@ export function touchSide(
     );
     const hang: IAutoMovieVector3 =
       AutoMovieMotionHumanBend.prepareHang(body, side)(entry);
-    const solve = AutoMovieMotionHumanBend.prepareSolve({
+    const solve = AutoMovieMotionHumanBend.prepareSolveAt({
       body,
       side,
       fallback: "hang",
-    });
+    })({ posture: entry, trunk });
     const strain = AutoMovieMotionHumanBend.prepareStrain({ body, side });
     return (target: IAutoMovieMotionTarget): number => {
       const laid: touchHold.ILaid = lay(side, target);
@@ -114,13 +114,13 @@ export function touchSide(
         placed(target, false)(entry, 0),
         hang,
       );
-      const moment: Parameters<typeof solve>[0] = {
+      const moment: Parameters<typeof strain>[0] = {
         posture: entry,
         trunk,
         point: goal.point,
         ...(goal.rotation === undefined ? {} : { rotation: goal.rotation }),
       };
-      return strain(moment, solve(moment));
+      return strain(moment, solve(goal));
     };
   }
   // One hand's strain on one region: a hand on its own arm is infinite and is

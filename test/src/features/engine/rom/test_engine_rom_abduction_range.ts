@@ -27,19 +27,20 @@ const FLEXED: IAutoMovieJointConstraint = {
  * 4. No abduction range gives null, and no flexed rule gives the plain range.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names intermediate and saturated flexion, absent flexion, and missing range and flexed controls.
- * @evidence contracts/development/testing.md#behavioral-verification Calls Kinematics.abductionRange on typed ROM records at fixed flexion values, then inspects both interval bounds and absence.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls Kinematics.prepareAbductionRange on typed ROM records at fixed flexion values, then inspects both interval bounds and absence.
  * @evidence contracts/development/testing.md#independent-expectations Flexion 45 is half of the authored 90-degree target, so the upper limit grows from 20 to 40 and the lower stays -10. Flexion 200 saturates at the authored upper limit 60.
  */
 export function test_engine_rom_abduction_range(): void {
+  const read = AutoMovieEngineKinematics.prepareAbductionRange(FLEXED);
+  const half = read(45);
   TestValidator.predicate(
     "half share",
-    nclose(AutoMovieEngineKinematics.abductionRange(FLEXED, 45)!.max, 40, ROUNDING) &&
-      AutoMovieEngineKinematics.abductionRange(FLEXED, 45)!.min === -10,
+    half !== null && nclose(half.max, 40, ROUNDING) && half.min === -10,
   );
-  TestValidator.equals("a clamped share", AutoMovieEngineKinematics.abductionRange(FLEXED, 200)!.max, 60);
+  TestValidator.equals("a clamped share", read(200)!.max, 60);
   TestValidator.equals(
     "no flexion",
-    [AutoMovieEngineKinematics.abductionRange(FLEXED, null), AutoMovieEngineKinematics.abductionRange(FLEXED, 0)],
+    [read(null), read(0)],
     [
       { min: -10, max: 20 },
       { min: -10, max: 20 },
@@ -47,7 +48,13 @@ export function test_engine_rom_abduction_range(): void {
   );
   TestValidator.predicate(
     "no range or no rule",
-    AutoMovieEngineKinematics.abductionRange({ ...FLEXED, abduction: null }, 45) === null &&
-      AutoMovieEngineKinematics.abductionRange({ ...FLEXED, abductionFlexed: null }, 45)!.max === 20,
+    AutoMovieEngineKinematics.prepareAbductionRange({
+      ...FLEXED,
+      abduction: null,
+    })(45) === null &&
+      AutoMovieEngineKinematics.prepareAbductionRange({
+        ...FLEXED,
+        abductionFlexed: null,
+      })(45)!.max === 20,
   );
 }

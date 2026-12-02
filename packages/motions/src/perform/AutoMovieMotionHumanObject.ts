@@ -11,7 +11,6 @@ import {
 import type {
   AutoMovieAffordanceKind,
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -412,39 +411,46 @@ export namespace AutoMovieMotionHumanObject {
   }
 
   /**
-   * Where a hand holds a prop on posed bones: the hand's grip socket, turned
-   * as the hand bone is, or the bone a worn span rides (a strap on a
-   * shoulder).
+   * Bind a prop attachment to its displayed bone.
    *
-   * @param body The body the bones are of.
-   * @param grip The holding hand, and the bone of a worn span when it rides
-   *   one.
-   * @returns The reader of the frame on the posed bones, world metres; a prop
-   *   held at a fixed offset is that offset composed on it.
+   * The reader requires this body's resolved bones with the selected slot
+   * present. A grip socket places its local point on its declared bone and
+   * uses that bone's world rotation. Each result owns its position and rotation.
    */
   export function prepareGrip(
     body: IAutoMovieMotionHumanBody,
-    grip: IGrip,
+    grip: IAutoMovieMotionHumanObject.IGrip,
   ): (bones: IAutoMovieResolvedBones) => IAutoMovieRigidTransform {
     return HumanPropHold.prepareFrame(body, grip);
   }
 
   /**
-   * The frame of a prop held as one rigid thing in both of a performer's hands
-   * (a pole, a tray, a rifle), so that neither hand alone turns it.
+   * Bind the fixed offsets for a two-handed prop fit.
    *
-   * Each hand's offset puts its grip socket at a fixed point of the prop. The
-   * prop's frame lays the line between those two points on the line between
-   * the two sockets, its middle on theirs, and its roll about that line halfway
-   * between the rolls the two hands give it, since two points fix a rigid body
-   * but for that roll.
+   * For each grip, take `inverse(handWorld) · propWorld` at closure. The fit
+   * snapshots these offsets for the hold. It centers the prop's grip points on
+   * the socket midpoint and preserves their spacing.
    *
-   * @param a The hand that carries the prop.
-   * @param b The other hand.
-   * @returns The prop's world frame.
+   * The fit blends the two implied rotations halfway, then turns the grip line
+   * onto the socket line. A span shorter than 1 nm leaves the blend. Directions
+   * whose angle has sine below 1e-9 count as collinear. Parallel directions
+   * leave the blend. Opposed directions turn about the blended prop's +Y
+   * projected across the line, with +X as fallback.
+   *
+   * @returns A reader from the two displayed world grip frames, in offset
+   *   order, to a fresh world prop frame.
    */
-  export function held(a: IHeld, b: IHeld): IAutoMovieRigidTransform {
-    return HumanPropHold.fit(a, b);
+  export function prepareHeld(
+    offsetA: IAutoMovieRigidTransform,
+    offsetB: IAutoMovieRigidTransform,
+  ): (
+    handA: IAutoMovieRigidTransform,
+    handB: IAutoMovieRigidTransform,
+  ) => IAutoMovieRigidTransform {
+    return HumanPropHold.prepareFit(
+      HumanPropHold.prepareOffset<[]>(offsetA),
+      HumanPropHold.prepareOffset<[]>(offsetB),
+    );
   }
 
   /**
@@ -770,24 +776,6 @@ export namespace AutoMovieMotionHumanObject {
         fix: "move the point onto the surface, or read another surface",
       };
     return { success: true, height: local.y, inside: edge };
-  }
-
-  /** The hand that holds a prop, and the bone a worn span rides. */
-  export interface IGrip {
-    /** The holding hand. */
-    side: AutoMovieHumanSide;
-
-    /** The bone a worn span rides; the hand's grip socket when absent. */
-    bone?: AutoMovieHumanoidBone;
-  }
-
-  /** One hand on a prop held in both. */
-  export interface IHeld {
-    /** The hand's grip socket, world metres ({@link grip}). */
-    hand: IAutoMovieRigidTransform;
-
-    /** The prop's frame in that grip frame, kept since the grip closed. */
-    offset: IAutoMovieRigidTransform;
   }
 
   /*

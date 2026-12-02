@@ -10,31 +10,35 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 
 /**
- * Bases carried by moving sites, for any carried entity: a rider, a driver, a
- * passenger, an animal on a trailer, a load on a bed.
+ * Place a carried base on a moving site and compute its balance lean.
  */
 export namespace AutoMovieEngineMotionRide {
   /**
-   * Prepare the carried base: the root on the site, and the lean the site's
-   * acceleration asks for.
+   * Prepare a root at a fixed pose in the site's frame.
    *
-   * The root is the site's frame composed with `offset`, so it rides the site
-   * exactly. A body standing or sitting on a support that accelerates
-   * horizontally by `a_h` keeps its centre of mass over the support only by
-   * inclining by the inverted pendulum's balance angle `atan(|a_h| / g)` into
-   * the acceleration (the d'Alembert force `-m a_h` balancing gravity's
-   * moment); the lean is that angle times `share`, about the world horizontal
-   * axis `up × a_h`. The vertical part of the acceleration changes the load,
-   * not the angle, and is left out. A pure function of its input.
+   * The world root composes the site frame with the seat-relative offset.
+   * This is Drake's `RigidTransform::operator*` at `a09e1934c7ef` in
+   * `math/rigid_transform.h`.
    *
-   * @param props The root's offset on the site, the response share and gravity.
-   * @returns The reader of the site's sample at a film second: the carried
-   *   root, the lean rotation and its angle.
+   * The lean tips world up toward the site's horizontal acceleration
+   * `a_h` by the inverted pendulum angle `share * atan(|a_h| / gravity)`.
+   * Apply the lean separately to the carried body.
+   *
+   * @param props Site-relative offset in metres, response share and gravity in
+   *   metres per second squared.
+   * @returns A reader of the site's world frame and acceleration at one
+   *   second on its source clock. The lean angle is in degrees.
    */
   export function prepareBase(
     props: Omit<IAutoMovieMotionRide.IBase, "site">,
   ): (site: IAutoMovieMotionFrameSample) => IAutoMovieMotionRide.IResult {
-    const { offset, share, gravity } = props;
+    const { share, gravity } = props;
+    const position: IAutoMovieVector3 = { ...props.offset.position };
+    const rotation: IAutoMovieQuaternion = { ...props.offset.rotation };
+    const balance: ReturnType<typeof prepareBalance> = prepareBalance(
+      share,
+      gravity,
+    );
     return (
       site: IAutoMovieMotionFrameSample,
     ): IAutoMovieMotionRide.IResult => {
@@ -44,38 +48,44 @@ export namespace AutoMovieEngineMotionRide {
           frame.position,
           AutoMovieEngineQuaternion.rotateVector(
             frame.rotation,
-            offset.position,
+            position,
           ),
         ),
         rotation: AutoMovieEngineQuaternion.multiply(
           frame.rotation,
-          offset.rotation,
+          rotation,
         ),
       };
-      const horizontal: IAutoMovieVector3 = {
-        x: site.acceleration.x,
-        y: 0,
-        z: site.acceleration.z,
-      };
-      const magnitude: number = AutoMovieEngineVector3.length(horizontal);
-      if (magnitude === 0 || share === 0)
-        return { root, lean: IDENTITY, angle: 0 };
-      const angle: number =
-        (share * Math.atan(magnitude / gravity) * 180) / Math.PI;
-      // up × a_h tips +Y toward a_h by the right-hand rule.
-      const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-        UP,
-        horizontal,
-      );
-      return {
-        root,
-        lean: AutoMovieEngineQuaternion.prepareAxisAngle(axis)(angle),
-        angle,
-      };
+      return balance(root, site.acceleration);
     };
   }
 }
 
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+/** Prepare the world balance rotation from a site's horizontal acceleration. */
+function prepareBalance(
+  share: number,
+  gravity: number,
+): (
+  root: IAutoMovieRigidTransform,
+  acceleration: IAutoMovieVector3,
+) => IAutoMovieMotionRide.IResult {
+  function level(root: IAutoMovieRigidTransform): IAutoMovieMotionRide.IResult {
+    return { root, lean: AutoMovieEngineQuaternion.identity(), angle: 0 };
+  }
+  if (share === 0) return level;
+  return (
+    root: IAutoMovieRigidTransform,
+    { x, z }: IAutoMovieVector3,
+  ): IAutoMovieMotionRide.IResult => {
+    const axis: IAutoMovieVector3 = { x: z, y: 0, z: -x };
+    const magnitude: number = AutoMovieEngineVector3.length(axis);
+    if (magnitude === 0) return level(root);
+    const angle: number =
+      (share * Math.atan(magnitude / gravity) * 180) / Math.PI;
+    return {
+      root,
+      lean: AutoMovieEngineQuaternion.prepareAxisAngle(axis)(angle),
+      angle,
+    };
+  };
+}

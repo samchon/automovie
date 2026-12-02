@@ -6,6 +6,8 @@ An audit measures progress from the work itself. Never interrupt a worker to ask
 
 Audit every 10 minutes from the first assignment. Bound every wait by the next audit, and keep the cadence when one runs late.
 
+With [subject groups](supervisor.md#subject-groups), each middle manager audits and reports its group's work. The lead reviews those findings and audits changes and checks shared across groups.
+
 Read each clock time you write from the system clock in the same step, with its offset.
 
 1. Inspect the work.

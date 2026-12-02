@@ -1,7 +1,6 @@
 import {
   AutoMovieEngineMotionWarp,
   AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionWarp,
@@ -12,6 +11,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 
 /**
@@ -35,20 +35,21 @@ import { vclose } from "../../internal/vclose";
  * 5. Over a path that runs 0.3 m along +X for 1 s, halts for 1 s and runs
  *    0.1 m along +Z for 1 s, the skew share is the length travelled over
  *    0.4 m: 0.375 at 0.5 s, 0.75 throughout the halt, 1 at the end; a still
- *    path takes the time share.
+ *    path takes the time share. Only preparation reads path points. A
+ *    nonadvancing window or nonpositive sample step fails there.
  * 6. A scale from (0, 0, 0) through (1, 0, 2) onto (2, 0.5, 1) gives factors
  *    (2, 1, 0.5) and leaves the 0.5 m along y, which the path does not
  *    travel, as residual.
- * 7. `apply` adds the share of the translation; `rotate` turns the heading by
- *    the share of the turn about world +Y and keeps a pitch.
+ * 7. A prepared displacement stays bound while applying weights to live
+ *    points and rotations. Turning about world +Y preserves pitch.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the wrap, the pivot, the facing turn, the mask, the shares, the skew over a halt, the scale and the application.
  * @evidence contracts/development/testing.md#behavioral-verification Calls each public member on stated frames and paths and reads the results.
  * @evidence contracts/development/testing.md#independent-expectations Expected values are differences of the stated headings and points, the minimum-jerk polynomial, path lengths summed by hand and the ratios of travels.
  */
 export function test_engine_motion_warp(): void {
-  const yaw = (degrees: number): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, degrees);
+  const yaw: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const heading = (q: IAutoMovieQuaternion): number => {
     const f: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(q, {
       x: 0,
@@ -68,7 +69,7 @@ export function test_engine_motion_warp(): void {
 
   // 1. The wrapped turn, the translation and the pivot's identity.
   const plain: IAutoMovieMotionWarp.IDisplacement =
-    AutoMovieEngineMotionWarp.displacement(landing, target);
+    AutoMovieEngineMotionWarp.prepareDisplacement()(landing, target);
   TestValidator.predicate(
     "the turn wraps and the translation is the difference",
     nclose(plain.yaw, 30, 1e-9) &&
@@ -76,39 +77,34 @@ export function test_engine_motion_warp(): void {
   );
   const pivot: IAutoMovieVector3 = { x: 0.5, y: 0, z: 1.2 };
   const pivoted: IAutoMovieMotionWarp.IDisplacement =
-    AutoMovieEngineMotionWarp.displacement(landing, target, undefined, pivot);
+    AutoMovieEngineMotionWarp.prepareDisplacement(undefined, pivot)(
+      landing,
+      target,
+    );
+  const cos30: number = Math.sqrt(3) / 2;
   TestValidator.predicate(
     "the point turned about the pivot and moved lands on the target",
     vclose(
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(
-          pivot,
-          AutoMovieEngineQuaternion.rotateVector(
-            yaw(pivoted.yaw),
-            AutoMovieEngineVector3.subtract(landing.position, pivot),
-          ),
-        ),
-        pivoted.translation,
-      ),
-      target.position,
+      pivoted.translation,
+      {
+        x: 3 - (0.5 + 0.5 * cos30 + 0.4),
+        y: 1,
+        z: -1 - (1.2 - 0.25 + 0.8 * cos30),
+      },
       1e-12,
     ),
   );
 
   // 2. The facing turn.
-  const faced: IAutoMovieMotionWarp.IDisplacement =
-    AutoMovieEngineMotionWarp.displacement(landing, target, { turn: "face" });
+  const face: ReturnType<typeof AutoMovieEngineMotionWarp.prepareDisplacement> =
+    AutoMovieEngineMotionWarp.prepareDisplacement({ turn: "face" });
+  const faced: IAutoMovieMotionWarp.IDisplacement = face(landing, target);
   const toward: number = (Math.atan2(2, -3) * 180) / Math.PI;
-  const wrapped: number = ((((toward - 170 + 180) % 360) + 360) % 360) - 180;
   TestValidator.predicate(
     "`face` turns toward the target's origin",
-    nclose(faced.yaw, wrapped, 1e-9) &&
+    nclose(faced.yaw, toward - 170, 1e-9) &&
       nclose(
-        AutoMovieEngineMotionWarp.displacement(
-          landing,
-          { ...target, position: { x: 1, y: 3, z: 2 } },
-          { turn: "face" },
-        ).yaw,
+        face(landing, { ...target, position: { x: 1, y: 3, z: 2 } }).yaw,
         0,
         1e-12,
       ),
@@ -116,66 +112,76 @@ export function test_engine_motion_warp(): void {
 
   // 3. The mask in the target frame's axes.
   const masked: IAutoMovieMotionWarp.IDisplacement =
-    AutoMovieEngineMotionWarp.displacement(landing, target, {
+    AutoMovieEngineMotionWarp.prepareDisplacement({
       translation: { x: 1, y: 0, z: 0.5 },
       rotation: 0.25,
-    });
-  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(target.rotation),
-    { x: 2, y: 1, z: -3 },
-  );
+    })(landing, { ...target, rotation: yaw(90) });
   TestValidator.predicate(
     "the mask weighs the target frame's axes and the turn",
-    nclose(masked.yaw, 7.5, 1e-9) &&
-      vclose(
-        masked.translation,
-        AutoMovieEngineQuaternion.rotateVector(target.rotation, {
-          x: local.x,
-          y: 0,
-          z: local.z * 0.5,
-        }),
-        1e-12,
-      ),
+    nclose(masked.yaw, -20, 1e-9) &&
+      vclose(masked.translation, { x: 1, y: 0, z: -3 }, 1e-12),
   );
 
   // 4. The shares.
   const jerk = (u: number): number => u * u * u * (10 - 15 * u + 6 * u * u);
+  const share: (t: number) => number = AutoMovieEngineMotionWarp.prepareShare(
+    1,
+    3,
+  );
+  const turn: (t: number) => number = AutoMovieEngineMotionWarp.prepareTurn(
+    1,
+    3,
+    2,
+  );
   TestValidator.predicate(
     "the share is the minimum-jerk polynomial inside the window",
-    AutoMovieEngineMotionWarp.share(1, 3, 0.5) === 0 &&
-      AutoMovieEngineMotionWarp.share(1, 3, 3.5) === 1 &&
+    share(0.5) === 0 &&
+      share(1) === 0 &&
+      share(3) === 1 &&
+      share(3.5) === 1 &&
       [1.3, 2, 2.6].every((t: number): boolean =>
-        nclose(AutoMovieEngineMotionWarp.share(1, 3, t), jerk((t - 1) / 2), 1e-12),
+        nclose(share(t), jerk((t - 1) / 2), 1e-12),
       ),
   );
   TestValidator.predicate(
     "a rate of 2 completes the turn at the window's middle",
-    AutoMovieEngineMotionWarp.turn(1, 3, 2, 2) === 1 &&
-      nclose(AutoMovieEngineMotionWarp.turn(1, 3, 1.5, 2), jerk(0.5), 1e-12),
+    turn(1) === 0 &&
+      turn(2) === 1 &&
+      turn(3) === 1 &&
+      nclose(turn(1.5), jerk(0.5), 1e-12),
   );
 
   // 5. The skew share over a halt.
-  const path = (t: number): IAutoMovieVector3 => ({
-    x: 0.3 * Math.min(1, Math.max(0, t)),
-    y: 0,
-    z: 0.1 * Math.min(1, Math.max(0, t - 2)),
-  });
-  const skew: (seconds: number) => number = AutoMovieEngineMotionWarp.skew(
+  const sampled: number[] = [];
+  function path(t: number): IAutoMovieVector3 {
+    sampled.push(t);
+    return {
+      x: 0.3 * Math.min(1, Math.max(0, t)),
+      y: 0,
+      z: 0.1 * Math.min(1, Math.max(0, t - 2)),
+    };
+  }
+  const skew: (t: number) => number = AutoMovieEngineMotionWarp.prepareSkew(
     path,
     0,
     3,
     0.25,
   );
+  const baked: number = sampled.length;
   TestValidator.predicate(
     "the skew share is the length travelled",
-    nclose(skew(0.5), 0.375, 1e-12) &&
-      nclose(skew(1.2), 0.75, 1e-12) &&
-      nclose(skew(1.9), 0.75, 1e-12) &&
+    baked === 13 &&
+      sampled[0] === 0 &&
+      sampled[12] === 3 &&
       nclose(skew(2.5), 0.875, 1e-12) &&
+      nclose(skew(0.5), 0.375, 1e-12) &&
+      nclose(skew(1.2), 0.75, 1e-12) &&
+      Object.is(skew(1.9), skew(1.2)) &&
       skew(3) === 1 &&
-      skew(-1) === 0,
+      skew(-1) === 0 &&
+      sampled.length === baked,
   );
-  const still: (seconds: number) => number = AutoMovieEngineMotionWarp.skew(
+  const still: (t: number) => number = AutoMovieEngineMotionWarp.prepareSkew(
     () => ({ x: 1, y: 2, z: 3 }),
     0,
     2,
@@ -184,6 +190,18 @@ export function test_engine_motion_warp(): void {
   TestValidator.predicate(
     "a still path takes the time share",
     nclose(still(0.6), jerk(0.3), 1e-12),
+  );
+  TestValidator.predicate(
+    "skew requires positive window and step before reading the path",
+    throwsError(
+      () => AutoMovieEngineMotionWarp.prepareSkew(path, 1, 1, 0.1),
+      "advancing window",
+    ) &&
+      throwsError(
+        () => AutoMovieEngineMotionWarp.prepareSkew(path, 1, 2, 0),
+        "positive step",
+      ) &&
+      sampled.length === baked,
   );
 
   // 6. The scale and its residual.
@@ -203,25 +221,29 @@ export function test_engine_motion_warp(): void {
     translation: { x: 0.4, y: -0.2, z: 1 },
     yaw: 60,
   };
+  const apply: ReturnType<typeof AutoMovieEngineMotionWarp.prepareApply> =
+    AutoMovieEngineMotionWarp.prepareApply(warp);
+  const rotate: ReturnType<typeof AutoMovieEngineMotionWarp.prepareRotate> =
+    AutoMovieEngineMotionWarp.prepareRotate(warp);
+  const pitch: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   const pitched: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     yaw(10),
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 20),
+    pitch(20),
   );
-  const turned: IAutoMovieQuaternion = AutoMovieEngineMotionWarp.rotate(
-    pitched,
-    warp,
-    0.5,
-  );
+  warp.translation.x = 2;
+  warp.yaw = 0;
+  const turned: IAutoMovieQuaternion = rotate(pitched, 0.5);
   const up = (q: IAutoMovieQuaternion): number =>
     AutoMovieEngineQuaternion.rotateVector(q, { x: 0, y: 0, z: 1 }).y;
   TestValidator.predicate(
     "apply adds the share and rotate turns the heading only",
     vclose(
-      AutoMovieEngineMotionWarp.apply({ x: 1, y: 1, z: 1 }, warp, 0.25),
+      apply({ x: 1, y: 1, z: 1 }, 0.25),
       { x: 1.1, y: 0.95, z: 1.25 },
       1e-12,
     ) &&
       nclose(heading(turned), 40, 1e-9) &&
-      nclose(up(turned), up(pitched), 1e-12),
+      nclose(up(turned), -Math.sin(Math.PI / 9), 1e-12),
   );
 }

@@ -5,7 +5,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { nclose, vclose } from "../../internal/predicates";
+import { nclose } from "../../internal/nclose";
+import { vclose } from "../../internal/vclose";
 
 /**
  * The same box contact has the same relative depth after a binary scale change.
@@ -34,13 +35,11 @@ export function test_engine_physics_shape_pair_contact_scale(): void {
       id: "second",
       halfExtents: { x: 2 * size, y: size, z: size },
     };
-    const contact: IAutoMoviePhysicalShapePairContact =
-      AutoMovieEnginePhysics.shapePairContact(
-        origin,
-        first,
-        { ...origin, position: { x: size, y: size / 2, z: size / 4 } },
-        second,
-      );
+    const contactAt = AutoMovieEnginePhysics.prepareShapePairContact(first, second);
+    const contact: IAutoMoviePhysicalShapePairContact = contactAt(origin, {
+      ...origin,
+      position: { x: size, y: size / 2, z: size / 4 },
+    });
     const tolerance: number = size * 1e-12;
     TestValidator.predicate(
       `depth and face witnesses at scale ${size}`,

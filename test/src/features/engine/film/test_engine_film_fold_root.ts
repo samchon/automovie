@@ -26,15 +26,20 @@ import { qclose, vclose } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations A positive Y quarter-turn maps 1 m along local +X to 1 m along world -Z. Combined with staged (3, 0, -2) it reaches (3, 0, -3). The two 90-degree rotations yield 180 degrees while root scale stays outside staged scale.
  */
 export function test_engine_film_fold_root(): void {
+  const quarterTurn = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0,
+    y: 1,
+    z: 0,
+  })(90);
   const base: IAutoMovieTransform = {
     translation: { x: 3, y: 0, z: -2 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
+    rotation: quarterTurn,
     scale: { x: 1, y: 1, z: 1 },
   };
   TestValidator.predicate("null root", AutoMovieEngineBeat.foldRoot(base, null) === base);
   const root: IAutoMovieTransform = {
     translation: { x: 1, y: 0, z: 0 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
+    rotation: quarterTurn,
     scale: { x: 1, y: 1, z: 1 },
   };
   const folded: IAutoMovieTransform = AutoMovieEngineBeat.foldRoot(base, root);
@@ -44,11 +49,7 @@ export function test_engine_film_fold_root(): void {
   );
   TestValidator.predicate(
     "yaw composes",
-    qclose(
-      folded.rotation,
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 180),
-      1e-9,
-    ),
+    qclose(folded.rotation, { x: 0, y: 1, z: 0, w: 0 }, 1e-9),
   );
   const scaled: IAutoMovieTransform = AutoMovieEngineBeat.foldRoot(base, {
     ...root,

@@ -243,6 +243,18 @@ export namespace IAutoMovieMotionHumanVariation {
   }
 
   /**
+   * The complete set of generic skill ranges for the common mechanisms.
+   *
+   * It supplies the fallback for each range omitted by a discipline, including
+   * each omitted reaction band. Each range carries its unit and source.
+   */
+  export interface IMechanismRanges
+    extends Required<Omit<IMechanisms, "reaction">> {
+    /** Simple reaction-time ranges in seconds for sight, hearing and touch. */
+    reaction: Readonly<Required<IReactions>>;
+  }
+
+  /**
    * A simple reaction's band for each sense a stimulus is perceived by. In each band,
    * `scatter` is the occurrence's coefficient of variation and `style` the share of that
    * variance that differs between people rather than between one person's trials.

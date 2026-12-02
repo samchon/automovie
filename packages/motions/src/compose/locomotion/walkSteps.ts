@@ -113,12 +113,13 @@ export interface IWalkStepsOpening {
 export const WALK_STEPS_WIDTH: number = 0.1;
 export interface IWalkStepsPlanResult extends Omit<
   IAutoMovieMotionHumanWalkSteps.IPlan,
-  "foot"
+  "foot" | "root"
 > {
   opening: IWalkStepsOpening;
   rockers: Record<AutoMovieHumanSide, number[]>;
   walked: readonly number[];
   foot: IWalkStepsPelvisPelvis["foot"];
+  root: IWalkStepsPelvisPelvis["root"];
 }
 
 /*
@@ -127,11 +128,14 @@ export interface IWalkStepsPlanResult extends Omit<
  * longest step and the period law.
  * Parameter opening: The fixed opening of a timed trajectory when refitting its
  * arrival.
+ * Parameter filmTravel: The same travel measured directly on the film clock,
+ * where the fitted clock places its opening.
  * Returns: The plan.
  */
 export function planWalkSteps(
   input: IAutoMovieMotionHumanWalkSteps.IInput,
   opening?: IWalkStepsOpening,
+  filmTravel?: (film: number) => number,
 ): IWalkStepsPlanResult {
   const facing: IAutoMovieMotionHumanWalkFacing.IFacing | undefined =
     input.facing;
@@ -397,9 +401,10 @@ export function planWalkSteps(
       WALK_ROOT_LOADING * 2 * T,
       raised > 0 ? WALK_FOOT_STANCE_HEEL_SHARE * walkFootStanceLanding(T) : 0,
     );
-  function progress(t: number): number {
-    return pace.progress(t - lag);
-  }
+  const progress: (t: number, film?: number) => number =
+    filmTravel === undefined
+      ? (t: number): number => pace.progress(t - lag)
+      : prepareTimedProgress(pace, D, lag, filmTravel);
   const flight: IRunStanceStance | undefined =
     swing > T
       ? preparePlanRunStance(body)({
@@ -536,6 +541,24 @@ export function planWalkSteps(
     },
     rockers,
     walked,
+  };
+}
+
+/** Read station progress using the paired film second when it is available. */
+function prepareTimedProgress(
+  pace: WalkPace,
+  distance: number,
+  lag: number,
+  travel: (film: number) => number,
+): (t: number, film?: number) => number {
+  const start: number = pace.progress(0);
+  return (t: number, film?: number): number => {
+    const local: number = t - lag;
+    if (local >= pace.last) return distance;
+    if (local <= 0) return start;
+    return film === undefined
+      ? pace.progress(local)
+      : distance * Math.min(1, travel(film));
   };
 }
 

@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 import type { IWalkStationPlan } from "./walkStation";
-import type { WalkStationHorizontalRoot } from "./walkStation";
 import type { WalkStationHorizontalPoint } from "./walkStation";
 
 /*
@@ -110,6 +109,19 @@ export interface IWalkTempoClock {
   toFilm: (t: number) => number;
 }
 
+type WalkTempoRead = (
+  ...args: [...Parameters<IAutoMovieMotionHumanActionPlan["posture"]>, film?: number]
+) => ReturnType<IAutoMovieMotionHumanActionPlan["posture"]>;
+
+/** A nominal stepping plan whose station can read the paired film second. */
+export interface IWalkTempoPlan extends IWalkStationPlan {
+  posture: WalkTempoRead;
+  preparePosture?: (
+    channels: Parameters<NonNullable<IWalkStationPlan["preparePosture"]>>[0],
+  ) => WalkTempoRead;
+  horizontalRoot?: (t: number, film?: number) => WalkStationHorizontalPoint;
+}
+
 /*
  * The warp shared by the drawn and the entrained clocks.
  * Parameter plan: The stepping plan.
@@ -151,6 +163,8 @@ function makeClock(
       plan: last.time,
       film,
       amplitude: 2 * (planned / lasts - 1),
+      halfPlan: planned / 2,
+      midRate: (2 * planned - lasts) / lasts,
       lasts,
     });
     film += lasts;
@@ -158,14 +172,6 @@ function makeClock(
   }
   const start: number = first.time;
   const end: IMakeClockEnd = { plan: last.time, film };
-
-  // The plan's seconds gone at a ratio of a step: the integral of the rate.
-  function gone(step: IMakeClockGoneStep, u: number): number {
-    return (
-      step.lasts *
-      (u + step.amplitude * (u / 2 - Math.sin(2 * Math.PI * u) / (4 * Math.PI)))
-    );
-  }
 
   // The step a second falls in, on either clock: the last one that has begun.
   const begunOnFilm: (t: number) => number =
@@ -182,31 +188,76 @@ function makeClock(
     if (t <= start) return t;
     if (t >= end.film) return end.plan + (t - end.film);
     const step: IMakeClockStepsItem = steps[begunOnFilm(t) - 1]!;
-    return step.plan + gone(step, (t - step.film) / step.lasts);
+    return (
+      step.plan +
+      step.lasts *
+        stepProgress(step.amplitude, (t - step.film) / step.lasts)
+    );
   }
 
-  // Plan to film by bisection on the step's ratio: 40 halvings leave 2^-40 of a step, far under a microsecond.
   function toFilm(t: number): number {
     if (t <= start) return t;
     if (t >= end.plan) return end.film + (t - end.plan);
     const step: IMakeClockStepsItem = steps[begunOnPlan(t) - 1]!;
     if (t === step.plan) return step.film;
-    let low: number = 0;
-    let high: number = 1;
-    for (let i: number = 0; i < 40; ++i) {
-      const middle: number = (low + high) / 2;
-      if (step.plan + gone(step, middle) < t) low = middle;
-      else high = middle;
-    }
-    return step.film + ((low + high) / 2) * step.lasts;
+    const elapsed: number = t - step.plan;
+    return step.film + invertStep(step, elapsed);
   }
   return { toPlan, toFilm };
 }
+
+/** Plan time elapsed within a step, in units of the film step duration. */
+function stepProgress(amplitude: number, u: number): number {
+  return u + amplitude * (u / 2 - Math.sin(2 * Math.PI * u) / (4 * Math.PI));
+}
+
+/** The film seconds elapsed at a plan second strictly between two strikes. */
+function invertStep(step: IMakeClockStepsItem, elapsed: number): number {
+  const { amplitude, halfPlan, midRate, lasts }: IMakeClockStepsItem = step;
+  if (amplitude === 0) return elapsed;
+  const target: number = (elapsed - halfPlan) / lasts;
+  const tolerance: number = WALK_TEMPO_TIME_RESOLUTION / lasts;
+  const minimumRate: number = Math.min(1, midRate);
+  let low: number = -0.5;
+  let high: number = 0.5;
+  let u: number = 0;
+  let delta: number = 1;
+  let previousDelta: number = delta;
+  // Ruckig's safe Newton interval update (Lars Berscheid, MIT):
+  // https://github.com/pantor/ruckig/blob/14c9814ff00e683daa3877028b422411d2264653/include/ruckig/roots.hpp#L343
+  for (;;) {
+    // Center the integral at its midpoint so an almost stationary step
+    // can resolve nearby times without subtracting two half-step values.
+    const gone: number =
+      midRate * u - (amplitude / 2) * (u - Math.sin(2 * Math.PI * u) / (2 * Math.PI));
+    const residual: number = gone - target;
+    // A positive lower bound on the rate converts plan residual to film error.
+    if (Math.abs(residual) <= minimumRate * tolerance) return (u + 0.5) * lasts;
+    if (residual < 0) low = u;
+    else high = u;
+    const half: number = (high - low) / 2;
+    const middle: number = low + half;
+    if (half <= tolerance || middle === low || middle === high)
+      return (middle + 0.5) * lasts;
+    const rate: number = midRate - amplitude * Math.sin(Math.PI * u) ** 2;
+    const correction: number = residual / rate;
+    const next: number = u - correction;
+    const bisect: boolean =
+      next <= low || next >= high || 2 * Math.abs(correction) > previousDelta;
+    previousDelta = delta;
+    delta = bisect ? half : Math.abs(correction);
+    u = bisect ? middle : next;
+  }
+}
+
+/** Film time resolution for cue placement, matching the editorial clock. */
+const WALK_TEMPO_TIME_RESOLUTION: number = 1e-9;
+
 /*
  * Prepare the pose, events and contacts sent through the same clock.
  */
 export function retimeWalk(
-  plan: IWalkStationPlan,
+  plan: IWalkTempoPlan,
   clock: IWalkTempoClock,
 ): IWalkStationPlan {
   const { toPlan, toFilm }: IWalkTempoClock = clock;
@@ -215,9 +266,9 @@ export function retimeWalk(
   function retimed(ratio: number): number {
     return toFilm(ratio * planned) / duration;
   }
-  const source: WalkStationHorizontalRoot | undefined = plan.horizontalRoot;
-  function sourceTime(t: number): number {
-    return toPlan(Math.min(duration, Math.max(0, t)));
+  const source: IWalkTempoPlan["horizontalRoot"] = plan.horizontalRoot;
+  function filmTime(t: number): number {
+    return Math.min(duration, Math.max(0, t));
   }
   return {
     ...plan,
@@ -242,10 +293,12 @@ export function retimeWalk(
     ...(source === undefined
       ? {}
       : {
-          horizontalRoot: (t: number): WalkStationHorizontalPoint =>
-            source(sourceTime(t)),
+          horizontalRoot: (t: number): WalkStationHorizontalPoint => {
+            const film: number = filmTime(t);
+            return source(toPlan(film), film);
+          },
         }),
-    ...prepareWalkClockPosture(plan, sourceTime),
+    ...prepareWalkClockPosture(plan, toPlan, filmTime),
   };
 }
 
@@ -253,14 +306,18 @@ export function retimeWalk(
  * Apply the same clock to the full and selectively prepared posture readers.
  */
 export function prepareWalkClockPosture(
-  plan: IAutoMovieMotionHumanActionPlan,
+  plan: Pick<IWalkTempoPlan, "posture" | "preparePosture">,
   sourceTime: (t: number) => number,
+  filmTime?: (t: number) => number,
 ): Pick<IAutoMovieMotionHumanActionPlan, "posture" | "preparePosture"> {
-  function onClock(
-    source: IAutoMovieMotionHumanActionPlan.Read,
-  ): IAutoMovieMotionHumanActionPlan.Read {
-    return (t, projection, evaluation) =>
-      source(sourceTime(t), projection, evaluation);
+  function onClock(source: WalkTempoRead): IAutoMovieMotionHumanActionPlan.Read {
+    return filmTime === undefined
+      ? (t, projection, evaluation) =>
+          source(sourceTime(t), projection, evaluation)
+      : (t, projection, evaluation) => {
+          const film: number = filmTime(t);
+          return source(sourceTime(film), projection, evaluation, film);
+        };
   }
   return {
     posture: onClock(plan.posture),
@@ -274,14 +331,14 @@ export function prepareWalkClockPosture(
 
 interface IWalkTempoLimp { side: AutoMovieHumanSide; share: number }
 
-interface IMakeClockGoneStep { amplitude: number; lasts: number }
-
 interface IMakeClockEnd { plan: number; film: number }
 
 interface IMakeClockStepsItem {
   plan: number;
   film: number;
   amplitude: number;
+  halfPlan: number;
+  midRate: number;
   lasts: number;
 }
 

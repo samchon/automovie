@@ -158,6 +158,7 @@ export function prepareWalkLocomoteLoweringPlaced(
   hips: Hips,
   drop: number,
   pitches: Readonly<Record<AutoMovieHumanSide, number>>,
+  film?: number,
 ) => IWalkReachGround {
   const flies: boolean = context.gait.swing > 1;
   // A swinging foot bears no stance; its claim's value is not read under a
@@ -172,8 +173,9 @@ export function prepareWalkLocomoteLoweringPlaced(
     hips: Hips,
     drop: number,
     pitches: Readonly<Record<AutoMovieHumanSide, number>>,
+    film?: number,
   ): IWalkReachGround => {
-    const root: IAutoMovieVector3 = context.root(t);
+    const root: IAutoMovieVector3 = context.root(t, film);
     return ground(
       root,
       pelvis(root, context.steps.yaw(t), hips, feet),

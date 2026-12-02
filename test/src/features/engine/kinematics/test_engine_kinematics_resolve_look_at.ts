@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineSkeletonPose,
   AutoMovieEngineValidation,
 } from "@automovie/engine";
 import {
@@ -57,37 +58,55 @@ const DEGREE: number = Math.PI / 180;
  *    refuses an eye roll on their abduction.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Covers per-eye horizontal and vertical gaze, intensity, overrides, expression ownership, bypass and default ROM.
- * @evidence contracts/development/testing.md#behavioral-verification Calls resolveLookAt on a synthetic eye rig and tests the resulting clinical joints and resolved directions. It also checks expression preservation and the validator's gaze/roll decisions.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls prepareResolveLookAt's reader on a synthetic eye rig and tests the resulting clinical joints and resolved directions. It also checks expression preservation and the validator's gaze/roll decisions.
  * @evidence contracts/development/testing.md#independent-expectations The fixture's asymmetric bounds and authored intensities fix the independent eye angles. Cardinal axes establish movement signs. A channel override replaces its own weight only, while a bypass returns the original sample.
  */
 export function test_engine_kinematics_resolve_look_at(): void {
+  const resolveGaze = AutoMovieEngineKinematics.prepareResolveLookAt(LOOK_AT);
+  const resolveEyes = AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
+    RIG,
+  ).prepareBones(["leftEye", "rightEye"]).resolve;
+  function gaze(
+    preset: AutoMovieExpressionPreset,
+    intensity: number,
+    blendshapes: IAutoMovieBlendshapeChannel[] | null = null,
+  ): IAutoMovieMotionSample {
+    return resolveGaze({
+      pose: makePose([]),
+      expression: expression(preset, intensity, blendshapes),
+    });
+  }
+
   // 1. look left: left eye outward 30, right eye inward 20, both to +X
   const left: IAutoMovieMotionSample = gaze("lookLeft", 1);
+  const leftEyes: IAutoMovieResolvedBone[] = resolveEyes(left.pose);
   TestValidator.equals("look left turns", turns(left), {
     leftEye: [0, 30],
     rightEye: [0, 20],
   });
   TestValidator.predicate(
     "look left points both eyes to +X by their turns",
-    nclose(yaw(left, "leftEye"), 30, 1e-9) &&
-      nclose(yaw(left, "rightEye"), 20, 1e-9),
+    nclose(yaw(leftEyes[0]!), 30, 1e-9) && nclose(yaw(leftEyes[1]!), 20, 1e-9),
   );
 
   // 2. look right at half intensity: left eye inward 10, right eye outward 15
   const right: IAutoMovieMotionSample = gaze("lookRight", 0.5);
+  const rightEyes: IAutoMovieResolvedBone[] = resolveEyes(right.pose);
   TestValidator.equals("look right turns", turns(right), {
     leftEye: [0, -10],
     rightEye: [0, -15],
   });
   TestValidator.predicate(
     "look right points both eyes to −X",
-    nclose(yaw(right, "leftEye"), -10, 1e-9) &&
-      nclose(yaw(right, "rightEye"), -15, 1e-9),
+    nclose(yaw(rightEyes[0]!), -10, 1e-9) &&
+      nclose(yaw(rightEyes[1]!), -15, 1e-9),
   );
 
   // 3. down and up
   const down: IAutoMovieMotionSample = gaze("lookDown", 1);
+  const downEyes: IAutoMovieResolvedBone[] = resolveEyes(down.pose);
   const up: IAutoMovieMotionSample = gaze("lookUp", 1);
+  const upEyes: IAutoMovieResolvedBone[] = resolveEyes(up.pose);
   TestValidator.equals(
     "look down and up turns",
     [turns(down), turns(up)],
@@ -98,10 +117,10 @@ export function test_engine_kinematics_resolve_look_at(): void {
   );
   TestValidator.predicate(
     "look down points below, look up above",
-    nclose(pitch(down, "leftEye"), -25, 1e-9) &&
-      nclose(pitch(down, "rightEye"), -25, 1e-9) &&
-      nclose(pitch(up, "leftEye"), 15, 1e-9) &&
-      nclose(pitch(up, "rightEye"), 15, 1e-9),
+    nclose(pitch(downEyes[0]!), -25, 1e-9) &&
+      nclose(pitch(downEyes[1]!), -25, 1e-9) &&
+      nclose(pitch(upEyes[0]!), 15, 1e-9) &&
+      nclose(pitch(upEyes[1]!), 15, 1e-9),
   );
 
   // 4. a listed channel overrides the preset; gaze leaves the expression
@@ -120,14 +139,10 @@ export function test_engine_kinematics_resolve_look_at(): void {
   });
 
   // 5. adds to authored eye angles
-  const authored: IAutoMovieMotionSample =
-    AutoMovieEngineKinematics.resolveLookAt(
-      {
-        pose: makePose([joint("leftEye", { flexion: 5, abduction: 2 })]),
-        expression: expression("lookDown", 1),
-      },
-      LOOK_AT,
-    );
+  const authored: IAutoMovieMotionSample = resolveGaze({
+    pose: makePose([joint("leftEye", { flexion: 5, abduction: 2 })]),
+    expression: expression("lookDown", 1),
+  });
   TestValidator.equals(
     "authored eye angles carry the gaze",
     authored.pose.joints.find(
@@ -152,11 +167,13 @@ export function test_engine_kinematics_resolve_look_at(): void {
   TestValidator.equals(
     "no bone gaze returns the sample itself",
     [
-      AutoMovieEngineKinematics.resolveLookAt(plain, undefined) === plain,
-      AutoMovieEngineKinematics.resolveLookAt(plain, { type: "expression" }) ===
+      AutoMovieEngineKinematics.prepareResolveLookAt(undefined)(plain) ===
         plain,
-      AutoMovieEngineKinematics.resolveLookAt(silent, LOOK_AT) === silent,
-      AutoMovieEngineKinematics.resolveLookAt(happy, LOOK_AT) === happy,
+      AutoMovieEngineKinematics.prepareResolveLookAt({ type: "expression" })(
+        plain,
+      ) === plain,
+      resolveGaze(silent) === silent,
+      resolveGaze(happy) === happy,
     ],
     [true, true, true, true],
   );
@@ -222,21 +239,6 @@ function expression(
   return { preset, intensity, blendshapes };
 }
 
-/** Resolve a gaze preset on an empty pose through {@link LOOK_AT}. */
-function gaze(
-  preset: AutoMovieExpressionPreset,
-  intensity: number,
-  blendshapes: IAutoMovieBlendshapeChannel[] | null = null,
-): IAutoMovieMotionSample {
-  return AutoMovieEngineKinematics.resolveLookAt(
-    {
-      pose: makePose([]),
-      expression: expression(preset, intensity, blendshapes),
-    },
-    LOOK_AT,
-  );
-}
-
 /** Each eye's `[flexion, twist]` in the resolved sample, `0` for null. */
 function turns(
   sample: IAutoMovieMotionSample,
@@ -251,14 +253,7 @@ function turns(
 }
 
 /** The eye's world gaze direction, its rest +Z turned by the resolved pose. */
-function look(
-  sample: IAutoMovieMotionSample,
-  bone: AutoMovieHumanoidBone,
-): IAutoMovieVector3 {
-  const resolved: IAutoMovieResolvedBone =
-    AutoMovieEngineKinematics.resolvePose(sample.pose, RIG).find(
-      (b: IAutoMovieResolvedBone): boolean => b.bone === bone,
-    )!;
+function look(resolved: IAutoMovieResolvedBone): IAutoMovieVector3 {
   return AutoMovieEngineQuaternion.rotateVector(resolved.worldRotation, {
     x: 0,
     y: 0,
@@ -267,19 +262,13 @@ function look(
 }
 
 /** Degrees the gaze turns toward +X from +Z. */
-function yaw(
-  sample: IAutoMovieMotionSample,
-  bone: AutoMovieHumanoidBone,
-): number {
-  const v: IAutoMovieVector3 = look(sample, bone);
+function yaw(eye: IAutoMovieResolvedBone): number {
+  const v: IAutoMovieVector3 = look(eye);
   return Math.atan2(v.x, v.z) / DEGREE;
 }
 
 /** Degrees the gaze rises toward +Y from +Z. */
-function pitch(
-  sample: IAutoMovieMotionSample,
-  bone: AutoMovieHumanoidBone,
-): number {
-  const v: IAutoMovieVector3 = look(sample, bone);
+function pitch(eye: IAutoMovieResolvedBone): number {
+  const v: IAutoMovieVector3 = look(eye);
   return Math.atan2(v.y, v.z) / DEGREE;
 }

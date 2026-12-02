@@ -22,6 +22,7 @@ import { walkCadenceStrikes } from "./walkCadence";
 import { walkTempoEntrainment } from "./walkTempo";
 import type { IWalkStationPlan } from "./walkStation";
 import type { IWalkTempoClock } from "./walkTempo";
+import type { IWalkTempoPlan } from "./walkTempo";
 import type { IWalkStepsOpening } from "./walkSteps";
 import type { IWalkTempoStrike } from "./walkTempo";
 import type { IWalkStepsPlanResult } from "./walkSteps";
@@ -52,7 +53,7 @@ export function walkClock(
   context: IAutoMovieMotionHumanActionContext<
     Omit<IAutoMovieMotionHumanWalkParams, "pace">
   >,
-  planned: IWalkStationPlan,
+  planned: IWalkTempoPlan,
   gait: IAutoMovieMotionHumanWalkGait,
   clock: IWalkTempoClock | null = walkClockEntrainment(context, planned),
 ): IWalkStationPlan {
@@ -140,6 +141,7 @@ export function walkClockSteps(
           travel(clock.toFilm(t + opening.end) - start),
       },
       opening,
+      (film: number): number => travel(film - start),
     );
     if (fitted.end === plan.end) return { plan: fitted, clock };
     plan = fitted;

@@ -102,6 +102,8 @@ function build(props: IAutoMovieStickmanProps): IAutoMovieModelPart[] {
   const torsoHeight: number = Math.max(headRadius * 2, height * 0.3);
   const upperLimb: number = Math.max(limbRadius * 2, height * 0.15);
   const lowerLimb: number = Math.max(limbRadius * 2, height * 0.14);
+  const turnZ: (degrees: number) => IAutoMovieTransform["rotation"] =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
   return [
     part(
       "pelvis",
@@ -129,6 +131,7 @@ function build(props: IAutoMovieStickmanProps): IAutoMovieModelPart[] {
     ...(["left", "right"] as const).flatMap(
       (side: "left" | "right"): IAutoMovieModelPart[] => {
         const sign: number = side === "left" ? 1 : -1;
+        const armRotation: IAutoMovieTransform["rotation"] = turnZ(-sign * 90);
         return [
           part(
             `${side}-upper-arm`,
@@ -138,7 +141,7 @@ function build(props: IAutoMovieStickmanProps): IAutoMovieModelPart[] {
               radius: limbRadius,
               height: upperLimb,
             },
-            horizontal(sign * upperLimb * 0.55),
+            transform(sign * upperLimb * 0.55, 0, 0, armRotation),
           ),
           part(
             `${side}-lower-arm`,
@@ -148,7 +151,12 @@ function build(props: IAutoMovieStickmanProps): IAutoMovieModelPart[] {
               radius: limbRadius * 0.85,
               height: lowerLimb,
             },
-            horizontal(sign * lowerLimb * 0.55),
+            transform(
+              sign * lowerLimb * 0.55,
+              0,
+              0,
+              AutoMovieEngineQuaternion.copy(armRotation),
+            ),
           ),
           part(
             `${side}-hand`,
@@ -240,30 +248,4 @@ function transform(
     rotation,
     scale: { x: 1, y: 1, z: 1 },
   };
-}
-
-/**
- * Place a capsule along its side's horizontal arm axis, selecting the signed
- * quarter-turn from its X offset.
- */
-function horizontal(x: number): IAutoMovieTransform {
-  return rotateZ(x < 0 ? 90 : -90, x, 0, 0);
-}
-
-/**
- * Construct a right-handed Z-axis degree turn and a translated unit-scale
- * placement in constant space.
- */
-function rotateZ(
-  degrees: number,
-  x: number,
-  y: number,
-  z: number,
-): IAutoMovieTransform {
-  return transform(
-    x,
-    y,
-    z,
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, degrees),
-  );
 }

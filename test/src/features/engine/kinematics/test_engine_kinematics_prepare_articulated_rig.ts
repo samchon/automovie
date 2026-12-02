@@ -1,6 +1,7 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   IAutoMovieArticulatedRig,
+  IAutoMovieArticulatedRigReader,
   IAutoMovieJointConstraint,
   IAutoMovieJointPose,
   IAutoMovieJointSpherical,
@@ -22,9 +23,9 @@ type Rotation = Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">;
  * 1. An unsorted three-link tree has neutral points (0,0),(1,0),(2,0). A base Z
  *    quarter turn gives (0,0),(0,1),(0,2); a link Z quarter turn gives
  *    (0,0),(1,0),(1,1), independently of node declaration order.
- * 2. A translated root moves every frame, prepared data ignore later source
- *    mutations, output mutation cannot corrupt another read, and current
- *    joint-map changes are observed rather than replaying an old pose.
+ * 2. A translated root moves every frame. The demand for the middle link
+ *    includes its parent and omits its child. Prepared data survive changes
+ *    to the input rig and to previous results.
  * 3. Explicit degree boxes include endpoints and reject an overshoot or an
  *    immobile-axis turn. Malformed trees, scales, rotations, axes and intervals
  *    refuse without a substitute pose.
@@ -36,31 +37,42 @@ type Rotation = Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">;
 export function test_engine_kinematics_prepare_articulated_rig(): void {
   const findings: string[] = [];
   const source: IAutoMovieArticulatedRig<Bone> = rig();
-  const reader: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareArticulatedRig<Bone>
-  > = AutoMovieEngineKinematics.prepareArticulatedRig(source);
-  const joints: Map<Bone, Rotation> = new Map();
-  points("neutral", reader.read(), [
+  const prepared: IAutoMovieArticulatedRigReader<Bone> =
+    AutoMovieEngineKinematics.prepareArticulatedRig(source);
+  TestValidator.equals("parent-first slots", prepared.bones, [
+    "base",
+    "link",
+    "tip",
+  ]);
+  const full: IAutoMovieArticulatedRigReader.IDemand = prepared.demand();
+  const middle: IAutoMovieArticulatedRigReader.IDemand = prepared.demand([
+    "link",
+  ]);
+  const baseTurn: Rotation = { flexion: 0, abduction: 90, twist: 0 };
+  const linkTurn: Rotation = { flexion: null, abduction: 90, twist: null };
+  points("neutral", full.read(), [
     [0, 0],
     [1, 0],
     [2, 0],
   ]);
-  joints.set("base", { flexion: 0, abduction: 90, twist: 0 });
-  points("ancestor", reader.read(joints), [
+  points("ancestor", full.read([baseTurn]), [
     [0, 0],
     [0, 1],
     [0, 2],
   ]);
-  joints.clear();
-  joints.set("link", { flexion: null, abduction: 90, twist: null });
-  points("child", reader.read(joints), [
+  points("child", full.read([undefined, linkTurn]), [
     [0, 0],
     [1, 0],
     [1, 1],
   ]);
+  points("middle demand", middle.read([baseTurn]), [
+    [0, 0],
+    [0, 1],
+    undefined,
+  ]);
   points(
     "root",
-    reader.read(joints, {
+    full.read([undefined, linkTurn], {
       translation: { x: 3, y: 4, z: 0 },
       rotation: { x: 0, y: 0, z: 0, w: 1 },
       scale: { x: 1, y: 1, z: 1 },
@@ -73,31 +85,24 @@ export function test_engine_kinematics_prepare_articulated_rig(): void {
   );
   source.bones[2]!.rest.translation.x = 1000;
   spherical(source.bones[2]!).axes.flexion.x = 0;
-  points("input ownership", reader.read(), [
+  const output: readonly (IAutoMovieTransform | undefined)[] = full.read();
+  points("input ownership", output, [
     [0, 0],
     [1, 0],
     [2, 0],
   ]);
-  const output: ReadonlyMap<Bone, IAutoMovieTransform> = reader.read();
-  output.get("tip")!.translation.x = 999;
-  points("output ownership", reader.read(), [
+  output[2]!.translation.x = 999;
+  points("output ownership", full.read(), [
     [0, 0],
     [1, 0],
     [2, 0],
   ]);
-  joints.clear();
-  points("current joints", reader.read(joints), [
-    [0, 0],
-    [1, 0],
-    [2, 0],
-  ]);
-
-  for (const value of [90.001]) {
-    joints.set("link", { flexion: 0, abduction: value, twist: 0 });
-    refuses(`box limit ${value}`, (): unknown => reader.read(joints));
-  }
-  joints.set("link", { flexion: 0, abduction: 0, twist: 1 });
-  refuses("immobile axis", (): unknown => reader.read(joints));
+  refuses("box limit overshoot", (): unknown =>
+    full.read([undefined, { flexion: 0, abduction: 90.001, twist: 0 }]),
+  );
+  refuses("immobile axis", (): unknown =>
+    full.read([undefined, { flexion: 0, abduction: 0, twist: 1 }]),
+  );
 
   for (const damage of [
     (value: IAutoMovieArticulatedRig<Bone>): void => {
@@ -118,9 +123,6 @@ export function test_engine_kinematics_prepare_articulated_rig(): void {
     },
 
     (value: IAutoMovieArticulatedRig<Bone>): void => {
-      spherical(value.bones[0]!).axes.abduction.x = 1;
-    },
-    (value: IAutoMovieArticulatedRig<Bone>): void => {
       clinical(value.bones[2]!).abduction!.min = 100;
     },
   ]) {
@@ -130,6 +132,13 @@ export function test_engine_kinematics_prepare_articulated_rig(): void {
       AutoMovieEngineKinematics.prepareArticulatedRig(invalid),
     );
   }
+  const skewed: IAutoMovieArticulatedRig<Bone> = rig();
+  spherical(skewed.bones[0]!).axes.abduction.x = 1;
+  refuses(
+    "nonorthogonal basis",
+    (): unknown => AutoMovieEngineKinematics.prepareArticulatedRig(skewed),
+    "axes must be orthogonal",
+  );
   TestValidator.equals("named articulated FK and admission", findings, []);
 
   /**
@@ -138,15 +147,20 @@ export function test_engine_kinematics_prepare_articulated_rig(): void {
    */
   function points(
     label: string,
-    frames: ReadonlyMap<Bone, IAutoMovieTransform>,
-    expected: readonly (readonly [number, number])[],
+    frames: readonly (IAutoMovieTransform | undefined)[],
+    expected: readonly (readonly [number, number] | undefined)[],
   ): void {
-    for (const [index, bone] of (["base", "link", "tip"] as const).entries()) {
-      const frame: IAutoMovieTransform | undefined = frames.get(bone);
+    for (const [index, bone] of prepared.bones.entries()) {
+      const frame: IAutoMovieTransform | undefined = frames[index];
+      const point: readonly [number, number] | undefined = expected[index];
+      if (point === undefined) {
+        if (frame !== undefined) findings.push(`${label}/${bone} was composed`);
+        continue;
+      }
       if (
         frame === undefined ||
-        !nclose(frame.translation.x, expected[index]![0], 1e-12) ||
-        !nclose(frame.translation.y, expected[index]![1], 1e-12) ||
+        !nclose(frame.translation.x, point[0], 1e-12) ||
+        !nclose(frame.translation.y, point[1], 1e-12) ||
         !nclose(frame.translation.z, 0, 1e-12)
       )
         findings.push(`${label}/${bone} has a wrong world point`);
@@ -157,11 +171,22 @@ export function test_engine_kinematics_prepare_articulated_rig(): void {
    * Each independent invalid case must throw rather than returning a fabricated
    * frame.
    */
-  function refuses(label: string, run: () => unknown): void {
+  function refuses(
+    label: string,
+    run: () => unknown,
+    diagnostic?: string,
+  ): void {
     try {
       run();
       findings.push(`${label} was accepted`);
-    } catch {}
+    } catch (error) {
+      if (
+        diagnostic === undefined
+          ? !(error instanceof RangeError)
+          : !(error instanceof Error && error.message.includes(diagnostic))
+      )
+        findings.push(`${label}: ${String(error)}`);
+    }
   }
 }
 

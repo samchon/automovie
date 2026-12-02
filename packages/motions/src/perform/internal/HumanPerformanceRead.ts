@@ -1,21 +1,44 @@
+import {
+  AutoMovieEngineAffordanceArticulation,
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineBoneNames,
+  AutoMovieEngineKeyframeSearch,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
+  IAutoMovieAffordance,
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanMeasureFailure,
+  IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceHold,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedContact,
+  IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionHumanSegment,
+  IAutoMovieMotionPreparationSuccess,
   IAutoMoviePose,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanAuditGround } from "../../audit/internal/AutoMovieMotionHumanAuditGround";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
+import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
@@ -34,6 +57,24 @@ import { findHumanProp } from "./findHumanProp";
  * floor plan, and the refusals for what is missing.
  */
 export namespace HumanPerformanceRead {
+  /** Bind display demands to direct performer, prop and bone ordinals. */
+  export function prepareDisplay(
+    self: IAutoMovieMotionHumanPerformanceState,
+    end: number,
+    demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,
+    show: (subject: string) => Show,
+  ):
+    | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionHumanPerformance.IDisplayReader>
+    | IAutoMovieMotionHumanMeasureFailure {
+    try {
+      return { success: true, value: prepareDisplayBatch(self, end, demand, show) };
+    } catch (error) {
+      if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
+      const { kind, axis, value, feasible, reason, fix }: IAutoMovieMotionHumanRefusal = error;
+      return { success: false, kind, axis, value, feasible, reason, fix };
+    }
+  }
+
   /* A resolved performer and the display every demand on them reads. */
   export function preparePerformer(
     self: IAutoMovieMotionHumanPerformanceState,
@@ -79,7 +120,18 @@ export namespace HumanPerformanceRead {
     self: IAutoMovieMotionHumanPerformanceState,
     subject: string,
   ): (t: number) => IAutoMoviePose {
-    const frame: (t: number) => IHumanFrame = prepareFrame(self, subject);
+    const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
+      findHumanPerson(self, subject);
+    return person === undefined
+      ? prepareMissing(self, subject)
+      : preparePoseOf(person);
+  }
+
+  /** Prepare the displayed pose of an already resolved performer. */
+  export function preparePoseOf(
+    person: IAutoMovieMotionHumanSegment.IPerson,
+  ): (t: number) => IAutoMoviePose {
+    const frame: Frame = prepareReadHumanFrame(person);
     return (t: number): IAutoMoviePose => frame(t).pose;
   }
 
@@ -359,7 +411,7 @@ export namespace HumanPerformanceRead {
    * A reader of a person the performance declares none under, refused where it
    * is read.
    */
-  function prepareMissing(
+  export function prepareMissing(
     self: IAutoMovieMotionHumanPerformanceState,
     subject: string,
   ): () => never {
@@ -505,3 +557,1014 @@ type BonesAxis = () => string;
  * The reader of a refusal's axis, read only when the read is refused.
  */
 type PostureAxis = () => string;
+
+type Show = (time: number, pose: IAutoMoviePose) => IAutoMoviePose;
+type Person = IAutoMovieMotionHumanSegment.IPerson;
+type Prop = IAutoMovieMotionHumanPerformanceState.IPropState;
+type Hand = IAutoMovieMotionHumanPerformance.IHandSurfaceDemand;
+type PlacedContact = IAutoMovieMotionHumanPerformance.IPlacedContact;
+type ContactPoint = IAutoMovieMotionHumanPerformance.IContactPoint;
+type DisplayedFrame = IAutoMovieMotionHumanPerformance.IDisplayedFrame;
+type DisplayedProp = IAutoMovieMotionHumanPerformance.IDisplayedProp;
+type DisplayedContact = IAutoMovieMotionHumanPerformance.IDisplayedContact;
+type ContactEvent = IAutoMovieMotionHumanPerformance.IContactEvent;
+
+interface IDisplayGroup<Row> {
+  readonly rows: Row[];
+  readonly positions: number[];
+}
+
+interface IPersonDemand {
+  readonly person: Person;
+  readonly world: AutoMovieHumanoidBone[];
+  pose: boolean;
+  posture: boolean;
+  all: boolean;
+  bones?: AutoMovieHumanoidBone[];
+  hands?: readonly Hand[];
+  contacts: boolean;
+}
+
+interface IPropDemand {
+  readonly state: Prop;
+  readonly siteIds: string[];
+  readonly sites: ISiteReader[];
+  frame: boolean;
+  travel: boolean;
+  requestedSites?: readonly number[];
+}
+
+interface IPersonSample {
+  readonly frame?: IHumanFrame;
+  readonly pose?: IAutoMoviePose;
+  readonly bones?: IAutoMovieResolvedBones;
+}
+
+interface IPropSample {
+  readonly frame?: IAutoMovieRigidTransform;
+  readonly state?: readonly number[];
+  readonly sites: readonly ISiteSample[];
+}
+
+interface ISiteSample {
+  readonly frame: IAutoMovieRigidTransform;
+  readonly geometry: ContactPoint["geometry"];
+}
+
+interface ISiteReader {
+  readonly needsTravel: boolean;
+  early(
+    time: number,
+    frame: IAutoMovieRigidTransform,
+    travel: Readonly<Record<string, number>> | undefined,
+  ): ISiteSample | undefined;
+  material(
+    frame: IAutoMovieRigidTransform,
+    sites: readonly IAutoMovieAffordance[] | undefined,
+  ): ISiteSample;
+}
+
+interface IBoundContact {
+  readonly window: PlacedContact;
+  readonly person: number;
+  readonly supportPerson: number;
+  readonly supportProp: number;
+  readonly supportSite?: number;
+  readonly effector: (bones: IAutoMovieResolvedBones) => ContactPoint;
+  readonly support: (sample: IDisplaySample) => ISupportSample;
+}
+
+interface ISupportSample {
+  readonly point: ContactPoint;
+  readonly frame?: IAutoMovieRigidTransform;
+}
+
+interface IDisplaySample {
+  readonly people: readonly (IPersonSample | undefined)[];
+  readonly props: readonly (IPropSample | undefined)[];
+}
+
+/** Group fixed request positions by their key while retaining first-use order. */
+function groupDisplayRows<Row>(
+  rows: readonly Row[],
+  key: (row: Row) => string,
+): IDisplayGroup<Row>[] {
+  const ranked = rows.map((row, position) => ({
+    row,
+    position,
+    key: key(row),
+  }));
+  ranked.sort((a, b): number => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  const groups: IDisplayGroup<Row>[] = [];
+  let preceding: string | undefined;
+  for (const { row, position, key: current } of ranked) {
+    if (current !== preceding) groups.push({ rows: [], positions: [] });
+    const group: IDisplayGroup<Row> = groups.at(-1)!;
+    group.rows.push(row);
+    group.positions.push(position);
+    preceding = current;
+  }
+  return groups.sort((a, b): number => a.positions[0]! - b.positions[0]!);
+}
+
+function prepareDisplayBatch(
+  self: IAutoMovieMotionHumanPerformanceState,
+  end: number,
+  demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,
+  show: (subject: string) => Show,
+): IAutoMovieMotionHumanPerformance.IDisplayReader {
+  const people: (IPersonDemand | undefined)[] = Array.from(
+    self.people,
+    (): undefined => undefined,
+  );
+  const props: (IPropDemand | undefined)[] = Array.from(
+    self.props,
+    (): undefined => undefined,
+  );
+  const personSlots: number[] = [];
+  const propSlots: number[] = [];
+  function personAt(index: number): IPersonDemand {
+    const registered: IPersonDemand | undefined = people[index];
+    if (registered !== undefined) return registered;
+    const bound: IPersonDemand = {
+      person: self.people[index]!,
+      world: [],
+      pose: false,
+      posture: false,
+      all: false,
+      contacts: false,
+    };
+    people[index] = bound;
+    return bound;
+  }
+  function propAt(index: number): IPropDemand {
+    const registered: IPropDemand | undefined = props[index];
+    if (registered !== undefined) return registered;
+    const bound: IPropDemand = {
+      state: self.props[index]!,
+      siteIds: [],
+      sites: [],
+      frame: false,
+      travel: false,
+    };
+    props[index] = bound;
+    return bound;
+  }
+  for (const { rows, positions } of groupDisplayRows(
+    demand.people ?? [],
+    (row) => row.subject,
+  )) {
+    const subject: string = rows[0]!.subject;
+    const index: number = self.people.findIndex(
+      (p) => p.performer.subject === subject,
+    );
+    if (index < 0)
+      throw refuseHumanMissing(
+        "performer",
+        subject,
+        self.people.map((p) => p.performer.subject),
+      );
+    const person: IPersonDemand = personAt(index);
+    const hands: Hand[] = [];
+    let handRequested: boolean = false;
+    for (const row of rows) {
+      person.pose ||= row.pose === true;
+      person.posture ||= row.posture === true;
+      person.contacts ||= row.contacts === true;
+      if (row.bones === "all") person.all = true;
+      else if (row.bones !== undefined) {
+        person.bones = [...(person.bones ?? []), ...row.bones];
+      }
+      if (row.handSurfaces !== undefined) {
+        handRequested = true;
+        hands.push(...row.handSurfaces);
+      }
+    }
+    if (handRequested)
+      person.hands = groupDisplayRows(
+        hands,
+        (hand) => `${hand.side}:${hand.surface}`,
+      ).map(({ rows }) => rows[0]!);
+    for (const position of positions) personSlots[position] = index;
+  }
+  for (const { rows, positions } of groupDisplayRows(
+    demand.props ?? [],
+    (row) => row.subject,
+  )) {
+    const subject: string = rows[0]!.subject;
+    const index: number = self.props.findIndex(
+      (p) => p.prop.subject === subject,
+    );
+    if (index < 0)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "participant",
+        axis: "prop",
+        value: subject,
+        feasible: {
+          kind: "alternatives",
+          values: self.props.map((p) => p.prop.subject),
+        },
+        reason: `the performance has no prop named ${subject}`,
+        fix: "name one of the performance's props",
+      });
+    const prop: IPropDemand = propAt(index);
+    const sites: string[] = [];
+    let siteRequested: boolean = false;
+    for (const row of rows) {
+      prop.frame ||= row.frame === true;
+      prop.travel ||= row.state === true;
+      if (row.sites !== undefined) {
+        siteRequested = true;
+        sites.push(...row.sites);
+      }
+    }
+    if (prop.frame) admitDisplayPropFrame(prop.state);
+    if (siteRequested)
+      prop.requestedSites = groupDisplayRows(sites, (id) => id).map(
+        ({ rows }) => {
+          const id: string = rows[0]!;
+          const slot: number = bindDisplaySite(prop, id);
+          if (slot < 0)
+            throw new AutoMovieMotionHumanRefusal({
+              kind: "affordance",
+              axis: "point",
+              value: id,
+              reason: `the prop ${subject} names no point ${id}`,
+              fix: "name one of the prop's own points",
+            });
+          admitDisplayPropFrame(prop.state);
+          return slot;
+        },
+      );
+    for (const position of positions) propSlots[position] = index;
+  }
+  const contactIds: readonly PlacedContact[] = people.some(
+    (p) => p?.contacts === true,
+  )
+    ? prepareDisplayContacts(self.people)
+    : [];
+  const contacts: IBoundContact[] = [];
+  for (const window of contactIds) {
+    const person: number = self.people.findIndex(
+      (p) => p.performer.subject === window.subject,
+    );
+    const owner: IPersonDemand | undefined = people[person];
+    if (owner?.contacts !== true) continue;
+    const effector = prepareDisplayEffector(owner, window.contact);
+    const declared = window.contact.support;
+    if (declared.kind === "person") {
+      const supporting: number = self.people.findIndex(
+        (p) => p.performer.subject === declared.subject,
+      );
+      if (supporting < 0)
+        contacts.push({
+          window,
+          person,
+          effector,
+          supportPerson: -1,
+          supportProp: -1,
+          support: (): ISupportSample => ({
+            point: unavailable("missingSubject"),
+          }),
+        });
+      else {
+        const support = preparePersonSupport(personAt(supporting), declared);
+        contacts.push({
+          window,
+          person,
+          effector,
+          supportPerson: supporting,
+          supportProp: -1,
+          support: (sample) => support(sample.people[supporting]?.bones ?? []),
+        });
+      }
+    } else if (declared.kind === "prop") {
+      const supporting: number = self.props.findIndex(
+        (p) => p.prop.subject === declared.subject,
+      );
+      const prop: IPropDemand | undefined =
+        supporting < 0 ? undefined : propAt(supporting);
+      const slot: number =
+        prop === undefined || declared.point === undefined
+          ? -1
+          : bindDisplaySite(prop, declared.point);
+      const reason =
+        prop === undefined
+          ? "missingSubject"
+          : declared.point !== undefined && slot < 0
+            ? "missingSite"
+            : !independentPropFrame(prop.state)
+              ? "unsupportedGeometry"
+              : undefined;
+      contacts.push({
+        window,
+        person,
+        effector,
+        supportPerson: -1,
+        supportProp: reason === undefined ? supporting : -1,
+        ...(slot < 0 ? {} : { supportSite: slot }),
+        support:
+          reason !== undefined
+            ? (): ISupportSample => ({ point: unavailable(reason) })
+            : (sample) => {
+                const current: IPropSample = sample.props[supporting]!;
+                const site: ISiteSample | undefined = current.sites[slot];
+                const frame: IAutoMovieRigidTransform =
+                  site?.frame ?? current.frame!;
+                return {
+                  frame,
+                  point:
+                    window.contact.material !== undefined
+                      ? materialPoint(window.contact.material, frame)
+                      : site !== undefined
+                        ? { geometry: site.geometry }
+                        : unavailable("unresolvedAnchor"),
+                };
+              },
+      });
+    } else {
+      const frame: IAutoMovieRigidTransform = {
+        position: { x: 0, y: declared.height ?? 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      };
+      const support: ISupportSample = {
+        frame,
+        point:
+          window.contact.material === undefined
+            ? unavailable("unresolvedAnchor")
+            : materialPoint(window.contact.material, frame),
+      };
+      contacts.push({
+        window,
+        person,
+        effector,
+        supportPerson: -1,
+        supportProp: -1,
+        support: (): ISupportSample => support,
+      });
+    }
+  }
+  const readPeople = people.map((person) =>
+    person === undefined ? undefined : prepareDisplayPerson(person, show),
+  );
+  const readProps = props.map((prop) =>
+    prop === undefined ? undefined : prepareDisplayProp(prop),
+  );
+  const events = prepareDisplayEvents(contactIds);
+  const contactSlots: number[] = [];
+  contacts.forEach(({ window }, index) => {
+    contactSlots[window.id] = index;
+  });
+  const boundEvents = events.flatMap((event) => {
+    const slot: number | undefined = contactSlots[event.id];
+    return slot === undefined ? [] : [{ ...event, slot }];
+  });
+  const eventAt = AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+    boundEvents.length,
+    (index) => boundEvents[index]!.time,
+  );
+
+  function read(
+    requestedTime: number,
+  ): IAutoMovieMotionHumanPerformance.IDisplayBatch {
+    const time: number = Math.min(end, Math.max(0, requestedTime));
+    const live = contacts.map(({ window }) => ({
+      active: window.start <= requestedTime && requestedTime < window.end,
+      boundary: requestedTime === window.start || requestedTime === window.end,
+    }));
+    const contactPeople: boolean[] = [];
+    const contactProps: boolean[] = [];
+    const contactSites: boolean[][] = [];
+    contacts.forEach(
+      ({ person, supportPerson, supportProp, supportSite }, index) => {
+        const { active, boundary } = live[index]!;
+        if (!active && !boundary) return;
+        contactPeople[person] = true;
+        if (supportPerson >= 0) contactPeople[supportPerson] = true;
+        if (supportProp >= 0) contactProps[supportProp] = true;
+        if (supportProp >= 0 && supportSite !== undefined)
+          (contactSites[supportProp] ?? (contactSites[supportProp] = []))[
+            supportSite
+          ] = true;
+      },
+    );
+    const sample: IDisplaySample = {
+      people: readPeople.map((read, index) =>
+        read?.sample(time, contactPeople[index] === true),
+      ),
+      props: readProps.map((read, index) =>
+        read?.sample(time, contactProps[index] === true, contactSites[index]),
+      ),
+    };
+    const active: DisplayedContact[][] = [];
+    const pairs = contacts.map(
+      ({ window, person, effector, support }, index) => {
+        if (!live[index]!.active && !live[index]!.boundary) return undefined;
+        const { point, frame }: ISupportSample = support(sample);
+        const pair: DisplayedContact = {
+          window,
+          effector: effector(sample.people[person]?.bones ?? []),
+          support: point,
+          ...(frame === undefined ? {} : { supportFrame: frame }),
+        };
+        if (live[index]!.active)
+          (active[person] ?? (active[person] = [])).push(pair);
+        return pair;
+      },
+    );
+    const exact: ContactEvent[][] = [];
+    for (
+      let index = eventAt(requestedTime);
+      index < boundEvents.length;
+      ++index
+    ) {
+      const event = boundEvents[index]!;
+      if (event.time !== requestedTime) break;
+      const { person }: IBoundContact = contacts[event.slot]!;
+      (exact[person] ?? (exact[person] = [])).push({
+        time: event.time,
+        order: event.order,
+        event: { type: event.type, contact: pairs[event.slot]! },
+      });
+    }
+    const displayedPeople = readPeople.map((read, index) =>
+      read?.project(
+        time,
+        sample.people[index]!,
+        active[index] ?? [],
+        exact[index] ?? [],
+      ),
+    );
+    const displayedProps = readProps.map((read, index) =>
+      read?.project(sample.props[index]!),
+    );
+    return {
+      requestedTime,
+      time,
+      people: personSlots.map((index) => displayedPeople[index]!),
+      props: propSlots.map((index) => displayedProps[index]!),
+    };
+  }
+  return Object.assign(read, {
+    contacts: contacts.map(({ window }) => window),
+  });
+}
+
+interface IDisplayPersonReader {
+  sample(time: number, contacts: boolean): IPersonSample;
+  project(
+    time: number,
+    sample: IPersonSample,
+    active: readonly DisplayedContact[],
+    events: readonly ContactEvent[],
+  ): DisplayedFrame;
+}
+
+function prepareDisplayPerson(
+  demand: IPersonDemand,
+  show: (subject: string) => Show,
+): IDisplayPersonReader {
+  const { body, subject }: IAutoMovieMotionHumanPerformer =
+    demand.person.performer;
+  const required: AutoMovieHumanoidBone[] = [...(demand.bones ?? [])];
+  const hands:
+    | readonly ReturnType<typeof HumanHand.prepareFrameRead>[]
+    | undefined = demand.hands?.map(({ side, surface }) => {
+    try {
+      const hand = HumanHand.prepareFrameRead(body, side, surface, "relaxed");
+      const bones: readonly AutoMovieHumanoidBone[] = hand.requiredBones();
+      if (
+        bones.some(
+          (bone) => body.rest[AutoMovieEngineBoneIndex[bone]] === undefined,
+        )
+      )
+        throw new TypeError("A required hand bone is unreachable");
+      required.push(...bones);
+      return hand;
+    } catch (error) {
+      if (!(error instanceof TypeError)) throw error;
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "affordance",
+        axis: "handSurface",
+        value: { side, surface },
+        reason: `${subject} cannot display its ${side} ${surface}: ${error.message}`,
+        fix: "choose a surface supplied by this performer's body",
+      });
+    }
+  });
+  const requested: number[] | undefined =
+    demand.bones === undefined ? undefined : canonicalBoneSlots(demand.bones);
+  const baseSlots: number[] = canonicalBoneSlots(required);
+  const contactSlots: number[] = canonicalBoneSlots([
+    ...required,
+    ...demand.world,
+  ]);
+  const bones: IHumanPoseBones | undefined = demand.all
+    ? preparePoseBones(body)
+    : baseSlots.length === 0
+      ? undefined
+      : preparePoseBones(
+          body,
+          baseSlots.map((index) => AutoMovieEngineBoneNames[index]!),
+        );
+  const contactBones: IHumanPoseBones | undefined =
+    demand.all || contactSlots.length === baseSlots.length
+      ? bones
+      : preparePoseBones(
+          body,
+          contactSlots.map((index) => AutoMovieEngineBoneNames[index]!),
+        );
+  const frame: Frame = prepareReadHumanFrame(demand.person);
+  const apply: Show | undefined =
+    demand.pose || contactBones !== undefined ? show(subject) : undefined;
+  return {
+    sample(time: number, contacts: boolean): IPersonSample {
+      const resolve: IHumanPoseBones | undefined = contacts
+        ? contactBones
+        : bones;
+      if (!demand.pose && !demand.posture && resolve === undefined) return {};
+      const sampled: IHumanFrame = frame(time);
+      if (!demand.pose && resolve === undefined) return { frame: sampled };
+      const pose: IAutoMoviePose = apply!(time, sampled.pose);
+      return {
+        frame: sampled,
+        pose,
+        ...(resolve === undefined ? {} : { bones: resolve(pose) }),
+      };
+    },
+    project(time, sampled, active, events): DisplayedFrame {
+      let selected: IAutoMovieResolvedBones | undefined;
+      if (demand.all) selected = sampled.bones;
+      else if (requested !== undefined) {
+        const sparse: (IAutoMovieResolvedBone | undefined)[] = [];
+        for (const slot of requested) sparse[slot] = sampled.bones?.[slot];
+        selected = sparse;
+      }
+      return {
+        subject,
+        time,
+        ...(demand.pose ? { pose: sampled.pose! } : {}),
+        ...(demand.posture ? { posture: sampled.frame!.posture } : {}),
+        ...(selected === undefined ? {} : { bones: selected }),
+        ...(hands === undefined
+          ? {}
+          : {
+              handSurfaces: hands.map((hand) => hand.read(sampled.bones!)),
+            }),
+        ...(demand.contacts ? { contacts: { active, events } } : {}),
+      };
+    },
+  };
+}
+
+/** Canonical slot order is shared by the demand closure and output projection. */
+function canonicalBoneSlots(bones: readonly AutoMovieHumanoidBone[]): number[] {
+  const occupied: boolean[] = [];
+  for (const bone of bones) occupied[AutoMovieEngineBoneIndex[bone]] = true;
+  return occupied.flatMap((_, index): number[] => [index]);
+}
+
+interface IDisplayPropReader {
+  sample(
+    time: number,
+    contactFrame: boolean,
+    contactSites: readonly boolean[] | undefined,
+  ): IPropSample;
+  project(sample: IPropSample): DisplayedProp;
+}
+
+function independentPropFrame(state: Prop): boolean {
+  const { prop }: Prop = state;
+  return (
+    state.tethered.length === 0 &&
+    (prop.motion !== undefined || (state.grips?.length ?? 0) === 0)
+  );
+}
+
+function admitDisplayPropFrame(state: Prop): void {
+  state.display?.refuse?.();
+  if (!independentPropFrame(state))
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "prop.frame",
+      value: state.prop.subject,
+      reason: "the prop's custody has no bound display producer",
+      fix: "choose a prop with its own displayed frame or request its travel",
+    });
+}
+
+function bindDisplaySite(demand: IPropDemand, id: string): number {
+  const known: number = demand.siteIds.indexOf(id);
+  if (known >= 0) return known;
+  const { prop }: Prop = demand.state;
+  const point = prop.points[id];
+  const declared: IAutoMovieVector3 | undefined = point?.point;
+  const index: number =
+    prop.affordances?.findIndex((site) => site.id === id) ?? -1;
+  const rest: IAutoMovieAffordance | undefined = prop.affordances?.[index];
+  if (rest === undefined && declared === undefined) return -1;
+  if (rest === undefined && prop.poseAt !== undefined) return -1;
+  const placed = prop.point?.(id);
+  const narrow =
+    prop.poseAt === undefined && prop.articulate !== undefined
+      ? (prop.articulateSite ?? prop.articulate.site)
+      : undefined;
+  const dynamic: boolean =
+    index >= 0 && (prop.poseAt !== undefined || prop.articulate !== undefined);
+  function project(
+    frame: IAutoMovieRigidTransform,
+    site: IAutoMovieAffordance | undefined,
+  ): ISiteSample {
+    const position: IAutoMovieVector3 = worldPoint(
+      frame,
+      site?.frame.translation ?? declared!,
+    );
+    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+      site === undefined
+        ? frame.rotation
+        : AutoMovieEngineQuaternion.multiply(
+            frame.rotation,
+            site.frame.rotation,
+          ),
+    );
+    return {
+      frame: { position, rotation },
+      geometry:
+        site === undefined
+          ? {
+              type: "normal",
+              point: position,
+              normal: AutoMovieEngineQuaternion.rotateVector(
+                frame.rotation,
+                point!.normal,
+              ),
+            }
+          : {
+              type: "frame",
+              point: position,
+              rotation,
+              normal: upward(rotation),
+            },
+    };
+  }
+  const read: ISiteReader = {
+    needsTravel: placed !== undefined || narrow !== undefined || dynamic,
+    early(
+      time: number,
+      frame: IAutoMovieRigidTransform,
+      travel: Readonly<Record<string, number>> | undefined,
+    ): ISiteSample | undefined {
+      const moved = placed?.(time, travel ?? {});
+      if (moved !== undefined)
+        return {
+          frame: {
+            position: moved.point,
+            rotation: AutoMovieEngineQuaternion.normalize(
+              moved.rotation ?? frame.rotation,
+            ),
+          },
+          geometry: {
+            type: "normal",
+            point: moved.point,
+            normal: moved.normal,
+          },
+        };
+      const site: IAutoMovieAffordance | undefined =
+        travel === undefined ? undefined : narrow?.call(prop, id, travel);
+      if (site !== undefined) return project(frame, site);
+      return dynamic && (prop.poseAt !== undefined || travel !== undefined)
+        ? undefined
+        : project(frame, rest);
+    },
+    material(frame, sites): ISiteSample {
+      return project(frame, sites?.[index] ?? rest);
+    },
+  };
+  const slot: number = demand.sites.length;
+  demand.siteIds.push(id);
+  demand.sites.push(read);
+  return slot;
+}
+
+function prepareDisplayProp(demand: IPropDemand): IDisplayPropReader {
+  const { prop }: Prop = demand.state;
+  const readFrame: Prop["frame"] =
+    demand.state.display?.frame ?? demand.state.frame;
+  const named: readonly number[] = demand.requestedSites ?? [];
+  const requestedByDisplay: boolean[] = [];
+  for (const index of named) requestedByDisplay[index] = true;
+  const travelAt: Prop["travel"] = demand.state.travel;
+  const degrees = demand.travel
+    ? prepareDisplayTravel(demand.state)
+    : undefined;
+  const base: boolean = demand.frame || named.length > 0;
+  return {
+    sample(time, contactFrame, contactSites): IPropSample {
+      const requested: readonly number[] =
+        contactSites === undefined
+          ? named
+          : demand.sites.flatMap((_, index): number[] =>
+              requestedByDisplay[index] || contactSites[index] ? [index] : [],
+            );
+      const frame: IAutoMovieRigidTransform | undefined =
+        base || contactFrame ? readFrame(time) : undefined;
+      const needsTravel: boolean = requested.some(
+        (index) => demand.sites[index]!.needsTravel,
+      );
+      const travel: Record<string, number> | undefined =
+        demand.travel || needsTravel ? travelAt(time) : undefined;
+      const sites: ISiteSample[] = [];
+      const pending: number[] = [];
+      for (const index of requested) {
+        const site: ISiteSample | undefined = demand.sites[index]!.early(
+          time,
+          frame!,
+          travel,
+        );
+        if (site === undefined) pending.push(index);
+        else sites[index] = site;
+      }
+      if (pending.length > 0) {
+        const material = (
+          prop.poseAt?.(time, travel ?? {}) ??
+          (travel === undefined ? undefined : prop.articulate?.(travel))
+        )?.affordances;
+        for (const index of pending)
+          sites[index] = demand.sites[index]!.material(frame!, material);
+      }
+      const state: readonly number[] | undefined = degrees?.(travel);
+      return {
+        sites,
+        ...(frame === undefined ? {} : { frame }),
+        ...(state === undefined ? {} : { state }),
+      };
+    },
+    project(sample): DisplayedProp {
+      return {
+        subject: prop.subject,
+        ...(demand.frame ? { frame: sample.frame! } : {}),
+        ...(demand.requestedSites === undefined
+          ? {}
+          : {
+              sites: named.map((index) => sample.sites[index]!.frame),
+            }),
+        ...(demand.travel ? { state: sample.state! } : {}),
+      };
+    },
+  };
+}
+
+function prepareDisplayTravel(
+  state: Prop,
+): (travel: Readonly<Record<string, number>> | undefined) => readonly number[] {
+  const affordances: readonly IAutoMovieAffordance[] =
+    state.prop.affordances ?? [];
+  const writers = state.writers();
+  const degrees = affordances.filter(
+    (site) =>
+      site.follows === undefined &&
+      AutoMovieEngineAffordanceArticulation.KINDS.includes(site.kind),
+  );
+  const reads = degrees.map(({ id }) => {
+    const followers = groupDisplayRows(
+      writers.filter(
+        (writer) => writer.leader === id && writer.articulation !== id,
+      ),
+      (writer) => writer.articulation,
+    ).map(({ rows }) => {
+      const key: string = rows[0]!.articulation;
+      return {
+        key,
+        project: AutoMovieEngineAffordanceArticulation.prepareInput(
+          affordances,
+          key,
+        ),
+      };
+    });
+    return (travel: Readonly<Record<string, number>>): number => {
+      const direct: number | undefined = travel[id];
+      if (direct !== undefined) return direct;
+      for (const { key, project } of followers) {
+        const written: number | undefined = travel[key];
+        if (written === undefined) continue;
+        const result = project(written);
+        if (!result.success)
+          throw new Error(
+            `The settled articulation ${key} cannot supply ${id}`,
+          );
+        return result.travel;
+      }
+      return 0;
+    };
+  });
+  return (travel) => reads.map((read) => read(travel ?? {}));
+}
+
+interface IContactBoundary {
+  readonly type: "start" | "end";
+  readonly time: number;
+  readonly id: number;
+  readonly order: number;
+}
+
+function prepareDisplayContacts(people: readonly Person[]): PlacedContact[] {
+  const actions = people.flatMap(({ performer, segments, overlays }) =>
+    [...segments, ...overlays].map((segment) => ({
+      subject: performer.subject,
+      segment,
+    })),
+  );
+  actions.sort((a, b): number => a.segment.entry - b.segment.entry);
+  const placed: PlacedContact[] = [];
+  for (const [occurrence, { subject, segment }] of actions.entries())
+    segment.motion.contacts.forEach((contact, index): void => {
+      const start: number = Math.max(
+        segment.entryTime,
+        segment.offset + contact.start * segment.motion.end,
+      );
+      const end: number = Math.min(
+        segment.end,
+        segment.offset + contact.end * segment.motion.end,
+      );
+      if (start <= end)
+        placed.push({
+          subject,
+          occurrence,
+          index,
+          contact,
+          start,
+          end,
+          id: placed.length,
+        });
+    });
+  return placed;
+}
+
+function prepareDisplayEvents(
+  windows: readonly PlacedContact[],
+): IContactBoundary[] {
+  const sorted = windows.flatMap(({ start, end, id }) => [
+    { type: "start" as const, time: start, group: 1, id },
+    { type: "end" as const, time: end, group: start === end ? 1 : 0, id },
+  ]);
+  sorted.sort((a, b): number =>
+    a.time < b.time
+      ? -1
+      : a.time > b.time
+        ? 1
+        : a.group - b.group || a.id - b.id,
+  );
+  return sorted.map(
+    ({ type, time, id }, order): IContactBoundary => ({
+      type,
+      time,
+      id,
+      order,
+    }),
+  );
+}
+
+function prepareDisplayEffector(
+  owner: IPersonDemand,
+  contact: IAutoMovieMotionHumanPreparedContact,
+): (bones: IAutoMovieResolvedBones) => ContactPoint {
+  const { body }: IAutoMovieMotionHumanPerformer = owner.person.performer;
+  if (contact.region !== undefined)
+    return prepareDisplaySurface(owner, body.surfaces.regions[contact.region]);
+  switch (contact.part) {
+    case "leftFoot":
+    case "rightFoot": {
+      const side: AutoMovieHumanSide =
+        contact.part === "leftFoot" ? "left" : "right";
+      const suffix = side === "left" ? "Left" : "Right";
+      const socket = contactWindowSocket(contact.socket);
+      const required: readonly AutoMovieHumanoidBone[] =
+        socket?.type === "point"
+          ? [contact.part]
+          : (["heel", "ball", "toe"] as const).map(
+              (name) => body.surfaces.sockets[`${name}${suffix}`].bone,
+            );
+      const slots: number[] = required.map(
+        (bone) => AutoMovieEngineBoneIndex[bone],
+      );
+      if (slots.some((slot) => body.rest[slot] === undefined))
+        return (): ContactPoint => unavailable("unsupportedGeometry");
+      owner.world.push(...required);
+      const held = AutoMovieMotionHumanAuditGround.prepareHeld(
+        body,
+        side,
+        contact.socket,
+      );
+      return (bones): ContactPoint =>
+        slots.some((slot) => bones[slot] === undefined)
+          ? unavailable("unsupportedGeometry")
+          : { geometry: { type: "point", point: held(bones).point } };
+    }
+    case "leftHand":
+    case "rightHand": {
+      const side: AutoMovieHumanSide =
+        contact.part === "leftHand" ? "left" : "right";
+      const suffix = side === "left" ? "Left" : "Right";
+      const site =
+        contact.kind === "grip"
+          ? "grip"
+          : contact.kind === "strike"
+            ? "fist"
+            : "palm";
+      return prepareDisplaySurface(
+        owner,
+        body.surfaces.sockets[`${site}${suffix}`],
+      );
+    }
+    case "seat":
+      return prepareDisplaySurface(owner, body.surfaces.regions.seat);
+    default:
+      return (): ContactPoint => unavailable("unsupportedGeometry");
+  }
+}
+
+function prepareDisplaySurface(
+  owner: IPersonDemand,
+  surface: IAutoMovieHumanoidSurfaces.IFrame | undefined,
+): (bones: IAutoMovieResolvedBones) => ContactPoint {
+  if (surface === undefined)
+    return (): ContactPoint => unavailable("unsupportedGeometry");
+  const slot: number = AutoMovieEngineBoneIndex[surface.bone];
+  if (owner.person.performer.body.rest[slot] === undefined)
+    return (): ContactPoint => unavailable("unsupportedGeometry");
+  owner.world.push(surface.bone);
+  const project =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+      surface,
+    );
+  return (bones): ContactPoint => {
+    const bone: IAutoMovieResolvedBone | undefined = bones[slot];
+    return bone === undefined
+      ? unavailable("unsupportedGeometry")
+      : { geometry: { type: "normal", ...project(bone) } };
+  };
+}
+
+function preparePersonSupport(
+  owner: IPersonDemand,
+  support: IAutoMovieMotionHumanContactWindow.ISupport & { kind: "person" },
+): (bones: IAutoMovieResolvedBones) => ISupportSample {
+  if (support.region !== undefined) {
+    const surface = prepareDisplaySurface(
+      owner,
+      owner.person.performer.body.surfaces.regions[support.region],
+    );
+    return (bones) => ({ point: surface(bones) });
+  }
+  const index: number = AutoMovieEngineBoneIndex[support.bone];
+  if (owner.person.performer.body.rest[index] === undefined)
+    return (): ISupportSample => ({
+      point: unavailable("unsupportedGeometry"),
+    });
+  owner.world.push(support.bone);
+  return (bones): ISupportSample => {
+    const bone: IAutoMovieResolvedBone | undefined = bones[index];
+    return bone === undefined
+      ? { point: unavailable("unsupportedGeometry") }
+      : {
+          frame: { position: bone.worldPosition, rotation: bone.worldRotation },
+          point: unavailable("unresolvedAnchor"),
+        };
+  };
+}
+
+function unavailable(
+  reason: IAutoMovieMotionHumanPerformance.IUnavailable["reason"],
+): ContactPoint {
+  return { geometry: { type: "unavailable", reason } };
+}
+
+function materialPoint(
+  material: IAutoMovieMotionHumanContactWindow.IMaterial,
+  frame: IAutoMovieRigidTransform,
+): ContactPoint {
+  return {
+    geometry: {
+      type: "normal",
+      point: worldPoint(frame, material.point),
+      normal: AutoMovieEngineQuaternion.rotateVector(
+        frame.rotation,
+        material.normal,
+      ),
+    },
+  };
+}
+
+function worldPoint(
+  frame: IAutoMovieRigidTransform,
+  local: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  return AutoMovieEngineVector3.add(
+    frame.position,
+    AutoMovieEngineQuaternion.rotateVector(frame.rotation, local),
+  );
+}
+
+function upward(rotation: IAutoMovieQuaternion): IAutoMovieVector3 {
+  return AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+}

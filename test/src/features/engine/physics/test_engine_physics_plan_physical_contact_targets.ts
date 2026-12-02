@@ -23,7 +23,7 @@ const KEPT: number = 1e-9;
 type Poses = Record<string, IAutoMovieRigidTransform>;
 
 /**
- * `planPhysicalContactTargets`'s self-avoidance fit resolves a body's own
+ * `preparePlanPhysicalContactTargets`'s self-avoidance fit resolves a body's own
  * overlap through its free joint coordinates, holding the root, every anchor,
  * every joint range and the unrelated legs, and claims nothing it cannot
  * reach.
@@ -46,31 +46,34 @@ type Poses = Record<string, IAutoMovieRigidTransform>;
 export async function test_engine_physics_plan_physical_contact_targets(): Promise<void> {
   const geometry: IAutoMoviePreparePhysicalGeometry.IQueries =
     await Geometry.prepare();
+  const foldRotation = AutoMovieEngineQuaternion.prepareAxisAngle({
+    x: 0,
+    y: 0,
+    z: 1,
+  })(-85);
 
   /** The fold: upper-0 and its descendants turn -85 degrees about Z. */
   function fold(model: P): Poses {
-    const targets: Poses = {};
-    for (const segment of model.segments)
-      targets[segment.bone] = structuredClone(segment.neutral);
-    AutoMovieEnginePhysics.setPhysicalTargetJointRotation(
-      targets,
+    const targets: Poses = Object.fromEntries(
+      model.segments.map((segment) => [segment.bone, segment.neutral]),
+    );
+    return AutoMovieEnginePhysics.prepareSetPhysicalTargetJointRotation(
       model.joints.find((joint) => joint.child === "upper-0")!,
       ["upper-0", "lower-0", "support-0"],
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, -85),
-    );
-    return targets;
+    )(targets, foldRotation);
   }
   /** The self-avoidance fit with the root held at its actual pose. */
   function plan(model: P, targets: Poses): Poses {
-    return AutoMovieEnginePhysics.planPhysicalContactTargets({
+    return AutoMovieEnginePhysics.preparePlanPhysicalContactTargets({
       body: "mechanism",
       profiles: { mechanism: model },
-      targets: structuredClone(targets),
-      actual: { mechanism: structuredClone(targets) },
-      bindings: [],
       selfAvoidance: { iterations: 24, tolerance: 0.0001 },
       geometry,
       floor: -10,
+    })({
+      targets,
+      actual: { mechanism: structuredClone(targets) },
+      bindings: [],
     }).targets;
   }
   /** Every declared coordinate of the named joints locked at its angle. */
@@ -79,8 +82,9 @@ export async function test_engine_physics_plan_physical_contact_targets(): Promi
       ...model,
       joints: model.joints.map((joint: IAutoMoviePhysicalJoint) => {
         if (!children.includes(joint.child)) return joint;
-        const angles = AutoMovieEnginePhysics.measurePhysicalJointLimits(
-          joint,
+        const measure =
+          AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits(joint);
+        const angles = measure(
           targets[joint.parent]!,
           targets[joint.child]!,
         );
@@ -149,8 +153,7 @@ export async function test_engine_physics_plan_physical_contact_targets(): Promi
         );
         return (
           gap < KEPT &&
-          AutoMovieEnginePhysics.measurePhysicalJointLimits(
-            joint,
+          AutoMovieEnginePhysics.prepareMeasurePhysicalJointLimits(joint)(
             parent,
             child,
           ).every((entry): boolean => entry.violation < KEPT)
@@ -167,43 +170,46 @@ export async function test_engine_physics_plan_physical_contact_targets(): Promi
       )
     );
   }
-  /** The worst enabled native penetration. */
-  function penetration(model: P, poses: Poses): number {
-    let result: number = 0;
-    for (const [index, segment] of model.segments.entries())
-      for (const other of model.segments.slice(index + 1)) {
-        if (
-          AutoMovieEnginePhysics.isPhysicalProfilePairExcluded(
-            model,
-            segment.bone,
-            other.bone,
-          )
+  /** The worst native penetration across the profile's enabled pairs. */
+  function preparePenetration(model: P): (poses: Poses) => number {
+    const candidates = model.segments.flatMap((segment, index) =>
+      model.segments
+        .slice(index + 1)
+        .filter(
+          (other) =>
+            !AutoMovieEnginePhysics.isPhysicalProfilePairExcluded(
+              model,
+              segment.bone,
+              other.bone,
+            ),
         )
-          continue;
-        for (const a of segment.shapes)
-          for (const b of other.shapes)
-            result = Math.max(
-              result,
-              -(
-                geometry.contact(
-                  {
-                    body: "mechanism",
-                    bone: segment.bone,
-                    shape: a,
-                    pose: poses[segment.bone]!,
-                  },
-                  {
-                    body: "mechanism",
-                    bone: other.bone,
-                    shape: b,
-                    pose: poses[other.bone]!,
-                  },
-                  0,
-                )?.separation ?? 0
-              ),
-            );
-      }
-    return result;
+        .flatMap((other) =>
+          segment.shapes.flatMap((a) =>
+            other.shapes.map(
+              (b) =>
+                [
+                  { body: "mechanism", bone: segment.bone, shape: a },
+                  { body: "mechanism", bone: other.bone, shape: b },
+                ] as const,
+            ),
+          ),
+        ),
+    );
+    return (poses: Poses): number =>
+      candidates.reduce(
+        (maximum, [a, b]) =>
+          Math.max(
+            maximum,
+            -(
+              geometry.contact(
+                { ...a, pose: poses[a.bone]! },
+                { ...b, pose: poses[b.bone]! },
+                0,
+              )?.separation ?? 0
+            ),
+          ),
+        0,
+      );
   }
 
   // 1. Recast branches.
@@ -246,12 +252,13 @@ export async function test_engine_physics_plan_physical_contact_targets(): Promi
       ),
     };
     const folded: Poses = fold(profile);
-    const before: number = penetration(profile, folded);
+    const penetration = preparePenetration(profile);
+    const before: number = penetration(folded);
     const fitted: Poses = plan(profile, folded);
     TestValidator.predicate(
       `${kind} branches resolved`,
       before > 0.02 &&
-        penetration(profile, fitted) < before / 2 &&
+        penetration(fitted) < before / 2 &&
         admitted(profile, folded, fitted, ["1", "3"]),
     );
   }
@@ -259,12 +266,13 @@ export async function test_engine_physics_plan_physical_contact_targets(): Promi
   // 2-3. Locks.
   const profile: P = PhysicalModelFixtures.quadrupod();
   const folded: Poses = fold(profile);
-  const before: number = penetration(profile, folded);
+  const penetration = preparePenetration(profile);
+  const before: number = penetration(folded);
   const partial: P = lock(profile, folded, ["upper-0"]);
   const steered: Poses = plan(partial, folded);
   TestValidator.predicate(
     "around a locked joint",
-    penetration(partial, steered) < before / 2 &&
+    penetration(steered) < before / 2 &&
       admitted(partial, folded, steered, ["1", "3"]),
   );
   const sealed: P = lock(
@@ -277,7 +285,7 @@ export async function test_engine_physics_plan_physical_contact_targets(): Promi
   const stuck: Poses = plan(sealed, folded);
   TestValidator.predicate(
     "an unreachable overlap is not claimed",
-    Math.abs(penetration(sealed, stuck) - before) < KEPT &&
+    Math.abs(penetration(stuck) - before) < KEPT &&
       moved(folded, stuck) < KEPT,
   );
 }

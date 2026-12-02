@@ -20,6 +20,7 @@ import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { walkCarriage } from "./walkCarriage";
 import { walkClear } from "./walkClear";
 import { walkClock } from "./walkClock";
+import type { IWalkTempoPlan } from "./walkTempo";
 import { prepareWalkHorizontalRoot } from "./walkHorizontalRoot";
 import { walkLocomoteSwingPlaces, walkLocomoteSwings } from "./walkLocomoteSwings";
 import { prepareWalkPosture } from "./walkPosture";
@@ -50,7 +51,6 @@ import type {
 import type { IWalkFootEnd } from "./walkFoot";
 import type { IWalkLocomoteGroundGround } from "./walkLocomoteGround";
 import type { IWalkPoleCarriageHold } from "./walkPoleCarriage";
-import type { IWalkStationPlan } from "./walkStation";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { WALK_STRIDE_RANGE } from "./WALK_STRIDE_RANGE";
 import { WALK_ARM_SWING_RANGE } from "./WALK_ARM_SWING_RANGE";
@@ -228,7 +228,7 @@ export function walkLocomote(
     body,
     steps.events,
     duration,
-    full,
+    (t: number): IAutoMovieMotionHumanPosture => full(t, clock?.toFilm(t)),
   );
 
   // A hand carrying a long prop is driven by the walk, which takes the prop
@@ -239,7 +239,7 @@ export function walkLocomote(
     events,
     duration,
   );
-  const planned: IWalkStationPlan = {
+  const planned: IWalkTempoPlan = {
     end: duration,
     events,
     contacts: [...contacts, ...walkPoleCarriageGrips(poles)],
@@ -334,11 +334,12 @@ function preparePosture(
   full: ReturnType<ReturnType<typeof prepareWalkPosture>>,
   carry: ReturnType<typeof prepareCarryHumanArmSwing>,
   hold: ReturnType<typeof prepareWalkPoleCarriageWrite>,
-): Pick<IAutoMovieMotionHumanActionPlan, "posture" | "preparePosture"> {
+): Pick<IWalkTempoPlan, "posture" | "preparePosture"> {
   function held(
     read: ReturnType<ReturnType<typeof prepareWalkPosture>>,
-  ): IAutoMovieMotionHumanActionPlan.Read {
-    return (t: number): IAutoMovieMotionHumanPosture => hold(carry(read(t)), t);
+  ): IWalkTempoPlan["posture"] {
+    return (t, _projection, _evaluation, film): IAutoMovieMotionHumanPosture =>
+      hold(carry(read(t, film)), t);
   }
   return {
     posture: held(full),
@@ -349,7 +350,8 @@ function preparePosture(
       const read: ReturnType<typeof unswung> = unswung(legs, channels);
       return channels.includes("leftArm") || channels.includes("rightArm")
         ? held(read)
-        : read;
+        : (t, _projection, _evaluation, film): IAutoMovieMotionHumanPosture =>
+            read(t, film);
     },
   };
 }

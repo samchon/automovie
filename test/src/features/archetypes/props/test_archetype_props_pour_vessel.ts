@@ -1,5 +1,9 @@
 import { AutoMovieArchetypePourVessel } from "@automovie/archetypes";
-import { AutoMovieEngineQuaternion, AutoMovieEnginePhysics, AutoMovieEngineGeometry } from "@automovie/engine";
+import {
+  AutoMovieEngineGeometry,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
@@ -49,11 +53,17 @@ export function test_archetype_props_pour_vessel(): void {
   });
   const cupShapes: IAutoMoviePhysicalShape[] = cup.shapes();
   const pitcherShapes: IAutoMoviePhysicalShape[] = pitcher.shapes();
-  for (const { vessel, shapes, height, width, gap, mass } of [
+  const pose: IAutoMovieRigidTransform = {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: AutoMovieEngineQuaternion.identity(),
+  };
+  const pitcherProbes: IColliderProbe[] = prepareProbes(pitcherShapes);
+  for (const { vessel, shapes, colliders, height, width, gap, mass } of [
     {
       vessel: cup,
       height: 0.055,
       shapes: cupShapes,
+      colliders: prepareProbes(cupShapes),
       width: 0.082,
       gap: 0.052,
       mass: 0.165,
@@ -62,6 +72,7 @@ export function test_archetype_props_pour_vessel(): void {
       vessel: pitcher,
       height: 0.17,
       shapes: pitcherShapes,
+      colliders: pitcherProbes,
       width: 0.11,
       gap: 0.07,
       mass: 0.68,
@@ -106,20 +117,19 @@ export function test_archetype_props_pour_vessel(): void {
     const inside: IAutoMovieVector3 = { x: 0, y: floor.high + 0.004, z: 0 };
     const below: IAutoMovieVector3 = { x: 0, y: -0.01, z: 0 };
     const handle: IAutoMovieAffordance = vessel.affordance("handle");
-    const bar: IAutoMoviePhysicalShape | undefined = shapes.find(
-      (shape: IAutoMoviePhysicalShape): boolean => shape.id === "handle",
+    const bar: IColliderProbe | undefined = colliders.find(
+      (collider: IColliderProbe): boolean => collider.id === "handle",
     );
     const acrossLoop: IAutoMovieVector3 = { x: 0, y: height / 2, z: -gap };
     TestValidator.predicate(
       `${vessel.id} colliders preserve the floor, mouth and handle loop`,
-      shapes.every(
-        (shape: IAutoMoviePhysicalShape): boolean =>
-          separation(shape, above, inside) > 0.003 &&
-          separation(shape, acrossLoop, acrossLoop) > 0.005,
+      colliders.every(
+        ({ distance }: IColliderProbe): boolean =>
+          distance(above, inside) > 0.003 &&
+          distance(acrossLoop, acrossLoop) > 0.005,
       ) &&
-        shapes.some(
-          (shape: IAutoMoviePhysicalShape): boolean =>
-            -0.001 > separation(shape, inside, below),
+        colliders.some(
+          ({ distance }: IColliderProbe): boolean => distance(inside, below) < -0.001,
         ) &&
         handle.kind === "handle" &&
         handle.grip === "hook" &&
@@ -127,7 +137,7 @@ export function test_archetype_props_pour_vessel(): void {
         handle.aperture! >= 0.008 &&
         handle.frame.translation.z < -gap &&
         bar !== undefined &&
-        separation(bar, handle.frame.translation, handle.frame.translation) <
+        bar.distance(handle.frame.translation, handle.frame.translation) <
           -0.003 &&
         vclose(
           AutoMovieEngineQuaternion.rotateVector(handle.frame.rotation, { x: 1, y: 0, z: 0 }),
@@ -174,9 +184,8 @@ export function test_archetype_props_pour_vessel(): void {
       nclose(cupLip.z, Math.min(...frontRim), 1e-10) &&
       pitcherLip.z >= 0.069 &&
       nclose(archetypeExtent(pitcherShapes, "z").high, pitcherLip.z, 1e-10) &&
-      pitcherShapes.every(
-        (shape: IAutoMoviePhysicalShape): boolean =>
-          separation(shape, spout, spout) > 0.002,
+      pitcherProbes.every(
+        ({ distance }: IColliderProbe): boolean => distance(spout, spout) > 0.002,
       ),
   );
 
@@ -208,19 +217,25 @@ export function test_archetype_props_pour_vessel(): void {
       !nclose(diameter, otherDiameter, 1e-8) &&
       !nclose(seeded.body.mass, other.body.mass, 1e-8),
   );
+
+  function prepareProbes(
+    shapes: readonly IAutoMoviePhysicalShape[],
+  ): IColliderProbe[] {
+    return shapes.map(
+      (shape: IAutoMoviePhysicalShape): IColliderProbe => ({
+        id: shape.id,
+        distance: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
+          shape,
+        )(pose),
+      }),
+    );
+  }
 }
 
-/** Measure a segment's signed separation from one collider in model coordinates. */
-function separation(
-  shape: IAutoMoviePhysicalShape,
-  from: IAutoMovieVector3,
-  to: IAutoMovieVector3,
-): number {
-  const pose: IAutoMovieRigidTransform = {
-    position: { x: 0, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  };
-  return AutoMovieEnginePhysics.physicalShapeSegmentDistance(pose, shape, from, to);
+/** A collider's signed segment reader in model coordinates. */
+interface IColliderProbe {
+  id: string;
+  distance: AutoMovieEnginePhysics.ISegmentDistance;
 }
 
 /**

@@ -41,7 +41,7 @@ export function prepareAirborneQuadratureAggregate<
       roundoff: panel.value.map((): number => 0),
       sum: error,
       maximum: [...error],
-      start: panel.a,
+      start: panel.start,
     };
   }
   function join(left: INode, right: INode, length: number): IBranch {

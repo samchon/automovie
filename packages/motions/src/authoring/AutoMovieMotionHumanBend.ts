@@ -494,10 +494,10 @@ export namespace AutoMovieMotionHumanBend {
    * The elbow place of least joint strain for a hand goal.
    *
    * A wrist's place leaves the elbow free on a circle about the line from the
-   * shoulder to the wrist. Every place on it is tried at one degree steps and
-   * refined between steps. A place is allowed when the shoulder and the elbow
-   * stay inside their ranges of motion and the upper arm and the forearm clear
-   * the trunk and the legs. Strain is the sum, over the shoulder's flexion,
+   * shoulder to the wrist. The search bounds strain over swivel intervals
+   * and refines eligible places. A place is allowed when the shoulder and the
+   * elbow stay inside their ranges of motion and both arm segments clear the
+   * trunk and the legs. Strain is the sum, over the shoulder's flexion,
    * abduction and twist, of the squared distance from the angle an unloaded
    * hanging arm has, each divided by half that axis's range. A hand rotation
    * adds the forearm's twist and the wrist's bend the rotation needs, each
@@ -517,33 +517,29 @@ export namespace AutoMovieMotionHumanBend {
   export function prepareSolve(
     props: IFixed,
   ): (moment: IMoment) => IAutoMovieVector3 {
-    const fallback: ((posture: ICarried) => IAutoMovieVector3) | undefined =
-      props.fallback === undefined
-        ? undefined
-        : prepareArm(props.body, props.side, props.fallback);
-    const search: ReturnType<typeof prepareSearchHumanBendSearch> =
-      prepareSearchHumanBendSearch(props.body, props.side);
-    return (moment: IMoment): IAutoMovieVector3 => {
-      const found: IHumanBendSearchCandidate | string = search(moment)(
-        moment,
-        (): ((candidate: IHumanBendSearchCandidate) => IHumanBendSearchScore) =>
-          humanBendSearchStrained,
-      );
-      if (typeof found !== "string" && found.overshoot === 0)
-        return found.elbow;
-      if (fallback !== undefined) return fallback(moment.posture);
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis: "elbow",
-        value: props.side,
-        reason: `no elbow place reaches the ${props.side} hand: ${
-          typeof found === "string"
-            ? found
-            : "every place leaves a joint out of range or the forearm inside the body"
-        }`,
-        fix: "move the target to where the arm can bend to it: nearer the shoulder's side and off the body",
-      });
-    };
+    const solve: ReturnType<typeof prepareStrainBend> = prepareStrainBend(props);
+    return (moment: IMoment): IAutoMovieVector3 => solve(moment, false)(moment);
+  }
+
+  /**
+   * Prepare a fixed posture for several wrist goals on the same arm.
+   *
+   * The shoulder, arm chain and placed body colliders are shared by the
+   * goals. Each goal uses `prepareSolve`'s strain and admission on its own
+   * wrist circle. Use this stage when testing candidate wrists or rotations
+   * at an authored key, then keep the admitted hint with that key.
+   *
+   * @param props The body, the arm and the `fallback`.
+   * @returns The stage of the posture or its trunk, then the reader of a wrist
+   *   place and optional hand rotation. The hint is in world metres.
+   * @throws {AutoMovieMotionHumanRefusal} `reach` on `elbow` when reading a goal
+   *   without an admissible place or a fallback.
+   */
+  export function prepareSolveAt(
+    props: IFixed,
+  ): (placed: IPlaced) => (goal: IGoal) => IAutoMovieVector3 {
+    const solve: ReturnType<typeof prepareStrainBend> = prepareStrainBend(props);
+    return (placed: IPlaced) => solve(placed, true);
   }
 
   /**
@@ -816,6 +812,42 @@ export namespace AutoMovieMotionHumanBend {
       )?.candidate.angles ?? null
     );
   }
+}
+
+/* Bind the arm, then the body at the key, before reading any candidate wrist. */
+function prepareStrainBend(
+  { body, side, fallback }: IFixed,
+): (placed: IPlaced, shared: boolean) => (goal: IGoal) => IAutoMovieVector3 {
+  const preset: ((posture: ICarried) => IAutoMovieVector3) | undefined =
+    fallback === undefined
+      ? undefined
+      : AutoMovieMotionHumanBend.prepareArm(body, side, fallback);
+  const search: ReturnType<typeof prepareSearchHumanBendSearch> =
+    prepareSearchHumanBendSearch(body, side);
+  const rank = (): typeof humanBendSearchStrained => humanBendSearchStrained;
+  return (placed: IPlaced, shared: boolean) => {
+    const sweep: ReturnType<typeof search> = search(placed, shared);
+    const hint: IAutoMovieVector3 | undefined = shared
+      ? preset?.(placed.posture)
+      : undefined;
+    return (goal: IGoal): IAutoMovieVector3 => {
+      const found: IHumanBendSearchCandidate | string = sweep(goal, rank);
+      if (typeof found !== "string" && found.overshoot === 0) return found.elbow;
+      if (hint !== undefined) return { ...hint };
+      if (preset !== undefined) return preset(placed.posture);
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "elbow",
+        value: side,
+        reason: `no elbow place reaches the ${side} hand: ${
+          typeof found === "string"
+            ? found
+            : "every place leaves a joint out of range or the forearm inside the body"
+        }`,
+        fix: "move the target to where the arm can bend to it: nearer the shoulder's side and off the body",
+      });
+    };
+  };
 }
 
 /*
@@ -1200,10 +1232,13 @@ type IFixed = Pick<
 /*
  * What an elbow search reads at one moment.
  */
-type IMoment = Pick<
-  IAutoMovieMotionHumanBend.ISolve,
-  "posture" | "trunk" | "point" | "rotation"
->;
+type IMoment = IPlaced & IGoal;
+
+/* The posture on which a set of wrist goals is fitted. */
+type IPlaced = Pick<IAutoMovieMotionHumanBend.ISolve, "posture" | "trunk">;
+
+/* A wrist's world point and optional world rotation from rest. */
+type IGoal = Pick<IAutoMovieMotionHumanBend.ISolve, "point" | "rotation">;
 
 /*
  * One arm's fixed geometry on the quiet stance, world metres.

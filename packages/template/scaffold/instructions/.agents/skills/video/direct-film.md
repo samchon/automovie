@@ -81,9 +81,9 @@ Choose the tone curve by the look, as `AutoMovieToneMapping`'s JSDoc describes e
 
 Without `optics`, physical light renders white, and the film's `shading` and any staged `medium` are refused.
 
-Meter each scene's key subject with `AutoMovieEngineExposure.meterAutoMovieIlluminance` from `@automovie/engine` under the metering rule [project context](../production/project-context.md#finishing-approach) records, and set `ev100` from `AutoMovieEngineExposure.autoMovieIncidentEv100` of its lux. Run `AutoMovieEngineExposure.checkAutoMovieExposureContinuity` over the film's cuts, grouped by screenplay scene, and mark each exposure change the screenplay decided with `change: true`. Check the camera response against the adopted look, metering rule and screenplay.
+Under the adopted [metering rule](../production/project-context.md#finishing-approach), meter each scene's key subject with `AutoMovieEngineExposure.meterAutoMovieIlluminance` from `@automovie/engine`. Set `ev100` from `AutoMovieEngineExposure.autoMovieIncidentEv100` of its lux. Run `AutoMovieEngineExposure.checkAutoMovieExposureContinuity` over the cuts, grouped by screenplay scene. Use `change: true` for an exposure change the screenplay calls for. Review reported changes against the adopted look and staged action. Record the reason for any deliberate change you retain.
 
-Give the optics a `shutter`, 180 degrees unless the look decides otherwise, and `samples`, so motion blurs as on film. Where a shot decides focus, author `fNumber` on its frame action. Fill the optics' `lens` from `AutoMovieEngineCamera.resolveAutoMovieLensAt` at each second, so the focus and any focus pull reach the frame.
+Give the optics a `shutter`, 180 degrees unless the look decides otherwise, and `samples` for motion blur. For depth of field, set `fNumber` and `focus` on the frame action. Fill `optics.lens` from `AutoMovieEngineCamera.resolveAutoMovieLensAt`. Pass shot-local `time` and the camera's world position and forward axis at that time.
 
 ## What to look for
 

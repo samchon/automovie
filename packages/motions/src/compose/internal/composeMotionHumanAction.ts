@@ -61,7 +61,7 @@ import { humanContactRatio } from "./humanContactRatio";
  */
 export function composeMotionHumanAction(
   props: IAutoMovieMotionHumanComposeAutoMovieMotionHumanAction.IProps,
-): IAutoMovieMotionHumanActionPlan {
+): IComposedHumanActionPlan {
   const duration: number = props.clock.end;
   if (Math.abs(props.base.end - duration) > 1e-6)
     throw new Error("A composed action's base lasts as long as its clock");
@@ -165,6 +165,9 @@ export function composeMotionHumanAction(
 
     /** The clamped second requested by the caller. */
     time: number;
+
+    /** Whether the requested second reads the outgoing side of its boundary. */
+    outgoing: boolean;
 
     /*
      * That second's completed prefixes.
@@ -313,7 +316,7 @@ export function composeMotionHumanAction(
   // The contact is one of the plan's events, named (`motionHumanContact`).
   if (props.contact !== undefined)
     humanContactRatio({ contact: props.contact, events });
-  const plan: IAutoMovieMotionHumanActionPlan = {
+  const plan: IComposedHumanActionPlan = {
     end: duration,
     events,
     contacts,
@@ -340,7 +343,7 @@ export function composeMotionHumanAction(
     ...(base.prepare === undefined && !primitives.some(readies)
       ? {}
       : {
-          prepare: (): IAutoMovieMotionHumanActionPlan => {
+          prepare: (): IComposedHumanActionPlan => {
             const readyBase: IAutoMovieMotionHumanActionPlan =
               base.prepare?.() ?? base;
             const choices = combineChoices(
@@ -380,6 +383,7 @@ export function composeMotionHumanAction(
               ],
               posture: read(),
               preparePosture: read,
+              prepareOutgoing: () => preparePosture(ready, true)(),
               ...(ready.choices === undefined
                 ? {}
                 : { armChoices: ready.choices }),
@@ -396,6 +400,7 @@ export function composeMotionHumanAction(
         }),
     posture: preparedPosture(),
     preparePosture: preparedPosture,
+    prepareOutgoing: () => preparePosture(provisional, true)(),
   };
   return plan;
 
@@ -408,6 +413,7 @@ export function composeMotionHumanAction(
 
   function preparePosture(
     chain: IChain,
+    outgoing: boolean = false,
   ): (
     channels?: readonly AutoMovieMotionHumanChannel[],
   ) => IAutoMovieMotionHumanActionPlan.Read {
@@ -431,6 +437,7 @@ export function composeMotionHumanAction(
           time,
           {
             time,
+            outgoing,
             first: { completed: [] },
             projection,
             base,
@@ -467,6 +474,7 @@ export function composeMotionHumanAction(
           ? current
           : {
               time,
+              outgoing: current?.time === time && current.outgoing,
               first: { completed: [] },
               projection: projector ?? current?.projection,
               base,
@@ -771,7 +779,15 @@ export function composeMotionHumanAction(
       current: Evaluation,
       demand: number,
     ): IAutoMovieMotionHumanPosture => {
-      if ((mask & demand) === 0 || !holds(t)) return read(t, current, demand);
+      if ((mask & demand) === 0) return read(t, current, demand);
+      // An outgoing read includes the ending writer. A writer starting at the
+      // seam takes over on ordinary reads, and an instantaneous writer keeps
+      // its exact instant on either read.
+      const active: boolean =
+        current.outgoing && current.time === t && end > start
+          ? (start < t || start === 0) && t <= end
+          : holds(t);
+      if (!active) return read(t, current, demand);
       const own: number = Math.min(end, Math.max(start, t));
       const posture: IAutoMovieMotionHumanPosture = read(
         t,
@@ -830,6 +846,12 @@ export function composeMotionHumanAction(
       return leaned;
     };
   }
+}
+
+/* A composition can supply its outgoing posture to another plan. */
+interface IComposedHumanActionPlan extends IAutoMovieMotionHumanActionPlan {
+  prepareOutgoing(): IAutoMovieMotionHumanActionPlan.Read;
+  prepare?(): IComposedHumanActionPlan;
 }
 
 /*

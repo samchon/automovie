@@ -46,48 +46,23 @@ export namespace AutoMovieEngineMotionJointProjection {
   }
 
   /**
-   * Prepare the nearest effector articulation under one unchanged clinical rig.
-   * The admitted normalized basis, rest frame, domain and clamp must describe
-   * the same joint and remain unchanged until the owning fit releases this
-   * closure. Targets are bone-local articulations after parent and fixed rest
-   * frames have been removed. The initial reference is the existing Euler
-   * reading clamped through the caller's actual clamp, so numerical ties keep
-   * that reading.
+   * Prepare projection into a joint's clinical rotation domain.
    *
-   * A plain box with at most two positive-width coordinates has a bilinear
-   * quaternion objective. Actual Euler factor order and fixed-axis quaternions
-   * give four coefficients per actual fixed null/numeric mode; a finite
-   * SVD/boundary candidate list then contains its mathematical maximum. Every
-   * candidate is converted back to clinical degrees and clamped before its
-   * actual composed dot is compared. Within one query, exactly equal admitted
-   * clinical records share that composition and score. Their first occurrence
-   * also wins every later tie, so duplicate occurrences need no retained score
-   * or distance record. Full-turn aliases, neutral/sign maps and a fixed middle
-   * coordinate remain in that path. withQuaternion additionally returns the
-   * selected joint's already completed raw composition for a caller that will
-   * compose it again. Each query scores its candidates on storage of its own;
-   * indexed numeric cells retain the raw values, and only a selected paired
-   * result creates a quaternion record. Unknown clamp outputs own copied bone/F/A/T values, so a callback
-   * reusing one mutable result cannot overwrite a retained reference or
-   * selected joint. Explicit swivelCandidates proposes intersections of an
-   * algebraic quaternion half-angle circle with a native two-axis product
-   * surface. Its deferred native-clamp gate leaves ordinary callable
-   * observations unchanged; actual angle ranges, clamping, FK and goals still
-   * belong to its curve consumer.
+   * Pass bone-local rotations with parent and rest transforms removed.
+   * The clamped inverse reading wins numerical ties where it remains optimal.
+   * The objective uses the absolute quaternion dot, which orders rotations
+   * by angle as in [Godot Quaternion::angle_to](https://github.com/godotengine/godot/blob/7c97c297793ce4711679491d34693a5719a79ebe/core/math/quaternion.cpp#L36).
+   * A box with at most two mobile axes uses finite quaternion product
+   * candidates. Coupled limits and other domains use a bounded
+   * coordinate search, which can find a local optimum.
    *
-   * Coupled swing/swing-twist gates, three mobile axes and unrepresentable
-   * alias arithmetic are refined one clinical coordinate at a time, at most
-   * four sweeps and none after a sweep that moves nothing. Along one coordinate
-   * the composed rotation's signed dot with the target is a sinusoid of half
-   * that coordinate's rig angle, so where the clamp returns the line's
-   * candidates as asked (a box's own coordinates) the line's least error is
-   * read at the sinusoid's stationary value inside the span or at the span's
-   * ends, with no search. Where the clamp moves a candidate off the line (a
-   * coupled gate or a foreign callback), nothing states what it composes there,
-   * and that line keeps its forty-step bracketed search. That fallback is a
-   * bounded local search, not a global-optimum guarantee. The analytic
-   * comparison identifies dots only within their summation error; it does not
-   * declare an unreachable rotation reached or change a ROM limit.
+   * The result's withQuaternion reader returns the same selected joint and
+   * its raw composition. A foreign clamp keeps its props receiver and each
+   * returned joint is copied before another candidate is tested.
+   *
+   * Swivel proposals for native two-axis boxes require actual ROM and FK
+   * admission by the caller. A paired native wrist projector may also
+   * expose a chord bound.
    */
   export function prepare(
     props: IProps,
@@ -223,8 +198,10 @@ export namespace AutoMovieEngineMotionJointProjection {
       shown: IAutoMovieJointPose,
       raw: IAutoMovieJointPose,
     ) => boolean = prepareClampKeepsJointReading(props.frame);
-    const sweep: ReturnType<typeof prepareSolveJointByCoordinateSweep> =
-      prepareSolveJointByCoordinateSweep({ frame: props.frame, compose });
+    const sweep: ReturnType<typeof prepareSolveJointByCoordinateSweep> | null =
+      box && first === undefined
+        ? null
+        : prepareSolveJointByCoordinateSweep({ frame: props.frame, compose });
 
     /*
      * Every target owns its references, candidates and completed compositions.
@@ -236,7 +213,7 @@ export namespace AutoMovieEngineMotionJointProjection {
         const local: IAutoMovieQuaternion =
           AutoMovieEngineQuaternion.normalize(rotation);
         const raw: IAutoMovieJointPose = {
-          bone: props.domain.bone,
+          bone: fixed.bone,
           ...readJointRotation(local),
         };
         const clamp: IJointProjectionClamp = readClamp(raw);
@@ -246,8 +223,9 @@ export namespace AutoMovieEngineMotionJointProjection {
           coefficientDots === null ||
           candidateBox === null
         ) {
-          if (box && first === undefined) return pair(reference, requested);
-          return sweep({ local, raw, clamp, requested });
+          return sweep === null
+            ? pair(reference, requested)
+            : sweep({ local, raw, clamp, requested });
         }
 
         // A reading its clamp leaves as it is lies inside the box already: it
@@ -266,7 +244,7 @@ export namespace AutoMovieEngineMotionJointProjection {
             ? 0
             : (second.toRig(second.read(reference)) ?? 0),
         );
-        if (pairs === null) return sweep({ local, raw, clamp, requested });
+        if (pairs === null) return sweep!({ local, raw, clamp, requested });
         return scoreBox!(local, reference, pairs, clamp, requested);
       };
     }
@@ -281,30 +259,24 @@ export namespace AutoMovieEngineMotionJointProjection {
       ) => IAutoMoviePrepareJointRotationProjection.IProjection,
       { chord },
     );
+    const swivelCandidates: NonNullable<
+      IAutoMoviePrepareJointRotationProjection.IProjector["swivelCandidates"]
+    > =
+      box && mobile.length === 2
+        ? (
+            cosine: IAutoMovieQuaternion,
+            sine: IAutoMovieQuaternion,
+          ): IAutoMoviePrepareJointRotationProjection.ISwivelCandidates =>
+            AutoMovieEngineKinematics.borrowClampJoint(props.clamp) ===
+            undefined
+              ? null
+              : coefficientDots!.swivels(fixed, cosine, sine)
+        : (): null => null;
     return Object.assign(
       prepareEvaluate(false) as (
         rotation: IAutoMovieQuaternion,
       ) => IAutoMovieJointPose,
-      {
-        withQuaternion,
-        swivelCandidates: (
-          cosine: IAutoMovieQuaternion,
-          sine: IAutoMovieQuaternion,
-        ): IAutoMoviePrepareJointRotationProjection.ISwivelCandidates => {
-          if (
-            !box ||
-            mobile.length !== 2 ||
-            AutoMovieEngineKinematics.borrowClampJoint(props.clamp) ===
-              undefined
-          )
-            return null;
-
-          // Genuine box clamps emit numeric fixed coordinates from numeric
-          // decomposition, so the canonical fixed mode governs this family.
-          // These are orientation proposals, never admitted joint results.
-          return coefficientDots!.swivels(fixed, cosine, sine);
-        },
-      },
+      { withQuaternion, swivelCandidates },
     );
   }
 

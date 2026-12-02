@@ -16,6 +16,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   nclose,
+  vclose,
   validationHasNoWarnings,
   validationHasWarnings,
 } from "../internal/predicates";
@@ -75,7 +76,7 @@ const legSkeleton: IAutoMovieSkeleton = {
 };
 const KNEE_REST_FLEXION: number = (2 * Math.atan2(0.15, 0.4) * 180) / Math.PI;
 const REST_FRAMES: Parameters<
-  typeof AutoMovieEngineMotionPlanting.plantStanceFeet
+  typeof AutoMovieEngineMotionPlanting.preparePlantStanceFeet
 >[0]["restFrames"] = {
   leftLowerLeg: {
     flexion: { sign: 1 as const, neutral: KNEE_REST_FLEXION },
@@ -95,16 +96,19 @@ const gait: IAutoMovieMotion = {
   id: "stand",
   skeleton: "leg",
   duration: 1,
-  loop: true,
+  loop: "repeat",
   keyframes: [kf(0), kf(0.5), kf(1)],
 };
 
 /**
- * A bent leg plants against the same ramp as the path it follows. Scenarios:
+ * A bent leg plants against the same ramp as the path it follows.
  *
- * - The unplanted path skates; the planted stance holds and clears the same
- *   height plane.
- * - A heightfield and two explicit ramp anchors describe the same rise.
+ * Scenarios:
+ *
+ * 1. A heightfield and two explicit ramp anchors describe the same rise.
+ * 2. The foot holds its rotated opening contact for the full climb.
+ * 3. The unplanted path skates, and the planted stance holds and clears the
+ *    same height plane.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Checks raw and corrected motion with the public skate and penetration validators.
  * @evidence contracts/development/testing.md#independent-expectations The authored incline gives midpoint elevation as half the horizontal travel times its slope. The two fixture representations specify that plane independently. Skate and penetration are evaluated by the public validators against the same synthetic leg.
@@ -145,16 +149,26 @@ export function test_motion_ground_stance_projection(): void {
         (0.2 * 0.15) / 2,
       ),
     );
-    const planted = AutoMovieEngineMotionPlanting.plantStanceFeet({
+    const planted = AutoMovieEngineMotionPlanting.preparePlantStanceFeet({
       skeleton: legSkeleton,
-      motion: path.motion,
       groundY: ground,
       tolerance: 0.05,
       legs: [
         { foot: "leftFoot", upper: "leftUpperLeg", lower: "leftLowerLeg" },
       ],
       restFrames: REST_FRAMES,
-    });
+    })(path.motion);
+    const [pin] = planted.plants;
+    // Facing +X turns the foot's local +X offset toward -Z. At the resulting
+    // opening X of zero, both ramp representations have height zero.
+    TestValidator.predicate(
+      "the left foot keeps its opening ground target through the climb",
+      planted.plants.length === 1 &&
+        pin?.foot === "leftFoot" &&
+        pin.start === 0 &&
+        pin.end === 1 &&
+        vclose(pin.position, { x: 0, y: 0, z: -0.1 }, 1e-12),
+    );
     function skate(motion: IAutoMovieMotion) {
       return AutoMovieEngineSupportValidation.validateFootSkate({
         motion,

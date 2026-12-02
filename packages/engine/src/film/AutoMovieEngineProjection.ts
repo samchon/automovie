@@ -1,4 +1,5 @@
 import {
+  AutoMovieHumanoidBone,
   IAutoMovieDeliveryCrop,
   IAutoMoviePoseKeypoint,
   IAutoMovieQuaternion,
@@ -11,9 +12,14 @@ import type {
   IAutoMovieIntersectsPerspectiveFrustumSphere,
   IAutoMovieProjectToNdc,
   IAutoMovieResolvePoseKeypoints,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieResolvedCamera,
+  IAutoMovieSkeletonTopology,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
@@ -338,45 +344,53 @@ export namespace AutoMovieEngineProjection {
   }
 
   /**
-   * Project one posed actor's joints to normalized 2D frame keypoints, the
-   * OpenPose-style conditioning automovie can emit exactly because it knows
-   * every bone's 3D position.
+   * Project a supplied pose through its staged node and sampled camera.
    *
-   * Forward kinematics resolves the pose in rig space, the actor's staged node
-   * transform lifts each joint into scene world with the renderer's TRS order,
-   * and the live camera, sampled at `time`, projects it through an optional
-   * delivery crop. `x` grows rightward and `y` downward from the frame's
-   * top-left corner, both in `[0, 1]` inside the frame. A joint behind the
-   * camera, outside the clip range or outside the frame is still projected,
-   * never clamped, because a clamped point reads as a false edge keypoint, and
-   * is flagged `inFrame: false`. A requested joint the rig does not have yields
-   * no keypoint. The order follows joints. FK uses default engine joint axes
-   * and rest frames; coincidence with a renderer requires those same
-   * conventions, and these numerical outputs establish no observed rendered
-   * pixels.
+   * The pose already belongs to the requested instant. Only the camera reads
+   * `time`, in shot-local seconds. Forward kinematics uses the rig's joint axes
+   * or the engine defaults and includes the pose root.
    *
-   * @param props The pose, rig, staged placement, camera, instant and output
-   *   options.
-   * @returns One keypoint per requested joint the rig has.
+   * @param props Pose, rig, node placement, camera and delivery options.
+   * @returns Keypoints in requested order, omitting absent bones.
    */
   export function resolvePoseKeypoints(
     props: IAutoMovieResolvePoseKeypoints.IProps,
   ): IAutoMoviePoseKeypoint[] {
-    const place = preparePoseKeypoints(props);
-    return place(props.pose, () =>
-      preparePoseKeypointCamera(props)(
-        AutoMovieEngineCamera.prepareResolveCameraAt(
-          props.camera.transform,
-          props.cameraMotion ?? null,
-          props.camera.id,
-        )(props.time ?? 0),
-      ),
+    const topology: IAutoMovieSkeletonTopology =
+      AutoMovieEngineKinematics.indexSkeletonTopology(props.skeleton);
+    const joints: AutoMovieHumanoidBone[] = (
+      props.joints ?? AutoMovieEngineDefaultKeypointBones
+    ).filter((bone: AutoMovieHumanoidBone): boolean =>
+      topology.reachableBones.includes(bone),
     );
+    const resolve = AutoMovieEngineKinematics.prepareResolvePoseMap(
+      props.skeleton,
+      undefined,
+      undefined,
+      topology,
+      joints,
+    );
+    const project = prepareScenePoseKeypoints({ joints }, props.node.transform);
+    const bones: IAutoMovieResolvedBones = resolve(props.pose);
+    const camera: IPoseKeypointCamera = preparePoseKeypointCamera(props)(
+      AutoMovieEngineCamera.prepareResolveCameraAt(
+        props.camera.transform,
+        props.cameraMotion ?? null,
+        props.camera.id,
+      )(props.time ?? 0),
+    );
+    return project(bones, camera);
   }
 
   /** Read pose keypoints and world depth through one resolved camera. */
   export interface IPoseKeypointCamera {
-    /** Project a named bone's world position through the delivery gate. */
+    /**
+     * Project a named bone's world position from the delivery gate's top left.
+     *
+     * The top and left edges are zero. The bottom and right edges are one.
+     * The frame and depth limits are inclusive. Coordinates outside are
+     * unclamped, and their keypoint carries `inFrame: false`.
+     */
     keypoint: (
       bone: IAutoMoviePoseKeypoint["bone"],
       point: IAutoMovieVector3,
@@ -415,41 +429,118 @@ export namespace AutoMovieEngineProjection {
     };
   }
 
-  /** Prepare a rig and staged placement for projection of its live poses. */
+  /** Joint selection in output order, including repeats. */
+  export interface IKeypointDemand {
+    /** Omit to use {@link AutoMovieEngineDefaultKeypointBones}. */
+    readonly joints?: readonly AutoMovieHumanoidBone[];
+  }
+
+  /**
+   * Prepare projection for bones already placed in scene-world metres.
+   *
+   * Each read uses the requested canonical slots and skips absent slots.
+   * Repeated joints produce separate keypoints in the requested order.
+   *
+   * @param demand Joint selection, fixed across reads.
+   * @returns A reader of scene-world bones and a bound camera.
+   */
   export function preparePoseKeypoints(
-    props: Pick<IAutoMovieResolvePoseKeypoints.IProps, "skeleton" | "node" | "joints">,
+    demand: IKeypointDemand,
   ): (
-    pose: IAutoMovieResolvePoseKeypoints.IProps["pose"],
-    readCamera: () => IPoseKeypointCamera,
+    bones: IAutoMovieResolvedBones,
+    camera: IPoseKeypointCamera,
   ) => IAutoMoviePoseKeypoint[] {
-    const joints = props.joints ?? AutoMovieEngineDefaultKeypointBones;
-    const topology = AutoMovieEngineKinematics.indexSkeletonTopology(props.skeleton);
-    const resolve = AutoMovieEngineKinematics.prepareResolvePose(
-      props.skeleton,
-      undefined,
-      undefined,
-      topology,
-      joints,
+    return prepareKeypointProjection(demand);
+  }
+
+  /**
+   * Prepare projection for resolved bones in a scene node's local frame.
+   *
+   * The bones include the sampled pose root. Each present joint point is
+   * scaled, rotated and translated by the fixed node placement before lens
+   * projection.
+   *
+   * @param demand Joint selection, fixed across reads.
+   * @param placement The node's model-to-world transform.
+   * @returns A reader of node-local bones and a bound camera.
+   */
+  export function prepareScenePoseKeypoints(
+    demand: IKeypointDemand,
+    placement: IAutoMovieTransform,
+  ): (
+    bones: IAutoMovieResolvedBones,
+    camera: IPoseKeypointCamera,
+  ) => IAutoMoviePoseKeypoint[] {
+    return prepareKeypointProjection(
+      demand,
+      AutoMovieEngineMatrix4.compose(
+        placement.translation,
+        placement.rotation,
+        placement.scale,
+      ),
     );
-    const resolvedBones = topology.reachableBones.filter((bone) => joints.includes(bone));
-    const requested = joints.flatMap((bone) => {
-      const place = resolvedBones.indexOf(bone);
-      return place === -1 ? [] : [{ bone, place }];
-    });
-    const world: number[] = AutoMovieEngineMatrix4.compose(
-      props.node.transform.translation,
-      props.node.transform.rotation,
-      props.node.transform.scale,
+  }
+
+  function prepareKeypointProjection(
+    demand: IKeypointDemand,
+    world?: readonly number[],
+  ): (
+    bones: IAutoMovieResolvedBones,
+    camera: IPoseKeypointCamera,
+  ) => IAutoMoviePoseKeypoint[] {
+    const joints: readonly AutoMovieHumanoidBone[] =
+      demand.joints ?? AutoMovieEngineDefaultKeypointBones;
+    const first: (number | undefined)[] = [];
+    let repeated: boolean = false;
+    const requested: IKeypointSlot[] = joints.map(
+      (bone: AutoMovieHumanoidBone, index: number): IKeypointSlot => {
+        const slot: number = AutoMovieEngineBoneIndex[bone];
+        const original: number | undefined = first[slot];
+        first[slot] ??= index;
+        repeated ||= original !== undefined;
+        return { bone, slot, original };
+      },
     );
-    return (pose, readCamera): IAutoMoviePoseKeypoint[] => {
-      const resolved = resolve(pose);
-      const camera: IPoseKeypointCamera = readCamera();
-      return requested.map(({ bone, place }): IAutoMoviePoseKeypoint =>
-        camera.keypoint(
-          bone,
-          AutoMovieEngineMatrix4.transformPoint(world, resolved[place]!.worldPosition),
-        ),
-      );
+    return (bones, camera): IAutoMoviePoseKeypoint[] => {
+      const result: IAutoMoviePoseKeypoint[] = [];
+      let present: number = 0;
+      for (let i: number = 0; i < requested.length; ++i) {
+        const { bone, slot, original } = requested[i]!;
+        if (original === undefined) {
+          const resolved: IAutoMovieResolvedBone | undefined = bones[slot];
+          if (resolved === undefined) continue;
+          result[repeated ? i : present] = camera.keypoint(
+            bone,
+            world === undefined
+              ? resolved.worldPosition
+              : AutoMovieEngineMatrix4.transformPoint(
+                  world,
+                  resolved.worldPosition,
+                ),
+          );
+        } else {
+          const point: IAutoMoviePoseKeypoint | undefined = result[original];
+          if (point === undefined) continue;
+          result[i] = { ...point };
+        }
+        ++present;
+      }
+      // Repeats refer to request positions until all points have been read.
+      if (repeated && present !== result.length) {
+        let write: number = 0;
+        for (let i: number = 0; i < result.length; ++i) {
+          const point: IAutoMoviePoseKeypoint | undefined = result[i];
+          if (point !== undefined) result[write++] = point;
+        }
+        result.length = present;
+      }
+      return result;
     };
+  }
+
+  interface IKeypointSlot {
+    readonly bone: AutoMovieHumanoidBone;
+    readonly slot: number;
+    readonly original: number | undefined;
   }
 }

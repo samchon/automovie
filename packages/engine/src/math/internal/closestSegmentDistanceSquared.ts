@@ -6,10 +6,10 @@ import {
   solveClosestSegmentParameters,
 } from "./solveClosestSegmentParameters";
 
-/*
- * The square of the distance between the same witnesses, without their points
- * or the square root: FCL's `closestPtSegmentSegment` returns the squared
- * distance too (FCL ae86ecd, `capsule_capsule-inl.h`).
+/**
+ * Sum the squared witness differences without constructing witness points or
+ * taking the final norm. FCL's `closestPtSegmentSegment` uses the same squared
+ * norm in `capsule_capsule-inl.h` at ae86ecde7880.
  */
 export function closestSegmentDistanceSquared(
   a: IAutoMovieVector3,

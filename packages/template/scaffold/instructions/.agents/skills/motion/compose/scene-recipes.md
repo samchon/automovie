@@ -2,14 +2,12 @@
 
 Compile and play a recipe with the project's installed package versions. Check their public JSDoc for argument names, available roles and defaults. Keep the choices that serve the beat and qualify changes in the delivery view.
 
-## Hand over a mug
+## Move a bottle
 
-Stage two standing performers facing each other on the same floor, each with a free right hand. Derive their spacing for the chosen bodies from `AutoMovieMotionHumanHandover.handshake`. Create one prop with `AutoMovieArchetypeDrinkware.create({ kind: "mug" })` and keep its subject from pickup through the outcome. Place it on a support within the giver's reach. The giver holds its `body` grip and the receiver takes its `handle`.
+Place a bottle with a named grip on a support within the performer's reach. Give the same prop subject to the pickup and placement.
 
-Start each role with `AutoMovieMotionHumanChain.subject`. Let the giver pick up the mug by its `body` and the receiver raise an open right palm. Join the two chains with `AutoMovieMotionHumanChain.mutual` and `AutoMovieMotionHumanMutual.handOver`, naming the mug, its `handle` and both hands. Follow the exchange with the receiver's hold and resolve the composition with `AutoMovieMotionHumanPerformance`.
+In the performer's chain, play `AutoMovieMotionHumanHandling.pickUp` with the prop, grip and hand. Play the walk if the destination requires travel. Append `AutoMovieMotionHumanHandling.putDownPlaying` with the same prop and hand and the destination. Its grasp demand lets the earlier pickup check the placement goal.
 
-The giver releases at the played `release` event after the receiver's grip closes. Find that grip and event on the played clock and capture the interval around them. Check the giver's custody before the grip closes and the receiver's custody on both sides of the following hold. Carry the receiver's held mug into the next interval of the same film.
+In the played intervals, check `gripClosed`, `placed` and `release`. Verify that the hand carries the bottle between grip and placement. Confirm the bottle stays at its destination after release.
 
-For a withdrawn offer, set `outcome: "withdraw"`. The mug stays with the giver and the receiver's hand stays empty. Keep the transfer pending when the receiver or the receiving grip is unavailable. Confirm reach, hand ownership and visibility again when a body, support, prop or camera changes.
-
-Include the exchange's lead-in and consequence. At each join, preserve the mug's custody and each performer's support, direction and speed. Use the [law route](../laws/declaring.md) when the beat needs a new arrangement of installed parts.
+Recheck reach, custody and visibility when the performer, support, prop or camera changes. Use the [law route](../laws/declaring.md) when the beat needs a new arrangement of installed parts.

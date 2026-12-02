@@ -10,11 +10,13 @@ import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieSkeletonTopology,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
+import { humanFixture } from "../../internal/fixtures/humanFixture";
+import type { IHumanFixture } from "../../internal/fixtures/IHumanFixture";
 
 /**
  * A digit fit asked a face contact (`plane`) meets the face's plane and its
@@ -35,8 +37,10 @@ import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/ca
  * @evidence contracts/development/testing.md#behavioral-verification Runs the engine's digit fit on a stored body's rig and reads the fitted pad's frame.
  * @evidence contracts/development/testing.md#independent-expectations A plane and a facing are three conditions a finger's three effective freedoms meet; the plane distance is the pad's offset from the target along the normal, and the facing error the angle between the pad's normal and the asked one.
  */
-export function test_engine_kinematics_fit_digit_plane(): void {
-  const { body } = FamilyCaseKit.body("m-average");
+export async function test_engine_kinematics_fit_digit_plane(): Promise<void> {
+  const body: IHumanFixture = await humanFixture("m-average");
+  const topology: IAutoMovieSkeletonTopology =
+    AutoMovieEngineKinematics.indexSkeletonTopology(body.skeleton);
   const pose: IAutoMoviePose = {
     skeleton: body.skeleton.id,
     root: null,
@@ -44,32 +48,32 @@ export function test_engine_kinematics_fit_digit_plane(): void {
   };
   const region: IAutoMovieHumanoidSurfaces.IFrame =
     body.surfaces.regions.indexPadRight;
-  const bone: IAutoMovieResolvedBone = AutoMovieEngineKinematics.resolvePose(
-    pose,
-    body.skeleton,
-    AutoMovieEngineHumanoidJointAxes,
-    AutoMovieEngineHumanoidRestFrame,
-  ).find((b: IAutoMovieResolvedBone): boolean => b.bone === region.bone)!;
+  const bone: IAutoMovieResolvedBone =
+    AutoMovieEngineKinematics.prepareResolvePose(
+      body.skeleton,
+      AutoMovieEngineHumanoidJointAxes,
+      AutoMovieEngineHumanoidRestFrame,
+      topology,
+      [region.bone],
+    )(pose)[0]!;
   const pad: ReturnType<
-    typeof AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace
-  > = AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-    region,
-    bone,
-  );
+    ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+    >
+  > =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+      region,
+    )(bone);
   const own: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(pad.normal);
   // Tilt the facing 25 degrees about the finger's flexion axis: the right
   // hand's fingers point -X at rest and its pad faces -Y, so the axis is +Z
   // made square to the pad's normal. A pad turns about that axis by flexion;
   // it cannot roll about the finger's own length.
   const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.addScaled(
-      { x: 0, y: 0, z: 1 },
-      own,
-      -own.z,
-    ),
+    AutoMovieEngineVector3.addScaled({ x: 0, y: 0, z: 1 }, own, -own.z),
   );
   const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.fromAxisAngle(across, 25),
+    AutoMovieEngineQuaternion.prepareAxisAngle(across)(25),
     own,
   );
   const inPlane: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
@@ -80,22 +84,17 @@ export function test_engine_kinematics_fit_digit_plane(): void {
     inPlane,
     0.025,
   );
-  function fit(plane: boolean): IAutoMovieFitDigitToTarget.IResult {
-    return AutoMovieEngineKinematics.fitDigitToTarget({
-      skeleton: body.skeleton,
-      pose,
-      topology: body.topology,
-      rig: body.poseResolution,
-      bones: AutoMovieEngineKinematics.humanoidDigitBones("rightIndex"),
-      effector: { bone: region.bone, point: region.point, normal: region.normal },
-      target,
-      normal: facing,
-      ...(plane ? { plane: true } : {}),
-      coupling: 2 / 3,
-      jointAxes: AutoMovieEngineHumanoidJointAxes,
-      restFrames: AutoMovieEngineHumanoidRestFrame,
-    });
-  }
+  const fit: ReturnType<
+    typeof AutoMovieEngineKinematics.prepareFitDigitToTarget
+  > = AutoMovieEngineKinematics.prepareFitDigitToTarget({
+    skeleton: body.skeleton,
+    topology,
+    bones: AutoMovieEngineKinematics.humanoidDigitBones("rightIndex"),
+    effector: { bone: region.bone, point: region.point, normal: region.normal },
+    coupling: 2 / 3,
+    jointAxes: AutoMovieEngineHumanoidJointAxes,
+    restFrames: AutoMovieEngineHumanoidRestFrame,
+  });
   function miss(result: IAutoMovieFitDigitToTarget.IResult): number {
     return (
       (Math.acos(
@@ -111,7 +110,12 @@ export function test_engine_kinematics_fit_digit_plane(): void {
       Math.PI
     );
   }
-  const face: IAutoMovieFitDigitToTarget.IResult = fit(true);
+  const face: IAutoMovieFitDigitToTarget.IResult = fit(
+    pose,
+    target,
+    facing,
+    true,
+  );
   const distance: number = AutoMovieEngineVector3.dot(
     AutoMovieEngineVector3.subtract(face.point, target),
     facing,
@@ -124,7 +128,7 @@ export function test_engine_kinematics_fit_digit_plane(): void {
     "the residual is the plane distance",
     Math.abs(face.residual - Math.abs(distance)) <= 1e-12,
   );
-  const point: IAutoMovieFitDigitToTarget.IResult = fit(false);
+  const point: IAutoMovieFitDigitToTarget.IResult = fit(pose, target, facing);
   TestValidator.predicate(
     `a point-first fit misses the facing more (${miss(point).toFixed(3)} degrees)`,
     miss(point) > miss(face),

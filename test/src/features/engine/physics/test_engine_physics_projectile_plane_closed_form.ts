@@ -29,15 +29,15 @@ export function test_engine_physics_projectile_plane_closed_form(): void {
   };
   const floor: IAutoMovieProjectileFirstContact.ICollider =
     AutoMovieEnginePhysicalProjectile.planeCollider(
-    "floor",
-    { x: 0, y: 0, z: 0 },
-    { x: 0, y: 1, z: 0 },
-  );
+      "floor",
+      { x: 0, y: 0, z: 0 },
+      { x: 0, y: 1, z: 0 },
+    );
   function hit(thickness: number): IAutoMovieHit | null {
     return AutoMovieEnginePhysicalProjectile.firstContact(
       projectile,
       [floor],
-      { from: 0, to: 2 },
+      { start: 0, end: 2 },
       { radius: 0.05, thickness },
     );
   }
@@ -66,28 +66,28 @@ export function test_engine_physics_projectile_plane_closed_form(): void {
   // 3.
   const ceiling: IAutoMovieProjectileFirstContact.ICollider =
     AutoMovieEnginePhysicalProjectile.planeCollider(
-    "ceiling",
-    { x: 0, y: 3, z: 0 },
-    { x: 0, y: -1, z: 0 },
-  );
+      "ceiling",
+      { x: 0, y: 3, z: 0 },
+      { x: 0, y: -1, z: 0 },
+    );
   const resting: IAutoMovieProjectileFirstContact.ICollider =
     AutoMovieEnginePhysicalProjectile.planeCollider(
-    "resting",
-    { x: 0, y: 1.25, z: 0 },
-    { x: 0, y: 1, z: 0 },
-  );
+      "resting",
+      { x: 0, y: 1.25, z: 0 },
+      { x: 0, y: 1, z: 0 },
+    );
   TestValidator.predicate(
     "a plane above is never met; a plane underfoot at the start is met then",
     AutoMovieEnginePhysicalProjectile.firstContact(
       projectile,
       [ceiling],
-      { from: 0, to: 2 },
+      { start: 0, end: 2 },
       { radius: 0.05, thickness: 0.01 },
     ) === null &&
       AutoMovieEnginePhysicalProjectile.firstContact(
         projectile,
         [resting],
-        { from: 0, to: 2 },
+        { start: 0, end: 2 },
         { radius: 0.05, thickness: 0.01 },
       )?.time === 0,
   );

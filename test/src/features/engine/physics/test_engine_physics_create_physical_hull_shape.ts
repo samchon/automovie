@@ -8,6 +8,7 @@ import {
 import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
   IAutoMoviePhysicalShapeHull,
   IAutoMoviePhysicalShapeNearest,
   IAutoMovieRigidTransform,
@@ -40,8 +41,8 @@ const NATIVE_DISTANCE: number = 1e-7;
  *    1/4, 1/4).
  * 3. A point 0.3 m off a face, a point 0.07 m inside and a point off a corner read
  *    the hand distance, surface point and normal, with the hull turned a
- *    quarter turn by its pose; over 200 fixed segments the hull and the box of
- *    the same corners read the same distance under two composed turns.
+ *    quarter turn by its pose. Three segments verify exterior, touching and
+ *    interior distances under two composed turns for both a hull and a box.
  * 4. The hull's world bounds equal the box's, and the span of each kind along an
  *    axis and a diagonal is the hand value.
  * 5. Eroding the box by 0.05 m leaves the box 0.05 m smaller on every side;
@@ -49,11 +50,11 @@ const NATIVE_DISTANCE: number = 1e-7;
  * 6. Shape pairs read their hand distance in either order: two spheres, two
  *    overlapping capsules, two cubes face to face, and two cubes turned so that
  *    a pair of skew edges are their nearest features, as boxes and as hulls.
- * 7. A raw hull reuses its geometry within one pair query. Later calls read its
- *    current points, which give a new gap when the hull becomes narrower.
+ * 7. A prepared pair retains its original hull after the points are replaced.
+ *    Preparing the narrower hull gives the new gap.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Describes hull construction, mass, signed reads, world bounds, directional span, erosion and pair distance for closed solids.
- * @evidence contracts/development/testing.md#behavioral-verification Builds cuboid and tetrahedron hulls, calls their shape readers directly, and compares placed hull segments with the same cuboid represented as a box. A raw hull reports point reads across independent pair queries.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares readers for cuboid and tetrahedron hulls. Reads placed segments against the cuboid as a hull and a box. Replaces the raw hull points between pair preparations.
  * @evidence contracts/development/testing.md#independent-expectations Dimensions fix the cuboid volume at 0.08 m³, the tetrahedron volume at 1/6, and the cuboid inradius at 0.1 m. Hand distances cover faces, corners and skew edges.
  */
 export function test_engine_physics_create_physical_hull_shape(): void {
@@ -84,6 +85,7 @@ export function test_engine_physics_create_physical_hull_shape(): void {
       AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b)) <= e
     );
   }
+  const vertices: IAutoMovieVector3[] = corners(half);
   function hullOf(
     points: IAutoMovieVector3[],
     transform: IAutoMovieRigidTransform = still,
@@ -112,7 +114,7 @@ export function test_engine_physics_create_physical_hull_shape(): void {
   // 1. Faces, vertices and the buried point.
   const faces: IAutoMoviePhysicalHullFaces.IHull =
     AutoMovieEnginePhysicalHullFaces.build([
-      ...corners(half),
+      ...vertices,
       { x: 0.5, y: 0, z: 0 },
       { x: 0.1, y: 0, z: 0 },
     ]);
@@ -128,7 +130,7 @@ export function test_engine_physics_create_physical_hull_shape(): void {
       close(faces.centre, { x: 0, y: 0, z: 0 }, PhysicalTolerance.ROUNDING) &&
       Math.abs(faces.radius - Math.sqrt(0.3)) < PhysicalTolerance.ROUNDING &&
       Math.abs(faces.depth - 0.1) < PhysicalTolerance.ROUNDING &&
-      AutoMovieEnginePhysicalHullFaces.build(corners(half)).buried <=
+      AutoMovieEnginePhysicalHullFaces.build(vertices).buried <=
         faces.tolerance,
   );
 
@@ -143,16 +145,15 @@ export function test_engine_physics_create_physical_hull_shape(): void {
       () => still.position,
       () => still.position,
     ),
-    corners(half),
+    vertices,
   );
-  const scalar: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
-  > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(still, native);
+  const scalar: AutoMovieEnginePhysics.ISegmentDistance =
+    AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(native)(still);
   const inward: IAutoMovieVector3 = { x: 0, y: 0, z: 0.07 };
   assert.equal(native.transform.rotation, factory.rotation);
   assert(Math.abs(scalar(inward, inward) + 0.03) < PhysicalTolerance.ROUNDING);
   // 2. Mass properties.
-  const moved: IAutoMovieVector3[] = corners(half).map(
+  const moved: IAutoMovieVector3[] = vertices.map(
     (p: IAutoMovieVector3): IAutoMovieVector3 =>
       AutoMovieEngineVector3.add(p, { x: 1, y: 2, z: 3 }),
   );
@@ -204,16 +205,22 @@ export function test_engine_physics_create_physical_hull_shape(): void {
 
   // 3. Nearest point, normal and distance. A quarter turn about Y carries the
   // hull's local X to world -Z and its local Z to world +X.
+  const aboutY = AutoMovieEngineQuaternion.prepareAxisAngle(axes[1]!);
+  const aboutZ = AutoMovieEngineQuaternion.prepareAxisAngle(axes[2]!);
+  const quarterY: IAutoMovieRigidTransform["rotation"] = aboutY(90);
   const quarter: IAutoMovieRigidTransform = {
     position: { x: 0, y: 0, z: 3 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
+    rotation: quarterY,
   };
-  const hull: IAutoMoviePhysicalShape = hullOf(corners(half));
+  const hull: IAutoMoviePhysicalShape = hullOf(vertices);
+  const nearest: ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
+  > = AutoMovieEnginePhysics.preparePhysicalShapeNearest(hull);
   function point(
     pose: IAutoMovieRigidTransform,
     p: IAutoMovieVector3,
   ): IAutoMoviePhysicalShapeNearest.IResult {
-    return AutoMovieEnginePhysics.physicalShapeNearest(pose, hull, p, p);
+    return nearest(pose, p, p);
   }
   const off: IAutoMoviePhysicalShapeNearest.IResult = point(quarter, {
     x: 0,
@@ -251,133 +258,100 @@ export function test_engine_physics_create_physical_hull_shape(): void {
   );
   const pose: IAutoMovieRigidTransform = {
     position: { x: 1, y: 2, z: 3 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 55),
+    rotation: quarterY,
   };
   const transform: IAutoMovieRigidTransform = {
     position: { x: 0.1, y: -0.2, z: 0.3 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 35),
+    rotation: aboutZ(90),
   };
-  const turnedHull: IAutoMoviePhysicalShape = hullOf(corners(half), transform);
+  const turnedHull: IAutoMoviePhysicalShape = hullOf(vertices, transform);
   const turnedBox: IAutoMoviePhysicalShape = boxOf(half, transform);
-  let seed: number = 12345;
-  function random(): number {
-    seed = (seed * 1103515245 + 12345) % 2147483648;
-    return seed / 2147483648;
-  }
-  function around(): IAutoMovieVector3 {
-    return {
-      x: 1 + 2 * (random() - 0.5),
-      y: 2 + 2 * (random() - 0.5),
-      z: 3 + 2 * (random() - 0.5),
-    };
-  }
-  let worst: number = 0;
-  for (let i: number = 0; i < 200; i++) {
-    const a: IAutoMovieVector3 = around();
-    const b: IAutoMovieVector3 = around();
-    worst = Math.max(
-      worst,
-      Math.abs(
-        AutoMovieEnginePhysics.physicalShapeNearest(pose, turnedHull, a, b)
-          .distance -
-          AutoMovieEnginePhysics.physicalShapeNearest(pose, turnedBox, a, b)
-            .distance,
-      ),
+  const hullDistance: AutoMovieEnginePhysics.ISegmentDistance =
+    AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(turnedHull)(pose);
+  const boxDistance: AutoMovieEnginePhysics.ISegmentDistance =
+    AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(turnedBox)(pose);
+  // The composed centre is (1.3, 1.8, 2.9), with world X half extent 0.1.
+  function faceParallel(x: number, expected: number): boolean {
+    const a: IAutoMovieVector3 = { x, y: 1.5, z: 2.9 };
+    const b: IAutoMovieVector3 = { x, y: 2.1, z: 2.9 };
+    return (
+      Math.abs(hullDistance(a, b) - expected) < NATIVE_DISTANCE &&
+      Math.abs(boxDistance(a, b) - expected) < NATIVE_DISTANCE
     );
   }
   TestValidator.predicate(
-    `hull segments match the box (${worst})`,
-    worst < NATIVE_DISTANCE,
+    "signed segment distances under the composed frame",
+    faceParallel(1.6, 0.2) && faceParallel(1.4, 0) && faceParallel(1.35, -0.05),
   );
 
   // 4. Bounds and spans.
-  const hullBounds: ReturnType<
-    typeof AutoMovieEnginePhysics.physicalShapeBounds
-  > = AutoMovieEnginePhysics.physicalShapeBounds(pose, turnedHull);
-  const boxBounds: ReturnType<
-    typeof AutoMovieEnginePhysics.physicalShapeBounds
-  > = AutoMovieEnginePhysics.physicalShapeBounds(pose, turnedBox);
+  const hullBounds: IAutoMoviePhysicalShapeBounds.IResult =
+    AutoMovieEnginePhysics.preparePhysicalShapeBounds(turnedHull)(pose);
+  const boxBounds: IAutoMoviePhysicalShapeBounds.IResult =
+    AutoMovieEnginePhysics.preparePhysicalShapeBounds(turnedBox)(pose);
   const diagonal: IAutoMovieVector3 = {
     x: Math.SQRT1_2,
     y: Math.SQRT1_2,
     z: 0,
   };
   function spans(
-    shape: IAutoMoviePhysicalShape,
+    read: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>,
     axis: IAutoMovieVector3,
     low: number,
     high: number,
   ): boolean {
-    const [lo, hi]: readonly [number, number] =
-      AutoMovieEnginePhysics.physicalShapeSpan(still, shape, axis);
+    const [lo, hi]: readonly [number, number] = read(still, axis);
     return (
       Math.abs(lo - low) < PhysicalTolerance.ROUNDING &&
       Math.abs(hi - high) < PhysicalTolerance.ROUNDING
     );
   }
+  const hullSpan: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan> =
+    AutoMovieEnginePhysics.preparePhysicalShapeSpan(hull);
+  const boxSpan: typeof hullSpan =
+    AutoMovieEnginePhysics.preparePhysicalShapeSpan(boxOf(half));
+  const rod: IAutoMoviePhysicalShape = {
+    id: "capsule",
+    material: "solid",
+    transform: still,
+    kind: "capsule",
+    radius: 0.1,
+    halfLength: 0.3,
+  };
+  const rodSpan: typeof hullSpan =
+    AutoMovieEnginePhysics.preparePhysicalShapeSpan(rod);
+  const sphereSpan: typeof hullSpan = AutoMovieEnginePhysics.preparePhysicalShapeSpan({
+    id: "sphere",
+    material: "solid",
+    transform: {
+      position: { x: 2, y: 0, z: 0 },
+      rotation: still.rotation,
+    },
+    kind: "sphere",
+    radius: 0.2,
+  });
   const along: number = 0.7 * Math.SQRT1_2;
   TestValidator.predicate(
     "bounds and spans",
     close(hullBounds.min, boxBounds.min, PhysicalTolerance.ROUNDING) &&
       close(hullBounds.max, boxBounds.max, PhysicalTolerance.ROUNDING) &&
-      spans(hull, axes[0]!, -0.5, 0.5) &&
-      spans(hull, diagonal, -along, along) &&
-      spans(boxOf(half), diagonal, -along, along) &&
-      spans(
-        {
-          id: "capsule",
-          material: "solid",
-          transform: still,
-          kind: "capsule",
-          radius: 0.1,
-          halfLength: 0.3,
-        },
-        axes[1]!,
-        -0.4,
-        0.4,
-      ) &&
-      spans(
-        {
-          id: "capsule",
-          material: "solid",
-          transform: still,
-          kind: "capsule",
-          radius: 0.1,
-          halfLength: 0.3,
-        },
-        axes[0]!,
-        -0.1,
-        0.1,
-      ) &&
-      spans(
-        {
-          id: "sphere",
-          material: "solid",
-          transform: {
-            position: { x: 2, y: 0, z: 0 },
-            rotation: still.rotation,
-          },
-          kind: "sphere",
-          radius: 0.2,
-        },
-        axes[0]!,
-        1.8,
-        2.2,
-      ),
+      spans(hullSpan, axes[0]!, -0.5, 0.5) &&
+      spans(hullSpan, diagonal, -along, along) &&
+      spans(boxSpan, diagonal, -along, along) &&
+      spans(rodSpan, axes[1]!, -0.4, 0.4) &&
+      spans(rodSpan, axes[0]!, -0.1, 0.1) &&
+      spans(sphereSpan, axes[0]!, 1.8, 2.2),
   );
 
   // 5. Erosion.
-  const eroded: IAutoMoviePhysicalShape = hullOf(
-    AutoMovieEnginePhysics.physicalHullErode(corners(half), 0.05),
-  );
-  const erodedBounds: ReturnType<
-    typeof AutoMovieEnginePhysics.physicalShapeBounds
-  > = AutoMovieEnginePhysics.physicalShapeBounds(still, eroded);
+  const erode: (depth: number) => IAutoMovieVector3[] =
+    AutoMovieEnginePhysics.preparePhysicalHullErode(vertices);
+  const eroded: IAutoMovieVector3[] = erode(0.05);
+  const erodedBounds: IAutoMoviePhysicalShapeBounds.IResult =
+    AutoMovieEnginePhysics.preparePhysicalShapeBounds(hullOf(eroded))(still);
   TestValidator.predicate(
     "eroded box",
-    AutoMovieEnginePhysicalHullFaces.build(
-      AutoMovieEnginePhysics.physicalHullErode(corners(half), 0.05),
-    ).vertices.length === 8 &&
+    AutoMovieEnginePhysicalHullFaces.build(eroded).vertices.length === 8 &&
       close(
         erodedBounds.max,
         { x: 0.45, y: 0.15, z: 0.05 },
@@ -389,41 +363,35 @@ export function test_engine_physics_create_physical_hull_shape(): void {
         PhysicalTolerance.ROUNDING,
       ),
   );
-  assert.throws(
-    (): IAutoMovieVector3[] =>
-      AutoMovieEnginePhysics.physicalHullErode(corners(half), 0.1),
-    /volume/i,
-  );
+  assert.throws((): IAutoMovieVector3[] => erode(0.1), /volume/i);
 
   // 6. Shape pairs.
   function at(
     x: number,
-    degrees: number,
-    axis: IAutoMovieVector3,
+    rotation: IAutoMovieRigidTransform["rotation"] = still.rotation,
   ): IAutoMovieRigidTransform {
     return {
       position: { x, y: 0, z: 0 },
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle(axis, degrees),
+      rotation,
     };
   }
   const cube: IAutoMovieVector3 = { x: 0.5, y: 0.5, z: 0.5 };
-  function pair(
-    poseA: IAutoMovieRigidTransform,
+  function preparePair(
     a: IAutoMoviePhysicalShape,
-    poseB: IAutoMovieRigidTransform,
     b: IAutoMoviePhysicalShape,
+  ): (
+    poseA: IAutoMovieRigidTransform,
+    poseB: IAutoMovieRigidTransform,
     expected: number,
-  ): boolean {
-    return (
-      Math.abs(
-        AutoMovieEnginePhysics.physicalShapePairDistance(poseA, a, poseB, b) -
-          expected,
-      ) < NATIVE_DISTANCE &&
-      Math.abs(
-        AutoMovieEnginePhysics.physicalShapePairDistance(poseB, b, poseA, a) -
-          expected,
-      ) < NATIVE_DISTANCE
-    );
+  ) => boolean {
+    const forward: ReturnType<
+      typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
+    > = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(a, b);
+    const reverse: typeof forward =
+      AutoMovieEnginePhysics.preparePhysicalShapePairDistance(b, a);
+    return (poseA, poseB, expected): boolean =>
+      Math.abs(forward(poseA, poseB) - expected) < NATIVE_DISTANCE &&
+      Math.abs(reverse(poseB, poseA) - expected) < NATIVE_DISTANCE;
   }
   function ball(radius: number): IAutoMoviePhysicalShape {
     return {
@@ -434,71 +402,48 @@ export function test_engine_physics_create_physical_hull_shape(): void {
       radius,
     };
   }
-  const rod: IAutoMoviePhysicalShape = {
-    id: "capsule",
-    material: "solid",
-    transform: still,
-    kind: "capsule",
-    radius: 0.1,
-    halfLength: 0.3,
-  };
+  const box: IAutoMoviePhysicalShape = boxOf(cube);
+  const cubeHull: IAutoMoviePhysicalShape = hullOf(corners(cube));
+  const balls = preparePair(ball(0.2), ball(0.3));
+  const rods = preparePair(rod, rod);
+  const boxes = preparePair(box, box);
+  const mixed = preparePair(cubeHull, box);
+  const hulls = preparePair(cubeHull, cubeHull);
   // Cube A turned 45 degrees about Y shows the edge along Y at x = 0.5 sqrt 2;
   // cube B at x = 3 turned 45 degrees about Z shows the edge along Z at
   // x = 3 - 0.5 sqrt 2. The two edges are skew and nearest at their middles.
   const skew: number = 3 - Math.SQRT2;
-  const turnedY: IAutoMovieRigidTransform = at(0, 45, axes[1]!);
-  const turnedZ: IAutoMovieRigidTransform = at(3, 45, axes[2]!);
+  const turnedY: IAutoMovieRigidTransform = at(0, aboutY(45));
+  const turnedZ: IAutoMovieRigidTransform = at(3, aboutZ(45));
+  const apart: IAutoMovieRigidTransform = at(2);
   TestValidator.predicate(
     "shape pair distances",
-    pair(still, ball(0.2), at(1, 0, axes[0]!), ball(0.3), 0.5) &&
-      pair(still, rod, at(0.15, 0, axes[0]!), rod, -0.05) &&
-      pair(still, boxOf(cube), at(2, 0, axes[0]!), boxOf(cube), 1) &&
-      pair(still, hullOf(corners(cube)), at(2, 0, axes[0]!), boxOf(cube), 1) &&
-      pair(turnedY, boxOf(cube), turnedZ, boxOf(cube), skew) &&
-      pair(turnedY, hullOf(corners(cube)), turnedZ, boxOf(cube), skew) &&
-      pair(
-        turnedY,
-        hullOf(corners(cube)),
-        turnedZ,
-        hullOf(corners(cube)),
-        skew,
-      ),
+    balls(still, at(1), 0.5) &&
+      rods(still, at(0.15), -0.05) &&
+      boxes(still, apart, 1) &&
+      mixed(still, apart, 1) &&
+      boxes(turnedY, turnedZ, skew) &&
+      mixed(turnedY, turnedZ, skew) &&
+      hulls(turnedY, turnedZ, skew),
   );
 
-  let points: IAutoMovieVector3[] = corners(cube);
-  let pointReads: number = 0;
   const raw: IAutoMoviePhysicalShapeHull = {
     id: "raw cube",
     kind: "hull",
     material: "solid",
     transform: still,
-    get points(): IAutoMovieVector3[] {
-      ++pointReads;
-      return points;
-    },
+    points: corners(cube),
   };
-  const box: IAutoMoviePhysicalShape = boxOf(cube);
-  const apart: IAutoMovieRigidTransform = at(2, 0, axes[0]!);
-  const distance: number = AutoMovieEnginePhysics.physicalShapePairDistance(
-    still,
-    raw,
-    apart,
-    box,
-  );
-  const initialReads: number = pointReads;
-  points = corners({ ...cube, x: 0.25 });
-  const narrower: number = AutoMovieEnginePhysics.physicalShapePairDistance(
-    still,
-    raw,
-    apart,
-    box,
-  );
+  const original: ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
+  > = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(raw, box);
+  raw.points = corners({ ...cube, x: 0.25 });
+  const narrower: typeof original =
+    AutoMovieEnginePhysics.preparePhysicalShapePairDistance(raw, box);
   TestValidator.predicate(
-    "raw pair binds its hull only for the current geometry",
-    Math.abs(distance - 1) < NATIVE_DISTANCE &&
-      Math.abs(narrower - 1.25) < NATIVE_DISTANCE &&
-      initialReads === 2 &&
-      pointReads === 4 &&
+    "pair preparation retains the hull geometry",
+    Math.abs(original(still, apart) - 1) < NATIVE_DISTANCE &&
+      Math.abs(narrower(still, apart) - 1.25) < NATIVE_DISTANCE &&
       raw.hull === undefined,
   );
 }

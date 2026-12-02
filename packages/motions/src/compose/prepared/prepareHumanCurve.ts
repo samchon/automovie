@@ -1,8 +1,10 @@
-import type { AutoMovieEngineMotionKeyChannels } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
 import { polynomialThroughReads } from "./polynomialThroughReads";
-import { prepareHumanKeyReader } from "./prepareHumanKeyReader";
+import {
+  prepareHumanKeyReader,
+  type IHumanKeyTrack,
+} from "./prepareHumanKeyReader";
 import { prepareRelateHumanRotation } from "./relateHumanRotation";
 
 /*
@@ -11,24 +13,16 @@ import { prepareRelateHumanRotation } from "./relateHumanRotation";
  *
  * The engine's key curve decides every tangent (stop, declared velocity,
  * monotone modified Akima; `AutoMovieEngineMotionKeyCurve`), and each segment
- * is read back from it at its own degree, so no second spline exists: a
- * segment between two stops is that curve's minimum-jerk quintic, any other a
- * cubic Hermite, and `polynomialThroughReads` recovers either exactly. A curve
- * with any quintic segment holds degree 5 throughout, its cubic segments
- * padded with zero powers.
+ * is read at its own degree. A curve with a quintic segment stores degree
+ * five throughout. Scalar and vector Hermite segments use zero padding.
  *
- * A rotation segment holds the rotation vector from its first key, whose
- * quaternion is its origin. Between two stops the engine slerps on the
- * minimum-jerk share, a rotation vector along one axis, which the quintic
- * holds exactly; Godot's spherical cubic of a pass segment is matched at its
- * four reads, its keys and thirds.
+ * A rotation segment stores a rotation vector relative to its first key.
+ * The displayed polynomial matches the selected reads of the engine arc.
  *
- * One key holds its value as a single degree-0 segment, its times that key's
- * alone. The engine's refusals of the keys (`VelocityRefusal`, times that do
- * not increase) propagate unchanged.
+ * A one-key hold stores one degree-zero segment.
  */
 export function prepareHumanCurve(
-  channel: AutoMovieEngineMotionKeyChannels.IChannel,
+  channel: IHumanKeyTrack,
 ): IAutoMovieMotionHumanPreparedCurve {
   const keys: readonly IKey[] = channel.keys;
   const times: number[] = keys.map(({ time }: IKey): number => time);

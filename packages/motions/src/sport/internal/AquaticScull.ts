@@ -20,7 +20,6 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
-  IAutoMovieTransform,
   IAutoMovieVector3,
   IAutoMovieMotionHumanBend,
 } from "@automovie/interface";
@@ -41,7 +40,13 @@ import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanP
 import { AquaticCrew } from "./AquaticCrew";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticProp } from "./AquaticProp";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import {
+  type IScullStretcher,
+  prepareScullSeatPoint,
+  prepareScullStretcher,
+  SCULL_CATCH_LEAN,
+  SCULL_FINISH_LEAN,
+} from "../../authoring/internal/prepareScullStation";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
 
@@ -108,12 +113,14 @@ export namespace AquaticScull {
     const sitting: ReturnType<typeof seated.prepareRoot> =
       seated.prepareRoot(body);
     const stretchers: Readonly<
-      Record<AutoMovieHumanSide, ReturnType<typeof prepareStretcher>>
+      Record<AutoMovieHumanSide, ReturnType<typeof prepareScullStretcher>>
     > = {
-      left: prepareStretcher(context, "left"),
-      right: prepareStretcher(context, "right"),
+      left: prepareScullStretcher(body, "left"),
+      right: prepareScullStretcher(body, "right"),
     };
     const seat: AquaticProp.IContact = enteredAt(seatName, "seat");
+    const seatPoint: ReturnType<typeof prepareScullSeatPoint> =
+      prepareScullSeatPoint(seat.affordance.depth ?? 0);
     const slide: AquaticProp.IContact = enteredAt(slideName, "slider");
     const travel: number = admitRail(
       context,
@@ -121,13 +128,14 @@ export namespace AquaticScull {
       seat,
       slide,
       sitting,
-      (side: AutoMovieHumanSide): IStretcherGoal =>
-        stretchers[side](
-          enteredAt(
-            side === "left" ? `${station}LeftFoot` : `${station}RightFoot`,
-            "surface",
-          ).world,
-        ),
+      seatPoint(seat.world.translation, seat.world.rotation),
+      (side: AutoMovieHumanSide): IScullStretcher => {
+        const plate: AquaticProp.IContact["world"] = enteredAt(
+          side === "left" ? `${station}LeftFoot` : `${station}RightFoot`,
+          "surface",
+        ).world;
+        return stretchers[side](plate.translation, plate.rotation);
+      },
     );
     const oars = SIDES.flatMap(([, title]) => {
       const sweep: string = `${station}${title}Sweep`;
@@ -321,8 +329,11 @@ export namespace AquaticScull {
         const seat: AquaticProp.IContact = live[0]!;
         // The trunk swings from its catch lean forward through vertical to its
         // layback at the finish, where a sculler sits back past the drawn-in
-        // hands (`LAYBACK`; Kleshnev, The Biomechanics of Rowing, 2016).
-        const lean: number = 29 - (29 + LAYBACK) * trunk + 4 * lift;
+        // hands (Kleshnev, The Biomechanics of Rowing, 2016).
+        const lean: number =
+          SCULL_CATCH_LEAN +
+          (SCULL_FINISH_LEAN - SCULL_CATCH_LEAN) * trunk +
+          4 * lift;
         const shape: IAutoMovieMotionHumanPosture = keyed(
           exercise(
             {
@@ -343,7 +354,10 @@ export namespace AquaticScull {
           ...shape,
           ...humanPostureHeadingAngles(seat.world.rotation),
         };
-        posture.root = sitting(seatPoint(seat), posture);
+        posture.root = sitting(
+          seatPoint(seat.world.translation, seat.world.rotation),
+          posture,
+        );
         // The elbow searches are prepared on this trunk only when an arm goal
         // is read. Once its arms are traced, the plan's display asks for every
         // channel but the arms, so a displayed frame searches no elbow.
@@ -357,7 +371,10 @@ export namespace AquaticScull {
           side: AutoMovieHumanSide,
           plate: AquaticProp.IContact,
         ): IAutoMovieHumanLimbGoal {
-          const foot = stretchers[side](plate.world);
+          const foot: IScullStretcher = stretchers[side](
+            plate.world.translation,
+            plate.world.rotation,
+          );
           return {
             ...legGoals[side](posture, foot, false),
             contact: foot.contact,
@@ -720,19 +737,11 @@ const CROSS: number = 6;
  */
 const RECOVERY_DIP: number = 0.4;
 
-/*
- * The trunk's lean back past vertical at the finish, degrees (provisional): a
- * deeper layback carries the shoulders back past the drawn-in arms, the upper
- * arm into the trunk.
- */
-const LAYBACK: number = 13;
 const EXTRACTION: number = 0.44;
 const SIDES = [
   ["left", "Left"],
   ["right", "Right"],
 ] as const;
-
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /*
  * One complete periodic drive with lift and an unloaded return, its segments
@@ -847,46 +856,6 @@ const RECOVERY: Readonly<Record<Segment, IWindow>> = {
 type Segment = "legs" | "trunk" | "arms";
 
 /*
- * The anatomical seat socket bears in the middle of the moving seat surface.
- */
-function seatPoint(seat: AquaticProp.IContact): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
-    seat.world.translation,
-    AutoMovieEngineQuaternion.rotateVector(seat.world.rotation, {
-      x: 0,
-      y: 0,
-      z: -(seat.affordance.depth ?? 0) / 2,
-    }),
-  );
-}
-
-/*
- * Turn the foot along the stretcher's toe-facing X axis and put its sole ball
- * on the plate.
- */
-function prepareStretcher(
-  { body }: AquaticPosture.Context,
-  side: AutoMovieHumanSide,
-): (plate: AquaticProp.IContact["world"]) => IStretcherGoal {
-  const quarter: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(UP)(90);
-  const ball: IAutoMovieVector3 = prepareHumanFootOffset(body, side, "ball")();
-  return (plate: AquaticProp.IContact["world"]): IStretcherGoal => {
-    const rotation: IAutoMovieTransform["rotation"] =
-      AutoMovieEngineQuaternion.multiply(plate.rotation, quarter);
-    const contact: IAutoMovieVector3 = ball;
-    return {
-      rotation,
-      contact,
-      ankle: AutoMovieEngineVector3.subtract(
-        plate.translation,
-        AutoMovieEngineQuaternion.rotateVector(rotation, contact),
-      ),
-    };
-  };
-}
-
-/*
  * Intersect both legs' reach along the actual modeled rail; stop short of knee
  * lock.
  */
@@ -896,11 +865,12 @@ function admitRail(
   seat: AquaticProp.IContact,
   slide: AquaticProp.IContact,
   sitting: ReturnType<typeof seated.prepareRoot>,
-  stretcher: (side: AutoMovieHumanSide) => IStretcherGoal,
+  center: IAutoMovieVector3,
+  stretcher: (side: AutoMovieHumanSide) => IScullStretcher,
 ): number {
   const { body } = context;
   const heading = humanPostureHeadingAngles(seat.world.rotation);
-  const root: IAutoMovieVector3 = sitting(seatPoint(seat), heading);
+  const root: IAutoMovieVector3 = sitting(center, heading);
   const along: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     slide.world.rotation,
     {
@@ -976,24 +946,4 @@ interface IStroke {
    * Blade lift out of the water over recovery, in [0, 1].
    */
   lift: number;
-}
-
-/*
- * A foot goal set on a stretcher plate.
- */
-interface IStretcherGoal {
-  /*
-   * World ankle target, metres.
-   */
-  ankle: IAutoMovieVector3;
-
-  /*
-   * World foot rotation.
-   */
-  rotation: IAutoMovieQuaternion;
-
-  /*
-   * The sole ball offset in the foot frame, metres.
-   */
-  contact: IAutoMovieVector3;
 }

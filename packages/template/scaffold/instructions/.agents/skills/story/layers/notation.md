@@ -1,6 +1,6 @@
 # Notation
 
-Scripts and screenplay share stable [heading identities](#identities). Screenplay blocks and beat records describe the finished performance.
+Scripts and screenplay share stable [heading identities](#identities).
 
 ## Blocks
 
@@ -18,7 +18,7 @@ Where music is stated, name its usage, where visual means a source the picture s
 
 ## Identities
 
-A script episode has an H1 for the episode and H2s for scenes. A screenplay scene has an H1 for the scene, H2s for sections and H3s for beats. Give each lower heading an explicit anchor for code, evidence and review. Shot and timing decisions go in records.
+A script episode has an H1 for the episode and H2s for scenes. A screenplay scene has an H1 for the scene, H2s for sections and H3s for beats. Give each lower heading an explicit anchor for code, Evidence and review.
 
 Never reuse or renumber an anchor in any layer, or a scene file's number. Number scene files with room for insertions, such as `010-` and `020-`, and record removals and insertions this way:
 
@@ -30,27 +30,8 @@ Never reuse or renumber an anchor in any layer, or a scene file's number. Number
   - Use a suffix such as `{#s03-b04a}`.
 - Give an inserted screenplay scene file an unused number between neighbors.
 
-## Records
+## Opening state
 
 <!-- @reference [ScreenSkills](https://www.screenskills.com/job-profiles/browse/film-and-tv-drama/technical/script-supervisor-film-and-tv-drama/) describes how script supervisors track action, eyelines and props across takes. -->
 
-Inside the first section, before its scene heading and action, establish the scene elements, their starting relationships, routes and sightlines. Note expected entrances there and record changes of state as they occur. Preserve the intended reveal order.
-
-End each beat with its record of decisions.
-
-```markdown
-### Mara cues the lift {#s03-b04}
-
-<action and dialogue blocks>
-
-- Cast: [Mara](../../brief/cast/mara.md#lead-hand), [Jun](../../brief/cast/jun.md#partnering-level)
-- Intent: Mara cues a lift with a press of her hand; Jun reads it a beat late.
-- Outcome: the lift lands short, within [the limits](../../../research/dance/lifts.md#limits) the study records for a late read.
-- Reaction: Mara braces under Jun's weight; Jun lands off balance; Jun's sleeve tears at the seam.
-- Start: about 12 s into the section, provisional.
-- Space: the pair drifts from center stage toward the downstage wing.
-- Camera: push-in from full to medium on Mara and Jun.
-- Sound: the music drops to the strings alone.
-```
-
-Start a shot with `Cut to` in its `Camera` entry. Other entries reframe or move the current shot. Start with the standing-state camera. End a scene with a transition block when leaving by something other than a cut or ending the film.
+Establish the opening relationships and state that the action depends on. If a starting fact would spoil a reveal, put it in a separate HTML comment before the scene heading inside the first section.

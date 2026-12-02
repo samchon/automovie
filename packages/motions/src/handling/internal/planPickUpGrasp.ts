@@ -251,15 +251,19 @@ function plan(
       .prop.affordances?.find(
         (a: IAutoMovieAffordance): boolean => a.id === context.params.handle,
       )?.symmetry === "round";
-  const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    chosen.shown.rotation,
-  );
-  const bar: Pick<IAutoMovieHumanLimbGoal, "contact" | "freedom"> = round
-    ? {
-        contact: AutoMovieEngineQuaternion.rotateVector(
+  const fixedLift: boolean = preparedDigits !== undefined && lift > 0;
+  const unturn: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.inverse(chosen.shown.rotation);
+  const contact: IAutoMovieVector3 | undefined =
+    round || fixedLift
+      ? AutoMovieEngineQuaternion.rotateVector(
           unturn,
           AutoMovieEngineVector3.subtract(target.point, grasp.point),
-        ),
+        )
+      : undefined;
+  const bar: Pick<IAutoMovieHumanLimbGoal, "contact" | "freedom"> = round
+    ? {
+        contact,
         freedom: {
           type: "cylinder",
           axis: AutoMovieEngineVector3.normalize(
@@ -268,6 +272,12 @@ function plan(
         },
       }
     : {};
+  // A calibrated lift moves the already seated bottle straight up. Hold its
+  // grip point and attitude in the grasp frame through loading and lift.
+  // MoveIt's AttachedBody places a rigid prop by composing its fixed
+  // link-local pose with the displayed link (5399d29, attached_body.cpp).
+  const liftingGrip: Pick<IAutoMovieHumanLimbGoal, "contact" | "freedom"> =
+    fixedLift ? { contact, freedom: { type: "fixed" } } : bar;
 
   // The use is judged at its own pose, by its own measure: how far the
   // arm, fitted there within its ranges, leaves the working point off
@@ -466,7 +476,11 @@ function plan(
         kind: "grip",
         start: reach / duration,
         end: 1,
-        support: { kind: "prop", subject: context.params.prop },
+        support: {
+          kind: "prop",
+          subject: context.params.prop,
+          ...(fixedLift ? { followDisplayedHand: true as const } : {}),
+        },
       },
     ],
     holds: [
@@ -541,7 +555,9 @@ function plan(
         // fit change from one of its solutions to another at a single
         // instant, which showed as a step of the elbow.
         reference: chosen.reference,
-        ...(clamped >= reach ? { planted: true, ...bar } : {}),
+        ...(clamped >= reach
+          ? { planted: true, ...(clamped <= end ? liftingGrip : bar) }
+          : {}),
       };
       return {
         ...base,

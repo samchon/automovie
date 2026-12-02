@@ -4,23 +4,25 @@ import type {
   IAutoMovieJointLimitClinical,
   IAutoMovieJointLimitRotation,
   IAutoMovieMotionChain,
+  IAutoMovieMotionPreparationSuccess,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieEngineFilmTolerance } from "../constants/AutoMovieEngineFilmTolerance";
 import { pendingKernel } from "../internal/pendingKernel";
+import { AutoMovieEngineDefaultJointAxes } from "../kinematics/AutoMovieEngineDefaultJointAxes";
+import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import type { AutoMovieEngineMotionPath } from "./AutoMovieEngineMotionPath";
 import type { IAutoMovieEngineMotionChainAlong } from "./IAutoMovieEngineMotionChainAlong";
 import type { IAutoMovieEngineMotionChainCrack } from "./IAutoMovieEngineMotionChainCrack";
 import type { IAutoMovieEngineMotionChainWave } from "./IAutoMovieEngineMotionChainWave";
-import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { AutoMovieEngineFilmTolerance } from "../constants/AutoMovieEngineFilmTolerance";
-import { AutoMovieEngineDefaultJointAxes } from "../kinematics/AutoMovieEngineDefaultJointAxes";
-import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineRigidTransform } from "../math/AutoMovieEngineRigidTransform";
+import { refuseKernel } from "./internal/refuseKernel";
 
 /**
  * Solves an articulated chain of any rig against a goal: aiming it, so an axis
@@ -65,6 +67,12 @@ export namespace AutoMovieEngineMotionChain {
    */
   export const REACH_TOLERANCE: number = 1e-4;
 
+  /** Fixed aim geometry, with one optional weight in [0, 1] per link. */
+  export type IAimSource = Pick<
+    IAutoMovieMotionChain.IAim,
+    "chain" | "axis" | "offset" | "solver" | "weights"
+  >;
+
   /**
    * Prepares the turning of a chain so an axis fixed in its tip points at a
    * world target.
@@ -94,7 +102,11 @@ export namespace AutoMovieEngineMotionChain {
    * clock: the same props give the same rotations. A residual above zero is not
    * an error; it reports how far the limits stopped the chain short.
    *
-   * @param props The chain, the aimed axis and its frame, and the budget.
+   * Explicit weights select one root-to-tip pass. Each joint blends the
+   * correction from identity by its weight. Zero keeps the base articulation.
+   * A pivot whose target sphere cannot meet the forward ray contributes no turn.
+   *
+   * @param props The chain, aimed axis, offset and budget or joint weights.
    * @returns The reader of the articulations, the parent's frame, the target and
    *   the antiparallel axis: each link's articulation within its limit, and the
    *   residual angle, degrees.
@@ -107,19 +119,19 @@ export namespace AutoMovieEngineMotionChain {
    *   aimed axis (fix: give an `up` across the aimed axis).
    */
   export function prepareAim(
-    props: Pick<
-      IAutoMovieMotionChain.IAim,
-      "chain" | "axis" | "offset" | "solver"
-    >,
+    props: IAimSource,
   ): (goal: IAimGoal) => IAutoMovieMotionChain.IAimResult {
     admitChain(props.chain);
+    const links: readonly ILink[] = props.chain.map(prepareLink);
+    const { ray, read }: IAimed = prepareAimed(links, props.axis, props.offset);
+    if (props.weights !== undefined)
+      return prepareWeightedAim(links, read, props.weights);
     const solver: IAutoMovieMotionChain.ISolver = props.solver ?? {
       iterations: AIM_ITERATIONS,
       tolerance: AIM_TOLERANCE,
     };
     admitBudget(solver);
     const { iterations, tolerance }: IAutoMovieMotionChain.ISolver = solver;
-    const links: readonly ILink[] = props.chain.map(prepareLink);
     const total: number = links.reduce(
       (sum: number, link: ILink): number => sum + link.reach,
       0,
@@ -130,16 +142,12 @@ export namespace AutoMovieEngineMotionChain {
     const held: (
       base: readonly IAutoMovieQuaternion[],
     ) => IAutoMovieQuaternion[] = prepareHeld(links);
-    const turn: (
-      goal: IAimGoal,
-      rotations: readonly IAutoMovieQuaternion[],
-    ) => ITurn = prepareTurn(links, props.axis, props.offset);
     return (goal: IAimGoal): IAutoMovieMotionChain.IAimResult => {
       // Start inside every limit, so the passes only ever move between
       // admitted rotations.
       const rotations: IAutoMovieQuaternion[] = held(goal.base);
       // The turn still needed after a pass is the next pass's turn, read once.
-      let needed: ITurn = turn(goal, rotations);
+      let needed: ITurn = aimTurn(read(goal.parent, rotations), goal);
       for (
         let pass: number = 0;
         pass < iterations && needed.degrees > tolerance;
@@ -159,7 +167,7 @@ export namespace AutoMovieEngineMotionChain {
           );
           frame = link.child(frame, rotations[i]!);
         }
-        needed = turn(goal, rotations);
+        needed = aimTurn(ray(frame), goal);
       }
       return { rotations, residual: needed.degrees };
     };
@@ -168,8 +176,9 @@ export namespace AutoMovieEngineMotionChain {
   /** One aim's articulations, parent frame, target and antiparallel axis. */
   export type IAimGoal = Pick<
     IAutoMovieMotionChain.IAim,
-    "base" | "parent" | "target" | "up"
-  >;
+    "base" | "parent" | "target"
+  > &
+    Partial<Pick<IAutoMovieMotionChain.IAim, "up">>;
 
   /**
    * Prepares the turning of a chain so a point fixed in its tip arrives at a
@@ -256,7 +265,8 @@ export namespace AutoMovieEngineMotionChain {
     const held: (
       base: readonly IAutoMovieQuaternion[],
     ) => IAutoMovieQuaternion[] = prepareHeld(links);
-    const reacher: IReacher = prepareReacher(links, props.point);
+    const segments: readonly ISegment[] = prepareSegments(links, props.point);
+    const reacher: IReacher = prepareReacher(links, segments);
     const solve: ISolve = prepareReachSolve(reacher, props.solver);
     const attitude: IAttitude = prepareAttitude(reacher, props.solver);
     return (goal: IReachGoal): IAutoMovieMotionChain.IReachResult => {
@@ -283,88 +293,565 @@ export namespace AutoMovieEngineMotionChain {
   >;
 
   /**
-   * Lays rigid links along a path so a body, a train or a line of people
-   * follows its head.
+   * Attach link frames at fixed arc-length offsets behind a head trajectory.
    *
-   * Both ends of every link lie on the path. Use it for a snake, a tail, a
-   * dragon, rail cars or cable cars. For a wave in place use `wave`, and for a
-   * tail that lags use `AutoMovieEngineMotionSecondary`.
+   * Frames start at each leading point and point +Z from its trailing point.
+   * Arc spacing is in metres. A bend can shorten the chord. `twist` reads
+   * degrees at the leading point's distance from the path start, wrapped on
+   * closed paths. Supply a pure `head(t)` in metres for local seconds.
    *
-   * Skill and seed change nothing here.
-   *
-   * Follows Godot 7c97c29, `scene/3d/spline_ik_3d.cpp`, MIT.
-   *
-   * @param props The links, the path, the head's distance and the twist.
-   * @returns The laid chain, or a refusal: `links` (axis `links`) for none:
-   *   give one; `length` (axis `links[i].length`) not positive: give one that
-   *   is; `closed` (axis `path`) for a chain longer than its closed path:
-   *   lengthen the path or shorten the chain.
-   * @todo Not implemented: the call throws until its body lands.
+   * Empty chains, invalid spans or gaps and paths shorter than the occupied
+   * length refuse in preparation. On an open path keep `head(t)` in
+   * `[length, path.length]`. Reads outside this range, nonfinite head or
+   * twist, and coincident chord endpoints throw `RangeError`.
    */
   export function alongCurve(
     props: IAutoMovieEngineMotionChainAlong.IProps,
   ):
-    | IAutoMovieEnginePrepared<IAutoMovieEngineMotionChainAlong.ILaid>
+    | IAutoMovieMotionPreparationSuccess<IAutoMovieEngineMotionChainAlong.ILaid>
     | IAutoMovieEngineRefusal<IAutoMovieEngineMotionChainAlong.RefusalKind> {
-    return pendingKernel("AutoMovieEngineMotionChain.alongCurve", [props]);
+    const { links, path, head, twist } = props;
+    if (links.length === 0)
+      return refuseKernel("links", "links", 0, "Give at least one link.", {
+        minimum: 1,
+        unit: "links",
+      });
+    const offsets: ILinkOffsets[] = [];
+    let length: number = 0;
+    for (const [index, link] of links.entries()) {
+      if (!(link.length > 0 && Number.isFinite(link.length)))
+        return refuseKernel(
+          "length",
+          `links[${index}].length`,
+          link.length,
+          "Give a positive finite arc length in metres.",
+        );
+      const from: number = length;
+      const to: number = from + link.length;
+      offsets.push({ from, to });
+      length = to;
+      if (index === links.length - 1) break;
+      const gap: number = link.gap ?? 0;
+      if (!(gap >= 0 && Number.isFinite(gap)))
+        return refuseKernel(
+          "length",
+          `links[${index}].gap`,
+          gap,
+          "Give a finite nonnegative gap.",
+          { minimum: 0, unit: "m" },
+        );
+      length += gap;
+    }
+    if (length > path.length)
+      return refuseKernel(
+        path.closed ? "closed" : "length",
+        "path",
+        path.length,
+        "Lengthen the path or shorten the occupied span.",
+        { minimum: length, unit: "m" },
+      );
+    return {
+      success: true,
+      value: { length, at: prepareAlong(path, head, twist, offsets, length) },
+    };
   }
 
   /**
    * Drives a travelling wave along a chain: a swimming fish, an undulating
    * snake or a crawling worm.
    *
-   * The wave moves at `wavelength` times `frequency` along the chain. Place the
-   * chain in the world by its own root. To follow a course use `alongCurve`
-   * too, and for a passive tail use `AutoMovieEngineMotionSecondary`.
+   * Positive frequency travels toward the tail at `wavelength * frequency`.
+   * Transverse motion samples each link's endpoints at fixed axial distances.
+   * Give a finite nonnegative envelope with zero amplitude at the head.
+   * Serpenoid links preserve length and sample heading at their arc midpoints.
+   * The head stays at the origin. Supply world travel separately (`advance`
+   * is zero). `stretch` is a ratio and `rate` is in chain-frame m/s.
    *
-   * Skill and seed change nothing here.
-   *
-   * Follows Sfakiotakis, Lane and Davies 1999, IEEE J. Oceanic Eng. 24:237, and
-   * Hirose 1993, Biologically Inspired Robots, the serpenoid curve.
-   *
-   * @param wave The wave.
-   * @returns The wave by time, or a refusal: `links` (axis `links`) for none or
-   *   a length not positive: fix it; `wavelength` (axis `wavelength`) not
-   *   positive: give one that is; `amplitude` (axis `amplitude`, `winding` or
-   *   `strain`) that folds a link onto its neighbour: use one in `feasible`;
-   *   `plane` (axis `plane`) along the chain: give one across it.
-   * @todo Not implemented: the call throws until its body lands.
+   * @todo Anchored peristalsis needs a substrate law to determine advance.
    */
   export function wave(
     wave: IAutoMovieEngineMotionChainWave,
   ):
-    | IAutoMovieEnginePrepared<IAutoMovieEngineMotionChainWave.IPrepared>
+    | IAutoMovieMotionPreparationSuccess<
+        IAutoMovieEngineMotionChainWave.IPrepared
+      >
     | IAutoMovieEngineRefusal<IAutoMovieEngineMotionChainWave.RefusalKind> {
-    return pendingKernel("AutoMovieEngineMotionChain.wave", [wave]);
+    if (wave.links.length === 0)
+      return refuseKernel("links", "links", 0, "Give at least one link.");
+    const distances: number[] = [0];
+    for (const [index, length] of wave.links.entries()) {
+      const next: number = distances[index]! + length;
+      if (!(length > 0 && Number.isFinite(next) && next > distances[index]!))
+        return refuseKernel(
+          "links",
+          `links[${index}]`,
+          length,
+          "Give a positive representable link length in metres.",
+        );
+      distances.push(next);
+    }
+    if (!(wave.wavelength > 0 && Number.isFinite(wave.wavelength)))
+      return refuseKernel(
+        "wavelength",
+        "wavelength",
+        wave.wavelength,
+        "Give a positive finite wavelength in metres.",
+      );
+    const speed: number = wave.wavelength * wave.frequency;
+    if (
+      !Number.isFinite(speed) ||
+      !Number.isFinite(2 * Math.PI * wave.frequency)
+    )
+      return refuseKernel(
+        "wavelength",
+        "frequency",
+        wave.frequency,
+        "Give a frequency with a finite angular rate and propagation speed.",
+      );
+    const phase: number = wave.phase ?? 0;
+    if (!Number.isFinite(phase))
+      return refuseKernel(
+        "amplitude",
+        "phase",
+        phase,
+        "Give a finite phase in turns.",
+      );
+    if (wave.type === "peristaltic") {
+      if (!(wave.strain >= 0 && wave.strain < 1))
+        return refuseKernel(
+          "amplitude",
+          "strain",
+          wave.strain,
+          "Give strain from zero up to, but below, one.",
+        );
+      if (!(wave.duty >= 0 && wave.duty <= 1))
+        return refuseKernel(
+          "amplitude",
+          "duty",
+          wave.duty,
+          "Give a duty ratio in [0, 1].",
+          { minimum: 0, maximum: 1, unit: "ratio" },
+        );
+      if (wave.strain === 0)
+        return { success: true, value: prepareRestWave(distances, speed) };
+      return pendingKernel("AutoMovieEngineMotionChain.wave(peristaltic)", [
+        wave,
+      ]);
+    }
+    const side: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
+      x: wave.plane.x,
+      y: wave.plane.y,
+      z: 0,
+    });
+    if (!(Math.hypot(side.x, side.y) > 0) || !Number.isFinite(wave.plane.z))
+      return refuseKernel(
+        "plane",
+        "plane",
+        Math.hypot(wave.plane.x, wave.plane.y),
+        "Give a finite direction across +Z.",
+      );
+    const clock: IWaveClock = prepareWaveClock(
+      wave.wavelength,
+      wave.frequency,
+      phase,
+      speed,
+    );
+    return wave.type === "transverse"
+      ? prepareTransverse(distances, clock, side, wave.amplitude)
+      : prepareSerpenoid(distances, clock, side, wave.winding, wave.bias ?? 0);
   }
 
   /**
-   * Runs a loop out along a tapered cord until its tip cracks, as a whip does.
+   * Prepare a tapered cord's loop and terminal event.
    *
-   * The loop keeps its energy as the cord thins, so it speeds up toward the
-   * tip. Use it for a whip, a flicked rope or a snapped towel. For a cord that
-   * hangs or drapes use `AutoMovieEngineSoftBody`.
+   * Invalid length, taper, radius or launch plane returns the measured input
+   * and a correction. The ratio is in (0, 1] and the radius in (0, length/2].
    *
-   * Skill and seed change nothing here.
-   *
-   * Follows Goriely and McMillen 2002, "Shape of a cracking whip", Phys. Rev.
-   * Lett. 88:244301. No open source gives the closed form: PyElastica 2626d91,
-   * MIT, simulates the same rod.
-   *
-   * @param props The cord and its release.
-   * @returns The cord by time, or a refusal: `length` (axis `length`) not
-   *   positive: give one that is; `taper` (axis `taper`) outside (0, 1]: bring
-   *   it in; `radius` (axis `radius`) over half the cord: shrink it;
-   *   `direction` (axis `side`) along `direction`: give one across it.
-   * @todo Not implemented: the call throws until its body lands.
+   * @todo Goriely and McMillen (2002) require a radius profile, elastic
+   *   properties and end conditions to determine the terminal event. The
+   *   declared tip-to-handle mass ratio alone does not determine them.
    */
   export function crack(
     props: IAutoMovieEngineMotionChainCrack.IProps,
   ):
-    | IAutoMovieEnginePrepared<IAutoMovieEngineMotionChainCrack.IPrepared>
+    | IAutoMovieMotionPreparationSuccess<
+        IAutoMovieEngineMotionChainCrack.IPrepared
+      >
     | IAutoMovieEngineRefusal<IAutoMovieEngineMotionChainCrack.RefusalKind> {
+    const { length, taper, radius, direction, side } = props;
+    if (!(length > 0 && Number.isFinite(length)))
+      return refuseKernel(
+        "length",
+        "length",
+        length,
+        "Give a positive finite cord length in metres.",
+      );
+    if (!(taper > 0 && taper <= 1))
+      return refuseKernel(
+        "taper",
+        "taper",
+        taper,
+        "Give a tip-to-handle mass ratio above zero and at most one.",
+      );
+    const maximum: number = length / 2;
+    if (!(radius > 0 && radius <= maximum))
+      return refuseKernel(
+        "radius",
+        "radius",
+        radius,
+        "Give a positive loop radius no greater than half the cord length.",
+        { maximum, unit: "m" },
+      );
+    const forward: IAutoMovieVector3 =
+      AutoMovieEngineVector3.normalize(direction);
+    const transverse: IAutoMovieVector3 =
+      AutoMovieEngineVector3.normalize(side);
+    if (!(AutoMovieEngineVector3.length(forward) > 0))
+      return refuseKernel(
+        "direction",
+        "direction",
+        AutoMovieEngineVector3.length(direction),
+        "Give a finite nonzero launch direction.",
+      );
+    const sine: number = AutoMovieEngineVector3.length(
+      AutoMovieEngineVector3.cross(forward, transverse),
+    );
+    if (!(sine > ALIGNED))
+      return refuseKernel(
+        "direction",
+        "side",
+        sine,
+        "Give a finite opening direction across the launch direction.",
+      );
     return pendingKernel("AutoMovieEngineMotionChain.crack", [props]);
   }
+}
+
+interface ILinkOffsets {
+  from: number;
+  to: number;
+}
+
+/* Use baked arc-length samples and their transported frames (Godot 7c97c29,
+ * scene/resources/curve.cpp, Curve3D::sample_baked_with_rotation, MIT).
+ */
+function prepareAlong(
+  path: AutoMovieEngineMotionPath.IPrepared,
+  head: IAutoMovieEngineMotionChainAlong.IProps["head"],
+  twist: IAutoMovieEngineMotionChainAlong.IProps["twist"],
+  offsets: readonly ILinkOffsets[],
+  length: number,
+): IAutoMovieEngineMotionChainAlong.ILaid["at"] {
+  const { length: pathLength, closed, at } = path;
+  const roll: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(FORWARD);
+  const slots = offsets.map(({ from, to }, index) => ({
+    from,
+    to,
+    previous: index > 0 && from === offsets[index - 1]!.to,
+  }));
+  return (t: number): IAutoMovieRigidTransform[] => {
+    const distance: number = head(t);
+    if (
+      !Number.isFinite(distance) ||
+      (!closed && (distance < length || distance > pathLength))
+    )
+      throw new RangeError(
+        `The head distance must be ${closed ? "finite" : `in [${length}, ${pathLength}] metres`}.`,
+      );
+    const leading: number = closed
+      ? AutoMovieEngineMath.positiveModulo(distance, pathLength)
+      : distance;
+    let trailing: AutoMovieEngineMotionPath.ISample | undefined;
+    return slots.map(
+      ({ from, to, previous }, index): IAutoMovieRigidTransform => {
+        const front: AutoMovieEngineMotionPath.ISample = previous
+          ? trailing!
+          : at(leading - from);
+        trailing = at(leading - to);
+        const chord: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          front.point,
+          trailing.point,
+        );
+        if (AutoMovieEngineVector3.length(chord) === 0)
+          throw new RangeError(
+            `Link ${index} has coincident chord endpoints. Shorten its arc span or change the head course.`,
+          );
+        const rotation: IAutoMovieQuaternion =
+          AutoMovieEngineQuaternion.multiply(
+            fromTo(front.tangent, chord),
+            front.rotation,
+          );
+        if (twist === undefined) return { position: front.point, rotation };
+        const degrees: number = twist(front.distance);
+        if (!Number.isFinite(degrees))
+          throw new RangeError(
+            `Give a finite path twist at ${front.distance} metres.`,
+          );
+        return {
+          position: front.point,
+          rotation: AutoMovieEngineQuaternion.multiply(rotation, roll(degrees)),
+        };
+      },
+    );
+  };
+}
+
+interface IWaveClock {
+  speed: number;
+  omega: number;
+  spatial: (distance: number) => number;
+  temporal: (t: number) => number;
+}
+
+function prepareWaveClock(
+  wavelength: number,
+  frequency: number,
+  phase: number,
+  speed: number,
+): IWaveClock {
+  const turn: number = 2 * Math.PI;
+  const period: number = 1 / Math.abs(frequency);
+  const initial: number = phase % 1;
+  return {
+    speed,
+    omega: turn * frequency,
+    spatial: (distance: number): number =>
+      turn * ((distance % wavelength) / wavelength),
+    temporal: (t: number): number =>
+      turn * (initial + (t % period) * frequency),
+  };
+}
+
+function prepareRestWave(
+  distances: readonly number[],
+  speed: number,
+): IAutoMovieEngineMotionChainWave.IPrepared {
+  const starts: readonly number[] = distances
+    .slice(0, -1)
+    .map((distance): number => -distance);
+  return {
+    speed,
+    advance: 0,
+    at: (): IAutoMovieRigidTransform[] =>
+      starts.map(
+        (z): IAutoMovieRigidTransform => ({
+          position: { x: 0, y: 0, z },
+          rotation: { ...IDENTITY },
+        }),
+      ),
+    stretch: (): number[] => starts.map((): number => 1),
+    rate: (): IAutoMovieVector3[] =>
+      starts.map((): IAutoMovieVector3 => ({ x: 0, y: 0, z: 0 })),
+  };
+}
+
+type IWaveResult =
+  | IAutoMovieMotionPreparationSuccess<
+      IAutoMovieEngineMotionChainWave.IPrepared
+    >
+  | IAutoMovieEngineRefusal<IAutoMovieEngineMotionChainWave.RefusalKind>;
+
+interface ITransversePoint {
+  amplitude: number;
+  rate: number;
+  z: number;
+  phase: number;
+}
+
+/* Barrett et al.'s body wave with a sampled envelope, as in Chowdhury et al.
+ * (2014), DOI 10.1186/s40638-014-0015-2. Differentiate the same sine for rates.
+ */
+function prepareTransverse(
+  distances: readonly number[],
+  clock: IWaveClock,
+  side: IAutoMovieVector3,
+  amplitude: (distance: number) => number,
+): IWaveResult {
+  const points: ITransversePoint[] = [];
+  for (const distance of distances) {
+    const metres: number = amplitude(distance);
+    const rate: number = clock.omega * metres;
+    if (
+      !(metres >= 0 && Number.isFinite(metres) && Number.isFinite(rate)) ||
+      (distance === 0 && metres !== 0)
+    )
+      return refuseKernel(
+        "amplitude",
+        "amplitude",
+        metres,
+        `Give a finite nonnegative amplitude and rate at ${distance} metres${distance === 0 ? ", with amplitude zero at the head" : ""}.`,
+      );
+    points.push({
+      amplitude: metres,
+      rate,
+      z: -distance,
+      phase: clock.spatial(distance),
+    });
+  }
+  const leading: readonly ITransversePoint[] = points.slice(0, -1);
+  const lengths: number[] = leading.map(
+    (point, i): number => point.z - points[i + 1]!.z,
+  );
+  const about: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: -side.y, y: side.x, z: 0 });
+  function displacements(t: number): number[] {
+    const phase: number = clock.temporal(t);
+    return points.map(
+      (point): number => point.amplitude * Math.sin(phase - point.phase),
+    );
+  }
+  return {
+    success: true,
+    value: {
+      speed: clock.speed,
+      advance: 0,
+      at: (t: number): IAutoMovieRigidTransform[] => {
+        const values: number[] = displacements(t);
+        return leading.map(
+          (point, i): IAutoMovieRigidTransform => ({
+            position: {
+              x: side.x * values[i]!,
+              y: side.y * values[i]!,
+              z: point.z,
+            },
+            rotation: about(
+              (Math.atan2(values[i]! - values[i + 1]!, lengths[i]!) * 180) /
+                Math.PI,
+            ),
+          }),
+        );
+      },
+      stretch: (t: number): number[] => {
+        const values: number[] = displacements(t);
+        return lengths.map((length, i): number =>
+          Math.hypot(1, (values[i]! - values[i + 1]!) / length),
+        );
+      },
+      rate: (t: number): IAutoMovieVector3[] => {
+        const phase: number = clock.temporal(t);
+        return leading.map(
+          (point): IAutoMovieVector3 =>
+            AutoMovieEngineVector3.scale(
+              side,
+              point.rate * Math.cos(phase - point.phase),
+            ),
+        );
+      },
+    },
+  };
+}
+
+interface ISerpenoidLink {
+  length: number;
+  phase: number;
+  heading: number;
+}
+
+/* Midpoint discretization of Hirose's tangent field, Rezapour et al. (2014),
+ * DOI 10.1186/s40638-014-0003-6, eqs. 43–44. Its two rigid-link sums use
+ * the position and velocity kinematics in the same paper, eqs. 2–5.
+ */
+function prepareSerpenoid(
+  distances: readonly number[],
+  clock: IWaveClock,
+  side: IAutoMovieVector3,
+  winding: number,
+  bias: number,
+): IWaveResult {
+  if (!(winding >= 0 && winding <= 180))
+    return refuseKernel(
+      "amplitude",
+      "winding",
+      winding,
+      "Give a winding angle in [0, 180] degrees.",
+      { minimum: 0, maximum: 180, unit: "deg" },
+    );
+  const amplitude: number = (winding * Math.PI) / 180;
+  const angularRate: number = -amplitude * clock.omega;
+  if (!Number.isFinite(angularRate))
+    return refuseKernel(
+      "amplitude",
+      "winding",
+      winding,
+      "Lower the winding or frequency to give a finite angular rate.",
+    );
+  const links: ISerpenoidLink[] = [];
+  for (let i: number = 1; i < distances.length; ++i) {
+    const start: number = distances[i - 1]!;
+    const length: number = distances[i]! - start;
+    const midpoint: number = start + length / 2;
+    const heading: number = midpoint * bias;
+    const phase: number = clock.spatial(midpoint);
+    if (!Number.isFinite(heading))
+      return refuseKernel(
+        "amplitude",
+        "bias",
+        bias,
+        "Give a finite heading bias along the whole chain.",
+      );
+    const previous: ISerpenoidLink | undefined = links[i - 2];
+    if (previous !== undefined) {
+      const swing: number =
+        2 * Math.abs(Math.sin((phase - previous.phase) / 2));
+      if (
+        Math.abs(bias) * (length / 2 + previous.length / 2) +
+          swing * amplitude >=
+        Math.PI
+      )
+        return refuseKernel(
+          "amplitude",
+          "winding",
+          winding,
+          "Lower winding or bias until adjacent links cannot fold back onto each other.",
+        );
+    }
+    links.push({ length, phase, heading });
+  }
+  const about: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: -side.y, y: side.x, z: 0 });
+  return {
+    success: true,
+    value: {
+      speed: clock.speed,
+      advance: 0,
+      at: (t: number): IAutoMovieRigidTransform[] => {
+        const phase: number = clock.temporal(t);
+        let lateral: number = 0;
+        let z: number = 0;
+        return links.map((link): IAutoMovieRigidTransform => {
+          const heading: number =
+            link.heading + amplitude * Math.cos(phase - link.phase);
+          const frame: IAutoMovieRigidTransform = {
+            position: { x: side.x * lateral, y: side.y * lateral, z },
+            rotation: about((heading * 180) / Math.PI),
+          };
+          lateral -= link.length * Math.sin(heading);
+          z -= link.length * Math.cos(heading);
+          return frame;
+        });
+      },
+      stretch: (): number[] => links.map((): number => 1),
+      rate: (t: number): IAutoMovieVector3[] => {
+        const phase: number = clock.temporal(t);
+        let lateral: number = 0;
+        let z: number = 0;
+        return links.map((link): IAutoMovieVector3 => {
+          const velocity: IAutoMovieVector3 = {
+            x: side.x * lateral,
+            y: side.y * lateral,
+            z,
+          };
+          const angle: number = phase - link.phase;
+          const heading: number = link.heading + amplitude * Math.cos(angle);
+          const speed: number = link.length * angularRate * Math.sin(angle);
+          lateral -= speed * Math.cos(heading);
+          z += speed * Math.sin(heading);
+          return velocity;
+        });
+      },
+    },
+  };
 }
 
 /*
@@ -438,7 +925,10 @@ type IAttitude = (
  */
 interface IReacher {
   links: readonly ILink[];
-  point: IAutoMovieVector3;
+  segments: readonly ISegment[];
+  total: number;
+  tipPoint: (frame: IAutoMovieRigidTransform) => IAutoMovieVector3;
+  tipOffset: (rotation: IAutoMovieQuaternion) => IAutoMovieVector3;
 
   /* Every link's world frame under the given articulations, root to tip. */
   frames: (
@@ -448,9 +938,6 @@ interface IReacher {
 
   /* The joints' origins and the reached point: one more point than links. */
   joints: (placed: readonly IAutoMovieRigidTransform[]) => IAutoMovieVector3[];
-
-  /* The reached point's distance from the target, metres. */
-  miss: (goal: IGoal, rotations: readonly IAutoMovieQuaternion[]) => number;
 
   /* Degrees between the tip's world attitude and an asked one. */
   turn: (
@@ -464,6 +951,12 @@ interface IReacher {
     goal: IGoal,
     rotations: IAutoMovieQuaternion[],
   ) => IAutoMovieMotionChain.IReachResult;
+}
+
+interface ISegment {
+  local: IAutoMovieVector3;
+  length: number;
+  offset: (rotation: IAutoMovieQuaternion) => IAutoMovieVector3;
 }
 
 /*
@@ -484,6 +977,8 @@ const NONE: number = 1e-12;
  */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
+const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+
 /*
  * Refuse an empty chain.
  */
@@ -503,7 +998,7 @@ function admitBudget(solver: IAutoMovieMotionChain.ISolver): void {
     throw new RangeError(
       `A chain solve's budget must be a whole number of passes from 1, not ${solver.iterations}`,
     );
-  if (solver.tolerance < 0)
+  if (!(solver.tolerance >= 0 && Number.isFinite(solver.tolerance)))
     throw new RangeError(
       `A chain solve's tolerance must be from 0, not ${solver.tolerance}`,
     );
@@ -535,7 +1030,14 @@ function prepareHeld(
  * placed frame).
  */
 function prepareLink(link: IAutoMovieMotionChain.ILink): ILink {
-  const { rest, limit }: IAutoMovieMotionChain.ILink = link;
+  const { limit }: IAutoMovieMotionChain.ILink = link;
+  const rest: IAutoMovieRigidTransform = {
+    position: AutoMovieEngineVector3.copy(link.rest.position),
+    rotation: AutoMovieEngineQuaternion.normalize(link.rest.rotation),
+  };
+  const inverseRest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    rest.rotation,
+  );
   const axes: IAutoMovieJointAxes =
     link.axes ?? AutoMovieEngineDefaultJointAxes;
   const project: (q: IAutoMovieQuaternion) => IAutoMovieQuaternion =
@@ -549,7 +1051,7 @@ function prepareLink(link: IAutoMovieMotionChain.ILink): ILink {
       limit.constraint.flexion !== null &&
       limit.constraint.abduction === null &&
       limit.constraint.twist === null
-        ? axes.flexion
+        ? AutoMovieEngineVector3.copy(axes.flexion)
         : null,
     project,
     child: (
@@ -579,7 +1081,10 @@ function prepareLink(link: IAutoMovieMotionChain.ILink): ILink {
       return project(
         AutoMovieEngineQuaternion.normalize(
           AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.inverse(placed),
+            AutoMovieEngineQuaternion.multiply(
+              inverseRest,
+              AutoMovieEngineQuaternion.inverse(parent.rotation),
+            ),
             AutoMovieEngineQuaternion.multiply(
               world,
               AutoMovieEngineQuaternion.multiply(placed, rotation),
@@ -626,11 +1131,34 @@ function fromTo(
 /*
  * Prepare the readings of a chain and its point that every solver shares.
  */
-function prepareReacher(
+function prepareSegments(
   links: readonly ILink[],
   point: IAutoMovieVector3,
+): ISegment[] {
+  const end: IAutoMovieVector3 = AutoMovieEngineVector3.copy(point);
+  return links.map((_, i): ISegment => {
+    const local: IAutoMovieVector3 = links[i + 1]?.rest.position ?? end;
+    return {
+      local,
+      length: AutoMovieEngineVector3.length(local),
+      offset: (rotation: IAutoMovieQuaternion): IAutoMovieVector3 =>
+        AutoMovieEngineQuaternion.rotateVector(rotation, local),
+    };
+  });
+}
+
+function prepareReacher(
+  links: readonly ILink[],
+  segments: readonly ISegment[],
 ): IReacher {
   const last: number = links.length - 1;
+  const tipOffset: ISegment["offset"] = segments[last]!.offset;
+  function tipPoint(frame: IAutoMovieRigidTransform): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.add(
+      frame.position,
+      tipOffset(frame.rotation),
+    );
+  }
   function frames(
     goal: IGoal,
     rotations: readonly IAutoMovieQuaternion[],
@@ -648,15 +1176,16 @@ function prepareReacher(
     rotations: readonly IAutoMovieQuaternion[],
   ): number {
     return AutoMovieEngineVector3.distance(
-      AutoMovieEngineRigidTransform.preparePoint(
-        frames(goal, rotations)[last]!,
-      )(point),
+      tipPoint(frames(goal, rotations)[last]!),
       goal.target,
     );
   }
   return {
     links,
-    point,
+    segments,
+    total: segments.reduce((sum, segment): number => sum + segment.length, 0),
+    tipOffset,
+    tipPoint,
     frames,
     joints: (
       placed: readonly IAutoMovieRigidTransform[],
@@ -664,9 +1193,8 @@ function prepareReacher(
       ...placed.map(
         (frame: IAutoMovieRigidTransform): IAutoMovieVector3 => frame.position,
       ),
-      AutoMovieEngineRigidTransform.preparePoint(placed[last]!)(point),
+      tipPoint(placed[last]!),
     ],
-    miss,
     turn: (
       goal: IGoal,
       rotations: readonly IAutoMovieQuaternion[],
@@ -713,10 +1241,16 @@ function prepareAttitude(
 ): IAttitude {
   const n: number = reacher.links.length;
   const tip: ILink = reacher.links[n - 1]!;
+  const inverseRest: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+    tip.rest.rotation,
+  );
   const shorter: ISolve | null =
     n > 1
       ? prepareReachSolve(
-          prepareReacher(reacher.links.slice(0, n - 1), tip.rest.position),
+          prepareReacher(
+            reacher.links.slice(0, -1),
+            reacher.segments.slice(0, -1),
+          ),
           solver,
         )
       : null;
@@ -738,7 +1272,7 @@ function prepareAttitude(
                 parent: goal.parent,
                 target: AutoMovieEngineVector3.subtract(
                   goal.target,
-                  AutoMovieEngineQuaternion.rotateVector(asked, reacher.point),
+                  reacher.tipOffset(asked),
                 ),
                 ...(goal.pole === undefined ? {} : { pole: goal.pole }),
               },
@@ -752,20 +1286,27 @@ function prepareAttitude(
     rotations[n - 1] = tip.project(
       AutoMovieEngineQuaternion.normalize(
         AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.inverse(
-            AutoMovieEngineQuaternion.multiply(
-              parent.rotation,
-              tip.rest.rotation,
-            ),
+          AutoMovieEngineQuaternion.multiply(
+            inverseRest,
+            AutoMovieEngineQuaternion.inverse(parent.rotation),
           ),
           asked,
         ),
       ),
     );
+    const frame: IAutoMovieRigidTransform = tip.child(
+      parent,
+      rotations[n - 1]!,
+    );
     return {
       rotations,
-      residual: reacher.miss(goal, rotations),
-      turn: reacher.turn(goal, rotations, asked),
+      residual: AutoMovieEngineVector3.distance(
+        reacher.tipPoint(frame),
+        goal.target,
+      ),
+      turn:
+        (AutoMovieEngineQuaternion.angle(frame.rotation, asked) * 180) /
+        Math.PI,
     };
   };
 }
@@ -776,26 +1317,26 @@ function prepareAttitude(
  */
 function prepareSingle(reacher: IReacher): ISolve {
   const link: ILink = reacher.links[0]!;
+  const hasLength: boolean = reacher.segments[0]!.length > NONE;
   return (
     goal: IGoal,
     start: readonly IAutoMovieQuaternion[],
   ): IAutoMovieMotionChain.IReachResult => {
     const rotations: IAutoMovieQuaternion[] = [...start];
-    const placed: IAutoMovieRigidTransform[] = reacher.frames(goal, rotations);
-    const origin: IAutoMovieVector3 = placed[0]!.position;
-    const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineRigidTransform.preparePoint(placed[0]!)(reacher.point),
-      origin,
+    const placed: IAutoMovieRigidTransform = link.child(
+      goal.parent,
+      rotations[0]!,
     );
     const to: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       goal.target,
-      origin,
+      placed.position,
     );
-    if (
-      AutoMovieEngineVector3.length(from) > NONE &&
-      AutoMovieEngineVector3.length(to) > NONE
-    )
-      rotations[0] = link.spun(goal.parent, rotations[0]!, fromTo(from, to));
+    if (hasLength && AutoMovieEngineVector3.length(to) > NONE)
+      rotations[0] = link.spun(
+        goal.parent,
+        rotations[0]!,
+        fromTo(reacher.tipOffset(placed.rotation), to),
+      );
     return reacher.unchanged(goal, rotations);
   };
 }
@@ -809,23 +1350,33 @@ function prepareSingle(reacher: IReacher): ISolve {
 function prepareTwoBone(reacher: IReacher): ISolve {
   const first: ILink = reacher.links[0]!;
   const second: ILink = reacher.links[1]!;
+  const firstSegment: ISegment = reacher.segments[0]!;
+  const a: number = firstSegment.length;
+  const b: number = reacher.segments[1]!.length;
+  if (a <= NONE || b <= NONE)
+    throw new RangeError(
+      `A two-bone reach needs both links to have length, not ${a} and ${b} metres`,
+    );
+  const near: number = Math.abs(a - b);
+  const far: number = reacher.total;
+  const differenceSquared: number = (a - b) * far;
+  const hinge: IAutoMovieVector3 | null =
+    second.hinge === null
+      ? null
+      : AutoMovieEngineQuaternion.rotateVector(
+          second.rest.rotation,
+          second.hinge,
+        );
   return (
     goal: IGoal,
     rotations: readonly IAutoMovieQuaternion[],
   ): IAutoMovieMotionChain.IReachResult => {
-    const [root, middle, point] = reacher.joints(
-      reacher.frames(goal, rotations),
-    ) as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
-    const a: number = AutoMovieEngineVector3.distance(root, middle);
-    const b: number = AutoMovieEngineVector3.distance(middle, point);
-    if (a <= NONE || b <= NONE)
-      throw new RangeError(
-        `A two-bone reach needs both links to have length, not ${a} and ${b} metres`,
-      );
-    const span: IAutoMovieMotionChain.ISpan = {
-      near: Math.abs(a - b),
-      far: a + b,
-    };
+    const span: IAutoMovieMotionChain.ISpan = { near, far };
+    const rootFrame: IAutoMovieRigidTransform = first.child(
+      goal.parent,
+      rotations[0]!,
+    );
+    const root: IAutoMovieVector3 = rootFrame.position;
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       goal.target,
       root,
@@ -836,10 +1387,13 @@ function prepareTwoBone(reacher: IReacher): ISolve {
     if (d > span.far + NONE || d < span.near - NONE || d <= NONE)
       return { ...reacher.unchanged(goal, [...rotations]), span };
     const u: IAutoMovieVector3 = AutoMovieEngineVector3.scale(toward, 1 / d);
-    const side: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      goal.pole ?? middle,
-      root,
+    const firstOffset: IAutoMovieVector3 = firstSegment.offset(
+      rootFrame.rotation,
     );
+    const side: IAutoMovieVector3 =
+      goal.pole === undefined
+        ? firstOffset
+        : AutoMovieEngineVector3.subtract(goal.pole, root);
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       side,
       AutoMovieEngineVector3.scale(u, AutoMovieEngineVector3.dot(side, u)),
@@ -854,10 +1408,12 @@ function prepareTwoBone(reacher: IReacher): ISolve {
           : "A two-bone reach's pole lies on the line from its root joint to its target",
       );
     const v: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(across);
-    const cosine: number = Math.max(
-      -1,
-      Math.min(1, (a * a + d * d - b * b) / (2 * a * d)),
-    );
+    const cosine: number =
+      d >= far - NONE
+        ? 1
+        : d <= near + NONE
+          ? Math.sign(a - b)
+          : Math.max(-1, Math.min(1, (differenceSquared / d + d) / (2 * a)));
     const sine: number = Math.sqrt(Math.max(0, 1 - cosine * cosine));
     const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       root,
@@ -870,41 +1426,35 @@ function prepareTwoBone(reacher: IReacher): ISolve {
     // trial of none without a hinge.
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(u, v);
     const wanteds: readonly (IAutoMovieVector3 | null)[] =
-      second.hinge === null
+      hinge === null
         ? [null]
         : [normal, AutoMovieEngineVector3.scale(normal, -1)];
+    const firstTurn: IAutoMovieQuaternion = fromTo(
+      firstOffset,
+      AutoMovieEngineVector3.subtract(knee, root),
+    );
+    const firstRotation: IAutoMovieQuaternion = first.spun(
+      goal.parent,
+      rotations[0]!,
+      firstTurn,
+    );
+    const firstPlaced: IAutoMovieRigidTransform = first.child(
+      goal.parent,
+      firstRotation,
+    );
     let best: IAutoMovieMotionChain.IReachResult | null = null;
     for (const wanted of wanteds) {
-      const trial: IAutoMovieQuaternion[] = [...rotations];
-      // The first link onto the placed middle joint.
-      let placed: IAutoMovieRigidTransform[] = reacher.frames(goal, trial);
-      trial[0] = first.spun(
-        goal.parent,
-        trial[0]!,
-        fromTo(
-          AutoMovieEngineVector3.subtract(
-            placed[1]!.position,
-            placed[0]!.position,
-          ),
-          AutoMovieEngineVector3.subtract(knee, placed[0]!.position),
-        ),
-      );
-      if (second.hinge !== null && wanted !== null) {
+      const trial: IAutoMovieQuaternion[] = [firstRotation, rotations[1]!];
+      let placedRoot: IAutoMovieRigidTransform = firstPlaced;
+      if (hinge !== null && wanted !== null) {
         // Roll the first link about its own segment so the hinge's axis
         // stands along the wanted normal.
-        placed = reacher.frames(goal, trial);
         const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract(
-            placed[1]!.position,
-            placed[0]!.position,
-          ),
+          firstSegment.offset(placedRoot.rotation),
         );
         const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.multiply(
-            placed[0]!.rotation,
-            second.rest.rotation,
-          ),
-          second.hinge,
+          placedRoot.rotation,
+          hinge,
         );
         const flat: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           axis,
@@ -929,20 +1479,24 @@ function prepareTwoBone(reacher: IReacher): ISolve {
             trial[0]!,
             AutoMovieEngineQuaternion.prepareAxisAngle(along)(degrees),
           );
+          placedRoot = first.child(goal.parent, trial[0]!);
         }
       }
       // The second link onto the target from where the middle joint now is.
-      placed = reacher.frames(goal, trial);
-      const from: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        AutoMovieEngineRigidTransform.preparePoint(placed[1]!)(reacher.point),
-        placed[1]!.position,
+      const middle: IAutoMovieRigidTransform = second.child(
+        placedRoot,
+        trial[1]!,
       );
       const to: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         goal.target,
-        placed[1]!.position,
+        middle.position,
       );
       if (AutoMovieEngineVector3.length(to) > NONE)
-        trial[1] = second.spun(placed[0]!, trial[1]!, fromTo(from, to));
+        trial[1] = second.spun(
+          placedRoot,
+          trial[1]!,
+          fromTo(reacher.tipOffset(middle.rotation), to),
+        );
       const result: IAutoMovieMotionChain.IReachResult = {
         ...reacher.unchanged(goal, trial),
         span,
@@ -954,38 +1508,26 @@ function prepareTwoBone(reacher: IReacher): ISolve {
 }
 
 /*
- * The segment lengths from each joint to the next and to the point, metres.
- */
-function lengths(points: readonly IAutoMovieVector3[]): number[] {
-  return points
-    .slice(1)
-    .map((p: IAutoMovieVector3, i: number): number =>
-      AutoMovieEngineVector3.distance(points[i]!, p),
-    );
-}
-
-/*
  * The degrees between each link's segment and the next link's segment with the
  * next link at rest, the bend the rig itself builds in; zero for the last link
  * and wherever a segment has no length.
  */
 function restBends(reacher: IReacher): number[] {
-  const { links, point }: IReacher = reacher;
+  const { links, segments }: IReacher = reacher;
   const n: number = links.length;
   return links.map((_: ILink, i: number): number => {
     if (i + 1 >= n) return 0;
-    const own: IAutoMovieVector3 = links[i + 1]!.rest.position;
-    const next: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      links[i + 1]!.rest.rotation,
-      i + 2 < n ? links[i + 2]!.rest.position : point,
+    const own: ISegment = segments[i]!;
+    const next: ISegment = segments[i + 1]!;
+    if (own.length <= NONE || next.length <= NONE) return 0;
+    const a: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      own.local,
+      1 / own.length,
     );
-    if (
-      AutoMovieEngineVector3.length(own) <= NONE ||
-      AutoMovieEngineVector3.length(next) <= NONE
-    )
-      return 0;
-    const a: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(own);
-    const b: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(next);
+    const b: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      next.offset(links[i + 1]!.rest.rotation),
+      1 / next.length,
+    );
     return (
       (Math.atan2(
         AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(a, b)),
@@ -1052,7 +1594,8 @@ function prepareFabrik(
   reacher: IReacher,
   solver: IAutoMovieMotionChain.ISolver,
 ): ISolve {
-  const { links, point }: IReacher = reacher;
+  const { links, segments, total, tipPoint }: IReacher = reacher;
+  const length: number[] = segments.map((segment): number => segment.length);
   const { iterations, tolerance }: IAutoMovieMotionChain.ISolver = solver;
   const n: number = links.length;
   const within: ((
@@ -1070,23 +1613,20 @@ function prepareFabrik(
     const start: IAutoMovieVector3[] = reacher.joints(
       reacher.frames(goal, rotations),
     );
-    const length: number[] = lengths(start);
-    const total: number = length.reduce(
-      (sum: number, l: number): number => sum + l,
-      0,
+    let residual: number = AutoMovieEngineVector3.distance(
+      start[n]!,
+      goal.target,
     );
     if (AutoMovieEngineVector3.distance(start[0]!, goal.target) > total + NONE)
-      return reacher.unchanged(goal, rotations);
+      return { rotations, residual };
     const lean: IAutoMovieVector3 | null = poleSide(goal, start[0]!);
-    let residual: number = reacher.miss(goal, rotations);
     for (
       let pass: number = 0;
       pass < iterations && residual > tolerance;
       ++pass
     ) {
-      const posed: IAutoMovieVector3[] = reacher.joints(
-        reacher.frames(goal, rotations),
-      );
+      const posed: IAutoMovieVector3[] =
+        pass === 0 ? start : reacher.joints(reacher.frames(goal, rotations));
       const laid: IAutoMovieVector3[] = posed.map(
         (p: IAutoMovieVector3, i: number): IAutoMovieVector3 =>
           pass === 0 && lean !== null && i > 0 && i < n
@@ -1140,10 +1680,6 @@ function prepareFabrik(
             frame,
             rotations[i]!,
           );
-          const next: IAutoMovieVector3 =
-            AutoMovieEngineRigidTransform.preparePoint(placed)(
-              i + 1 < n ? links[i + 1]!.rest.position : point,
-            );
           const to: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
             laid[i + 1]!,
             placed.position,
@@ -1152,20 +1688,14 @@ function prepareFabrik(
             rotations[i] = link.spun(
               frame,
               rotations[i]!,
-              fromTo(
-                AutoMovieEngineVector3.subtract(next, placed.position),
-                to,
-              ),
+              fromTo(segments[i]!.offset(placed.rotation), to),
             );
         }
         frame = link.child(frame, rotations[i]!);
       }
       // The forward pass ends on the tip's frame: the residual is read from it
       // rather than from a second walk of the chain.
-      residual = AutoMovieEngineVector3.distance(
-        AutoMovieEngineRigidTransform.preparePoint(frame)(point),
-        goal.target,
-      );
+      residual = AutoMovieEngineVector3.distance(tipPoint(frame), goal.target);
     }
     return { rotations, residual };
   };
@@ -1214,7 +1744,7 @@ function prepareCcd(
   reacher: IReacher,
   solver: IAutoMovieMotionChain.ISolver,
 ): ISolve {
-  const { links }: IReacher = reacher;
+  const { links, total, tipPoint }: IReacher = reacher;
   const { iterations, tolerance }: IAutoMovieMotionChain.ISolver = solver;
   const n: number = links.length;
   return (
@@ -1222,28 +1752,26 @@ function prepareCcd(
     begun: readonly IAutoMovieQuaternion[],
   ): IAutoMovieMotionChain.IReachResult => {
     const rotations: IAutoMovieQuaternion[] = [...begun];
-    const start: IAutoMovieVector3[] = reacher.joints(
-      reacher.frames(goal, rotations),
+    const start: IAutoMovieRigidTransform[] = reacher.frames(goal, rotations);
+    const startPoint: IAutoMovieVector3 = tipPoint(start[n - 1]!);
+    let residual: number = AutoMovieEngineVector3.distance(
+      startPoint,
+      goal.target,
     );
-    const total: number = lengths(start).reduce(
-      (sum: number, l: number): number => sum + l,
-      0,
-    );
-    if (AutoMovieEngineVector3.distance(start[0]!, goal.target) > total + NONE)
-      return reacher.unchanged(goal, rotations);
-    let residual: number = reacher.miss(goal, rotations);
+    if (
+      AutoMovieEngineVector3.distance(start[0]!.position, goal.target) >
+      total + NONE
+    )
+      return { rotations, residual };
     for (
       let pass: number = 0;
       pass < iterations && residual > tolerance;
       ++pass
     ) {
-      const placed: IAutoMovieRigidTransform[] = reacher.frames(
-        goal,
-        rotations,
-      );
-      let point: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
-        placed[n - 1]!,
-      )(reacher.point);
+      const placed: IAutoMovieRigidTransform[] =
+        pass === 0 ? start : reacher.frames(goal, rotations);
+      let point: IAutoMovieVector3 =
+        pass === 0 ? startPoint : tipPoint(placed[n - 1]!);
       for (let i: number = n - 1; i >= 0; --i) {
         const parent: IAutoMovieRigidTransform =
           i > 0 ? placed[i - 1]! : goal.parent;
@@ -1280,103 +1808,252 @@ function prepareCcd(
         );
         placed[i] = turned;
       }
-      residual = reacher.miss(goal, rotations);
+      residual = AutoMovieEngineVector3.distance(point, goal.target);
     }
     return { rotations, residual };
   };
 }
 
-/*
- * Prepare the aimed axis's world origin and direction under the given
- * articulations.
- */
-function prepareAimed(
-  links: readonly ILink[],
-  offset: IAutoMovieRigidTransform | undefined,
-): (
-  parent: IAutoMovieRigidTransform,
-  rotations: readonly IAutoMovieQuaternion[],
-) => IAutoMovieRigidTransform {
-  return (
-    parent: IAutoMovieRigidTransform,
-    rotations: readonly IAutoMovieQuaternion[],
-  ): IAutoMovieRigidTransform => {
-    let frame: IAutoMovieRigidTransform = parent;
-    for (let i: number = 0; i < links.length; ++i)
-      frame = links[i]!.child(frame, rotations[i]!);
-    if (offset === undefined) return frame;
-    return {
-      position: AutoMovieEngineRigidTransform.preparePoint(frame)(
-        offset.position,
-      ),
-      rotation: AutoMovieEngineQuaternion.multiply(
-        frame.rotation,
-        offset.rotation,
-      ),
-    };
-  };
+interface IAimRay {
+  origin: IAutoMovieVector3;
+  direction: IAutoMovieVector3;
 }
 
-/*
- * Prepare the turn from the aimed axis to the target's direction under the given
- * articulations; about `up`'s part across the aimed axis when they point
- * straight apart.
- */
-function prepareTurn(
+interface IAimed {
+  ray: (tip: IAutoMovieRigidTransform) => IAimRay;
+  read: (
+    parent: IAutoMovieRigidTransform,
+    rotations: readonly IAutoMovieQuaternion[],
+  ) => IAimRay;
+}
+
+function prepareAimed(
   links: readonly ILink[],
   axis: IAutoMovieVector3,
   offset: IAutoMovieRigidTransform | undefined,
-): (
-  goal: Omit<AutoMovieEngineMotionChain.IAimGoal, "base">,
-  rotations: readonly IAutoMovieQuaternion[],
-) => ITurn {
-  const aimed: (
-    parent: IAutoMovieRigidTransform,
-    rotations: readonly IAutoMovieQuaternion[],
-  ) => IAutoMovieRigidTransform = prepareAimed(links, offset);
-  return (
-    goal: Omit<AutoMovieEngineMotionChain.IAimGoal, "base">,
-    rotations: readonly IAutoMovieQuaternion[],
-  ): ITurn => {
-    const frame: IAutoMovieRigidTransform = aimed(goal.parent, rotations);
-    const pointing: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, axis),
-    );
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      goal.target,
-      frame.position,
-    );
-    if (AutoMovieEngineVector3.length(toward) === 0)
-      throw new RangeError(
-        "A chain aim's target lies at its aimed axis's origin",
-      );
-    const direction: IAutoMovieVector3 =
-      AutoMovieEngineVector3.normalize(toward);
-    const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-      pointing,
-      direction,
-    );
-    const sine: number = AutoMovieEngineVector3.length(cross);
-    const cosine: number = AutoMovieEngineVector3.dot(pointing, direction);
-    // atan2 keeps a small residual's digits, which acos near 1 loses.
-    const degrees: number = (Math.atan2(sine, cosine) * 180) / Math.PI;
-    if (sine <= ALIGNED && cosine > 0) return { axis: pointing, degrees: 0 };
-    if (sine > ALIGNED)
-      return { axis: AutoMovieEngineVector3.scale(cross, 1 / sine), degrees };
-    // Straight apart: the declared up axis, less its part along the aimed axis.
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      goal.up,
-      AutoMovieEngineVector3.scale(
-        pointing,
-        AutoMovieEngineVector3.dot(goal.up, pointing),
+): IAimed {
+  const unit: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axis);
+  if (!(AutoMovieEngineVector3.length(unit) > 0))
+    throw new RangeError("Give the aim a finite nonzero axis.");
+  const direction: IAutoMovieVector3 =
+    offset === undefined
+      ? unit
+      : AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.normalize(offset.rotation),
+          unit,
+        );
+  const origin: IAutoMovieVector3 | undefined =
+    offset === undefined
+      ? undefined
+      : AutoMovieEngineVector3.copy(offset.position);
+  function ray(tip: IAutoMovieRigidTransform): IAimRay {
+    return {
+      origin:
+        origin === undefined
+          ? tip.position
+          : AutoMovieEngineVector3.add(
+              tip.position,
+              AutoMovieEngineQuaternion.rotateVector(tip.rotation, origin),
+            ),
+      direction: AutoMovieEngineQuaternion.rotateVector(
+        tip.rotation,
+        direction,
       ),
-    );
-    if (AutoMovieEngineVector3.length(across) === 0)
-      throw new RangeError(
-        "A chain aim's up axis lies along the aimed axis, so it cannot choose the turn's side",
-      );
-    return { axis: AutoMovieEngineVector3.normalize(across), degrees };
+    };
+  }
+  return {
+    ray,
+    read: (parent, rotations): IAimRay => {
+      let tip: IAutoMovieRigidTransform = parent;
+      for (let i: number = 0; i < links.length; ++i)
+        tip = links[i]!.child(tip, rotations[i]!);
+      return ray(tip);
+    },
   };
+}
+
+/* Ozz Animation 744eb9d99f60, src/animation/runtime/ik_aim_job.cc (MIT),
+ * ComputeOffsettedForward and IKAimJob::Run. The offset ray intersects the
+ * target sphere before the weighted correction is applied at each pivot.
+ */
+function prepareWeightedAim(
+  links: readonly ILink[],
+  read: IAimed["read"],
+  weights: readonly number[],
+): (
+  goal: AutoMovieEngineMotionChain.IAimGoal,
+) => IAutoMovieMotionChain.IAimResult {
+  if (
+    weights.length !== links.length ||
+    weights.some((weight): boolean => !(weight >= 0 && weight <= 1))
+  )
+    throw new RangeError("Give one aim weight in [0, 1] per link.");
+  const shares: readonly number[] = [...weights];
+  return (goal): IAutoMovieMotionChain.IAimResult => {
+    if (goal.base.length !== links.length)
+      throw new RangeError("A chain solve needs one articulation per link.");
+    const rotations: IAutoMovieQuaternion[] = goal.base.map(
+      (q, i): IAutoMovieQuaternion =>
+        shares[i] === 0
+          ? AutoMovieEngineQuaternion.copy(q)
+          : links[i]!.project(AutoMovieEngineQuaternion.normalize(q)),
+    );
+    let aimed: IAimRay = read(goal.parent, rotations);
+    let parent: IAutoMovieRigidTransform = goal.parent;
+    for (let i: number = 0; i < links.length; ++i) {
+      const link: ILink = links[i]!;
+      const placed: IAutoMovieRigidTransform = link.child(
+        parent,
+        rotations[i]!,
+      );
+      const weight: number = shares[i]!;
+      if (weight !== 0) {
+        const corrected: ITurn | null = offsetAimTurn(
+          aimed,
+          placed.position,
+          goal,
+        );
+        if (corrected !== null && corrected.degrees > 0) {
+          const full: IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.prepareAxisAngle(corrected.axis)(
+              corrected.degrees,
+            );
+          const rotation: IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.normalize({
+              x: full.x * weight,
+              y: full.y * weight,
+              z: full.z * weight,
+              w: 1 + (full.w - 1) * weight,
+            });
+          rotations[i] = link.spun(parent, rotations[i]!, rotation);
+          parent = link.child(parent, rotations[i]!);
+          const delta: IAutoMovieQuaternion =
+            AutoMovieEngineQuaternion.multiply(
+              parent.rotation,
+              AutoMovieEngineQuaternion.inverse(placed.rotation),
+            );
+          aimed = {
+            origin: AutoMovieEngineVector3.add(
+              placed.position,
+              AutoMovieEngineQuaternion.rotateVector(
+                delta,
+                AutoMovieEngineVector3.subtract(aimed.origin, placed.position),
+              ),
+            ),
+            direction: AutoMovieEngineQuaternion.rotateVector(
+              delta,
+              aimed.direction,
+            ),
+          };
+          continue;
+        }
+      }
+      parent = placed;
+    }
+    return { rotations, residual: aimDifference(aimed, goal.target).degrees };
+  };
+}
+
+function offsetAimTurn(
+  ray: IAimRay,
+  pivot: IAutoMovieVector3,
+  goal: AutoMovieEngineMotionChain.IAimGoal,
+): ITurn | null {
+  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    goal.target,
+    pivot,
+  );
+  const range: number = AutoMovieEngineVector3.length(toward);
+  if (range === 0) return null;
+  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    ray.origin,
+    pivot,
+  );
+  const along: number = AutoMovieEngineVector3.dot(offset, ray.direction);
+  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    offset,
+    AutoMovieEngineVector3.scale(ray.direction, along),
+  );
+  const radius: number = AutoMovieEngineVector3.length(across);
+  if (radius > range) return null;
+  const ratio: number = radius / range;
+  const projected: number = range * Math.sqrt((1 - ratio) * (1 + ratio));
+  if (projected <= along) return null;
+  return aimTurn(
+    {
+      origin: pivot,
+      direction: AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.add(
+          across,
+          AutoMovieEngineVector3.scale(ray.direction, projected),
+        ),
+      ),
+    },
+    goal,
+  );
+}
+
+interface IAimDifference {
+  cross: IAutoMovieVector3;
+  sine: number;
+  degrees: number;
+}
+
+function aimDifference(
+  ray: IAimRay,
+  target: IAutoMovieVector3,
+): IAimDifference {
+  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    target,
+    ray.origin,
+  );
+  if (AutoMovieEngineVector3.length(toward) === 0)
+    throw new RangeError(
+      "A chain aim's target lies at its aimed axis's origin",
+    );
+  const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(toward);
+  const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+    ray.direction,
+    direction,
+  );
+  const sine: number = AutoMovieEngineVector3.length(cross);
+  const cosine: number = AutoMovieEngineVector3.dot(ray.direction, direction);
+  const degrees: number =
+    sine <= ALIGNED && cosine > 0
+      ? 0
+      : (Math.atan2(sine, cosine) * 180) / Math.PI;
+  return { cross, sine, degrees };
+}
+
+function aimTurn(
+  ray: IAimRay,
+  goal: AutoMovieEngineMotionChain.IAimGoal,
+): ITurn {
+  const { cross, sine, degrees }: IAimDifference = aimDifference(
+    ray,
+    goal.target,
+  );
+  if (degrees === 0) return { axis: ray.direction, degrees };
+  if (sine > ALIGNED)
+    return { axis: AutoMovieEngineVector3.scale(cross, 1 / sine), degrees };
+  const up: IAutoMovieVector3 | undefined = goal.up;
+  if (up === undefined)
+    throw new RangeError(
+      "Give the chain aim an up axis for an antiparallel turn.",
+    );
+  const pointing: IAutoMovieVector3 = ray.direction;
+  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    up,
+    AutoMovieEngineVector3.scale(
+      pointing,
+      AutoMovieEngineVector3.dot(up, pointing),
+    ),
+  );
+  if (!(AutoMovieEngineVector3.length(across) > ALIGNED))
+    throw new RangeError(
+      "A chain aim's up axis lies along the aimed axis, so it cannot choose the turn's side",
+    );
+  return { axis: AutoMovieEngineVector3.normalize(across), degrees };
 }
 
 /*
@@ -1494,8 +2171,8 @@ function prepareBoxed(
   range: IAutoMovieAngleRange | null,
 ): (angle: number) => number {
   if (range === null) return (): number => 0;
-  return (angle: number): number =>
-    Math.min(range.max, Math.max(range.min, angle));
+  const { min, max } = range;
+  return (angle: number): number => Math.min(max, Math.max(min, angle));
 }
 
 /*
@@ -1510,6 +2187,7 @@ function prepareSwingTwist(
   interval: IAutoMovieAngleRange,
 ): (q: IAutoMovieQuaternion) => IAutoMovieQuaternion {
   const unit: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axis);
+  const holdTwist: (angle: number) => number = prepareBoxed(interval);
   const twisted: (degrees: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle(unit);
   return (q: IAutoMovieQuaternion): IAutoMovieQuaternion => {
@@ -1538,10 +2216,7 @@ function prepareSwingTwist(
     if (twist <= -180) twist += 360;
     const swingW: number = Math.min(1, Math.abs(swingQ.w));
     const swing: number = (2 * Math.acos(swingW) * 180) / Math.PI;
-    const heldTwist: number = Math.min(
-      interval.max,
-      Math.max(interval.min, twist),
-    );
+    const heldTwist: number = holdTwist(twist);
     const heldSwing: number = Math.min(reach, swing);
     if (heldTwist === twist && heldSwing === swing) return q;
     const sign: number = swingQ.w < 0 ? -1 : 1;

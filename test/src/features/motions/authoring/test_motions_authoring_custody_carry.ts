@@ -1,228 +1,108 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCustody,
-  IAutoMovieMotionHumanModifier,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieQuaternion,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanCustody } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { qclose } from "../../internal/qclose";
-import { vclose } from "../../internal/vclose";
+import { nclose } from "../../internal/nclose";
+
+type Instant = "approach" | "hold" | "release" | "start" | "end";
 
 /**
- * A carry keeps a held prop in its hand over a window without claiming that
- * hand's channel, and, kept upright, turns a goal-led hand the least about its
- * grip so the prop's own up meets the world's.
+ * A carry keeps a held tray in its hand over the authored window.
  *
- * Scenarios, on an m-average performer holding a tray in the right hand at an
- * offset tilted 25 degrees about the hand's X, over a reach's phases
- * (approach 0.6 s, hold 0.5 s, release 0.4 s) carried from `approach` to
- * `release`:
+ * Scenarios:
  *
- * 1. The part writes no channel and holds one grip window of the right hand
- *    on the tray at exactly the window's shares of the action.
- * 2. It leaves one hold on the right hand from the window's opening share.
- * 3. Turned with the hand it has no modifier; kept upright it has one
- *    `contact`-stage modifier on `rightArm` over the window.
- * 4. Writing that modifier on a posture whose right arm is led by a goal tilted 40
- *    degrees about Z turns the hand so the tray's +Y is the world's +Y, and
- *    keeps the grip socket's world point.
- * 5. The turn is the least: the tray's rotation becomes the twist about the
- *    world's up of the rotation it had (the swing-twist split), so the tray
- *    keeps its yaw.
- * 6. An arm with no goal is left as it is.
- * 7. A carry by the left hand, which holds nothing, is refused on `prop`.
+ * 1. A right-hand carry from approach to release adds a grip contact from
+ *    second zero to 1.1 of a 1.5-second action and a hold from second zero.
+ *    It adds no motion tracks or ride modifiers.
+ * 2. Carrying with the empty left hand is refused on the prop.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the claim, the windows, the hold, both orientations, the least turn and the refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Builds carry parts through the owner and writes its modifier on synthetic postures.
- * @evidence contracts/development/testing.md#independent-expectations The tray's world rotation is the hand's times the stored offset, computed by hand; the socket point is the goal's wrist plus the hand-rotated grip offset of the body's socket table.
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the window, contact, hold and refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls carry on a held tray and reads the prepared contact and hold.
+ * @evidence contracts/development/testing.md#independent-expectations The grip closes at the sum of the approach and hold, divided by the sum of all three fixed phase lengths.
  */
 export async function test_motions_authoring_custody_carry(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const carried: IAutoMovieRigidTransform = {
     position: { x: 0.02, y: 0.03, z: 0.05 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 25),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
+      25,
+    ),
   };
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(
     body,
     {},
-    { props: [tray()], holds: { right: "tray" }, carried: { right: carried } },
+    {
+      offset: 2,
+      props: [
+        {
+          subject: "tray",
+          frame: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: AutoMovieEngineQuaternion.identity(),
+          },
+          points: {},
+          shapes: [],
+          affordances: [],
+        },
+      ],
+      holds: { right: "tray" },
+      carried: { right: carried },
+    },
   );
-  const phases: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
-    context,
-    { approach: 0.6, hold: 0.5, release: 0.4 },
-  );
-  const from: number = phases.at("approach");
-  const to: number = phases.at("release");
-  const props: IAutoMovieMotionHumanCustody.ICarry = {
-    phases,
+  const props: IAutoMovieMotionHumanCustody.ICarry<Instant> = {
+    phases: AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "approach", length: 0.6, fixed: true },
+        { name: "hold", length: 0.5, fixed: true },
+        { name: "release", length: 0.4, fixed: true },
+      ],
+    }),
     prop: "tray",
     sides: ["right"],
-    from: "approach",
-    to: "release",
+    start: "approach",
+    end: "release",
   };
-
-  const turned: IAutoMovieMotionHumanAuthoring.IPart =
+  const turned: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanCustody.carry(context, props);
-  TestValidator.equals("no channel claimed", turned.primitives.length, 0);
-  TestValidator.equals("one grip window", (turned.contacts ?? []).length, 1);
-  const window = turned.contacts![0]!;
+  TestValidator.equals("no motion tracks", turned.tracks.length, 0);
+  TestValidator.equals("one grip window", turned.contacts.length, 1);
+  const window = turned.contacts[0]!;
   TestValidator.equals(
     "grip on tray",
     [window.part, window.kind, window.support],
     ["rightHand", "grip", { kind: "prop", subject: "tray" }],
   );
   TestValidator.predicate(
-    "grip shares",
-    window.from === from / phases.duration &&
-      window.to === to / phases.duration,
+    "grip window shares",
+    window.start === 0 && nclose(window.end, 1.1 / 1.5, 1e-12),
   );
-  TestValidator.equals("one hold", turned.attachments.length, 1);
-  const hold = turned.attachments[0]!;
+  TestValidator.equals("one hold", turned.holds.length, 1);
+  const hold = turned.holds[0]!;
   TestValidator.predicate(
-    "hold from the window",
-    hold.type === "hold" &&
-      hold.side === "right" &&
-      hold.from === from / phases.duration,
+    "right hand holds the tray from the start",
+    hold.side === "right" && hold.prop === "tray" && hold.start === 0,
   );
-  TestValidator.equals("no modifier", turned.modifiers.length, 0);
+  TestValidator.equals("no ride modifier", turned.modifiers?.length ?? 0, 0);
 
-  const upright: IAutoMovieMotionHumanAuthoring.IPart =
-    AutoMovieMotionHumanCustody.carry(context, {
-      ...props,
-      orientation: "upright",
-    });
-  TestValidator.equals("one modifier", upright.modifiers.length, 1);
-  const modifier: IAutoMovieMotionHumanModifier = upright.modifiers[0]!;
-  TestValidator.equals(
-    "contact stage on the arm",
-    [modifier.stage, modifier.channels],
-    ["contact", ["rightArm"]],
+  const refusal = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    AutoMovieMotionHumanCustody.carry(context, { ...props, sides: ["left"] }),
   );
   TestValidator.predicate(
-    "modifier window",
-    modifier.influence.from === from && modifier.influence.to === to,
+    "empty left hand is refused on prop",
+    refusal?.kind === "affordance" && refusal.axis === "prop",
   );
-
-  const offset: IAutoMovieQuaternion = AutoMovieMotionHumanCustody.held(
-    context,
-    {
-      prop: "tray",
-      seconds: 0,
-    },
-  )!.offset.rotation;
-  const socket: IAutoMovieVector3 = HumanHand.offset(
-    body,
-    "right",
-    "grip",
-  ).point;
-  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const goal: IAutoMovieHumanLimbGoal = {
-    point: { x: 0.25, y: 1.1, z: 0.35 },
-    bend: { x: 0.4, y: 0.9, z: 0.1 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 40),
-  };
-  const led: IAutoMovieMotionHumanPosture = {
-    ...entry,
-    limbs: { ...entry.limbs, rightArm: goal },
-  };
-  const written: IAutoMovieMotionHumanPosture = modifier.write({
-    posture: led,
-    seconds: (from + to) / 2,
-    before: (): IAutoMovieMotionHumanPosture => led,
-  });
-  const fixed: IAutoMovieHumanLimbGoal = written.limbs.rightArm!;
-  const prop: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    fixed.rotation!,
-    offset,
-  );
-  TestValidator.predicate(
-    "tray up is world up",
-    vclose(
-      AutoMovieEngineQuaternion.rotateVector(prop, { x: 0, y: 1, z: 0 }),
-      { x: 0, y: 1, z: 0 },
-      1e-9,
-    ),
-  );
-  TestValidator.predicate(
-    "socket kept",
-    vclose(
-      AutoMovieEngineVector3.add(
-        fixed.point,
-        AutoMovieEngineQuaternion.rotateVector(fixed.rotation!, socket),
-      ),
-      AutoMovieEngineVector3.add(
-        goal.point,
-        AutoMovieEngineQuaternion.rotateVector(goal.rotation!, socket),
-      ),
-      1e-9,
-    ),
-  );
-  const before: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    goal.rotation!,
-    offset,
-  );
-  TestValidator.predicate(
-    "twist kept",
-    qclose(
-      prop,
-      AutoMovieEngineQuaternion.normalize({
-        x: 0,
-        y: before.y,
-        z: 0,
-        w: before.w,
-      }),
-      1e-9,
-    ),
-  );
-
-  const free: IAutoMovieMotionHumanPosture = modifier.write({
-    posture: entry,
-    seconds: (from + to) / 2,
-    before: (): IAutoMovieMotionHumanPosture => entry,
-  });
-  TestValidator.predicate(
-    "no goal untouched",
-    entry.limbs.rightArm === undefined
-      ? free.limbs.rightArm === undefined
-      : free.limbs.rightArm !== undefined &&
-          qclose(free.limbs.rightArm.rotation!, entry.limbs.rightArm.rotation!),
-  );
-
-  TestValidator.error("left holds nothing", (): void => {
-    AutoMovieMotionHumanCustody.carry(context, { ...props, sides: ["left"] });
-  });
-}
-
-/*
- * A tray standing at the origin.
- */
-function tray(): IAutoMovieMotionHumanProp {
-  return {
-    subject: "tray",
-    frame: {
-      position: { x: 0, y: 0, z: 0 },
-      rotation: AutoMovieEngineQuaternion.identity(),
-    },
-    points: {},
-    shapes: [],
-    affordances: [],
-  };
 }

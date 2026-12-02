@@ -1,10 +1,12 @@
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
+  AutoMovieEngineMotionKeyChannels,
   AutoMovieEngineMotionKeyCurve,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
+  type IAutoMovieEngineMotionKeyChannelScalar,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -34,6 +36,7 @@ import type {
 import { readHumanBone } from "../body/internal/readHumanBone";
 import type { IHumanTrackKeys } from "../compose/prepared/IHumanTrackKeys";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import { requireHumanKeyCurve } from "../compose/prepared/prepareHumanKeyReader";
 import type { IHumanGoalKey } from "../compose/prepared/IHumanGoalKey";
 import { prepareHumanGoalTracks } from "../compose/prepared/prepareHumanGoalTracks";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
@@ -867,69 +870,48 @@ export namespace AutoMovieMotionHumanPose {
       return AutoMovieEngineQuaternion.rotateVector(base.rotation, velocity);
     }
     const last: number = times.length - 1;
-    // A declared velocity that would turn the path back between two keys is
-    // refused with the rates the segment admits
-    // (`AutoMovieEngineMotionKeyCurve.VelocityRefusal`).
-    try {
-      return prepareHumanPart({
-        tracks: [
-          prepareHumanRootTrack({
-            start: times[0]!,
-            end: times[last]!,
-            position: placed.map(
-              (
-                key: IAutoMovieRigidTransform,
-                k: number,
-              ): AutoMovieEngineMotionKeyCurve.IVectorKey => {
-                const velocity: IAutoMovieVector3 | undefined =
-                  props.keys[k]!.velocity;
-                const after: IAutoMovieVector3 | undefined =
-                  props.keys[k]!.after;
-                if (velocity !== undefined)
-                  return {
-                    type: "velocity",
-                    time: times[k]!,
-                    value: key.position,
-                    velocity: toWorld(velocity),
-                    ...(after === undefined ? {} : { after: toWorld(after) }),
-                  };
+    return prepareHumanPart({
+      tracks: [
+        prepareHumanRootTrack({
+          start: times[0]!,
+          end: times[last]!,
+          position: placed.map(
+            (
+              key: IAutoMovieRigidTransform,
+              k: number,
+            ): AutoMovieEngineMotionKeyCurve.IVectorKey => {
+              const velocity: IAutoMovieVector3 | undefined =
+                props.keys[k]!.velocity;
+              const after: IAutoMovieVector3 | undefined =
+                props.keys[k]!.after;
+              if (velocity !== undefined)
                 return {
-                  type: k === 0 || k === last ? "stop" : "pass",
+                  type: "velocity",
                   time: times[k]!,
                   value: key.position,
+                  velocity: toWorld(velocity),
+                  ...(after === undefined ? {} : { after: toWorld(after) }),
                 };
-              },
-            ),
-            rotation: placed.map(
-              (
-                key: IAutoMovieRigidTransform,
-                k: number,
-              ): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+              return {
                 type: k === 0 || k === last ? "stop" : "pass",
                 time: times[k]!,
-                value: key.rotation,
-              }),
-            ),
-          }),
-        ],
-      });
-    } catch (error: unknown) {
-      if (!(error instanceof AutoMovieEngineMotionKeyCurve.VelocityRefusal))
-        throw error;
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: `keys[${error.key}].velocity`,
-        value: error.key,
-        feasible: {
-          kind: "range",
-          minimum: error.min,
-          maximum: error.max,
-          unit: "m/s",
-        },
-        reason: `the root's declared velocity at "${props.keys[error.key]!.time}" turns its path back between that key and a neighbour`,
-        fix: `declare each component of the velocity in the world from ${error.min.toFixed(3)} to ${error.max.toFixed(3)} m/s, or add a key where the motion turns`,
-      });
-    }
+                value: key.position,
+              };
+            },
+          ),
+          rotation: placed.map(
+            (
+              key: IAutoMovieRigidTransform,
+              k: number,
+            ): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
+              type: k === 0 || k === last ? "stop" : "pass",
+              time: times[k]!,
+              value: key.rotation,
+            }),
+          ),
+        }),
+      ],
+    });
   }
 
   /**
@@ -1406,35 +1388,45 @@ function prepareViaPoints(
   coordinates: readonly (readonly number[])[],
 ): IViaPoints {
   const last: number = times.length - 1;
-  const curves: readonly AutoMovieEngineMotionKeyCurve.IPrepared[] = (
+  type Interpolation = IAutoMovieEngineMotionKeyChannelScalar["interpolation"];
+  const interpolation: Interpolation = times.map(
+    (_: number, k: number): Interpolation[number] => ({
+      type: k === 0 || k === last ? "stop" : "pass",
+    }),
+  );
+  const channels: IAutoMovieEngineMotionKeyChannelScalar[] = (
     coordinates[0] ?? []
   ).map(
-    (_: number, c: number): AutoMovieEngineMotionKeyCurve.IPrepared =>
-      AutoMovieEngineMotionKeyCurve.prepare(
-        times.map(
-          (time: number, k: number): AutoMovieEngineMotionKeyCurve.IKey => ({
-            type: k === 0 || k === last ? "stop" : "pass",
-            time,
-            value: coordinates[k]![c]!,
-          }),
-        ),
-      ),
+    (_: number, c: number): IAutoMovieEngineMotionKeyChannelScalar => ({
+      type: "scalar",
+      values: coordinates.map((row: readonly number[]): number => row[c]!),
+      interpolation,
+    }),
   );
-  return {
-    at: (t: number): number[] =>
-      curves.map((curve: AutoMovieEngineMotionKeyCurve.IPrepared): number =>
-        curve(t),
-      ),
-    curves,
-  };
+  const prepared = requireHumanKeyCurve(
+    AutoMovieEngineMotionKeyChannels.prepare({ times, channels }),
+  );
+  const curves: readonly AutoMovieEngineMotionKeyCurve.IPrepared[] =
+    prepared.channels;
+  interface IValueSelection {
+    readonly channel: number;
+    readonly demand: "value";
+  }
+  const at: (time: number) => readonly number[] = requireHumanKeyCurve(
+    prepared.prepareRead(curves.map(
+      (_: AutoMovieEngineMotionKeyCurve.IPrepared, channel: number): IValueSelection =>
+        ({ channel, demand: "value" }),
+    )),
+  );
+  return { at, curves };
 }
 
 /*
  * A path through key coordinates (`prepareViaPoints`): its coordinates at a
- * second, and each coordinate's prepared curve, whose rate the range bound reads.
+ * second and each coordinate's prepared range certificate.
  */
 interface IViaPoints {
-  at: (t: number) => number[];
+  at: (t: number) => readonly number[];
   readonly curves: readonly AutoMovieEngineMotionKeyCurve.IPrepared[];
 }
 
@@ -1474,41 +1466,24 @@ function admitRanges(
       if (range === null || range === undefined) return;
       const least: number = range.min - RANGE_TOLERANCE;
       const most: number = range.max + RANGE_TOLERANCE;
-      function within(q: readonly number[]): boolean {
-        return q.every((v: number): boolean => v >= least && v <= most);
-      }
       const name: string =
         axis === 0 ? "flexion" : axis === 1 ? "abduction" : "twist";
       const curve: AutoMovieEngineMotionKeyCurve.IPrepared =
         path.curves[6 + 3 * b + axis]!;
-      for (let s: number = 0; s + 1 < times.length; ++s) {
-        const t0: number = times[s]!;
-        const t1: number = times[s + 1]!;
-        const third: number = (t1 - t0) / 3;
-        // The segment's Bezier control points, from its ends' values and the
-        // tangents it leaves and arrives with.
-        const p: readonly number[] = [
-          curve(t0),
-          curve(t0) + curve.rate(t0 + (t1 - t0) * 1e-9) * third,
-          curve(t1) - curve.rate(t1 - (t1 - t0) * 1e-9) * third,
-          curve(t1),
-        ];
-        if (within(p)) continue;
-        // de Casteljau at the middle.
-        const m01: number = (p[0]! + p[1]!) / 2;
-        const m12: number = (p[1]! + p[2]!) / 2;
-        const m23: number = (p[2]! + p[3]!) / 2;
-        const l2: number = (m01 + m12) / 2;
-        const r1: number = (m12 + m23) / 2;
-        const mid: number = (l2 + r1) / 2;
-        if (within([p[0]!, m01, l2, mid]) && within([mid, r1, m23, p[3]!]))
-          continue;
-        const extreme: number = Math.max(...p.map((v: number): number => v));
-        const lowest: number = Math.min(...p.map((v: number): number => v));
-        const high: boolean = extreme > most;
-        const reached: number = high ? extreme : lowest;
+      const certification: AutoMovieEngineMotionKeyCurve.IWithin =
+        curve.within({ low: least, high: most });
+      if (certification.within) return;
+      for (const [s, certified] of certification.segments.entries()) {
+        if (certified) continue;
+        const { range: hull }: AutoMovieEngineMotionKeyCurve.IScalarSegment =
+          curve.segments[s]!;
+        const high: boolean = hull.high > most;
+        const reached: number = high ? hull.high : hull.low;
         const nearest: number =
-          Math.abs(reached - p[0]!) <= Math.abs(reached - p[3]!) ? s : s + 1;
+          Math.abs(reached - curve.at(times[s]!)) <=
+          Math.abs(reached - curve.at(times[s + 1]!))
+            ? s
+            : s + 1;
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: `keys[${nearest}].posture`,

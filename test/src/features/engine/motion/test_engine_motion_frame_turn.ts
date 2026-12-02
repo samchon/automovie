@@ -28,8 +28,12 @@ export function test_engine_motion_frame_turn(): void {
     reader: (): IAutoMovieMotionEntityReader => {
       throw new Error("no entity is read");
     },
-  } as unknown as IAutoMovieMotionEntityReader.IScope;
-  function at(x: number, y: number, z: number): IAutoMovieMotionFrameTarget.IEntity {
+  };
+  function at(
+    x: number,
+    y: number,
+    z: number,
+  ): IAutoMovieMotionFrameTarget.IEntity {
     return {
       type: "world",
       transform: {
@@ -40,26 +44,33 @@ export function test_engine_motion_frame_turn(): void {
   }
 
   // 1.
-  const turned: IAutoMovieRigidTransform = AutoMovieEngineMotionFrame.transform(
-    scope,
-    { type: "turn", of: at(1, 0, 0), from: at(0, 0, 0), to: at(0, 1, 0), degrees: 90 },
-    0,
-  );
-  const expected: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90);
+  const target = {
+    type: "turn",
+    of: at(1, 0, 0),
+    from: at(0, 0, 0),
+    to: at(0, 1, 0),
+    degrees: 90,
+  } as const;
+  const bind = AutoMovieEngineMotionFrame.prepareTransform(scope, target);
+  const turned: IAutoMovieRigidTransform = bind(target)(0);
+  const expected: IAutoMovieQuaternion = {
+    x: 0,
+    y: Math.SQRT1_2,
+    z: 0,
+    w: Math.SQRT1_2,
+  };
   TestValidator.predicate(
     "the frame turns about the line",
     Math.abs(turned.position.x) <= 1e-12 &&
       Math.abs(turned.position.y) <= 1e-12 &&
       Math.abs(turned.position.z + 1) <= 1e-12 &&
-      AutoMovieEngineQuaternion.angleAfterNormalize(turned.rotation, expected) <= 1e-12,
+      AutoMovieEngineQuaternion.angleAfterNormalize(
+        turned.rotation,
+        expected,
+      ) <= 1e-12,
   );
 
   // 2.
-  TestValidator.error("a line through one point is refused", () =>
-    AutoMovieEngineMotionFrame.transform(
-      scope,
-      { type: "turn", of: at(1, 0, 0), from: at(0, 0, 0), to: at(0, 0, 0), degrees: 90 },
-      0,
-    ),
-  );
+  const refused = bind({ ...target, to: target.from });
+  TestValidator.error("a line through one point is refused", () => refused(0));
 }

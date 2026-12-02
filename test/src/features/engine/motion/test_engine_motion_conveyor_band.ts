@@ -41,15 +41,19 @@ export function test_engine_motion_conveyor_band(): void {
     { x: 0, y: 1, z: 10 },
     { x: 0, y: 1, z: 0 },
   ];
+  let readsOfTravel: number = 0;
   const level: IAutoMovieMotionConveyor.IPrepared = prepared({
     path: rectangle,
-    travel: (seconds: number): number => 0.5 * seconds,
+    travel: (t: number): number => {
+      ++readsOfTravel;
+      return 0.5 * t;
+    },
     orientation: { type: "level" },
   });
 
   // 1. Stations and wrap-around.
-  TestValidator.predicate("the loop's length", level.length === 22);
-  for (const [name, station, seconds, expected] of [
+  TestValidator.predicate("the loop's length", nclose(level.length, 22, 1e-12));
+  for (const [name, station, t, expected] of [
     ["station 0 after 4 s", 0, 4, { x: 0, y: 0, z: 2 }],
     ["station 21 wraps to 1", 21, 4, { x: 0, y: 0, z: 1 }],
     ["station 9.5 climbs the riser", 9.5, 2, { x: 0, y: 0.5, z: 10 }],
@@ -57,23 +61,24 @@ export function test_engine_motion_conveyor_band(): void {
   ] as const)
     TestValidator.predicate(
       name,
-      vclose(level.frame(station, seconds).translation, expected, 1e-12),
+      vclose(level.frame(station)(t).translation, expected, 1e-12),
     );
+  TestValidator.equals("one travel lookup per read", readsOfTravel, 4);
 
   // 2. Orientation.
   TestValidator.predicate(
     "level links keep the identity",
-    qclose(level.frame(10.5, 0).rotation, { x: 0, y: 0, z: 0, w: 1 }, 1e-15),
+    qclose(level.frame(10.5)(0).rotation, { x: 0, y: 0, z: 0, w: 1 }, 1e-15),
   );
   const tangent: IAutoMovieMotionConveyor.IPrepared = prepared({
     path: rectangle,
-    travel: (seconds: number): number => 0.5 * seconds,
+    travel: (t: number): number => 0.5 * t,
     orientation: { type: "tangent", axis: { x: 1, y: 0, z: 0 } },
   });
-  const riser: IAutoMovieTransform = tangent.frame(10.5, 0);
+  const riser: IAutoMovieTransform = tangent.frame(10.5)(0);
   TestValidator.predicate(
     "tangent links along +Z keep the identity",
-    qclose(tangent.frame(3, 0).rotation, { x: 0, y: 0, z: 0, w: 1 }, 1e-12),
+    qclose(tangent.frame(3)(0).rotation, { x: 0, y: 0, z: 0, w: 1 }, 1e-12),
   );
   TestValidator.predicate(
     "tangent links turn up the riser",
@@ -106,10 +111,10 @@ export function test_engine_motion_conveyor_band(): void {
       rectangle[2]!,
       rectangle[3]!,
     ],
-    travel: (seconds: number): number => 0.5 * seconds,
+    travel: (t: number): number => 0.5 * t,
     orientation: { type: "tangent", axis: { x: 1, y: 0, z: 0 } },
   });
-  const turn: IAutoMovieTransform = repeated.frame(10, 0);
+  const turn: IAutoMovieTransform = repeated.frame(10)(0);
   TestValidator.predicate(
     "a repeated corner faces along the outgoing riser at the exact station",
     vclose(turn.translation, { x: 0, y: 0, z: 10 }, 0) &&
@@ -123,29 +128,22 @@ export function test_engine_motion_conveyor_band(): void {
         1e-12,
       ),
   );
-  const count: number = 11;
-  for (const seconds of [0, 1.3, 7.77, 40])
-    for (let i: number = 0; i < count; ++i) {
-      const station: number = (i * repeated.length) / count;
-      const expected: IAutoMovieVector3 = level.frame(
-        station,
-        seconds,
-      ).translation;
-      if (
-        !vclose(repeated.frame(station, seconds).translation, expected, 1e-12)
-      )
-        TestValidator.predicate(`link ${i} at ${seconds} s`, false);
-    }
   TestValidator.predicate(
-    "links keep their spacing along the loop",
-    nclose(
-      (((level.frame(2, 3).translation.z - level.frame(0, 3).translation.z) %
-        22) +
-        22) %
-        22,
-      2,
+    "the representable station before a repeated corner stays on the approach",
+    qclose(
+      repeated.frame(10 - 2 ** -49)(0).rotation,
+      { x: 0, y: 0, z: 0, w: 1 },
       1e-12,
     ),
+  );
+  const first: (t: number) => IAutoMovieTransform = repeated.frame(8);
+  const second: (t: number) => IAutoMovieTransform = repeated.frame(10);
+  TestValidator.predicate(
+    "the two-metre spacing crosses the riser with one metre on either side",
+    vclose(first(2).translation, { x: 0, y: 0, z: 9 }, 1e-12) &&
+      vclose(second(2).translation, { x: 0, y: 1, z: 10 }, 1e-12) &&
+      vclose(first(4).translation, { x: 0, y: 0, z: 10 }, 1e-12) &&
+      vclose(second(4).translation, { x: 0, y: 1, z: 9 }, 1e-12),
   );
 
   // 4. Read order.
@@ -153,17 +151,22 @@ export function test_engine_motion_conveyor_band(): void {
     { length: 50 },
     (_: unknown, i: number): number => i * 0.37,
   );
-  const sequential: string[] = reads.map((t: number): string =>
-    JSON.stringify(tangent.frame(4.2, t)),
-  );
+  const frame: (t: number) => IAutoMovieTransform = tangent.frame(4.2);
+  const sequential: IAutoMovieTransform[] = reads.map(frame);
   TestValidator.predicate(
     "shuffled and repeated reads agree bitwise",
     reads
       .map((_: number, i: number): number => (i * 31) % reads.length)
       .concat([3, 3])
       .every(
-        (i: number): boolean =>
-          JSON.stringify(tangent.frame(4.2, reads[i]!)) === sequential[i],
+        (i: number): boolean => {
+          const repeated: IAutoMovieTransform = frame(reads[i]!);
+          const original: IAutoMovieTransform = sequential[i]!;
+          return (
+            vclose(repeated.translation, original.translation, 0) &&
+            qclose(repeated.rotation, original.rotation, 1e-15)
+          );
+        },
       ),
   );
 

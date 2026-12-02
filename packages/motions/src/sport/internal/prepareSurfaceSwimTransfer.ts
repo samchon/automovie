@@ -190,6 +190,7 @@ const PITCH: Readonly<
   treadWater: 0,
   frontCrawl: 90,
   breaststroke: 90,
+  butterfly: 90,
   backstroke: -90,
   float: -90,
   dogPaddle: 67,

@@ -19,35 +19,28 @@ const ROUNDING: number = 1e-12;
  * 4. A zero width is refused.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the equal-input, blended, unblended, and invalid-width cases of the quadratic smooth minimum.
- * @evidence contracts/development/testing.md#behavioral-verification Calls `smoothMinimum` with three scalar pairs and explicitly exercises a zero-width error.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares the public smooth minimum by width, reads three scalar pairs, and exercises a zero-width preparation error.
  * @evidence contracts/development/testing.md#independent-expectations At width 1 the squared correction is 1/4 for equal zero inputs and 1/16 when the inputs differ by 0.5, giving -0.25 and 0.4375. A gap of 4 at width 2 applies no correction and leaves 1.
  */
 export function test_engine_motion_smooth_minimum(): void {
+  const blend = AutoMovieEngineMotionSampling.prepareSmoothMinimum(1);
   TestValidator.predicate(
     "equal inputs",
-    nclose(
-      AutoMovieEngineMotionSampling.smoothMinimum(0, 0, 1),
-      -0.25,
-      ROUNDING,
-    ),
+    nclose(blend(0, 0), -0.25, ROUNDING),
   );
   TestValidator.predicate(
     "a blend",
-    nclose(
-      AutoMovieEngineMotionSampling.smoothMinimum(1, 0.5, 1),
-      0.4375,
-      ROUNDING,
-    ),
+    nclose(blend(1, 0.5), 0.4375, ROUNDING),
   );
   TestValidator.equals(
     "far apart",
-    AutoMovieEngineMotionSampling.smoothMinimum(5, 1, 2),
+    AutoMovieEngineMotionSampling.prepareSmoothMinimum(2)(5, 1),
     1,
   );
   TestValidator.predicate(
     "a zero width",
     throwsError(
-      () => AutoMovieEngineMotionSampling.smoothMinimum(1, 2, 0),
+      () => AutoMovieEngineMotionSampling.prepareSmoothMinimum(0),
       "positive width",
     ),
   );

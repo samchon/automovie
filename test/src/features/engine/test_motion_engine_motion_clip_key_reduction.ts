@@ -14,7 +14,6 @@ import type {
   IAutoMovieMotionKeyTolerance,
   IAutoMoviePose,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
   IAutoMovieSkeleton,
   IAutoMovieTrack,
   IAutoMovieVector3,
@@ -77,7 +76,7 @@ function key(
 
 /** A motion from its keyframes. */
 function motion(id: string, keyframes: IAutoMovieKeyframe[]): IAutoMovieMotion {
-  return { id, skeleton: SKELETON.id, duration: 1, loop: false, keyframes };
+  return { id, skeleton: SKELETON.id, duration: 1, loop: "none", keyframes };
 }
 
 /**
@@ -124,7 +123,7 @@ const HOLD: IAutoMovieMotion = motion("hold", [
 ]);
 
 /** The uniform 24 Hz bake grid of a one-second clip. */
-const BAKE: number[] = AutoMovieEngineMotionSampling.sampleTimes(1, 24);
+const BAKE: number[] = Array.from({ length: 25 }, (_, i): number => i / 24);
 
 /** The reference grid of a reduced bake of CURVE: the bake grid plus 0.3 s. */
 const REFERENCE: number[] = [...BAKE, 0.3].sort(
@@ -157,23 +156,6 @@ function track(
   )!;
 }
 
-/** A sampled channel of a clip as playback reads it. */
-function played(
-  clip: IAutoMovieClip,
-  time: number,
-  node: string,
-  path: "rotation" | "translation",
-): number[] {
-  for (const sampled of AutoMovieEngineSequence.sampleClip(clip, time).values())
-    if (
-      sampled.channel.kind === "node" &&
-      sampled.channel.node === node &&
-      sampled.channel.path === path
-    )
-      return sampled.value;
-  throw new Error(`no ${node} ${path} channel`);
-}
-
 /** The shortest angle between two rotations, degrees, accurate near zero. */
 function degrees(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
   // a * conjugate(b): its vector part's length and its scalar give the half
@@ -190,41 +172,47 @@ function quaternion(values: readonly number[]): IAutoMovieQuaternion {
   return { x: values[0]!, y: values[1]!, z: values[2]!, w: values[3]! };
 }
 
-/** The clinical source at a time: the spine's local rotation and the root. */
-function reference(time: number): {
+/** Prepare the source spine's local rotation and root at clip seconds. */
+function prepareReference(): (time: number) => IReference {
+  const samplePose = AutoMovieEngineMotionSampling.prepareSamplePose(CURVE);
+  const resolvePose = AutoMovieEngineKinematics.prepareResolvePose(
+    SKELETON,
+    undefined,
+    undefined,
+    undefined,
+    ["spine"],
+  );
+  return (time: number): IReference => {
+    const pose: IAutoMoviePose = samplePose(time);
+    return {
+      spine: resolvePose(pose)[0]!.localRotation,
+      root: pose.root!.translation,
+    };
+  };
+}
+
+interface IReference {
   spine: IAutoMovieQuaternion;
   root: IAutoMovieVector3;
-} {
-  const pose: IAutoMoviePose = AutoMovieEngineMotionSampling.samplePose(
-    CURVE,
-    time,
-  );
-  const spine: IAutoMovieResolvedBone = AutoMovieEngineKinematics.resolvePose(
-    pose,
-    SKELETON,
-  ).find((frame: IAutoMovieResolvedBone): boolean => frame.bone === "spine")!;
-  return { spine: spine.localRotation, root: pose.root!.translation };
 }
 
 /** Whether a reduced CURVE bake plays within its bound at every grid sample. */
 function within(
   clip: IAutoMovieClip,
   tolerance: IAutoMovieMotionKeyTolerance,
+  reference: (time: number) => IReference,
 ): boolean {
+  const playback = AutoMovieEngineSequence.prepareSampleClip(clip);
+  const rootIndex: number = playback.keys.indexOf(
+    `node:${AutoMovieEngineMotionRootNodeId}:translation`,
+  );
+  const spineIndex: number = playback.keys.indexOf("node:spine:rotation");
   return REFERENCE.every((time: number): boolean => {
-    const expected: { spine: IAutoMovieQuaternion; root: IAutoMovieVector3 } =
-      reference(time);
-    const root: number[] = played(
-      clip,
-      time,
-      AutoMovieEngineMotionRootNodeId,
-      "translation",
-    );
+    const expected: IReference = reference(time);
+    const channels = playback.sample(time);
+    const root: number[] = channels[rootIndex]!.value;
     return (
-      degrees(
-        quaternion(played(clip, time, "spine", "rotation")),
-        expected.spine,
-      ) <=
+      degrees(quaternion(channels[spineIndex]!.value), expected.spine) <=
         tolerance.rotation + ROUNDING &&
       Math.hypot(
         root[0]! - expected.root.x,
@@ -248,7 +236,7 @@ function branched(clip: IAutoMovieClip): boolean {
  * other than the branch leaves the slerp of its two neighbours: what a test of
  * neighbouring keys alone would compare inside one branch segment.
  */
-function neighbourDeviation(): number {
+function neighbourDeviation(reference: (time: number) => IReference): number {
   const spine: IAutoMovieQuaternion[] = REFERENCE.map(
     (time: number): IAutoMovieQuaternion => reference(time).spine,
   );
@@ -261,11 +249,10 @@ function neighbourDeviation(): number {
     largest = Math.max(
       largest,
       degrees(
-        AutoMovieEngineQuaternion.slerp(
+        AutoMovieEngineQuaternion.prepareSlerp(
           spine[index - 1]!,
           spine[index + 1]!,
-          u,
-        ),
+        )(u),
         spine[index]!,
       ),
     );
@@ -295,6 +282,7 @@ function neighbourDeviation(): number {
  *    track and holds as well.
  */
 export function test_motion_engine_motion_clip_key_reduction(): void {
+  const reference = prepareReference();
   const uniform: IAutoMovieClip = bake(CURVE);
   TestValidator.equals(
     "without a tolerance every track keeps the uniform grid",
@@ -306,12 +294,11 @@ export function test_motion_engine_motion_clip_key_reduction(): void {
     rotation: 1,
     translation: 1e-3,
   };
+  const held: IAutoMovieClip = bake(HOLD, tight);
   TestValidator.equals(
     "a held pose keeps only its ends",
-    bake(HOLD, tight).tracks.map(
-      (entry: IAutoMovieTrack): number[] => entry.times,
-    ),
-    bake(HOLD, tight).tracks.map((): number[] => [0, 1]),
+    held.tracks.map((entry: IAutoMovieTrack): number[] => entry.times),
+    held.tracks.map((): number[] => [0, 1]),
   );
 
   const reduced: IAutoMovieClip = bake(CURVE, tight);
@@ -328,11 +315,11 @@ export function test_motion_engine_motion_clip_key_reduction(): void {
   );
   TestValidator.predicate(
     "a curved motion plays within its bound at every grid sample",
-    within(reduced, tight),
+    within(reduced, tight, reference),
   );
   TestValidator.predicate(
     "the global bound keeps keys a neighbour test would remove",
-    neighbourDeviation() <= tight.rotation &&
+    neighbourDeviation(reference) <= tight.rotation &&
       track(reduced, "spine", "rotation").times.length > 3,
   );
 
@@ -346,6 +333,6 @@ export function test_motion_engine_motion_clip_key_reduction(): void {
     finer.tracks.every(
       (entry: IAutoMovieTrack, index: number): boolean =>
         entry.times.length >= reduced.tracks[index]!.times.length,
-    ) && within(finer, tighter),
+    ) && within(finer, tighter, reference),
   );
 }

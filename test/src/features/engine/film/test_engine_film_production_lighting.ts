@@ -46,10 +46,6 @@ function keyed(q: IAutoMovieQuaternion): number[] {
   return [q.x, q.y, q.z, q.w];
 }
 
-function aboutY(deg: number): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, deg);
-}
-
 function directionOf(light: IAutoMovieLight): IAutoMovieVector3 {
   return AutoMovieEngineQuaternion.rotateVector(light.transform.rotation, {
     x: 0,
@@ -75,9 +71,8 @@ const moon: IAutoMovieLight = {
   intensity: 0.2,
 };
 
-function lighting(
-  overrides: Partial<IAutoMovieProductionLighting> = {},
-): IAutoMovieProductionLighting {
+function lighting(): IAutoMovieProductionLighting {
+  const aboutY = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   return {
     id: "production-light",
     name: null,
@@ -96,7 +91,6 @@ function lighting(
         [3, 0.5],
       ),
     ],
-    ...overrides,
   };
 }
 
@@ -151,10 +145,11 @@ function lightOf(lights: IAutoMovieLight[], id: string): IAutoMovieLight {
  */
 export function test_engine_film_production_lighting(): void {
   const staged: IAutoMovieLight[] = [practical, stagedDaylight];
+  const authored: IAutoMovieProductionLighting = lighting();
   function at(originSeconds: number, seconds: number = 0): IAutoMovieLight {
     return lightOf(
       AutoMovieEngineProduction.inheritProductionLighting({
-        lighting: lighting(),
+        lighting: authored,
         lights: staged,
         pin: { originSeconds },
         seconds,
@@ -186,7 +181,7 @@ export function test_engine_film_production_lighting(): void {
   function compressed(seconds: number): IAutoMovieLight {
     return lightOf(
       AutoMovieEngineProduction.inheritProductionLighting({
-        lighting: lighting(),
+        lighting: authored,
         lights: staged,
         pin: { originSeconds: 0, rate: SPAN / 2 },
         seconds,
@@ -210,7 +205,7 @@ export function test_engine_film_production_lighting(): void {
     });
   const unpinned: IAutoMovieLight[] =
     AutoMovieEngineProduction.inheritProductionLighting({
-      lighting: lighting(),
+      lighting: authored,
       lights: staged,
       pin: null,
       seconds: 0,
@@ -249,7 +244,7 @@ export function test_engine_film_production_lighting(): void {
   // 4. replace by id in place, keep the rest by identity, append the unstaged.
   const merged: IAutoMovieLight[] =
     AutoMovieEngineProduction.inheritProductionLighting({
-      lighting: lighting({ lights: [daylight, moon] }),
+      lighting: { ...authored, lights: [daylight, moon] },
       lights: staged,
       pin: { originSeconds: SPAN },
       seconds: 0,

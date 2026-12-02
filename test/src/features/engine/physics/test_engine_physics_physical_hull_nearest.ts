@@ -60,14 +60,6 @@ export function test_engine_physics_physical_hull_nearest(): void {
       points,
     };
   }
-  function segment(
-    shape: IAutoMoviePhysicalShape,
-    a: IAutoMovieVector3,
-    b: IAutoMovieVector3,
-  ): IAutoMoviePhysicalShapeNearest.IResult {
-    return AutoMovieEnginePhysics.physicalShapeNearest(still, shape, a, b);
-  }
-
   // 1. Hand cases on a box hull.
   const half: IAutoMovieVector3 = { x: 0.5, y: 0.2, z: 0.1 };
   const box: IAutoMoviePhysicalShape = hullOf(
@@ -83,18 +75,19 @@ export function test_engine_physics_physical_hull_nearest(): void {
       ),
     ),
   );
-  const parallel: IAutoMoviePhysicalShapeNearest.IResult = segment(
-    box,
+  const readBox = AutoMovieEnginePhysics.preparePhysicalShapeNearest(box);
+  const parallel: IAutoMoviePhysicalShapeNearest.IResult = readBox(
+    still,
     { x: -1, y: 0.5, z: 0 },
     { x: 1, y: 0.5, z: 0 },
   );
-  const through: IAutoMoviePhysicalShapeNearest.IResult = segment(
-    box,
+  const through: IAutoMoviePhysicalShapeNearest.IResult = readBox(
+    still,
     { x: -1, y: 0, z: 0 },
     { x: 1, y: 0, z: 0 },
   );
-  const skew: IAutoMoviePhysicalShapeNearest.IResult = segment(
-    box,
+  const skew: IAutoMoviePhysicalShapeNearest.IResult = readBox(
+    still,
     { x: 0.8, y: 0.6, z: -1 },
     { x: 0.8, y: 0.6, z: 1 },
   );
@@ -249,6 +242,8 @@ export function test_engine_physics_physical_hull_nearest(): void {
       AutoMovieEnginePhysicalHullFaces.build(points);
     if (!hull.faces.length) continue;
     const shape: IAutoMoviePhysicalShapeHull = { ...hullOf(points), hull };
+    const readHull = AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape);
+    const readPointSet = AutoMovieEnginePhysicalHull.prepareNearest(points);
     const brute: (p: IAutoMovieVector3) => number = prepareBrute(hull);
     function inner(): IAutoMovieVector3 {
       const vertex: IAutoMovieVector3 =
@@ -299,10 +294,8 @@ export function test_engine_physics_physical_hull_nearest(): void {
               : kind === 3
                 ? [onFace(face), scatter(3 * scale)]
                 : [onFace(face), onFace(face)];
-      const reading: IAutoMoviePhysicalShapeNearest.IResult = segment(
-        shape,
-        a,
-        b,
+      const reading: IAutoMoviePhysicalShapeNearest.IResult = readHull(
+        still, a, b,
       );
       const reference: number = searched(brute, a, b);
       apart = Math.max(apart, Math.abs(reading.distance - reference));
@@ -310,23 +303,18 @@ export function test_engine_physics_physical_hull_nearest(): void {
       read = Math.max(
         read,
         Math.abs(
-          segment(shape, reading.at, reading.at).distance - reading.distance,
+          readHull(still, reading.at, reading.at).distance - reading.distance,
         ),
       );
       for (const p of [a, b]) {
-        const near: IAutoMoviePhysicalShapeNearest.IResult = segment(
-          shape,
-          p,
-          p,
-        );
+        const near: IAutoMoviePhysicalShapeNearest.IResult = readHull(still, p, p);
         if (k === 0) {
-          const cold: ReturnType<typeof AutoMovieEnginePhysicalHull.nearest> =
-            AutoMovieEnginePhysicalHull.nearest(points, p);
+          const pointSet: ReturnType<typeof readPointSet> = readPointSet(p);
           off = Math.max(
             off,
-            Math.abs(near.distance - cold.distance),
-            AutoMovieEngineVector3.distance(near.point, cold.point),
-            AutoMovieEngineVector3.distance(near.normal, cold.normal),
+            Math.abs(near.distance - pointSet.distance),
+            AutoMovieEngineVector3.distance(near.point, pointSet.point),
+            AutoMovieEngineVector3.distance(near.normal, pointSet.normal),
           );
         }
         // The point is on the surface and as far from the query as read.

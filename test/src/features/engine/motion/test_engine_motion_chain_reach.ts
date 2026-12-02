@@ -27,6 +27,8 @@ import { vclose } from "../../internal/vclose";
  * with +Z forward; each link's clinical axes are the default basis (flexion
  * about +X, twist about +Y):
  *
+ * Scenarios:
+ *
  * 1. Two free 0.4 m links reach a target 0.6 m below the hip with the pole in
  *    front: the knee lands where the law of cosines puts it, (0, -0.3,
  *    0.4·sin(acos 0.75)), and the point on the target; the pole behind mirrors
@@ -63,10 +65,12 @@ import { vclose } from "../../internal/vclose";
  *    links, a budget of no passes, a two-bone link of no length, a pole on the
  *    line to the target, and a straight chain along that line with no pole each
  *    throw a `RangeError`.
+ * 10. Two one-metre segments retain their local span at a world offset of
+ *     2^54 m, after an intervening read and edits to the authored geometry.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the closed form, the out-of-reach rule, the hinge roll, the limit stops, both iterative solvers, the attitude, determinism and the refusals.
  * @evidence contracts/development/testing.md#behavioral-verification Runs the kernel on synthetic legs and chains and reads its rotations, residuals, spans and attitude misses.
- * @evidence contracts/development/testing.md#independent-expectations The knee's place and flexion come from the law of cosines on the links' lengths by hand, the out-of-reach residual from the target's distance less the span, and the folded residual from the 135-degree triangle.
+ * @evidence contracts/development/testing.md#independent-expectations The law of cosines gives the knee pose. The 135-degree triangle gives the folded residual. Two one-metre local segments give a 0 to 2 m span even where a one-metre displacement rounds away in world space.
  */
 export function test_engine_motion_chain_reach(): void {
   const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -102,15 +106,16 @@ export function test_engine_motion_chain_reach(): void {
     point: number,
     target: IAutoMovieVector3,
     solver: IAutoMovieMotionChain.IMethod,
-    extra: Partial<IAutoMovieMotionChain.IReach> = {},
+    extra: Partial<AutoMovieEngineMotionChain.IReachGoal> = {},
   ): IAutoMovieMotionChain.IReachResult =>
-    AutoMovieEngineMotionChain.reach({
+    AutoMovieEngineMotionChain.prepareReach({
       chain,
+      point: { x: 0, y: -point, z: 0 },
+      solver,
+    })({
       base: chain.map((): IAutoMovieQuaternion => IDENTITY),
       parent: origin,
-      point: { x: 0, y: -point, z: 0 },
       target,
-      solver,
       ...extra,
     });
   // World frames of a chain's links, root to tip.
@@ -184,11 +189,7 @@ export function test_engine_motion_chain_reach(): void {
     "a target at the span lays the chain straight onto it, lengths kept",
     full.residual < 1e-9 &&
       vclose(straight[1]!.position, { x: 0, y: -0.24, z: 0.32 }, 1e-9) &&
-      nclose(
-        AutoMovieEngineVector3.length(straight[1]!.position),
-        0.4,
-        1e-12,
-      ),
+      nclose(AutoMovieEngineVector3.length(straight[1]!.position), 0.4, 1e-12),
   );
 
   // 2. Out of reach.
@@ -401,10 +402,12 @@ export function test_engine_motion_chain_reach(): void {
   // A quarter turn about +Z puts the tip's 0.3 m point along +X, so the tip's
   // origin must sit at (0, -0.5, 0), 0.5 m from the root: within the two
   // links before it.
-  const facing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 0, z: 1 },
-    90,
-  );
+  const facing: IAutoMovieQuaternion = {
+    x: 0,
+    y: 0,
+    z: Math.SQRT1_2,
+    w: Math.SQRT1_2,
+  };
   const side: IAutoMovieVector3 = { x: 0.3, y: -0.5, z: 0 };
   // A stiff tip slows FABRIK to a linear rate: 256 passes reach the
   // tolerance where 64 leave half a millimetre.
@@ -437,10 +440,23 @@ export function test_engine_motion_chain_reach(): void {
   );
 
   // 8. Determinism.
+  const replay = AutoMovieEngineMotionChain.prepareReach({
+    chain: stiff,
+    point: { x: 0, y: -0.3, z: 0 },
+    solver: FAB,
+  });
+  const replayGoal: AutoMovieEngineMotionChain.IReachGoal = {
+    base: stiff.map((): IAutoMovieQuaternion => IDENTITY),
+    parent: origin,
+    target: side,
+    rotation: facing,
+  };
+  const firstRead: string = JSON.stringify(replay(replayGoal));
+  replay({ ...replayGoal, target: off });
   TestValidator.equals(
-    "the same inputs give the same rotations",
-    JSON.stringify(reach(stiff, 0.3, side, FAB, { rotation: facing })),
-    JSON.stringify(reach(stiff, 0.3, side, FAB, { rotation: facing })),
+    "a prepared reach is independent of preceding reads",
+    JSON.stringify(replay(replayGoal)),
+    firstRead,
   );
 
   // 9. Refusals.
@@ -456,13 +472,14 @@ export function test_engine_motion_chain_reach(): void {
     "malformed chains, budgets and bend planes throw",
     throws(() => reach([], 0.4, below, TWO)) &&
       throws(() =>
-        AutoMovieEngineMotionChain.reach({
+        AutoMovieEngineMotionChain.prepareReach({
           chain: leg,
+          point: { x: 0, y: -0.4, z: 0 },
+          solver: TWO,
+        })({
           base: [IDENTITY],
           parent: origin,
-          point: { x: 0, y: -0.4, z: 0 },
           target: below,
-          solver: TWO,
         }),
       ) &&
       throws(() => reach(spine, 0.3, off, TWO)) &&
@@ -475,4 +492,59 @@ export function test_engine_motion_chain_reach(): void {
       ) &&
       throws(() => reach(leg, 0.4, below, TWO)),
   );
+
+  checkPreparedGeometry();
+}
+
+/** Check that prepared reach geometry survives large translations and edits. */
+function checkPreparedGeometry(): void {
+  const rotation: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+  const root: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const segment: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+  const point: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+  const reach = AutoMovieEngineMotionChain.prepareReach({
+    chain: [
+      {
+        link: "root",
+        rest: { position: root, rotation },
+        limit: { type: "free" },
+      },
+      {
+        link: "tip",
+        rest: { position: segment, rotation },
+        limit: { type: "free" },
+      },
+    ],
+    point,
+    solver: { type: "twoBone" },
+  });
+  const translated: number = 2 ** 54;
+  const goal: AutoMovieEngineMotionChain.IReachGoal = {
+    base: [rotation, rotation],
+    parent: { position: { x: translated, y: 0, z: 0 }, rotation },
+    target: { x: translated + 8, y: 0, z: 0 },
+  };
+  const check = (): boolean => {
+    const result = reach(goal);
+    return (
+      result.span?.near === 0 && result.span.far === 2 && result.residual === 8
+    );
+  };
+  TestValidator.predicate(
+    "two one-metre segments keep their span above world precision",
+    check,
+  );
+  TestValidator.predicate(
+    "a normal read reaches within the triangle",
+    () =>
+      reach({
+        ...goal,
+        parent: { position: root, rotation },
+        target: { x: 1, y: 0, z: 0 },
+        pole: { x: 0, y: 1, z: 0 },
+      }).residual < 1e-12,
+  );
+  segment.x = 4;
+  point.x = 5;
+  TestValidator.predicate("authored geometry is bound once", check);
 }

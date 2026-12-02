@@ -6,6 +6,7 @@ import {
 import type {
   IAutoMoviePhysicalPlayback,
   IAutoMoviePhysicalSegmentState,
+  IAutoMovieQuaternion,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
@@ -35,13 +36,12 @@ export async function test_engine_physics_physical_playback(): Promise<void> {
   const duration: number = 0.5;
   const bodies: string[] = ["first", "second"];
   const bones: string[] = ["trunk", "limb"];
+  const rotateAboutY: (angleDeg: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   function state(seed: number): IAutoMoviePhysicalSegmentState {
     return {
       position: { x: seed, y: seed + 0.25, z: seed + 0.5 },
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 1, z: 0 },
-        seed,
-      ),
+      rotation: rotateAboutY(seed),
       velocity: { x: -seed, y: -seed - 0.25, z: -seed - 0.5 },
       angularVelocity: { x: seed / 7, y: seed / 11, z: seed / 13 },
     };
@@ -53,7 +53,7 @@ export async function test_engine_physics_physical_playback(): Promise<void> {
   );
   for (let frame: number = 0; frame <= duration * rate; frame++)
     cache.frames.push({
-      seconds: frame / rate,
+      time: frame / rate,
       bodies: Object.fromEntries(
         bodies.map((body: string, b: number) => [
           body,
@@ -68,17 +68,17 @@ export async function test_engine_physics_physical_playback(): Promise<void> {
     });
   for (const body of bodies)
     for (const bone of bones)
-      cache.ownership.push({ body, bone, seconds: 0, kind: "dynamic" });
-  const bytes: number = 1 << 16;
+      cache.ownership.push({ body, bone, time: 0, kind: "dynamic" });
+  const budget: AutoMovieEnginePhysicalPlayback.IDecodeBudget = {
+    maximumBytes: 1 << 16,
+    maximumFrames: duration * rate + 1,
+    maximumSegments: bodies.length * bones.length,
+  };
   const reader: IAutoMoviePhysicalPlayback =
     await AutoMovieEnginePhysicalPlayback.decode(
-      await AutoMovieEnginePhysicalPlayback.encode(cache, bytes),
+      await AutoMovieEnginePhysicalPlayback.encode(cache, budget.maximumBytes),
       cache.identity,
-      {
-        maximumBytes: bytes,
-        maximumFrames: duration * rate + 1,
-        maximumSegments: bodies.length * bones.length,
-      },
+      budget,
     );
   const seeks: number[] = [0, 0.1, 0.25, 0.4, 0.5];
   for (const [order, seconds] of [
@@ -105,12 +105,7 @@ export async function test_engine_physics_physical_playback(): Promise<void> {
       cache.frames[frame]!.bodies[body]![bone] = structuredClone(rest);
   }
   const archive: Uint8Array<ArrayBuffer> =
-    await AutoMovieEnginePhysicalPlayback.encode(cache, bytes);
-  const budget: AutoMovieEnginePhysicalPlayback.IDecodeBudget = {
-    maximumBytes: bytes,
-    maximumFrames: duration * rate + 1,
-    maximumSegments: bodies.length * bones.length,
-  };
+    await AutoMovieEnginePhysicalPlayback.encode(cache, budget.maximumBytes);
   const decoded: Awaited<
     ReturnType<typeof AutoMovieEnginePhysicalPlayback.decodeResult>
   > = await AutoMovieEnginePhysicalPlayback.decodeResult(

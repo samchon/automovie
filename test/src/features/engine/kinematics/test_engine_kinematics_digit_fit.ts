@@ -1,30 +1,33 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineHumanoidJointAxes,
   AutoMovieEngineHumanoidRestFrame,
   AutoMovieEngineKinematics,
   AutoMovieEngineKinematicsChains,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineSkeletonPose,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCurlChainUntilContact,
-  IAutoMovieFitDigitToTarget,
-  IAutoMovieMotionHumanBody,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieSkeletonTopology,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { humanFixture } from "../../internal/fixtures/humanFixture";
+import type { IHumanFixture } from "../../internal/fixtures/IHumanFixture";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * Digit kinematics on the humanoid hand: `fitDigitToTarget` puts a point of the
+ * Digit kinematics on the humanoid hand: `prepareFitDigitToTarget` puts a point of the
  * distal phalanx on a world point with the digit's own joints, and
- * `AutoMovieEngineKinematicsChains.curlChainUntilContact` closes a chain
+ * `AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact` closes a chain
  * proximal first until a phalanx touches a collider or its range stops it.
  *
  * Fixture: the average adult's left index finger (proximal, intermediate,
@@ -54,7 +57,7 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations Forward posing a stated bent digit supplies a reachable world target independently of the inverse solve. Without a collider the joints can curl, while the enclosing sphere yields no positive clearance at the initial pose.
  */
 export async function test_engine_kinematics_digit_fit(): Promise<void> {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const body: IHumanFixture = await humanFixture("m-average");
   const skeleton = body.skeleton;
   const jointAxes = AutoMovieEngineKinematics.skeletonJointAxes(
     skeleton,
@@ -70,17 +73,18 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
     root: null,
     joints: [],
   };
-  function world(
-    pose: IAutoMoviePose,
-    name: AutoMovieHumanoidBone,
-  ): IAutoMovieResolvedBone {
-    return AutoMovieEngineKinematics.resolvePose(
-      pose,
+  const topology: IAutoMovieSkeletonTopology =
+    AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
+  const world: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =
+    AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
       skeleton,
       jointAxes,
       AutoMovieEngineHumanoidRestFrame,
-    ).find((b: IAutoMovieResolvedBone): boolean => b.bone === name)!;
-  }
+      topology,
+    ).prepareBones(bones).map;
+  const [proximalIndex, middleIndex, distalIndex] = bones.map(
+    (name: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[name],
+  );
   const flexed: IAutoMoviePose = {
     ...rest,
     joints: bones.map((bone: AutoMovieHumanoidBone, i: number) => ({
@@ -90,28 +94,30 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
       twist: null,
     })),
   };
-  const T: IAutoMovieVector3 = world(flexed, "leftIndexDistal").worldPosition;
-  const input: IAutoMovieFitDigitToTarget.IInput = {
+  const target: IAutoMovieVector3 = world(flexed)[distalIndex!]!.worldPosition;
+  const input: AutoMovieEngineKinematics.IDigitFit = {
     skeleton,
-    pose: rest,
     bones,
     effector: {
       bone: "leftIndexDistal",
       point: { x: 0, y: 0, z: 0 },
       normal: { x: 0, y: 1, z: 0 },
     },
-    target: T,
     jointAxes,
+    topology,
     restFrames: AutoMovieEngineHumanoidRestFrame,
   };
 
   // 1.
-  const fitted = AutoMovieEngineKinematics.fitDigitToTarget(input);
+  const fitted = AutoMovieEngineKinematics.prepareFitDigitToTarget(input)(
+    rest,
+    target,
+  );
   TestValidator.predicate(
     "reached",
     fitted.residual <= 1e-5 &&
       Math.abs(
-        AutoMovieEngineVector3.distance(fitted.point, T) - fitted.residual,
+        AutoMovieEngineVector3.distance(fitted.point, target) - fitted.residual,
       ) <= 1e-12,
   );
 
@@ -120,7 +126,10 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
     "no joints",
     throwsError(
       (): unknown =>
-        AutoMovieEngineKinematics.fitDigitToTarget({ ...input, bones: [] }),
+        AutoMovieEngineKinematics.prepareFitDigitToTarget({
+          ...input,
+          bones: [],
+        }),
       "needs the digit's joints",
     ),
   );
@@ -128,25 +137,34 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
     "rate",
     throwsError(
       (): unknown =>
-        AutoMovieEngineKinematics.fitDigitToTarget({ ...input, rate: 0 }),
+        AutoMovieEngineKinematics.prepareFitDigitToTarget({
+          ...input,
+          rate: 0,
+        }),
       "rate must be positive",
     ),
   );
 
   // 3.
-  const chain = {
+  const chain: IAutoMovieCurlChainUntilContact.IChain = {
     bones,
     tip: { x: 0, y: 0, z: 0 },
     radii: [0.01, 0.008, 0.006],
   };
-  const free = AutoMovieEngineKinematicsChains.curlChainUntilContact({
+  const curlInput: Omit<
+    IAutoMovieCurlChainUntilContact.IInput,
+    "pose" | "colliders"
+  > = {
     skeleton,
-    pose: rest,
     chains: [chain],
-    colliders: [],
     jointAxes,
+    topology,
     restFrames: AutoMovieEngineHumanoidRestFrame,
-  });
+  };
+  const curl: ReturnType<
+    typeof AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact
+  > = AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact(curlInput);
+  const free = curl(rest, []);
   TestValidator.predicate(
     "free curl",
     free.chains[0]!.flexion.every((f: number): boolean => f > 0) &&
@@ -154,35 +172,26 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
   );
 
   // 4.
-  const base: IAutoMovieVector3 = world(
-    rest,
-    "leftIndexProximal",
-  ).worldPosition;
-  const blocked = AutoMovieEngineKinematicsChains.curlChainUntilContact({
-    skeleton,
-    pose: rest,
-    chains: [chain],
-    colliders: [
-      {
-        shape: {
-          id: "ball",
-          material: "default",
-          transform: {
-            position: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieEngineQuaternion.identity(),
-          },
-          kind: "sphere",
-          radius: 0.2,
-        },
-        frame: {
-          position: base,
+  const neutral: IAutoMovieResolvedBones = world(rest);
+  const base: IAutoMovieVector3 = neutral[proximalIndex!]!.worldPosition;
+  const blocked = curl(rest, [
+    {
+      shape: {
+        id: "ball",
+        material: "default",
+        transform: {
+          position: { x: 0, y: 0, z: 0 },
           rotation: AutoMovieEngineQuaternion.identity(),
         },
+        kind: "sphere",
+        radius: 0.2,
       },
-    ],
-    jointAxes,
-    restFrames: AutoMovieEngineHumanoidRestFrame,
-  });
+      frame: {
+        position: base,
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
+    },
+  ]);
   TestValidator.predicate(
     "blocked",
     blocked.chains[0]!.flexion.every((f: number): boolean => f === 0) &&
@@ -192,11 +201,8 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
     "step",
     throwsError(
       (): unknown =>
-        AutoMovieEngineKinematicsChains.curlChainUntilContact({
-          skeleton,
-          pose: rest,
-          chains: [chain],
-          colliders: [],
+        AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact({
+          ...curlInput,
           step: 0,
         }),
       "curl step must be positive",
@@ -212,12 +218,10 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
       `radii ${JSON.stringify(radii)}`,
       throwsError(
         (): unknown =>
-          AutoMovieEngineKinematicsChains.curlChainUntilContact({
-            skeleton,
-            pose: rest,
+          AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact({
+            ...curlInput,
             chains: [{ ...chain, radii }],
-            colliders: [],
-          }),
+          })(rest, []),
         "one positive radius for each of its bones",
       ),
     );
@@ -225,46 +229,39 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
   // 6. Each phalanx closes on its own radius: a small sphere where the distal
   // joint passes at 45 degrees of proximal flexion stops a thicker chain
   // earlier.
-  const crossing: IAutoMovieVector3 = world(
-    {
-      ...rest,
-      joints: [
-        {
-          bone: "leftIndexProximal",
-          flexion: 45,
-          abduction: null,
-          twist: null,
-        },
-      ],
-    },
-    "leftIndexDistal",
-  ).worldPosition;
+  const crossing: IAutoMovieVector3 = world({
+    ...rest,
+    joints: [
+      {
+        bone: "leftIndexProximal",
+        flexion: 45,
+        abduction: null,
+        twist: null,
+      },
+    ],
+  })[distalIndex!]!.worldPosition;
   function curled(radii: readonly number[]): readonly number[] {
-    return AutoMovieEngineKinematicsChains.curlChainUntilContact({
-      skeleton,
-      pose: rest,
+    return AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact({
+      ...curlInput,
       chains: [{ ...chain, radii }],
-      colliders: [
-        {
-          shape: {
-            id: "pin",
-            material: "default",
-            transform: {
-              position: { x: 0, y: 0, z: 0 },
-              rotation: AutoMovieEngineQuaternion.identity(),
-            },
-            kind: "sphere",
-            radius: 0.005,
-          },
-          frame: {
-            position: crossing,
+    })(rest, [
+      {
+        shape: {
+          id: "pin",
+          material: "default",
+          transform: {
+            position: { x: 0, y: 0, z: 0 },
             rotation: AutoMovieEngineQuaternion.identity(),
           },
+          kind: "sphere",
+          radius: 0.005,
         },
-      ],
-      jointAxes,
-      restFrames: AutoMovieEngineHumanoidRestFrame,
-    }).chains[0]!.flexion;
+        frame: {
+          position: crossing,
+          rotation: AutoMovieEngineQuaternion.identity(),
+        },
+      },
+    ]).chains[0]!.flexion;
   }
   const thin: readonly number[] = curled([0.008, 0.008, 0.008]);
   const thick: readonly number[] = curled([0.012, 0.012, 0.012]);
@@ -275,45 +272,38 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
 
   // 7. A step is skipped unread only where the gap already read clears it, so
   // a thin pin far along the fingertip's path still stops the finger.
-  const far: IAutoMovieVector3 = world(
-    {
-      ...rest,
-      joints: [
-        {
-          bone: "leftIndexProximal",
-          flexion: 60,
-          abduction: null,
-          twist: null,
-        },
-      ],
-    },
-    "leftIndexDistal",
-  ).worldPosition;
-  const pinned = AutoMovieEngineKinematicsChains.curlChainUntilContact({
-    skeleton,
-    pose: rest,
-    chains: [{ ...chain, radii: [0.004, 0.004, 0.004] }],
-    colliders: [
+  const far: IAutoMovieVector3 = world({
+    ...rest,
+    joints: [
       {
-        shape: {
-          id: "pin",
-          material: "default",
-          transform: {
-            position: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieEngineQuaternion.identity(),
-          },
-          kind: "sphere",
-          radius: 0.0005,
-        },
-        frame: {
-          position: far,
-          rotation: AutoMovieEngineQuaternion.identity(),
-        },
+        bone: "leftIndexProximal",
+        flexion: 60,
+        abduction: null,
+        twist: null,
       },
     ],
-    jointAxes,
-    restFrames: AutoMovieEngineHumanoidRestFrame,
-  }).chains[0]!;
+  })[distalIndex!]!.worldPosition;
+  const pinned = AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact({
+    ...curlInput,
+    chains: [{ ...chain, radii: [0.004, 0.004, 0.004] }],
+  })(rest, [
+    {
+      shape: {
+        id: "pin",
+        material: "default",
+        transform: {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: AutoMovieEngineQuaternion.identity(),
+        },
+        kind: "sphere",
+        radius: 0.0005,
+      },
+      frame: {
+        position: far,
+        rotation: AutoMovieEngineQuaternion.identity(),
+      },
+    },
+  ]).chains[0]!;
   TestValidator.predicate(
     "a thin pin far along the path stops the finger",
     pinned.flexion[0]! > 50 &&
@@ -323,9 +313,9 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
   );
 
   // 8. An overlapping pair of parallel cores has the same depth everywhere.
-  const proximal: IAutoMovieResolvedBone = world(rest, bones[0]!);
+  const proximal: IAutoMovieResolvedBone = neutral[proximalIndex!]!;
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    world(rest, bones[1]!).worldPosition,
+    neutral[middleIndex!]!.worldPosition,
     base,
   );
   const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
@@ -343,43 +333,38 @@ export async function test_engine_kinematics_digit_fit(): Promise<void> {
     ),
     radii: [0.01],
   };
+  const curlSingle: ReturnType<
+    typeof AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact
+  > = AutoMovieEngineKinematicsChains.prepareCurlChainUntilContact({
+    ...curlInput,
+    chains: [single],
+  });
   function adjacent(separation: number, direction: 1 | -1): number {
-    return AutoMovieEngineKinematicsChains.curlChainUntilContact({
-      skeleton,
-      pose: rest,
-      chains: [single],
-      colliders: [
-        {
-          shape: {
-            id: "adjacent",
-            material: "default",
-            transform: {
-              position: AutoMovieEngineVector3.scale(axis, direction / 2),
-              rotation: orientation,
-            },
-            kind: "capsule",
-            radius: 0.01,
-            halfLength: AutoMovieEngineVector3.length(axis) / 2,
+    return curlSingle(rest, [
+      {
+        shape: {
+          id: "adjacent",
+          material: "default",
+          transform: {
+            position: AutoMovieEngineVector3.scale(axis, direction / 2),
+            rotation: orientation,
           },
-          frame: {
-            position: AutoMovieEngineVector3.addScaled(
-              base,
-              normal,
-              separation,
-            ),
-            rotation: AutoMovieEngineQuaternion.identity(),
-          },
-          restOverlap: {
-            bone: bones[0]!,
-            depth: 0.005,
-            chainShare: 0.5,
-            colliderShare: 0.5,
-          },
+          kind: "capsule",
+          radius: 0.01,
+          halfLength: AutoMovieEngineVector3.length(axis) / 2,
         },
-      ],
-      jointAxes,
-      restFrames: AutoMovieEngineHumanoidRestFrame,
-    }).chains[0]!.gap;
+        frame: {
+          position: AutoMovieEngineVector3.addScaled(base, normal, separation),
+          rotation: AutoMovieEngineQuaternion.identity(),
+        },
+        restOverlap: {
+          bone: bones[0]!,
+          depth: 0.005,
+          chainShare: 0.5,
+          colliderShare: 0.5,
+        },
+      },
+    ]).chains[0]!.gap;
   }
   TestValidator.predicate(
     "common roots may overlap only up to their depth and footprint",

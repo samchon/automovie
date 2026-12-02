@@ -1,10 +1,4 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceHold,
@@ -332,35 +326,41 @@ export namespace HumanPerformanceHold {
         })(time, hand);
       }
       // Carried by the performer reading it: their own body as the read gives it.
-      function hold(
+      function handOf(
         w: IAutoMovieMotionHumanPerformanceState.IGrip,
-      ): HumanPropHold.IHand {
+      ): IAutoMovieRigidTransform {
         if (
           own === undefined ||
           active === undefined ||
           w.mount !== undefined ||
           w.subject !== own.subject
         ) {
-          const hand: IAutoMovieRigidTransform = prepareHumanHoldCarrier(self, w)(
+          return prepareHumanHoldCarrier(self, w)(
             time,
             own,
             visited,
           );
-          return { offset: moved(w, hand), hand };
         }
         const body: IAutoMovieMotionHumanBody = HumanPerformanceRead.person(
           self,
           own.subject,
         ).performer.body;
-        const bone: AutoMovieHumanoidBone =
-          w.bone ??
-          body.surfaces.sockets[w.side === "left" ? "gripLeft" : "gripRight"]
-            .bone;
-        const hand: IAutoMovieRigidTransform = HumanPropHold.prepareFrame(
-          body,
-          w,
-        )(own.bones(AutoMovieEngineBoneIndex[bone]));
-        return { offset: moved(w, hand), hand };
+        const read: ReturnType<typeof HumanPropHold.bindFrame> =
+          HumanPropHold.bindFrame(body, w);
+        return read.frame(own.bones(read.index));
+      }
+      function fit(
+        a: IAutoMovieMotionHumanPerformanceState.IGrip,
+        b: IAutoMovieMotionHumanPerformanceState.IGrip,
+      ): IAutoMovieRigidTransform {
+        const handA: IAutoMovieRigidTransform = handOf(a);
+        const offsetA: IAutoMovieRigidTransform = moved(a, handA);
+        const handB: IAutoMovieRigidTransform = handOf(b);
+        const offsetB: IAutoMovieRigidTransform = moved(b, handB);
+        return HumanPropHold.prepareFit(
+          HumanPropHold.prepareOffset<[]>(offsetA),
+          HumanPropHold.prepareOffset<[]>(offsetB),
+        )(handA, handB);
       }
       // Taken in both of the performer's hands at once, it is one rigid thing
       // between the two fists; a hand closing on it later only steadies it.
@@ -369,7 +369,7 @@ export namespace HumanPerformanceHold {
         window === active &&
         Math.abs(steady.start - active.start) <= 1e-6
       )
-        return HumanPropHold.fit(hold(window), hold(steady));
+        return fit(window, steady);
 
       // Freeze the same fitted pose when a simultaneous two-hand grip ends,
       // rather than changing to one hand's implied pose at the release.
@@ -384,18 +384,10 @@ export namespace HumanPerformanceHold {
           ending.steady?.end === time &&
           Math.abs(ending.active.start - ending.steady.start) <= 1e-6
         )
-          return HumanPropHold.fit(hold(ending.active), hold(ending.steady));
+          return fit(ending.active, ending.steady);
       }
-      const { offset, hand } = hold(window);
-      return {
-        position: AutoMovieEngineVector3.add(
-          hand.position,
-          AutoMovieEngineQuaternion.rotateVector(hand.rotation, offset.position),
-        ),
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(hand.rotation, offset.rotation),
-        ),
-      };
+      const hand: IAutoMovieRigidTransform = handOf(window);
+      return HumanPropHold.place(hand, moved(window, hand));
     };
   }
 }

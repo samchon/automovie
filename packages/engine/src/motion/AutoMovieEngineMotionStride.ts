@@ -24,25 +24,24 @@ export namespace AutoMovieEngineMotionStride {
    *
    * @param timing The gait's head pitch timing.
    * @param halfRange Half the gait's pitch range, in degrees.
-   * @param reference Lift-off phase for support or leading touchdown phase for
-   *   lead. Bob starts at the clock's own origin.
-   * @returns The reader of the turns of the caller's stride clock: the pitch in
-   *   degrees, positive nose-down.
+   * @param reference Lift-off or leading touchdown in stride turns. Bob starts
+   *   at the clock's origin.
+   * @returns A reader by accumulated stride turns, in degrees nose-down.
    */
   export function prepareHeadPitch(
     timing: IAutoMovieGaitTable.INod["timing"],
     halfRange: number,
     reference: number,
-  ): (phase: number) => number {
+  ): (turns: number) => number {
     const single: number = 2 * Math.PI;
     const double: number = 4 * Math.PI;
     if (timing === "support")
-      return (phase: number): number =>
-        -halfRange * Math.cos(double * (phase - reference));
+      return (turns: number): number =>
+        -halfRange * Math.cos(double * (turns - reference));
     if (timing === "bob")
-      return (phase: number): number => -halfRange * Math.cos(double * phase);
-    return (phase: number): number =>
-      halfRange * Math.cos(single * (phase - reference));
+      return (turns: number): number => -halfRange * Math.cos(double * turns);
+    return (turns: number): number =>
+      halfRange * Math.cos(single * (turns - reference));
   }
 
   /**
@@ -116,23 +115,18 @@ export namespace AutoMovieEngineMotionStride {
       };
     const ground: IAutoMovieMotionGround = props.ground ?? LEVEL;
 
-    // The first stance is the one in progress or last left at `from`; the last
-    // is the one in progress at `to`, or the next one when `to` is in a swing.
+    // Include the stances that bound a swing at either end of the window.
     const first: number = Math.floor(props.cycle.turns(props.start) - touchdown);
-    const turns: number = props.cycle.turns(props.end) - touchdown;
-    const last: number =
-      turns - Math.floor(turns) > duty
-        ? Math.floor(turns) + 1
-        : Math.floor(turns);
+    const ending: number = Math.floor(props.cycle.turns(props.end) - touchdown);
+    let last: number = ending;
     const stances: IIndexed[] = [];
     for (let index: number = first; index <= last; ++index) {
       const start: number = props.cycle.when(index + touchdown);
-      // A stopped cycle never reaches this touchdown, so no later stance
-      // exists. The first stance's touchdown is at or before the turns at
-      // `from`, so it is always reached.
+      // A stopped cycle never reaches this touchdown or any later one.
       if (start === Infinity) break;
       const end: number = props.cycle.when(index + touchdown + duty);
       stances.push({ index, start, end });
+      if (index === ending && end <= props.end) ++last;
     }
     return prepareFoot(props, ground, stances);
   }
@@ -221,23 +215,26 @@ function prepareFoot(
   ground: IAutoMovieMotionGround,
   windows: readonly IIndexed[],
 ): IAutoMovieMotionStride.ISuccess {
-  const ranged: (window: IIndexed) => IAutoMovieVector3 =
+  const ranged: (
+    start: number,
+    end: number,
+    middle: number,
+    carrier: IAutoMovieTransform,
+    place: (mount: IAutoMovieVector3) => IAutoMovieVector3,
+  ) => IAutoMovieVector3 =
     props.range === undefined
       ? (): IAutoMovieVector3 => props.mount
       : prepareRanged(props, props.range);
-  const stance: (
-    window: IIndexed,
-    mount: IAutoMovieVector3,
-  ) => IAutoMovieMotionStride.IStance = prepareStance(props, ground);
+  const stance: (window: IIndexed) => IAutoMovieMotionStride.IStance =
+    prepareStance(props, ground, ranged);
   const stances: IAutoMovieMotionStride.IStance[] = windows.map(
-    (window: IIndexed): IAutoMovieMotionStride.IStance =>
-      stance(window, ranged(window)),
+    stance,
   );
   const sample: (t: number) => IAutoMovieMotionStride.IFoot = prepareSample(
     props,
     stances,
   );
-  const { start: start, end: end }: IFrame = props;
+  const { start, end }: IFrame = props;
   return {
     success: true,
     value: {
@@ -269,49 +266,61 @@ const NODE: number = 0.08;
  * towr/src/range_of_motion_constraint.cc, BSD-3-Clause,
  * `UpdateConstraintAtInstance` and `UpdateBoundsAtInstance`). towr solves these
  * bounds with the body's motion in one nonlinear program. Here the body and the
- * stance's times are given, so moving the mount moves the foot at every node by
- * the same offset, each node bounds each axis of the offset alone, and the
- * least offset is zero clamped to the bounds' intersection.
+ * stance's times are given. Intersect the per-axis offset bounds at the nodes
+ * and clamp zero to the result.
  */
 function prepareRanged(
   props: IFrame,
   range: IAutoMovieMotionStride.IRange,
-): (window: IIndexed) => IAutoMovieVector3 {
-  const stance: (
-    window: IIndexed,
-    mount: IAutoMovieVector3,
-  ) => IAutoMovieMotionStride.IStance = prepareStance(props, LEVEL);
-  const across: (places: readonly number[]) => number = prepareOffset(
+): (
+  start: number,
+  end: number,
+  middle: number,
+  carrier: IAutoMovieTransform,
+  place: (mount: IAutoMovieVector3) => IAutoMovieVector3,
+) => IAutoMovieVector3 {
+  const across: (min: number, max: number) => number = prepareOffset(
     range.nominal.x,
     range.deviation.x,
   );
-  const along: (places: readonly number[]) => number = prepareOffset(
+  const along: (min: number, max: number) => number = prepareOffset(
     range.nominal.z,
     range.deviation.z,
   );
-  return (window: IIndexed): IAutoMovieVector3 => {
-    const own: IAutoMovieMotionStride.IStance = stance(window, props.mount);
-    const finish: number =
-      own.end === Infinity ? Math.max(own.start, props.end) : own.end;
-    const nodes: number[] = [finish];
-    for (let t: number = own.start; t < finish; t += NODE) nodes.push(t);
-    const feet: IAutoMovieVector3[] = nodes.map(
-      (t: number): IAutoMovieVector3 => {
-        const carrier: IAutoMovieTransform = props.carrier(t);
-        return AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(carrier.rotation),
-          AutoMovieEngineVector3.subtract(own.position, carrier.translation),
-        );
-      },
-    );
+  const { carrier, mount }: IFrame = props;
+  return (
+    start: number,
+    end: number,
+    middle: number,
+    middleFrame: IAutoMovieTransform,
+    place: (mount: IAutoMovieVector3) => IAutoMovieVector3,
+  ): IAutoMovieVector3 => {
+    const neutral: IAutoMovieVector3 = place(mount);
+    neutral.y = 0;
+    let minX: number = Infinity;
+    let maxX: number = -Infinity;
+    let minZ: number = Infinity;
+    let maxZ: number = -Infinity;
+    function bound(t: number): void {
+      const frame: IAutoMovieTransform = t === middle ? middleFrame : carrier(t);
+      const foot: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.inverse(frame.rotation),
+        AutoMovieEngineVector3.subtract(neutral, frame.translation),
+      );
+      minX = Math.min(minX, foot.x);
+      maxX = Math.max(maxX, foot.x);
+      minZ = Math.min(minZ, foot.z);
+      maxZ = Math.max(maxZ, foot.z);
+    }
+    bound(end);
+    for (let t: number = start; t < end; t += NODE) {
+      bound(t);
+      if (t + NODE === t) break;
+    }
     return {
-      x:
-        props.mount.x +
-        across(feet.map((foot: IAutoMovieVector3): number => foot.x)),
-      y: props.mount.y,
-      z:
-        props.mount.z +
-        along(feet.map((foot: IAutoMovieVector3): number => foot.z)),
+      x: mount.x + across(minX, maxX),
+      y: mount.y,
+      z: mount.z + along(minZ, maxZ),
     };
   };
 }
@@ -323,16 +332,12 @@ function prepareRanged(
 function prepareOffset(
   nominal: number,
   deviation: number,
-): (places: readonly number[]) => number {
+): (min: number, max: number) => number {
   const least: number = nominal - deviation;
   const greatest: number = nominal + deviation;
-  return (places: readonly number[]): number => {
-    let low: number = -Infinity;
-    let high: number = Infinity;
-    for (const place of places) {
-      low = Math.max(low, least - place);
-      high = Math.min(high, greatest - place);
-    }
+  return (min: number, max: number): number => {
+    const low: number = least - min;
+    const high: number = greatest - max;
     return low > high ? 0 : Math.min(Math.max(0, low), high);
   };
 }
@@ -354,22 +359,19 @@ const DEGREE: number = Math.PI / 180;
 function prepareStance(
   props: IFrame,
   ground: IAutoMovieMotionGround,
-): (
-  window: IIndexed,
-  mount: IAutoMovieVector3,
-) => IAutoMovieMotionStride.IStance {
-  return (
-    window: IIndexed,
-    mount: IAutoMovieVector3,
-  ): IAutoMovieMotionStride.IStance => {
+  mount: ReturnType<typeof prepareRanged>,
+): (window: IIndexed) => IAutoMovieMotionStride.IStance {
+  const plannedEnd: number = props.end;
+  const readCarrier: IFrame["carrier"] = props.carrier;
+  return (window: IIndexed): IAutoMovieMotionStride.IStance => {
     const { index, start, end }: IIndexed = window;
-    const middle: number =
-      end === Infinity
-        ? (start + Math.max(start, props.end)) / 2
-        : (start + end) / 2;
-    const carrier: IAutoMovieTransform = props.carrier(middle);
+    const finish: number = end === Infinity ? Math.max(start, plannedEnd) : end;
+    const middle: number = (start + finish) / 2;
+    const carrier: IAutoMovieTransform = readCarrier(middle);
+    const place: (point: IAutoMovieVector3) => IAutoMovieVector3 =
+      spatialFrame.preparePoint(carrier);
     const point: IAutoMovieVector3 =
-      spatialFrame.preparePoint(carrier)(mount);
+      place(mount(start, finish, middle, carrier, place));
     const support: IAutoMovieWorldGroundSample | undefined = ground.sample?.(
       point.x,
       point.z,
@@ -421,8 +423,7 @@ function prepareSample(
       (index: number): number => stances[index]!.start,
     );
   return (t: number): IAutoMovieMotionStride.IFoot => {
-    // The last stance whose touchdown is not after the second; the first stance
-    // starts at or before `from`, so one always exists.
+    // At a shared touchdown, use the latest authored stance.
     const k: number = Math.max(0, firstAfter(t) - 1);
     const { stance: from, swing } = feet[k]!;
     if (t < from.end || swing === null)

@@ -10,7 +10,7 @@ Choose the smallest implementation that performs those details.
 
 1. Use a shipped action or row when its mechanics and defaults fit the beat.
 2. Set supported parameters or compose actions for expressible changes.
-3. [Register a row](../laws/declaring.md#rows) to name a fitted set of parameters.
+3. [Name fitted parameters](../laws/declaring.md#rows) for reuse with a template.
 4. [Declare a law](../laws/declaring.md) when installed parts can express its channels and timing.
 
 Use [scene recipes](scene-recipes.md) to find staged examples that combine supported roles and actions.
@@ -25,7 +25,7 @@ Keep fitted phases around a custom interval and join at admitted events or cuts.
 
 <!-- @reference [FIBA Level 1 coaching manual](https://assets.fiba.basketball/image/upload/documents-corporate-wabc-coaching-level-manuals-level-1-eng.pdf), §2.1.1, illustrates an off-ball cut that opens space for a teammate. -->
 
-Settle each beat element's axes in order from the beat and study.
+Settle the axes of each staged action in order from the beat and study.
 
 | Axis | Settle |
 | --- | --- |
@@ -36,7 +36,7 @@ Settle each beat element's axes in order from the beat and study.
 | Target | What the action reaches, with the contact site on it |
 | Object | The object involved and how the body relates to it |
 | Partner | The performer's role where several perform one action |
-| Force | External hit, shove, load or slip, and the beat's chosen outcome |
+| Force | External hit, shove, load or slip, within the beat's outcome |
 | Manner | Effort, pace, count and how long it is held |
 | Layer | Ongoing gaze, breath, listening or mood beneath the action |
 | Timing | Relation to other actions, partners, hits, cues, dialogue and beats |
@@ -66,7 +66,7 @@ Use the operator for the relationship the beat shows.
 | `over` | Perform a second action on channels the carrier yields |
 | Performance layer | Add breathing, gaze or another admitted layer |
 | `with` | Play independent chains in parallel |
-| `mutual` | Plan the participants' roles in one interaction |
+| `together` | Start explicit role templates together after their lead-ins |
 | [Affordance](../../development/entities.md#objects) | Act at a named object site |
 | `sync` | Align named action events or cues |
 

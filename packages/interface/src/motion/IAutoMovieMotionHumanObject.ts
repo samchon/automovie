@@ -5,6 +5,7 @@ import type { AutoMovieAffordanceKind } from "../model/AutoMovieAffordanceKind";
 import type { IAutoMovieAffordance } from "../model/IAutoMovieAffordance";
 import type { IAutoMovieBody } from "../model/IAutoMovieBody";
 import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape";
+import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { IAutoMovieSoftCollider } from "../soft/IAutoMovieSoftCollider";
 import type { IAutoMovieSoftSolver } from "../soft/IAutoMovieSoftSolver";
 import type { IAutoMovieMotionHumanObjectLegacyPlacement } from "./IAutoMovieMotionHumanObjectLegacyPlacement";
@@ -24,6 +25,15 @@ import type { IAutoMovieMotionHumanProp } from "./IAutoMovieMotionHumanProp";
  * the contact the object names instead of to coordinates written by hand.
  */
 export namespace IAutoMovieMotionHumanObject {
+  /** Select the attachment frame for a held or worn prop. */
+  export interface IGrip {
+    /** Selects a grip socket when `bone` is omitted. */
+    readonly side: AutoMovieHumanSide;
+
+    /** Selects the worn bone's origin and axes, regardless of `side`. */
+    readonly bone?: AutoMovieHumanoidBone;
+  }
+
   /**
    * An object as a prop of a performance: actions aim at its contacts by their
    * ids, hands grasp its handles, and it rides the hand that holds it. What is

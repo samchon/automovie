@@ -9,7 +9,7 @@ import { throwsError } from "../../internal/throwsError";
 const ROUNDING: number = 1e-12;
 
 /**
- * `inertializeOffset` decays a transition offset on Bollo's quintic (GDC 2018):
+ * `prepareInertializeOffset` decays a transition offset on Bollo's quintic (GDC 2018):
  * it starts at the offset `x0` with its velocity `v0`, ends at the decay time
  * `t1` with zero value, velocity and acceleration, and, unless passing through
  * is asked for, shortens `t1` to `-5 x0 / v0` for a velocity heading to zero so
@@ -36,17 +36,14 @@ const ROUNDING: number = 1e-12;
  * 6. A decay time of 0 is refused.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the quintic continuation, shorter no-cross decay, bounded pass-through, rate-only lobe, and invalid decay.
- * @evidence contracts/development/testing.md#behavioral-verification Calls `inertializeOffset` directly at the cut, selected interior times, before the cut, and at or after decay. The same closing offset tests both crossing policies.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares each offset once and reads it at the cut, selected interior times, before the cut, and at or after decay. The same closing offset tests both crossing policies.
  * @evidence contracts/development/testing.md#independent-expectations The hand-derived half-decay quintic gives 0.075 for the moving-away case. The no-cross clamp is 0.05/24 s. Pass-through overshoot is bounded by the excess closing rate times 256D/3125, the same quintic's peak rate-only factor at elapsed D/5.
  */
 export function test_engine_motion_inertialize_offset(): void {
   // 1. Moving away: the whole decay time.
-  const cut: IAutoMovieInertializeOffset.IState = AutoMovieEngineMotionSampling.inertializeOffset(
-    0.3,
-    1.2,
-    0.5,
-    0,
-  );
+  const movingAway: (t: number) => IAutoMovieInertializeOffset.IState =
+    AutoMovieEngineMotionSampling.prepareInertializeOffset(0.3, 1.2, 0.5);
+  const cut: IAutoMovieInertializeOffset.IState = movingAway(0);
   TestValidator.predicate(
     "value and velocity continue the cut",
     nclose(cut.value, 0.3, ROUNDING) &&
@@ -55,41 +52,37 @@ export function test_engine_motion_inertialize_offset(): void {
   );
   TestValidator.predicate(
     "the quintic at half the decay",
-    nclose(AutoMovieEngineMotionSampling.inertializeOffset(0.3, 1.2, 0.5, 0.25).value, 0.075, ROUNDING),
+    nclose(movingAway(0.25).value, 0.075, ROUNDING),
   );
   for (const elapsed of [0.5, 0.8])
-    TestValidator.equals(
-      `settled at ${elapsed} s`,
-      AutoMovieEngineMotionSampling.inertializeOffset(0.3, 1.2, 0.5, elapsed),
-      { value: 0, velocity: 0, duration: 0.5 },
-    );
+    TestValidator.equals(`settled at ${elapsed} s`, movingAway(elapsed), {
+      value: 0,
+      velocity: 0,
+      duration: 0.5,
+    });
 
   // 2. Heading to zero: clamped, never crossing.
   const clamp: number = 0.05 / 24;
-  const clamped: IAutoMovieInertializeOffset.IState = AutoMovieEngineMotionSampling.inertializeOffset(
-    0.01,
-    -24,
-    0.3,
-    0,
-  );
+  const clamped: (t: number) => IAutoMovieInertializeOffset.IState =
+    AutoMovieEngineMotionSampling.prepareInertializeOffset(0.01, -24, 0.3);
   TestValidator.predicate(
     "the clamp shortens the decay",
-    nclose(clamped.duration, clamp, 1e-15),
+    nclose(clamped(0).duration, clamp, 1e-15),
   );
   for (const share of [0.1, 0.5, 0.9])
     TestValidator.predicate(
       `the clamped offset stays positive at ${share} of its decay`,
-      AutoMovieEngineMotionSampling.inertializeOffset(0.01, -24, 0.3, share * clamp).value >= 0,
+      clamped(share * clamp).value >= 0,
     );
 
   // 3. Passing through: bounded overshoot.
-  const through: IAutoMovieInertializeOffset.IState = AutoMovieEngineMotionSampling.inertializeOffset(
-    0.01,
-    -24,
-    0.3,
-    0.06,
-    true,
-  );
+  const through: IAutoMovieInertializeOffset.IState =
+    AutoMovieEngineMotionSampling.prepareInertializeOffset(
+      0.01,
+      -24,
+      0.3,
+      true,
+    )(0.06);
   const bound: number = ((24 - (5 * 0.01) / 0.3) * 256 * 0.3) / 3125;
   TestValidator.predicate(
     "passing through overshoots within the bound",
@@ -97,24 +90,25 @@ export function test_engine_motion_inertialize_offset(): void {
   );
 
   // 4. A zero offset carried by a rate.
+  const rateOnly: (t: number) => IAutoMovieInertializeOffset.IState =
+    AutoMovieEngineMotionSampling.prepareInertializeOffset(0, 1, 0.3);
   TestValidator.predicate(
     "the lobe of a carried rate",
-    nclose(
-      AutoMovieEngineMotionSampling.inertializeOffset(0, 1, 0.3, 0.06).value,
-      (256 * 0.3) / 3125,
-      ROUNDING,
-    ) && AutoMovieEngineMotionSampling.inertializeOffset(0, 1, 0.3, 0.3).value === 0,
+    nclose(rateOnly(0.06).value, (256 * 0.3) / 3125, ROUNDING) &&
+      rateOnly(0.3).value === 0,
   );
 
   // 5. Before the cut.
   TestValidator.predicate(
     "before the cut",
-    nclose(AutoMovieEngineMotionSampling.inertializeOffset(0.3, 1.2, 0.5, -1).value, 0.3, ROUNDING),
+    nclose(movingAway(-1).value, 0.3, ROUNDING),
   );
 
   // 6. No decay time.
   TestValidator.predicate(
     "a decay time of 0 is refused",
-    throwsError(() => AutoMovieEngineMotionSampling.inertializeOffset(1, 0, 0, 0)),
+    throwsError(() =>
+      AutoMovieEngineMotionSampling.prepareInertializeOffset(1, 0, 0),
+    ),
   );
 }

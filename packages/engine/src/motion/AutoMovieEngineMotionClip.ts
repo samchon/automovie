@@ -19,6 +19,7 @@ import {
   type IAutoMovieMotionClipBridge,
   type IAutoMovieMotionKeyTolerance,
   type IAutoMovieMotionPose,
+  type IAutoMovieMotionPreparationSuccess,
   type IAutoMovieMotionToClip,
   type IAutoMovieNode,
   type IAutoMoviePlacement,
@@ -55,7 +56,6 @@ import { AutoMovieEngineHumanoidRestFrame } from "../rom/AutoMovieEngineHumanoid
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
-import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
@@ -1175,7 +1175,7 @@ export namespace AutoMovieEngineMotionClip {
   export function extractRoot(
     props: IExtractRoot,
   ):
-    | IAutoMovieEnginePrepared<IExtractedRoot>
+    | IAutoMovieMotionPreparationSuccess<IExtractedRoot>
     | IAutoMovieEngineRefusal<ExtractRootRefusal> {
     return pendingKernel("AutoMovieEngineMotionClip.extractRoot", [props]);
   }

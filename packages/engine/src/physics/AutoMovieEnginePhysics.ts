@@ -284,14 +284,13 @@ export namespace AutoMovieEnginePhysics {
     difference: IAutoMovieVector3;
   }
   /**
-   * Measure the signed distance between two admitted shapes and their parent
-   * poses.
+   * Prepare a signed distance reader for two admitted shapes.
    *
-   * @param poseA The first shape's parent pose, world metres.
-   * @param shapeA The first shape.
-   * @param poseB The second shape's parent pose, world metres.
-   * @param shapeB The second shape.
-   * @returns Metres, negative when the shapes overlap.
+   * Each pose places its shape's local transform in the world frame. The
+   * result is the least signed distance from either shape's wires to the
+   * opposite solid, less the wire's radius, in metres. A negative result
+   * measures wire penetration. A sphere uses its centre and a capsule its
+   * axis with their respective radii. Box and hull edges use zero radius.
    */
   export function preparePhysicalShapePairDistance(
     shapeA: IAutoMoviePhysicalShape,
@@ -538,12 +537,10 @@ export namespace AutoMovieEnginePhysics {
     };
   }
   /**
-   * Prepare the signed distance, metres, from a world segment to an admitted
-   * shape; the segment's ends and optional endpoint radii are the last stage,
-   * negative inside.
+   * Prepare segment distance against one admitted shape.
    *
-   * @param shape The admitted shape.
-   * @returns A reader of the shape's parent pose, world metres.
+   * The parent pose places the shape's local transform in the world frame.
+   * Bind that pose once to read multiple world segments at the same placement.
    */
   export function preparePhysicalShapeSegmentDistance(
     shape: IAutoMoviePhysicalShape,
@@ -552,14 +549,11 @@ export namespace AutoMovieEnginePhysics {
   }
 
   /**
-   * The signed distance from a prepared shape to a world segment, metres;
-   * negative inside. Interpolation scratch and contact results belong to each
-   * query.
+   * Read the signed distance from a world segment to the placed shape.
    *
-   * @param a The segment's first end, world metres.
-   * @param b The segment's second end, world metres.
-   * @param taper The segment's radii at its two ends, metres; absent, zero.
-   * @returns The signed distance, metres.
+   * The result is in metres, negative on overlap. Optional nonnegative radii
+   * correspond to `a` and `b` in metres. They interpolate linearly and are
+   * subtracted from the point distance before selecting the minimum.
    */
   export type ISegmentDistance = (
     a: IAutoMovieVector3,
@@ -857,25 +851,15 @@ export namespace AutoMovieEnginePhysics {
   }
 
   /**
-   * Bound the signed distance between two convex solids using GJK support
-   * points.
+   * Prepare a signed-distance query for live ordered cores and radii.
    *
-   * To read the same pair again, for example at the next instant of a sweep,
-   * prepare the `axis` one reading returned and pass it to the later ones. The
-   * first support is then read along it, and a pair it already shows apart
-   * beyond `floor` is settled by that one support of each solid (the warm start
-   * of Jolt's `GJKClosestPoint::GetClosestPoints`). The bounds stay valid for
-   * any axis; a different axis can end on different, equally valid bounds, so
-   * derive it from prepared readings, never from the order of queries.
+   * The optional finite floor is inclusive. The reader can stop as soon as
+   * its lower endpoint reaches the floor or its upper endpoint falls below
+   * it. A missing, zero or nonfinite seed starts at the first vertex pair.
+   * Pass a previous axis explicitly when the pair order and frame agree.
    *
-   * @param a One solid.
-   * @param b The other solid.
-   * @param floor Optional distance at which the query may stop once decided.
-   * @param axis Optional direction from `b` toward `a` to start from, any
-   *   nonzero length, such as an earlier result's `axis`.
-   * @returns Signed distance bounds; the lower bound is negative infinity when
-   *   the cores meet. Where they are apart, `axis` is the direction the query
-   *   ended on.
+   * @param floor Clearance in metres, or omit it to use the GJK gap stop.
+   * @returns A reader of two solids and an optional B-to-A seed direction.
    */
   export function preparePhysicalShapeGjk(
     floor?: number,
@@ -886,10 +870,31 @@ export namespace AutoMovieEnginePhysics {
   ) => AutoMovieEnginePhysicsGjkTypes.IBound {
     return physicalShapeGjkImplementation.preparePhysicalShapeGjk(floor);
   }
+
   /**
-   * Closest distance and a witness on the second support-mapped solid. Uses the
-   * same simplex reduction as the point/radius query. Original second-solid
-   * vertices are retained alongside the simplex for its witness.
+   * Prepare the local geometry and inclusive clearance floor of a fixed pair.
+   *
+   * Read at two parent poses in a common frame, with an optional B-to-A seed.
+   * The bounds cover the composed rigid placements in metres. Each read owns
+   * its simplex and proof axis.
+   */
+  export function preparePhysicalShapeGjkPair(
+    a: IAutoMoviePhysicalShape,
+    b: IAutoMoviePhysicalShape,
+    floor?: number,
+  ): AutoMovieEnginePhysicsGjkTypes.PlacedPairBounds {
+    return physicalShapeGjkImplementation.preparePhysicalShapeGjkPair(
+      a,
+      b,
+      floor,
+    );
+  }
+
+  /**
+   * Estimate the nonnegative distance and a witness on the second solid.
+   *
+   * The cold simplex starts with A(-Y) and B(+Y). The witness can lie inside
+   * the second solid at overlap. The stopping tolerance is in metres.
    */
   export function physicalShapeGjkWitness(
     a: AutoMovieEnginePhysicsGjkTypes.Support,
@@ -908,9 +913,8 @@ export namespace AutoMovieEnginePhysics {
    * box's corners or a hull's vertices in the world, widened by the sphere's or
    * the capsule's radius.
    *
-   * @param pose The shape's parent pose, world metres.
-   * @param shape The shape.
-   * @returns The solid.
+   * @param shape The fixed local shape.
+   * @returns A solid reader at a parent pose in world metres.
    */
   export function preparePhysicalShapeGjkSolid(
     shape: IAutoMoviePhysicalShape,
@@ -924,13 +928,11 @@ export namespace AutoMovieEnginePhysics {
    * turned into the shape's frame and one support point taken there (a box by
    * the direction's signs, a capsule from its nearer axis end, a hull by one
    * scan), so no vertex is placed in the world until it is the answer, unlike
-   * `physicalShapeGjkSolid`, which places every vertex. JoltPhysics 7f019b7,
+   * `preparePhysicalShapeGjkSolid`, which places every vertex. JoltPhysics 7f019b7,
    * `Jolt/Geometry/ConvexSupport.h`, `TransformedConvexObject`.
    *
-   * @param pose The shape's parent pose, world metres.
-   * @param shape The shape.
-   * @returns The farthest point of the placed shape along a world direction,
-   *   world metres; the sphere's and capsule's radius included.
+   * @param shape The fixed local shape.
+   * @returns A support reader at a parent pose, including the widening radius.
    */
   export function preparePhysicalShapeGjkSupport(
     shape: IAutoMoviePhysicalShape,
@@ -939,23 +941,31 @@ export namespace AutoMovieEnginePhysics {
   ) => AutoMovieEnginePhysicsGjkTypes.Support {
     const radius: number =
       shape.kind === "sphere" || shape.kind === "capsule" ? shape.radius : 0;
+    const own: IAutoMovieRigidTransform = {
+      position: { ...shape.transform.position },
+      rotation: { ...shape.transform.rotation },
+    };
     function core(): (d: IAutoMovieVector3) => IAutoMovieVector3 {
       if (shape.kind === "sphere") return () => ({ x: 0, y: 0, z: 0 });
-      if (shape.kind === "capsule")
+      if (shape.kind === "capsule") {
+        const halfLength: number = shape.halfLength;
         return (d) => ({
           x: 0,
-          y: d.y >= 0 ? shape.halfLength : -shape.halfLength,
+          y: d.y >= 0 ? halfLength : -halfLength,
           z: 0,
         });
+      }
       if (shape.kind === "box") {
-        const h: IAutoMovieVector3 = shape.halfExtents;
+        const h: IAutoMovieVector3 = { ...shape.halfExtents };
         return (d) => ({
           x: d.x >= 0 ? h.x : -h.x,
           y: d.y >= 0 ? h.y : -h.y,
           z: d.z >= 0 ? h.z : -h.z,
         });
       }
-      const points: readonly IAutoMovieVector3[] = shape.points;
+      const points: readonly IAutoMovieVector3[] = shape.points.map((point) => ({
+        ...point,
+      }));
       return (d) => {
         let best: IAutoMovieVector3 = points[0]!;
         let most: number = -Infinity;
@@ -975,16 +985,13 @@ export namespace AutoMovieEnginePhysics {
     ): AutoMovieEnginePhysicsGjkTypes.Support => {
       const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         pose.rotation,
-        shape.transform.rotation,
+        own.rotation,
       );
       const inverse: IAutoMovieQuaternion =
         AutoMovieEngineQuaternion.inverse(rotation);
       const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         pose.position,
-        AutoMovieEngineQuaternion.rotateVector(
-          pose.rotation,
-          shape.transform.position,
-        ),
+        AutoMovieEngineQuaternion.rotateVector(pose.rotation, own.position),
       );
       return (direction: IAutoMovieVector3): IAutoMovieVector3 => {
         const d: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -3087,47 +3094,13 @@ export namespace AutoMovieEnginePhysics {
   }
 
   /**
-   * Where a world segment comes nearest an admitted sphere, Y capsule, oriented
-   * box or convex hull placed by a parent pose: the signed distance, negative
-   * when the segment enters the shape, the point of the shape's surface there,
-   * the outward normal at that point and the point of the segment. A segment
-   * whose two ends coincide is a point, so this is also the point query.
+   * Prepare a surface witness reader for world segments.
    *
-   * The shape's frame is the parent pose composed with the shape's own
-   * transform, as in `physicalShapeBounds`. A sphere is its centre and a
-   * capsule its axis segment, each widened by the radius, so both reduce to the
-   * closest points between two segments (`closestPointsBetweenSegments`, Eberly
-   * 2023); the normal runs from the axis point to the segment point. A hull's
-   * nearest or deepest segment parameter is exact from `physicalHullSegment`. A
-   * box is convex, so its signed distance is convex along the segment, and 44
-   * golden-section steps narrow the segment's unit parameter below 1e-9 before
-   * the least of both ends and the two final probes is taken. The point and the
-   * normal are read at that parameter from the box's exact signed distance or
-   * from `physicalHullNearest`.
-   *
-   * When the segment passes through a sphere's centre or a capsule's axis, no
-   * direction is nearest; the normal is then the shape's local X axis, a
-   * direction perpendicular to a capsule's axis.
-   *
-   * A segment widened by a radius that runs linearly from one end to the other
-   * (a tapered capsule, the round cone of a limb that narrows toward its far
-   * joint) is read by the same search: its signed distance is the least over
-   * the segment's points of the point's signed distance less the radius there.
-   * The point's distance to a convex shape is convex along the segment (the
-   * distance to a convex set is a convex function and the segment's points are
-   * affine in the parameter), and the radius is affine in it, so the difference
-   * is convex and the golden-section search finds its minimum for every shape
-   * kind, a sphere and a capsule included.
-   *
-   * @param pose The shape's parent pose, world metres.
-   * @param shape The admitted shape.
-   * @param a One end of the segment, world metres.
-   * @param b The other end, world metres.
-   * @param taper The radii the segment is widened by at `a` and at `b`, metres,
-   *   not negative; absent for the bare segment.
-   * @returns The signed distance in metres (less the widening, for a tapered
-   *   segment), the surface point, the outward unit normal and the segment
-   *   point, all in the world frame.
+   * The parent pose places the shape's local transform in the world frame.
+   * Coincident segment ends query a point. Optional nonnegative radii in metres
+   * interpolate from the first end to the second and reduce the point distance
+   * before minimization. A bare segment on a sphere's centre or a capsule's
+   * axis uses the shape's local X direction for the normal.
    */
   export function preparePhysicalShapeNearest(
     shape: IAutoMoviePhysicalShape,
@@ -3137,48 +3110,6 @@ export namespace AutoMovieEnginePhysics {
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
   ) => IAutoMoviePhysicalShapeNearest.IResult {
-    /*
-     * Where a world segment comes nearest an admitted sphere, Y capsule, oriented
-     * box or convex hull placed by a parent pose: the signed distance, negative
-     * when the segment enters the shape, the point of the shape's surface there,
-     * the outward normal at that point and the point of the segment. A segment
-     * whose two ends coincide is a point, so this is also the point query.
-     *
-     * The shape's frame is the parent pose composed with the shape's own transform,
-     * as in `physicalShapeBounds`. A sphere is its centre and a capsule its axis
-     * segment, each widened by the radius, so both reduce to the closest points
-     * between two segments (`closestPointsBetweenSegments`, Eberly 2023); the
-     * normal runs from the axis point to the segment point. A hull's nearest or
-     * deepest segment parameter is exact from `physicalHullSegment`. A box is
-     * convex, so its signed distance is convex along the segment, and 44
-     * golden-section steps narrow the segment's unit parameter below 1e-9 before
-     * the least of both ends and the two final probes is taken. The point and the
-     * normal are read at that parameter from the box's exact signed distance or
-     * from `physicalHullNearest`.
-     *
-     * When the segment passes through a sphere's centre or a capsule's axis, no
-     * direction is nearest; the normal is then the shape's local X axis, a
-     * direction perpendicular to a capsule's axis.
-     *
-     * A segment widened by a radius that runs linearly from one end to the other (a
-     * tapered capsule, the round cone of a limb that narrows toward its far joint)
-     * is read by the same search: its signed distance is the least over the
-     * segment's points of the point's signed distance less the radius there. The
-     * point's distance to a convex shape is convex along the segment (the distance
-     * to a convex set is a convex function and the segment's points are affine in
-     * the parameter), and the radius is affine in it, so the difference is convex
-     * and the golden-section search finds its minimum for every shape kind, a
-     * sphere and a capsule included.
-     * Parameter pose: The shape's parent pose, world metres.
-     * Parameter shape: The admitted shape.
-     * Parameter a: One end of the segment, world metres.
-     * Parameter b: The other end, world metres.
-     * Parameter taper: The radii the segment is widened by at `a` and at `b`, metres,
-     * not negative; absent for the bare segment.
-     * Returns: The signed distance in metres (less the widening, for a tapered
-     * segment), the surface point, the outward unit normal and the segment point,
-     * all in the world frame.
-     */
     const nearestAt: ReturnType<
       typeof physicalShapeQueryImplementation.prepareNearest
     > = physicalShapeQueryImplementation.prepareNearest(shape, taper);
@@ -11014,7 +10945,7 @@ export namespace AutoMovieEnginePhysics {
 
   /** The result of `physicalShapeGjkWitness`. */
   export interface IPhysicalShapeGjkWitnessResult {
-    /** The closest distance between the two solids. */
+    /** Estimated nonnegative distance, metres. */
     distance: number;
     /** The witness point on the second solid. */
     point: IAutoMovieVector3;

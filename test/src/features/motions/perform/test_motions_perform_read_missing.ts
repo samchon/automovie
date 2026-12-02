@@ -1,60 +1,131 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPerformer,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanProp,
+} from "@automovie/interface";
 import {
-  HumanPerformanceReadMissing
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceReadMissing";
-import {
-  AutoMovieMotionHumanRefusal
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
+import { captureRefusal } from "../../internal/captureRefusal";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+
 /**
- * `HumanPerformanceReadMissing` refuses a read of a performer or prop the
- * performance does not have, offering the ones it has.
+ * Missing subjects are refused at the boundary that needs them.
  *
  * Scenarios:
  *
- * 1. A missing performer is a `participant` refusal on the axis `performer`, its
- *    value the name and its alternatives the performers.
- * 2. A missing prop is an `affordance` refusal on the axis `prop`.
- * 3. A given axis replaces the default.
+ * 1. Pose and prop readers bind an unknown id and refuse at any film second.
+ * 2. The immediate prop state reader refuses the same id while binding it.
+ * 3. Binding a prop from an action parameter uses that parameter's axis.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names missing performer and prop refusal kinds, their default axes, available alternatives, and the explicit axis override.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the missing-reference owner with three literal requests and inspects the returned `AutoMovieMotionHumanRefusal` instance, kind, axis, value and alternatives where applicable.
- * @evidence contracts/development/testing.md#independent-expectations The missing performer ghost reports participant on performer and offers a and b. The missing cup reports affordance on prop and offers mug. Supplying target.subject changes only the axis fields asserted for that variant.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the performer and prop refusal kinds, axes, alternatives, and the distinction between binding and sampling.
+ * @evidence contracts/development/testing.md#behavioral-verification Binds public display readers by id, samples them at two seconds, then exercises the immediate state binder and the authored template's named prop binder.
+ * @evidence contracts/development/testing.md#independent-expectations Ghost is a missing performer with alternatives a and b. Cup is a missing prop with alternative mug. The explicitly named target.subject parameter supplies the action refusal's axis and that performance has no props to offer.
  */
-export function test_motions_perform_read_missing(): void {
-  const performer = HumanPerformanceReadMissing("performer", "ghost", [
-    "a",
-    "b",
-  ]);
-  TestValidator.predicate(
-    "a missing performer",
-    performer instanceof AutoMovieMotionHumanRefusal &&
-      performer.kind === "participant" &&
-      performer.axis === "performer" &&
-      performer.value === "ghost" &&
-      performer.feasible?.kind === "alternatives" &&
-      performer.feasible.values.join() === "a,b",
+export async function test_motions_perform_read_missing(): Promise<void> {
+  const a: IAutoMovieMotionHumanPerformer = {
+    subject: "a",
+    body: await humanFixtureBody("m-average"),
+    at: { x: 0, y: 0, z: 0 },
+    yaw: 0,
+    proficiency: { type: "level", level: "trained" },
+  };
+  const performers: IAutoMovieMotionHumanPerformer[] = [
+    a,
+    { ...a, subject: "b" },
+  ];
+  const mug: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
+    "mug",
+    { affordances: [] },
+    { type: "floor", at: { x: 0, y: 0, z: 1 }, yaw: 0 },
   );
-  const prop = HumanPerformanceReadMissing("prop", "cup", ["mug"]);
-  TestValidator.predicate(
-    "a missing prop",
-    prop instanceof AutoMovieMotionHumanRefusal &&
-      prop.kind === "affordance" &&
-      prop.axis === "prop" &&
-      prop.value === "cup" &&
-      prop.feasible?.kind === "alternatives" &&
-      prop.feasible.values.join() === "mug",
-  );
-  const axis = HumanPerformanceReadMissing(
+  const display: AutoMovieMotionHumanPerformance =
+    new AutoMovieMotionHumanPerformance({
+      seed: "read-missing",
+      performers,
+      props: [mug],
+      composition: AutoMovieMotionHumanChain.subject("a").node,
+    });
+  const pose: ReturnType<typeof display.pose> = display.pose("ghost");
+  const prop: ReturnType<typeof display.prop> = display.prop("cup");
+  for (const seconds of [0, 2]) {
+    expectRefusal(
+      `missing performer at ${seconds} s`,
+      () => pose(seconds),
+      "participant",
+      "performer",
+      "ghost",
+      ["a", "b"],
+    );
+    expectRefusal(
+      `missing prop at ${seconds} s`,
+      () => prop(seconds),
+      "affordance",
+      "prop",
+      "cup",
+      ["mug"],
+    );
+  }
+  expectRefusal(
+    "missing prop state at binding",
+    () => display.state("cup"),
+    "affordance",
     "prop",
     "cup",
-    [],
-    "target.subject",
+    ["mug"],
   );
-  TestValidator.predicate(
-    "a given axis",
-    axis instanceof AutoMovieMotionHumanRefusal &&
-      axis.axis === "target.subject" &&
-      axis.kind === "affordance",
+  const chain: AutoMovieMotionHumanChain = AutoMovieMotionHumanChain.subject(
+    "a",
+  ).play({
+    name: "inspect",
+    params: { "target.subject": "cup" },
+    template: bindTarget,
+  });
+  expectRefusal(
+    "the authored target parameter supplies the axis at binding",
+    () =>
+      new AutoMovieMotionHumanPerformance({
+        seed: "read-missing",
+        performers,
+        composition: chain.node,
+      }),
+    "affordance",
+    "target.subject",
+    "cup",
+    [],
+  );
+}
+
+/** Bind the authored prop without sampling a frame. */
+function bindTarget(
+  context: IAutoMovieMotionHumanActionContext<{ "target.subject": string }>,
+): IAutoMovieMotionHumanPrepared {
+  context.prop(context.params["target.subject"]);
+  throw new Error("Binding an undeclared prop must refuse");
+}
+
+/** Compare the typed refusal raised by binding or sampling. */
+function expectRefusal(
+  label: string,
+  read: () => unknown,
+  kind: AutoMovieMotionHumanRefusal["kind"],
+  axis: string,
+  value: string,
+  alternatives: string[],
+): void {
+  const error: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    read,
+  );
+  TestValidator.equals(
+    label,
+    [error?.kind, error?.axis, error?.value, error?.feasible],
+    [kind, axis, value, { kind: "alternatives", values: alternatives }],
   );
 }

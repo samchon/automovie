@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { walkPaced } from "../../../../../packages/motions/src/compose/locomotion/walkPaced";
+import { prepareWalkPaced } from "../../../../../packages/motions/src/compose/locomotion/walkPaced";
 import { nclose } from "../../internal/nclose";
 import type { IWalkStationPlan } from "../../../../../packages/motions/src/compose/locomotion/walkStation";
 
@@ -9,7 +9,7 @@ import type { IWalkStationPlan } from "../../../../../packages/motions/src/compo
 const ROUNDING: number = 1e-12;
 
 /**
- * `walkPaced` plays a stepping plan on a tabulated clock: at film second `t`
+ * `prepareWalkPaced` plays a stepping plan on a tabulated clock: at film second `t`
  * the body is where the plan has it at the plan second the table interpolates
  * linearly there, and each event, contact window and decisive instant moves to
  * the first film second that reaches it.
@@ -32,17 +32,17 @@ const ROUNDING: number = 1e-12;
  */
 export function test_motions_actions_walk_paced(): void {
   const plan: IWalkStationPlan = {
-    duration: 2,
+    end: 2,
     events: [
-      { name: "strike", share: 0.25 },
-      { name: "touch", share: 0.75 },
+      { name: "strike", ratio: 0.25 },
+      { name: "touch", ratio: 0.75 },
     ],
     contacts: [
       {
         part: "leftFoot",
         kind: "plant",
-        from: 0.5,
-        to: 1,
+        start: 0.5,
+        end: 1,
         support: { kind: "ground" },
       },
     ],
@@ -56,21 +56,21 @@ export function test_motions_actions_walk_paced(): void {
       limbs: {},
     }),
   };
-  const paced: IWalkStationPlan = walkPaced(plan, 0.5, [0, 0, 0.5, 1, 1, 2]);
+  const paced: IWalkStationPlan = prepareWalkPaced(plan, 0.5, [0, 0, 0.5, 1, 1, 2]);
   TestValidator.predicate(
     "the clock",
-    nclose(paced.duration, 2.5, ROUNDING) &&
+    nclose(paced.end, 2.5, ROUNDING) &&
       nclose(paced.posture(0.75).root.x, 0.25, ROUNDING) &&
       nclose(paced.posture(1.6).root.x, 1, ROUNDING) &&
       nclose(paced.posture(2.25).root.x, 1.5, ROUNDING),
   );
   TestValidator.predicate(
     "the moved instants",
-    nclose(paced.events[0]!.share, 0.4, ROUNDING) &&
-      nclose(paced.contacts[0]!.from, 0.6, ROUNDING) &&
-      nclose(paced.contacts[0]!.to, 1, ROUNDING) &&
+    nclose(paced.events[0]!.ratio, 0.4, ROUNDING) &&
+      nclose(paced.contacts[0]!.start, 0.6, ROUNDING) &&
+      nclose(paced.contacts[0]!.end, 1, ROUNDING) &&
       paced.contact === "touch" &&
-      nclose(paced.events[1]!.share, 2.25 / 2.5, ROUNDING),
+      nclose(paced.events[1]!.ratio, 2.25 / 2.5, ROUNDING),
   );
-  TestValidator.predicate("one entry", walkPaced(plan, 0.5, [0]) === plan);
+  TestValidator.predicate("one entry", prepareWalkPaced(plan, 0.5, [0]) === plan);
 }

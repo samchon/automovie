@@ -2,7 +2,6 @@ import {
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionMechanism,
   type AutoMovieEngineMotionPath,
-  type IAutoMovieEnginePrepared,
   type IAutoMovieEngineRefusal,
 } from "@automovie/engine";
 import type {
@@ -11,6 +10,7 @@ import type {
   IAutoMovieJoint,
   IAutoMovieJointCoupling,
   IAutoMovieJointCouplingTable,
+  IAutoMovieMotionPreparationSuccess,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -227,17 +227,20 @@ export function test_engine_motion_mechanism(): void {
     findings.push("a linear cam keeps more than two points");
 
   // 6. Along a straight path on +X.
-  const placed: IAutoMovieRigidTransform = AutoMovieEngineMotionMechanism.along(
-    { path: line(), ratio: 0.5, offset: 1 },
-    4,
-  );
+  const placeAlong: (value: number) => IAutoMovieRigidTransform =
+    AutoMovieEngineMotionMechanism.prepareAlong({
+      path: line(),
+      ratio: 0.5,
+      offset: 1,
+    });
+  const placed: IAutoMovieRigidTransform = placeAlong(4);
   if (!nclose(placed.position.x, 3, 1e-12) || placed.position.y !== 0)
     findings.push(`along: ${JSON.stringify(placed.position)}`);
 
   TestValidator.equals("mechanism findings", findings, []);
 
   function admitted<Value>(
-    result: IAutoMovieEnginePrepared<Value> | IAutoMovieEngineRefusal,
+    result: IAutoMovieMotionPreparationSuccess<Value> | IAutoMovieEngineRefusal,
   ): Value {
     if (result.success === false)
       throw new Error(`refused ${result.type} at ${result.axis}`);
@@ -246,7 +249,9 @@ export function test_engine_motion_mechanism(): void {
 
   function refused(
     label: string,
-    result: IAutoMovieEnginePrepared<unknown> | IAutoMovieEngineRefusal,
+    result:
+      | IAutoMovieMotionPreparationSuccess<unknown>
+      | IAutoMovieEngineRefusal,
     type: string,
     axis: string,
   ): void {
@@ -271,11 +276,19 @@ export function test_engine_motion_mechanism(): void {
       leaderJoint,
       followerJoint,
     );
-    const value: number = travel(
-      reader,
-      new Map([["driver", leader]]),
-      followerJoint,
-    );
+    const driver: number = reader.bones.indexOf("driver");
+    const markSlot: number = reader.bones.indexOf("mark");
+    const travels: (number | undefined)[] = [];
+    travels[driver] = leader;
+    // The follower's mark stands 1 m along +X. Under its travel, the mark
+    // translates along +X for a slide and swings about +Z for a turn.
+    const mark: IAutoMovieVector3 = reader
+      .demand(["mark"])
+      .read(undefined, undefined, travels, [driver])[markSlot]!.translation;
+    const value: number =
+      followerJoint === "prismatic"
+        ? mark.x - 1
+        : (Math.atan2(mark.y, mark.x) * 180) / Math.PI;
     if (!nclose(value, expected, 1e-12))
       findings.push(`${label}: ${value} against ${expected}`);
   }
@@ -291,9 +304,13 @@ export function test_engine_motion_mechanism(): void {
       "revolute",
       "prismatic",
     );
+    const follower: number = reader.bones.indexOf("follower");
+    const tipSlot: number = reader.bones.indexOf("tip");
+    const travels: (number | undefined)[] = [];
+    travels[follower] = slider;
     const tip: IAutoMovieVector3 = reader
-      .read(undefined, undefined, new Map([["follower", slider]]))
-      .get("tip")!.translation;
+      .demand(["tip"])
+      .read(undefined, undefined, travels, [follower])[tipSlot]!.translation;
     // The tip stands 1 m along +X from the driver's axis, turned by the crank.
     const radians: number = (crank * Math.PI) / 180;
     if (
@@ -358,23 +375,6 @@ function link(
     },
     joint,
   };
-}
-
-/*
- * The follower's value read back from the mark it carries 1 m along +X: a
- * slide moves the mark along +X, a turn swings it about +Z.
- */
-function travel(
-  reader: IAutoMovieArticulatedRigReader<string>,
-  travels: ReadonlyMap<string, number>,
-  follower: "revolute" | "prismatic",
-): number {
-  const mark: IAutoMovieVector3 = reader
-    .read(undefined, undefined, travels)
-    .get("mark")!.translation;
-  return follower === "prismatic"
-    ? mark.x - 1
-    : (Math.atan2(mark.y, mark.x) * 180) / Math.PI;
 }
 
 function table(

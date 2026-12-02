@@ -120,7 +120,10 @@ export namespace hingedSwivelAhead {
    * readers stay deferred. The deviation stays the bound it was.
    */
   export function settle(scored: IScore): IDeferred {
-    if (!legal(scored))
+    if (
+      (scored.exact === undefined && scored.tiebreak === undefined) ||
+      !legal(scored)
+    )
       return { exact: scored.exact, tiebreak: scored.tiebreak };
     const deviation: number | undefined = scored.exact?.();
     const key: number | undefined = scored.tiebreak?.();

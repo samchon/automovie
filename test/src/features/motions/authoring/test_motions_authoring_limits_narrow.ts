@@ -1,192 +1,211 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanBody,
+  AutoMovieMotionHumanLimits,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanLimits } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanBody } from "../../../../../packages/motions/src/body/AutoMovieMotionHumanBody";
-import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
+
+/** The fixed phase boundaries used by the narrowing requests. */
+type Instant = "a" | "b" | "c" | "start" | "end";
 
 /**
- * `AutoMovieMotionHumanLimits.narrow` returns a part carrying one joint limit
- * over its window's seconds, writing no channel, and refuses a range that
- * widens the body's own or holds no angle, and a reversed window.
- *
- * On the average man, with fixed phases `a` (0.5 s), `b` (1 s) and `c`
- * (0.5 s), so `b` opens at 0.5 s and `c` at 1.5 s:
+ * Pins joint narrowing from the command through the prepared motion and body.
  *
  * Scenarios:
  *
- * 1. The left elbow's flexion narrowed to the middle half of the body's range
- *    from `b` to `c` gives one limit, the joints as given, from exactly 0.5 to
- *    exactly 1.5 s, and no primitive, modifier, event, claim or default.
- * 2. Boundaries: a range equal to the body's own is accepted, and so is a
- *    window that opens and closes at one instant.
- * 3. The part reaches the act's plan: its `limits` are the part's.
- * 4. Refusals, each `parameter`: a maximum 1e-6 degrees past the body's on
- *    `joints.leftLowerArm.flexion`, offering the body's range in degrees; a
- *    minimum 1e-6 degrees below it on the same axis; a twist narrowed to
- *    no range (minimum above maximum) on `joints.leftLowerArm.twist`; a window
- *    from `c` back to `b` on `to`.
- * 5. The same call twice gives the same part, and the same refusal twice the
- *    same axis.
- * 6. The body the performance fits on while the limit holds
- *    (`AutoMovieMotionHumanBody.narrow`): its ranges read the narrowed elbow
- *    and every other joint's own, its measure is the body's; the same ranges
- *    give the same body, narrowing it again narrows its source, and no range
- *    gives the source back.
+ * 1. Fixed phases of 0.5, 1 and 0.5 s bound the middle half of elbow flexion.
+ * 2. The full joint range and an instantaneous window are admitted.
+ * 3. Composition carries the same limit without adding tracks or events.
+ * 4. Either wider endpoint, an empty twist and a reversed window are refused.
+ * 5. Repeating a request yields the same limit or refusal.
+ * 6. Narrowing keeps the body's measure and starts from its original rig.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the carried limit, the accepted boundaries, the plan's report, each refusal axis and determinism.
- * @evidence contracts/development/testing.md#behavioral-verification Calls the public owner on the stored body and composes its part into an act.
- * @evidence contracts/development/testing.md#independent-expectations The body's range comes from `Limits.of`, the window's seconds are the sums of the fixed phase lengths, and each refused range is the body's own moved past one end by 1e-6 degrees.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the carried limit, accepted boundaries, refusal conditions, determinism and body narrowing.
+ * @evidence contracts/development/testing.md#behavioral-verification Uses the package exports on a stored body and composes the part with the entry base.
+ * @evidence contracts/development/testing.md#independent-expectations The stored forearm has no rig constraint. The default elbow flexion is 0 to 150 degrees, giving quartiles of 37.5 and 112.5 degrees. Phase sums give the window from 0.5 to 1.5 seconds.
  */
 export async function test_motions_authoring_limits_narrow(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(body, {});
-  const phases: IAutoMovieMotionHumanPhases<string> = AutoMovieMotionHumanPhases.sequence(
-    context,
-    {
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
+  );
+  const phases: IAutoMovieMotionHumanPhases<Instant> =
+    AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "a", length: 0.5, fixed: true, event: false },
         { name: "b", length: 1, fixed: true, event: false },
         { name: "c", length: 0.5, fixed: true, event: false },
       ],
-    },
-  );
-  const own: IAutoMovieMotionHumanLimits.IJoint =
-    AutoMovieMotionHumanLimits.of(context).joints.leftLowerArm!;
-  const span: number = own.flexion.maximum - own.flexion.minimum;
+    });
+  const own: IAutoMovieMotionHumanLimits.IJoint = {
+    flexion: { minimum: 0, maximum: 150 },
+    abduction: { minimum: 0, maximum: 0 },
+    twist: { minimum: -90, maximum: 90 },
+  };
   const middle: IAutoMovieMotionHumanLimits.IJoint = {
     ...own,
-    flexion: {
-      minimum: own.flexion.minimum + span / 4,
-      maximum: own.flexion.maximum - span / 4,
-    },
+    flexion: { minimum: 37.5, maximum: 112.5 },
   };
-  const narrow = (
+
+  /** Use the same occurrence and phases for each requested joint window. */
+  function narrow(
     joint: IAutoMovieMotionHumanLimits.IJoint,
-    from: string = "b",
-    to: string = "c",
-  ): IAutoMovieMotionHumanAuthoring.IPart =>
-    AutoMovieMotionHumanLimits.narrow(context, {
+    start: Instant = "b",
+    end: Instant = "c",
+  ): IAutoMovieMotionHumanPreparedPart {
+    return AutoMovieMotionHumanLimits.narrow(context, {
       phases,
       joints: { leftLowerArm: joint },
-      from,
-      to,
+      start,
+      end,
     });
+  }
 
-  // 1. One limit over the window's seconds, nothing else.
-  const part: IAutoMovieMotionHumanAuthoring.IPart = narrow(middle);
-  TestValidator.predicate(
-    "one limit, the joints as given, from 0.5 to 1.5 s, and no writer",
-    part.limits !== undefined &&
-      part.limits.length === 1 &&
-      part.limits[0]!.from === 0.5 &&
-      part.limits[0]!.to === 1.5 &&
-      part.limits[0]!.joints.leftLowerArm === middle &&
-      part.primitives.length === 0 &&
-      part.modifiers.length === 0 &&
-      part.events.length === 0 &&
-      part.claims.length === 0 &&
-      part.defaults.length === 0,
+  const part: IAutoMovieMotionHumanPreparedPart = narrow(middle);
+  TestValidator.equals("one limit from 0.5 to 1.5 s", part.limits, [
+    { start: 0.5, end: 1.5, joints: { leftLowerArm: middle } },
+  ]);
+  TestValidator.equals(
+    "the limit writes no motion or report entries",
+    [
+      part.tracks.length,
+      part.inputs.length,
+      part.events.length,
+      part.contacts.length,
+      part.claims.length,
+      part.defaults.length,
+      part.variations.length,
+      part.modifiers?.length ?? 0,
+    ],
+    [0, 0, 0, 0, 0, 0, 0, 0],
+  );
+  TestValidator.equals("the full body range is accepted", narrow(own).limits, [
+    { start: 0.5, end: 1.5, joints: { leftLowerArm: own } },
+  ]);
+  TestValidator.equals(
+    "one instant is accepted",
+    narrow(own, "b", "b").limits,
+    [{ start: 0.5, end: 0.5, joints: { leftLowerArm: own } }],
   );
 
-  // 2. Boundaries.
-  const instant: IAutoMovieMotionHumanAuthoring.IPart = narrow(own, "b", "b");
-  TestValidator.predicate(
-    "the body's own range and a one-instant window are accepted",
-    narrow(own).limits?.length === 1 &&
-      instant.limits?.[0]?.from === 0.5 &&
-      instant.limits?.[0]?.to === 0.5,
+  const base: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanBase.entered(context, { phases });
+  const motion: IAutoMovieMotionHumanPrepared =
+    AutoMovieMotionHumanAuthoring.prepare(context, {
+      phases,
+      base,
+      parts: [part],
+    });
+  TestValidator.equals(
+    "the prepared motion carries the same limit",
+    motion.limits,
+    part.limits,
   );
 
-  // 3. The act's plan reports it.
-  const plan: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanAuthoring.act(context, {
-    phases,
-    base: syntheticHumanPlan({ duration: 2 }),
-    parts: [part],
-  });
-  TestValidator.predicate(
-    "the plan's limits are the part's",
-    plan.limits !== undefined &&
-      plan.limits.length === 1 &&
-      plan.limits[0] === part.limits![0],
-  );
+  /** Capture only the command's typed refusal. */
+  function refused(task: () => unknown): AutoMovieMotionHumanRefusal | null {
+    return captureRefusal(AutoMovieMotionHumanRefusal, task);
+  }
 
-  // 4. Refusals.
-  const refused = (
-    task: () => unknown,
-  ): AutoMovieMotionHumanRefusal | null => captureRefusal(AutoMovieMotionHumanRefusal, task);
   const wider: AutoMovieMotionHumanRefusal | null = refused(() =>
-    narrow({ ...own, flexion: { ...own.flexion, maximum: own.flexion.maximum + 1e-6 } }),
+    narrow({ ...own, flexion: { minimum: 0, maximum: 150 + 1e-6 } }),
   );
   const lower: AutoMovieMotionHumanRefusal | null = refused(() =>
-    narrow({ ...own, flexion: { ...own.flexion, minimum: own.flexion.minimum - 1e-6 } }),
+    narrow({ ...own, flexion: { minimum: -1e-6, maximum: 150 } }),
   );
   const empty: AutoMovieMotionHumanRefusal | null = refused(() =>
     narrow({ ...own, twist: { minimum: 10, maximum: -10 } }),
   );
-  const reversed: AutoMovieMotionHumanRefusal | null = refused(() => narrow(middle, "c", "b"));
-  TestValidator.predicate(
-    "a widened maximum is refused on the axis, offering the body's range",
-    wider !== null &&
-      wider.kind === "parameter" &&
-      wider.axis === "joints.leftLowerArm.flexion" &&
-      wider.feasible?.kind === "range" &&
-      wider.feasible.minimum === own.flexion.minimum &&
-      wider.feasible.maximum === own.flexion.maximum &&
-      wider.feasible.unit === "degrees",
+  const reversed: AutoMovieMotionHumanRefusal | null = refused(() =>
+    narrow(middle, "c", "b"),
   );
-  TestValidator.predicate(
-    "a widened minimum and an empty twist are refused on their axes",
-    lower?.kind === "parameter" &&
-      lower.axis === "joints.leftLowerArm.flexion" &&
-      empty?.kind === "parameter" &&
-      empty.axis === "joints.leftLowerArm.twist",
+  TestValidator.equals(
+    "refused parameter axes",
+    [
+      [wider?.kind, wider?.axis],
+      [lower?.kind, lower?.axis],
+      [empty?.kind, empty?.axis],
+      [reversed?.kind, reversed?.axis],
+    ],
+    [
+      ["parameter", "joints.leftLowerArm.flexion"],
+      ["parameter", "joints.leftLowerArm.flexion"],
+      ["parameter", "joints.leftLowerArm.twist"],
+      ["parameter", "to"],
+    ],
   );
-  TestValidator.predicate(
-    "a reversed window is refused on to",
-    reversed?.kind === "parameter" && reversed.axis === "to",
+  TestValidator.equals(
+    "widening reports the uncast flexion range",
+    wider?.feasible,
+    {
+      kind: "range",
+      minimum: 0,
+      maximum: 150,
+      unit: "degrees",
+    },
+  );
+  TestValidator.equals(
+    "the same window gives the same part",
+    narrow(middle),
+    part,
+  );
+  TestValidator.equals(
+    "the same reversed window gives the same axis",
+    refused(() => narrow(middle, "c", "b"))?.axis,
+    reversed?.axis,
   );
 
-  // 6. The body the performance fits on while the limit holds.
-  const narrowed: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.narrow(body, {
-    leftLowerArm: middle,
+  const narrowed: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.narrow(
+    body,
+    {
+      leftLowerArm: middle,
+    },
+  );
+  const before: IAutoMovieMotionHumanLimits =
+    AutoMovieMotionHumanLimits.of(context);
+  const read: IAutoMovieMotionHumanLimits = AutoMovieMotionHumanLimits.of({
+    ...context,
+    body: narrowed,
   });
-  const read: IAutoMovieMotionHumanLimits.IJoint | undefined =
-    AutoMovieMotionHumanLimits.of(motionActionContext(narrowed, {})).joints.leftLowerArm;
-  TestValidator.predicate(
-    "the narrowed body's ranges are the narrowed ones, every other joint its own",
-    read !== undefined &&
-      read.flexion.minimum === middle.flexion.minimum &&
-      read.flexion.maximum === middle.flexion.maximum &&
-      JSON.stringify(
-        AutoMovieMotionHumanLimits.of(motionActionContext(narrowed, {})).joints.rightLowerArm,
-      ) === JSON.stringify(AutoMovieMotionHumanLimits.of(context).joints.rightLowerArm) &&
-      narrowed.measure === body.measure,
+  TestValidator.equals(
+    "only the requested joint's range changes",
+    read.joints,
+    {
+      ...before.joints,
+      leftLowerArm: middle,
+    },
+  );
+  const again: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.narrow(
+    narrowed,
+    {
+      rightLowerArm: middle,
+    },
+  );
+  TestValidator.equals(
+    "another narrowing starts from the original ranges",
+    AutoMovieMotionHumanLimits.of({ ...context, body: again }).joints,
+    { ...before.joints, rightLowerArm: middle },
   );
   TestValidator.predicate(
-    "the same ranges give the same body, narrowing it again narrows its source, and no range gives the source",
-    AutoMovieMotionHumanBody.narrow(body, { leftLowerArm: middle }) === narrowed &&
-      AutoMovieMotionHumanBody.narrow(narrowed, { leftLowerArm: middle }) === narrowed &&
+    "the measure and source are retained",
+    narrowed.measure === body.measure &&
+      again.source === body &&
       AutoMovieMotionHumanBody.narrow(narrowed, {}) === body,
-  );
-
-  // 5. Determinism.
-  TestValidator.predicate(
-    "the same call twice gives the same part and the same refusal",
-    JSON.stringify(narrow(middle)) === JSON.stringify(part) &&
-      refused(() => narrow(middle, "c", "b"))?.axis === reversed?.axis,
   );
 }

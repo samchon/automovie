@@ -49,7 +49,11 @@ export function observeQuadrupedAttachment<
   );
   const placement: IAutoMovieTransform = {
     translation: { x: 2, y: 0, z: -3 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 29),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+      x: 0,
+      y: 1,
+      z: 0,
+    })(29),
     scale: { x: 1, y: 1, z: 1 },
   };
   function goal(limb: Body.Limb): Pose.IGoal {
@@ -67,6 +71,22 @@ export function observeQuadrupedAttachment<
     ...grounded,
     leftFore: { ...grounded.leftFore, lift, load: 0 },
   };
+  const convexParts = Array.from(animal.convexCells, ([id, cell]) => ({
+    id,
+    cell,
+    index: animal.parts.findIndex((part) => part.id === id),
+  }));
+  const head: number = animal.parts.findIndex((part) => part.id === "head");
+  const footprints = Body.LIMBS.map((limb) => ({
+    limb,
+    expected: AutoMovieEngineVector3.add(
+      placement.translation,
+      AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
+        ...rig.limbs[limb][4]!,
+        y: 0,
+      }),
+    ),
+  }));
   const settled: ReturnType<typeof prepared.sample> = prepared.sample(
     grounded,
     0,
@@ -83,12 +103,12 @@ export function observeQuadrupedAttachment<
     ["raised", posed, raised],
   ] as const) {
     const cells: AutoMovieArchetypeConvexCell.Table = model.convexCells;
-    for (const [id, cell] of animal.convexCells)
+    for (const { id, cell, index } of convexParts)
       TestValidator.predicate(
         `${label}/${name}/${id} keeps its admitted convex material`,
         cells.get(id) === cell &&
-          model.parts.find((part) => part.id === id)?.geometry ===
-            cell.geometry,
+          model.parts[index]?.id === id &&
+          model.parts[index]?.geometry === cell.geometry,
       );
     const feet: ReturnType<typeof observe> = observe(
       animal,
@@ -97,16 +117,8 @@ export function observeQuadrupedAttachment<
       findings,
       handContacts,
     );
-    for (const limb of Body.LIMBS) {
+    for (const { limb, expected } of footprints) {
       const foot: observe.IFoot = feet.get(limb)!;
-      const neutral: IAutoMovieVector3 = rig.limbs[limb][4]!;
-      const expected: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        placement.translation,
-        AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
-          ...neutral,
-          y: 0,
-        }),
-      );
       TestValidator.predicate(
         `${label}/${name}/${limb} solid clearance and footprint`,
         nclose(foot.soleY, goals[limb].lift, GEOMETRY_ROUNDOFF) &&
@@ -115,12 +127,8 @@ export function observeQuadrupedAttachment<
       );
     }
   }
-  const before: IAutoMovieTransform = settled.parts.find(
-    (p) => p.id === "head",
-  )!.transform!;
-  const after: IAutoMovieTransform = posed.parts.find(
-    (p) => p.id === "head",
-  )!.transform!;
+  const before: IAutoMovieTransform = settled.parts[head]!.transform!;
+  const after: IAutoMovieTransform = posed.parts[head]!.transform!;
   const dot: number =
     before.rotation.x * after.rotation.x +
     before.rotation.y * after.rotation.y +

@@ -12,39 +12,25 @@ export namespace AutoMovieEngineMotionHydrodynamics {
   /** Fresh water density near its maximum at 4 °C, kg/m³. */
   export const WATER: number = 1000;
 
-  /** Textbook drag coefficient of a sphere at subcritical Reynolds numbers. */
+  /** Fixed dimensionless drag coefficient for the equivalent sphere. */
   export const DRAG: number = 0.47;
 
   /**
    * Prepare the buoyancy, drag and submerged volume of a body segment.
    *
-   * The buoyant and drag forces water puts on one body segment (#3432), the
-   * per-segment structure of SWUM (Nakashima, Satou and Miura 2007, J Fluid Sci
-   * Tech 2(1):56-67): the limbs move by their joints and the water's forces on
-   * every segment move the root, as #3432 describes it (the paper itself not
-   * yet read).
+   * The segment is an equal-volume sphere. Its submerged cap displaces water
+   * and scales the frontal area used for quadratic drag. Pass velocity
+   * relative to the water. The approximation uses one drag coefficient in
+   * every direction and omits added mass and wave loads.
+   * Buoyancy retains a power-of-two scale when the full weight is outside
+   * the normal numeric range, so immersion is applied before final scaling.
    *
-   * The segment is taken as the sphere of its colliders' volume, centred on its
-   * centre of mass, so its submerged volume below the water plane is the
-   * spherical cap's, `π d² (3 r - d) / 3` for a depth `d` of the sphere below
-   * the plane. The buoyant force is that volume's weight of water, upward
-   * (Archimedes). The drag is the quasi-steady drag of a sphere, `½ ρ C_d A |v|
-   * v` against the velocity, `C_d` the sphere's textbook 0.47 in the
-   * subcritical range of Reynolds numbers a limb in water reaches (provisional:
-   * no drag study was read for it), and `A` the sphere's section scaled by the
-   * share of its volume under water.
-   *
-   * First pass: SWUM's own coefficients, its normal and tangential drag of
-   * elongated segments and its added mass are not read; the sphere stands in
-   * for every segment, so a limb's drag along and across its axis is the same.
-   * Unsteady effects and the free surface's waves are outside a quasi-steady
-   * model.
-   *
-   * @param props The segment's volume, the water plane and the water's density
-   *   and gravity.
-   * @returns The reader of the segment's centre and velocity: the buoyant
-   *   force, drag and submerged volume.
-   * @throws {Error} When volume or density is not positive.
+   * @see JoltPhysics 7f019b736a52, `Jolt/Physics/Collision/Shape/SphereShape.cpp`,
+   * `SphereShape::GetSubmergedVolume` for the cap and immersion boundaries.
+   * @see JoltPhysics 7f019b736a52, `Jolt/Physics/Body/Body.cpp`,
+   * `Body::ApplyBuoyancyImpulse` for the buoyant force.
+   * @see https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/drag-of-a-sphere/
+   * @throws {Error} When volume or density is nonpositive.
    */
   export function prepareResolve(
     props: Pick<
@@ -62,46 +48,67 @@ export namespace AutoMovieEngineMotionHydrodynamics {
     const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
     if (volume <= 0 || density <= 0)
       throw new Error("The water's force needs a positive volume and density");
-    const r: number = Math.cbrt((3 * volume) / (4 * Math.PI));
+    const r: number = Math.cbrt(volume) * EQUIVALENT_SPHERE_RADIUS;
+    const inverseDiameter: number = 1 / (2 * r);
     const section: number = Math.PI * r * r;
-    const weight: number = density * gravity;
-    const resistance: number = -0.5 * density * DRAG;
-    return (segment): IAutoMovieResolveHydrodynamicForce.IForce => {
-      const depth: number = Math.max(
-        0,
-        Math.min(2 * r, surface - (segment.centre.y - r)),
-      );
-      const submerged: number = (Math.PI * depth * depth * (3 * r - depth)) / 3;
-      const speed: number = AutoMovieEngineVector3.length(segment.velocity);
-      const area: number = section * (submerged / volume);
+    const weight = prepareBuoyantWeight(density, volume, gravity);
+    const resistance: number = -0.5 * density * DRAG * section;
+    return ({
+      centre,
+      velocity,
+    }): IAutoMovieResolveHydrodynamicForce.IForce => {
+      const depth: number = (surface - centre.y + r) * inverseDiameter;
+      if (depth <= 0)
+        return {
+          submerged: 0,
+          buoyancy: { x: 0, y: 0, z: 0 },
+          drag: { x: 0, y: 0, z: 0 },
+        };
+      // Spherical-cap volume fraction with depth measured in diameters.
+      const immersed: number = depth >= 1 ? 1 : depth * depth * (3 - 2 * depth);
       return {
-        submerged,
-        buoyancy: { x: 0, y: weight * submerged, z: 0 },
+        submerged: volume * immersed,
+        buoyancy: {
+          x: 0,
+          y:
+            typeof weight === "number"
+              ? weight * immersed
+              : weight[0] * immersed * weight[1],
+          z: 0,
+        },
         drag: AutoMovieEngineVector3.scale(
-          segment.velocity,
-          resistance * area * speed,
+          velocity,
+          resistance * immersed * AutoMovieEngineVector3.length(velocity),
         ),
       };
     };
   }
 
   /**
-   * Sum a segment's collider volumes in closed form.
-   *
-   * @param segment The profile's segment.
-   * @returns Cubic metres.
+   * Sum solid collider volumes in cubic metres. Overlaps contribute once per
+   * collider.
    */
   export function volume(segment: IAutoMoviePhysicalSegment): number {
     let sum: number = 0;
     for (const shape of segment.shapes) {
-      if (shape.kind === "sphere") sum += (4 / 3) * Math.PI * shape.radius ** 3;
+      if (shape.kind === "sphere")
+        sum += AutoMovieEnginePhysics.primitiveVolume({
+          type: "sphere",
+          radius: shape.radius,
+        });
       else if (shape.kind === "capsule")
-        sum +=
-          Math.PI * shape.radius ** 2 * 2 * shape.halfLength +
-          (4 / 3) * Math.PI * shape.radius ** 3;
+        sum += AutoMovieEnginePhysics.primitiveVolume({
+          type: "capsule",
+          radius: shape.radius,
+          height: 2 * shape.halfLength,
+        });
       else if (shape.kind === "box")
-        sum +=
-          8 * shape.halfExtents.x * shape.halfExtents.y * shape.halfExtents.z;
+        sum += AutoMovieEnginePhysics.primitiveVolume({
+          type: "box",
+          width: 2 * shape.halfExtents.x,
+          height: 2 * shape.halfExtents.y,
+          depth: 2 * shape.halfExtents.z,
+        });
       else
         sum += AutoMovieEnginePhysics.hullFacesMass(
           AutoMovieEnginePhysics.physicalShapeHull(shape),
@@ -109,4 +116,56 @@ export namespace AutoMovieEngineMotionHydrodynamics {
     }
     return sum;
   }
+}
+
+const EQUIVALENT_SPHERE_RADIUS: number = Math.cbrt(3 / (4 * Math.PI));
+const MIN_NORMAL: number = 2 ** -1022;
+
+/**
+ * Prepare the full buoyant weight and its deferred binary scale.
+ *
+ * @see https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html
+ * Goldberg (1991), over/underflow counting. Carry exponents separately
+ * when a partial product leaves the normal range.
+ */
+function prepareBuoyantWeight(
+  density: number,
+  volume: number,
+  gravity: number,
+): number | [coefficient: number, scale: number] {
+  const mass: number = density * volume;
+  const weight: number = mass * gravity;
+  const magnitude: number = Math.abs(weight);
+  if (
+    mass >= MIN_NORMAL &&
+    magnitude >= MIN_NORMAL &&
+    magnitude <= Number.MAX_VALUE
+  )
+    return weight;
+  if (!Number.isFinite(Math.max(density, volume, Math.abs(gravity))))
+    return weight;
+  if (gravity === 0) return gravity;
+
+  const densityExponent: number = binaryExponent(density);
+  const volumeExponent: number = binaryExponent(volume);
+  const gravityExponent: number = binaryExponent(Math.abs(gravity));
+  const exponent: number = densityExponent + volumeExponent + gravityExponent;
+  const significand: number =
+    (density / 2 ** densityExponent) *
+    (volume / 2 ** volumeExponent) *
+    (gravity / 2 ** gravityExponent);
+  const scaleExponent: number = Math.min(1023, Math.max(-1022, exponent));
+  const scale: number = 2 ** scaleExponent;
+  const coefficient: number = significand * 2 ** (exponent - scaleExponent);
+  const fullWeight: number = coefficient * scale;
+  const fullMagnitude: number = Math.abs(fullWeight);
+  return fullMagnitude >= MIN_NORMAL && fullMagnitude <= Number.MAX_VALUE
+    ? fullWeight
+    : [coefficient, scale];
+}
+
+/** Choose a binary exponent whose power of two is finite and nonzero. */
+function binaryExponent(magnitude: number): number {
+  // log2 can round up to 1024 at the largest finite inputs.
+  return Math.min(1023, Math.floor(Math.log2(magnitude)));
 }

@@ -1,9 +1,84 @@
+import type { IAutoMovieMotionInterval } from "../motion/IAutoMovieMotionInterval";
+import type { IAutoMovieResolveContactEventsAffinePath } from "./IAutoMovieResolveContactEventsAffinePath";
 import type { IAutoMovieResolveContactEventsClearance } from "./IAutoMovieResolveContactEventsClearance";
+import type { IAutoMovieResolveContactEventsContinuousClear } from "./IAutoMovieResolveContactEventsContinuousClear";
+import type { IAutoMovieResolveContactEventsContinuousHits } from "./IAutoMovieResolveContactEventsContinuousHits";
+import type { IAutoMovieResolveContactEventsContinuousInvalidTime } from "./IAutoMovieResolveContactEventsContinuousInvalidTime";
+import type { IAutoMovieResolveContactEventsContinuousUnresolved } from "./IAutoMovieResolveContactEventsContinuousUnresolved";
 import type { IAutoMovieResolveContactEventsNoEntry } from "./IAutoMovieResolveContactEventsNoEntry";
+import type { IAutoMovieResolveContactEventsPolynomialPath } from "./IAutoMovieResolveContactEventsPolynomialPath";
+import type { IAutoMovieResolveContactEventsRigidPath } from "./IAutoMovieResolveContactEventsRigidPath";
 import type { IAutoMovieVector3 } from "./IAutoMovieVector3";
 
 /** Data and callback contracts shared by the ResolveContactEvents operations. */
 export namespace IAutoMovieResolveContactEvents {
+  /** Prepared motion model supplied by a collider's pose owner. */
+  export type IContinuousPath =
+    | IAutoMovieResolveContactEventsAffinePath
+    | IAutoMovieResolveContactEventsPolynomialPath
+    | IAutoMovieResolveContactEventsRigidPath;
+
+  /** Closed enclosure of a contact or its earliest possible time. */
+  export interface IContinuousBracket {
+    readonly start: number;
+    readonly end: number;
+  }
+
+  /** Supporting sphere points and direction from A toward B at one sample. */
+  export interface IContinuousWitness {
+    readonly pointA: IAutoMovieVector3;
+    readonly pointB: IAutoMovieVector3;
+    readonly normal: IAutoMovieVector3;
+  }
+
+  /** Signed separation enclosure at a covered representable second. */
+  export interface IContinuousSample {
+    readonly time: number;
+    readonly lower: number;
+    readonly upper: number;
+    readonly witness?: IContinuousWitness;
+  }
+
+  /** A proved contact and a covered sample from its enclosure. */
+  export interface IContinuousHit extends IContinuousSample {
+    readonly pair: number;
+    readonly contact:
+      | "initial-touch"
+      | "initial-overlap"
+      | "crossing"
+      | "tangent"
+      | "touch"
+      | "terminal-touch"
+      | "terminal-overlap";
+    readonly bracket: IContinuousBracket;
+  }
+
+  /** One pair whose earliest possible contact remains unproved. */
+  export interface IContinuousIssue {
+    readonly pair: number;
+    readonly window: IContinuousBracket;
+    readonly reason: "coverage" | "pair" | "resolution" | "budget" | "ordering";
+  }
+
+  /** The outcome of a continuous contact proof. */
+  export type IContinuousResult =
+    | IAutoMovieResolveContactEventsContinuousClear
+    | IAutoMovieResolveContactEventsContinuousHits
+    | IAutoMovieResolveContactEventsContinuousUnresolved;
+
+  /** Planning queries over an already bound geometry and path pair. */
+  export interface IContinuousRead {
+    /** Find the first contact in a half-open interval of query seconds. */
+    first(
+      interval: IAutoMovieMotionInterval,
+    ): IContinuousResult | IAutoMovieResolveContactEventsContinuousInvalidTime;
+
+    /** Check a reserved closing state at one covered second. */
+    terminal(
+      time: number,
+    ): IContinuousResult | IAutoMovieResolveContactEventsContinuousInvalidTime;
+  }
+
   /** The stops so far: each stopped weapon's contact, in the order they fell. */
   export type IStops = readonly IAutoMovieResolveContactEvents.IEvent[];
 

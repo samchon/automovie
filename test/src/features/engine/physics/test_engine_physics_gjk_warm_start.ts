@@ -1,104 +1,179 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEnginePhysics,
+  type AutoMovieEnginePhysicsGjkTypes,
+} from "@automovie/engine";
+import type {
+  IAutoMoviePhysicalShapeBox,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
 
 /**
- * A GJK reading started from a prepared axis keeps valid bounds and settles a
- * pair that axis already separates beyond the floor at its first support.
- *
- * Two unit cubes, one centred at the origin and one at (2, 0.3, 0), stand 1 m
- * apart along X: their difference spans x in [-3, -1] and holds the origin's
- * projection in y and z, so its point nearest the origin is (-1, 0, 0) and the
- * cores' distance is exactly 1. Every lower bound must stay at or below 1 and
- * every upper bound at or above it, whatever axis starts the reading.
+ * Retain the support direction that proves the published lower endpoint.
  *
  * Scenarios:
  *
- * 1. A cold reading run to convergence ends within a nanometre of 1 on both bounds
- *    and returns an axis along -X, from the second cube toward the first.
- * 2. That axis, passed to a reading with a 0.5 m floor, settles it at the first
- *    support: the same axis comes back and the lower bound certifies the
- *    floor.
- * 3. A poor axis along -Y still yields valid bounds and the same certified floor
- *    decision.
- * 4. A zero axis reads exactly as a cold reading.
- * 5. Cubes that overlap give no lower bound and no axis, with or without one.
+ * 1. Two unit cubes admit the same floor with different first-probe intervals.
+ * 2. A later feasible segment disproves a floor while the first axis still wins.
+ * 3. Reversing a pair reverses its explicit axis. Interleaved reads own results.
+ * 4. Zero and nonfinite seeds share the cold path, and a wrong-way seed stays safe.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation The scenarios pin the first support, proof retention, and independent read ownership.
+ * @evidence contracts/development/testing.md#behavioral-verification Both prepared readers take ordered cube cores and explicit directions from the public Physics SDK.
+ * @evidence contracts/development/testing.md#independent-expectations Cube coordinate ranges give the exact gap, first projection, and the feasible segment upper bound.
  */
 export function test_engine_physics_gjk_warm_start(): void {
-  const a: ReturnType<typeof cube> = cube({ x: 0, y: 0, z: 0 });
-  const b: ReturnType<typeof cube> = cube({ x: 2, y: 0.3, z: 0 });
-
-  // 1. Cold, to convergence.
-  const cold: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeGjk> =
-    AutoMovieEnginePhysics.physicalShapeGjk(a, b);
-  TestValidator.predicate(
-    "the cold bounds meet at the 1 m distance",
-    nclose(cold.lower, 1, 1e-9) && nclose(cold.upper, 1, 1e-9),
-  );
-  const axis: IAutoMovieVector3 | undefined = cold.axis;
-  TestValidator.predicate(
-    "the cold reading returns an axis along -X",
-    axis !== undefined &&
-      axis.x < 0 &&
-      nclose(axis.y / axis.x, 0, 1e-12) &&
-      nclose(axis.z / axis.x, 0, 1e-12),
-  );
-
-  // 2. The prepared axis settles the floor at the first support.
-  const warm: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeGjk> =
-    AutoMovieEnginePhysics.physicalShapeGjk(a, b, 0.5, axis);
-  TestValidator.predicate(
-    "the prepared axis ends the reading at once and comes back",
-    warm.axis === axis,
-  );
-  TestValidator.predicate(
-    "its bounds certify the floor and hold the distance",
-    warm.lower >= 0.5 && warm.lower <= 1 + 1e-12 && warm.upper >= 1 - 1e-12,
-  );
-
-  // 3. A poor axis keeps valid bounds and the same decision.
-  const poor: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeGjk> =
-    AutoMovieEnginePhysics.physicalShapeGjk(a, b, 0.5, { x: 0, y: -1, z: 0 });
-  TestValidator.predicate(
-    "a poor axis keeps valid bounds that certify the floor",
-    poor.lower >= 0.5 && poor.lower <= 1 + 1e-12 && poor.upper >= 1 - 1e-12,
-  );
-
-  // 4. A zero axis is a cold start.
-  const zero: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeGjk> =
-    AutoMovieEnginePhysics.physicalShapeGjk(a, b, undefined, {
-      x: 0,
-      y: 0,
-      z: 0,
-    });
-  TestValidator.predicate(
-    "a zero axis reads exactly as a cold reading",
-    Object.is(zero.lower, cold.lower) && Object.is(zero.upper, cold.upper),
-  );
-
-  // 5. Overlapping cores.
-  const inside: ReturnType<typeof cube> = cube({ x: 0.5, y: 0, z: 0 });
-  for (const start of [undefined, { x: -1, y: 0, z: 0 }]) {
-    const met: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeGjk> =
-      AutoMovieEnginePhysics.physicalShapeGjk(a, inside, 0.5, start);
+  const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const displaced: IAutoMovieVector3 = { x: 2, y: 0, z: 0 };
+  const offset: IAutoMovieVector3 = { x: 2, y: 0.25, z: 0.5 };
+  const axial: IAutoMovieVector3 = { x: -1, y: 0, z: 0 };
+  const oblique: IAutoMovieVector3 = { x: -1, y: -0.25, z: 0 };
+  const box: IAutoMoviePhysicalShapeBox = {
+    id: "cube",
+    material: "fixture",
+    kind: "box",
+    halfExtents: { x: 0.5, y: 0.5, z: 0.5 },
+    transform: at(origin),
+  };
+  const place: ReturnType<
+    typeof AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid
+  > = AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(box);
+  for (const placed of [false, true]) {
+    const floor: AutoMovieEnginePhysicsGjkTypes.PlacedPairBounds = prepare(0.5);
+    const first: AutoMovieEnginePhysicsGjkTypes.IBound = floor(
+      at(origin),
+      at(displaced),
+      axial,
+    );
+    const tilted: AutoMovieEnginePhysicsGjkTypes.IBound = floor(
+      at(origin),
+      at(displaced),
+      oblique,
+    );
     TestValidator.predicate(
-      "overlapping cores give no lower bound and no axis",
-      met.lower === -Infinity && met.axis === undefined,
+      "first axial support proves the exact distance",
+      first.lower === 1 && first.upper === 1,
+    );
+    const projected: number = 0.75 / Math.sqrt(17 / 16);
+    TestValidator.predicate(
+      "the oblique first probe stops at its support plane and feasible vertex",
+      tilted.lower >= 0.5 &&
+        tilted.lower <= projected &&
+        nclose(tilted.lower, projected, 1e-14) &&
+        tilted.upper >= Math.sqrt(2) &&
+        nclose(tilted.upper, Math.sqrt(2), 1e-14),
+    );
+    checkAxis(tilted, oblique, displaced);
+    const equal: AutoMovieEnginePhysicsGjkTypes.IBound = prepare(1)(
+      at(origin),
+      at(displaced),
+      axial,
+    );
+    TestValidator.predicate(
+      "the exact equality keeps the floor",
+      equal.lower === 1,
+    );
+    const failed: AutoMovieEnginePhysicsGjkTypes.IBound = prepare(17 / 16)(
+      at(origin),
+      at(offset),
+      axial,
+    );
+    TestValidator.predicate(
+      "a reduced segment disproves the floor without losing the first plane",
+      failed.lower === 1 &&
+        failed.upper >= Math.sqrt(33 / 32) &&
+        nclose(failed.upper, Math.sqrt(33 / 32), 1e-14) &&
+        failed.upper < 17 / 16,
+    );
+    checkAxis(failed, axial, offset);
+    const reversed: AutoMovieEnginePhysicsGjkTypes.IBound = floor(
+      at(displaced),
+      at(origin),
+      { x: 1, y: 0, z: 0 },
+    );
+    checkAxis(reversed, { x: 1, y: 0, z: 0 }, { x: -2, y: 0, z: 0 });
+    const again: AutoMovieEnginePhysicsGjkTypes.IBound = floor(
+      at(origin),
+      at(displaced),
+      first.axis,
+    );
+    checkAxis(again, axial, displaced);
+    TestValidator.predicate(
+      "the result cannot alias the caller's seed or an earlier result",
+      first.axis !== axial &&
+        again.axis !== first.axis &&
+        again.lower === first.lower &&
+        again.upper === first.upper,
+    );
+    const read: AutoMovieEnginePhysicsGjkTypes.PlacedPairBounds = prepare();
+    const cold: AutoMovieEnginePhysicsGjkTypes.IBound = read(
+      at(origin),
+      at(displaced),
+    );
+    for (const seed of [origin, { x: Infinity, y: 0, z: 0 }]) {
+      const absent: AutoMovieEnginePhysicsGjkTypes.IBound = read(
+        at(origin),
+        at(displaced),
+        seed,
+      );
+      TestValidator.predicate(
+        "an unusable seed gives the cold result",
+        absent.lower === cold.lower && absent.upper === cold.upper,
+      );
+    }
+    const wrong: AutoMovieEnginePhysicsGjkTypes.IBound = floor(
+      at(origin),
+      at(displaced),
+      { x: 1, y: 0, z: 0 },
+    );
+    TestValidator.predicate(
+      "the wrong seed still encloses the gap",
+      wrong.lower <= 1 && wrong.upper >= 1,
+    );
+
+    function prepare(
+      limit?: number,
+    ): AutoMovieEnginePhysicsGjkTypes.PlacedPairBounds {
+      if (placed)
+        return AutoMovieEnginePhysics.preparePhysicalShapeGjkPair(
+          box,
+          box,
+          limit,
+        );
+      const live: ReturnType<
+        typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk
+      > = AutoMovieEnginePhysics.preparePhysicalShapeGjk(limit);
+      return (a, b, seed) => live(place(a), place(b), seed);
+    }
+  }
+
+  function checkAxis(
+    bound: AutoMovieEnginePhysicsGjkTypes.IBound,
+    expected: IAutoMovieVector3,
+    b: IAutoMovieVector3,
+  ): void {
+    const axis: IAutoMovieVector3 = bound.axis!;
+    const length: number = Math.hypot(axis.x, axis.y, axis.z);
+    const direction: number =
+      (axis.x * expected.x + axis.y * expected.y + axis.z * expected.z) /
+      (length * Math.hypot(expected.x, expected.y, expected.z));
+    // A unit cube contributes half the sum of the absolute components.
+    const plane: number =
+      (-(axis.x * b.x + axis.y * b.y + axis.z * b.z) -
+        Math.abs(axis.x) -
+        Math.abs(axis.y) -
+        Math.abs(axis.z)) /
+      length;
+    TestValidator.predicate(
+      "the returned axis independently proves the lower endpoint",
+      nclose(direction, 1, 1e-14) && plane >= bound.lower,
     );
   }
+}
 
-  /** The eight corners of a unit cube centred on a point, no radius. */
-  function cube(centre: IAutoMovieVector3): {
-    points: IAutoMovieVector3[];
-    radius: number;
-  } {
-    const points: IAutoMovieVector3[] = [];
-    for (const x of [-0.5, 0.5])
-      for (const y of [-0.5, 0.5])
-        for (const z of [-0.5, 0.5])
-          points.push({ x: centre.x + x, y: centre.y + y, z: centre.z + z });
-    return { points, radius: 0 };
-  }
+function at(position: IAutoMovieVector3): IAutoMovieRigidTransform {
+  return { position, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 }

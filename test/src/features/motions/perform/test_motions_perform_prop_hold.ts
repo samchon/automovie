@@ -1,193 +1,265 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPropHold } from "../../../../../packages/motions/src/perform/internal/HumanPropHold";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
+import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { nclose } from "../../internal/nclose";
+import { qclose } from "../../internal/qclose";
+import { vclose } from "../../internal/vclose";
 
-/**
- * How far a fitted frame may stand from its closed form: a few rotations and
- * sums of decimetre offsets, far above their rounding.
- */
-const FIT: number = 1e-9;
+/** Absolute bound for the closed-form checks, above rotation roundoff. */
+const EPSILON: number = 1e-9;
 
-/** A point. */
-function P(x: number, y: number, z: number): IAutoMovieVector3 {
-  return { x, y, z };
-}
-
-/** No turn. */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+const QUARTER_ROLL: IAutoMovieQuaternion = {
+  x: Math.SQRT1_2,
+  y: 0,
+  z: 0,
+  w: Math.SQRT1_2,
+};
+const EIGHTH_ROLL: IAutoMovieQuaternion = {
+  x: Math.sin(Math.PI / 8),
+  y: 0,
+  z: 0,
+  w: Math.cos(Math.PI / 8),
+};
 
 /**
- * `HumanPropHold.fit` holds a prop in two hands as one rigid thing: the line
- * between the two grip points on the prop laid on the line between the two
- * sockets, its middle on their middle, its turn about that line halfway between
- * the two hands'. `frame` reads where a grip holds a prop on given bones.
+ * Verify the rigid prop fit and the displayed grip frames it consumes.
  *
- * Scenarios, for a bar gripped 0.3 m either side of its origin:
+ * Scenarios
  *
- * 1. Hands at (∓0.3, 1, 0) hold the bar level at (0, 1, 0), unturned.
- * 2. Hands at (0, 1, ∓0.3) turn it a quarter about `-Y`: its `+X` to `+Z`.
- * 3. Hands swapped, (±0.3, 1, 0), give it a half turn about its up, `+Y`: its `+X`
- *    to `-X`, its up kept.
- * 4. One hand rolled a quarter about the bar's line rolls it an eighth.
- * 5. Grip points at 0.1 and 0.7 m on the bar, hands at ∓0.3, put its origin at
- *    -0.4.
- * 6. Hands at one point leave the blended turn.
- * 7. `frame` reads a worn span's bone frame, and a hand's grip socket placed on
- *    its bone with the bone's turn, the left hand's on the left socket.
+ * 1. Aligned hands center a bar on their midpoint with no rotation.
+ * 2. Crossed axes align the bar's +X with world +Z.
+ * 3. Swapped hands reverse the bar's +X and keep its up.
+ * 4. A quarter roll in one hand produces an eighth roll in the bar.
+ * 5. Unequal spacing and rotated offsets preserve the rigid midpoint.
+ * 6. Coincident hands retain the blended turn.
+ * 7. Perpendicular 10 µm lines still turn the bar by a quarter.
+ * 8. A collapsed prop-local line retains the blended turn.
+ * 9. A worn bone takes precedence over a supplied hand side.
+ * 10. Editing a grip frame leaves later reads of either pose intact.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The bar fixture covers aligned, crossed, swapped, rolled and coincident hands, offset grip points, and bone-relative grip and wear frames.
- * @evidence contracts/development/testing.md#behavioral-verification The fit owner receives paired local contacts and world socket frames. The test reads the fitted origin and basis directions, and compares `frame` with the archived body's bone and left grip socket.
- * @evidence contracts/development/testing.md#independent-expectations Centered grips at ±0.3 m put the origin at the socket midpoint. Swapping sockets reverses +X while keeping +Y. Sharing a quarter roll gives an eighth turn with up components (0, √½, √½). An off-center grip midpoint at X 0.4 needs origin X -0.4.
+ * @evidence contracts/development/common.md#meaningful-documentation The cases cover alignment, roll, off-center contacts, a degenerate socket line and both grip frame variants.
+ * @evidence contracts/development/testing.md#behavioral-verification Public prepareHeld replays the first hand pose and snapshots its offsets. Public prepareGrip reads sparse canonical slots, including a later pose for the worn attachment.
+ * @evidence contracts/development/testing.md#independent-expectations A quarter roll maps (x,y,z) to (x,-z,y) before adding the bone origin. A worn frame uses the bone's origin and rotation directly. Rotated offsets put the contacts at (0.2,0.2,0) and (1,0.2,0), so their midpoint requires world origin (-0.6,1,-0.2). A negative quarter yaw maps +X to +Z regardless of line length.
  */
 export async function test_motions_perform_prop_hold(): Promise<void> {
-  function hand(
-    at: IAutoMovieVector3,
-    grip: number,
-    rotation: IAutoMovieQuaternion = IDENTITY,
-  ): HumanPropHold.IHand {
-    return {
-      hand: { position: at, rotation },
-      offset: { position: P(-grip, 0, 0), rotation: IDENTITY },
-    };
-  }
+  const leftHand: IAutoMovieVector3 = { x: -0.3, y: 1, z: 0 };
+  const rightHand: IAutoMovieVector3 = { x: 0.3, y: 1, z: 0 };
+  const middle: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+  const bar: ReturnType<typeof AutoMovieMotionHumanObject.prepareHeld> =
+    AutoMovieMotionHumanObject.prepareHeld(offset(-0.3), offset(0.3));
+  const yaw: IAutoMovieQuaternion = {
+    x: 0,
+    y: -Math.SQRT1_2,
+    z: 0,
+    w: Math.SQRT1_2,
+  };
 
-  // 1. Level.
-  const level: IAutoMovieRigidTransform = HumanPropHold.fit(
-    hand(P(-0.3, 1, 0), -0.3),
-    hand(P(0.3, 1, 0), 0.3),
+  expectFrame(
+    "aligned hands center the bar",
+    bar(hand(leftHand), hand(rightHand)),
+    middle,
+    IDENTITY,
   );
-  TestValidator.predicate(
-    "level between the hands",
-    near(level.position, P(0, 1, 0)) &&
-      near(turn(level.rotation, P(1, 0, 0)), P(1, 0, 0)),
+  expectFrame(
+    "crossed axes turn +X to +Z",
+    bar(hand({ x: 0, y: 1, z: -0.3 }), hand({ x: 0, y: 1, z: 0.3 })),
+    middle,
+    yaw,
   );
-
-  // 2. Across.
-  const across: IAutoMovieRigidTransform = HumanPropHold.fit(
-    hand(P(0, 1, -0.3), -0.3),
-    hand(P(0, 1, 0.3), 0.3),
+  expectFrame(
+    "swapped hands turn the bar about +Y",
+    bar(hand(rightHand), hand(leftHand)),
+    middle,
+    { x: 0, y: 1, z: 0, w: 0 },
   );
-  TestValidator.predicate(
-    "laid on the hands' line",
-    near(across.position, P(0, 1, 0)) &&
-      near(turn(across.rotation, P(1, 0, 0)), P(0, 0, 1)) &&
-      near(turn(across.rotation, P(0, 1, 0)), P(0, 1, 0)),
+  expectFrame(
+    "one hand contributes half its roll",
+    bar(hand(leftHand), hand(rightHand, QUARTER_ROLL)),
+    middle,
+    EIGHTH_ROLL,
   );
-
-  // 3. Swapped.
-  const swapped: IAutoMovieRigidTransform = HumanPropHold.fit(
-    hand(P(0.3, 1, 0), -0.3),
-    hand(P(-0.3, 1, 0), 0.3),
-  );
-  TestValidator.predicate(
-    "a half turn keeping its up",
-    near(swapped.position, P(0, 1, 0)) &&
-      near(turn(swapped.rotation, P(1, 0, 0)), P(-1, 0, 0)) &&
-      near(turn(swapped.rotation, P(0, 1, 0)), P(0, 1, 0)),
-  );
-
-  // 4. A shared roll.
-  const rolled: IAutoMovieRigidTransform = HumanPropHold.fit(
-    hand(P(-0.3, 1, 0), -0.3),
-    hand(P(0.3, 1, 0), 0.3, {
-      x: Math.SQRT1_2,
-      y: 0,
-      z: 0,
-      w: Math.SQRT1_2,
-    }),
-  );
-  TestValidator.predicate(
-    "the hands share the roll",
-    near(turn(rolled.rotation, P(0, 1, 0)), P(0, Math.SQRT1_2, Math.SQRT1_2)) &&
-      near(turn(rolled.rotation, P(1, 0, 0)), P(1, 0, 0)),
-  );
-
-  // 5. Off-centre grips.
-  const offset: IAutoMovieRigidTransform = HumanPropHold.fit(
-    hand(P(-0.3, 1, 0), 0.1),
-    hand(P(0.3, 1, 0), 0.7),
-  );
-  TestValidator.predicate(
-    "the grip points' middle on the hands' middle",
-    near(offset.position, P(-0.4, 1, 0)),
-  );
-
-  // 6. One point.
-  const one: IAutoMovieRigidTransform = HumanPropHold.fit(
-    hand(P(0, 1, 0), -0.3),
-    hand(P(0, 1, 0), 0.3),
-  );
-  TestValidator.predicate(
+  expectFrame(
     "coincident hands keep the blended turn",
-    near(turn(one.rotation, P(1, 0, 0)), P(1, 0, 0)),
+    bar(hand(middle), hand(middle, QUARTER_ROLL)),
+    middle,
+    EIGHTH_ROLL,
+  );
+  expectFrame(
+    "the same poses give the same fit after other reads",
+    bar(hand(leftHand), hand(rightHand)),
+    middle,
+    IDENTITY,
   );
 
-  // 7. Frames on bones.
-  const { context } = await standingPerformanceState();
-  const body: IAutoMovieMotionHumanBody = context.body;
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    context.entry.pose,
+  const a: IAutoMovieRigidTransform = {
+    position: { x: -0.2, y: 0, z: -0.2 },
+    rotation: { ...QUARTER_ROLL },
+  };
+  const b: IAutoMovieRigidTransform = {
+    position: { x: -1, y: 0, z: -0.2 },
+    rotation: { ...QUARTER_ROLL },
+  };
+  const unequal: ReturnType<typeof AutoMovieMotionHumanObject.prepareHeld> =
+    AutoMovieMotionHumanObject.prepareHeld(a, b);
+  a.position.x = 5;
+  b.rotation.x = 0;
+  const shifted: IAutoMovieRigidTransform = unequal(
+    hand(leftHand),
+    hand(rightHand),
   );
-  const head: IAutoMovieResolvedBone = bones.get("head")!;
-  const worn: IAutoMovieRigidTransform = HumanPropHold.frame(body, bones, {
-    side: "right",
-    bone: "head",
-  });
-  const socket = body.surfaces.sockets.gripLeft;
-  const left: IAutoMovieRigidTransform = HumanPropHold.frame(body, bones, {
-    side: "left",
-  });
-  const right: IAutoMovieRigidTransform = HumanPropHold.frame(body, bones, {
-    side: "right",
-  });
+  expectFrame(
+    "the unequal-spacing fit owns its rotated offsets",
+    shifted,
+    { x: -0.6, y: 1, z: -0.2 },
+    QUARTER_ROLL,
+  );
   TestValidator.predicate(
-    "frames on bones",
-    worn.position === head.worldPosition &&
-      worn.rotation === head.worldRotation &&
-      near(
-        left.position,
-        AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
-          socket,
-          bones.get(socket.bone)!,
-        ).point,
-      ) &&
-      left.rotation === bones.get(socket.bone)!.worldRotation &&
-      left.position.x * right.position.x < 0,
+    "rigid grip spacing leaves equal gaps on the socket line",
+    nclose(shifted.position.x + 0.2 - leftHand.x, -0.1, EPSILON) &&
+      nclose(shifted.position.x + 1 - rightHand.x, 0.1, EPSILON),
   );
+
+  const tiny: number = 5e-6;
+  const tinyFit: ReturnType<typeof AutoMovieMotionHumanObject.prepareHeld> =
+    AutoMovieMotionHumanObject.prepareHeld(offset(-tiny), offset(tiny));
+  expectFrame(
+    "perpendicular 10 micrometre spans turn a quarter",
+    tinyFit(hand({ x: 0, y: 1, z: -tiny }), hand({ x: 0, y: 1, z: tiny })),
+    middle,
+    yaw,
+  );
+  const collapsed: ReturnType<typeof AutoMovieMotionHumanObject.prepareHeld> =
+    AutoMovieMotionHumanObject.prepareHeld(offset(0.2), offset(0.2));
+  expectFrame(
+    "a collapsed local line keeps the implied rotation",
+    collapsed(
+      hand({ x: 0, y: 1, z: -0.3 }),
+      hand({ x: 0, y: 1, z: 0.3 }, QUARTER_ROLL),
+    ),
+    { x: -0.2, y: 1, z: 0 },
+    EIGHTH_ROLL,
+  );
+  checkGripFrames(await humanFixtureBody("m-average"));
 }
 
-/** A vector turned. */
-function turn(
-  q: IAutoMovieQuaternion,
-  v: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  const tx: number = 2 * (q.y * v.z - q.z * v.y);
-  const ty: number = 2 * (q.z * v.x - q.x * v.z);
-  const tz: number = 2 * (q.x * v.y - q.y * v.x);
+/** Read hand sockets and worn bones into fresh world frames. */
+function checkGripFrames(body: IAutoMovieMotionHumanBody): void {
+  const { gripLeft, gripRight } = body.surfaces.sockets;
+  const worn: ReturnType<typeof AutoMovieMotionHumanObject.prepareGrip> =
+    AutoMovieMotionHumanObject.prepareGrip(body, { side: "right", bone: "head" });
+  const left: ReturnType<typeof AutoMovieMotionHumanObject.prepareGrip> =
+    AutoMovieMotionHumanObject.prepareGrip(body, { side: "left" });
+  const right: ReturnType<typeof AutoMovieMotionHumanObject.prepareGrip> =
+    AutoMovieMotionHumanObject.prepareGrip(body, { side: "right" });
+  const head: IAutoMovieVector3 = { x: 0, y: 1, z: 2 };
+  const bones: (IAutoMovieResolvedBone | undefined)[] = [];
+  bones[AutoMovieEngineBoneIndex.head] = bone("head", head, QUARTER_ROLL);
+  bones[AutoMovieEngineBoneIndex[gripLeft.bone]] = bone(
+    gripLeft.bone,
+    { x: -1, y: 2, z: 3 },
+    QUARTER_ROLL,
+  );
+  bones[AutoMovieEngineBoneIndex[gripRight.bone]] = bone(
+    gripRight.bone,
+    { x: 1, y: 3, z: 4 },
+    QUARTER_ROLL,
+  );
+  const wornFrame: IAutoMovieRigidTransform = worn(bones);
+  expectFrame("worn bone", wornFrame, head, QUARTER_ROLL);
+  wornFrame.position.y = 5;
+  wornFrame.rotation.w = 0;
+  expectFrame("worn frame owns both components", worn(bones), head, QUARTER_ROLL);
+  const otherHead: IAutoMovieVector3 = { x: 2, y: 3, z: 4 };
+  const other: (IAutoMovieResolvedBone | undefined)[] = [];
+  other[AutoMovieEngineBoneIndex.head] = bone("head", otherHead, IDENTITY);
+  expectFrame("worn frame reads a later pose", worn(other), otherHead, IDENTITY);
+  expectSocket("left grip", left(bones), gripLeft, { x: -1, y: 2, z: 3 });
+  const rightFrame: IAutoMovieRigidTransform = right(bones);
+  expectSocket("right grip", rightFrame, gripRight, { x: 1, y: 3, z: 4 });
+  rightFrame.position.x = 5;
+  rightFrame.rotation.w = 0;
+  expectSocket("right frame owns both components", right(bones), gripRight, {
+    x: 1,
+    y: 3,
+    z: 4,
+  });
+}
+
+function hand(
+  position: IAutoMovieVector3,
+  rotation: IAutoMovieQuaternion = IDENTITY,
+): IAutoMovieRigidTransform {
+  return { position, rotation };
+}
+
+/** Place the prop origin in the aligned grip frame at prop-local X. */
+function offset(contactX: number): IAutoMovieRigidTransform {
+  return { position: { x: -contactX, y: 0, z: 0 }, rotation: IDENTITY };
+}
+
+function bone(
+  bone: AutoMovieHumanoidBone,
+  position: IAutoMovieVector3,
+  rotation: IAutoMovieQuaternion,
+): IAutoMovieResolvedBone {
   return {
-    x: v.x + q.w * tx + (q.y * tz - q.z * ty),
-    y: v.y + q.w * ty + (q.z * tx - q.x * tz),
-    z: v.z + q.w * tz + (q.x * ty - q.y * tx),
+    bone,
+    worldPosition: { ...position },
+    worldRotation: { ...rotation },
+    localRotation: IDENTITY,
   };
 }
 
-/** Whether two points agree within the fit bound. */
-function near(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-  return (
-    Math.abs(a.x - b.x) <= FIT &&
-    Math.abs(a.y - b.y) <= FIT &&
-    Math.abs(a.z - b.z) <= FIT
+/** Check unit length before comparing rotations up to quaternion sign. */
+function expectFrame(
+  name: string,
+  actual: IAutoMovieRigidTransform,
+  position: IAutoMovieVector3,
+  rotation: IAutoMovieQuaternion,
+): void {
+  TestValidator.predicate(
+    `${name} position`,
+    vclose(actual.position, position, EPSILON),
+  );
+  TestValidator.predicate(
+    `${name} rotation`,
+    nclose(
+      Math.hypot(
+        actual.rotation.x,
+        actual.rotation.y,
+        actual.rotation.z,
+        actual.rotation.w,
+      ),
+      1,
+      EPSILON,
+    ) && qclose(actual.rotation, rotation, EPSILON),
+  );
+}
+
+/** Place the socket's local point under a quarter roll about +X. */
+function expectSocket(
+  name: string,
+  actual: IAutoMovieRigidTransform,
+  socket: IAutoMovieHumanoidSurfaces.IFrame,
+  origin: IAutoMovieVector3,
+): void {
+  const { x, y, z } = socket.point;
+  expectFrame(
+    name,
+    actual,
+    { x: origin.x + x, y: origin.y - z, z: origin.z + y },
+    QUARTER_ROLL,
   );
 }

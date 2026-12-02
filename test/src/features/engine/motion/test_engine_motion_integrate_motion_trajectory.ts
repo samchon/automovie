@@ -72,8 +72,8 @@ function refusal(
     AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
       f: decay,
       x0: [1],
-      t0: 0,
-      t1: 1,
+      start: 0,
+      end: 1,
       ...props,
     }),
   );
@@ -102,9 +102,8 @@ function refusal(
  * 8. One step of 0.4 s or 0.2 s, read at its end and its middle, equals the
  *    published DOPRI5 step and dense output within 64 roundings, and the
  *    observed orders of the halving are 6 at the end and 5 at the middle.
- * 9. Dense reads are owned: x' = v, v' = 6t from (2, -3) is (2 - 3u + u^3, -3 +
- *    3u^2) at u = t clamped to [0, 1], and editing a returned state changes no
- *    later read.
+ * 9. Both extensions read the cubic vector and constant body rate at clamped
+ *    seconds. Editing returned vectors and quaternions leaves later reads intact.
  * 10. The orientation with body rate (2 cos 3t, 3, 2 sin 3t) keeps that rate on
  *     both sides of each interior knot, read by one-sided stencils of offset
  *     1e-5 s.
@@ -121,18 +120,20 @@ function refusal(
  *     object with its descriptors unchanged, after the two reads.
  * 14. An interval that does not run forward, a non-positive step, a rate of the
  *     wrong length and a zero tolerance are refused.
+ * 15. A quadratic body-axis rate gives a cubic turn from a nonidentity
+ *     orientation, including inside the shortened final step.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names the fixed, adaptive, and dense integrator cases, their analytic signals, state ownership, and failure behavior.
  * @evidence contracts/development/testing.md#behavioral-verification Calls `integrateMotionTrajectory` with typed rate functions, then examines state, orientation, step grids, and dense reads. It tests malformed inputs, bounded work for sub-resolution requests, and identity preservation when a nested integration failure propagates through airborne integration.
- * @evidence contracts/development/testing.md#independent-expectations The ramp, exponential decay, oscillator, polynomial dense state, and t⁵ matrix entry have analytic results. Halving the fixed step should give an error ratio near 16, while the published DOPRI5 step and dense polynomials predict local orders 6 and 5. Pulse and quaternion stencil checks constrain step placement and continuity separately.
+ * @evidence contracts/development/testing.md#independent-expectations The ramp, exponential decay, oscillator, polynomial dense state, and t⁵ matrix entry have analytic results. Halving the fixed step should give an error ratio near 16, while the published DOPRI5 step and dense polynomials predict local orders 6 and 5. Pulse and quaternion stencil checks constrain step placement and continuity separately. Integrating the quadratic body rate and composing an axis-angle turn gives the fixed quaternion components directly.
  */
 export function test_engine_motion_integrate_motion_trajectory(): void {
   const ramp: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
     AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
       f: (): IAutoMovieIntegrateMotionTrajectory.IRate => ({ dx: [1] }),
       x0: [0],
-      t0: 0,
-      t1: 2,
+      start: 0,
+      end: 2,
     });
   TestValidator.predicate(
     "a ramp",
@@ -142,8 +143,8 @@ export function test_engine_motion_integrate_motion_trajectory(): void {
     AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
       f: decay,
       x0: [1],
-      t0: 0,
-      t1: 2,
+      start: 0,
+      end: 2,
     });
   TestValidator.predicate(
     "decay",
@@ -158,8 +159,8 @@ export function test_engine_motion_integrate_motion_trajectory(): void {
         dx: [x[1]!, -x[0]!],
       }),
       x0: [1, 0],
-      t0: 0,
-      t1: 2,
+      start: 0,
+      end: 2,
     });
   const state: number[] = spring.at(1).x;
   TestValidator.predicate(
@@ -171,8 +172,8 @@ export function test_engine_motion_integrate_motion_trajectory(): void {
     AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
       f: decay,
       x0: [1],
-      t0: 0,
-      t1: 2,
+      start: 0,
+      end: 2,
       tolerance: TOLERANCE,
     });
   TestValidator.predicate(
@@ -180,7 +181,7 @@ export function test_engine_motion_integrate_motion_trajectory(): void {
     nclose(controlled.at(2).x[0]!, Math.exp(-2), CONTROLLED_ERROR) &&
       controlled.knots < fixed.knots,
   );
-  TestValidator.predicate("backward interval", refusal({ t0: 1, t1: 0 }));
+  TestValidator.predicate("backward interval", refusal({ start: 1, end: 0 }));
   TestValidator.predicate("a zero step", refusal({ h: 0 }));
   TestValidator.predicate(
     "a rate of the wrong length",
@@ -197,8 +198,8 @@ export function test_engine_motion_integrate_motion_trajectory(): void {
       f: TOP,
       x0: [0.5, 0, 3],
       q0: { x: 0, y: 0, z: 0, w: 1 },
-      t0: 0,
-      t1: 2,
+      start: 0,
+      end: 2,
     });
   let topAgrees: boolean = true;
   for (let step: number = 0; step <= 20; ++step) {
@@ -222,12 +223,13 @@ export function test_engine_motion_integrate_motion_trajectory(): void {
     return AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
       f: decay,
       x0: [1],
-      t0: 0,
-      t1: 2,
+      start: 0,
+      end: 2,
       h,
     }).at(2).x[0]!;
   }
-  const ratio: number = (at2(0.2) - at2(0.1)) / (at2(0.1) - at2(0.05));
+  const middle: number = at2(0.1);
+  const ratio: number = (at2(0.2) - middle) / (middle - at2(0.05));
   TestValidator.predicate("fourth order", ratio > 12 && ratio < 20);
   const pulsed: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
     AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
@@ -238,8 +240,8 @@ export function test_engine_motion_integrate_motion_trajectory(): void {
         dx: [-x[0]! + 50 * Math.exp(-(((t - 1) / 0.02) ** 2))],
       }),
       x0: [1],
-      t0: 0,
-      t1: 2,
+      start: 0,
+      end: 2,
       tolerance: { relative: 1e-8, absolute: 1e-8 },
     });
   const spans: [number, number][] = pulsed.times
@@ -268,69 +270,126 @@ export function test_engine_motion_integrate_motion_trajectory(): void {
     return AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
       f: decay,
       x0: [1],
-      t0: 0,
-      t1: h,
+      start: 0,
+      end: h,
       h,
       tolerance: { relative: 0, absolute: 1 },
     });
   }
-  let published: boolean = once(0.4).knots === 2;
-  for (const h of [0.4, 0.2])
-    for (const theta of [1, 0.5])
+  const coarse: IAutoMovieIntegrateMotionTrajectory.ITrajectory = once(0.4);
+  const fine: IAutoMovieIntegrateMotionTrajectory.ITrajectory = once(0.2);
+  let published: boolean = coarse.knots === 2;
+  for (const trajectory of [coarse, fine])
+    for (const ratio of [1, 0.5])
       published &&= nclose(
-        once(h).at(theta * h).x[0]!,
-        dopri5Reference(h, theta),
+        trajectory.at(ratio * trajectory.h).x[0]!,
+        dopri5Reference(trajectory.h, ratio),
         DOPRI5_ROUNDING,
       );
   TestValidator.predicate("the published DOPRI5 step", published);
-  function order(theta: number): number {
+  function order(ratio: number): number {
+    const coarseTime: number = coarse.h * ratio;
+    const fineTime: number = fine.h * ratio;
     return Math.round(
       Math.log2(
-        Math.abs(once(0.4).at(0.4 * theta).x[0]! - Math.exp(-0.4 * theta)) /
-          Math.abs(once(0.2).at(0.2 * theta).x[0]! - Math.exp(-0.2 * theta)),
+        Math.abs(coarse.at(coarseTime).x[0]! - Math.exp(-coarseTime)) /
+          Math.abs(fine.at(fineTime).x[0]! - Math.exp(-fineTime)),
       ),
     );
   }
   TestValidator.equals("observed orders", [order(1), order(0.5)], [6, 5]);
-  const dense: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-    AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
-      f: (
-        t: number,
-        x: readonly number[],
-      ): IAutoMovieIntegrateMotionTrajectory.IRate => ({ dx: [x[1]!, 6 * t] }),
-      x0: [2, -3],
-      t0: 0,
-      t1: 1,
-      h: 0.2,
-    });
   let owned: boolean = true;
-  for (const t of [1.2, 0.375, -1, 0.375]) {
-    const u: number = Math.max(0, Math.min(1, t));
-    dense.at(t).x[0] = Infinity;
-    const read: IAutoMovieIntegrateMotionTrajectory.IState = dense.at(t);
-    owned &&=
-      nclose(read.x[0]!, 2 - 3 * u + u ** 3, DENSE) &&
-      nclose(read.x[1]!, -3 + 3 * u * u, DENSE);
+  for (const tolerance of [undefined, { relative: 0, absolute: 1 }]) {
+    const dense: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
+      AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+        f: (
+          t: number,
+          x: readonly number[],
+        ): IAutoMovieIntegrateMotionTrajectory.IRate => ({
+          dx: [x[1]!, 6 * t],
+          w: { x: 0, y: 0, z: 1 },
+        }),
+        x0: [2, -3],
+        q0: AutoMovieEngineQuaternion.identity(),
+        start: 0,
+        end: 1,
+        h: 0.2,
+        tolerance,
+      });
+    for (const t of [1.2, 0.375, -1, 0.375]) {
+      const time: number = Math.max(0, Math.min(1, t));
+      const written: IAutoMovieIntegrateMotionTrajectory.IState = dense.at(t);
+      written.x[0] = Infinity;
+      written.q!.z = Infinity;
+      dense.orientation!(t)!.w = Infinity;
+      const read: IAutoMovieIntegrateMotionTrajectory.IState = dense.at(t);
+      const orientation: IAutoMovieQuaternion = dense.orientation!(t)!;
+      owned &&=
+        nclose(read.x[0]!, 2 - 3 * time + time ** 3, DENSE) &&
+        nclose(read.x[1]!, -3 + 3 * time * time, DENSE) &&
+        [read.q!, orientation].every(
+          (q: IAutoMovieQuaternion): boolean =>
+            nclose(q.x, 0, DENSE) &&
+            nclose(q.y, 0, DENSE) &&
+            nclose(q.z, Math.sin(time / 2), DENSE) &&
+            nclose(q.w, Math.cos(time / 2), DENSE),
+        );
+    }
   }
   TestValidator.predicate("owned dense reads", owned);
+  const bodyTurn: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
+    AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      f: (t: number): IAutoMovieIntegrateMotionTrajectory.IRate => {
+        const s: number = t - 0.5;
+        return { dx: [], w: { x: 0, y: 0, z: 2 - 4 * s + 6 * s ** 2 } };
+      },
+      x0: [],
+      q0: { x: 0.6, y: 0, z: 0, w: 0.8 },
+      start: 0.5,
+      end: 0.875,
+      h: 0.25,
+    });
+  TestValidator.predicate(
+    "the fixed body turn reads its cubic on both step lengths",
+    [0.859375, 0, 0.6875, 0.75, 1, 0.796875, 0.859375].every(
+      (t: number): boolean => {
+        const s: number = Math.max(0, Math.min(0.375, t - 0.5));
+        const half: number = s - s ** 2 + s ** 3;
+        const sin: number = Math.sin(half);
+        const cos: number = Math.cos(half);
+        const state: IAutoMovieIntegrateMotionTrajectory.IState =
+          bodyTurn.at(t);
+        return (
+          state.x.length === 0 &&
+          [state.q!, bodyTurn.orientation!(t)!].every(
+            (q: IAutoMovieQuaternion): boolean =>
+              nclose(q.x, 0.6 * cos, UNIT_NORM) &&
+              nclose(q.y, -0.6 * sin, UNIT_NORM) &&
+              nclose(q.z, 0.8 * sin, UNIT_NORM) &&
+              nclose(q.w, 0.8 * cos, UNIT_NORM),
+          )
+        );
+      },
+    ),
+  );
   const spin: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
     AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
-      f: (seconds: number): IAutoMovieIntegrateMotionTrajectory.IRate => ({
+      f: (t: number): IAutoMovieIntegrateMotionTrajectory.IRate => ({
         dx: [],
         w: {
-          x: 2 * Math.cos(3 * seconds),
+          x: 2 * Math.cos(3 * t),
           y: 3,
-          z: 2 * Math.sin(3 * seconds),
+          z: 2 * Math.sin(3 * t),
         },
       }),
       x0: [],
       q0: { x: 0, y: 0, z: 0, w: 1 },
-      t0: 0,
-      t1: 1,
+      start: 0,
+      end: 1,
       h: 0.25,
     });
-  function quaternionAt(seconds: number): IAutoMovieQuaternion {
-    return spin.at(seconds).q!;
+  function quaternionAt(t: number): IAutoMovieQuaternion {
+    return spin.at(t).q!;
   }
   let stencilHolds: boolean = spin.times.length > 2;
   for (let index: number = 1; index + 1 < spin.times.length; ++index) {
@@ -368,8 +427,8 @@ export function test_engine_motion_integrate_motion_trajectory(): void {
           dx: [0, scale * t ** 5, 0, 0, 0, 0, 0, 0, 0],
         }),
         x0: [scale, 0, 0, 0, scale, 0, 0, 0, scale],
-        t0: 0,
-        t1: 1,
+        start: 0,
+        end: 1,
         tolerance: { relative: 1e-10, absolute: 0, blocks: [9] },
       });
     matrixHolds &&= nclose(matrix.at(1).x[1]! / scale, 1 / 6, TOP_RATE);
@@ -422,8 +481,8 @@ export function test_engine_motion_integrate_motion_trajectory(): void {
       AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
         f: (): IAutoMovieIntegrateMotionTrajectory.IRate => ({ dx: [1] }),
         x0: [0],
-        t0: 1,
-        t1: 2,
+        start: 1,
+        end: 2,
         h: Number.MIN_VALUE,
         tolerance: { absolute: 1e-9, relative: 0 },
         errorScope: scope,
@@ -441,13 +500,13 @@ export function test_engine_motion_integrate_motion_trajectory(): void {
     for (const outer of [undefined, Symbol("airborne")]) {
       let result: unknown;
       try {
-        AutoMovieEngineMotionAirborneRotation.integrate({
+        AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
           history: (): never => {
             ++reads;
             throw foreign;
           },
-          t0: 0,
-          t1: 1,
+          start: 0,
+          end: 1,
           q0: AutoMovieEngineQuaternion.identity(),
           momentum: { x: 1, y: 0, z: 0 },
           tolerance: { absolute: 1e-6, relative: 0 },

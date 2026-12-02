@@ -19,31 +19,33 @@ import { vclose } from "../../internal/vclose";
 const EXACT: number = 1e-12;
 
 /**
- * A round shape deep inside another shape gets its exact contact
- * (`AutoMovieEnginePhysics.shapePairContact`): two round shapes in closed form,
- * and a round shape inside a polytope by the polytope's depth of its core plus
- * its radius, never by EPA on the curved shape, whose tolerance is out of reach
- * there.
+ * Prepared queries measure exact round-shape contacts and signed gaps.
  *
  * Scenarios:
  *
- * 1. A 0.05 m sphere whose centre lies 0.022 m inside a 0.1 m sphere: the distance
+ * 1. A 0.05 m sphere whose centre lies 0.022 m from the centre of a 0.1 m sphere: the distance
  *    is the centres' gap less both radii, the normal runs between the centres,
  *    and each witness lies on its own surface along it.
  * 2. A 0.05 m sphere whose centre lies inside a turned 0.2 x 0.3 x 0.4 m box: the
  *    depth is the radius plus the centre's distance to the nearest face, the
  *    normal is that face's, and the sphere's witness lies one radius from its
  *    centre along it.
+ * 3. The same spheres at centre separations 0.125 m, 0.15 m and 0.175 m
+ *    overlap, touch and separate along X. The ordered witnesses stay on X.
  */
 export function test_engine_physics_shape_pair_contact_depth(): void {
+  const first: IAutoMoviePhysicalShape = sphere(0.1);
+  const second: IAutoMoviePhysicalShape = sphere(0.05);
+  const contactAt = AutoMovieEnginePhysics.prepareShapePairContact(first, second);
+  const distanceAt = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+    first,
+    second,
+  );
+  const origin: IAutoMovieRigidTransform = at({ x: 0, y: 0, z: 0 }, IDENTITY);
   const centre: IAutoMovieVector3 = { x: 0.02, y: 0.01, z: 0 };
+  const nestedPose: IAutoMovieRigidTransform = at(centre, IDENTITY);
   const nested: IAutoMoviePhysicalShapePairContact =
-    AutoMovieEnginePhysics.shapePairContact(
-      at({ x: 0, y: 0, z: 0 }, IDENTITY),
-      sphere(0.1),
-      at(centre, IDENTITY),
-      sphere(0.05),
-    );
+    contactAt(origin, nestedPose);
   const gap: number = AutoMovieEngineVector3.length(centre);
   const normal: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     centre,
@@ -52,6 +54,7 @@ export function test_engine_physics_shape_pair_contact_depth(): void {
   TestValidator.predicate(
     "nested spheres meet in closed form",
     nclose(nested.distance, gap - 0.15, EXACT) &&
+      nclose(distanceAt(origin, nestedPose), gap - 0.15, EXACT) &&
       vclose(nested.normal, normal, EXACT) &&
       vclose(nested.pointA, AutoMovieEngineVector3.scale(normal, 0.1), EXACT) &&
       vclose(
@@ -62,10 +65,10 @@ export function test_engine_physics_shape_pair_contact_depth(): void {
   );
 
   // 2.
-  const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    AutoMovieEngineVector3.normalize({ x: 0.3, y: 0.8, z: 0.52 }),
-    20,
-  );
+  const turned: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0.3, y: 0.8, z: 0.52 })(
+      20,
+    );
   const half: IAutoMovieVector3 = { x: 0.1, y: 0.15, z: 0.2 };
   const inside: IAutoMovieVector3 = { x: 0.07, y: 0.01, z: 0.003 };
   const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -90,19 +93,18 @@ export function test_engine_physics_shape_pair_contact_depth(): void {
       next: [number, IAutoMovieVector3],
     ): [number, IAutoMovieVector3] => (next[0] < best[0] ? next : best),
   );
-  const boxed: IAutoMoviePhysicalShapePairContact =
-    AutoMovieEnginePhysics.shapePairContact(
-      at(inside, IDENTITY),
-      sphere(0.05),
-      at({ x: 0, y: 0, z: 0 }, turned),
-      {
-        id: "box",
-        material: "solid",
-        kind: "box",
-        halfExtents: half,
-        transform: at({ x: 0, y: 0, z: 0 }, IDENTITY),
-      },
-    );
+  const box: IAutoMoviePhysicalShape = {
+    id: "box",
+    material: "solid",
+    kind: "box",
+    halfExtents: half,
+    transform: origin,
+  };
+  const boxedAt = AutoMovieEnginePhysics.prepareShapePairContact(second, box);
+  const boxed: IAutoMoviePhysicalShapePairContact = boxedAt(
+    at(inside, IDENTITY),
+    at(origin.position, turned),
+  );
   const outward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(face, -1);
   TestValidator.predicate(
     "a sphere centred inside a box meets it by the box's depth plus its radius",
@@ -112,8 +114,34 @@ export function test_engine_physics_shape_pair_contact_depth(): void {
         boxed.pointA,
         AutoMovieEngineVector3.addScaled(inside, outward, 0.05),
         EXACT,
+      ) &&
+      vclose(
+        boxed.pointB,
+        AutoMovieEngineVector3.addScaled(inside, face, behind),
+        EXACT,
       ),
   );
+
+  for (const [x, expected] of [
+    [0.125, -0.025],
+    [0.15, 0],
+    [0.175, 0.025],
+  ] as const) {
+    const pose: IAutoMovieRigidTransform = at({ x, y: 0, z: 0 }, IDENTITY);
+    const signed: number = distanceAt(origin, pose);
+    const contact: IAutoMoviePhysicalShapePairContact = contactAt(origin, pose);
+    TestValidator.predicate(
+      `sphere gap and ordered witnesses at centre separation ${x} m`,
+      nclose(signed, expected, EXACT) &&
+        nclose(contact.distance, expected, EXACT) &&
+        (expected === 0 ||
+          (Math.sign(signed) === Math.sign(expected) &&
+            Math.sign(contact.distance) === Math.sign(expected))) &&
+        vclose(contact.normal, { x: 1, y: 0, z: 0 }, EXACT) &&
+        vclose(contact.pointA, { x: 0.1, y: 0, z: 0 }, EXACT) &&
+        vclose(contact.pointB, { x: x - 0.05, y: 0, z: 0 }, EXACT),
+    );
+  }
 }
 
 /** The unturned rotation. */

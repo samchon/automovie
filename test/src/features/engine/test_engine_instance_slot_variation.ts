@@ -1,5 +1,8 @@
 import { AutoMovieEnginePopulationRuntime } from "@automovie/engine";
-import type { IAutoMovieInstanceSetPlacement } from "@automovie/interface";
+import type {
+  IAutoMovieInstanceSetPlacement,
+  IAutoMovieInstanceSlot,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { createInstanceVariationPlacement as crowd } from "../internal/createInstanceVariationPlacement";
@@ -47,9 +50,8 @@ export function test_engine_instance_slot_variation(): void {
     ],
   });
   // 1. Legacy and enhanced shapes.
-  const legacy: ReturnType<
-    typeof AutoMovieEnginePopulationRuntime.instanceSlot
-  > = AutoMovieEnginePopulationRuntime.instanceSlot(crowd(), 0);
+  const legacy: IAutoMovieInstanceSlot =
+    AutoMovieEnginePopulationRuntime.prepareInstanceSlot(crowd())(0);
   const enhanced: Array<[string, IAutoMovieInstanceSetPlacement]> = [
     [
       "prototypes",
@@ -130,7 +132,9 @@ export function test_engine_instance_slot_variation(): void {
             name,
             (): boolean =>
               keysOf(
-                AutoMovieEnginePopulationRuntime.instanceSlot(placement, 0),
+                AutoMovieEnginePopulationRuntime.prepareInstanceSlot(placement)(
+                  0,
+                ),
               ).join(",") ===
               [...LEGACY_KEYS, "prototype", "rotation", "scale3", "visible"]
                 .sort((left: string, right: string): number =>
@@ -151,7 +155,7 @@ export function test_engine_instance_slot_variation(): void {
     },
   );
 
-  // 5. Explicit prototype selection.
+  // 2. Explicit prototype selection.
   function named(prototype: string): ReturnType<typeof crowd> {
     return crowd({
       count: 1,
@@ -170,23 +174,21 @@ export function test_engine_instance_slot_variation(): void {
       },
     });
   }
+  const shortAt = AutoMovieEnginePopulationRuntime.prepareInstanceSlot(
+    named("short"),
+  );
+  const missingAt = AutoMovieEnginePopulationRuntime.prepareInstanceSlot(
+    named("ghost"),
+  );
   TestValidator.equals(
     "an explicit member selects the prototype it names",
     namedFacts([
-      [
-        "named",
-        (): boolean =>
-          AutoMovieEnginePopulationRuntime.instanceSlot(named("short"), 0)
-            .model === "short-body",
-      ],
+      ["named", (): boolean => shortAt(0).model === "short-body"],
       [
         "missing",
         (): boolean =>
           throwsError(
-            (): ReturnType<
-              typeof AutoMovieEnginePopulationRuntime.instanceSlot
-            > =>
-              AutoMovieEnginePopulationRuntime.instanceSlot(named("ghost"), 0),
+            (): IAutoMovieInstanceSlot => missingAt(0),
             'slot 0 references missing prototype "ghost"',
           ),
       ],

@@ -123,7 +123,7 @@ export function test_engine_math_vector3_components(): void {
     nclose(
       AutoMovieEngineQuaternion.dot(
         AutoMovieEngineQuaternion.identity(),
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 60),
+        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(60),
       ),
       Math.sqrt(3) / 2,
       1e-12,

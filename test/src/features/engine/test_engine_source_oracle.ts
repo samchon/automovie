@@ -2,7 +2,10 @@ import {
   AutoMovieEnginePopulationRuntime,
   AutoMovieEngineWorld,
 } from "@automovie/engine";
-import type { IAutoMovieWorldSurface } from "@automovie/interface";
+import type {
+  IAutoMovieInstanceSlot,
+  IAutoMovieWorldSurface,
+} from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { namedFacts, nclose, throwsError } from "../internal/predicates";
@@ -89,8 +92,9 @@ const crowd: ReturnType<
  * 4. Across two thousand members the default, tall and short prototypes are chosen
  *    about 25%, 50% and 25%, not the 40%, 40% and 20% a doubled default would
  *    give.
- * 5. An id without a compiled record refuses by name, including one only an
- *    inherited object property would answer.
+ * 5. Unknown and inherited instance set ids refuse when binding the reader.
+ *    A slot past the count refuses when reading. Unknown and inherited
+ *    formation ids also refuse.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Builds actual compiled formation/instance records and calls the real source oracle over every authored slot, comparing complete regenerated records and observing Euclidean distance, sloped/absent ground, hero identity, prototype shares and missing/inherited-id refusals.
  * @evidence contracts/development/testing.md#independent-expectations The 3-4-12 offset implies13, the authored ramp midpoint implies3 and default/tall/short weights1:2:1 imply .25/.5/.25 independently. Delegated slot comparisons establish adapter consistency rather than independently reprove slot algorithms; literal distribution/terrain/refusal checks complement them. Former exact numeric records use the existing shape-preserving zero-tolerance comparator.
@@ -104,24 +108,27 @@ export function test_engine_source_oracle(): void {
     formationRuntime: { unit: formation },
     instanceSetRuntime: { crowd },
   });
-  const members: ReturnType<
-    typeof AutoMovieEnginePopulationRuntime.instanceSlot
-  >[] = Array.from(
+  const oracleAt = oracle.instanceSlot("crowd");
+  const compiledAt =
+    AutoMovieEnginePopulationRuntime.prepareInstanceSlot(crowd);
+  const members: IAutoMovieInstanceSlot[] = Array.from(
     { length: COUNT },
-    (
-      _: unknown,
-      slot: number,
-    ): ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> =>
-      oracle.instanceSlot("crowd", slot),
+    (_: unknown, slot: number): IAutoMovieInstanceSlot => oracleAt(slot),
   );
+  function refusesRange(task: () => unknown, message: string): boolean {
+    try {
+      task();
+      return false;
+    } catch (error) {
+      return error instanceof RangeError && error.message === message;
+    }
+  }
+
   function share(prototype: string): number {
     return (
       members.filter(
-        (
-          member: ReturnType<
-            typeof AutoMovieEnginePopulationRuntime.instanceSlot
-          >,
-        ): boolean => member.prototype === prototype,
+        (member: IAutoMovieInstanceSlot): boolean =>
+          member.prototype === prototype,
       ).length / COUNT
     );
   }
@@ -159,11 +166,7 @@ export function test_engine_source_oracle(): void {
       members,
       Array.from(
         { length: COUNT },
-        (
-          _: unknown,
-          slot: number,
-        ): ReturnType<typeof AutoMovieEnginePopulationRuntime.instanceSlot> =>
-          AutoMovieEnginePopulationRuntime.instanceSlot(crowd, slot),
+        (_: unknown, slot: number): IAutoMovieInstanceSlot => compiledAt(slot),
       ),
     ),
   );
@@ -253,22 +256,34 @@ export function test_engine_source_oracle(): void {
           ),
       ],
       [
+        "instanceAddresses",
+        (): boolean =>
+          members[0]!.slot === 0 &&
+          members[0]!.node === "instance:crowd:slot:000000" &&
+          members[1_999]!.slot === 1_999 &&
+          members[1_999]!.node === "instance:crowd:slot:001999",
+      ],
+      [
+        "instancePastCount",
+        (): boolean =>
+          refusesRange(
+            () => oracleAt(2_000),
+            'Instance set "crowd" slot 2000 is outside 0..1999.',
+          ),
+      ],
+      [
         "unknownInstanceSet",
         (): boolean =>
-          throwsError(
-            (): ReturnType<
-              typeof AutoMovieEnginePopulationRuntime.instanceSlot
-            > => oracle.instanceSlot("missing", 0),
+          refusesRange(
+            () => oracle.instanceSlot("missing"),
             'Instance set "missing" is unavailable.',
           ),
       ],
       [
         "inheritedInstanceSet",
         (): boolean =>
-          throwsError(
-            (): ReturnType<
-              typeof AutoMovieEnginePopulationRuntime.instanceSlot
-            > => oracle.instanceSlot("constructor", 0),
+          refusesRange(
+            () => oracle.instanceSlot("constructor"),
             'Instance set "constructor" is unavailable.',
           ),
       ],
@@ -284,6 +299,8 @@ export function test_engine_source_oracle(): void {
       short: true,
       unknownFormation: true,
       inheritedFormation: true,
+      instanceAddresses: true,
+      instancePastCount: true,
       unknownInstanceSet: true,
       inheritedInstanceSet: true,
     },

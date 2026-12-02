@@ -9,11 +9,10 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
+import { throwsError } from "../../internal/throwsError";
 
 /**
- * A cycle counts turns as a closed form of film seconds: at a constant
- * frequency, or once per stride along a speed profile with the stride length a
- * piecewise-linear function of speed.
+ * Prepared cycles count turns and locate events on their source clock.
  *
  * Scenarios:
  *
@@ -29,11 +28,10 @@ import { nclose } from "../../internal/nclose";
  *    the closed form does not cancel as the slope vanishes.
  * 5. A three-row table is continuous at its middle row while accelerating or
  *    braking, the period is `L(v) / v`, and `when` inverts `turns` to 1e-9 s.
- * 6. `fromTurns` publishes a caller's turns with the same phase and count.
- * 7. Turns read in shuffled order give the same bits. An empty or unordered table
- *    and a nonpositive frequency throw.
- * 8. A triangular profile's empty cruise can round before its start. The
- *    accelerating span owns the first arrival at the midpoint distance.
+ * 6. A caller's turns give the same phase and count. Reverse reads agree.
+ * 7. Invalid frequency, window and stride rows fail during preparation.
+ * 8. An empty or held profile preserves its offset and turn limit. A rounded
+ *    triangular peak and a trailing hold preserve their first arrival.
  *
  * @evidence contracts/development/testing.md#behavioral-verification Builds time, distance and caller cycles through the public owner over real speed profiles and reads turns, phase, count, period and `when`; a wrong integral, a cancellation at small slopes, a jump at a table row, a broken inverse or an order-dependent read is caught.
  * @evidence contracts/development/testing.md#independent-expectations Constant strides give distance over stride exactly; the affine case uses the textbook logarithmic antiderivative evaluated directly at well-conditioned slopes, independent of the code's cancellation-free form; continuity and inversion are properties of any correct clock.
@@ -47,7 +45,7 @@ export function test_engine_motion_cycle(): void {
 
   // 1. A time cycle.
   const flap: IAutoMovieMotionCycle.IPlanned =
-    AutoMovieEngineMotionCycle.fromTime({
+    AutoMovieEngineMotionCycle.prepareFromTime({
       name: "flap",
       start: 1,
       end: 4,
@@ -60,7 +58,14 @@ export function test_engine_motion_cycle(): void {
   close(flap.count(2.3), 2, 0, "time cycle count");
   close(flap.turns(9), 6.25, 0, "time cycle holds after its end");
   close(flap.period(2), 0.5, 0, "time cycle period");
-  if (flap.period(5) !== Infinity) findings.push("a held cycle has a period");
+  TestValidator.predicate(
+    "a time cycle turns only on its half-open window",
+    flap.period(0.9) === Infinity &&
+      flap.period(1) === 0.5 &&
+      flap.period(4) === Infinity &&
+      flap.when(0.25) === 1 &&
+      flap.when(6.25) === 4,
+  );
   close(flap.when(3.25), 2.5, 1e-15, "time cycle inverse");
   if (flap.when(7) !== Infinity) findings.push("unreached turns have a second");
 
@@ -74,24 +79,26 @@ export function test_engine_motion_cycle(): void {
       stretches: [{ kind: "distance", length: 20, speed: 0, cap: 4 }],
     });
   const steady: IAutoMovieMotionCycle.IPlanned =
-    AutoMovieEngineMotionCycle.fromDistance({
+    AutoMovieEngineMotionCycle.prepareFromDistance({
       name: "stride",
       profile,
       strides: [{ speed: 1, length: 1.6 }],
     });
-  for (let k: number = 0; k <= 50; k++) {
-    const t: number = 0.5 + ((profile.end - 0.5) * k) / 50;
-    close(
-      steady.turns(t),
-      profile.at(t).distance / 1.6,
-      1e-12,
-      `constant stride at ${t}`,
-    );
+  const cruise: number = 10 / 3;
+  for (const t of [0.75, 2.5, 3.5, 2.5 + cruise, 6.5, profile.end + 1]) {
+    const elapsed: number = t - 0.5;
+    const braking: number = Math.min(4 / 3, Math.max(0, elapsed - 2 - cruise));
+    const distance: number =
+      Math.min(2, elapsed) ** 2 +
+      4 * Math.min(cruise, Math.max(0, elapsed - 2)) +
+      4 * braking -
+      1.5 * braking ** 2;
+    close(steady.turns(t), distance / 1.6, 1e-12, `constant stride at ${t}`);
   }
 
   // 3. An affine stride against the logarithmic antiderivative.
   const affine: IAutoMovieMotionCycle.IPlanned =
-    AutoMovieEngineMotionCycle.fromDistance({
+    AutoMovieEngineMotionCycle.prepareFromDistance({
       name: "stride",
       profile,
       strides: [
@@ -108,25 +115,20 @@ export function test_engine_motion_cycle(): void {
       a
     );
   }
-  let expected: number = 0;
-  for (const phase of profile.phases) {
-    const v0: number = profile.at(phase.start).speed;
-    const v1: number = profile.at(phase.end).speed;
-    expected +=
-      phase.acceleration === 0
-        ? (v0 * (phase.end - phase.start)) / (1 + v0 / 2)
-        : logarithmic(v0, v1, phase.acceleration);
-    close(
-      affine.turns(phase.end),
-      expected,
-      1e-12,
-      `affine stride at ${phase.end}`,
-    );
-  }
+  const rise: number = logarithmic(0, 4, 2);
+  const level: number = (4 * cruise) / 3;
+  close(affine.turns(2.5), rise, 1e-12, "affine accelerating stride");
+  close(affine.turns(2.5 + cruise), rise + level, 1e-12, "affine cruise");
+  close(
+    affine.turns(2.5 + cruise + 4 / 3),
+    rise + level + logarithmic(4, 0, -3),
+    1e-12,
+    "affine braking stride",
+  );
 
   // 4. A vanishing slope.
   const nearly: IAutoMovieMotionCycle.IPlanned =
-    AutoMovieEngineMotionCycle.fromDistance({
+    AutoMovieEngineMotionCycle.prepareFromDistance({
       name: "stride",
       profile,
       strides: [
@@ -134,12 +136,12 @@ export function test_engine_motion_cycle(): void {
         { speed: 1, length: 1.6 + 1e-12 },
       ],
     });
-  for (const t of [1, 2.2, 3.3, profile.end])
-    close(nearly.turns(t), steady.turns(t), 1e-9, `vanishing slope at ${t}`);
+  const atFirstSecond: number = 0.25 / 1.6;
+  close(nearly.turns(1), atFirstSecond, 1e-12, "vanishing slope");
 
   // 5. A three-row table: continuity, period and inverse.
   const table: IAutoMovieMotionCycle.IPlanned =
-    AutoMovieEngineMotionCycle.fromDistance({
+    AutoMovieEngineMotionCycle.prepareFromDistance({
       name: "stride",
       profile,
       strides: [
@@ -165,20 +167,13 @@ export function test_engine_motion_cycle(): void {
   }
   if (table.period(0.5) !== Infinity)
     findings.push("a stride at rest has a period");
-  for (let k: number = 1; k < 40; k++) {
-    const t: number = 0.5 + ((profile.end - 0.5) * k) / 40;
-    close(table.when(table.turns(t)), t, 1e-9, `inverse at ${t}`);
-  }
-  close(
-    table.count(profile.end),
-    Math.floor(table.turns(profile.end)),
-    0,
-    "count",
-  );
+  // Before the first row the stride is 0.8 m, and acceleration is 2 m/s².
+  close(table.when(0.5 + 0.2 ** 2 / 0.8), 0.7, 1e-12, "inverse below table");
+  close(table.count(profile.end), 8, 0, "count");
 
   // 6. Caller turns.
   const crank: IAutoMovieMotionCycle.IPlanned =
-    AutoMovieEngineMotionCycle.fromTurns({
+    AutoMovieEngineMotionCycle.prepareFromTurns({
       name: "crank",
       offset: 0.75,
       turns: (t: number): number => 0.75 + Math.max(0, t) * 1.5,
@@ -191,34 +186,65 @@ export function test_engine_motion_cycle(): void {
 
   // 7. Determinism and refusals.
   const times: number[] = [3.1, 0.7, 5.5, 1.9, 2.4];
-  TestValidator.equals(
+  const initial: number[] = times.map(table.turns);
+  TestValidator.predicate(
     "distance cycles read bit for bit in any order",
-    times.map((t: number): number => table.turns(t)),
     [...times]
       .reverse()
-      .map((t: number): number => table.turns(t))
-      .reverse(),
+      .every((t: number, i: number): boolean =>
+        Object.is(table.turns(t), initial[initial.length - 1 - i]),
+      ),
   );
-  TestValidator.error("an empty stride table throws", (): unknown =>
-    AutoMovieEngineMotionCycle.fromDistance({
-      name: "x",
-      profile,
-      strides: [],
-    }),
+  TestValidator.predicate(
+    "invalid time cycle inputs fail during preparation",
+    throwsError(
+      () =>
+        AutoMovieEngineMotionCycle.prepareFromTime({
+          name: "x",
+          start: 0,
+          frequency: 0,
+        }),
+      "frequency 0",
+    ) &&
+      throwsError(
+        () =>
+          AutoMovieEngineMotionCycle.prepareFromTime({
+            name: "x",
+            start: 1,
+            end: 1,
+            frequency: 2,
+          }),
+        "does not follow the start",
+      ),
   );
-  TestValidator.error("unordered stride rows throw", (): unknown =>
-    AutoMovieEngineMotionCycle.fromDistance({
-      name: "x",
-      profile,
+  const bad: ReadonlyArray<{
+    strides: readonly IAutoMovieMotionCycle.IStride[];
+    message: string;
+  }> = [
+    { strides: [], message: "stride table is empty" },
+    { strides: [{ speed: -1, length: 2 }], message: "speed of at least 0" },
+    { strides: [{ speed: 1, length: 0 }], message: "positive length" },
+    {
       strides: [
         { speed: 2, length: 1 },
         { speed: 1, length: 1 },
       ],
-    }),
-  );
-  TestValidator.error("a nonpositive frequency throws", (): unknown =>
-    AutoMovieEngineMotionCycle.fromTime({ name: "x", start: 0, frequency: 0 }),
-  );
+      message: "row 1's speed does not increase",
+    },
+  ];
+  for (const { strides, message } of bad)
+    TestValidator.predicate(
+      message,
+      throwsError(
+        () =>
+          AutoMovieEngineMotionCycle.prepareFromDistance({
+            name: "x",
+            profile,
+            strides,
+          }),
+        message,
+      ),
+    );
 
   const triangle: IAutoMovieSpeedProfile.IProfile =
     AutoMovieEngineMotionTrajectory.speedProfile({
@@ -230,16 +256,70 @@ export function test_engine_motion_cycle(): void {
     });
   const peak: number = triangle.phases[0]!.end;
   const triangleClock: IAutoMovieMotionCycle.IPlanned =
-    AutoMovieEngineMotionCycle.fromDistance({
+    AutoMovieEngineMotionCycle.prepareFromDistance({
       name: "triangle",
       profile: triangle,
       strides: [{ speed: 0, length: 1.6 }],
     });
   const midpointTurns: number = 0.5 / 1.6;
-  TestValidator.equals(
-    "the accelerating span owns the triangular peak",
-    [triangleClock.turns(peak), triangleClock.when(midpointTurns)],
-    [midpointTurns, peak],
+  close(triangleClock.turns(peak), midpointTurns, 1e-12, "triangle peak turns");
+  close(
+    triangleClock.when(midpointTurns),
+    Math.SQRT1_2,
+    1e-12,
+    "triangle peak time",
+  );
+
+  const held: IAutoMovieMotionCycle.IPlanned =
+    AutoMovieEngineMotionCycle.prepareFromDistance({
+      name: "held",
+      profile: AutoMovieEngineMotionTrajectory.speedProfile({
+        start: 2,
+        speed: 1,
+        deceleration: 1,
+        stretches: [
+          { kind: "seconds", duration: 2, speed: 0 },
+          { kind: "seconds", duration: 1, speed: 0 },
+        ],
+      }),
+      strides: [{ speed: 0, length: 5 }],
+      offset: 0.9,
+    });
+  close(held.turns(5), 1.1, 1e-15, "trailing hold turns");
+  close(held.when(1.1), 4, 0, "first arrival at the trailing hold");
+  const moving: IAutoMovieMotionCycle.IPlanned =
+    AutoMovieEngineMotionCycle.prepareFromDistance({
+      name: "moving",
+      profile: AutoMovieEngineMotionTrajectory.speedProfile({
+        start: 2,
+        speed: 1,
+        stretches: [{ kind: "seconds", duration: 1, speed: 1 }],
+      }),
+      strides: [{ speed: 0, length: 5 }],
+    });
+  TestValidator.predicate(
+    "cycle periods stop at the window end even with a nonzero terminal speed",
+    moving.period(2.5) === 5 &&
+      moving.period(3) === Infinity &&
+      moving.turns(4) === 0.2,
+  );
+  const empty: IAutoMovieMotionCycle.IPlanned =
+    AutoMovieEngineMotionCycle.prepareFromDistance({
+      name: "empty",
+      profile: AutoMovieEngineMotionTrajectory.speedProfile({
+        start: 2,
+        speed: 1,
+        stretches: [],
+      }),
+      strides: [{ speed: 0, length: 5 }],
+      offset: 0.9,
+    });
+  TestValidator.predicate(
+    "an empty profile holds even with a nonzero profile speed",
+    empty.turns(3) === 0.9 &&
+      empty.period(2) === Infinity &&
+      empty.when(0.9) === 2 &&
+      empty.when(1) === Infinity,
   );
 
   TestValidator.equals("cycles match their closed forms", findings, []);

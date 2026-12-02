@@ -510,24 +510,28 @@ export namespace HumanHand {
       | undefined
     )[],
   ) => IAutoMovieMotionHumanHand.IFrame {
-    const local: IAutoMovieMotionHumanHand.IFrame = prepareOffset(
-      body,
-      side,
-      surface,
-      form,
-    )();
+    return prepareFrameRead(body, side, surface, form).read;
+  }
+
+  /** Bind the same bone demand and world projection for a canonical pose. */
+  export function prepareFrameRead(
+    body: IAutoMovieMotionHumanBody,
+    side: AutoMovieHumanSide,
+    surface: IAutoMovieMotionHumanHand.Surface,
+    form: IAutoMovieMotionHumanHand.Shape,
+  ): ReturnType<typeof prepareReadHumanHandFrame> {
     return prepareReadHumanHandFrame(
       body,
       side,
       surface,
-      (): IAutoMovieMotionHumanHand.IFrame => local,
+      (): IAutoMovieMotionHumanHand.IFrame =>
+        prepareOffset(body, side, surface, form)(),
       digital(surface),
     );
   }
 
   /*
-   * Actual hand and body-declared digit-region bones consumed by frame,
-   * including custom/fallback region metadata.
+   * Canonical hand and digit-region bones that the world frame requires.
    */
   export function frameBones(
     body: IAutoMovieMotionHumanBody,
@@ -547,12 +551,13 @@ export namespace HumanHand {
     surface: IAutoMovieMotionHumanHand.Surface,
     form: IAutoMovieMotionHumanHand.Shape = "relaxed",
   ): ReturnType<typeof prepareHumanHandFramePoint> {
+    if (digital(surface)) {
+      const { read } = prepareFrameRead(body, side, surface, form);
+      return (bones) => read(bones).point;
+    }
     return prepareHumanHandFramePoint(
-      body,
       side,
-      surface,
       prepareOffset(body, side, surface, form),
-      digital(surface),
     );
   }
 }

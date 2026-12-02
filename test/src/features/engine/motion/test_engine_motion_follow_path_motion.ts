@@ -11,6 +11,7 @@ import { TestValidator } from "@nestia/e2e";
 import { createValidMotion } from "../../internal/fixtures";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
+import { vclose } from "../../internal/vclose";
 
 /** The path's ends. */
 const START: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -27,8 +28,8 @@ const END: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
  * 1. One metre at one metre a second lasts one second.
  * 2. One waypoint and coincident waypoints are refused.
  * 3. The zero-duration sampling list is nonempty and contains only time zero.
- * 4. A negative speed, gait duration and turn width each raise their own
- *    diagnostic. Inputs that overflow the baked duration also fail.
+ * 4. Negative timing inputs and arithmetic overflow raise distinct diagnostics.
+ * 5. Two one-metre legs preserve the one-second seam and exact arrival.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names path duration, insufficient or stationary paths, the zero-duration sampling check, and invalid path timing.
  * @evidence contracts/development/testing.md#behavioral-verification Calls `followPathMotion` on a looping fixture with a valid path, a one-point path, and coincident waypoints. Independently calls `sampleTimes` for a zero-duration clip. Direct calls also check per-input and derived-clock refusals.
@@ -37,12 +38,14 @@ const END: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 export function test_engine_motion_follow_path_motion(): void {
   const props: IAutoMovieFollowPathMotion.IProps = {
     id: "path",
-    gait: { ...createValidMotion(), loop: true },
+    gait: { ...createValidMotion(), loop: "repeat" },
     waypoints: [START, END],
     speed: 1,
   };
   const bake = AutoMovieEngineMotionTrajectory.followPathMotion;
-  function walk(waypoints: IAutoMovieVector3[]) {
+  function walk(
+    waypoints: IAutoMovieVector3[],
+  ): ReturnType<typeof AutoMovieEngineMotionTrajectory.followPathMotion> {
     return bake({ ...props, waypoints });
   }
 
@@ -50,6 +53,24 @@ export function test_engine_motion_follow_path_motion(): void {
   TestValidator.predicate(
     "one metre at one metre a second",
     nclose(walk([START, END]).motion.duration, 1),
+  );
+  const corner: ReturnType<typeof bake> = bake({
+    ...props,
+    waypoints: [START, END, { x: 1, y: 0, z: 1 }],
+    turnWindow: 0,
+  });
+  TestValidator.equals(
+    "the second cycle shares the first cycle's terminal key",
+    corner.motion.keyframes.map(({ time }): number => time),
+    [0, 1, 2],
+  );
+  TestValidator.predicate(
+    "arrives at the corner at one second and faces along the final leg",
+    corner.cycles === 2 &&
+      vclose(corner.frames[1]!.position, END, 1e-12) &&
+      vclose(corner.frames[1]!.tangent, { x: 1, y: 0, z: 0 }, 1e-12) &&
+      vclose(corner.frames[2]!.position, { x: 1, y: 0, z: 1 }, 1e-12) &&
+      vclose(corner.frames[2]!.tangent, { x: 0, y: 0, z: 1 }, 1e-12),
   );
 
   // 2. Refusals.
@@ -100,9 +121,9 @@ export function test_engine_motion_follow_path_motion(): void {
   );
 
   // 3. An instant.
-  const zero: number[] = AutoMovieEngineMotionSampling.sampleTimes(0, 24);
-  TestValidator.predicate(
-    "a zero duration samples its own instant",
-    zero.length > 0 && zero.every((t: number): boolean => t === 0),
+  TestValidator.equals(
+    "an instant on a placed clock produces exactly its authored second",
+    AutoMovieEngineMotionSampling.prepareWindowSampleTimes(3.125, 3.125, 24),
+    [3.125],
   );
 }

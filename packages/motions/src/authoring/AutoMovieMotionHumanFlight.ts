@@ -1,24 +1,36 @@
 import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineGravity,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { placeHumanKeys } from "../compose/prepared/placeHumanKeys";
+import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
-import { prepareHumanPathError } from "../compose/prepared/prepareHumanPathError";
-import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { prepareReadPreparedRotation } from "../perform/internal/readPreparedRotation";
+import { prepareAssembleHumanPosture } from "../posture/internal/assembleHumanPosture";
+import { prepareHumanPostureRawTranslated } from "../posture/internal/humanPostureRawTranslated";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import type { IHumanPoseBones } from "../posture/internal/IHumanPoseBones";
+import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
@@ -51,11 +63,182 @@ import { prepareHumanFrame } from "./internal/prepareHumanFrame";
  */
 export namespace AutoMovieMotionHumanFlight {
   /**
+   * Prepare a hands-first crossing of a horizontal water plane.
+   *
+   * The hips fly from the takeoff key. The lower wrist in the entry key
+   * fixes the descending root of that flight's plane equation. Author the
+   * approach to keep both wrists above water before that second and bring
+   * its joint rates to zero at entry. This gives the wrist the hips' rate.
+   *
+   * The descending root comes from AutoMovie's aquatic departure at
+   * `2fe34f097cb399e9fd888cf1e5ec4eeb7f0d7345`, `AquaticDive.departure`.
+   * The position and rate are the uniform-gravity equations in
+   * [OpenStax University Physics Volume 1, §4.3](https://openstax.org/books/university-physics-volume-1/pages/4-3-projectile-motion).
+   *
+   * Preparation binds the support once and reads two joint keys. Each
+   * `hipsAt` sample evaluates a constant-cost parabola.
+   *
+   * @param context The occurrence with both feet planted on the launch support.
+   * @param props The support, water plane, keys and release conditions.
+   * @returns The placed entry, event, launch contacts and airborne hips reader.
+   * @throws {AutoMovieMotionHumanRefusal} When the support, keys or crossing
+   *   fall outside the hands-first flight model.
+   */
+  export function prepareWaterEntry(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanFlight.IWaterEntry,
+  ): IAutoMovieMotionHumanFlight.IWaterEntryPrepared {
+    const { body, entry } = context;
+    const { support, water, release, takeoff, shape } = props;
+    const velocity: IAutoMovieVector3 = { ...props.velocity };
+    const ankleHeight: number =
+      (entry.feet.left.ankle.y + entry.feet.right.ankle.y) / 2 -
+      body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y;
+    const height: number = waterEntrySupport(context, support);
+    if (
+      !entry.feet.left.planted ||
+      !entry.feet.right.planted ||
+      entry.posture.root.y <= water ||
+      height <= water ||
+      Math.abs(ankleHeight - height) > AutoMovieEngineFilmTolerance.SITE
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "base",
+        axis: "base",
+        value: entry.base.kind,
+        feasible: { kind: "alternatives", values: ["standing"] },
+        reason:
+          "a dive leaves a level support above water from two planted feet",
+        fix: "stage both feet on the declared launch support above water",
+      });
+    const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
+    positive("gravity", gravity, "m/s²");
+    if (release < 0)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "release",
+        value: release,
+        reason: "the feet cannot leave before the action starts",
+        fix: "give a release at or after zero seconds",
+      });
+    if (
+      Object.values(takeoff.limbs).some((goal) => goal !== undefined) ||
+      Object.values(shape.limbs).some((goal) => goal !== undefined)
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "parameter",
+        axis: "shape",
+        value: "limb goal",
+        reason: "the ballistic keys move with the hips after the feet leave",
+        fix: "key the release and entry limbs with direct joint angles",
+      });
+
+    const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
+      prepareAssembleHumanPosture(body);
+    const launchAt: IHumanPoseBones = preparePoseBones(body, [
+      "hips",
+      "leftHand",
+      "rightHand",
+    ]);
+    const shapeAt: IHumanPoseBones = preparePoseBones(body, [
+      "hips",
+      "leftHand",
+      "rightHand",
+      "head",
+      "leftFoot",
+      "rightFoot",
+    ]);
+    const origin: IAutoMovieResolvedBones = launchAt(assemble(takeoff).pose);
+    const markers: IAutoMovieResolvedBones = shapeAt(assemble(shape).pose);
+    const launchHips: IAutoMovieVector3 =
+      origin[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    const shapeHips: IAutoMovieVector3 =
+      markers[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+    const left: IAutoMovieVector3 =
+      markers[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
+    const right: IAutoMovieVector3 =
+      markers[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+    const hand: IAutoMovieMotionHumanFlight.IWaterEntryPrepared["hand"] =
+      left.y <= right.y ? "leftHand" : "rightHand";
+    const wrist: IAutoMovieVector3 = hand === "leftHand" ? left : right;
+    if (
+      Math.min(
+        origin[AutoMovieEngineBoneIndex.leftHand]!.worldPosition.y,
+        origin[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y,
+      ) <= water ||
+      wrist.y >= Math.min(
+        markers[AutoMovieEngineBoneIndex.head]!.worldPosition.y,
+        markers[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition.y,
+        markers[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition.y,
+      )
+    )
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "shape",
+        value: hand,
+        reason:
+          "both wrists leave dry and a wrist must lead the head and feet into water",
+        fix: "key a dry takeoff and a hands-first entry posture",
+      });
+    const drop: number = launchHips.y + (wrist.y - shapeHips.y) - water;
+    const apex: number = AutoMovieMotionHumanRefusal.Bound.above(
+      "launch apex above entry plane",
+      drop + (velocity.y * velocity.y) / (2 * gravity),
+      0,
+      "m",
+    );
+    const speed: number = Math.sqrt(2 * gravity * apex);
+    const duration: number = AutoMovieMotionHumanRefusal.Bound.above(
+      "water entry after release",
+      velocity.y < 0 && drop > 0
+        ? (2 * drop) / (speed - velocity.y)
+        : (velocity.y + speed) / gravity,
+      0,
+      "s",
+    );
+    const time: number = release + duration;
+    const displacement: (time: number) => IAutoMovieVector3 =
+      prepareDisplacement(release, velocity, gravity);
+    function hipsAt(at: number): IAutoMovieVector3 {
+      return AutoMovieEngineVector3.add(launchHips, displacement(at));
+    }
+    const hips: IAutoMovieVector3 = hipsAt(time);
+    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      hips,
+      shapeHips,
+    );
+    const contacts: readonly IAutoMovieMotionHumanContactWindow[] = (
+      ["leftFoot", "rightFoot"] as const
+    ).map(
+      (part): IAutoMovieMotionHumanContactWindow => ({
+        part,
+        kind: "plant",
+        start: 0,
+        end: release / time,
+        support,
+      }),
+    );
+    return {
+      time,
+      posture: prepareHumanPostureRawTranslated(shape)(
+        AutoMovieEngineVector3.add(shape.root, delta),
+      ),
+      hand,
+      point: AutoMovieEngineVector3.add(wrist, delta),
+      hips,
+      velocity: { x: velocity.x, y: -speed, z: velocity.z },
+      event: { name: "waterEntry", ratio: 1 },
+      contacts,
+      hipsAt,
+    };
+  }
+
+  /**
    * The take-off velocity of a ballistic flight from one point to another,
    * given its apex or its time.
    *
    * With `apex`, the vertical take-off speed is `sqrt(2 g apex)` and the time
-   * is the later root of the height equation at `to`; with `seconds`, the
+   * is the later root of the height equation at `end`. With `duration`, the
    * vertical speed is `(Δy + g T² / 2) / T`. Either way the horizontal speed
    * covers the horizontal distance in that time. Both points are read at the
    * action's start.
@@ -64,9 +247,9 @@ export namespace AutoMovieMotionHumanFlight {
    * @param props The two points and the apex or the time.
    * @returns The take-off velocity and the flight's seconds.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `apex` when neither
-   *   or both of `apex` and `seconds` are given (fix: give exactly one); on
+   *   or both of `apex` and `duration` are given (fix: give exactly one); on
    *   `apex` or `seconds` when it is not positive (fix: give a positive
-   *   value). `reach`: on `apex` when it lies below the rise to `to`,
+   *   value). `reach`: on `apex` when it lies below the rise to `end`,
    *   with `feasible` the heights from that rise up (fix: jump higher, or
    *   aim lower).
    */
@@ -81,7 +264,7 @@ export namespace AutoMovieMotionHumanFlight {
         value: props.apex ?? null,
         reason:
           "a flight between two points is fixed by its apex or by its time, and exactly one must be given",
-        fix: "give either apex or seconds",
+        fix: "give either apex or duration",
       });
     const from: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(
       context,
@@ -111,7 +294,7 @@ export namespace AutoMovieMotionHumanFlight {
           fix: "jump higher, or aim lower",
         });
       vy = Math.sqrt(2 * g * props.apex);
-      duration = (vy + Math.sqrt(Math.max(0, vy * vy - 2 * g * rise))) / g;
+      duration = (vy + Math.sqrt(2 * g * (props.apex - rise))) / g;
     } else {
       duration = props.duration!;
       positive("seconds", duration, "s");
@@ -123,36 +306,41 @@ export namespace AutoMovieMotionHumanFlight {
         y: vy,
         z: (to.z - from.z) / duration,
       },
-      duration: duration,
+      duration,
     };
   }
 
   /**
-   * The body's ballistic arc from `from` to `to`: the root moves as the
+   * The body's ballistic arc from `start` to `end`: the root moves as the
    * flying point does, from its place at take-off along
-   * `v τ - g τ² / 2` (τ seconds since `from`), so the root keeps its offset
+   * `v τ - g τ² / 2` (τ seconds since `start`), so the root keeps its offset
    * from that point. Without `velocity`, `v` is the projectile's from where
-   * the body beneath holds the root at `from` to where it holds it at `to`,
+   * the body beneath holds the root at `start` to where it holds it at `end`,
    * so an arc into a hang base's stance, or down onto a landing stance, meets
    * the base exactly. The joints and limb goals stay as the body beneath
-   * holds them, and the attitude is the body beneath's at each key. The arc
-   * does not turn the body and does not read `momentum`; a turning body flies
-   * with `rotate`.
+   * holds them. The arc records a flight when `momentum` is supplied. Use
+   * `rotate` to author a turn during flight.
    *
-   * The part is one root track over `[from, to]`, keyed at both ends and as
-   * closely between as the film's refinement needs. With `land`, it emits
-   * `land` at `to`. It reports no defaults.
+   * The part is one root track over `[start, end)`. Its position is the
+   * constant-gravity polynomial, with the flight's rates at both ends.
+   * Attitude keys include the underlying root track boundaries and the known
+   * rotation and weight keys within their active windows. The terminal key
+   * reads the incoming side at `end`. The fit checks angular error at the
+   * quarter, half and three-quarter points of each span. An opaque posture
+   * reader can vary between those checks. With `land`, the part emits `land`
+   * at `end`.
    *
    * @param context The occurrence's context.
    * @param props The phases, the window, the take-off velocity, the flying
    *   point, the momentum, gravity and the landing.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `to` when it does
-   *   not come after `from` (fix: order the instants); on `gravity` when it is
+   *   not come after `start` (fix: order the instants); on `gravity` when it is
    *   negative (fix: give standard gravity or 0). `reach`: on
-   *   `land` when the flying point at `to` misses the landing's height by
+   *   `land` when the flying point at `end` misses the landing's height by
    *   more than a centimetre, with `feasible` that height (fix: size the
-   *   window from `solve`'s seconds).
+   *   window from `solve`'s duration). `parameter` on `to` when an attitude
+   *   probe still exceeds the film's angular bound at the finest spacing.
    */
   export function arc<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -182,26 +370,19 @@ export namespace AutoMovieMotionHumanFlight {
     // there to where that body holds it at the arc's end.
     const beneath: (t: number) => IAutoMovieMotionHumanPosture =
       prepareHumanBeneath(context);
-    const origin: IAutoMovieVector3 = beneath(start).root;
+    const takeoff: IAutoMovieMotionHumanPosture = beneath(start);
+    const origin: IAutoMovieVector3 = takeoff.root;
+    const span: number = end - start;
+    const halfGravity: number = g / 2;
     const v: IAutoMovieVector3 = props.velocity ?? projected();
     function projected(): IAutoMovieVector3 {
       const last: IAutoMovieVector3 = beneath(end).root;
-      const span: number = end - start;
       return {
         x: (last.x - origin.x) / span,
-        y: (last.y - origin.y + (g * span * span) / 2) / span,
+        y: (last.y - origin.y) / span + halfGravity * span,
         z: (last.z - origin.z) / span,
       };
     }
-    const displacement: (t: number) => IAutoMovieVector3 = prepareDisplacement(
-      start,
-      v,
-      g,
-    );
-    const flown: (t: number) => IAutoMovieRigidTransform = prepareFlown(
-      origin,
-      displacement,
-    );
     if (props.land !== undefined) {
       const flying: IAutoMovieVector3 = prepareHumanFrame(
         context,
@@ -210,7 +391,7 @@ export namespace AutoMovieMotionHumanFlight {
       const height: number = AutoMovieMotionHumanFrame.prepareAt(context, {
         target: props.land,
       })(end).position.y;
-      const reached: number = flying.y + displacement(end).y;
+      const reached: number = flying.y + (v.y - halfGravity * span) * span;
       if (Math.abs(reached - height) > LAND_TOLERANCE)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
@@ -223,51 +404,52 @@ export namespace AutoMovieMotionHumanFlight {
             unit: "m",
           },
           reason: `the flying point comes down at ${reached.toFixed(3)} m when the arc ends, not on the landing at ${height.toFixed(3)} m`,
-          fix: "size the arc's window from AutoMovieMotionHumanFlight.solve's seconds",
+          fix: "size the arc's window from AutoMovieMotionHumanFlight.solve's duration",
         });
     }
-    // The parabola is keyed as closely as the film's refinement needs; the
-    // attitude is the body beneath's, read at each key.
-    const times: readonly number[] = placeHumanKeys({
-      times: [start, end],
-      error: prepareHumanPathError(flown),
-    });
-    const kinds: readonly ("stop" | "pass")[] = times.map(
-      (_time: number, i: number): "stop" | "pass" =>
-        i === 0 || i === times.length - 1 ? "stop" : "pass",
-    );
-    const duration: number = props.phases.end;
+    const heading: IAutoMovieQuaternion = humanPostureHeading(takeoff);
+    const parts: readonly IAutoMovieMotionHumanPreparedPart[] =
+      context.beneath ?? [];
     return prepareHumanPart({
       tracks: [
-        prepareHumanRootTrack({
+        {
+          type: "root",
           start,
           end,
-          position: times.map(
-            (
-              time: number,
-              i: number,
-            ): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-              type: kinds[i]!,
-              time,
-              value: flown(time).position,
-            }),
-          ),
-          rotation: times.map(
-            (
-              time: number,
-              i: number,
-            ): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
-              type: kinds[i]!,
-              time,
-              value: humanPostureHeading(beneath(time)),
-            }),
-          ),
-        }),
+          position: {
+            times: [start, end],
+            width: 3,
+            degree: 3,
+            // OpenStax University Physics, section 4.3, equations 4.19 and 4.22.
+            // The cubic stores the exact quadratic with a zero cubic term.
+            coefficients: [
+              origin.x,
+              v.x,
+              0,
+              0,
+              origin.y,
+              v.y,
+              -halfGravity,
+              0,
+              origin.z,
+              v.z,
+              0,
+              0,
+            ],
+          },
+          rotation:
+            parts.length !== 0
+              ? prepareArcRotation(start, end, heading, beneath, parts)
+              : prepareHumanCurve({
+                  type: "rotation",
+                  keys: [{ type: "stop", time: start, value: heading }],
+                }),
+        },
       ],
       events:
         props.land === undefined
           ? []
-          : [{ name: "land", ratio: end / duration }],
+          : [{ name: "land", ratio: end / props.phases.end }],
       flights: props.momentum === undefined ? 0 : 1,
     });
   }
@@ -842,11 +1024,55 @@ export namespace AutoMovieMotionHumanFlight {
   }
 }
 
-/*
- * The rotation the arc's parabola is measured with when its keys are
- * placed: none, since the attitude is read from the body beneath at each key.
- */
-const STILL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+/* The horizontal launch surface, frozen at action origin. */
+function waterEntrySupport(
+  context: IAutoMovieMotionHumanActionContext,
+  support: IAutoMovieMotionHumanFlight.IWaterEntry["support"],
+): number {
+  if (support.kind === "ground") return support.height ?? 0;
+  let surface: IAutoMovieMotionHumanPerformanceAim.IResult;
+  try {
+    if (support.point === undefined) {
+      const frame: IAutoMovieRigidTransform = context
+        .prop(support.subject)
+        .frame(context.offset);
+      surface = {
+        point: frame.position,
+        normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
+          x: 0,
+          y: 1,
+          z: 0,
+        }),
+      };
+    } else
+      surface = context.prepareAim({
+        kind: "prop",
+        subject: support.subject,
+        point: support.point,
+      })(context.offset);
+  } catch {
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "support",
+      value: support.point ?? support.subject,
+      reason: "the named launch support has no frame at the action's start",
+      fix: "declare a launch prop and its level bearing frame",
+    });
+  }
+  if (
+    surface.normal.y <
+    Math.cos((AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180)
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "base",
+      axis: "support",
+      value: surface.normal.y,
+      reason: "a supported dive requires a level launch surface",
+      fix: "use an upward-facing horizontal bearing frame",
+    });
+  return surface.point.y;
+}
 
 /*
  * How far the flying point may come down from the landing's height when the
@@ -873,17 +1099,74 @@ function prepareDisplacement(
   };
 }
 
-/*
- * The flying root from its place at take-off.
- */
-function prepareFlown(
-  origin: IAutoMovieVector3,
-  displacement: (t: number) => IAutoMovieVector3,
-): (t: number) => IAutoMovieRigidTransform {
-  return (t: number): IAutoMovieRigidTransform => ({
-    position: AutoMovieEngineVector3.add(origin, displacement(t)),
-    rotation: STILL,
+/** Refine the inherited attitude against the rotation the root track displays. */
+function prepareArcRotation(
+  start: number,
+  end: number,
+  heading: IAutoMovieQuaternion,
+  beneath: (t: number) => IAutoMovieMotionHumanPosture,
+  parts: readonly IAutoMovieMotionHumanPreparedPart[],
+): IAutoMovieMotionHumanPreparedCurve {
+  const at = (t: number): IAutoMovieQuaternion =>
+    humanPostureHeading(beneath(t));
+  // At the end the arc stops writing. Use its side of any change there.
+  const insideEnd: number =
+    end === Infinity
+      ? Number.MAX_VALUE
+      : AutoMovieEngineMath.adjacentFloat64(end, false);
+  const arrival: IAutoMovieQuaternion = at(insideEnd);
+  const bound: number =
+    (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180;
+  // A short turn can lie between the arc's initial quarter points.
+  const instants: number[] = [start, end];
+  for (const part of parts)
+    for (const track of part.tracks) {
+      if (
+        track.type !== "root" &&
+        !(track.type === "posture" && track.channels.includes("root"))
+      )
+        continue;
+      const first: number = Math.max(start, track.start);
+      const last: number = Math.min(end, track.end);
+      if (first >= last) continue;
+      if (first > start) instants.push(first);
+      if (last < end) instants.push(last);
+      for (const curve of [
+        track.type === "root" ? track.rotation : undefined,
+        track.weight,
+        track.mask,
+      ])
+        for (const time of curve?.times ?? [])
+          if (first < time && time < last) instants.push(time);
+    }
+  instants.sort((a: number, b: number): number => a - b);
+  let rotation!: IAutoMovieMotionHumanPreparedCurve;
+  placeHumanKeys({
+    times: instants.filter(
+      (time: number, i: number): boolean => time !== instants[i - 1],
+    ),
+    error: (times: readonly number[]): ((t: number) => number) => {
+      rotation = prepareHumanCurve({
+        type: "rotation",
+        keys: times.map(
+          (time: number, i: number): AutoMovieEngineMotionKeyCurve.IRotationKey =>
+            i === 0
+              ? { type: "stop", time, value: heading }
+              : i === times.length - 1
+                ? { type: "stop", time, value: arrival }
+                : { type: "pass", time, value: at(time) },
+        ),
+      });
+      const read: (t: number) => IAutoMovieQuaternion =
+        prepareReadPreparedRotation(rotation);
+      return (t: number): number =>
+        AutoMovieEngineQuaternion.angle(
+          read(t),
+          t === end ? arrival : at(t),
+        ) / bound;
+    },
   });
+  return rotation;
 }
 
 /*

@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieMotionHumanWalkGait,
-  IAutoMovieMotionHumanWalkSteps,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -62,7 +61,7 @@ export interface IWalkLocomoteGroundContext {
   /*
    * The pelvis path, at its support height when a walk bounds it.
    */
-  root: IAutoMovieMotionHumanWalkSteps.IPlan["root"];
+  root: IWalkStepsPlanResult["root"];
 
   /*
    * The pelvis's joint angles at a second, its stride phase and amount.
@@ -103,7 +102,13 @@ export interface IWalkLocomoteGroundGround {
    * Parameter hips: The pelvis's joint angles there.
    * Returns: The settled pelvis and feet.
    */
-  settle(t: number, feet: Feet, amount?: number, hips?: Hips): IWalkReachGround;
+  settle(
+    t: number,
+    feet: Feet,
+    amount?: number,
+    hips?: Hips,
+    film?: number,
+  ): IWalkReachGround;
 
   /*
    * A foot's settled stance at one of the swings' prepared ends.
@@ -530,8 +535,9 @@ export function prepareWalkLocomoteGround(
       feet: Feet,
       amount: number = context.steps.amount(t),
       hips: Hips = context.pelvis(t, context.steps.phase(t), amount),
+      film?: number,
     ): IWalkReachGround =>
-      placed(t, feet, amount, hips, lowering.root(t)[0]!, lowering.pitches(t)),
+      placed(t, feet, amount, hips, lowering.root(t)[0]!, lowering.pitches(t), film),
     end: (side: AutoMovieHumanSide, t: number): IWalkFootEnd =>
       side === "left" ? leftEnd(t) : rightEnd(t),
   };

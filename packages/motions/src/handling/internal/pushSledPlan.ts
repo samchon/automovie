@@ -232,22 +232,24 @@ export function pushSledPlan(
     const gripAt: ReturnType<typeof HumanHand.preparePoint> =
       HumanHand.preparePoint(body, side, "grip", "fist");
     const { frame: at, symmetry, length } = grip;
-    const handBone: `${AutoMovieHumanSide}Hand` = `${side}Hand`;
+    const handIndex: number = side === "left"
+      ? AutoMovieEngineBoneIndex.leftHand
+      : AutoMovieEngineBoneIndex.rightHand;
     // The turn about the handle's wrapped axis, the same axis for every grasp.
     const turnAbout: (degrees: number) => IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareAxisAngle(at.forward);
     const place: ReturnType<typeof preparePlaceHumanHandSurface> =
       preparePlaceHumanHandSurface(hand.point);
-    const solve: ReturnType<typeof AutoMovieMotionHumanBend.prepareSolve> =
-      AutoMovieMotionHumanBend.prepareSolve({
+    const solve: ReturnType<ReturnType<typeof AutoMovieMotionHumanBend.prepareSolveAt>> =
+      AutoMovieMotionHumanBend.prepareSolveAt({
         body,
         side,
         fallback: "hang",
-      });
+      })({ posture: taking });
 
     // A turn and a place on the handle: the point, the hold the arm takes
     // it with, its elbow toward its place of least joint strain
-    // (`AutoMovieMotionHumanBend.solve`), and how far the fitted fist is
+    // (`AutoMovieMotionHumanBend.prepareSolveAt`), and how far the fitted fist is
     // off the point.
     function grasp(values: readonly number[]): Grasp {
       const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -264,14 +266,9 @@ export function pushSledPlan(
           forward: at.forward,
         }),
       );
-      const bend: IAutoMovieVector3 = solve({
-        posture: taking,
-        point: wrist.point,
-        rotation: wrist.rotation,
-      });
+      const bend: IAutoMovieVector3 = solve(wrist);
       const bones: IAutoMovieResolvedBones = fit(taking, { wrist, bend });
-      const fitted: IAutoMovieResolvedBone =
-        bones[AutoMovieEngineBoneIndex[handBone]]!;
+      const fitted: IAutoMovieResolvedBone = bones[handIndex]!;
       return {
         point,
         hold: {

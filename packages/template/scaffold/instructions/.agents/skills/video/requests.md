@@ -6,7 +6,7 @@ A request is one planned generation: an interval of the motion hint with its inp
 
 <!-- @reference The [OpenTimelineIO time range guide](https://opentimelineio.readthedocs.io/en/latest/tutorials/time-ranges.html) distinguishes trimmed media from the frames a transition needs. -->
 
-End requests at screenplay cuts unless the model handles several shots. Disable automatic cuts for a continuous shot. Use hint-based cuts where frame accuracy matters.
+End requests at the composed cuts unless the model handles several shots. Disable automatic cuts for a continuous shot. Use hint-based cuts where frame accuracy matters.
 
 Split a long shot at a beat boundary or held pose only when the model's length requires it. Avoid splits during contact or dialogue. Time beats from the rendered hint frames.
 
@@ -45,8 +45,10 @@ Give each input one role, and state it in the prompt under [input roles](diffusi
 
 The render draws at the film's `fps`, `width` and `height`. For the delivered render, they keep the delivery profile's values.
 
-For a channel render, use the render command with or without `--passes`. Set the film's `fps`, `width` and `height` to the model's rate and size for that render only. Keep `durationSeconds` a whole number of frames at that rate.
+For guide passes, use the render command's `--passes` option. Set the film's `fps`, `width` and `height` to the model's rate and size for that render only. Keep `durationSeconds` a whole number of frames at that rate.
 
 ## Record
 
-Add to each request's [record](../production/media-records.md#records) its scene file, the hint interval with the beat addresses it covers, its adherence and each input with its role. Take the interval's output frames from a [trusted render report](../production/media-records.md#render-reports)'s `cut`. When the request is conditioned on guide passes, name `videos/controls/record.json` in its `IAutoMovieGeneratedAcquisition.inputs` and record the passes and the frame range it used.
+Add the scene file, hint interval, beat addresses, adherence and actual input roles to each request's [record](../production/media-records.md#records). Locate the interval on the [trusted render report](../production/media-records.md#render-reports)'s `cut` and inspect the actual frames through any transition. For guide passes, include that render's `controls/record.json` asset path in `IAutoMovieGeneratedAcquisition.inputs`. Record the passes and frame range used.
+
+For each cue or state change required of generation, record the input or prompt passage that carries it. Check what the submitted frames, channels or audio convey. Check entry and exit states where the beat continues across requests. If finishing supplies a required cue, record its source and placement.

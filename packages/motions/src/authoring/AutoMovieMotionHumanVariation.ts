@@ -95,22 +95,12 @@ import { prepareHumanReactionSeconds } from "../compose/internal/humanReactionSe
  */
 export namespace AutoMovieMotionHumanVariation {
   /**
-   * Every mechanism's generic range, each reaction sense's included: the shape
-   * of {@link MECHANISMS}.
+   * Generic skill ranges used when a discipline omits a mechanism or reaction band.
+   *
+   * Each entry records its unit, skill axis and source. The reaction ranges
+   * give simple reaction times in seconds for sight, hearing and touch.
    */
-  export interface IMechanismRanges
-    extends Required<
-      Omit<IAutoMovieMotionHumanVariation.IMechanisms, "reaction">
-    > {
-    /** The generic simple reaction band of each sense. */
-    reaction: Readonly<Required<IAutoMovieMotionHumanVariation.IReactions>>;
-  }
-
-  /**
-   * The generic ranges of the mechanisms, replaced one by one by a
-   * discipline's own (`IAutoMovieMotionHumanVariation.IDiscipline.mechanisms`).
-   */
-  export const MECHANISMS: Readonly<IMechanismRanges> = {
+  export const MECHANISMS: Readonly<IAutoMovieMotionHumanVariation.IMechanismRanges> = {
     submovements: {
       key: "variation.impulse",
       novice: 0.012,

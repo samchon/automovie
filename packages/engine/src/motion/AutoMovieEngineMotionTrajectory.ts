@@ -418,65 +418,38 @@ export namespace AutoMovieEngineMotionTrajectory {
   }
 
   /**
-   * A trajectory planned once and read by time: the solution of `dx/dt = f(t,
-   * x)` from `t0` to `t1` by classical fourth-order Runge-Kutta at a fixed
-   * step, its knots kept with their derivatives and read between them by cubic
-   * Hermite interpolation.
+   * Integrate a trajectory once and read it by time.
    *
-   * The step count is `ceil((t1 - t0) / h)`, the last step shortened to land on
-   * `t1` exactly. A state may carry an orientation block, a unit quaternion
-   * advanced on the exponential map by the body-frame angular velocity `f`
-   * returns, by the fourth-order Runge-Kutta-Munthe-Kaas method: each stage
-   * turns the step's start orientation by a rotation vector built from the
-   * earlier stages, each stage's body rate is carried to that vector's
-   * derivative by the inverse differential of the exponential, and the step
-   * turns the start by the stages' weighted vector, renormalised at each knot.
-   * Between knots the vector is the cubic Hermite of the two knots' values and
-   * derivatives, exact at knots and C1 between; the orientation is the start
-   * knot turned by the cubic Hermite of the rotation vector to the end knot,
-   * matching both knots' body rates, so a rate read between knots is the
-   * motion's and not the step's mean. Reads outside `[t0, t1]` hold the nearer
-   * end.
+   * Fixed steps use fourth-order Runge–Kutta and Runge–Kutta–Munthe–Kaas for
+   * orientation. Cubic Hermite interpolation uses retained states and endpoint
+   * rates, including body-frame angular rates. The final step reaches the
+   * requested end or an admitted event and may be shorter than the nominal step.
    *
-   * Given a `tolerance`, Dormand-Prince 5(4) controls its existing endpoint RMS
-   * estimate. Its default continuous extension is quartic; orientation slopes
-   * at both ends use the exact right exponential Jacobian. An explicit
-   * `rotationDefect` additionally builds the paired quintic continuous
-   * extensions of Enright and Hayes and checks their actual body angular
-   * velocities in the caller's physical units. The maximum of the existing RMS
-   * and physical estimate controls the same step controller. These sampled
-   * estimates are not continuous or global-error certificates for an arbitrary
-   * pure callback.
+   * An exact interior knot selects the following fixed interval. At or beyond
+   * the trajectory's end, `interval(t)` selects the last retained interval.
+   * Before the start it selects the first. Each read copies all four endpoint
+   * vectors. State and orientation reads hold the nearer endpoint outside
+   * the solved range and return independent records. Orientation-only reads
+   * skip the vector state.
    *
-   * The output depends on the numeric inputs, pure `f` and optional pure defect
-   * callback, never on playback times or order. The default fixed step is a
-   * sixtieth of a second; a stiff RHS needs a smaller fixed step or adaptive
-   * control. Optional orientation-only playback reads the same solved
-   * quaternion without vector interpolation or vector copying, and still
-   * returns a fresh quaternion. The caller supplies finite numeric state and
-   * rate components. This wrapper checks vector lengths and the presence of an
-   * angular rate for an oriented state; it does not validate the components of
-   * x0, dx or w for finiteness.
+   * Adaptive steps use Dormand–Prince 5(4) with a quartic continuous extension.
+   * `rotationDefect` uses the paired quintics of Enright and Hayes and controls
+   * the larger of the endpoint RMS and sampled physical estimates. The
+   * controller uses these estimates on each attempted step.
    *
-   * @param props The right-hand side, the start state, the interval and the
-   *   step.
-   * @returns The trajectory.
-   * @throws {Error} When interval, step, tolerance, partition, failure scope or
-   *   defect-mode combination is invalid, a fixed step's count over the
-   *   interval is not a safe integer, the state is empty, required rate shape
-   *   is missing, a defect is negative, adaptive refinement reaches time
-   *   resolution, or adaptive stepping needs more than DOPRI5's default maximum
-   *   of 100000 step attempts. Errors from the pure physical model propagate
-   *   unchanged.
+   * @throws {Error} For invalid integration bounds, step, tolerance, partition,
+   *   error scope, defect mode or rate shape. Also throws for an empty state,
+   *   an unsafe fixed step count, a negative defect or exhausted adaptive time
+   *   resolution or step attempts. Errors thrown by the model propagate.
    */
   export function integrateMotionTrajectory(
     props: IAutoMovieIntegrateMotionTrajectory.IProps,
   ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
     const h: number = props.h ?? INTEGRATION_STEP;
-    const { start: t0, end: t1 } = props;
-    if (t1 <= t0)
+    const { start, end: requestedEnd } = props;
+    if (requestedEnd <= start)
       throw new Error(
-        `integrateMotionTrajectory: the interval ${t0} to ${t1} is not forward`,
+        `integrateMotionTrajectory: the interval ${start} to ${requestedEnd} is not forward`,
       );
     if (h <= 0)
       throw new Error(
@@ -560,8 +533,7 @@ export namespace AutoMovieEngineMotionTrajectory {
       };
     };
 
-    // Step to t1, the last step shortened to land on it exactly; each knot keeps its derivative.
-    const steps: number = Math.ceil((t1 - t0) / h);
+    const steps: number = Math.ceil((requestedEnd - start) / h);
 
     // A step so fine that the count passes 2^53 (Infinity for a subnormal
     // step over a whole second) leaves a grid no index counts exactly.
@@ -569,26 +541,27 @@ export namespace AutoMovieEngineMotionTrajectory {
       throw new Error(
         `integrateMotionTrajectory: the step ${h} makes a count of ${steps} steps over the interval, which is not a safe-integer count`,
       );
-    const times: number[] = [t0];
+    const times: number[] = [start];
     const xs: number[][] = [[...props.x0]];
     const qs: (IAutoMovieQuaternion | null)[] = [
       oriented ? AutoMovieEngineQuaternion.normalize(props.q0!) : null,
     ];
     const ks: IAutoMovieIntegrateMotionTrajectory.IRate[] = [
-      retained(t0, xs[0]!, qs[0]!),
+      retained(start, xs[0]!, qs[0]!),
     ];
     // Events end the trajectory where they cross (vector states only).
     const events: readonly IAutoMovieIntegrateMotionTrajectory.IEvent[] =
       oriented ? [] : (props.events ?? []);
     let signs: number[] = events.map(
       (e: IAutoMovieIntegrateMotionTrajectory.IEvent): number =>
-        e.g(t0, xs[0]!),
+        e.g(start, xs[0]!),
     );
-    let end: number = t1;
+    let end: number = requestedEnd;
     let stopped: number | undefined;
     for (let s: number = 0; s < steps; s++) {
       const t: number = times[s]!;
-      const next: number = s === steps - 1 ? t1 : t0 + (s + 1) * h;
+      const next: number =
+        s === steps - 1 ? requestedEnd : start + (s + 1) * h;
       const dt: number = next - t;
       const x: number[] = xs[s]!;
       const q: IAutoMovieQuaternion | null = qs[s]!;
@@ -728,8 +701,8 @@ export namespace AutoMovieEngineMotionTrajectory {
 
     const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
       MotionTrajectoryRead.prepareFixed({
-        t0,
-        t1: end,
+        start,
+        end,
         h,
         times,
         xs,

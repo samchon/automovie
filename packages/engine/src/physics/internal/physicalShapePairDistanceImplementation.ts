@@ -29,26 +29,7 @@ export const physicalShapePairDistanceImplementation: IPhysicalShapePairDistance
       PhysicalShapePairDistanceImplementationData.frameOf,
   };
 
-/*
- * The signed distance between two admitted shapes, each placed by its parent
- * pose: positive when they are apart, negative when one enters the other.
- *
- * Every shape is a wire frame widened by a radius: a sphere is its centre and a
- * capsule its axis, widened by their radius; a box and a hull are their edges,
- * widened by nothing. The distance is the least, over both shapes, of the
- * signed distance from one shape's wires to the other shape
- * less the wires' radius.
- *
- * Apart, this is the exact distance between the two solids: the nearest pair of
- * points of two convex solids lies on a vertex or an edge of one of them, or on
- * the axis of a round one. Overlapping, it is how deep a wire of one lies
- * inside the other, the same depth a capsule's axis reads against a body, so
- * two capsules read their axis distance less both radii.
- * Parameter shapeA: The first shape.
- * Parameter shapeB: The second shape.
- * Returns: Metres, negative when the shapes overlap, at the shapes' parent
- * poses, world metres.
- */
+/** Bind both shapes' wires and solid readers before placement. */
 function preparePhysicalShapePairDistance(
   shapeA: IAutoMoviePhysicalShape,
   shapeB: IAutoMoviePhysicalShape,
@@ -139,17 +120,28 @@ function readSide(
     const from: IAutoMovieVector3 = world(a);
     const to: IAutoMovieVector3 = a === b ? from : world(b);
     const bound: number = least + around + radius;
+    if (bound <= 0) continue;
+
+    // Keep the segment projection's admission in world coordinates. An
+    // overflowing or subnormal squared bound cannot certify pruning, so read
+    // the wire against the solid in those cases.
+    const squaredDistance: number =
+      AutoMovieEngineMath.preparePointSegmentDistanceSquared(from, to)(middle);
+    const squaredBound: number = bound * bound;
     if (
-      bound <= 0 ||
-      AutoMovieEngineMath.preparePointSegmentDistanceSquared(from, to)(middle) >=
-        bound * bound
+      squaredDistance >= squaredBound &&
+      squaredBound >= MINIMUM_NORMAL &&
+      squaredBound <= Number.MAX_VALUE
     )
       continue;
 
+    // The wire has one radius, so widening follows the bare segment minimum.
     least = Math.min(least, distance(from, to) - radius);
   }
   return least;
 }
+
+const MINIMUM_NORMAL: number = 2 ** -1022;
 
 interface IShapeDistance {
   frame: ReturnType<typeof preparePhysicalShapeFrame>;

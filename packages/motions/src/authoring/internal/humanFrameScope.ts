@@ -12,6 +12,7 @@ import type {
   IAutoMovieCurlChainUntilContact,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionEntityReader,
+  IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTargetSegment,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
@@ -45,8 +46,9 @@ import { prepareReadHumanCarrier } from "./readHumanCarrier";
  *
  * The acting performer's posture at an action second is the `before` reader's,
  * else the carrier's for an overlay, else the entry posture held still. Its
- * frame leaves can take the posture reader from the timed input. These entity
- * readers return null for rates, so the engine differentiates centrally.
+ * frame leaves can take the posture reader from the timed input. The carrier
+ * supplies its root sample when it carries the actor's posture. Other rates
+ * are differentiated centrally by the engine.
  * Parameter context: The occurrence's context.
  * Returns: The scope on a posture so far.
  */
@@ -509,8 +511,10 @@ function acting(
 ): HumanFrameEntityReader {
   const body: IAutoMovieMotionHumanBody = context.body;
   const offset: number = context.offset;
+  const carrier: IAutoMovieMotionHumanActionContext.ICarrier | undefined =
+    before === undefined ? context.carrier : undefined;
   const read = prepareHumanFramePosture(context, before);
-  const rests: boolean = before === undefined && context.carrier === undefined;
+  const rests: boolean = before === undefined && carrier === undefined;
   function posture(
     film: number,
     input?: HumanPostureAt,
@@ -558,7 +562,13 @@ function acting(
       return (film: number, input?: HumanPostureAt): IAutoMovieRigidTransform =>
         read(posture(film, input));
     },
-    rate: (): (() => null) => (): null => null,
+    rate: (
+      target: IAutoMovieMotionEntityReader.ITarget,
+    ): ReturnType<HumanFrameEntityReader["rate"]> =>
+      target.type === "root" && carrier !== undefined
+        ? (film: number): IAutoMovieMotionFrameSample =>
+            carrier.frame(film - offset)
+        : (): null => null,
     cycle: (): undefined => undefined,
     instant: (): undefined => undefined,
     claims: (): [] => [],

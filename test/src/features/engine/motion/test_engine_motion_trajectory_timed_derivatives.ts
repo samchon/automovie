@@ -23,10 +23,10 @@ import { nclose } from "../../internal/nclose";
 export function test_engine_motion_trajectory_timed_derivatives(): void {
   const result: IAutoMovieMotionTrajectory.IResult =
     AutoMovieEngineMotionTrajectoryPlanner.timed([
-      { seconds: 0, x: 0, z: 0 },
-      { seconds: 2, x: 0.5, z: 4 },
-      { seconds: 4, x: 2.5, z: 7.5 },
-      { seconds: 6, x: 6, z: 9.5 },
+      { time: 0, x: 0, z: 0 },
+      { time: 2, x: 0.5, z: 4 },
+      { time: 4, x: 2.5, z: 7.5 },
+      { time: 6, x: 6, z: 9.5 },
     ]);
   if (!result.success) throw new Error(result.reason);
   const plan: IAutoMovieMotionTrajectory.IPlan = result.plan;

@@ -6,6 +6,7 @@ import {
 } from "@automovie/archetypes";
 import {
   AutoMovieEngineEntity,
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionChain,
   AutoMovieEngineMotionTrajectoryPlanner,
   AutoMovieEngineQuaternion,
@@ -20,6 +21,7 @@ import type {
   IAutoMovieMotionLeggedMoved,
   IAutoMovieMotionPose,
   IAutoMovieMotionTrajectory,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionLegged } from "@automovie/motions";
@@ -108,7 +110,8 @@ export function test_motions_legged_move(): void {
     AutoMovieQuadrupedLink
   > = move(props);
   const plan: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> = moved.plan;
-  firstSample = plan.from;
+  const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+  firstSample = plan.start;
   const standing: IAutoMovieMotionPose<AutoMovieQuadrupedLink> =
     plan.pose(firstSample);
   firstSample = null;
@@ -117,11 +120,6 @@ export function test_motions_legged_move(): void {
     offSampleReads,
     0,
   );
-  const sole: (seconds: number, effector: string) => IAutoMovieVector3 = (
-    seconds: number,
-    effector: string,
-  ): IAutoMovieVector3 =>
-    prepared.pose(plan.pose(seconds)).effectors[effector]!.position;
   // The reach stops within its own tolerance of the target; ten of them bound
   // what the attitude kept and the plant's ground read add.
   const reach: number = 10 * AutoMovieEngineMotionChain.REACH_TOLERANCE;
@@ -140,16 +138,20 @@ export function test_motions_legged_move(): void {
   // 2. The bob's closed form at the cruise.
   const bob: number = AutoMovieArchetypeEquineGait.TABLE.gaits.trot!.bob;
   const cruising: number[] = [];
-  for (let t: number = plan.from; t < plan.to; t += 1 / 30)
+  for (let t: number = plan.start; t < plan.end; t += 1 / 30)
     if (trajectory.at(t).speed === 3.6) cruising.push(t);
   TestValidator.predicate("the trajectory cruises", cruising.length > 0);
+  const strides: IAutoMovieMotionLegged.IStride<AutoMovieArchetypeQuadrupedGait.Gait>[] =
+    moved.footfalls.strides;
+  const strideAfter: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      strides.length,
+      (index: number): number => strides[index]!.start,
+    );
   TestValidator.predicate(
     "the cruise is trotted",
     cruising.every(
-      (t: number): boolean =>
-        moved.footfalls.strides
-          .filter((s: IAutoMovieMotionLegged.IStride): boolean => s.start <= t)
-          .at(-1)!.gait === "trot",
+      (t: number): boolean => strides[strideAfter(t) - 1]!.gait === "trot",
     ),
   );
   // The bob's sink below the trajectory's placement at a second of the cruise.
@@ -191,26 +193,24 @@ export function test_motions_legged_move(): void {
   TestValidator.equals(
     "standing, the root is the trajectory's placement",
     standing.root.position,
-    trajectory.at(plan.from).placement.translation,
+    trajectory.at(plan.start).placement.translation,
   );
   TestValidator.predicate(
     "standing, the neck is at rest",
-    qclose(standing.links.neck!, { x: 0, y: 0, z: 0, w: 1 }, 1e-12),
+    qclose(standing.links.neck!, identity, 1e-12),
   );
   TestValidator.predicate(
     "standing, the tail hangs at rest",
-    qclose(standing.links.tail!, { x: 0, y: 0, z: 0, w: 1 }, 1e-9),
+    qclose(standing.links.tail!, identity, 1e-9),
   );
   // Accelerating at 1 m/s² from the stand, the tail swings off its rigid
   // carriage: a driven damped pendulum leaves rest.
   const swung: number = Math.max(
     ...[0.5, 1, 1.5, 2].map((t: number): number =>
-      AutoMovieEngineQuaternion.angle(plan.pose(plan.from + t).links.tail!, {
-        x: 0,
-        y: 0,
-        z: 0,
-        w: 1,
-      }),
+      AutoMovieEngineQuaternion.angle(
+        plan.pose(plan.start + t).links.tail!,
+        identity,
+      ),
     ),
   );
   TestValidator.predicate(
@@ -221,7 +221,7 @@ export function test_motions_legged_move(): void {
   // 4. A swing rises.
   const swing: IAutoMovieMotionLegged.IStance = moved.footfalls.stances.find(
     (s: IAutoMovieMotionLegged.IStance): boolean =>
-      s.effector === "leftFore" && s.start > plan.from + 2,
+      s.effector === "leftFore" && s.start > plan.start + 2,
   )!;
   const before: IAutoMovieMotionLegged.IStance = moved.footfalls.stances
     .filter(
@@ -229,28 +229,29 @@ export function test_motions_legged_move(): void {
         s.effector === "leftFore" && s.end <= swing.start,
     )
     .at(-1)!;
+  const swingPose = plan.pose((before.end + swing.start) / 2);
   TestValidator.predicate(
     "a swinging hoof rises above the ground",
-    sole((before.end + swing.start) / 2, "leftFore").y > reach,
+    prepared.pose(swingPose).effectors.leftFore!.position.y > reach,
   );
 
   // 5. Held ends.
   TestValidator.equals(
     "before the start, the first pose",
-    JSON.stringify(plan.pose(plan.from - 1)),
-    JSON.stringify(plan.pose(plan.from)),
+    JSON.stringify(plan.pose(plan.start - 1)),
+    JSON.stringify(plan.pose(plan.start)),
   );
   TestValidator.equals(
     "after the end, the last pose",
-    JSON.stringify(plan.pose(plan.to + 1)),
-    JSON.stringify(plan.pose(plan.to)),
+    JSON.stringify(plan.pose(plan.end + 1)),
+    JSON.stringify(plan.pose(plan.end)),
   );
 
   // 6. Determinism.
   const seconds: number[] = Array.from(
     { length: 24 },
     (_: unknown, k: number): number =>
-      plan.from + (k * (plan.to - plan.from)) / 23,
+      plan.start + (k * (plan.end - plan.start)) / 23,
   );
   const again: IAutoMovieMotionEntityPlan<AutoMovieQuadrupedLink> =
     move(props).plan;
@@ -376,14 +377,16 @@ export function test_motions_legged_move(): void {
   // The steady-turn balance, degrees: atan(v² κ / g) with standard gravity
   // 9.80665 m/s² (3rd CGPM, 1901), toward the inside, about the long axis.
   const balance: number = (Math.atan((5 * 5) / 10 / 9.80665) * 180) / Math.PI;
-  const midway: number = (leaning.plan.from + leaning.plan.to) / 2;
+  const roll: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-balance);
+  const midway: number = (leaning.plan.start + leaning.plan.end) / 2;
   TestValidator.predicate(
     "on the circle the body leans by the steady-turn balance",
     qclose(
       leaning.plan.pose(midway).root.rotation,
       AutoMovieEngineQuaternion.multiply(
         circled.plan.at(midway).placement.rotation,
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, -balance),
+        roll,
       ),
       1e-9,
     ),
@@ -414,21 +417,16 @@ function locking(
     AutoMovieQuadrupedLink
   >,
 ): ILocking {
-  const sole: (seconds: number, effector: string) => IAutoMovieVector3 = (
-    seconds: number,
-    effector: string,
-  ): IAutoMovieVector3 =>
-    prepared.pose(moved.plan.pose(seconds)).effectors[effector]!.position;
+  const plan = moved.plan;
   const result: ILocking = { slide: 0, height: 0, worst: "" };
   for (const stance of moved.footfalls.stances) {
-    if (stance.start <= moved.plan.from || !(stance.end < moved.plan.to))
-      continue;
-    const middle: IAutoMovieVector3 = sole(
-      (stance.start + stance.end) / 2,
-      stance.effector,
-    );
+    if (stance.start <= plan.start || !(stance.end < plan.end)) continue;
+    const effector: string = stance.effector;
+    const sole = (seconds: number): IAutoMovieVector3 =>
+      prepared.pose(plan.pose(seconds)).effectors[effector]!.position;
+    const middle: IAutoMovieVector3 = sole((stance.start + stance.end) / 2);
     for (const second of [stance.start, stance.end]) {
-      const p: IAutoMovieVector3 = sole(second, stance.effector);
+      const p: IAutoMovieVector3 = sole(second);
       const d: number = Math.hypot(
         p.x - middle.x,
         p.y - middle.y,

@@ -1,14 +1,14 @@
 # Declaring a row or law
 
-Register a row when a fitted set of an installed action's parameters needs a name of its own. Declare a production law only when installed parts can express the act's channels and timing but no installed action arranges them.
+Name a fitted set of an installed action's parameters when several callers share it. Declare a template when installed commands can express an action the available templates leave open.
 
 ## Rows
 
-Create a row with `AutoMovieMotionHumanActionRow.of(name, law, fixed)`. A row inherits its action's fit, refusals and checks. Register it as [registration](#registration) describes.
+Use a named playing with the installed template and the fitted values in `params`. Keep the template's parameter and refusal checks.
 
 ## Reading the authoring surface
 
-Write a production law for a person with `AutoMovieMotionHumanAuthoring.law` from `@automovie/motions`, the entry the shipped laws use. The law states choices, the authoring owners compute the motion, and the vocabulary composes their parts. The law therefore inherits their refusals, events, contact windows and defaults report.
+Write an `IAutoMovieMotionHumanTemplate` that prepares motion from its context. Combine command outputs with `AutoMovieMotionHumanAuthoring.prepare` from `@automovie/motions`. The commands supply their refusals, events and contact windows.
 
 The installed packages document every authoring item in its JSDoc, and that JSDoc is the specification. Read it in the installed sources:
 
@@ -25,10 +25,10 @@ Before calling a command, read its documented refusals for the axis and fix each
 
 1. Design the act from the study.
    - Use [law design](law-design.md), [effector goals](effector-goals.md) and [contacts](contacts.md).
-2. Declare the law with its name, declared cuts and `plan(context)`.
+2. Define the template's context parameters and admitted cuts.
 3. In the plan, build the phases first with `AutoMovieMotionHumanPhases`.
 4. Ask an owner for each part, naming the phases' instants.
-5. Return the phases, base and parts as the act, with every part unchanged.
+5. Pass the phases, base and unchanged parts to `prepare`.
 
 A law holds only data, under [what a law holds](law-design.md#what-a-law-holds). With the installed owners, that means:
 
@@ -45,7 +45,7 @@ The plan reports every default it consumed. Read that report after the first run
 
 ## Registering a complete gait
 
-When the act is a walk or run with its own gait, return `AutoMovieMotionHumanStep.gait(context, props)` directly from a typed `IAutoMovieMotionHumanActionLaw.plan`. This command supplies the complete plan, including its foot events and contacts. Set `gait.called` to keep the planned step period. A cadence track can still apply its own phase correction. Register and call the gait under [registration](#registration).
+For a custom walk or run, prepare the gait once with `AutoMovieMotionHumanStep.gait`. Derive the phases from its end and use its foot events and contacts. Set `gait.called` to keep the planned step period. A cadence track can still apply its phase correction.
 
 ## A missing mechanism
 
@@ -55,6 +55,6 @@ A package documentation defect is a summary that does not say which owner a case
 
 ## Registration
 
-Place a row or law under [source layout](../../development/source-layout.md#laws-interactions-and-consequences). Pass it in the `laws` input to `AutoMovieMotionHumanPerformance`, and call it under its own name through `AutoMovieMotionHumanChain.extend`.
+Place the named playing or template under [source layout](../../development/source-layout.md#laws-interactions-and-consequences). Pass the playing to `AutoMovieMotionHumanChain.play` with its name, template function and parameters.
 
 Test a law under [motion checks](../../development/testing.md#motion-checks), and review its frames under [verification](verification.md#frame-review).

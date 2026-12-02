@@ -1,9 +1,11 @@
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   AutoMovieMotionHumanScheduledInstant,
   IAutoMovieInteractionEvent,
   IAutoMovieMotionHumanBallPlay,
   IAutoMovieMotionHumanForce,
+  IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceAim,
@@ -17,6 +19,7 @@ import type {
   IAutoMovieMotionHumanSimulation,
   IAutoMovieMotionHumanSimulationWindow,
   IAutoMovieMotionHumanTether,
+  IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionTarget,
   IAutoMoviePerformanceMode,
   IAutoMoviePose,
@@ -44,6 +47,7 @@ import { HumanPerformanceTether } from "./internal/HumanPerformanceTether";
 import { HumanPropFlight } from "./internal/HumanPropFlight";
 import { HumanSegmentClock } from "./internal/HumanSegmentClock";
 import { fractureHumanPerformanceProp } from "./internal/fractureHumanPerformanceProp";
+import { findHumanPerson } from "./internal/findHumanPerson";
 import { findHumanProp } from "./internal/findHumanProp";
 
 /**
@@ -135,11 +139,7 @@ export class AutoMovieMotionHumanPerformance
           (
             exerted: readonly IAutoMovieMotionHumanForce[],
           ): IAutoMovieMotionHumanPerformanceState =>
-            new HumanPerformanceState(
-              input,
-              entities,
-              exerted,
-            ),
+            new HumanPerformanceState(input, entities, exerted),
         ),
     );
     this.input = input;
@@ -155,7 +155,28 @@ export class AutoMovieMotionHumanPerformance
    * @returns The reader of the pose from film seconds.
    */
   public pose(subject: string): (t: number) => IAutoMoviePose {
-    return this.prepareShown(subject, this.windows.length);
+    const base = HumanPerformanceRead.preparePose(this.resolved, subject);
+    const shown = this.prepareShown(subject);
+    return (t: number): IAutoMoviePose => shown(t, base(t));
+  }
+
+  /**
+   * Bind a caller's display projections to this placed performance.
+   *
+   * @param demand The people and props to read together at each instant.
+   * @returns The reader or a failure identifying the unbound demand.
+   */
+  public frame(
+    demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,
+  ):
+    | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionHumanPerformance.IDisplayReader>
+    | IAutoMovieMotionHumanMeasureFailure {
+    return HumanPerformanceRead.prepareDisplay(
+      this.resolved,
+      this.end,
+      demand,
+      (subject) => this.prepareShown(subject),
+    );
   }
 
   /**
@@ -202,31 +223,36 @@ export class AutoMovieMotionHumanPerformance
     );
   }
 
-  /*
-   * The pose shown under the first `depth` windows: the latest covering one
-   * over what lies beneath it.
-   */
+  /** Layer baked windows over the base pose in bake order. */
   private prepareShown(
     subject: string,
-    depth: number,
-  ): (t: number) => IAutoMoviePose {
-    if (depth === 0)
-      return HumanPerformanceRead.preparePose(this.resolved, subject);
-    const reading: HumanPerformanceSimulation.IReading =
-      this.windows[depth - 1]!;
-    const beneath: (t: number) => IAutoMoviePose = this.prepareShown(
-      subject,
-      depth - 1,
+  ): (t: number, base: IAutoMoviePose) => IAutoMoviePose {
+    const layers = this.windows.flatMap(
+      (reading: HumanPerformanceSimulation.IReading) => {
+        const performer: HumanPerformanceSimulation.IPerformer | undefined =
+          HumanPerformanceSimulation.performer(reading, subject);
+        return performer === undefined
+          ? []
+          : [
+              {
+                covers: HumanPerformanceSimulation.prepareCovers(
+                  reading,
+                  performer,
+                ),
+                pose: HumanPerformanceSimulation.preparePose(
+                  reading,
+                  performer,
+                ),
+              },
+            ];
+      },
     );
-    const performer: HumanPerformanceSimulation.IPerformer | undefined =
-      HumanPerformanceSimulation.performer(reading, subject);
-    if (performer === undefined) return beneath;
-    const covers: (t: number) => boolean =
-      HumanPerformanceSimulation.prepareCovers(reading, performer);
-    const pose: ReturnType<typeof HumanPerformanceSimulation.preparePose> =
-      HumanPerformanceSimulation.preparePose(reading, performer);
-    return (t: number): IAutoMoviePose =>
-      covers(t) ? pose(t, beneath(t)) : beneath(t);
+    return (t: number, base: IAutoMoviePose): IAutoMoviePose => {
+      let pose: IAutoMoviePose = base;
+      for (const layer of layers)
+        if (layer.covers(t)) pose = layer.pose(t, pose);
+      return pose;
+    };
   }
 
   /**
@@ -236,9 +262,7 @@ export class AutoMovieMotionHumanPerformance
    * @param subject The person.
    * @returns The reader of the posture from film seconds.
    */
-  public posture(
-    subject: string,
-  ): (t: number) => IAutoMovieMotionHumanPosture {
+  public posture(subject: string): (t: number) => IAutoMovieMotionHumanPosture {
     return HumanPerformanceRead.preparePosture(this.resolved, subject);
   }
 
@@ -249,38 +273,45 @@ export class AutoMovieMotionHumanPerformance
    * @returns The reader of the resolved bones by rig bone from film seconds.
    */
   public bones(subject: string): (t: number) => IAutoMovieResolvedBones {
-    const own: (t: number) => IAutoMovieResolvedBones =
-      HumanPerformanceRead.prepareBones(this.resolved, subject);
-    const shown: (t: number) => IAutoMoviePose = this.pose(subject);
-    const readings: readonly {
-      covers: (t: number) => boolean;
-      bones: ReturnType<typeof preparePoseBones> | undefined;
-    }[] = this.windows.map(
-      (
-        reading: HumanPerformanceSimulation.IReading,
-      ): {
-        covers: (t: number) => boolean;
-        bones: ReturnType<typeof preparePoseBones> | undefined;
-      } => {
-        const performer: ReturnType<typeof HumanPerformanceSimulation.performer> =
-          HumanPerformanceSimulation.performer(reading, subject);
-        return {
-          covers: HumanPerformanceSimulation.prepareCovers(reading, performer),
-          bones:
-            performer === undefined ? undefined : preparePoseBones(performer.body),
-        };
-      },
-    );
-    return (t: number): IAutoMovieResolvedBones => {
-      const reading:
-        | { bones: ReturnType<typeof preparePoseBones> | undefined }
-        | undefined = readings.find(
-        (candidate: { covers: (t: number) => boolean }): boolean =>
-          candidate.covers(t),
+    const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
+      findHumanPerson(this.resolved, subject);
+    return person === undefined
+      ? HumanPerformanceRead.prepareMissing(this.resolved, subject)
+      : this.prepareDisplayedBones(person)();
+  }
+
+  /**
+   * Bind a performer before preparing bone demands.
+   *
+   * @param subject The person.
+   * @returns Their body and preparation for displayed world bones, including
+   *   baked motion, sampled in film seconds.
+   * @throws {AutoMovieMotionHumanRefusal} When the subject is unknown.
+   */
+  public preparePerformer(
+    subject: string,
+  ): IAutoMovieMotionHumanPerformance.IDisplayedPerformer {
+    const person: IAutoMovieMotionHumanSegment.IPerson =
+      HumanPerformanceRead.person(this.resolved, subject);
+    return {
+      body: person.performer.body,
+      prepareBones: this.prepareDisplayedBones(person),
+    };
+  }
+
+  /** Prepare the displayed bone demands of an already resolved performer. */
+  private prepareDisplayedBones(
+    person: IAutoMovieMotionHumanSegment.IPerson,
+  ): IAutoMovieMotionHumanPerformance.IDisplayedPerformer["prepareBones"] {
+    const { body, subject }: IAutoMovieMotionHumanPerformer = person.performer;
+    const base = HumanPerformanceRead.preparePoseOf(person);
+    const shown = this.prepareShown(subject);
+    return (requested?: readonly AutoMovieHumanoidBone[]) => {
+      const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+        body,
+        requested,
       );
-      return reading === undefined
-        ? own(t)
-        : reading.bones!(shown(t));
+      return (t: number): IAutoMovieResolvedBones => bones(shown(t, base(t)));
     };
   }
 
@@ -352,8 +383,10 @@ export class AutoMovieMotionHumanPerformance
    *   own unit, from film seconds.
    */
   public state(subject: string): (t: number) => Record<string, number> {
-    const prop: IAutoMovieMotionHumanProp | undefined =
-      findHumanProp(this.resolved, subject)?.prop;
+    const prop: IAutoMovieMotionHumanProp | undefined = findHumanProp(
+      this.resolved,
+      subject,
+    )?.prop;
     if (prop === undefined)
       throw refuseHumanMissing("prop", subject, [
         ...this.resolved.props.map(({ prop }): string => prop.subject),

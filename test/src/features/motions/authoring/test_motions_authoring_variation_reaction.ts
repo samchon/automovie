@@ -2,169 +2,180 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanVariation } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
-import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 
-/** The seeds the distribution is read over. */
-const SEEDS: readonly string[] = Array.from(
-  { length: 300 },
-  (_: unknown, i: number): string => `seed-${i}`,
-);
+/** The senses with a generic reaction band. */
+type Sense = keyof IAutoMovieMotionHumanVariation.IReactions;
 
 /**
- * Each sense's generic mean, seconds, from the bands' cited numbers rounded to
- * the millisecond: 213 ms seen, times 284 / 331 heard and 271.3 / 292.8 felt.
- */
-const MEANS = {
-  seen: 0.213,
-  heard: Math.round(213 * (284 / 331)) / 1000,
-  touch: Math.round(213 * (271.3 / 292.8)) / 1000,
-};
-
-/**
- * A reaction time is its sense's generic band unless a discipline states its
- * own: the same at every skill, positive, skewed toward long times, bounded
- * by its truncated log-normal draw, the same for the same seed, and reported
- * with its basis.
+ * Pins the reaction delay, its seeded variation and its report.
  *
  * Scenarios:
  *
- * 1. The seen band gives one seed the same time at the novice and at the
- *    elite, since simple reaction time does not differ with skill; an absent
- *    cue is `seen`.
- * 2. Over 300 seeds, for each sense, every time lies within
- *    m · exp(±z σ − σ² / 2), m the sense's mean (0.213 s seen, times
- *    284 / 331 heard and 271.3 / 292.8 felt), σ = √ln(1 + 0.207²) and
- *    z = 2 (√0.31 + √0.69) the two truncated draws combined by the style
- *    share; the least lies above the 0.1 s below which a response is
- *    anticipation; the mean is within 5 % of m and the median below the mean.
- * 3. Over those seeds the mean heard time is shorter than the mean felt time,
- *    which is shorter than the mean seen time; each sense draws on its own.
- * 4. The same seed and instance repeat; another instance differs. Within one
- *    occurrence, repeat 0 is the absent index and repeat 1 differs from it,
- *    and two named stimuli at repeat 0 differ from each other and from the
- *    unnamed one, while a band whose scatter is all style gives each pair one
- *    time.
- * 5. A discipline's seen band without scatter replaces the generic one:
- *    0.375 s at the novice and 0.31 s at the elite, exactly; its heard band
- *    stays generic.
- * 6. The report entry carries the sense's key, the time and the citation.
+ * 1. Novice and elite share a visual delay. An omitted sense defaults to sight.
+ * 2. Across 300 seeds the delays are bounded and right-skewed for each sense.
+ * 3. The mean delay is shortest for hearing, then touch, then sight.
+ * 4. Repeat and stimulus change the instance draw. Style alone stays fixed.
+ * 5. A discipline overrides visual delay at its two specified skill endpoints.
+ * 6. The report carries the measured delay and the touch band's citation.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the skill independence, the senses' order, the bounded skewed draw, determinism, the discipline override and the report.
- * @evidence contracts/development/testing.md#behavioral-verification Reads reaction times through performers' contexts at both ends of skill, for each sense, over seeds and instances, with and without a discipline.
- * @evidence contracts/development/testing.md#independent-expectations The means are recomputed here from the cited studies' numbers, and the bound from the cited coefficient of variation, style share and the truncation of two draws; the discipline's times are its range ends.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the skill independence, distribution, seed and instance behavior, discipline override and report.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads the public reaction result for each sense, over skill endpoints, seeds and occurrences.
+ * @evidence contracts/development/testing.md#independent-expectations Derives the means from the cited studies and the bound from the coefficient of variation, style share and truncation. The test supplies the discipline's endpoint delays.
  */
 export async function test_motions_authoring_variation_reaction(): Promise<void> {
-  const body = await humanFixtureBody("m-average");
-  const context = (
-    level: "novice" | "elite",
+  const subject: string = "a";
+  const base: IAutoMovieMotionHumanActionContext = motionActionContext(
+    await humanFixtureBody("m-average"),
+    {},
+    { subject },
+  );
+
+  /** Vary proficiency and draw keys without rebuilding the standing entry. */
+  function occurrence(
+    p: number = 0,
     seed: string = "unit",
     instance: number = 1,
-  ): IAutoMovieMotionHumanActionContext => {
-    const base = motionActionContext(body, {}, { seed, subject: "a" });
-    const skill = HumanSkill.resolve({ type: "level", level }, seed);
+  ): IAutoMovieMotionHumanActionContext {
     return {
       ...base,
-      skill,
-      random: (channel: string) =>
-        HumanSkill.stream(skill, "a", "wait", instance, channel),
+      skill: motionActionContext.skill(p, seed),
+      random: motionActionContext.random(seed, subject, "wait", instance),
     };
-  };
-  const seconds = (
-    sense: keyof IAutoMovieMotionHumanVariation.IReactions,
-    level: "novice" | "elite" = "novice",
-    seed?: string,
-    instance?: number,
-  ): number =>
-    AutoMovieMotionHumanVariation.reaction(context(level, seed, instance), { sense })
-      .seconds;
+  }
 
+  const novice: IAutoMovieMotionHumanActionContext = occurrence(0, "s");
+  const elite: IAutoMovieMotionHumanActionContext = occurrence(1, "s");
+  const visual: number = AutoMovieMotionHumanVariation.reaction(novice, {
+    sense: "seen",
+  }).delay;
   TestValidator.predicate(
-    "simple reaction time does not differ with skill, and sight is the default",
-    seconds("seen", "novice", "s") === seconds("seen", "elite", "s") &&
-      seconds("seen", "novice", "s") ===
-        AutoMovieMotionHumanVariation.reaction(context("novice", "s"), {}).seconds,
+    "sight is the default and shares a delay across skill",
+    nclose(
+      AutoMovieMotionHumanVariation.reaction(elite, { sense: "seen" }).delay,
+      visual,
+      0,
+    ) &&
+      nclose(
+        AutoMovieMotionHumanVariation.reaction(novice, {}).delay,
+        visual,
+        0,
+      ),
   );
 
+  const averageVisual: number = 0.213;
   const sigma: number = Math.sqrt(Math.log(1 + 0.207 ** 2));
   const z: number = 2 * (Math.sqrt(0.31) + Math.sqrt(0.69));
-  const averages: Record<"seen" | "heard" | "touch", number> = {
-    seen: 0,
-    heard: 0,
-    touch: 0,
-  };
-  for (const cue of ["seen", "heard", "touch"] as const) {
-    const times: number[] = SEEDS.map((seed: string): number =>
-      seconds(cue, "novice", seed),
-    );
-    const low: number = MEANS[cue] * Math.exp(-z * sigma - sigma ** 2 / 2);
-    const high: number = MEANS[cue] * Math.exp(z * sigma - sigma ** 2 / 2);
+  const lower: number = Math.exp(-z * sigma - sigma ** 2 / 2);
+  const upper: number = Math.exp(z * sigma - sigma ** 2 / 2);
+  const occurrences: readonly IAutoMovieMotionHumanActionContext[] = Array.from(
+    { length: 300 },
+    (_: unknown, i: number): IAutoMovieMotionHumanActionContext =>
+      occurrence(0, `seed-${i}`),
+  );
+
+  /** Compare the measured mean and median to the study and truncation bounds. */
+  function meanDelay(sense: Sense, expected: number): number {
+    const times: number[] = occurrences
+      .map(
+        (action: IAutoMovieMotionHumanActionContext): number =>
+          AutoMovieMotionHumanVariation.reaction(action, { sense }).delay,
+      )
+      .sort((a: number, b: number): number => a - b);
+    const low: number = expected * lower;
+    const high: number = expected * upper;
     const mean: number =
-      times.reduce((sum: number, t: number): number => sum + t, 0) / times.length;
-    const median: number = [...times].sort((a: number, b: number) => a - b)[
-      times.length / 2
-    ]!;
-    averages[cue] = mean;
+      times.reduce((sum: number, time: number): number => sum + time, 0) /
+      times.length;
+    const middle: number = times.length / 2;
+    const median: number = (times[middle - 1]! + times[middle]!) / 2;
     TestValidator.predicate(
-      `every ${cue} time is bounded, above 0.1 s, centred on its mean and skewed long`,
-      times.every((t: number): boolean => t >= low - 1e-9 && t <= high + 1e-9) &&
-        low > 0.1 &&
-        Math.abs(mean / MEANS[cue] - 1) < 0.05 &&
+      `${sense} delays are bounded, centred on their mean and right-skewed`,
+      low > 0.1 &&
+        times[0]! >= low - 1e-9 &&
+        times[times.length - 1]! <= high + 1e-9 &&
+        nclose(mean, expected, 0.05 * expected) &&
         median < mean,
     );
+    return mean;
   }
+
+  const heard: number = meanDelay(
+    "heard",
+    Math.round(213 * (284 / 331)) / 1000,
+  );
+  const touch: number = meanDelay(
+    "touch",
+    Math.round(213 * (271.3 / 292.8)) / 1000,
+  );
+  const seen: number = meanDelay("seen", averageVisual);
   TestValidator.predicate(
-    "on average hearing answers first, then touch, then sight",
-    averages.heard < averages.touch && averages.touch < averages.seen,
+    "hearing answers first, then touch, then sight",
+    heard < touch && touch < seen,
   );
 
+  const first: number = AutoMovieMotionHumanVariation.reaction(
+    occurrence(0, "r"),
+    {},
+  ).delay;
+  const replay: number = AutoMovieMotionHumanVariation.reaction(
+    occurrence(0, "r"),
+    {},
+  ).delay;
+  const next: number = AutoMovieMotionHumanVariation.reaction(
+    occurrence(0, "r", 2),
+    {},
+  ).delay;
   TestValidator.predicate(
-    "the same seed and instance repeat; another instance differs",
-    seconds("seen", "novice", "r") === seconds("seen", "novice", "r") &&
-      seconds("seen", "novice", "r") !== seconds("seen", "novice", "r", 2),
+    "the same occurrence replays and another draws again",
+    nclose(first, replay, 0) && !nclose(first, next, 0),
   );
 
-  // Two reactions in one occurrence: each its own instance draw, one style.
-  const again = (
-    repeat: number | undefined,
-    range: IAutoMovieMotionHumanVariation.IRange = AutoMovieMotionHumanVariation
-      .MECHANISMS.reaction.seen,
-  ): number =>
-    AutoMovieMotionHumanVariation.reaction(context("novice", "w"), {
-      repeat,
-      discipline: { name: "probe", ranges: [], mechanisms: { reaction: { seen: range } } },
-    }).seconds;
-  const trait: IAutoMovieMotionHumanVariation.IRange = {
-    ...AutoMovieMotionHumanVariation.MECHANISMS.reaction.seen,
-    style: 1,
+  const shared: IAutoMovieMotionHumanActionContext = occurrence(0, "w");
+  const trait: IAutoMovieMotionHumanVariation.IDiscipline = {
+    name: "trait",
+    ranges: [],
+    mechanisms: {
+      reaction: {
+        seen: {
+          ...AutoMovieMotionHumanVariation.MECHANISMS.reaction.seen,
+          style: 1,
+        },
+      },
+    },
   };
-  TestValidator.predicate(
-    "two reactions in one occurrence differ, and a trait's agree",
-    again(undefined) === again(0) &&
-      again(1) !== again(0) &&
-      again(1, trait) === again(0, trait),
-  );
 
-  // Two stimuli in one occurrence, both at repeat 0: apart, one style.
-  const answer = (
-    stimulus: string | undefined,
-    range: IAutoMovieMotionHumanVariation.IRange = AutoMovieMotionHumanVariation
-      .MECHANISMS.reaction.seen,
-  ): number =>
-    AutoMovieMotionHumanVariation.reaction(context("novice", "w"), {
-      stimulus,
-      discipline: { name: "probe", ranges: [], mechanisms: { reaction: { seen: range } } },
-    }).seconds;
+  /** Read multiple stimuli and repeats on one occurrence. */
+  function delay(props: IAutoMovieMotionHumanVariation.IReaction): number {
+    return AutoMovieMotionHumanVariation.reaction(shared, props).delay;
+  }
+
+  const unnamed: number = delay({});
+  const stroke: number = delay({ stimulus: "partner.stroke" });
   TestValidator.predicate(
-    "two stimuli in one occurrence differ, and a trait's agree",
-    answer("partner.stroke") !== answer("give.release") &&
-      answer("partner.stroke") !== answer(undefined) &&
-      answer("partner.stroke", trait) === answer("give.release", trait),
+    "repeat zero is the default and a second repeat draws again",
+    nclose(unnamed, delay({ repeat: 0 }), 0) &&
+      !nclose(unnamed, delay({ repeat: 1 }), 0) &&
+      nclose(
+        delay({ repeat: 1, discipline: trait }),
+        delay({ repeat: 0, discipline: trait }),
+        0,
+      ),
+  );
+  TestValidator.predicate(
+    "stimuli draw independently except for style alone",
+    !nclose(stroke, delay({ stimulus: "give.release" }), 0) &&
+      !nclose(stroke, unnamed, 0) &&
+      nclose(
+        delay({ stimulus: "partner.stroke", discipline: trait }),
+        delay({ stimulus: "give.release", discipline: trait }),
+        0,
+      ),
   );
 
   const combat: IAutoMovieMotionHumanVariation.IDiscipline = {
@@ -183,33 +194,46 @@ export async function test_motions_authoring_variation_reaction(): Promise<void>
       },
     },
   };
+  const firstSkill: IAutoMovieMotionHumanActionContext = occurrence();
+  const lastSkill: IAutoMovieMotionHumanActionContext = occurrence(1);
   TestValidator.predicate(
-    "a discipline's band replaces the generic one, and only that band",
+    "a discipline replaces only its supplied band",
     nclose(
-      AutoMovieMotionHumanVariation.reaction(context("novice"), {
-        discipline: combat,
-      }).seconds,
+      AutoMovieMotionHumanVariation.reaction(firstSkill, { discipline: combat })
+        .delay,
       0.375,
+      0,
     ) &&
       nclose(
         AutoMovieMotionHumanVariation.reaction(
-          { ...context("elite"), discipline: combat },
+          { ...lastSkill, discipline: combat },
           {},
-        ).seconds,
+        ).delay,
         0.31,
+        0,
       ) &&
-      AutoMovieMotionHumanVariation.reaction(context("novice"), {
-        sense: "heard",
-        discipline: combat,
-      }).seconds === seconds("heard"),
+      nclose(
+        AutoMovieMotionHumanVariation.reaction(firstSkill, {
+          sense: "heard",
+          discipline: combat,
+        }).delay,
+        AutoMovieMotionHumanVariation.reaction(firstSkill, { sense: "heard" })
+          .delay,
+        0,
+      ),
   );
 
-  const read = AutoMovieMotionHumanVariation.reaction(context("elite"), { sense: "touch" });
+  const read: IAutoMovieMotionHumanVariation.IReacted =
+    AutoMovieMotionHumanVariation.reaction(lastSkill, { sense: "touch" });
   TestValidator.equals("the report entry", read.uses, [
     {
       key: "variation.reaction.touch",
-      value: read.seconds,
-      source: AutoMovieMotionHumanVariation.MECHANISMS.reaction.touch.source,
+      value: read.delay,
+      source: {
+        type: "cited",
+        citation:
+          "the seen band times 271.3 / 292.8 = 0.927, the tactile to visual single-stimulus simple reaction time of the same 18 subjects (Forster et al. 2002, Exp Brain Res 143:480, Table 1)",
+      },
     },
   ]);
 }

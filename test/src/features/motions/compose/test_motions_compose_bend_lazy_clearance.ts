@@ -1,108 +1,124 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanBend } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-import { humanBendSearchStrained } from "../../../../../packages/motions/src/compose/internal/humanBendSearchStrained";
-import { searchHumanBendSearch } from "../../../../../packages/motions/src/compose/internal/searchHumanBendSearch";
-import type { IHumanBendSearchCandidate } from "../../../../../packages/motions/src/compose/internal/IHumanBendSearchCandidate";
-import type { IHumanBendSearchScore } from "../../../../../packages/motions/src/compose/internal/IHumanBendSearchScore";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
+import { nclose } from "../../internal/nclose";
+import { vclose } from "../../internal/vclose";
 
 /**
- * The elbow search reads a place's clearance only where its ranking can still
- * win (`motionHumanBendSweep`, `hingedSwivelAhead`), and chooses what reading
- * every place's clearance chooses.
+ * A Bend stage on a fixed trunk prepares its clearance readers once while
+ * each wrist keeps its own two-bone circle and fallback.
  *
- * Scenarios, an average man in the quiet stance, both hands sent to a grid of
- * points about each shoulder, close to the trunk and away from it, under
- * several rotations:
+ * Scenarios:
  *
- * 1. The search ranked by strain with the overshoot passed on unread
- *    (`humanBendSearchStrained`) answers the same elbow place
- *    and overshoot as the same ranking with every overshoot read at once.
+ * 1. Fit two nearby wrists below and forward of the shoulder against one
+ *    fixed trunk. Each elbow keeps the segment lengths at its own wrist,
+ *    and a repeated read owns its result.
+ * 2. A wrist 1 mm beyond the arm's span uses the separately prepared preset.
+ * 3. Binding the key places the trunk once. Reading the two wrists and
+ *    revisiting the first reads no new model.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the hand grid and the two rankings compared.
- * @evidence contracts/development/testing.md#behavioral-verification Runs the elbow search on a stored body with a lazy and an eager ranking.
- * @evidence contracts/development/testing.md#independent-expectations The eager ranking reads each place's whole overshoot, so any difference would be a choice the lazy reading changed.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the fixed trunk, two distinct wrist circles, fallback and observed preparation boundary.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls Bend's public staged reader with a stored body and records reads of its FK and tangle inputs.
+ * @evidence contracts/development/testing.md#independent-expectations Segment lengths come from canonical rest joints, the refused wrist's distance from their sum, and the fallback from the independent hang preset.
  */
 export async function test_motions_compose_bend_lazy_clearance(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const standing: IAutoMovieMotionHumanPosture = standPosture(
-    body,
-    { x: 0, y: 0, z: 0 },
-    0,
+  const shoulder: IAutoMovieVector3 =
+    body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!;
+  const middle: IAutoMovieVector3 =
+    body.rest[AutoMovieEngineBoneIndex.leftLowerArm]!;
+  const wrist: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftHand]!;
+  const upper: number = AutoMovieEngineVector3.distance(shoulder, middle);
+  const forearm: number = AutoMovieEngineVector3.distance(middle, wrist);
+  const posture: IAutoMovieMotionHumanPosture = {
+    root: { x: 0, y: 0, z: 0 },
+    yaw: 0,
+    pitch: 0,
+    roll: 0,
+    joints: {},
+    limbs: {},
+  };
+  const first: IAutoMovieVector3 = {
+    x: shoulder.x + 0.2,
+    y: shoulder.y - 0.3,
+    z: shoulder.z + 0.25,
+  };
+  const second: IAutoMovieVector3 = { ...first, z: first.z + 0.001 };
+  const beyond: IAutoMovieVector3 = {
+    ...shoulder,
+    x: shoulder.x + upper + forearm + 0.001,
+  };
+
+  let trunkReads: number = 0;
+  let modelReads: number = 0;
+  const counted: IAutoMovieMotionHumanBody = {
+    ...body,
+    get tangle(): IAutoMovieMotionHumanBody["tangle"] {
+      ++modelReads;
+      return body.tangle;
+    },
+    poseResolution: {
+      ...body.poseResolution,
+      resolveMap(pose: IAutoMoviePose): IAutoMovieResolvedBones {
+        ++trunkReads;
+        return body.poseResolution.resolveMap(pose);
+      },
+    },
+  };
+  const solve = AutoMovieMotionHumanBend.prepareSolveAt({
+    body: counted,
+    side: "left",
+    fallback: "hang",
+  })({ posture });
+  const preparedModelReads: number = modelReads;
+  TestValidator.equals("binding places the trunk once", trunkReads, 1);
+  TestValidator.predicate("preparation reads the model", preparedModelReads > 0);
+  const points: readonly IAutoMovieVector3[] = [first, second, beyond];
+  const elbows: readonly IAutoMovieVector3[] = points.map(
+    (point: IAutoMovieVector3): IAutoMovieVector3 => solve({ point }),
   );
-  const bones = poseBones(body, resolveHumanPosture(body, standing).pose);
-  let same: boolean = true;
-  let compared: number = 0;
-  for (const side of ["left", "right"] as const) {
-    const shoulder: IAutoMovieVector3 = bones.get(
-      `${side}UpperArm`,
-    )!.worldPosition;
-    const sign: number = side === "left" ? 1 : -1;
-    for (const offset of OFFSETS)
-      for (const rotation of ROTATIONS) {
-        const point: IAutoMovieVector3 = {
-          x: shoulder.x + sign * offset[0],
-          y: shoulder.y + offset[1],
-          z: shoulder.z + offset[2],
-        };
-        const props = { body, posture: standing, side, point, rotation };
-        const lazy = searchHumanBendSearch(
-          props,
-          () => humanBendSearchStrained,
-        );
-        const eager = searchHumanBendSearch(
-          props,
-          () =>
-            (
-              candidate: IHumanBendSearchCandidate,
-            ): IHumanBendSearchScore =>
-              candidate.least === undefined
-                ? { overshoot: candidate.overshoot, deviation: candidate.strain }
-                : {
-                    overshoot: candidate.overshoot,
-                    deviation: candidate.least,
-                    exact: (): number => candidate.strain,
-                  },
-        );
-        if (typeof lazy === "string" || typeof eager === "string") {
-          same &&= typeof lazy === typeof eager;
-          continue;
-        }
-        ++compared;
-        same &&=
-          lazy.elbow.x === eager.elbow.x &&
-          lazy.elbow.y === eager.elbow.y &&
-          lazy.elbow.z === eager.elbow.z &&
-          lazy.overshoot === eager.overshoot;
-      }
-  }
   TestValidator.predicate(
-    "the lazy clearance chooses the place the eager one does",
-    same && compared > 0,
+    "each admitted elbow lies on its own wrist circle",
+    [first, second].every(
+      (point: IAutoMovieVector3, i: number): boolean =>
+        nclose(AutoMovieEngineVector3.distance(shoulder, elbows[i]!), upper, 1e-6) &&
+        nclose(AutoMovieEngineVector3.distance(elbows[i]!, point), forearm, 1e-6),
+    ),
+  );
+  TestValidator.predicate(
+    "the wrist beyond extension takes the hanging preset",
+    vclose(
+      elbows[2]!,
+      AutoMovieMotionHumanBend.prepareHang(body, "left")(posture),
+      1e-9,
+    ),
+  );
+  const copies: readonly IAutoMovieVector3[] = elbows.map(
+    (point: IAutoMovieVector3): IAutoMovieVector3 => ({ ...point }),
+  );
+  elbows[0]!.x += 1;
+  elbows[2]!.x += 1;
+  TestValidator.predicate(
+    "revisiting a wrist and its fallback returns their original values",
+    vclose(solve({ point: beyond }), copies[2]!, 1e-9) &&
+      vclose(solve({ point: first }), copies[0]!, 1e-9),
+  );
+  TestValidator.equals("wrist reads reuse the trunk placement", trunkReads, 1);
+  TestValidator.equals(
+    "no rebuilding clearance per wrist",
+    modelReads,
+    preparedModelReads,
   );
 }
-
-/** Wrist offsets from the shoulder, the first outward, world metres. */
-const OFFSETS: readonly (readonly [number, number, number])[] = [
-  [-0.25, -0.3, 0.25],
-  [-0.15, -0.45, 0.15],
-  [-0.3, -0.1, 0.3],
-  [0.05, -0.55, 0.1],
-  [0, 0, 0.45],
-];
-
-/** Hand rotations from rest. */
-const ROTATIONS: readonly (IAutoMovieQuaternion | undefined)[] = [
-  undefined,
-  AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, 60),
-  AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
-];

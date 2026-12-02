@@ -5,6 +5,7 @@ import {
 import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionRide,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -13,108 +14,124 @@ import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
 /**
- * `AutoMovieEngineMotionRide.base` carries a root on a moving site and leans it
- * by the inverted pendulum's balance angle against the site's horizontal
- * acceleration.
+ * Carry a seat-relative root in world space and read its world balance lean.
  *
  * Scenarios:
  *
- * 1. A site turned 90° about +Y at (5, 1, 0) carries an offset of (0, 0.5, 0.2) to
- *    (5.2, 1.5, 0), its rotation composed after the site's.
- * 2. A site braking at 4.9 m/s² along -Z (g = 9.8) leans the body by atan(0.5) =
- *    26.565° with a full share, and its up tips toward -Z; half the share gives
- *    half the angle.
- * 3. A purely vertical acceleration (a lift starting) and a still site lean
- *    nothing; a zero share rides rigidly.
+ * 1. The root inherits seat yaw after a noncommuting local pitch. Read a
+ *    stationary and a turned seat in either order using one preparation.
+ * 2. Braking along world −Z tips up toward −Z even when the seat faces +X.
+ *    Vertical acceleration leaves the angle unchanged.
+ * 3. Half share halves the angle. Zero share, vertical-only acceleration
+ *    and zero acceleration give identity lean.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the seat and world frames, the orientation order and the lean cases.
+ * @evidence contracts/development/testing.md#behavioral-verification Reuses prepared readers with literal site frames and world accelerations.
+ * @evidence contracts/development/testing.md#independent-expectations Right-angle basis turns give the carried position and axes. The balance triangle for a/g = 1/2 gives the expected tip and angle.
  */
 export function test_engine_motion_ride(): void {
-  const g: number = 9.8;
-
-  // 1. Carriage.
-  const turned: IAutoMovieMotionRide.IResult = AutoMovieEngineMotionRide.base({
-    site: sample(
-      { x: 5, y: 1, z: 0 },
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
-      ZERO,
-    ),
-    offset: {
-      position: { x: 0, y: 0.5, z: 0.2 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-    },
+  const quarter: number = Math.SQRT1_2;
+  const gravity: number = 9.8;
+  const offset: IAutoMovieRigidTransform = {
+    position: { x: 0, y: 0.5, z: 0.2 },
+    rotation: { x: quarter, y: 0, z: 0, w: quarter },
+  };
+  const carry = AutoMovieEngineMotionRide.prepareBase({
+    offset,
     share: 1,
-    gravity: g,
+    gravity,
   });
-  TestValidator.predicate(
-    "the root rides the turned site",
-    vclose(turned.root.position, { x: 5.2, y: 1.5, z: 0 }, 1e-12),
-  );
-
-  // 2. Braking lean.
-  const braking: IAutoMovieMotionFrameSample = sample(
-    ZERO,
-    { x: 0, y: 0, z: 0, w: 1 },
-    { x: 0, y: 0, z: -4.9 },
-  );
-  const full: IAutoMovieMotionRide.IResult = AutoMovieEngineMotionRide.base({
-    site: braking,
-    offset: { position: ZERO, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-    share: 1,
-    gravity: g,
+  const seat: IAutoMovieRigidTransform = {
+    position: { x: 5, y: 1, z: 0 },
+    rotation: { x: 0, y: quarter, z: 0, w: quarter },
+  };
+  const stopped: IAutoMovieRigidTransform = {
+    position: ZERO,
+    rotation: AutoMovieEngineQuaternion.identity(),
+  };
+  const braking: IAutoMovieMotionFrameSample = sample(seat, {
+    x: 0,
+    y: 2,
+    z: -4.9,
   });
-  const expected: number = (Math.atan(0.5) * 180) / Math.PI;
-  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    full.lean,
-    { x: 0, y: 1, z: 0 },
-  );
-  TestValidator.predicate(
-    "full share leans atan(a/g) toward the acceleration",
-    nclose(full.angle, expected, 1e-12) &&
-      nclose(up.z, -Math.sin(Math.atan(0.5)), 1e-12) &&
-      nclose(up.y, Math.cos(Math.atan(0.5)), 1e-12),
-  );
-  const half: IAutoMovieMotionRide.IResult = AutoMovieEngineMotionRide.base({
-    site: braking,
-    offset: { position: ZERO, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-    share: 0.5,
-    gravity: g,
-  });
-  TestValidator.predicate(
-    "half share leans half the angle",
-    nclose(half.angle, expected / 2, 1e-12),
-  );
-
-  // 3. No horizontal acceleration, or no response.
-  for (const [label, acceleration, share] of [
-    ["lift start", { x: 0, y: 2, z: 0 }, 1],
-    ["still", ZERO, 1],
-    ["rigid", { x: 3, y: 0, z: 0 }, 0],
-  ] as const) {
-    const result: IAutoMovieMotionRide.IResult = AutoMovieEngineMotionRide.base(
-      {
-        site: sample(ZERO, { x: 0, y: 0, z: 0, w: 1 }, acceleration),
-        offset: { position: ZERO, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-        share,
-        gravity: g,
-      },
+  const angle: number = (Math.atan(0.5) * 180) / Math.PI;
+  for (const turned of [true, false, true]) {
+    const result: IAutoMovieMotionRide.IResult = carry(
+      turned ? braking : sample(stopped, ZERO),
+    );
+    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      result.root.rotation,
+      { x: 0, y: 0, z: 1 },
+    );
+    const rootUp: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      result.root.rotation,
+      { x: 0, y: 1, z: 0 },
     );
     TestValidator.predicate(
-      `${label} leans nothing`,
-      result.angle === 0 && result.lean.w === 1,
+      `the carried root follows the ${turned ? "turned" : "stationary"} seat`,
+      vclose(
+        result.root.position,
+        turned ? { x: 5.2, y: 1.5, z: 0 } : offset.position,
+        1e-12,
+      ) &&
+        vclose(forward, { x: 0, y: -1, z: 0 }, 1e-12) &&
+        vclose(
+          rootUp,
+          turned ? { x: 1, y: 0, z: 0 } : { x: 0, y: 0, z: 1 },
+          1e-12,
+        ),
+    );
+    const leanUp: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      result.lean,
+      { x: 0, y: 1, z: 0 },
+    );
+    TestValidator.predicate(
+      `world balance with ${turned ? "braking" : "zero acceleration"}`,
+      nclose(result.angle, turned ? angle : 0, 1e-12) &&
+        vclose(
+          leanUp,
+          turned
+            ? { x: 0, y: 2 / Math.sqrt(5), z: -1 / Math.sqrt(5) }
+            : { x: 0, y: 1, z: 0 },
+          1e-12,
+        ),
     );
   }
+
+  const half = AutoMovieEngineMotionRide.prepareBase({
+    offset,
+    share: 0.5,
+    gravity,
+  });
+  const rigid = AutoMovieEngineMotionRide.prepareBase({
+    offset,
+    share: 0,
+    gravity,
+  });
+  TestValidator.predicate(
+    "half share halves the world lean angle",
+    nclose(half(braking).angle, angle / 2, 1e-12),
+  );
+  for (const result of [
+    rigid(braking),
+    carry(sample(seat, { x: 0, y: 2, z: 0 })),
+  ])
+    TestValidator.predicate(
+      "the base rides without lean",
+      result.angle === 0 &&
+        result.lean.x === 0 &&
+        result.lean.y === 0 &&
+        result.lean.z === 0 &&
+        result.lean.w === 1,
+    );
 }
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
+/** Supply a site frame and its world acceleration. */
 function sample(
-  position: IAutoMovieVector3,
-  rotation: IAutoMovieMotionFrameSample["transform"]["rotation"],
+  transform: IAutoMovieRigidTransform,
   acceleration: IAutoMovieVector3,
 ): IAutoMovieMotionFrameSample {
-  return {
-    transform: { position, rotation },
-    velocity: ZERO,
-    angularVelocity: ZERO,
-    acceleration,
-  };
+  return { transform, velocity: ZERO, angularVelocity: ZERO, acceleration };
 }

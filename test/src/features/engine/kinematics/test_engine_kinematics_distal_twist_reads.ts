@@ -4,10 +4,13 @@ import {
   AutoMovieEngineMotionDistalTwist,
   AutoMovieEngineMotionJointProjection,
   AutoMovieEngineQuaternion,
+  type IAutoMovieEngineMotionJointProjectionPairReader,
+  type IAutoMovieEngineMotionWristChord,
 } from "@automovie/engine";
 import type {
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
+  IAutoMoviePrepareJointRotationProjection,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -37,7 +40,7 @@ import { nclose } from "../../internal/nclose";
  *    by over a radian, is not projected.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States the read contract (each demand once, chord-ruled candidates unread) on one continued solve.
- * @evidence contracts/development/testing.md#behavioral-verification Calls withProjection with a real prepared wrist projection, wrapped to record every demand it projects.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads a prepared distal fit with a native wrist projection wrapped to record its demands.
  * @evidence contracts/development/testing.md#independent-expectations The request is met exactly at 60°, so the band edge is 1e-6 rad short of it; the far end's demand is 150° from any wrist-only rotation's twist share.
  */
 export function test_engine_kinematics_distal_twist_reads(): void {
@@ -56,8 +59,11 @@ export function test_engine_kinematics_distal_twist_reads(): void {
   };
   const skeleton = { id: "distal-twist-reads", bones: [] };
   const clampEffector: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
-    AutoMovieEngineKinematics.clampJointToSkeletonOf("rightHand", skeleton);
-  const project: AutoMovieEngineMotionJointProjection.IProjector =
+    AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+      "rightHand",
+      skeleton,
+    );
+  const project: IAutoMoviePrepareJointRotationProjection.IProjector =
     AutoMovieEngineMotionJointProjection.prepare({
       domain: {
         bone: "rightHand",
@@ -68,41 +74,41 @@ export function test_engine_kinematics_distal_twist_reads(): void {
       clamp: clampEffector,
     });
   const reads: IAutoMovieQuaternion[] = [];
-  const recorded: AutoMovieEngineMotionJointProjection.IProjector["withQuaternion"] =
+  const chord: IAutoMovieEngineMotionWristChord | undefined = (
+    project.withQuaternion as IAutoMovieEngineMotionJointProjectionPairReader &
+      AutoMovieEngineMotionJointProjection.IChorded
+  ).chord;
+  TestValidator.predicate(
+    "native cardinal wrist has a chord bound",
+    chord !== undefined,
+  );
+  const recorded: IAutoMovieEngineMotionJointProjectionPairReader &
+    AutoMovieEngineMotionJointProjection.IChorded =
     Object.assign(
       (
         local: IAutoMovieQuaternion,
-      ): AutoMovieEngineMotionJointProjection.IProjection => {
+      ): IAutoMoviePrepareJointRotationProjection.IProjection => {
         reads.push(local);
         return project.withQuaternion(local);
       },
       // The recorder returns the prepared projection's own answer, so that
       // projection's chord bound stays exact for it.
       {
-        chord: AutoMovieEngineMotionJointProjection.wristChord(
-          project.withQuaternion,
-        ),
+        chord,
       },
     );
-  function wrist(turn: number): IAutoMovieQuaternion {
-    return AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle(axes.twist, turn),
-      AutoMovieEngineQuaternion.fromAxisAngle(axes.flexion, 20),
-    );
-  }
-  const result: AutoMovieEngineMotionDistalTwist.IResult =
-    AutoMovieEngineMotionDistalTwist.withProjection({
-      joint: { ...hand, bone: "rightLowerArm" },
-      effector: hand,
-      above: identity,
+  const fit: (
+    request: AutoMovieEngineMotionDistalTwist.IRequest,
+  ) => AutoMovieEngineMotionDistalTwist.IResult =
+    AutoMovieEngineMotionDistalTwist.prepareWithProjection({
+      lower: "rightLowerArm",
+      effector: "rightHand",
       lowerBasis: { ...axes, twistPlacement: "distal" },
       lowerFrame: undefined,
       effectorRest: identity,
       effectorBasis: axes,
       effectorFrame: undefined,
-      rotation: wrist(60),
       skeleton,
-      reference: 0,
       clamps: {
         lower: (joint: IAutoMovieJointPose): IAutoMovieJointPose => ({
           ...joint,
@@ -116,6 +122,13 @@ export function test_engine_kinematics_distal_twist_reads(): void {
       },
       projectEffectorWithQuaternion: recorded,
     });
+  const result: AutoMovieEngineMotionDistalTwist.IResult = fit({
+    joint: { ...hand, bone: "rightLowerArm" },
+    effector: hand,
+    above: identity,
+    rotation: wrist(60),
+    reference: 0,
+  });
   const selected: number = result.joint.twist ?? 0;
   const band: number = 1e-6 * degrees;
 
@@ -123,7 +136,7 @@ export function test_engine_kinematics_distal_twist_reads(): void {
     "the twist stops at the band's edge short of 60 degrees",
     selected < 60 && selected >= 60 - 2 * band,
   );
-  const fresh: AutoMovieEngineMotionJointProjection.IProjection =
+  const fresh: IAutoMoviePrepareJointRotationProjection.IProjection =
     project.withQuaternion(result.projection.local);
   TestValidator.predicate(
     "the paired projection is the projector's own for the selected demand",
@@ -163,4 +176,13 @@ export function test_engine_kinematics_distal_twist_reads(): void {
         AutoMovieEngineQuaternion.angleAfterNormalize(q, wrist(150)) > 1e-9,
     ),
   );
+}
+
+/** Hamilton product of a Z turn and 20 degrees about X. */
+function wrist(turn: number): IAutoMovieQuaternion {
+  const s: number = Math.sin((turn * Math.PI) / 360);
+  const c: number = Math.cos((turn * Math.PI) / 360);
+  const x: number = Math.sin(Math.PI / 18);
+  const w: number = Math.cos(Math.PI / 18);
+  return { x: c * x, y: s * x, z: s * w, w: c * w };
 }

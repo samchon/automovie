@@ -15,8 +15,8 @@ import type { IAutoMovieMeshRayQueryOptions } from "./IAutoMovieMeshRayQueryOpti
  * intersection arithmetic also throws.
  *
  * The caster tests both windings and includes triangle edges. A determinant
- * within 1e-18 of zero counts as parallel. Queries are synchronous and reuse
- * one traversal stack.
+ * within 1e-18 of zero counts as parallel. Each synchronous query owns its
+ * traversal state and shares the prepared mesh index with other queries.
  */
 export interface IAutoMovieMeshRayCaster {
   /**

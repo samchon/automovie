@@ -1,3 +1,5 @@
+import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
+
 import type { AutoMovieMotionHumanRangeShareAmount } from "./AutoMovieMotionHumanRangeShareAmount";
 import type { IAutoMovieMotionHumanRangeExplicit } from "./IAutoMovieMotionHumanRangeExplicit";
 import type { IAutoMovieMotionHumanRangeLevelSource } from "./IAutoMovieMotionHumanRangeLevelSource";
@@ -37,6 +39,15 @@ export namespace IAutoMovieMotionHumanRange {
     | "adduction"
     | "external"
     | "internal";
+
+  /** Inputs for reading one direction of the default humanoid joint range. */
+  export interface ILimit {
+    /** Humanoid bone whose default clinical range to read. */
+    readonly bone: AutoMovieHumanoidBone;
+
+    /** Clinical direction selecting an endpoint of the bone's range. */
+    readonly motion: Motion;
+  }
 
   /** An amount on one of three rungs. */
   export type Amount =

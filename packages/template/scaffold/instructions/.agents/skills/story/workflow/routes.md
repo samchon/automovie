@@ -27,7 +27,7 @@ Settle [undelegated creative choices](../planning/requirements.md#asking-the-use
 
 ### Fixed screenplay
 
-[Take in the supplied revision](../document-layout.md#intake-of-existing-work) verbatim. Ask the user to supply a missing exchange, outcome or reaction, or rewrite an unperformable beat. Put [implementation-only decisions](../correction/repair.md#concretization) in the instructions.
+[Take in the supplied revision](../document-layout.md#intake-of-existing-work) verbatim. Refer missing or unperformable story decisions under [concretization](../correction/repair.md#concretization).
 
 ## One chain
 

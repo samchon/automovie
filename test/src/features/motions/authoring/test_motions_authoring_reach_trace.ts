@@ -1,30 +1,31 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPreparedLimb,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanTrace,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanFrame,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanReach,
+  AutoMovieMotionHumanRefusal,
+  AutoMovieMotionHumanTrace,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanTrace } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrace";
-import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 
@@ -37,33 +38,45 @@ import { motionActionContext } from "../../internal/motionActionContext";
  * level frame 0.3 m below and 0.3 m ahead of the right shoulder, settles,
  * traces the path over 1.2 s and returns:
  *
+ * Scenarios:
+ *
  * 1. The part reports the path's timing defaults (`trace.velocity`,
  *    `trace.acceleration`, `contact.touch`) and the pass's drawn size
  *    (`trace.amplitude`).
  * 2. The palm is on the path's start when the trace opens and on its end, at
  *    the drawn size, when it closes: the end is the start plus the size times
- *    the path's span in the frame's XZ plane, at the start's height. Both
- *    within the 1 cm the planner holds a goal to. During the trace the palm
- *    keeps the preceding goal's downward-facing alignment.
+ *    the path's span in the frame's XZ plane, at the start's height. At an
+ *    interior key the palm keeps the preceding goal's downward alignment.
  * 3. A trace window shorter than the path's time-optimal timing is refused
- *    with `parameter` on `stages[1].until`.
+ *    with `parameter` on `stages[1].end`.
  * 4. A trace with no effector on it and no goal stage before it is refused
  *    with `parameter` on `stages[0].effector`.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the reported defaults, the path's two ends and the two refusals.
- * @evidence contracts/development/testing.md#behavioral-verification Composes Reach.arm's part into an act and reads the palm off the plan's posture by forward kinematics.
- * @evidence contracts/development/testing.md#independent-expectations The ends are the path's own points scaled by the size the part reports, read from the resolved hand frame, never from the owner's goal.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads the Reach.arm limb track and typed refusals on a stored body.
+ * @evidence contracts/development/testing.md#independent-expectations The ends are the path's own points scaled by the size the part reports, compared with the prepared wrist position composed with the palm socket.
  */
 export async function test_motions_authoring_reach_trace(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(
     body,
     {},
+    {
+      posture: {
+        root: { x: 0, y: body.measure.hipHeight, z: 0 },
+        yaw: 0,
+        pitch: 0,
+        roll: 0,
+        joints: {},
+        limbs: {},
+      },
+    },
   );
   const phases = laid(context, 1.2);
-  const shoulder: IAutoMovieVector3 = poseBones(body, context.entry.pose).get(
-    "rightUpperArm",
-  )!.worldPosition;
+  const shoulder: IAutoMovieVector3 = body.poseResolution
+    .prepareBones(["rightUpperArm"])
+    .map(context.entry.pose)[AutoMovieEngineBoneIndex.rightUpperArm]!
+    .worldPosition;
   const origin: IAutoMovieVector3 = {
     x: shoulder.x,
     y: shoulder.y - 0.3,
@@ -92,16 +105,17 @@ export async function test_motions_authoring_reach_trace(): Promise<void> {
           target: AutoMovieMotionHumanTrace.start(context, { path, frame }),
           align: "contact",
         },
-        at: "settle",
+        start: "settle",
+        touch: true,
       },
-      { type: "trace", path, frame, at: "trace", until: "back" },
+      { type: "trace", path, frame, start: "trace", end: "back" },
     ],
-    from: "start",
+    start: "start",
     back: "end",
   };
-  const part: IAutoMovieMotionHumanAuthoring.IPart =
+  const part: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanReach.arm(context, props);
-  const size: number | undefined = (part.variations ?? []).find(
+  const size: number | undefined = part.variations.find(
     (use) => use.key === "trace.amplitude",
   )?.value;
   TestValidator.predicate(
@@ -111,60 +125,78 @@ export async function test_motions_authoring_reach_trace(): Promise<void> {
     ) && size !== undefined,
   );
 
-  const plan: IAutoMovieMotionHumanActionPlan = AutoMovieMotionHumanAuthoring.act(
-    context,
-    {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [part],
-    },
+  const track = part.tracks.find(
+    (track) => track.type === "limb" && track.limb === "rightArm",
   );
-  function palm(seconds: number): IAutoMovieMotionHumanHand.IFrame {
-    return HumanHand.frame(
-      body,
-      poseBones(body, resolveHumanPosture(body, plan.posture(seconds)).pose),
-      "right",
-      "palm",
-      "relaxed",
+  if (track?.type !== "limb") throw new Error("Expected a right arm trace track");
+  const limb: IAutoMovieMotionHumanPreparedLimb = track;
+  const socket = body.surfaces.sockets.palmRight;
+  const stride: number = limb.position.degree + 1;
+  function rotationAtKey(key: number): IAutoMovieQuaternion {
+    const [x, y, z, w] = limb.rotation.origins!.slice(4 * key, 4 * key + 4);
+    return { x: x!, y: y!, z: z!, w: w! };
+  }
+  function palmAtKey(key: number): IAutoMovieVector3 {
+    const offset: number = 3 * key * stride;
+    const coefficients: readonly number[] = limb.position.coefficients;
+    return AutoMovieEngineVector3.add(
+      {
+        x: coefficients[offset]!,
+        y: coefficients[offset + stride]!,
+        z: coefficients[offset + 2 * stride]!,
+      },
+      AutoMovieEngineQuaternion.rotateVector(rotationAtKey(key), socket.point),
     );
   }
+  const open: number = phases.time("trace");
+  const close: number = phases.time("back");
+  const first: number = limb.position.times.indexOf(open);
+  const lastKey: number = limb.position.times.indexOf(close);
+  const traceFrame: (t: number) => IAutoMovieRigidTransform =
+    AutoMovieMotionHumanFrame.prepareAt(context, { target: frame });
+  const start: IAutoMovieVector3 = traceFrame(open).position;
   const last: IAutoMovieVector3 = path.points[path.points.length - 1]!;
   const end: IAutoMovieVector3 = {
-    x: origin.x + size! * last.x,
-    y: origin.y,
-    z: origin.z + size! * last.z,
+    x: start.x + size! * last.x,
+    y: start.y,
+    z: start.z + size! * last.z,
   };
   TestValidator.predicate(
     "the palm is on the path's start when the trace opens and on its drawn end when it closes",
-    AutoMovieEngineVector3.distance(palm(phases.at("trace")).point, origin) < 0.01 &&
-      AutoMovieEngineVector3.distance(palm(phases.at("back")).point, end) < 0.01,
+    first >= 0 &&
+      lastKey > first + 1 &&
+      AutoMovieEngineVector3.distance(palmAtKey(first), start) < 1e-6 &&
+      AutoMovieEngineVector3.distance(palmAtKey(lastKey), end) < 1e-6,
   );
   TestValidator.predicate(
     "the trace inherits the preceding goal's palm-down alignment",
-    palm((phases.at("trace") + phases.at("back")) / 2).normal.y < -0.8,
+    AutoMovieEngineQuaternion.rotateVector(
+      rotationAtKey(first + 1),
+      socket.normal,
+    ).y < -0.999,
   );
 
   const hurried = laid(context, 0.02);
+  const shortWindow: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () => AutoMovieMotionHumanReach.arm(context, { ...props, phases: hurried }),
+  );
+  const missingEffector: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () =>
+      AutoMovieMotionHumanReach.arm(context, {
+        ...props,
+        stages: [{ type: "trace", path, frame, start: "trace", end: "back" }],
+      }),
+  );
   TestValidator.predicate(
     "a window shorter than the path's timing is refused",
-    refused(
-      () =>
-        AutoMovieMotionHumanReach.arm(context, { ...props, phases: hurried }),
-      "parameter",
-      "stages[1].until",
-    ),
+    shortWindow?.kind === "parameter" && shortWindow.axis === "stages[1].end",
   );
   TestValidator.predicate(
     "a trace with no effector is refused",
-    refused(
-      () =>
-        AutoMovieMotionHumanReach.arm(context, {
-          ...props,
-          stages: [{ type: "trace", path, frame, at: "trace", until: "back" }],
-        }),
-      "parameter",
-      "stages[0].effector",
-    ),
+    missingEffector?.kind === "parameter" &&
+      missingEffector.axis === "stages[0].effector",
   );
 }
 
@@ -186,17 +218,4 @@ function laid(
       { name: "back", length: 0.6, fixed: true },
     ],
   });
-}
-
-function refused(run: () => unknown, kind: string, axis: string): boolean {
-  try {
-    run();
-    return false;
-  } catch (error) {
-    return (
-      error instanceof AutoMovieMotionHumanRefusal &&
-      error.kind === kind &&
-      error.axis === axis
-    );
-  }
 }

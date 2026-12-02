@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBend,
@@ -6,11 +6,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanBend, AutoMovieMotionHumanPosture } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBend";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
@@ -56,7 +54,7 @@ export async function test_motions_authoring_bend_hint(): Promise<void> {
     side: AutoMovieHumanSide,
     shares: IAutoMovieMotionHumanBend.IShares,
   ): IAutoMovieVector3 {
-    const shoulder: IAutoMovieVector3 = body.rest.get(`${side}UpperArm`)!;
+    const shoulder: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!;
     return {
       x: shoulder.x + (side === "left" ? 1 : -1) * shares.out * length,
       y: shoulder.y + shares.up * length,
@@ -70,7 +68,7 @@ export async function test_motions_authoring_bend_hint(): Promise<void> {
     AutoMovieMotionHumanBend.ARMS.every((name: IAutoMovieMotionHumanBend.Arm): boolean =>
       (["left", "right"] as const).every((side: AutoMovieHumanSide): boolean =>
         vclose(
-          AutoMovieMotionHumanBend.arm(body, origin, side, name),
+          AutoMovieMotionHumanBend.prepareArm(body, side, name)(origin),
           preset(side, AutoMovieMotionHumanBend.ARM[name]),
           ROUNDING,
         ),
@@ -81,20 +79,20 @@ export async function test_motions_authoring_bend_hint(): Promise<void> {
   TestValidator.predicate(
     "hang is arm's hang, and out widens it by its share",
     vclose(
-      AutoMovieMotionHumanBend.hang(body, origin, "left"),
-      AutoMovieMotionHumanBend.arm(body, origin, "left", "hang"),
+      AutoMovieMotionHumanBend.prepareHang(body, "left")(origin),
+      AutoMovieMotionHumanBend.prepareArm(body, "left", "hang")(origin),
       0,
     ) &&
       vclose(
-        AutoMovieMotionHumanBend.hang(body, origin, "right", 0.25),
+        AutoMovieMotionHumanBend.prepareHang(body, "right", 0.25)(origin),
         preset("right", { ...hang, out: hang.out + 0.25 }),
         ROUNDING,
       ),
   );
 
   // 2. Mirror across the midline, when the rig's shoulders mirror.
-  const left: IAutoMovieVector3 = body.rest.get("leftUpperArm")!;
-  const right: IAutoMovieVector3 = body.rest.get("rightUpperArm")!;
+  const left: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!;
+  const right: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!;
   const mirrored: boolean =
     nclose(left.x, -right.x, ROUNDING) &&
     nclose(left.y, right.y, ROUNDING) &&
@@ -103,24 +101,25 @@ export async function test_motions_authoring_bend_hint(): Promise<void> {
     "the fixture's shoulders mirror, and so do the two arms' hints",
     mirrored &&
       AutoMovieMotionHumanBend.ARMS.every((name: IAutoMovieMotionHumanBend.Arm): boolean => {
-        const a: IAutoMovieVector3 = AutoMovieMotionHumanBend.arm(body, origin, "left", name);
-        const b: IAutoMovieVector3 = AutoMovieMotionHumanBend.arm(body, origin, "right", name);
+        const a: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareArm(body, "left", name)(origin);
+        const b: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareArm(body, "right", name)(origin);
         return vclose(a, { x: -b.x, y: b.y, z: b.z }, ROUNDING);
       }),
   );
 
   // 3. The root carries, the heading turns.
   const shift: IAutoMovieVector3 = { x: 1.5, y: -0.25, z: 3 };
-  const atZero: IAutoMovieVector3 = AutoMovieMotionHumanBend.arm(body, origin, "left", "akimbo");
+  const akimbo = AutoMovieMotionHumanBend.prepareArm(body, "left", "akimbo");
+  const atZero: IAutoMovieVector3 = akimbo(origin);
   TestValidator.predicate(
     "the root moves the hint with it, and facing 90 turns (x, y, z) to (z, y, -x)",
     vclose(
-      AutoMovieMotionHumanBend.arm(body, { root: shift, yaw: 0 }, "left", "akimbo"),
+      akimbo({ root: shift, yaw: 0 }),
       AutoMovieEngineVector3.add(atZero, shift),
       ROUNDING,
     ) &&
       vclose(
-        AutoMovieMotionHumanBend.arm(body, { root: origin.root, yaw: 90 }, "left", "akimbo"),
+      akimbo({ root: origin.root, yaw: 90 }),
         { x: atZero.z, y: atZero.y, z: -atZero.x },
         1e-9,
       ),
@@ -131,31 +130,43 @@ export async function test_motions_authoring_bend_hint(): Promise<void> {
     root: { x: 1, y: 0, z: 2 },
     yaw: 90,
   };
-  function knee(side: AutoMovieHumanSide): IAutoMovieVector3 {
-    // Facing 90 degrees maps a rest offset (x, y, z) to (z, y, -x).
-    const rest: IAutoMovieVector3 = body.rest.get(`${side}LowerLeg`)!;
-    return { x: 1 + rest.z, y: rest.y, z: 2 - rest.x };
-  }
-  function ahead(side: AutoMovieHumanSide, heading: number): IAutoMovieVector3 {
+  function ahead(
+    posture: typeof placed,
+    side: AutoMovieHumanSide,
+    heading: number,
+  ): IAutoMovieVector3 {
+    const rest: IAutoMovieVector3 =
+      body.rest[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!;
+    const yaw: number = (posture.yaw * Math.PI) / 180;
+    const yawCos: number = Math.cos(yaw);
+    const yawSin: number = Math.sin(yaw);
     const radians: number = (heading * Math.PI) / 180;
-    return AutoMovieEngineVector3.add(knee(side), {
-      x: Math.sin(radians),
-      y: 0,
-      z: Math.cos(radians),
-    });
+    return {
+      x: posture.root.x + rest.x * yawCos + rest.z * yawSin + Math.sin(radians),
+      y: posture.root.y + rest.y,
+      z: posture.root.z + rest.z * yawCos - rest.x * yawSin + Math.cos(radians),
+    };
   }
   const read: ReturnType<typeof AutoMovieMotionHumanBend.prepareKnee> =
-    AutoMovieMotionHumanBend.prepareKnee(body, "left", 90, 20);
+    AutoMovieMotionHumanBend.prepareKnee(body, "left", 20);
   const turned: Pick<IAutoMovieMotionHumanPosture, "root" | "yaw"> = {
     ...placed,
     yaw: 30,
   };
   TestValidator.predicate(
-    "a metre ahead of the rest knee, splayed outward, prepared as cold",
-    vclose(AutoMovieMotionHumanBend.knee(body, placed, "left"), ahead("left", 90), 1e-9) &&
-      vclose(AutoMovieMotionHumanBend.knee(body, placed, "left", 90, 20), ahead("left", 110), 1e-9) &&
-      vclose(AutoMovieMotionHumanBend.knee(body, placed, "right", 90, 20), ahead("right", 70), 1e-9) &&
-      vclose(read(turned), AutoMovieMotionHumanBend.knee(body, turned, "left", 90, 20), ROUNDING),
+    "the knee points a metre ahead of its rest place, splayed outward",
+    vclose(
+      AutoMovieMotionHumanBend.prepareKnee(body, "left")(placed),
+      ahead(placed, "left", 90),
+      ROUNDING,
+    ) &&
+      vclose(read(placed), ahead(placed, "left", 110), ROUNDING) &&
+      vclose(
+        AutoMovieMotionHumanBend.prepareKnee(body, "right", 20)(placed),
+        ahead(placed, "right", 70),
+        ROUNDING,
+      ) &&
+      vclose(read(turned, 90), ahead(turned, "left", 110), ROUNDING),
   );
 
   // 5. Turning about the shoulder-to-wrist line; the shoulder is read by
@@ -168,10 +179,9 @@ export async function test_motions_authoring_bend_hint(): Promise<void> {
     joints: {},
     limbs: {},
   };
-  const shoulder: IAutoMovieVector3 = poseBones(
-    body,
-    resolveHumanPosture(body, standing).pose,
-  ).get("leftUpperArm")!.worldPosition;
+  const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(
+    AutoMovieMotionHumanPosture.prepareDisplay(body)(standing),
+  )[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition;
   const props: IAutoMovieMotionHumanBend.ISolve = {
     body,
     posture: standing,
@@ -180,26 +190,27 @@ export async function test_motions_authoring_bend_hint(): Promise<void> {
   };
   const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(shoulder, { x: 0, y: 0, z: 0.25 });
   const hint: IAutoMovieVector3 = AutoMovieEngineVector3.add(middle, { x: 0, y: 0.2, z: 0 });
+  const turn = AutoMovieMotionHumanBend.prepareTurn(props)(props);
   TestValidator.predicate(
     "a quarter turn carries +Y to -X, whole and undone turns come back, the line is kept",
     vclose(
-      AutoMovieMotionHumanBend.turn(props, hint, 90),
+      turn(hint, 90),
       AutoMovieEngineVector3.add(middle, { x: -0.2, y: 0, z: 0 }),
       1e-9,
     ) &&
-      vclose(AutoMovieMotionHumanBend.turn(props, hint, 360), hint, 1e-9) &&
+    vclose(turn(hint, 360), hint, 1e-9) &&
       vclose(
-        AutoMovieMotionHumanBend.turn(props, AutoMovieMotionHumanBend.turn(props, hint, -30), 30),
+      turn(turn(hint, -30), 30),
         hint,
         1e-9,
       ) &&
-      vclose(AutoMovieMotionHumanBend.turn(props, middle, 40), middle, 0),
+    vclose(turn(middle, 40), middle, 0),
   );
 
   // 6. Determinism.
+  const raised = AutoMovieMotionHumanBend.prepareArm(body, "right", "raised", 0.1);
   TestValidator.predicate(
     "the same call twice gives the same point",
-    JSON.stringify(AutoMovieMotionHumanBend.arm(body, placed, "right", "raised", 0.1)) ===
-      JSON.stringify(AutoMovieMotionHumanBend.arm(body, placed, "right", "raised", 0.1)),
+    vclose(raised(placed), raised(placed), ROUNDING),
   );
 }

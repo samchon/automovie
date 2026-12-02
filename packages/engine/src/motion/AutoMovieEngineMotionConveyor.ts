@@ -7,31 +7,16 @@ import type {
 
 import { AutoMovieEngineSweepRotation } from "../geometry/AutoMovieEngineSweepRotation";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
+import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 
-/**
- * Conveyors: links carried around a closed path by one band travel, such as
- * escalator treads, walkway pallets, handrails, chain lifts, ski lifts and
- * tank tracks.
- */
+/** Carry links along a closed conveyor path. */
 export namespace AutoMovieEngineMotionConveyor {
   /**
-   * Prepare a conveyor whose band points sit at loop station
-   * `(station + travel(t)) mod length` at film second `t`.
+   * Prepare a band whose links share the same signed travel.
    *
-   * Every link reads the same travel, so the links keep their spacing and
-   * move together, and a station is a pure function of time with no drift:
-   * the arc-length bookkeeping of conveyor and escalator practice, where the
-   * step band and handrail run at one speed (EN 115-1). The path is a closed
-   * polyline measured by arc length; a station is found by binary search over
-   * its cumulative lengths, prepared once. A `level` link keeps the conveyor
-   * frame's axes, as escalator treads stay level on the incline; a `tangent`
-   * link turns with each segment, constant along it, so a sprocket is rounded
-   * by giving its arc as vertices.
-   *
-   * @param props The closed path, the band's travel and the links'
-   *   orientation.
-   * @returns The prepared conveyor, or a refusal when the path has fewer than
-   *   two vertices or no length.
+   * Cumulative segment lengths support one binary search per read. Exact
+   * corners take the outgoing tangent. Level links keep the frame's axes,
+   * as escalator treads do on the incline (EN 115-1).
    */
   export function prepare(
     props: IAutoMovieMotionConveyor.IProps,
@@ -42,80 +27,85 @@ export namespace AutoMovieEngineMotionConveyor {
         success: false,
         reason: `a closed path needs two vertices, not ${path.length}`,
       };
-    // Cumulative station at each vertex, and the closing vertex's total.
-    const stations: number[] = [0];
+    const segments: ISegment[] = [];
+    let length: number = 0;
+    const rotation: (step: IAutoMovieVector3, span: number) => IAutoMovieQuaternion =
+      prepareOrientation(props.orientation);
     for (let i: number = 0; i < path.length; ++i) {
       const a: IAutoMovieVector3 = path[i]!;
       const b: IAutoMovieVector3 = path[(i + 1) % path.length]!;
-      stations.push(stations[i]! + Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z));
+      const step: IAutoMovieVector3 = {
+        x: b.x - a.x,
+        y: b.y - a.y,
+        z: b.z - a.z,
+      };
+      const end: number = length + Math.hypot(step.x, step.y, step.z);
+      const span: number = end - length;
+      if (span === 0) continue;
+      segments.push({
+        start: length,
+        span,
+        origin: { ...a },
+        step,
+        rotation: rotation(step, span),
+      });
+      length = end;
     }
-    const length: number = stations[path.length]!;
     if (length <= 0)
       return { success: false, reason: "the closed path has no length" };
-    const orientation: (segment: number) => IAutoMovieQuaternion =
-      prepareOrientation(props.orientation, path, stations);
     const { travel }: IAutoMovieMotionConveyor.IProps = props;
-    const segmentOf: (station: number) => number =
-      AutoMovieEngineKeyframeSearch.prepareSegment(
-        stations.length,
-        (index: number): number => stations[index]!,
-        "next",
+    const firstAfter: (station: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        segments.length,
+        (index: number): number => segments[index]!.start,
       );
     return {
       success: true,
       value: {
         length,
-        frame: (station: number): ((t: number) => IAutoMovieTransform) => {
-          return (t: number): IAutoMovieTransform => {
+        frame: (station: number): ((t: number) => IAutoMovieTransform) =>
+          (t: number): IAutoMovieTransform => {
             const s: number =
-              (((station + travel(t)) % length) + length) % length;
-            // The last vertex whose station is not beyond `s`: a zero-length
-            // segment is always followed by one starting at the same station,
-            // which the search prefers, so the chosen segment has length.
-            const k: number = segmentOf(s);
-            const a: IAutoMovieVector3 = path[k]!;
-            const b: IAutoMovieVector3 = path[(k + 1) % path.length]!;
-            const u: number =
-              (s - stations[k]!) / (stations[k + 1]! - stations[k]!);
+              AutoMovieEngineMath.positiveModulo(station + travel(t), length);
+            const segment: ISegment = segments[firstAfter(s) - 1]!;
+            const u: number = (s - segment.start) / segment.span;
             return {
               translation: {
-                x: a.x + (b.x - a.x) * u,
-                y: a.y + (b.y - a.y) * u,
-                z: a.z + (b.z - a.z) * u,
+                x: segment.origin.x + segment.step.x * u,
+                y: segment.origin.y + segment.step.y * u,
+                z: segment.origin.z + segment.step.z * u,
               },
-              rotation: { ...orientation(k) },
+              rotation: { ...segment.rotation },
               scale: { x: 1, y: 1, z: 1 },
             };
-          };
-        },
+          },
       },
     };
   }
 }
 
-/*
- * The links' rotation per segment, prepared once: identity for level links;
- * for tangent links the basis `X = axis`, `Z = the segment's direction`,
- * `Y = Z × X`.
- */
+/** Fixed interpolation and orientation of one nonempty segment. */
+interface ISegment {
+  start: number;
+  span: number;
+  origin: IAutoMovieVector3;
+  step: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+}
+
+/** Use the local basis X = axis, Z = tangent and Y = Z × X. */
 function prepareOrientation(
   orientation: IAutoMovieMotionConveyor.IOrientation,
-  path: readonly IAutoMovieVector3[],
-  stations: readonly number[],
-): (segment: number) => IAutoMovieQuaternion {
+): (step: IAutoMovieVector3, span: number) => IAutoMovieQuaternion {
   if (orientation.type === "level") {
     const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
     return (): IAutoMovieQuaternion => identity;
   }
   const axis: IAutoMovieVector3 = orientation.axis;
-  const rotations: IAutoMovieQuaternion[] = path.map(
-    (a: IAutoMovieVector3, i: number): IAutoMovieQuaternion => {
-      const b: IAutoMovieVector3 = path[(i + 1) % path.length]!;
-      const span: number = stations[i + 1]! - stations[i]!;
-      if (span === 0) return { x: 0, y: 0, z: 0, w: 1 };
-      const zx: number = (b.x - a.x) / span;
-      const zy: number = (b.y - a.y) / span;
-      const zz: number = (b.z - a.z) / span;
+  return (step: IAutoMovieVector3, span: number): IAutoMovieQuaternion => {
+      const zx: number = step.x / span;
+      const zy: number = step.y / span;
+      const zz: number = step.z / span;
       const basis: number[] = [
         axis.x,
         axis.y,
@@ -130,7 +120,5 @@ function prepareOrientation(
       const out: number[] = [0, 0, 0, 1];
       AutoMovieEngineSweepRotation.fromBasis(basis, 0, 3, 6, out, 0);
       return { x: out[0]!, y: out[1]!, z: out[2]!, w: out[3]! };
-    },
-  );
-  return (segment: number): IAutoMovieQuaternion => rotations[segment]!;
+  };
 }

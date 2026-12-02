@@ -2,20 +2,16 @@ import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransf
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
 /**
- * A frame at a film second with its derivatives: what every frame read returns.
- *
- * Derivatives are analytic where the producer has them (a trajectory's closed
- * form). Otherwise they are central differences of the pure pose function at
- * the engine's plan step. No read depends on an earlier read.
+ * A world frame and its motion at the queried instant on the producer's clock.
  */
 export interface IAutoMovieMotionFrameSample {
-  /** World placement, metres. */
+  /** Frame placement in world space, with translation in metres. */
   transform: IAutoMovieRigidTransform;
 
   /** Origin velocity, world metres per second. */
   velocity: IAutoMovieVector3;
 
-  /** Angular velocity, a world axis scaled by radians per second. */
+  /** World axis of rotation scaled by angular speed in radians per second. */
   angularVelocity: IAutoMovieVector3;
 
   /** Origin acceleration, world metres per second squared. */

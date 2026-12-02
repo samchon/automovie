@@ -37,24 +37,25 @@ function pose(
   };
 }
 
-/** The violations of one pose against a constraint. */
-function faults(
-  joint: IAutoMovieJointPose,
+/** Prepare the violation reader for one bone and constraint. */
+function prepareFaults(
+  bone: IAutoMovieJointPose["bone"],
   constraint: IAutoMovieJointConstraint,
-): IAutoMovieConstraintViolation[] {
-  const collector: AutoMovieEngineViolationCollector =
-    new AutoMovieEngineViolationCollector();
-  AutoMovieEngineKinematics.validateJointRom({
-    joint,
+): (joint: IAutoMovieJointPose) => IAutoMovieConstraintViolation[] {
+  const validate = AutoMovieEngineKinematics.prepareValidateJointRom(
+    bone,
     constraint,
-    path: "$input",
-    collector,
-  });
-  return collector.items;
+  );
+  return (joint: IAutoMovieJointPose): IAutoMovieConstraintViolation[] => {
+    const collector: AutoMovieEngineViolationCollector =
+      new AutoMovieEngineViolationCollector();
+    validate(joint, "$input", collector);
+    return collector.items;
+  };
 }
 
 /**
- * `validateJointRom` files a violation for each axis outside its interval, with
+ * `prepareValidateJointRom` files a violation for each axis outside its interval, with
  * the degrees past the nearest bound as the overshoot.
  *
  * Scenarios:
@@ -78,50 +79,42 @@ function faults(
  *    beyond that numerical boundary still files a twist fault.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names admitted flexion, high and low excess, immobility, excluded zero, multiple faults and both cone policies.
- * @evidence contracts/development/testing.md#behavioral-verification Calls Kinematics.validateJointRom on authored elbow and shoulder poses and compares produced paths, collection length and numeric overshoot.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls Kinematics.prepareValidateJointRom on authored elbow and shoulder poses and compares produced paths, collection length and numeric overshoot.
  * @evidence contracts/development/testing.md#independent-expectations Subtracting the interval limits gives flexion excesses 25 and 10, and a 20-degree move on an immobile axis has excess 20. Orthogonal 90-degree rotations compose to 120, exceeding the cap by 20. The 170-degree gated shoulder twist exceeds its rest allowance.
  */
 export function test_engine_rom_validate_joint_rom(): void {
+  const elbowFaults = prepareFaults("leftLowerArm", ELBOW);
   TestValidator.equals(
     "inside the interval",
-    [faults(pose({ flexion: 90 }), ELBOW), faults(pose({}), ELBOW)].map(
+    [elbowFaults(pose({ flexion: 90 })), elbowFaults(pose({}))].map(
       (items: IAutoMovieConstraintViolation[]): number => items.length,
     ),
     [0, 0],
   );
-  const over: IAutoMovieConstraintViolation[] = faults(
-    pose({ flexion: 175 }),
-    ELBOW,
-  );
+  const over: IAutoMovieConstraintViolation[] = elbowFaults(pose({ flexion: 175 }));
   TestValidator.predicate(
     "past the maximum",
     over.length === 1 &&
       over[0]!.path === "$input.flexion" &&
       nclose(over[0]!.overshoot!, 25, EXACT),
   );
-  const under: IAutoMovieConstraintViolation[] = faults(
-    pose({ flexion: -10 }),
-    ELBOW,
-  );
+  const under: IAutoMovieConstraintViolation[] = elbowFaults(pose({ flexion: -10 }));
   TestValidator.predicate(
     "below the minimum",
     under.length === 1 && nclose(under[0]!.overshoot!, 10, EXACT),
   );
-  const immobile: IAutoMovieConstraintViolation[] = faults(
-    pose({ abduction: 20 }),
-    ELBOW,
-  );
+  const immobile: IAutoMovieConstraintViolation[] = elbowFaults(pose({ abduction: 20 }));
   TestValidator.predicate(
     "an immobile axis",
     immobile.length === 1 &&
       immobile[0]!.path === "$input.abduction" &&
       nclose(immobile[0]!.overshoot!, 20, EXACT) &&
-      faults(pose({ abduction: 0 }), ELBOW).length === 0,
+      elbowFaults(pose({ abduction: 0 })).length === 0,
   );
-  const excluded: IAutoMovieConstraintViolation[] = faults(
-    pose({ flexion: 0 }),
-    { ...ELBOW, flexion: { min: 10, max: 90 } },
-  );
+  const excluded: IAutoMovieConstraintViolation[] = prepareFaults("leftLowerArm", {
+    ...ELBOW,
+    flexion: { min: 10, max: 90 },
+  })(pose({ flexion: 0 }));
   TestValidator.predicate(
     "a zero outside the interval",
     excluded.length === 1 &&
@@ -130,7 +123,7 @@ export function test_engine_rom_validate_joint_rom(): void {
   );
   TestValidator.equals(
     "two bad axes",
-    faults(pose({ flexion: 999, twist: 999 }), ELBOW)
+    elbowFaults(pose({ flexion: 999, twist: 999 }))
       .map((item: IAutoMovieConstraintViolation): string => item.path)
       .sort(AutoMovieEngineText.compareCodeUnits),
     ["$input.flexion", "$input.twist"],
@@ -141,9 +134,9 @@ export function test_engine_rom_validate_joint_rom(): void {
     twist: null,
     swingDeg: 100,
   };
-  const corner: IAutoMovieConstraintViolation[] = faults(
+  const coneFaults = prepareFaults("leftLowerArm", cone);
+  const corner: IAutoMovieConstraintViolation[] = coneFaults(
     pose({ flexion: 90, abduction: 90 }),
-    cone,
   );
   TestValidator.predicate(
     "a corner past the cap",
@@ -154,19 +147,15 @@ export function test_engine_rom_validate_joint_rom(): void {
   TestValidator.equals(
     "inside the cap",
     [
-      faults(pose({ flexion: 30, abduction: 30 }), cone),
-      faults(pose({ abduction: 50 }), cone),
-      faults(pose({ flexion: 50 }), cone),
+      coneFaults(pose({ flexion: 30, abduction: 30 })),
+      coneFaults(pose({ abduction: 50 })),
+      coneFaults(pose({ flexion: 50 })),
     ].map((items: IAutoMovieConstraintViolation[]): number => items.length),
     [0, 0, 0],
   );
-  const resting: IAutoMovieConstraintViolation[] = faults(
-    pose({ flexion: 150 }),
-    cone,
-  );
-  const zero: IAutoMovieConstraintViolation[] = faults(
+  const resting: IAutoMovieConstraintViolation[] = coneFaults(pose({ flexion: 150 }));
+  const zero: IAutoMovieConstraintViolation[] = coneFaults(
     pose({ flexion: 150, abduction: 0 }),
-    cone,
   );
   TestValidator.predicate(
     "a resting axis reads as zero",
@@ -177,6 +166,11 @@ export function test_engine_rom_validate_joint_rom(): void {
   );
   const shoulder: IAutoMovieJointConstraint =
     AutoMovieEngineKinematics.getConstraint("leftUpperArm", null)!;
+  const shoulderFaults = prepareFaults("leftUpperArm", shoulder);
+  const boxFaults = prepareFaults("leftUpperArm", {
+    ...shoulder,
+    swingTwist: null,
+  });
   function upper(
     axes: Partial<Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">>,
   ): IAutoMovieJointPose {
@@ -184,32 +178,28 @@ export function test_engine_rom_validate_joint_rom(): void {
   }
   TestValidator.equals(
     "each bad axis and the swing file their own",
-    faults(upper({ flexion: 999, twist: 999 }), {
-      ...shoulder,
-      swingTwist: null,
-    })
+    boxFaults(upper({ flexion: 999, twist: 999 }))
       .map((item: IAutoMovieConstraintViolation): string => item.path)
       .sort(AutoMovieEngineText.compareCodeUnits),
     ["$input.flexion", "$input.swing", "$input.twist"],
   );
   TestValidator.equals(
     "a hanging arm turned 170 degrees",
-    faults(upper({ flexion: 0, abduction: 0, twist: 170 }), shoulder).map(
+    shoulderFaults(upper({ flexion: 0, abduction: 0, twist: 170 })).map(
       (item: IAutoMovieConstraintViolation): string => item.path,
     ),
     ["$input.twist"],
   );
   TestValidator.equals(
     "the clamp's rounding boundary is also admitted by validation",
-    faults(upper({ flexion: 0, abduction: 0, twist: 135 + 5e-7 }), shoulder),
+    shoulderFaults(upper({ flexion: 0, abduction: 0, twist: 135 + 5e-7 })),
     [],
   );
   TestValidator.equals(
     "a turn beyond the rounding boundary is refused",
-    faults(
-      upper({ flexion: 0, abduction: 0, twist: 135 + 5e-6 }),
-      shoulder,
-    ).map((item: IAutoMovieConstraintViolation): string => item.path),
+    shoulderFaults(upper({ flexion: 0, abduction: 0, twist: 135 + 5e-6 })).map(
+      (item: IAutoMovieConstraintViolation): string => item.path,
+    ),
     ["$input.twist"],
   );
 }

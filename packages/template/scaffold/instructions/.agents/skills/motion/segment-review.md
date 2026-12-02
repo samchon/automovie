@@ -12,7 +12,9 @@ Resume from the saved render or the same registered subject. Use `pnpm run motio
 
 ## What to look at
 
-Judge every actor in the [delivery camera](cameras-and-lights.md) against the beat and its study under [motion judgment](judgment.md). At joins, check support, direction, speed and possession.
+Judge every actor in the [delivery camera](cameras-and-lights.md) against the beat and its study under [motion judgment](judgment.md). At intended speed, check the cues, responses and results assigned to the segment. At joins, check support, direction, speed and possession.
+
+For a generation hint, name any required cue it leaves to generation or finishing. Keep delivery of that cue pending until it is observed in the cut.
 
 ## Review rounds
 

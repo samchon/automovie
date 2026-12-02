@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionCycle,
   IAutoMovieMotionEntityPlan,
+  IAutoMovieSpeedProfile,
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
@@ -48,7 +49,7 @@ export namespace vehicleOars {
     /* The stroke's cycle, named `stroke`. */
     cycle: IAutoMovieMotionCycle;
 
-    /* Each catch, `catch<k>`. */
+    /* Catches `catch<k>` and certified constant-speed extractions `extract<k>`. */
     instants: IAutoMovieMotionEntityPlan.IInstant[];
   }
 
@@ -69,11 +70,31 @@ export namespace vehicleOars {
       typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
     > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
-    for (let k: number = 1; k * oars.stroke <= trajectory.length; ++k)
-      instants.push({
-        name: `catch${k}`,
-        time: trajectory.when(k * oars.stroke),
-      });
+    const phases: readonly IAutoMovieSpeedProfile.IPhase[] =
+      trajectory.profile?.phases ?? [];
+    let phase: number = 0;
+    let previous: number = trajectory.knots[0]!;
+    for (let k: number = 1; k * oars.stroke <= trajectory.length; ++k) {
+      const time: number = trajectory.when(k * oars.stroke);
+      while (phase < phases.length && phases[phase]!.end <= previous) ++phase;
+      const level: IAutoMovieSpeedProfile.IPhase | undefined = phases[phase];
+      // On a level speed phase, distance and time have the same share of a
+      // stroke. The drive ends at the existing rhythm's sweep reversal.
+      if (
+        level !== undefined &&
+        level.acceleration === 0 &&
+        level.speed > 0 &&
+        level.start <= previous &&
+        time <= level.end
+      ) {
+        const drive: number = drivePart((60 * level.speed) / oars.stroke);
+        const extraction: number = previous + (time - previous) * drive;
+        if (previous < extraction && extraction < time)
+          instants.push({ name: `extract${k - 1}`, time: extraction });
+      }
+      instants.push({ name: `catch${k}`, time });
+      previous = time;
+    }
     return {
       travels: (
         state: IAutoMovieMotionTrajectory.IState,

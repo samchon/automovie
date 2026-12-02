@@ -17,10 +17,15 @@ import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
 import { prepareExerciseKeyBlend } from "../../exercise/internal/prepareExerciseKeyBlend";
 import { HumanPreparedPlayback } from "../../perform/internal/HumanPreparedPlayback";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import {
+  BUTTERFLY_CUES,
+  butterflyPeriod,
+  butterflyStroke,
+} from "./SwimButterfly";
 
 /*
  * The swimming strokes written as keyed postures on the water plane : the
- * breaststroke, the backstroke and floating on the back.
+ * breaststroke, backstroke, butterfly and floating on the back.
  *
  * The hip joints travel half a chest's depth under the declared plane through
  * the stroke's joint-space keys. Surface backstroke and floating use a
@@ -40,17 +45,21 @@ import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
  *   over the water and pulling out to the side and down to the hip, with one
  *   leg beat an arm (provisional; a six-beat kick is not written).
  * - Floating: one posture held, the arms and the legs a little apart.
+ * - Butterfly: a bilateral arm cycle with two leg undulations at V50.
  *
  * Events: `stroke{i}` at each cycle's start, and `relax`.
  *
- * First pass: no body roll in the backstroke, no undulation, no glide speed
+ * First pass: no body roll in the backstroke, no glide speed
  * that falls between kicks (the hips travel at a constant speed), no start,
  * turn or finish, and the mouth's clearance for the breaststroke's breath is
  * the key's head lift, not solved against the plane.
  */
 export namespace SwimStroke {
   const KEY_SECONDS: Readonly<
-    Record<IAutoMovieMotionHumanSwimStroke.Name, readonly number[]>
+    Record<
+      Exclude<IAutoMovieMotionHumanSwimStroke.Name, "butterfly">,
+      readonly number[]
+    >
   > = {
     breaststroke: [0.4, 0.35, 0.3, 0.3],
     backstroke: [0.35, 0.35, 0.35, 0.35],
@@ -62,6 +71,7 @@ export namespace SwimStroke {
     stroke: IAutoMovieMotionHumanSwimStroke.Name,
     tempo: number,
   ): number {
+    if (stroke === "butterfly") return butterflyPeriod(tempo);
     return KEY_SECONDS[stroke].reduce(
       (sum, seconds) => sum + seconds * tempo,
       0,
@@ -72,8 +82,8 @@ export namespace SwimStroke {
    * Read the keyed strokes for this body.
    *
    * @param body The body whose proportions set the joint-space keys.
-   * @returns Breaststroke, backstroke and float, with provisional angles in
-   *   degrees, intervals in seconds and speeds in metres per second.
+   * @returns The keyed strokes, with angles in degrees, intervals in seconds
+   *   and speeds in metres per second.
    */
   export function strokes(
     body: IAutoMovieMotionHumanBody,
@@ -88,11 +98,12 @@ export namespace SwimStroke {
     return {
       breaststroke: keyed(key, "breaststroke"),
       backstroke: keyed(key, "backstroke"),
+      butterfly: butterflyStroke(body, key),
       float: keyed(key, "float"),
     };
   }
   /**
-   * Plan a keyed breaststroke, backstroke or float on a water plane.
+   * Plan a keyed surface stroke on a water plane.
    *
    * @param props The body, entry posture, stroke, water height in world metres,
    *   cycle count and seconds multiplier. Set `stationary` to keep the hips at
@@ -106,11 +117,13 @@ export namespace SwimStroke {
     props: IAutoMovieMotionHumanSwimStroke.IPlanProps,
     supineClearance?: number,
   ): IAutoMovieMotionHumanActionPlan {
-    const stroke: IAutoMovieMotionHumanSwimStroke.IStroke = keyed(
-      ExerciseKey.prepareFrom(props.body),
-      props.stroke,
-    );
     const seconds: number = period(props.stroke, props.tempo);
+    const key: ReturnType<typeof ExerciseKey.prepareFrom> =
+      ExerciseKey.prepareFrom(props.body);
+    const stroke: IAutoMovieMotionHumanSwimStroke.IStroke =
+      props.stroke === "butterfly"
+        ? butterflyStroke(props.body, key)
+        : keyed(key, props.stroke);
     // The cycle as a curve over its period: the keys in the order they are
     // reached (key 0 last), each reached at the time its span ends, by a blend
     // from the key before it.
@@ -166,16 +179,18 @@ export namespace SwimStroke {
     // the crawl's do (`swim`).
     const speed: number =
       props.stationary === true ? 0 : stroke.speed / props.tempo;
-    const events: IAutoMovieMotionEvent[] = [
-      ...Array.from(
-        { length: props.cycles },
-        (_: unknown, i: number): IAutoMovieMotionEvent => ({
-          name: `stroke${i + 1}`,
-          ratio: (i * seconds) / duration,
-        }),
-      ),
-      { name: "relax", ratio: 1 },
-    ];
+    const events: IAutoMovieMotionEvent[] = [];
+    for (let i: number = 0; i < props.cycles; i++) {
+      const opening: number = i * seconds;
+      events.push({ name: `stroke${i + 1}`, ratio: opening / duration });
+      if (props.stroke === "butterfly")
+        for (const { name, time } of BUTTERFLY_CUES)
+          events.push({
+            name: `${name}${i + 1}`,
+            ratio: (opening + time) / duration,
+          });
+    }
+    events.push({ name: "relax", ratio: 1 });
     const stepAt: (t: number) => number =
       AutoMovieEngineKeyframeSearch.prepareFirstAfter(
         reached.length,
@@ -264,7 +279,7 @@ export namespace SwimStroke {
    */
   function keyed(
     key: ReturnType<typeof ExerciseKey.prepareFrom>,
-    name: IAutoMovieMotionHumanSwimStroke.Name,
+    name: Exclude<IAutoMovieMotionHumanSwimStroke.Name, "butterfly">,
   ): IAutoMovieMotionHumanSwimStroke.IStroke {
     const seconds: readonly number[] = KEY_SECONDS[name];
     if (name === "breaststroke")

@@ -3,6 +3,8 @@ import type {
   IAutoMovieMarkContacts,
   IAutoMovieMarkSupportWrenches,
   IAutoMovieMeasureContact,
+  IAutoMovieMotionInterval,
+  IAutoMovieMotionPreparationSuccess,
   IAutoMovieResolveContactEvents,
   IAutoMoviePreparePhysicalGeometry,
   IAutoMoviePhysicalSegment,
@@ -14,8 +16,10 @@ import type {
   IAutoMoviePhysicalSupportWrench,
 } from "@automovie/interface";
 
+import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { firstContactImpact } from "./internal/firstContactImpact";
+import { prepareContinuousContact } from "./internal/prepareContinuousContact";
 import {
   type IContactWeaponReader,
   prepareSampleContactWeapon,
@@ -23,6 +27,49 @@ import {
 
 /** Public operations for Auto Movie Engine Composition Contact. */
 export namespace AutoMovieEngineCompositionContact {
+  /** One oriented pair of collider slots and its half-open active windows. */
+  export interface IContinuousPair {
+    readonly a: number;
+    readonly b: number;
+    /** Nonempty, ascending, disjoint windows of positive width in seconds. */
+    readonly windows: readonly IAutoMovieMotionInterval[];
+  }
+
+  /** Collider and pair slots fixed before binding the displayed paths. */
+  export interface IContinuousProps {
+    readonly shapes: readonly IAutoMoviePhysicalShape[];
+    readonly pairs: readonly IContinuousPair[];
+  }
+
+  /** Fixed pair geometry ready for the current world paths. */
+  export interface IContinuousBinding {
+    /** Binds one path per shape slot, in seconds on the windows' clock. */
+    preparePaths(
+      paths: readonly IAutoMovieResolveContactEvents.IContinuousPath[],
+    ):
+      | IAutoMovieMotionPreparationSuccess<IAutoMovieResolveContactEvents.IContinuousRead>
+      | IAutoMovieEngineRefusal<"count" | "path">;
+  }
+
+  /**
+   * Binds unique physical pairs for earliest continuous contact.
+   *
+   * The declared orientation sets the witness direction. Hits identify the
+   * input pair slots and include every proved tie in that order. An unresolved
+   * pair that can precede or tie the earliest hit prevents a hit result.
+   *
+   * Each ordinary search intersects the active windows. A terminal query
+   * selects closing states with `start < time && time <= end`.
+   * Unsupported geometry and missing coverage become issues in relevant windows.
+   */
+  export function prepareContinuous(
+    props: IContinuousProps,
+  ):
+    | IAutoMovieMotionPreparationSuccess<IContinuousBinding>
+    | IAutoMovieEngineRefusal<"pair" | "times"> {
+    return prepareContinuousContact(props);
+  }
+
   /**
    * Prepare to measure whether two displayed bodies meet: the least signed separation, in
    * metres, between every declared collider of one body's named segments (an

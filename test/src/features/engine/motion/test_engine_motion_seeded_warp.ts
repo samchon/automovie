@@ -17,18 +17,14 @@ import { throwsError } from "../../internal/throwsError";
 const ROUNDING: number = 1e-12;
 
 /**
- * Seeded variation: `seededSmoothNoise` is a sum of sines of indexed
- * frequencies under the quartic window `2⁸ u⁴ (1 − u)⁴ / terms`, its phases and
- * frequencies drawn once on demand from the stream, zero at and outside the
- * window's ends; `warpRoot` shifts and turns a root rigidly over a window by
- * the minimum-jerk share, still at the window's ends.
+ * Seeded noise binds its spectrum once, and a root warp reads local seconds.
  *
  * Scenarios:
  *
- * 1. With a stream drawing i / 8 at index i, over 1.25 s at 2 Hz: no read at or
- *    outside the window draws; at u = ¼ and ¾ the value is `128 u⁴ (1 − u)⁴ Σ
+ * 1. A stream draws i / 8 at index i over 1.25 s at 2 Hz. The eight draws
+ *    happen in preparation. At ratios ¼ and ¾, the value is `128 u⁴ (1 − u)⁴ Σ
  *    sin π (f_k u + φ_k)` with (f, φ) = (1.5, 0.25), (2.375, 0.75), (3.25,
- *    1.25), (4.125, 1.75); the eight draws happen once; one term carries `256
+ *    1.25), (4.125, 1.75). One term carries `256
  *    u⁴ (1 − u)⁴`.
  * 2. A duration, frequency or term count that is not positive is refused.
  * 3. Four seeds give four distinct values within ±2, a seed repeats exactly, and
@@ -37,7 +33,7 @@ const ROUNDING: number = 1e-12;
  *    root is at (1.3, 0, 1.8) turned 30 degrees, before it unchanged, after it
  *    held, still at both ends; an empty window is refused.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the windowed noise spectrum, deferred deterministic stream reads, seed replay, parameter refusals, and the held root warp.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the prepared spectrum, seed replay, refused inputs and the held root warp.
  * @evidence contracts/development/testing.md#behavioral-verification Calls the noise evaluator with an indexed recording stream, then four seeded streams, and samples the public root warp at and near its boundaries. It checks zero width and invalid spectrum inputs separately.
  * @evidence contracts/development/testing.md#independent-expectations Draw i/8 fixes the four analytic phase and frequency pairs, and the quartic window gives literal expectations at 1/4 and 3/4. The warp adds (0.3, 0, -0.2) to (1, 0, 2) and turns the root 30 degrees. Its minimum-jerk endpoints bound movement near the interval ends.
  */
@@ -53,12 +49,12 @@ export function test_engine_motion_seeded_warp(): void {
       return i / 8;
     },
   };
-  const reader: (u: number) => number =
-    AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(stream, 1.25, 2);
+  const reader: (ratio: number) => number =
+    AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(stream, 1.25, 2);
+  const preparedDraws: number = draws.length;
   const quiet: boolean = [-1, 0, 1, 2].every(
-    (u: number): boolean => reader(u) === 0,
+    (ratio: number): boolean => reader(ratio) === 0,
   );
-  const silent: boolean = draws.length === 0;
   const terms: readonly (readonly [number, number])[] = [
     [1.5, 0.25],
     [2.375, 0.75],
@@ -68,7 +64,7 @@ export function test_engine_motion_seeded_warp(): void {
   TestValidator.predicate(
     "four indexed frequencies under a quartic window, drawn once",
     quiet &&
-      silent &&
+      preparedDraws === 8 &&
       [0.25, 0.75, 0.25].every((u: number): boolean =>
         nclose(
           reader(u),
@@ -83,17 +79,17 @@ export function test_engine_motion_seeded_warp(): void {
           ROUNDING,
         ),
       ) &&
-      draws.join() === "0,1,2,3,4,5,6,7" &&
-      nclose(
-        AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(
-          stream,
-          1.25,
-          2,
-          1,
-        )(0.25),
-        256 * 0.25 ** 4 * 0.75 ** 4 * Math.sin(Math.PI * (1.5 * 0.25 + 0.25)),
-        ROUNDING,
-      ),
+      draws.join() === "0,1,2,3,4,5,6,7",
+  );
+  const single: (ratio: number) => number =
+    AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(stream, 1.25, 2, 1);
+  TestValidator.predicate(
+    "one term uses the unscaled quartic window",
+    nclose(
+      single(0.25),
+      256 * 0.25 ** 4 * 0.75 ** 4 * Math.sin(Math.PI * (1.5 * 0.25 + 0.25)),
+      ROUNDING,
+    ) && draws.join() === "0,1,2,3,4,5,6,7,0,1",
   );
 
   // 2. Refusals.
@@ -110,38 +106,44 @@ export function test_engine_motion_seeded_warp(): void {
         number,
         number,
       ]): boolean =>
-        throwsError((): number =>
-          AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(
-            stream,
-            duration,
-            frequency,
-            count,
-          )(0),
+        throwsError(
+          () =>
+            AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(
+              stream,
+              duration,
+              frequency,
+              count,
+            ),
+          "positive duration, frequency and term count",
         ),
     ),
   );
 
   // 3. Seeds.
-  function at(seed: string, u: number): number {
-    return AutoMovieEngineMotionSampling.seededSmoothNoise(
+  function prepare(seed: string): (ratio: number) => number {
+    return AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(
       AutoMovieEngineRandom.createRandom(
         AutoMovieEngineRandom.deriveSeed(seed, "walker", "walk", "tempo"),
       ),
-      u,
       0.8,
       3,
     );
   }
-  const samples: number[] = ["a", "b", "c", "d"].map((seed: string): number =>
-    at(seed, 0.5),
-  );
+  const replay: (ratio: number) => number = prepare("a");
+  const samples: number[] = ["a", "b", "c", "d"]
+    .map((seed: string): number => prepare(seed)(0.5))
+    .sort((a: number, b: number): number => a - b);
+  const first: number = replay(0.5);
   TestValidator.predicate(
     "bounded, distinct, repeatable and zero at the ends",
-    samples.every((v: number): boolean => Math.abs(v) <= 2) &&
-      new Set(samples).size === samples.length &&
-      at("a", 0.5) === samples[0] &&
-      at("a", 0) === 0 &&
-      at("a", 1) === 0,
+    samples.every(
+      (v: number, i: number): boolean =>
+        Math.abs(v) <= 2 && (i === 0 || v > samples[i - 1]!),
+    ) &&
+      replay(0) === 0 &&
+      replay(1) === 0 &&
+      Object.is(replay(0.5), first) &&
+      Object.is(prepare("a")(0.5), first),
   );
 
   // 4. A root warp.
@@ -156,9 +158,10 @@ export function test_engine_motion_seeded_warp(): void {
     start: 0.5,
     end: 1.5,
   };
-  function moved(t: number): IAutoMovieTransform {
-    return AutoMovieEngineMotionTrajectory.warpRoot(root, warp, t);
-  }
+  const apply: ReturnType<
+    typeof AutoMovieEngineMotionTrajectory.prepareWarpRoot
+  > = AutoMovieEngineMotionTrajectory.prepareWarpRoot(warp);
+  const moved = (t: number): IAutoMovieTransform => apply(root, t);
   const end: IAutoMovieTransform = moved(warp.end);
   const h: number = 1e-5;
   TestValidator.predicate(
@@ -173,11 +176,11 @@ export function test_engine_motion_seeded_warp(): void {
         1e-6 &&
       throwsError(
         (): IAutoMovieTransform =>
-          AutoMovieEngineMotionTrajectory.warpRoot(
-            root,
-            { ...warp, end: warp.start },
-            1,
-          ),
+          AutoMovieEngineMotionTrajectory.prepareWarpRoot({
+            ...warp,
+            end: warp.start,
+          })(root, 1),
+        "root warp window moves forward",
       ),
   );
 }

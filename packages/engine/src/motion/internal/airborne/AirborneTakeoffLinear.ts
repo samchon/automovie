@@ -161,8 +161,8 @@ export function AirborneTakeoffLinear(
       );
     }
     const value: number[] = AutoMovieEngineMotionAirborneTakeoff.prepareQuadrature({
-      t0: props.start,
-      t1: props.end,
+      start: props.start,
+      end: props.end,
       tolerance: angularTolerance,
       read: (t: number): readonly number[] => {
         const { inverse, lag }: ISample = sample(t);

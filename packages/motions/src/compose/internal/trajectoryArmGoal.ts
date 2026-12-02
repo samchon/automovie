@@ -157,23 +157,21 @@ function chain(
   decision?: IHumanArmPlannedDecision,
 ): IAutoMovieMotionHumanActionPlan {
   // Every trajectory but the last keeps the angles it ended with until the next
-  // one takes the arm over at that instant, so each next trajectory leaves from
-  // the arm shown there (`trajectoryArmGoalShownRests` on a base that writes the
-  // arm's joints, not its goal).
-  const traced: IAutoMovieMotionHumanActionPlan = later.reduce(
+  // one takes the arm over. Bind each predecessor before reading its outgoing
+  // joints and digits for the next trajectory's starting pose.
+  const traced: IArmTrajectoryPlan = later.reduce<IArmTrajectoryPlan>(
     (
-      before: IAutoMovieMotionHumanActionPlan,
+      before: IArmTrajectoryPlan,
       span: IAutoMovieMotionHumanArmPlanned.ISpan,
       i: number,
-    ): IAutoMovieMotionHumanActionPlan =>
-      lay(
+    ): IArmTrajectoryPlan => {
+      const previous: IArmTrajectoryPlan = before.prepare?.() ?? before;
+      return lay(
         {
           context: props.context,
           side: props.side,
-          // The goal is the law's own. The base prepares the preceding
-          // transport and reads its returned posture.
-          plan: props.plan,
-          base: before,
+          plan: previous.goals ?? props.plan,
+          base: previous,
           span,
           after: i === later.length - 1 ? (props.after ?? "goal") : "angles",
           ...(props.disc === undefined ? {} : { disc: props.disc }),
@@ -185,7 +183,9 @@ function chain(
           ...(props.pace === undefined ? {} : { pace: props.pace }),
         },
         decision,
-      ),
+        previous.readOutgoing,
+      );
+    },
     lay({ ...props, after: "angles" }, decision),
   );
   return { ...traced, goals: props.plan };
@@ -197,7 +197,8 @@ function chain(
 function lay(
   props: ITrajectoryArmGoalProps,
   decision?: IHumanArmPlannedDecision,
-): IAutoMovieMotionHumanActionPlan {
+  previousEnd?: IAutoMovieMotionHumanActionPlan.Read,
+): IArmTrajectoryPlan {
   const { plan }: ITrajectoryArmGoalProps = props;
   const arms: readonly ITrajectoryArmGoalArm[] = [props, ...(props.with ?? [])];
   const spans: readonly IAutoMovieMotionHumanArmPlanned.ISpan[] = arms.map(
@@ -258,7 +259,7 @@ function lay(
     endingOwner,
     returned,
     laid: (): boolean => laid,
-    composed: (): IAutoMovieMotionHumanActionPlan => composed,
+    composed: (): IAutoMovieMotionHumanActionPlan => outgoing,
   });
   // What the display shows of the arms before their trajectories, which a trajectory
   // starting after its action leaves from (`trajectoryArmGoalShownRests`): read
@@ -276,7 +277,10 @@ function lay(
     prepareTrajectoryArmGoalShownRests(
       props.context,
       plan,
-      shownAt,
+      previousEnd === undefined
+        ? shownAt
+        : (t: number): IAutoMovieMotionHumanPosture =>
+            t === span.start ? previousEnd(t) : shownAt(t),
       together.map((other: number): ITrajectoryArmGoalArm => arms[other]!),
     )(span.start).forEach(
       (rest: IAutoMovieMotionHumanArmAngles.IAngles, i: number): void => {
@@ -372,7 +376,7 @@ function lay(
     },
   );
   // Read by the base only after the span, once the composition exists.
-  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
+  const composed = composeMotionHumanAction({
     base,
     clock: motionClock(
       plan.end,
@@ -385,6 +389,10 @@ function lay(
     ),
     primitives,
   });
+  const outgoing: IAutoMovieMotionHumanActionPlan = {
+    ...composed,
+    posture: composed.prepareOutgoing(),
+  };
   laid = true;
   const endings: readonly ReturnType<
     typeof prepareTrajectoryArmGoalBaseEnded
@@ -394,9 +402,10 @@ function lay(
   // An arm that follows its partner live (`tracked`) is planned by its
   // follower; the composition names it (`IAutoMovieMotionHumanActionPlan.follows`),
   // so a plan-level reading of the plan's own goals never reads the partner.
-  const traced: IAutoMovieMotionHumanActionPlan = {
+  const traced: IArmTrajectoryPlan = {
     ...plan,
     posture: composed.posture,
+    readOutgoing: outgoing.posture,
     ...(composed.armChoices === undefined
       ? {}
       : { armChoices: composed.armChoices }),
@@ -406,16 +415,16 @@ function lay(
     // The composition's preparation runs the law's own and solves the arms'
     // trajectories on it, and then each arm's ending angles the base keeps after
     // its trajectory.
-    prepare: (): IAutoMovieMotionHumanActionPlan => {
-      const solved: IAutoMovieMotionHumanActionPlan =
-        composed.prepare?.() ?? composed;
+    prepare: (): IArmTrajectoryPlan => {
+      const solved = composed.prepare?.() ?? composed;
+      const readEnd: IAutoMovieMotionHumanActionPlan.Read =
+        solved.prepareOutgoing();
       const kept: IAutoMovieMotionHumanPosture["joints"][] = [];
       const closing: ITrajectoryArmGoalEndings = {
         owner: endingOwner,
         read: (a: number): IAutoMovieMotionHumanPosture["joints"] =>
-          kept[a] ?? endings[a]!(solved.posture(spans[a]!.end, undefined, {
-            loan: closing,
-          })),
+          kept[a] ??
+          endings[a]!(readEnd(spans[a]!.end, undefined, { loan: closing })),
       };
       for (const a of endings.keys()) kept.push(closing.read(a));
       const loan: ITrajectoryArmGoalEndings = {
@@ -438,6 +447,7 @@ function lay(
       return {
         ...ready,
         posture: prepareRead(solved.posture),
+        readOutgoing: prepareRead(readEnd),
         goals: source,
         ...(solved.follows === undefined ? {} : { follows: solved.follows }),
         ...(solved.armChoices === undefined
@@ -455,4 +465,10 @@ function lay(
     goals: composed.goals ?? plan,
   };
   return traced;
+}
+
+/* An admitted arm layer with a one-sided read for a following layer. */
+interface IArmTrajectoryPlan extends IAutoMovieMotionHumanActionPlan {
+  readOutgoing: IAutoMovieMotionHumanActionPlan.Read;
+  prepare?(): IArmTrajectoryPlan;
 }

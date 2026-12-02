@@ -1,25 +1,17 @@
-/*
- * Prepare the clamp, wrap or reflection of seconds into the clip duration. A
- * nonpositive duration reads at zero.
- */
+import type {
+  AutoMovieMotionLoop,
+  AutoMovieMotionSampleSide,
+} from "@automovie/interface";
+
+import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
+
+/* Bind source state for a native clip's unbounded playback. */
 export function prepareNormalizeClipTime(
   duration: number,
-  loop: "none" | "repeat" | "mirror",
+  loop: AutoMovieMotionLoop,
 ): (t: number) => number {
-  if (duration <= 0) return (): number => 0;
-  if (loop === "repeat")
-    return (t: number): number => {
-      const remainder: number = t % duration;
-      return remainder < 0 ? remainder + duration : remainder;
-    };
-  if (loop === "mirror") {
-    const period: number = 2 * duration;
-    return (t: number): number => {
-      const remainder: number = Math.abs(t) % period;
-      return mirrorTime(remainder, duration);
-    };
-  }
-  return (t: number): number => Math.min(duration, Math.max(0, t));
+  const read: ClipReader = prepareNativeClipReader(duration, loop, "after");
+  return (t: number): number => read(t).time;
 }
 
 interface IMirrorClipTime {
@@ -31,20 +23,36 @@ interface IMirrorClipTime {
 export function prepareMirrorClipTime(
   duration: number,
 ): (t: number) => IMirrorClipTime {
-  if (duration <= 0)
-    return (): IMirrorClipTime => ({ time: 0, reversedFromLeft: false });
-  const period: number = 2 * duration;
+  const read: ClipReader = prepareNativeClipReader(
+    duration,
+    "mirror",
+    "before",
+  );
   return (t: number): IMirrorClipTime => {
-    const remainder: number = Math.abs(t) % period;
+    const { time, rate }: AutoMovieEngineMotionSampling.IPlaybackSecond =
+      read(t);
     return {
-      time: mirrorTime(remainder, duration),
-      reversedFromLeft:
-        remainder === 0 ||
-        (t < 0 ? remainder < duration : remainder > duration),
+      time,
+      reversedFromLeft: rate !== undefined && rate < 0,
     };
   };
 }
 
-function mirrorTime(remainder: number, duration: number): number {
-  return remainder <= duration ? remainder : duration - (remainder - duration);
+type ClipReader = (t: number) => AutoMovieEngineMotionSampling.IPlaybackSecond;
+
+function prepareNativeClipReader(
+  duration: number,
+  loop: AutoMovieMotionLoop,
+  side: AutoMovieMotionSampleSide,
+): ClipReader {
+  const prepared: ReturnType<
+    typeof AutoMovieEngineMotionSampling.preparePlaybackTime
+  > = AutoMovieEngineMotionSampling.preparePlaybackTime({
+    source: { start: 0, end: Math.max(0, duration) },
+    placement: { offset: 0, scale: 1 },
+    loop: duration > 0 ? loop : "none",
+    parent: { start: -Infinity, end: Infinity },
+  });
+  if (!prepared.success) throw new Error(prepared.fix);
+  return prepared.value(side);
 }

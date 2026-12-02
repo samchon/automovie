@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionContactFreedom } from "@automovie/interface";
-import type { IHumanContactFreedomAxis } from "./IHumanContactFreedomAxis";
+import type { AutoMovieMotionHumanContactFreedom } from "../../authoring/AutoMovieMotionHumanContactFreedom";
 import { humanContactFreedomUnresolved } from "./humanContactFreedomUnresolved";
 
 /*
@@ -11,7 +11,7 @@ import { humanContactFreedomUnresolved } from "./humanContactFreedomUnresolved";
  */
 export function humanContactFreedomAxis(
   freedom: IAutoMovieMotionContactFreedom | undefined,
-): IHumanContactFreedomAxis | undefined {
+): AutoMovieMotionHumanContactFreedom.ITurnAxis | undefined {
   if (freedom === undefined) return undefined;
   switch (freedom.type) {
     case "fixed":

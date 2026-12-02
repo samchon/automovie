@@ -4,7 +4,7 @@ Cameras and lights are entities whose behavior follows the action.
 
 ## Cameras
 
-Realize [shots and cuts](../story/layers/shots.md) with the installed camera types. Derive field of view from a decided lens. Report views the grammar cannot supply.
+Compose [shots and cuts](shots.md) with the installed camera types. The frame action's `focalLength` records lens intent. Set geometric field of view on the scene camera's `fovY`. The framing solve uses that field of view, subject size and delivery aspect ratio. Report views the grammar cannot supply.
 
 ## Lights
 
@@ -18,12 +18,12 @@ A motion hint stages no `medium`, because a medium is refused without the film's
 
 Inspect each shot's full action at delivery aspect and scale:
 
-- Show where the action happens, its cause, reaction and outcome.
-- Keep decisive poses and props readable and in focus.
+- Show the space, cause, reaction and outcome when the viewer needs them.
+- Keep each revealed pose and prop readable when it matters to the beat.
 - Check unintended occlusion, clipping and crowding.
 - Aim a camera close to a wall or in an opening away from the bare wall.
 - Check screen direction, eyelines and light against the intended join.
 
 Inspection warns when surfaces nearer than 1 m cover more than half a frame. Set `nearSurface` in `inspectionCamera` to apply the shot's limit, using `IAutoMovieRenderFilmProduction` from `@automovie/render`.
 
-Use diagnostic views for hidden physical relationships, and judge audience understanding in the film camera. Fix framing within the beat's placement, or revise the screenplay's camera or space entry. Send lighting defects to the light entity, and gaze, contact or penetration to the performing module.
+Use diagnostic views for hidden physical relationships, and judge audience understanding in the film camera. Repair framing in the composition within the beat's required view and space. Send lighting defects to the light entity, and gaze, contact or penetration to the performing module.

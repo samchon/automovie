@@ -1,13 +1,13 @@
-import type { AutoMovieEngineMotionKeyCurve } from "./AutoMovieEngineMotionKeyCurve";
+import type { AutoMovieEngineMotionKeyCurve as Curve } from "./AutoMovieEngineMotionKeyCurve";
 
-/** A scalar channel on shared key times. */
+/** A scalar value and its interpolation at each shared key second. */
 export interface IAutoMovieEngineMotionKeyChannelScalar {
-  /** Selects a scalar channel. */
-  type: "scalar";
-
-  /** Whether the values are degrees unwrapped the short way; false when absent. */
-  angle?: boolean;
-
-  /** One key per shared time, its `time` equal to that time. */
-  keys: readonly AutoMovieEngineMotionKeyCurve.IKey[];
+  readonly type: "scalar";
+  readonly angle?: boolean;
+  readonly values: readonly number[];
+  readonly interpolation: readonly (
+    | Omit<Curve.IPassKey, "time" | "value">
+    | Omit<Curve.IStopKey, "time" | "value">
+    | Omit<Curve.IVelocityKey, "time" | "value">
+  )[];
 }

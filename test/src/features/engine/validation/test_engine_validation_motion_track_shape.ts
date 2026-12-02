@@ -58,9 +58,6 @@ export function test_engine_validation_motion_track_shape(): void {
     );
     return errors;
   }
-  function sample(value: IAutoMovieClip) {
-    return AutoMovieEngineSequence.sampleClip(value, 0.5);
-  }
   const cases: Array<[Partial<IAutoMovieTrack>, string]> = [
     [{ times: [] }, "times"],
     [{ values: [] }, "values"],
@@ -78,7 +75,7 @@ export function test_engine_validation_motion_track_shape(): void {
     );
     TestValidator.predicate(
       "sampler refuses " + field,
-      throwsError(() => sample(value)),
+      throwsError(() => AutoMovieEngineSequence.prepareSampleClip(value)),
     );
   }
   for (const data of [
@@ -93,7 +90,8 @@ export function test_engine_validation_motion_track_shape(): void {
   ])
     TestValidator.predicate(
       "valid payload is admitted and sampled",
-      issues(data).length === 0 && sample(data).size === 1,
+      issues(data).length === 0 &&
+        AutoMovieEngineSequence.prepareSampleClip(data).sample(0.5).length === 1,
     );
   const zero: IAutoMovieClip = clip(
     { times: [0], values: [0, 0, 0] },
@@ -102,6 +100,6 @@ export function test_engine_validation_motion_track_shape(): void {
   TestValidator.predicate(
     "zero span is readable before artifact admission",
     issues(zero).some((i) => i.path === "$input.clip.duration") &&
-      sample(zero).size === 1,
+      AutoMovieEngineSequence.prepareSampleClip(zero).sample(0.5).length === 1,
   );
 }

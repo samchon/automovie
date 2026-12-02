@@ -17,8 +17,8 @@ import type { IHumanArmTrajectoryLinksStep } from "./IHumanArmTrajectoryLinksSte
  * showed, and these bounds give that movement in closed form
  * (`AutoMovieEngineMotionBound`).
  *
- * The bound on a part's casts over an interval, prepared once
- * (`AutoMovieEngineMotionBound.prepare`): per frame step, the farthest any
+ * The bound applies to the audit chords between carried frame vertices.
+ * Per frame step it uses the farthest any
  * point of its solids moves between the step's two frames, carried into the
  * shape's frame at the interval's first waypoint as the casts carry them
  * (`HumanArmTrajectoryLinks.cast`), over the steps' seconds from that
@@ -34,11 +34,11 @@ export function prepareHumanArmSweepBound(
 ): (
   steps: readonly IHumanArmTrajectoryLinksStep[],
   part: number,
-) => AutoMovieEngineMotionBound.IPrepared | undefined {
+) => AutoMovieEngineMotionBound.IWindow | undefined {
   return (
     steps: readonly IHumanArmTrajectoryLinksStep[],
     part: number,
-  ): AutoMovieEngineMotionBound.IPrepared | undefined => {
+  ): AutoMovieEngineMotionBound.IWindow | undefined => {
     // The part's solids' points at each frame, carried, in solid and point order.
     const carried: IAutoMovieVector3[][] = steps.map(
       (step: IHumanArmTrajectoryLinksStep, i: number): IAutoMovieVector3[] => {
@@ -65,8 +65,16 @@ export function prepareHumanArmSweepBound(
         );
       return most / (along[i + 1]! - along[i]!);
     });
-    return speeds.length === 0
-      ? undefined
-      : AutoMovieEngineMotionBound.prepare(along, speeds);
+    if (speeds.length === 0) return undefined;
+    const bound = AutoMovieEngineMotionBound.prepare(
+      speeds.map((speed: number, i: number) => ({
+        start: along[i]!,
+        end: along[i + 1]!,
+        speed,
+      })),
+    );
+    if (!bound.success) return undefined;
+    const window = bound.value.prepareWindow(bound.value.interval);
+    return window.success ? window.value : undefined;
   };
 }

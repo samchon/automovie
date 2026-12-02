@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -8,14 +9,14 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanProp,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanCustody } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanCustody } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanCustody";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -30,7 +31,7 @@ import { vclose } from "../../internal/vclose";
  * offset from the hand bone:
  *
  * 1. With the right hand holding the mug, `held` names the right hand, the acting
- *    performer, `since` 0, and the offset whose rotation is the carried
+ *    performer, `start` 0, and the offset whose rotation is the carried
  *    rotation and whose position is the carried position less the grip socket's
  *    own place in the hand bone's frame.
  * 2. With the left hand holding it, the same holds for the left hand.
@@ -44,38 +45,37 @@ import { vclose } from "../../internal/vclose";
  */
 export async function test_motions_authoring_custody_held(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const turn: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   for (const side of ["right", "left"] as const) {
     const carried: IAutoMovieRigidTransform = {
       position: { x: side === "right" ? 0.07 : -0.06, y: 0.03, z: -0.04 },
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 1, z: 0 },
-        side === "right" ? 20 : -30,
-      ),
+      rotation: turn(side === "right" ? 20 : -30),
     };
     const context: IAutoMovieMotionHumanActionContext = motionActionContext(
       body,
       {},
       {
         yaw: 37,
+        offset: 2,
         props: [mug({ mass: 0.35 })],
         holds: { [side]: "mug" },
         carried: { [side]: carried },
       },
     );
     const custody: IAutoMovieMotionHumanCustody.ICustody | null =
-      AutoMovieMotionHumanCustody.held(context, { prop: "mug", seconds: 0 });
+      AutoMovieMotionHumanCustody.held(context, { prop: "mug", time: 0 });
     TestValidator.equals(`${side} holds`, custody?.side, side);
     TestValidator.equals(`${side} subject`, custody?.subject, "a");
-    TestValidator.equals(`${side} since`, custody?.since, 0);
-    const hand: IAutoMovieResolvedBone = poseBones(
-      body,
-      context.entry.pose,
-    ).get(`${side}Hand`)!;
+    TestValidator.equals(`${side} start`, custody?.start, 0);
+    const bone = side === "right" ? "rightHand" : "leftHand";
+    const demand = body.poseResolution.prepareBones([bone]);
+    const hand: IAutoMovieResolvedBone =
+      demand.map(context.entry.pose)[AutoMovieEngineBoneIndex[bone]]!;
     const socket: IAutoMovieVector3 =
-      AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePlace(
+      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
         body.surfaces.sockets[side === "right" ? "gripRight" : "gripLeft"],
-        hand,
-      ).point;
+      )(hand);
     const expected: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       carried.position,
       AutoMovieEngineQuaternion.rotateVector(
@@ -100,7 +100,7 @@ export async function test_motions_authoring_custody_held(): Promise<void> {
   );
   TestValidator.equals(
     "nobody holds",
-    AutoMovieMotionHumanCustody.held(empty, { prop: "mug", seconds: 0 }),
+    AutoMovieMotionHumanCustody.held(empty, { prop: "mug", time: 0 }),
     null,
   );
   TestValidator.predicate(

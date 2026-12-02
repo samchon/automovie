@@ -1,19 +1,21 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-import { walkFootStance } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
+import {
+  WALK_FOOT_STANCE_STRIKE,
+  prepareWalkFootStance,
+} from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
 import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
-import { WALK_FOOT_STANCE_STRIKE } from "../../../../../packages/motions/src/compose/locomotion/walkFootStance";
 import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
 
 /** Rounding of a pivot's rotation and its read-back, degrees. */
@@ -23,7 +25,7 @@ const DEGREES: number = 1e-9;
 const METRES: number = 1e-12;
 
 /**
- * `walkFootStance` rolls a stance foot through its rockers: from `STRIKE`
+ * `prepareWalkFootStance` rolls a stance foot through its rockers: from `STRIKE`
  * toes-up about the heel to flat over `HEEL_SHARE` of the stance, flat, then
  * about the ball to its push pitch at toe-off over the last `PUSH_SHARE`, the
  * toes extending by the pitch so they stay on the floor. Each rocker turns
@@ -49,11 +51,11 @@ const METRES: number = 1e-12;
  * @evidence contracts/development/testing.md#independent-expectations A fixed pivot carries the known local heel or ball to the same world point. The prescribed strike and 40-degree push fix the toe and foot orientation checks.
  */
 export async function test_motions_actions_walk_foot_stance(): Promise<void> {
+  const rest: (IAutoMovieVector3 | undefined)[] = [];
+  rest[AutoMovieEngineBoneIndex.leftFoot] = { x: 0.09, y: 0.08, z: 0 };
+  rest[AutoMovieEngineBoneIndex.leftToes] = { x: 0.09, y: 0.02, z: 0.13 };
   const body: IHumanFootOffsetBody = {
-    rest: new Map<AutoMovieHumanoidBone, IAutoMovieVector3>([
-      ["leftFoot", { x: 0.09, y: 0.08, z: 0 }],
-      ["leftToes", { x: 0.09, y: 0.02, z: 0.13 }],
-    ]),
+    rest,
     surfaces: (await humanFixture("m-average")).surfaces,
   };
   const flat: IAutoMovieMotionHumanFoot.IPlacement = {
@@ -61,7 +63,7 @@ export async function test_motions_actions_walk_foot_stance(): Promise<void> {
     rotation: HumanFootRotation(0, 0),
   };
   const foot: (seconds: number) => IAutoMovieMotionHumanWalkFoot.IFoot =
-    walkFootStance(body, "left", flat, 0, 1, 2, -40, 1);
+    prepareWalkFootStance(body, "left")(flat, 0, 1, 2, -40, 1);
   function pitch(seconds: number): number {
     return humanFootHeadingPitch(foot(seconds).placement.rotation).pitch;
   }
@@ -88,20 +90,14 @@ export async function test_motions_actions_walk_foot_stance(): Promise<void> {
   );
 
   // 4. No slide.
-  const heel: IAutoMovieVector3 = prepareHumanFootPoint(
-    body,
-    "left",
-    "heel",
-  )(flat);
-  const ball: IAutoMovieVector3 = prepareHumanFootPoint(
-    body,
-    "left",
-    "mtp",
-  )(flat);
+  const heelAt = prepareHumanFootPoint(body, "left", "heel")();
+  const ballAt = prepareHumanFootPoint(body, "left", "mtp")();
+  const heel: IAutoMovieVector3 = heelAt(flat);
+  const ball: IAutoMovieVector3 = ballAt(flat);
   TestValidator.predicate(
     "the heel holds over the heel rocker",
     vclose(
-      prepareHumanFootPoint(body, "left", "heel")(foot(1.05).placement),
+      heelAt(foot(1.05).placement),
       heel,
       METRES,
     ),
@@ -109,7 +105,7 @@ export async function test_motions_actions_walk_foot_stance(): Promise<void> {
   TestValidator.predicate(
     "the ball holds over the forefoot rocker",
     vclose(
-      prepareHumanFootPoint(body, "left", "mtp")(foot(1.8).placement),
+      ballAt(foot(1.8).placement),
       ball,
       METRES,
     ),

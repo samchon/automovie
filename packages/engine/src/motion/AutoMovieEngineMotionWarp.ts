@@ -7,43 +7,23 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { AutoMovieEngineEnvelope } from "./AutoMovieEngineEnvelope";
 import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
 
 /**
- * Motion warping for any entity: an authored path brought onto a target by a
- * displacement map over a window, so the path keeps its own shape and lands
- * where the target is (Witkin and Popović, "Motion Warping", SIGGRAPH 1995;
- * Unreal's Motion Warping; Unity's `Animator.MatchTarget`).
+ * Retarget an authored path at its landing instant.
  *
- * A warp is read in three steps, each a pure function of its arguments: the
- * whole displacement from where the path lands to the target, masked per axis
- * (`displacement`); the share of it reached at a second (`share`, `turn`,
- * `skew`) or the scale of the path's travel (`scale`); and the warped point or
- * heading (`apply`, `rotate`). The minimum-jerk share
- * (Flash and Hogan 1985) starts and ends with zero velocity and acceleration,
- * so a warp adds no step to the path's speed or acceleration at either end of
- * its window.
+ * Uses the displacement map of Witkin and Popović (SIGGRAPH 1995) and
+ * target-frame weights as in Unity's `Animator.MatchTarget`.
  */
 export namespace AutoMovieEngineMotionWarp {
   /**
-   * Prepare the whole displacement that brings a landing frame onto a target
-   * frame.
+   * Bind the mask and optional world pivot for a landing correction.
    *
-   * The turn about world +Y is the target's heading less the landing's
-   * (`match`), or the heading from the landing point toward the target's
-   * origin less the landing's (`face`), wrapped into (-180, 180] and weighed
-   * by the mask's rotation. When a pivot is given (an entity's root, turned by
-   * the warp while a point on it is to land), the landing point is first
-   * turned about the pivot by that turn, so the point lands on the target
-   * exactly. The translation from the (turned) landing point to the target's
-   * origin is weighed per axis of the target frame.
-   *
-   * @param mask The axes warped; every axis when absent.
-   * @param pivot The point the turn is taken about, world; the landing point
-   *   when absent.
-   * @returns A reader of the translation, world metres, and the turn, degrees,
-   *   by where the authored path is at its landing instant and the target
-   *   frame, both world.
+   * Wrap the heading difference to (−180, 180] degrees before weighting it.
+   * With a pivot, compute translation from the turned landing point. Full
+   * translation weights align that point with the target origin.
+   * A target directly above or below a face-mode landing gives zero turn.
    */
   export function prepareDisplacement(
     mask?: IAutoMovieMotionWarp.IMask,
@@ -52,69 +32,29 @@ export namespace AutoMovieEngineMotionWarp {
     landing: IAutoMovieRigidTransform,
     target: IAutoMovieRigidTransform,
   ) => IAutoMovieMotionWarp.IDisplacement {
-    const about: (angleDeg: number) => IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.prepareAxisAngle(UP);
-    const weight: number = mask?.rotation ?? 1;
-    const weights: IAutoMovieVector3 = mask?.translation ?? {
-      x: 1,
-      y: 1,
-      z: 1,
-    };
+    const turn: ITurn = prepareHeadingDifference(
+      mask?.turn ?? "match",
+      mask?.rotation ?? 1,
+    );
+    const translate: ITranslation = prepareTranslation(mask?.translation);
+    const turnPoint: ITurnPoint = prepareTurnPoint(
+      mask?.rotation === 0 ? undefined : pivot,
+    );
     return (
       landing: IAutoMovieRigidTransform,
       target: IAutoMovieRigidTransform,
     ): IAutoMovieMotionWarp.IDisplacement => {
-      const from: number = heading(landing.rotation);
-      const aim: number =
-        mask?.turn === "face"
-          ? toward(landing.position, target.position, from)
-          : heading(target.rotation);
-      const yaw: number = wrap(aim - from) * weight;
-      const turned: IAutoMovieVector3 =
-        pivot === undefined
-          ? landing.position
-          : AutoMovieEngineVector3.add(
-              pivot,
-              AutoMovieEngineQuaternion.rotateVector(
-                about(yaw),
-                AutoMovieEngineVector3.subtract(landing.position, pivot),
-              ),
-            );
-      const world: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        target.position,
-        turned,
-      );
-      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(target.rotation),
-        world,
-      );
-      return {
-        translation: AutoMovieEngineQuaternion.rotateVector(target.rotation, {
-          x: local.x * weights.x,
-          y: local.y * weights.y,
-          z: local.z * weights.z,
-        }),
-        yaw,
-      };
+      const yaw: number = turn(landing, target);
+      const point: IAutoMovieVector3 = turnPoint(landing.position, yaw);
+      return { translation: translate(point, target), yaw };
     };
   }
 
   /**
-   * Whether a warp stays within how far it may bend an authored path: its
-   * translation at most `stretch` times the path's own travel over the window,
-   * and its turn at most `turn` degrees. A warp beyond either bound no longer
-   * reads as the authored motion; refuse it with the limit rather than
-   * clamping it, since a clamped warp misses its target (the laws' "Out of
-   * reach"). Unreal's Lyra keeps stride and play-rate warps within 15 to 20%
-   * (Epic Games, "Adapting Lyra animation to your UE5 game").
+   * Admit a landing correction within its stretch and turn limits.
    *
-   * @param warp The displacement (`displacement`).
-   * @param travel The authored path's travel over the warp's window, metres,
-   *   not negative.
-   * @param limits The largest share of that travel the translation may add,
-   *   such as 0.2, and the largest turn, degrees.
-   * @returns Success, or the axis refused with its asked amount and its
-   *   limit: fix by choosing a landing nearer the target or another row.
+   * Travel is the nonnegative authored path length over the window, in metres.
+   * If both limits fail, report stretch first.
    */
   export function admit(
     warp: IAutoMovieMotionWarp.IDisplacement,
@@ -125,11 +65,12 @@ export namespace AutoMovieEngineMotionWarp {
     const reach: number = limits.stretch * travel;
     if (asked > reach)
       return { success: false, type: "stretch", asked, limit: reach };
-    if (Math.abs(warp.yaw) > limits.turn)
+    const turn: number = Math.abs(warp.yaw);
+    if (turn > limits.turn)
       return {
         success: false,
         type: "turn",
-        asked: Math.abs(warp.yaw),
+        asked: turn,
         limit: limits.turn,
       };
     return { success: true };
@@ -166,62 +107,46 @@ export namespace AutoMovieEngineMotionWarp {
   }
 
   /**
-   * Prepare the weight of a warp at a second of its window by time: the
-   * minimum-jerk curve of `(t - start) / (end - start)`, 0 before the window, 1
-   * from its landing instant on.
+   * Prepare the minimum-jerk translation weight over local seconds.
    *
-   * @param start Seconds the window opens.
-   * @param end Seconds the path lands; after `start`.
-   * @returns A reader of the weight at `t` seconds, in [0, 1].
+   * End follows start. The weight is 0 through start and 1 from end onward.
    */
   export function prepareShare(
     start: number,
     end: number,
   ): (t: number) => number {
-    const span: number = end - start;
-    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-      AutoMovieEngineMotionSampling.prepareMinimumJerk();
-    return (t: number): number => share((t - start) / span);
+    return prepareTurn(start, end, 1);
   }
 
   /**
-   * Prepare the weight of a warp's turn at a second: the minimum-jerk curve of
-   * the window's time multiplied by `rate`, so a rate of 2 completes the turn
-   * halfway through the window.
+   * Prepare the minimum-jerk turn weight over local seconds.
    *
-   * @param start Seconds the window opens.
-   * @param end Seconds the path lands; after `start`.
-   * @param rate How much faster than the translation the turn completes, at
-   *   least 1.
-   * @returns A reader of the weight at `t` seconds, in [0, 1].
+   * End follows start. Rate is at least 1. A rate of 2 ends the turn halfway
+   * through the translation window.
    */
   export function prepareTurn(
     start: number,
     end: number,
     rate: number,
   ): (t: number) => number {
-    const span: number = end - start;
+    const duration: number = end - start;
     const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (t: number): number =>
-      share(Math.min(1, ((t - start) / span) * rate));
+      t <= start ? 0 : share(((t - start) / duration) * rate);
   }
 
   /**
-   * Prepare the weight of a warp by path, once over its window: the
-   * authored path's length travelled since the window opened over its whole
-   * length to the landing instant, so a path that pauses gains no
-   * displacement while still (Unreal's skew warp). The length is the polyline
-   * through samples `step` seconds apart, the path having no closed-form
-   * length in general, read between samples along the chord; a path that
-   * does not move takes the weight by time.
+   * Prepare warp weight from cumulative chord length, as in Unreal's skew warp.
    *
-   * @param path The authored path's point at a second; read only here.
-   * @param start Seconds the window opens.
-   * @param end Seconds the path lands; after `start`.
-   * @param step The sampling interval, seconds; positive.
-   * @returns A reader of the weight at `t` seconds, in [0, 1]: 0 before the
-   *   window, 1 from its landing instant on.
+   * Sample at preparation on uniform local-second intervals no longer than
+   * `step`. Hold the weight while travel pauses. A still path uses the
+   * minimum-jerk time weight.
+   *
+   * Cumulative chord lengths follow Godot 7c97c297793c,
+   * `scene/resources/curve.cpp`, `Curve3D::_bake`.
+   *
+   * @throws {Error} If end does not follow start or step is nonpositive.
    */
   export function prepareSkew(
     path: (t: number) => IAutoMovieVector3,
@@ -229,13 +154,15 @@ export namespace AutoMovieEngineMotionWarp {
     end: number,
     step: number,
   ): (t: number) => number {
-    const span: number = end - start;
-    const count: number = Math.max(1, Math.ceil(span / step));
+    if (end <= start) throw new Error("A skew warp needs an advancing window");
+    if (step <= 0) throw new Error("A skew warp needs a positive step");
+    const duration: number = end - start;
+    const count: number = Math.max(1, Math.ceil(duration / step));
     const lengths: number[] = [0];
     let previous: IAutoMovieVector3 = { ...path(start) };
     for (let i: number = 1; i <= count; ++i) {
       const point: IAutoMovieVector3 = {
-        ...path(i === count ? end : start + (span * i) / count),
+        ...path(i === count ? end : start + (duration * i) / count),
       };
       lengths.push(
         lengths[i - 1]! + AutoMovieEngineVector3.distance(previous, point),
@@ -243,19 +170,25 @@ export namespace AutoMovieEngineMotionWarp {
       previous = point;
     }
     const whole: number = lengths[count]!;
-    const between: (t: number) => number =
-      whole === 0
-        ? prepareShare(start, end)
-        : (t: number): number => {
-            const along: number = ((t - start) / span) * count;
-            const i: number = Math.min(count - 1, Math.floor(along));
-            return (
-              (lengths[i]! + (lengths[i + 1]! - lengths[i]!) * (along - i)) /
-              whole
-            );
-          };
-    return (t: number): number =>
-      t <= start ? 0 : t >= end ? 1 : between(t);
+    if (whole === 0) return prepareShare(start, end);
+    const weights: readonly number[] = lengths.map(
+      (length: number): number => length / whole,
+    );
+    const segments: readonly ((ratio: number) => number)[] = weights
+      .slice(0, -1)
+      .map((weight: number, i: number): ((ratio: number) => number) => {
+        const next: number = weights[i + 1]!;
+        return weight === next
+          ? (): number => weight
+          : AutoMovieEngineEnvelope.prepareLerp(weight, next);
+      });
+    return (t: number): number => {
+      if (t <= start) return 0;
+      if (t >= end) return 1;
+      const along: number = ((t - start) / duration) * count;
+      const i: number = Math.min(count - 1, Math.floor(along));
+      return segments[i]!(along - i);
+    };
   }
 
   /**
@@ -275,18 +208,15 @@ export namespace AutoMovieEngineMotionWarp {
     landing: IAutoMovieVector3,
     goal: IAutoMovieVector3,
   ): IAutoMovieMotionWarp.IScale {
-    function axis(
-      o: number,
-      l: number,
-      g: number,
-    ): { factor: number; rest: number } {
-      return Math.abs(l - o) < 1e-3
+    function axis(o: number, l: number, g: number): IAxisScale {
+      const travel: number = l - o;
+      return Math.abs(travel) < 1e-3
         ? { factor: 1, rest: g - l }
-        : { factor: (g - o) / (l - o), rest: 0 };
+        : { factor: (g - o) / travel, rest: 0 };
     }
-    const x = axis(opening.x, landing.x, goal.x);
-    const y = axis(opening.y, landing.y, goal.y);
-    const z = axis(opening.z, landing.z, goal.z);
+    const x: IAxisScale = axis(opening.x, landing.x, goal.x);
+    const y: IAxisScale = axis(opening.y, landing.y, goal.y);
+    const z: IAxisScale = axis(opening.z, landing.z, goal.z);
     return {
       factors: { x: x.factor, y: y.factor, z: z.factor },
       rest: { x: x.rest, y: y.rest, z: z.rest },
@@ -294,33 +224,26 @@ export namespace AutoMovieEngineMotionWarp {
   }
 
   /**
-   * Prepare a point's move by a weight of a displacement's translation.
-   *
-   * @param warp The displacement.
-   * @returns A reader of the warped point, world, by the authored point, world,
-   *   and the weight reached.
+   * Bind a world translation to apply by weight to a live world point.
    */
   export function prepareApply(
     warp: IAutoMovieMotionWarp.IDisplacement,
   ): (point: IAutoMovieVector3, weight: number) => IAutoMovieVector3 {
-    return (point: IAutoMovieVector3, weight: number): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
-        point,
-        AutoMovieEngineVector3.scale(warp.translation, weight),
-      );
+    const { x, y, z }: IAutoMovieVector3 = warp.translation;
+    return (point: IAutoMovieVector3, weight: number): IAutoMovieVector3 => ({
+      x: point.x + x * weight,
+      y: point.y + y * weight,
+      z: point.z + z * weight,
+    });
   }
 
   /**
-   * Prepare a heading's turn by a weight of a displacement's turn, about world
-   * +Y.
-   *
-   * @param warp The displacement.
-   * @returns A reader of the warped rotation, world, by the authored rotation,
-   *   world, and the turn's weight reached.
+   * Bind a yaw to apply by weight about world +Y to a live rotation.
    */
   export function prepareRotate(
     warp: IAutoMovieMotionWarp.IDisplacement,
   ): (rotation: IAutoMovieQuaternion, weight: number) => IAutoMovieQuaternion {
+    const yaw: number = warp.yaw;
     const about: (angleDeg: number) => IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareAxisAngle(UP);
     return (
@@ -328,7 +251,7 @@ export namespace AutoMovieEngineMotionWarp {
       weight: number,
     ): IAutoMovieQuaternion =>
       AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(about(warp.yaw * weight), rotation),
+        AutoMovieEngineQuaternion.multiply(about(yaw * weight), rotation),
       );
   }
 }
@@ -337,6 +260,94 @@ export namespace AutoMovieEngineMotionWarp {
  * World +Y, the axis a warp turns about.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+
+interface IAxisScale {
+  factor: number;
+  rest: number;
+}
+
+interface ITurn {
+  (landing: IAutoMovieRigidTransform, target: IAutoMovieRigidTransform): number;
+}
+
+function prepareHeadingDifference(
+  mode: NonNullable<IAutoMovieMotionWarp.IMask["turn"]>,
+  weight: number,
+): ITurn {
+  if (weight === 0) return (): number => 0;
+  return mode === "face"
+    ? (
+        landing: IAutoMovieRigidTransform,
+        target: IAutoMovieRigidTransform,
+      ): number => {
+        const from: number = heading(landing.rotation);
+        const aim: number = toward(landing.position, target.position, from);
+        return wrap(aim - from) * weight;
+      }
+    : (
+        landing: IAutoMovieRigidTransform,
+        target: IAutoMovieRigidTransform,
+      ): number =>
+        wrap(heading(target.rotation) - heading(landing.rotation)) * weight;
+}
+
+interface ITurnPoint {
+  (point: IAutoMovieVector3, yaw: number): IAutoMovieVector3;
+}
+
+function prepareTurnPoint(pivot: IAutoMovieVector3 | undefined): ITurnPoint {
+  if (pivot === undefined)
+    return (point: IAutoMovieVector3): IAutoMovieVector3 => point;
+  const center: IAutoMovieVector3 = { ...pivot };
+  const about: (angleDeg: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+  return (point: IAutoMovieVector3, yaw: number): IAutoMovieVector3 =>
+    AutoMovieEngineVector3.add(
+      center,
+      AutoMovieEngineQuaternion.rotateVector(
+        about(yaw),
+        AutoMovieEngineVector3.subtract(point, center),
+      ),
+    );
+}
+
+interface ITranslation {
+  (
+    point: IAutoMovieVector3,
+    target: IAutoMovieRigidTransform,
+  ): IAutoMovieVector3;
+}
+
+function prepareTranslation(
+  weights: IAutoMovieVector3 | undefined,
+): ITranslation {
+  const { x, y, z }: IAutoMovieVector3 = weights ?? { x: 1, y: 1, z: 1 };
+  if (x === 1 && y === 1 && z === 1)
+    return (point: IAutoMovieVector3, target: IAutoMovieRigidTransform) =>
+      AutoMovieEngineVector3.subtract(target.position, point);
+  if (x === y && y === z)
+    return (point: IAutoMovieVector3, target: IAutoMovieRigidTransform) =>
+      AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(target.position, point),
+        x,
+      );
+  return (point: IAutoMovieVector3, target: IAutoMovieRigidTransform) => {
+    const world: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      target.position,
+      point,
+    );
+    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      AutoMovieEngineQuaternion.inverse(target.rotation),
+      world,
+    );
+    return AutoMovieEngineQuaternion.rotateVector(target.rotation, {
+      x: local.x * x,
+      y: local.y * y,
+      z: local.z * z,
+    });
+  };
+}
 
 /*
  * A rotation's heading: its +Z's direction about world +Y, degrees, 0 facing
@@ -345,7 +356,7 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 function heading(rotation: IAutoMovieQuaternion): number {
   const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     rotation,
-    { x: 0, y: 0, z: 1 },
+    FORWARD,
   );
   return (Math.atan2(forward.x, forward.z) * 180) / Math.PI;
 }

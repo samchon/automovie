@@ -1,16 +1,17 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineHumanoidJointAxes,
   AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineSkeletonPose,
 } from "@automovie/engine";
 import {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieJointPose,
   IAutoMovieQuaternion,
-  type IAutoMovieResolvedBone,
   IAutoMovieSkeleton,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -219,18 +220,34 @@ const ANGLE = 30;
  *    way and the motion is the same.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Covers handed clinical signs across paired joints without treating the synthetic T-pose as a human measurement.
- * @evidence contracts/development/testing.md#behavioral-verification Calls resolvePose for named joint-axis cases on a synthetic identity-rest rig, then compares its rotated probes with specified anatomical directions.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads world rotations for named joint-axis cases from a prepared identity-rest rig, then compares its rotated probes with specified anatomical directions.
  * @evidence contracts/development/testing.md#independent-expectations The anatomical signs are explicitly assigned to named motions in the T-pose. Reflecting the left probe across the body's midplane supplies the expected common clinical meaning on the right.
  */
 export function test_engine_kinematics_resolve_pose_side_convention(): void {
   const skeleton: IAutoMovieSkeleton = rig();
-  for (const c of CASES) {
-    const left: IAutoMovieQuaternion = rotation(skeleton, `left${c.bone}`, c);
-    const right: IAutoMovieQuaternion = rotation(skeleton, `right${c.bone}`, c);
-    const moved: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      left,
-      c.probe,
+  const prepared: IAutoMovieSkeletonPoseResolution.IRig =
+    AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
+      skeleton,
+      AutoMovieEngineHumanoidJointAxes,
+      AutoMovieEngineHumanoidRestFrame,
     );
+  const moved: IAutoMovieVector3 = v(0, 0, 0);
+  for (const c of CASES) {
+    const leftBone: AutoMovieHumanoidBone =
+      `left${c.bone}` as AutoMovieHumanoidBone;
+    const rightBone: AutoMovieHumanoidBone =
+      `right${c.bone}` as AutoMovieHumanoidBone;
+    const left: IAutoMovieQuaternion = prepared.resolveMap({
+      skeleton: skeleton.id,
+      root: null,
+      joints: [joint(leftBone, c.axis)],
+    })[AutoMovieEngineBoneIndex[leftBone]]!.worldRotation;
+    const right: IAutoMovieQuaternion = prepared.resolveMap({
+      skeleton: skeleton.id,
+      root: null,
+      joints: [joint(rightBone, c.axis)],
+    })[AutoMovieEngineBoneIndex[rightBone]]!.worldRotation;
+    AutoMovieEngineQuaternion.rotateVectorInto(left, c.probe, moved);
     const [axis, sign] = c.toward;
     TestValidator.predicate(
       `left ${c.bone} ${c.axis} is ${c.motion}`,
@@ -243,29 +260,17 @@ export function test_engine_kinematics_resolve_pose_side_convention(): void {
   }
 }
 
-/** World rotation of one bone after its clinical angle on one axis. */
-function rotation(
-  skeleton: IAutoMovieSkeleton,
-  bone: string,
-  c: ICase,
-): IAutoMovieQuaternion {
+/** The test angle relative to one bone's clinical neutral. */
+function joint(bone: AutoMovieHumanoidBone, axis: Axis): IAutoMovieJointPose {
   const neutral: number =
-    AutoMovieEngineHumanoidRestFrame[bone as AutoMovieHumanoidBone]?.[c.axis]
-      ?.neutral ?? 0;
-  const joint: IAutoMovieJointPose = {
-    bone: bone as AutoMovieHumanoidBone,
+    AutoMovieEngineHumanoidRestFrame[bone]?.[axis]?.neutral ?? 0;
+  return {
+    bone,
     flexion: null,
     abduction: null,
     twist: null,
-    [c.axis]: neutral + ANGLE,
+    [axis]: neutral + ANGLE,
   };
-  return AutoMovieEngineKinematics.resolvePose(
-    { skeleton: skeleton.id, root: null, joints: [joint] },
-    skeleton,
-    AutoMovieEngineHumanoidJointAxes,
-    AutoMovieEngineHumanoidRestFrame,
-  ).find((r: IAutoMovieResolvedBone): boolean => r.bone === bone)!
-    .worldRotation;
 }
 
 /** A T-pose rig of both arms and legs with identity rest rotations. */

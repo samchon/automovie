@@ -64,7 +64,6 @@ export * from "./AutoMovieEngineMotionBallistic";
 export * from "./AutoMovieEngineMotionPath";
 export * from "./AutoMovieEngineMotionAttitude";
 export type * from "./IAutoMovieEngineMotionPlan";
-export type * from "./IAutoMovieEnginePrepared";
 export type * from "./IAutoMovieEngineRefusal";
 export * from "./AutoMovieEngineMotionTwoBone";
 export * from "./AutoMovieEngineMotionKeyChannels";

@@ -32,11 +32,11 @@ import { TestValidator } from "@nestia/e2e";
  */
 export function test_engine_motion_trajectory_monotone_tangents(): void {
   const samples: IAutoMovieMotionTrajectory.ISample[] = [
-    { seconds: 0, x: 0, z: 0 },
-    { seconds: 1, x: 1, z: 0 },
-    { seconds: 2, x: 1, z: 0 },
-    { seconds: 2.2, x: 4, z: 0 },
-    { seconds: 3.2, x: 5, z: 0 },
+    { time: 0, x: 0, z: 0 },
+    { time: 1, x: 1, z: 0 },
+    { time: 2, x: 1, z: 0 },
+    { time: 2.2, x: 4, z: 0 },
+    { time: 3.2, x: 5, z: 0 },
   ];
   const result: IAutoMovieMotionTrajectory.IResult =
     AutoMovieEngineMotionTrajectoryPlanner.timed(samples);
@@ -51,7 +51,7 @@ export function test_engine_motion_trajectory_monotone_tangents(): void {
     "the path passes through every sample at its second",
     samples.every(
       (sample: IAutoMovieMotionTrajectory.ISample): boolean =>
-        Math.abs(x(sample.seconds) - sample.x) <= 1e-12,
+        Math.abs(x(sample.time) - sample.x) <= 1e-12,
     ),
   );
 
@@ -62,7 +62,7 @@ export function test_engine_motion_trajectory_monotone_tangents(): void {
     const now: number = x(seconds);
     const interval: number = samples.findIndex(
       (sample: IAutoMovieMotionTrajectory.ISample): boolean =>
-        sample.seconds >= seconds,
+        sample.time >= seconds,
     );
     const low: number = samples[Math.max(0, interval - 1)]!.x;
     const high: number = samples[interval]!.x;
@@ -92,14 +92,14 @@ export function test_engine_motion_trajectory_monotone_tangents(): void {
     const invalid: IAutoMovieMotionTrajectory.IResult =
       AutoMovieEngineMotionTrajectoryPlanner.timed([
         {
-          seconds: 1,
+          time: 1,
           get x(): number {
             ++geometryReads;
             return 0;
           },
           z: 0,
         },
-        { seconds, x: 1, z: 0 },
+        { time: seconds, x: 1, z: 0 },
       ]);
     TestValidator.equals(
       `a sample at ${seconds} cannot follow a sample at 1`,

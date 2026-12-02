@@ -1,22 +1,25 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanReach,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  AutoMovieMotionHumanHandFrame,
+  AutoMovieMotionHumanReach,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanReach";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import { HumanTrunkPose } from "../../../../../packages/motions/src/compose/internal/HumanTrunkPose";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -26,6 +29,8 @@ import { nclose } from "../../internal/nclose";
  *
  * On a trained m-average performer standing facing +Z, with the right
  * shoulder's place read by forward kinematics of the entry pose:
+ *
+ * Scenarios:
  *
  * 1. A target 0.3 m straight ahead of the shoulder reads that distance; the
  *    reach is the arm with its elbow flexed 30 degrees (the default margin)
@@ -46,20 +51,35 @@ import { nclose } from "../../internal/nclose";
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the distance, the reach, the margin, the travel, the lean, the step and the leg.
  * @evidence contracts/development/testing.md#behavioral-verification Measures world targets placed off the shoulder and the hip through the owner.
- * @evidence contracts/development/testing.md#independent-expectations The reach is the law of cosines by hand, and the lean is checked by the tipped shoulder's own forward kinematics.
+ * @evidence contracts/development/testing.md#independent-expectations The reach is the law of cosines by hand, and the lean is checked by rotating the shoulder about the hips.
  */
 export async function test_motions_authoring_reach_measure(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const posture: IAutoMovieMotionHumanPosture = {
+    root: { x: 0, y: body.measure.hipHeight, z: 0 },
+    yaw: 0,
+    pitch: 0,
+    roll: 0,
+    joints: {},
+    limbs: {},
+  };
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(
     body,
     {},
+    { posture },
   );
-  const bones = poseBones(body, context.entry.pose);
-  const shoulder: IAutoMovieVector3 = bones.get("rightUpperArm")!.worldPosition;
+  const bones: IAutoMovieResolvedBones = body.poseResolution.prepareBones([
+    "hips",
+    "rightUpperArm",
+    "rightHand",
+    "rightUpperLeg",
+  ]).map(context.entry.pose);
+  const shoulder: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition;
   const upper: number = body.measure.upperArm;
   const fore: number = body.measure.forearm;
   const palm: number = AutoMovieEngineVector3.length(
-    HumanHand.offset(body, "right", "palm", "relaxed").point,
+    body.surfaces.sockets.palmRight.point,
   );
   const bent: number = Math.sqrt(
     upper * upper + fore * fore + 2 * upper * fore * Math.cos(Math.PI / 6),
@@ -78,12 +98,11 @@ export async function test_motions_authoring_reach_measure(): Promise<void> {
   }
 
   const near: IAutoMovieMotionHumanReach.IMeasured =
-    AutoMovieMotionHumanReach.measure(context, {
+    AutoMovieMotionHumanReach.prepareMeasure(context, {
       limb: "rightArm",
       side: "right",
       target: world(ahead(0.3)),
-      seconds: 0,
-    });
+    })(0);
   TestValidator.predicate(
     "a near target reads its distance, the bent arm's reach and no recourse",
     nclose(near.distance, 0.3) &&
@@ -92,13 +111,11 @@ export async function test_motions_authoring_reach_measure(): Promise<void> {
       near.lean === 0 &&
       near.step === 0,
   );
-  const held: IAutoMovieVector3 = HumanHand.frame(
+  const held: IAutoMovieVector3 = AutoMovieMotionHumanHandFrame.prepareOf(
     body,
-    bones,
     "right",
     "palm",
-    "relaxed",
-  ).point;
+  )(bones).point;
   TestValidator.predicate(
     "the travel is the palm's distance from its entry place",
     nclose(
@@ -109,64 +126,66 @@ export async function test_motions_authoring_reach_measure(): Promise<void> {
     ),
   );
   const shared: IAutoMovieMotionHumanReach.IMeasured =
-    AutoMovieMotionHumanReach.measure(context, {
+    AutoMovieMotionHumanReach.prepareMeasure(context, {
       limb: "rightArm",
       side: "right",
       target: world(ahead(0.3)),
-      seconds: 0,
       margin: { type: "share", share: 0.9 },
-    });
+    })(0);
   TestValidator.predicate(
     "a share margin reaches that share of the arm",
     nclose(shared.reach, 0.9 * (upper + fore) + palm),
   );
 
   const reach: number = bent + palm;
-  const leaning: IAutoMovieMotionHumanReach.IMeasured =
-    AutoMovieMotionHumanReach.measure(context, {
+  const measureAhead: (point: IAutoMovieVector3) => IAutoMovieMotionHumanReach.IMeasured =
+    AutoMovieMotionHumanReach.prepareMeasurePoint(context, {
       limb: "rightArm",
       side: "right",
-      target: world(ahead(1.15 * reach)),
-      seconds: 0,
     });
-  const tipped = poseBones(
-    body,
-    resolveHumanPosture(
-      body,
-      HumanTrunkPose.tip(body, context.entry.posture, leaning.lean, 0),
-    ).pose,
-    undefined,
-    new Set<AutoMovieHumanoidBone>(["rightUpperArm"]),
-  ).get("rightUpperArm")!.worldPosition;
+  const leaning: IAutoMovieMotionHumanReach.IMeasured = measureAhead(
+    ahead(1.15 * reach),
+  );
+  const pivot: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
+  const lever: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    shoulder,
+    pivot,
+  );
+  const pitch: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  function tippedDistance(distance: number, degrees: number): number {
+    const tipped: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      pivot,
+      AutoMovieEngineQuaternion.rotateVector(pitch(degrees), lever),
+    );
+    return AutoMovieEngineVector3.distance(ahead(distance), tipped);
+  }
   TestValidator.predicate(
     "a lean closes a target just beyond reach, with no step",
     leaning.slack < 0 &&
       leaning.lean > 0 &&
       leaning.lean <= 45 &&
       leaning.step === 0 &&
-      Math.abs(
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(ahead(1.15 * reach), tipped),
-        ) - reach,
-      ) < 0.005,
+      nclose(tippedDistance(1.15 * reach, leaning.lean), reach, 0.0002),
   );
-  const stepping: IAutoMovieMotionHumanReach.IMeasured =
-    AutoMovieMotionHumanReach.measure(context, {
-      limb: "rightArm",
-      side: "right",
-      target: world(ahead(3 * reach)),
-      seconds: 0,
-    });
+  const stepping: IAutoMovieMotionHumanReach.IMeasured = measureAhead(
+    ahead(3 * reach),
+  );
   TestValidator.predicate(
     "a far target leans the limit and steps the rest",
-    stepping.lean === 45 && stepping.step > 0 && stepping.step < -stepping.slack,
+    stepping.lean === 45 &&
+      stepping.step > 0 &&
+      nclose(stepping.step, tippedDistance(3 * reach, 45) - reach),
   );
 
-  const wrist = bones.get("rightHand")!;
+  const wrist: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex.rightHand]!;
   const gloved: IAutoMovieMotionHumanActionContext = motionActionContext(
     body,
     {},
     {
+      posture,
+      pose: context.entry.pose,
       props: [
         {
           subject: "glove",
@@ -185,13 +204,12 @@ export async function test_motions_authoring_reach_measure(): Promise<void> {
     },
   );
   const worn: IAutoMovieMotionHumanReach.IMeasured =
-    AutoMovieMotionHumanReach.measure(gloved, {
+    AutoMovieMotionHumanReach.prepareMeasure(gloved, {
       limb: "rightArm",
       side: "right",
       target: world(ahead(0.3)),
-      seconds: 0,
       effector: { type: "worn", prop: "glove" },
-    });
+    })(0);
   TestValidator.predicate(
     "a worn point at the wrist travels from the wrist and adds no extent",
     nclose(worn.reach, bent) &&
@@ -203,14 +221,14 @@ export async function test_motions_authoring_reach_measure(): Promise<void> {
       ),
   );
 
-  const hip: IAutoMovieVector3 = bones.get("rightUpperLeg")!.worldPosition;
+  const hip: IAutoMovieVector3 =
+    bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition;
   const leg: IAutoMovieMotionHumanReach.IMeasured =
-    AutoMovieMotionHumanReach.measure(context, {
+    AutoMovieMotionHumanReach.prepareMeasure(context, {
       limb: "rightLeg",
       side: "right",
       target: world({ x: hip.x, y: hip.y, z: hip.z + 3 }),
-      seconds: 0,
-    });
+    })(0);
   TestValidator.predicate(
     "a leg leans nothing and steps the whole shortfall",
     leg.slack < 0 && leg.lean === 0 && nclose(leg.step, -leg.slack),

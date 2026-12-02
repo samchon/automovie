@@ -2,9 +2,10 @@ import {
   AutoMovieEngineCamera,
   AutoMovieEngineProjection,
 } from "@automovie/engine";
-import {
+import type {
   IAutoMovieCamera,
   IAutoMovieCameraAction,
+  IAutoMovieResolvedCamera,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -43,46 +44,32 @@ function frame(
   };
 }
 
-/** Solve the live camera for one framing of a subject standing at `base`. */
+/** Solve the camera at shot second 2 for a subject standing at the origin. */
 function solved(
+  live: IAutoMovieCamera,
   framing: IAutoMovieCameraAction["framing"],
-  base: IAutoMovieVector3,
-): ReturnType<typeof AutoMovieEngineCamera.resolveCameraAt> {
-  const live: IAutoMovieCamera = camera();
+): IAutoMovieResolvedCamera {
   const clip: ReturnType<typeof AutoMovieEngineCamera.compileCameraMove> =
     AutoMovieEngineCamera.compileCameraMove({
       clipId: "clip",
       camera: live,
       entries: [
-        { action: frame(framing), subject: { base, height: HEIGHT, at: null } },
+        {
+          action: frame(framing),
+          subject: { base: ORIGIN, height: HEIGHT, at: null },
+        },
       ],
       shotDuration: 4,
     });
-  return AutoMovieEngineCamera.resolveCameraAt(live.transform, clip, live.id, 2);
+  const read = AutoMovieEngineCamera.prepareResolveCameraAt(
+    live.transform,
+    clip,
+    live.id,
+  );
+  return read(2);
 }
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-
-/**
- * Whether a subject standing at `base` reads through a camera framed on
- * `framedOn`. The two differ only in the negative case: a camera re-solved on
- * the displaced subject would simply follow it, which tests nothing.
- */
-function readable(
-  framing: IAutoMovieCameraAction["framing"],
-  base: IAutoMovieVector3,
-  framedOn: IAutoMovieVector3 = base,
-): boolean {
-  return AutoMovieEngineProjection.intersectsPerspectiveFrustumSegment({
-    camera: solved(framing, framedOn),
-    from: base,
-    to: { x: base.x, y: base.y + HEIGHT, z: base.z },
-    near: camera().near,
-    far: camera().far,
-    halfY: Math.tan((camera().fovY * Math.PI) / 360),
-    aspect: ASPECT,
-  });
-}
 
 /**
  * A required subject reads when the camera's frame contains part of the
@@ -120,41 +107,61 @@ export function test_engine_film_camera_subject_readability(): void {
     "medium",
     "close",
   ];
+  const live: IAutoMovieCamera = camera();
+  const { near, far, fovY } = live;
+  const halfY: number = Math.tan((fovY * Math.PI) / 360);
+  const framed: [string, IAutoMovieResolvedCamera][] = framings.map(
+    (framing) => [framing, solved(live, framing)],
+  );
+
+  function intersects(
+    resolved: IAutoMovieResolvedCamera,
+    from: IAutoMovieVector3,
+    to: IAutoMovieVector3,
+  ): boolean {
+    return AutoMovieEngineProjection.intersectsPerspectiveFrustumSegment({
+      camera: resolved,
+      from,
+      to,
+      near,
+      far,
+      halfY,
+      aspect: ASPECT,
+    });
+  }
 
   TestValidator.equals(
     "every shot size reads a correctly staged subject",
     namedFacts(
-      framings.map(
-        (f: IAutoMovieCameraAction["framing"]): [string, () => boolean] => [
-          f,
-          (): boolean => readable(f, ORIGIN),
-        ],
-      ),
+      framed.map(([name, resolved]) => [
+        name,
+        () => intersects(resolved, ORIGIN, { x: 0, y: HEIGHT, z: 0 }),
+      ]),
     ),
     { wide: true, full: true, medium: true, close: true },
   );
   TestValidator.equals(
     "a displaced subject reads at no shot size",
     namedFacts(
-      framings.map(
-        (f: IAutoMovieCameraAction["framing"]): [string, () => boolean] => [
-          f,
-          (): boolean => readable(f, { x: 1_000, y: 0, z: 0 }, ORIGIN),
-        ],
-      ),
+      framed.map(([name, resolved]) => [
+        name,
+        () =>
+          intersects(
+            resolved,
+            { x: 1_000, y: 0, z: 0 },
+            { x: 1_000, y: HEIGHT, z: 0 },
+          ),
+      ]),
     ),
     { wide: false, full: false, medium: false, close: false },
   );
 
-  function groundOnly(framing: IAutoMovieCameraAction["framing"]): boolean {
-    const resolved: ReturnType<typeof AutoMovieEngineCamera.resolveCameraAt> =
-      solved(framing, ORIGIN);
-    const halfY: number = Math.tan((camera().fovY * Math.PI) / 360);
+  function groundOnly(resolved: IAutoMovieResolvedCamera): boolean {
     const projection: ReturnType<typeof AutoMovieEngineProjection.projectToNdc> =
       AutoMovieEngineProjection.projectToNdc(resolved, ORIGIN, halfY, ASPECT);
     return (
-      projection.depth >= camera().near &&
-      projection.depth <= camera().far &&
+      projection.depth >= near &&
+      projection.depth <= far &&
       Math.abs(projection.ndcX) <= 1 &&
       Math.abs(projection.ndcY) <= 1
     );
@@ -162,40 +169,33 @@ export function test_engine_film_camera_subject_readability(): void {
   TestValidator.equals(
     "the ground point alone is what the cropped shot sizes exclude",
     namedFacts(
-      framings.map(
-        (f: IAutoMovieCameraAction["framing"]): [string, () => boolean] => [
-          f,
-          (): boolean => groundOnly(f),
-        ],
-      ),
+      framed.map(([name, resolved]) => [name, () => groundOnly(resolved)]),
     ),
     { wide: true, full: true, medium: false, close: false },
   );
 
-  function depthProbe(from: IAutoMovieVector3, to: IAutoMovieVector3): boolean {
-    return AutoMovieEngineProjection.intersectsPerspectiveFrustumSegment({
-      camera: solved("wide", ORIGIN),
-      from,
-      to,
-      near: camera().near,
-      far: camera().far,
-      halfY: Math.tan((camera().fovY * Math.PI) / 360),
-      aspect: ASPECT,
-    });
-  }
-  const behind: number = solved("wide", ORIGIN).position.z + 1;
+  const wide: IAutoMovieResolvedCamera = framed[0]![1];
+  const behind: number = wide.position.z + 1;
   TestValidator.equals(
     "depth bounds still refuse a subject the frame cannot show",
     namedFacts([
       [
         "behindTheLens",
         (): boolean =>
-          depthProbe({ x: 0, y: 0, z: behind }, { x: 0, y: HEIGHT, z: behind }),
+          intersects(
+            wide,
+            { x: 0, y: 0, z: behind },
+            { x: 0, y: HEIGHT, z: behind },
+          ),
       ],
       [
         "beyondFar",
         (): boolean =>
-          depthProbe({ x: 0, y: 0, z: -1_000 }, { x: 0, y: HEIGHT, z: -1_000 }),
+          intersects(
+            wide,
+            { x: 0, y: 0, z: -1_000 },
+            { x: 0, y: HEIGHT, z: -1_000 },
+          ),
       ],
     ]),
     { behindTheLens: false, beyondFar: false },
@@ -209,12 +209,20 @@ export function test_engine_film_camera_subject_readability(): void {
       [
         "insideTheFrame",
         (): boolean =>
-          depthProbe({ x: -0.2, y: 0.85, z: 0 }, { x: 0.2, y: 0.85, z: 0 }),
+          intersects(
+            wide,
+            { x: -0.2, y: 0.85, z: 0 },
+            { x: 0.2, y: 0.85, z: 0 },
+          ),
       ],
       [
         "outsideTheFrame",
         (): boolean =>
-          depthProbe({ x: -0.2, y: 1_000, z: 0 }, { x: 0.2, y: 1_000, z: 0 }),
+          intersects(
+            wide,
+            { x: -0.2, y: 1_000, z: 0 },
+            { x: 0.2, y: 1_000, z: 0 },
+          ),
       ],
     ]),
     { insideTheFrame: true, outsideTheFrame: false },

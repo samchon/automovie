@@ -8,7 +8,7 @@ Keep the default engineering claims: every source declaration and test answers t
 
 Enable entities, behaviors and composition when their folders get the first declaration unless the route opens them later.
 
-Composition checks screenplay scenes and films. Check playable scenes when [answering for composition](answering.md#film-composition). Select catalog Evidence when the production adopts a [separate review catalog](../motion/catalog-cases.md), which requires case sources, the review film and its acceptance record.
+Composition checks [screenplay scene and film declarations](answering.md#film-composition). Select catalog Evidence when the production adopts a [separate review catalog](../motion/catalog-cases.md), which requires case sources, the review film and its acceptance record.
 
 ## Story
 

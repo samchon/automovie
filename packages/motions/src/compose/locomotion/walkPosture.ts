@@ -91,7 +91,7 @@ export function prepareWalkPosture(
       const shapesLeft: boolean = channels?.includes("leftHand") === true;
       const shapesRight: boolean = channels?.includes("rightHand") === true;
       const settle: ReturnType<typeof solve> = solve(legs);
-      return (time: number): IAutoMovieMotionHumanPosture => {
+      return (time: number, film?: number): IAutoMovieMotionHumanPosture => {
         const t: number = Math.min(steps.end, Math.max(0, time));
         const phase: number = steps.phase(t);
         const amount: number = steps.amount(t);
@@ -100,6 +100,7 @@ export function prepareWalkPosture(
           t,
           phase,
           amount,
+          film,
         );
         const root: IAutoMovieVector3 = settled.root;
         const yaw: number = settled.yaw;
@@ -193,7 +194,7 @@ type PreparePosture = (
   channels?: readonly AutoMovieMotionHumanChannel[],
 ) => ReadPosture;
 
-type ReadPosture = (t: number) => IAutoMovieMotionHumanPosture;
+type ReadPosture = (t: number, film?: number) => IAutoMovieMotionHumanPosture;
 
 /*
  * A leg's goal at its foot as reached.

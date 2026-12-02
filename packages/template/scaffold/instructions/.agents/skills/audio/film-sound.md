@@ -20,7 +20,7 @@ Test it on the production's own takes, shouts and breaths included, and have the
 
 ## One bed and one score per scene
 
-Keep per-clip generated audio for close effects. Run one ambience bed across scene cuts, ducking or replacing take ambience and filling gaps with room tone. Keep the screenplay's score on a separate track.
+Keep per-clip generated audio for close effects. Run one ambience bed across scene cuts, ducking or replacing take ambience and filling gaps with room tone. Keep the score on a separate track.
 
 ## Loudness
 

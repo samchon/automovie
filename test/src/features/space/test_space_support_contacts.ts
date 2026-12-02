@@ -5,12 +5,7 @@ import {
 import { IAutoMovieSpace, IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import {
-  hasViolation,
-  namedFacts,
-  nclose,
-  vclose,
-} from "../internal/predicates";
+import { hasViolation, namedFacts, nclose, vclose } from "../internal/predicates";
 
 function v(x: number, z: number, y: number = 0): IAutoMovieVector3 {
   return { x, y, z };
@@ -39,11 +34,7 @@ const space: IAutoMovieSpace = {
 };
 
 /**
- * `supportContactsFor` derives the support points #601's topple judgment was
- * taking as raw input: each footprint corner over a surface (walkable or not:
- * objects rest on no-go tops) becomes a contact at that surface's height, and
- * corners over nothing contribute none, so a crate half off a table edge loses
- * exactly the overhanging contacts and topples as physics expects.
+ * Prepared contact projection finds support for objects, including on no-go tops.
  *
  * Scenarios:
  *
@@ -58,31 +49,31 @@ const space: IAutoMovieSpace = {
  * 5. Fully over void there are no contacts, and the topple judgment rejects the
  *    empty support with a `type` violation (its existing guard).
  *
- * @evidence contracts/development/testing.md#behavioral-verification Derives contact points with supportContactsFor and feeds them into detectSupportToppling, checking table/ramp heights, retained plan coordinates, stable centered support, two remaining edge contacts with a positive topple overshoot, and an empty-support type finding over void.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares a single contact reader from the table and slope, then passes the projected centered, overhanging and void footprints to detectSupportToppling. Checks heights, retained coordinates, positive topple overshoot and the empty-support refusal.
  * @evidence contracts/development/testing.md#independent-expectations The table footprint includes four centered corners at height 1 but only the x=1.5 pair of a half-overhanging footprint. Ramp rise 2 over span 4 gives heights 0.5 and 1.5 at x=11 and 13. Center x=2 is outside the remaining support segment x=1.5; assertions require positive rather than exact overshoot.
  * @evidence contracts/development/common.md#meaningful-documentation Checks per-corner contacts on a flat surface and ramp. Exercises centered, overhanging and unsupported footprints through the topple check and observes the empty-support refusal.
  */
 export function test_space_support_contacts(): void {
-  const centered: IAutoMovieVector3[] = AutoMovieEngineSpace.supportContactsFor(
-    space,
-    [v(0.5, 0.5), v(1.5, 0.5), v(1.5, 1.5), v(0.5, 1.5)],
-  );
+  const contacts: ReturnType<
+    typeof AutoMovieEngineSpace.prepareSupportContacts
+  > = AutoMovieEngineSpace.prepareSupportContacts(space);
+  const centered: IAutoMovieVector3[] = contacts([
+    v(0.5, 0.5),
+    v(1.5, 0.5),
+    v(1.5, 1.5),
+    v(0.5, 1.5),
+  ]);
   TestValidator.equals("centered box has four contacts", centered.length, 4);
   TestValidator.predicate(
     "contacts sit at the table height",
-    centered.every((contact: IAutoMovieVector3): boolean =>
-      nclose(contact.y, 1),
-    ),
+    centered.every((contact: IAutoMovieVector3): boolean => nclose(contact.y, 1)),
   );
   TestValidator.predicate(
     "contact keeps its plan position",
     vclose(centered[0]!, { x: 0.5, y: 1, z: 0.5 }),
   );
 
-  const onRamp: IAutoMovieVector3[] = AutoMovieEngineSpace.supportContactsFor(
-    space,
-    [v(11, 1), v(13, 1)],
-  );
+  const onRamp: IAutoMovieVector3[] = contacts([v(11, 1), v(13, 1)]);
   TestValidator.equals(
     "ramp contacts interpolate",
     namedFacts([
@@ -102,11 +93,18 @@ export function test_space_support_contacts(): void {
   TestValidator.equals("centered box is stable", stable.toppling, null);
   TestValidator.equals("stable box validates", stable.validation.success, true);
 
-  const halfOff: IAutoMovieVector3[] = AutoMovieEngineSpace.supportContactsFor(
-    space,
-    [v(1.5, 0.5), v(2.5, 0.5), v(2.5, 1.5), v(1.5, 1.5)],
-  );
+  const halfOff: IAutoMovieVector3[] = contacts([
+    v(1.5, 0.5),
+    v(2.5, 0.5),
+    v(2.5, 1.5),
+    v(1.5, 1.5),
+  ]);
   TestValidator.equals("overhanging corners skipped", halfOff.length, 2);
+  TestValidator.predicate(
+    "the retained corners lie on the table",
+    vclose(halfOff[0]!, v(1.5, 0.5, 1)) &&
+      vclose(halfOff[1]!, v(1.5, 1.5, 1)),
+  );
   const toppling: ReturnType<
     typeof AutoMovieEngineSupportValidation.detectSupportToppling
   > = AutoMovieEngineSupportValidation.detectSupportToppling({
@@ -127,10 +125,7 @@ export function test_space_support_contacts(): void {
     { topplingToppling: true, topplingTopplingOvershoot: true },
   );
 
-  const overVoid: IAutoMovieVector3[] = AutoMovieEngineSpace.supportContactsFor(
-    space,
-    [v(50, 50), v(51, 50)],
-  );
+  const overVoid: IAutoMovieVector3[] = contacts([v(50, 50), v(51, 50)]);
   TestValidator.equals("void footprint has no contacts", overVoid.length, 0);
   TestValidator.predicate(
     "empty support rejected by the topple judge",

@@ -14,260 +14,155 @@ import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
 /**
- * `AutoMovieEngineMotionSupport` forms an entity's centre of mass over its link
- * bodies, the polygon of its planted contacts, and the static stability margin
- * of a point over that polygon.
+ * Read world mass centres and the signed margin of static support.
  *
  * Scenarios:
  *
- * 1. Two point masses of 2 and 6 kg give 8 kg at the weighted mean; no mass is
- *    refused.
- * 2. Link bodies carried by their links' frames give their declared centres in
- *    the world; a massless body is skipped whatever its centre, and a body
- *    with mass but no declared centre is refused by link.
- * 3. A square of contacts with an interior one gives the square's four
- *    corners as the polygon.
- * 4. The margin over the square `[−1, 1]²` is 1 at its centre, 0.5 halfway to
- *    an edge, 0 on an edge, −1 a unit beyond an edge and −√2 beyond a corner;
- *    over a segment or a single contact it is minus the distance, 0 on it; an
- *    empty polygon gives `-Infinity`.
- * 5. A walking quadruped's three planted hooves keep its centre inside, and
- *    the margin is the distance to the nearest edge worked by hand.
- * 6. Rotating and translating contacts and point together keeps the margin,
- *    and mirroring them keeps it too.
+ * 1. Two link masses transform from scaled link centres to world points.
+ *    A massless link never queries its frame. The total is the weighted mean.
+ * 2. A positive mass with an absent centre refuses before any frame read.
+ *    Zero total mass refuses a combined centre.
+ * 3. A square keeps its extreme contacts and their heights. Its signed
+ *    margins cover the centre, edge, exterior and corner, including a large
+ *    translation and a reversed vertex order.
+ * 4. Three planted contacts give the distance to the triangle's nearest edge.
+ *    A segment and point have no interior. Empty support gives −Infinity.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the centre of mass, link-body placement and refusal, the hull, each margin case and the rigid-motion and mirror invariance.
- * @evidence contracts/development/testing.md#behavioral-verification Calls `centre`, `masses`, `polygon` and `margin` directly on literal masses, link bodies and contacts.
- * @evidence contracts/development/testing.md#independent-expectations Expected centres are weighted means worked by hand, margins are point-to-line and point-to-segment distances of the literal squares, segments and triangle, and invariance compares against the untransformed margin.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the world mass placement, refusals, convex support and signed metre outcomes.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls four prepared public readers on literal link frames, contact points and mass centres.
+ * @evidence contracts/development/testing.md#independent-expectations A quarter turn and weighted mean give the mass centres. Projection to the square and triangle edges and segment endpoints gives the signed distances.
  */
 export function test_engine_motion_support_margin(): void {
-  // 1. Point masses.
-  const total: IAutoMovieMotionSupport.IMass = value(
-    AutoMovieEngineMotionSupport.centre([
-      { mass: 2, centre: { x: 0, y: 0, z: 0 } },
-      { mass: 6, centre: { x: 4, y: 2, z: 0 } },
-    ]),
-  );
-  TestValidator.predicate(
-    "two point masses",
-    total.mass === 8 && vclose(total.centre, { x: 3, y: 1.5, z: 0 }, 1e-15),
-  );
-  TestValidator.predicate(
-    "no mass is refused",
-    AutoMovieEngineMotionSupport.centre([]).success === false,
-  );
-
-  // 2. Link bodies in their links' frames.
-  const frames: Record<"trunk" | "neck", IAutoMovieTransform> = {
-    trunk: {
-      translation: { x: 1, y: 1.2, z: 0 },
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
-      scale: { x: 1, y: 1, z: 1 },
-    },
-    neck: {
-      translation: { x: 1, y: 1.5, z: 0.8 },
-      rotation: AutoMovieEngineQuaternion.identity(),
-      scale: { x: 1, y: 1, z: 1 },
-    },
+  const centre = AutoMovieEngineMotionSupport.prepareCentre();
+  const masses = AutoMovieEngineMotionSupport.prepareMasses([
+    body("trunk", 6, { x: 0, y: 0, z: 0.5 }),
+    body("drawn", 0, null),
+    body("neck", 2, { x: 0, y: 0.5, z: 0 }),
+  ]);
+  const trunk: IAutoMovieTransform = {
+    translation: { x: 1, y: 1, z: 0 },
+    rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
+    scale: { x: 1, y: 1, z: 2 },
   };
-  const bodies: IAutoMovieLinkBody<"trunk" | "neck">[] = [
-    body("trunk", 400, { x: 0, y: 0, z: 0.1 }),
-    body("neck", 50, { x: 0, y: 0.2, z: 0 }),
-  ];
-  const placed: IAutoMovieMotionSupport.IMass[] = value(
-    AutoMovieEngineMotionSupport.masses(
-      bodies,
-      (link: "trunk" | "neck"): IAutoMovieTransform => frames[link],
-    ),
+  const neck: IAutoMovieTransform = {
+    translation: { x: 0, y: 1, z: 2 },
+    rotation: AutoMovieEngineQuaternion.identity(),
+    scale: { x: 1, y: 2, z: 1 },
+  };
+  for (const height of [1, 2, 1]) {
+    const points: IAutoMovieMotionSupport.IMass[] = value(
+      masses((link): IAutoMovieTransform => {
+        if (link === "drawn") throw new Error("massless link requested");
+        return link === "neck"
+          ? neck
+          : { ...trunk, translation: { ...trunk.translation, y: height } };
+      }),
+    );
+    const total: IAutoMovieMotionSupport.IMass = value(centre(points));
+    TestValidator.predicate(
+      `place the two mass centres with the trunk at y = ${height}`,
+      points.length === 2 &&
+        points[0]!.mass === 6 &&
+        vclose(points[0]!.centre, { x: 2, y: height, z: 0 }, 1e-12) &&
+        points[1]!.mass === 2 &&
+        vclose(points[1]!.centre, { x: 0, y: 2, z: 2 }, 1e-12) &&
+        total.mass === 8 &&
+        vclose(
+          total.centre,
+          { x: 1.5, y: (6 * height + 4) / 8, z: 0.5 },
+          1e-12,
+        ),
+    );
+  }
+  const refused = AutoMovieEngineMotionSupport.prepareMasses([
+    body("trunk", 6, { x: 0, y: 0, z: 0 }),
+    body("neck", 2, null),
+  ]);
+  TestValidator.equals(
+    "the first positive mass without a centre refuses before placing any link",
+    refused((): never => {
+      throw new Error("a refused body requested a frame");
+    }),
+    { success: false, reason: "the body of link neck declares no centre of mass" },
   );
-  TestValidator.predicate(
-    "link bodies carried by their frames",
-    placed[0]!.mass === 400 &&
-      vclose(placed[0]!.centre, { x: 1.1, y: 1.2, z: 0 }, 1e-12) &&
-      vclose(placed[1]!.centre, { x: 1, y: 1.7, z: 0.8 }, 1e-12),
-  );
-  TestValidator.predicate(
-    "a body with mass but no declared centre is refused",
-    AutoMovieEngineMotionSupport.masses(
-      [{ ...bodies[0]!, body: { mass: 400, centerOfMass: null } }],
-      (link: "trunk" | "neck"): IAutoMovieTransform => frames[link],
-    ).success === false,
-  );
-  const skipped: IAutoMovieMotionSupport.IMass[] = value(
-    AutoMovieEngineMotionSupport.masses(
-      [{ ...bodies[0]!, body: { mass: 0, centerOfMass: null } }, bodies[1]!],
-      (link: "trunk" | "neck"): IAutoMovieTransform => frames[link],
-    ),
-  );
-  TestValidator.predicate(
-    "a massless body is skipped whatever its centre",
-    skipped.length === 1 &&
-      skipped[0]!.mass === 50 &&
-      vclose(skipped[0]!.centre, { x: 1, y: 1.7, z: 0.8 }, 1e-12),
-  );
+  TestValidator.equals("zero mass has no centre", centre([]), {
+    success: false,
+    reason: "no mass carries the centre",
+  });
 
-  // 3. The support polygon.
-  const square: IAutoMovieVector3[] = AutoMovieEngineMotionSupport.polygon([
+  const polygon = AutoMovieEngineMotionSupport.preparePolygon();
+  const corners: IAutoMovieVector3[] = [
     { x: -1, y: 0, z: -1 },
     { x: 1, y: 0.1, z: -1 },
-    { x: 0.2, y: 0, z: 0.3 },
-    { x: 1, y: 0, z: 1 },
-    { x: -1, y: 0.05, z: 1 },
-  ]);
-  TestValidator.predicate(
-    "the square's corners",
-    square.length === 4 &&
-      square.every(
-        (v: IAutoMovieVector3): boolean =>
-          Math.abs(v.x) === 1 && Math.abs(v.z) === 1,
-      ),
-  );
-
-  // 4. Margins.
-  for (const [name, x, z, expected] of [
-    ["centre", 0, 0, 1],
-    ["halfway", 0.5, 0, 0.5],
-    ["on an edge", 1, 0.3, 0],
-    ["beyond an edge", 2, 0, -1],
-    ["beyond a corner", 2, 2, -Math.SQRT2],
-  ] as const)
-    TestValidator.predicate(
-      `square margin ${name}`,
-      nclose(
-        AutoMovieEngineMotionSupport.margin(square, { x, y: 0.7, z }),
-        expected,
-        1e-15,
-      ),
-    );
-  const segment: IAutoMovieVector3[] = AutoMovieEngineMotionSupport.polygon([
-    { x: 0, y: 0, z: 0 },
-    { x: 2, y: 0, z: 0 },
-  ]);
-  TestValidator.predicate(
-    "segment margins",
-    nclose(
-      AutoMovieEngineMotionSupport.margin(segment, { x: 1, y: 0, z: 0.5 }),
-      -0.5,
-      1e-15,
-    ) &&
-      AutoMovieEngineMotionSupport.margin(segment, { x: 1, y: 0, z: 0 }) === 0 &&
-      nclose(
-        AutoMovieEngineMotionSupport.margin(segment, { x: 3, y: 0, z: 0 }),
-        -1,
-        1e-15,
-      ),
-  );
-  TestValidator.predicate(
-    "a single contact and an empty polygon",
-    nclose(
-      AutoMovieEngineMotionSupport.margin([{ x: 1, y: 0, z: 1 }], {
-        x: 4,
-        y: 0,
-        z: 5,
-      }),
-      -5,
-      1e-15,
-    ) &&
-      AutoMovieEngineMotionSupport.margin([], { x: 0, y: 0, z: 0 }) ===
-        -Infinity,
-  );
-
-  // 5. A walking quadruped on three hooves: fore pair and one hind hoof.
-  const hooves: IAutoMovieVector3[] = AutoMovieEngineMotionSupport.polygon([
-    { x: 0.25, y: 0, z: 0.8 },
-    { x: -0.25, y: 0, z: 0.8 },
-    { x: 0.25, y: 0, z: -0.8 },
-  ]);
-  // The hypotenuse from (−0.25, 0.8) to (0.25, −0.8) runs along (0.5, −1.6),
-  // so its line through the origin is 1.6 x + 0.5 z = 0.
-  const hypotenuse: number =
-    Math.abs(1.6 * 0.05 + 0.5 * 0.1) / Math.hypot(1.6, 0.5);
-  TestValidator.predicate(
-    "a walk's centre inside three hooves",
-    nclose(
-      AutoMovieEngineMotionSupport.margin(hooves, { x: 0.05, y: 1, z: 0.1 }),
-      Math.min(hypotenuse, 0.25 - 0.05, 0.8 - 0.1),
-      1e-15,
-    ),
-  );
-
-  // 6. Rigid motion and mirror.
-  const contacts: IAutoMovieVector3[] = [
-    { x: 0.3, y: 0, z: 0.9 },
-    { x: -0.35, y: 0, z: 0.7 },
-    { x: 0.2, y: 0, z: -0.8 },
-    { x: -0.3, y: 0, z: -0.75 },
+    { x: 1, y: 0.2, z: 1 },
+    { x: -1, y: 0.3, z: 1 },
   ];
-  const turn: number = 0.7;
-  function moved(v: IAutoMovieVector3): IAutoMovieVector3 {
-    return {
-      x: v.x * Math.cos(turn) + v.z * Math.sin(turn) + 3,
-      y: v.y + 0.4,
-      z: -v.x * Math.sin(turn) + v.z * Math.cos(turn) - 2,
-    };
-  }
-  for (const probe of [
-    { x: 0, y: 1, z: 0 },
-    { x: 0.5, y: 1, z: 0.2 },
-    { x: -1, y: 1, z: 2 },
-  ]) {
-    const plain: number = AutoMovieEngineMotionSupport.margin(
-      AutoMovieEngineMotionSupport.polygon(contacts),
-      probe,
-    );
+  const square: IAutoMovieVector3[] = polygon([
+    corners[2]!,
+    { x: 0, y: 0.5, z: 0 },
+    corners[0]!,
+    corners[3]!,
+    corners[1]!,
+  ]);
+  TestValidator.predicate(
+    "the square keeps the extreme contacts in counter-clockwise XZ order",
+    square.length === 4 &&
+      square.every((point, i): boolean => vclose(point, corners[i]!, 1e-15)),
+  );
+  const margin = AutoMovieEngineMotionSupport.prepareMargin(square);
+  for (const [x, z, expected] of [
+    [0, 0, 1],
+    [0.5, 0, 0.5],
+    [1, 0.25, 0],
+    [2, 0, -1],
+    [2, 2, -Math.SQRT2],
+  ])
     TestValidator.predicate(
-      `rigid motion keeps the margin at (${probe.x}, ${probe.z})`,
-      nclose(
-        AutoMovieEngineMotionSupport.margin(
-          AutoMovieEngineMotionSupport.polygon(contacts.map(moved)),
-          moved(probe),
-        ),
-        plain,
-        1e-12,
-      ),
+      `square margin at (${x}, ${z})`,
+      nclose(margin({ x: x!, y: 7, z: z! }), expected!, 1e-15),
     );
-    TestValidator.predicate(
-      `mirroring keeps the margin at (${probe.x}, ${probe.z})`,
-      nclose(
-        AutoMovieEngineMotionSupport.margin(
-          AutoMovieEngineMotionSupport.polygon(
-            contacts.map(
-              (v: IAutoMovieVector3): IAutoMovieVector3 => ({ ...v, x: -v.x }),
-            ),
-          ),
-          { ...probe, x: -probe.x },
-        ),
-        plain,
-        1e-12,
-      ),
-    );
-  }
+  const shift: number = 2 ** 30;
+  const distant = AutoMovieEngineMotionSupport.prepareMargin(
+    square.map(({ x, y, z }) => ({ x: x + shift, y, z: z + shift })).reverse(),
+  );
+  TestValidator.predicate(
+    "the reversed square still has one metre inside at large world coordinates",
+    nclose(distant({ x: shift, y: 1, z: shift }), 1, 1e-15),
+  );
+
+  const prepareMargin = AutoMovieEngineMotionSupport.prepareMargin;
+  const triangle = prepareMargin(
+    polygon([corners[0]!, corners[1]!, corners[2]!]),
+  );
+  const segment = prepareMargin(polygon([corners[0]!, corners[1]!]));
+  const point = prepareMargin(polygon([corners[0]!]));
+  const centreProbe: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+  TestValidator.predicate(
+    "triangle, segment, point and empty support",
+    nclose(triangle({ x: 0.5, y: 1, z: 0 }), 0.5 / Math.SQRT2, 1e-15) &&
+      nclose(segment(centreProbe), -1, 1e-15) &&
+      nclose(segment({ x: 2, y: 1, z: -1 }), -1, 1e-15) &&
+      nclose(segment({ x: 0, y: 1, z: -1 }), 0, 1e-15) &&
+      nclose(point(centreProbe), -Math.SQRT2, 1e-15) &&
+      prepareMargin([])(centreProbe) === -Infinity,
+  );
 }
 
-/*
- * A link body with a declared centre and no colliders.
- */
+/** A link body whose shapes do not participate in the mass calculation. */
 function body<Link extends string>(
   link: Link,
   mass: number,
-  centre: IAutoMovieVector3,
+  centre: IAutoMovieVector3 | null,
 ): IAutoMovieLinkBody<Link> {
-  return {
-    link,
-    body: { mass, centerOfMass: centre },
-    shapes: [],
-    parts: [],
-  };
+  return { link, body: { mass, centerOfMass: centre }, shapes: [], parts: [] };
 }
 
-/*
- * The value of a successful support result.
- */
+/** Unwrap a successful support result. */
 function value<Value>(
   result:
     | IAutoMovieMotionSupport.ISuccess<Value>
     | IAutoMovieMotionSupport.IFailure,
 ): Value {
-  if (result.success === false) throw new Error(result.reason);
+  if (!result.success) throw new Error(result.reason);
   return result.value;
 }

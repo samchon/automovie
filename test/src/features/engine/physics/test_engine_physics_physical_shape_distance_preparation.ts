@@ -11,7 +11,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 /**
- * Preparing a shape fixes its world frame and admits a raw hull once.
+ * Prepared distance readers reuse geometry and preserve gaps at extreme scales.
  *
  * Scenarios:
  *
@@ -21,16 +21,17 @@ import { TestValidator } from "@nestia/e2e";
  *    sideways from the axis, a 1/8 taper reads 5/8.
  * 3. The center reads -1/4 after either distance branch and reverse queries
  *    recover the same bare-axis result. The axis and all offsets are dyadic.
- * 4. A tapered segment beside a raw cube reads 1/8 m. A direct search reads its
- *    input points once, and a prepared reader uses the same hull for each
- *    query.
- * 5. A hull saved without packed planes prepares them once per tapered search or
- *    once across repeated scalar queries of the prepared reader. A segment
- *    through its centre reads a depth of 1/2 m in either direction.
+ * 4. A tapered segment beside a raw cube reads 1/8 m. Preparing the shape reads
+ *    its input points once across placements and queries.
+ * 5. A hull saved without packed planes reads that field once at preparation.
+ *    A segment through its centre reads a depth of 1/2 m in either direction.
+ * 6. Two unit spheres 1e200 m apart have a gap within 1e185 m of 1e200 m.
+ * 7. A sphere of radius 1e-200 m sits 3e-200 m from a cube's centre on its
+ *    X axis. The face at X = 1e-200 m leaves a gap in [0.999e-200, 1.001e-200] m.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Explains that preparing a shape distance reader fixes the composed world frame before queries, including a later parent mutation.
- * @evidence contracts/development/testing.md#behavioral-verification Prepares a capsule reader, mutates its parent, and asks the same reader for point, tapered-segment and reversed reads. It counts packed-plane lookups on an unpacked cube during a direct search and across shuffled exterior, crossing and point queries.
- * @evidence contracts/development/testing.md#independent-expectations The initial composed center is y = 2.5, the cap axis reaches y = 3.5 and the radius is 1/4. Those lengths give 1/4 for the bare query, 5/8 for the tapered query and -1/4 at center.
+ * @evidence contracts/development/common.md#meaningful-documentation Describes the fixed capsule placement, reused hull geometry and pair distance at extreme scales.
+ * @evidence contracts/development/testing.md#behavioral-verification Prepares a capsule reader before mutating its parent. Counts hull reads during preparation and across shuffled queries. Reads the prepared pairs where squared distances overflow or underflow.
+ * @evidence contracts/development/testing.md#independent-expectations The capsule centre, half-length and radius give the point gaps directly. The sphere pair subtracts both radii from the centre separation. The tiny sphere's surface is 1e-200 m beyond the cube's right face.
  */
 export function test_engine_physics_physical_shape_distance_preparation(): void {
   const pose: IAutoMovieRigidTransform = {
@@ -48,9 +49,8 @@ export function test_engine_physics_physical_shape_distance_preparation(): void 
     halfLength: 1,
     radius: 0.25,
   };
-  const read: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
-  > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(pose, capsule);
+  const read: AutoMovieEnginePhysics.ISegmentDistance =
+    AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(capsule)(pose);
   pose.position.y = 20;
   const above: IAutoMovieVector3 = { x: 0, y: 4, z: 0 };
   const beside: IAutoMovieVector3 = { x: 1, y: 2.5, z: 0 };
@@ -89,34 +89,32 @@ export function test_engine_physics_physical_shape_distance_preparation(): void 
   const start: IAutoMovieVector3 = { x: -0.25, y: 0.75, z: 0 };
   const end: IAutoMovieVector3 = { x: 0.25, y: 0.75, z: 0 };
   const taper: readonly [number, number] = [0, 0.125];
-  const direct: number = AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-    identity,
-    raw,
-    start,
-    end,
-    taper,
-  );
+  const cubeAt = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(raw);
   TestValidator.predicate(
-    "a tapered search admits the raw cube once",
-    direct === 0.125 && pointReads === 1,
+    "preparation admits the raw cube once before placement",
+    pointReads === 1,
   );
-
-  pointReads = 0;
-  const cube = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-    identity,
-    raw,
-  );
+  const cube = cubeAt(identity);
+  const raised = cubeAt({
+    position: { x: 0, y: 0.125, z: 0 },
+    rotation: identity.rotation,
+  });
   TestValidator.predicate(
-    "prepared queries reuse the same cube",
-    cube(start, end, taper) === direct &&
+    "placements and segment queries reuse the admitted cube",
+    cube(start, end, taper) === 0.125 &&
       cube(end, start) === 0.25 &&
       cube(identity.position, identity.position) === -0.5 &&
+      raised(start, end) === 0.125 &&
       pointReads === 1,
   );
 
   let planeReads: number = 0;
   const unpacked: IAutoMoviePhysicalShapeHull = {
-    ...raw,
+    kind: "hull",
+    id: "unpacked-cube",
+    material: "solid",
+    transform: identity,
+    points,
     hull: {
       ...AutoMovieEnginePhysicalHullFaces.build(points),
       get flat(): undefined {
@@ -125,23 +123,13 @@ export function test_engine_physics_physical_shape_distance_preparation(): void 
       },
     },
   };
+  const unpackedAt =
+    AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(unpacked);
   TestValidator.predicate(
-    "direct taper prepares the unpacked cube once",
-    AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-      identity,
-      unpacked,
-      start,
-      end,
-      taper,
-    ) === 0.125 && planeReads === 1,
+    "preparation reads the packed-plane field once",
+    planeReads === 1,
   );
-  planeReads = 0;
-  const unpackedRead: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance
-  > = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(
-    identity,
-    unpacked,
-  );
+  const unpackedRead = unpackedAt(identity);
   const left: IAutoMovieVector3 = { x: -0.75, y: 0, z: 0 };
   const right: IAutoMovieVector3 = { x: 0.75, y: 0, z: 0 };
   TestValidator.predicate(
@@ -153,5 +141,46 @@ export function test_engine_physics_physical_shape_distance_preparation(): void 
       unpackedRead(right, left) === -0.5 &&
       unpackedRead(start, end, taper) === 0.125 &&
       planeReads === 1,
+  );
+
+  const sphere: IAutoMoviePhysicalShape = {
+    kind: "sphere",
+    id: "unit-sphere",
+    material: "solid",
+    transform: identity,
+    radius: 1,
+  };
+  const spherePair = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+    sphere,
+    { ...sphere, id: "other-unit-sphere" },
+  );
+  const wide: number = spherePair(identity, {
+    position: { x: 1e200, y: 0, z: 0 },
+    rotation: identity.rotation,
+  });
+
+  const tinyBox: IAutoMoviePhysicalShape = {
+    kind: "box",
+    id: "tiny-box",
+    material: "solid",
+    transform: identity,
+    halfExtents: { x: 1e-200, y: 1e-200, z: 1e-200 },
+  };
+  const tinySphere: IAutoMoviePhysicalShape = {
+    ...sphere,
+    id: "tiny-sphere",
+    radius: 1e-200,
+  };
+  const tinyPair = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
+    tinyBox,
+    tinySphere,
+  );
+  const tiny: number = tinyPair(identity, {
+    position: { x: 3e-200, y: 0, z: 0 },
+    rotation: identity.rotation,
+  });
+  TestValidator.predicate(
+    `extreme pair gaps stay in range (wide ${wide} m, tiny ${tiny} m)`,
+    Math.abs(wide - 1e200) <= 1e185 && tiny >= 0.999e-200 && tiny <= 1.001e-200,
   );
 }

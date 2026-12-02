@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetSurfacePatch,
+  IAutoMovieMotionPreparationSuccess,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -12,7 +13,6 @@ import { pendingKernel } from "../internal/pendingKernel";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionTrajectory } from "./AutoMovieEngineMotionTrajectory";
-import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import {
   prepareMotionFrameSurfaceNearest,
@@ -85,7 +85,9 @@ export namespace AutoMovieEngineMotionFrame {
    * @returns The reader of the values of a read, giving the reader of a film
    *   second: the frame, world metres. The timed read passes its optional
    *   input to the entity readers and throws for an unknown entity, link or
-   *   site when it reaches that leaf.
+   *   site when it reaches that leaf. Each distinct named entity binds with
+   *   the shape and supplies all of its leaves.
+   *   Prepare the shape again if its scope changes.
    */
   export function prepareTransform<Input = unknown>(
     scope: IScope<Input>,
@@ -93,205 +95,39 @@ export namespace AutoMovieEngineMotionFrame {
   ): (
     values: IAutoMovieMotionFrameTarget.IEntity,
   ) => IAt<IAutoMovieRigidTransform, Input> {
-    if (shape.type === "world")
-      return (
-        values: IAutoMovieMotionFrameTarget.IEntity,
-      ): IAt<IAutoMovieRigidTransform, Input> => {
-        const fixed: IAutoMovieRigidTransform = (
-          values as Extract<IAutoMovieMotionFrameTarget.IEntity, { type: "world" }>
-        ).transform;
-        return (): IAutoMovieRigidTransform => fixed;
-      };
-    if (shape.type === "offset") {
-      const of: (
-        values: IAutoMovieMotionFrameTarget.IEntity,
-      ) => IAt<IAutoMovieRigidTransform, Input> = prepareTransform(
-        scope,
-        shape.of,
-      );
-      return (
-        values: IAutoMovieMotionFrameTarget.IEntity,
-      ): IAt<IAutoMovieRigidTransform, Input> => {
-        const offset: Extract<
-          IAutoMovieMotionFrameTarget.IEntity,
-          { type: "offset" }
-        > = values as Extract<
-          IAutoMovieMotionFrameTarget.IEntity,
-          { type: "offset" }
-        >;
-        const base: IAt<IAutoMovieRigidTransform, Input> = of(offset.of);
-        const composed: (
-          base: IAutoMovieRigidTransform,
-        ) => IAutoMovieRigidTransform = prepareCompose(
-          offset.transform,
-          offset.axes ?? "of",
-        );
-        return (t: number, input?: Input): IAutoMovieRigidTransform =>
-          composed(base(t, input));
-      };
-    }
-    if (shape.type === "surfacePatch") {
-      const of = prepareTransform(scope, shape.of);
-      const toward =
-        shape.placement.type === "nearest"
-          ? prepareTransform(scope, shape.placement.toward)
-          : undefined;
-      return (
-        values: IAutoMovieMotionFrameTarget.IEntity,
-      ): IAt<IAutoMovieRigidTransform, Input> => {
-        const patch = values as IAutoMovieMotionFrameTargetSurfacePatch<
-          IAutoMovieMotionFrameTarget.IEntity
-        >;
-        const base: IAt<IAutoMovieRigidTransform, Input> = of(patch.of);
-        if (patch.placement.type === "offset") {
-          const offset = prepareMotionFrameSurfaceOffset(patch.placement);
-          return (t, input) => offset(base(t, input));
-        }
-        const origin: IAt<IAutoMovieRigidTransform, Input> = toward!(
-          patch.placement.toward,
-        );
-        const nearest = prepareMotionFrameSurfaceNearest(patch.placement.radius);
-        return (t, input) => nearest(base(t, input), origin(t, input).position);
-      };
-    }
-    if (shape.type === "mirror") {
-      const of: (
-        values: IAutoMovieMotionFrameTarget.IEntity,
-      ) => IAt<IAutoMovieRigidTransform, Input> = prepareTransform(
-        scope,
-        shape.of,
-      );
-      const plane:
-        | ((
-            values: IAutoMovieMotionFrameTarget.IEntity,
-          ) => IAt<IAutoMovieRigidTransform, Input>)
-        | null =
-        shape.plane.type === "world"
-          ? null
-          : prepareTransform(scope, shape.plane);
-      return (
-        values: IAutoMovieMotionFrameTarget.IEntity,
-      ): IAt<IAutoMovieRigidTransform, Input> => {
-        const mirror: Extract<
-          IAutoMovieMotionFrameTarget.IEntity,
-          { type: "mirror" }
-        > = values as Extract<
-          IAutoMovieMotionFrameTarget.IEntity,
-          { type: "mirror" }
-        >;
-        const base: IAt<IAutoMovieRigidTransform, Input> = of(mirror.of);
-        if (mirror.plane.type === "world") {
-          const reflected: (
-            frame: IAutoMovieRigidTransform,
-          ) => IAutoMovieRigidTransform = prepareReflect(
-            mirror.plane.transform,
-          );
-          return (t: number, input?: Input): IAutoMovieRigidTransform =>
-            reflected(base(t, input));
-        }
-        const glass: IAt<IAutoMovieRigidTransform, Input> = plane!(
-          mirror.plane,
-        );
-        return (t: number, input?: Input): IAutoMovieRigidTransform => {
-          const frame: IAutoMovieRigidTransform = base(t, input);
-          return prepareReflect(glass(t, input))(frame);
-        };
-      };
-    }
-    if (shape.type === "turn") {
-      const of: (
-        values: IAutoMovieMotionFrameTarget.IEntity,
-      ) => IAt<IAutoMovieRigidTransform, Input> = prepareTransform(
-        scope,
-        shape.of,
-      );
-      const from: (
-        values: IAutoMovieMotionFrameTarget.IEntity,
-      ) => IAt<IAutoMovieRigidTransform, Input> = prepareTransform(
-        scope,
-        shape.from,
-      );
-      const to: (
-        values: IAutoMovieMotionFrameTarget.IEntity,
-      ) => IAt<IAutoMovieRigidTransform, Input> = prepareTransform(
-        scope,
-        shape.to,
-      );
-      return (
-        values: IAutoMovieMotionFrameTarget.IEntity,
-      ): IAt<IAutoMovieRigidTransform, Input> => {
-        const turn: Extract<
-          IAutoMovieMotionFrameTarget.IEntity,
-          { type: "turn" }
-        > = values as Extract<
-          IAutoMovieMotionFrameTarget.IEntity,
-          { type: "turn" }
-        >;
-        const base: IAt<IAutoMovieRigidTransform, Input> = of(turn.of);
-        const tail: IAt<IAutoMovieRigidTransform, Input> = from(turn.from);
-        const head: IAt<IAutoMovieRigidTransform, Input> = to(turn.to);
-        const turned: (
-          frame: IAutoMovieRigidTransform,
-          from: IAutoMovieVector3,
-          to: IAutoMovieVector3,
-        ) => IAutoMovieRigidTransform = prepareTurnAbout(turn.degrees);
-        return (t: number, input?: Input): IAutoMovieRigidTransform =>
-          turned(
-            base(t, input),
-            tail(t, input).position,
-            head(t, input).position,
-          );
-      };
-    }
-    const target = { ...shape };
-    const entity: string = target.entity ?? scope.actor;
-    const bind = (): IAt<IAutoMovieRigidTransform, Input> => {
-      const reader: IReader<Input> = scope.reader(entity);
-      if (target.type === "root")
-        return (t: number, input?: Input): IAutoMovieRigidTransform =>
-          input === undefined ? reader.root(t) : reader.root(t, input);
-      if (target.type === "link") return reader.link(target.link);
-      if (target.type === "segment")
-        return reader.segment(target.link, target.share, target.face);
-      return reader.site(target.site);
-    };
-    let read: IAt<IAutoMovieRigidTransform, Input> | undefined;
-    const frame = (t: number, input?: Input): IAutoMovieRigidTransform => {
-      const bound: IAt<IAutoMovieRigidTransform, Input> = (read ??= bind());
-      return input === undefined ? bound(t) : bound(t, input);
-    };
-    return (): IAt<IAutoMovieRigidTransform, Input> => frame;
+    const plan = prepareFrame(scope, shape);
+    return (values) => plan.bind(values, "transform").at;
   }
 
   /**
    * Prepare a target's world frame with its velocity, angular velocity and
    * acceleration.
    *
-   * The derivatives are analytic where they can be carried exactly: a fixed
-   * `world` frame is still; a `root`, `link` or `site` whose reader answers
-   * `rate` takes that answer; a world-axes offset of such a frame moves with
-   * it, since a constant world translation and a rotation composed after `of`'s
-   * change neither velocity, angular velocity nor acceleration; a reflection
-   * in a fixed `world` plane maps velocity and acceleration by the reflection
-   * H and angular velocity by −H, an axial vector under an improper map.
-   * Anywhere else, notably an offset in `of`'s axes or a moving mirror, whose
-   * acceleration needs the angular acceleration a sample does not carry, they
-   * are central differences of
-   * `transform` at `STEP`: velocity `(p₊ − p₋)/2h`, acceleration `(p₊ − 2p₀ +
-   * p₋)/h²`, angular velocity the axis and angle of `q₊·q₋⁻¹` over `2h`, both
-   * quaternions taken on the same hemisphere.
+   * With fixed values, a tree composed entirely of `world` frames is
+   * composed once and has zero rates. A root, link, segment
+   * or site uses the entity reader's sample when its rate reader returns one.
+   * A fixed world-axes offset preserves those rates. A fixed world mirror
+   * applies the reflection H to velocity and acceleration and −H to angular
+   * velocity, which is an axial vector.
+   *
+   * Other frames, unavailable analytic rates and all timed value providers
+   * use transforms sampled one `STEP` of film time to either side of the
+   * query. The origin's derivatives use central differences. Angular
+   * velocity is the axis of the shorter world-space turn between the two
+   * outer poses, scaled by its angle in radians divided by `2 * STEP`.
    *
    * It is made in two stages as {@link prepareTransform}: the scope and the
    * target's shape, then fixed values or a provider of values of that shape.
    * A provider receives each stencil second and the timed input, because its
-   * values can contribute to every rate. Center values are requested before
-   * any neighboring reads so their refusal takes precedence.
+   * values can contribute to every rate. The center value provider and its
+   * value binding run before either neighboring value provider. Transform
+   * evaluation then runs from the earlier to the later stencil instant.
    *
    * @param scope The performance's entities and the acting one.
    * @param shape The target's shape.
    * @returns The reader of the values of a read, giving the reader of a film
-   *   second: the sample. It throws as the reader of {@link prepareTransform}
-   *   does.
+   *   second. Each sample owns its transform and all three rate vectors.
+   *   It throws as the reader of {@link prepareTransform} does.
    * @throws {Error} As {@link prepareTransform} does.
    */
   export function prepareSample<Input = unknown>(
@@ -302,38 +138,42 @@ export namespace AutoMovieEngineMotionFrame {
       | IAutoMovieMotionFrameTarget.IEntity
       | IAt<IAutoMovieMotionFrameTarget.IEntity, Input>,
   ) => IAt<IAutoMovieMotionFrameSample, Input> {
-    const analytic: ReturnType<typeof prepareAnalytic<Input>> =
-      prepareAnalytic(scope, shape);
-    const transform: ReturnType<typeof prepareTransform<Input>> =
-      prepareTransform(scope, shape);
+    const plan = prepareFrame(scope, shape);
     const step: number = STEP;
-    const difference: ReturnType<typeof prepareDifference> =
-      prepareDifference(step);
-    return (
-      values:
-        | IAutoMovieMotionFrameTarget.IEntity
-        | IAt<IAutoMovieMotionFrameTarget.IEntity, Input>,
-    ): IAt<IAutoMovieMotionFrameSample, Input> => {
-      if (typeof values === "function") {
-        const at = (t: number, input?: Input): IAutoMovieRigidTransform =>
-          transform(values(t, input))(t, input);
-        return (t: number, input?: Input): IAutoMovieMotionFrameSample => {
-          const center: IAt<IAutoMovieRigidTransform, Input> = transform(
-            values(t, input),
-          );
+    const difference = prepareDifference(step);
+    return (values): IAt<IAutoMovieMotionFrameSample, Input> => {
+      if (typeof values === "function")
+        return (t, input) => {
+          const center = plan.bind(values(t, input), "center");
+          const before = t - step;
+          const after = t + step;
           return difference(
-            at(t - step, input),
-            center(t, input),
-            at(t + step, input),
+            copyTransform(
+              center.neighbor!(values(before, input)).at(before, input),
+            ),
+            copyTransform(center.at(t, input)),
+            center.neighbor!(values(after, input)).at(after, input),
           );
         };
-      }
-      const at: IAt<IAutoMovieRigidTransform, Input> = transform(values);
-      const exact: IAt<IAutoMovieMotionFrameSample | null, Input> | undefined =
-        analytic?.(values);
-      return (t: number, input?: Input): IAutoMovieMotionFrameSample =>
-        exact?.(t, input) ??
-        difference(at(t - step, input), at(t, input), at(t + step, input));
+
+      const fixed = plan.bind(values, "sample");
+      if (plan.still)
+        return (t, input) => ({
+          transform: copyTransform(fixed.at(t, input)),
+          velocity: AutoMovieEngineVector3.copy(STILL),
+          angularVelocity: AutoMovieEngineVector3.copy(STILL),
+          acceleration: AutoMovieEngineVector3.copy(STILL),
+        });
+      return (t, input) => {
+        const sample = fixed.rate?.(t, input);
+        return sample != null
+          ? copySample(sample)
+          : difference(
+              copyTransform(fixed.at(t - step, input)),
+              copyTransform(fixed.at(t, input)),
+              fixed.at(t + step, input),
+            );
+      };
     };
   }
 
@@ -403,7 +243,7 @@ export namespace AutoMovieEngineMotionFrame {
   export function attach(
     attachment: IAttachment,
   ):
-    | IAutoMovieEnginePrepared<IAttached>
+    | IAutoMovieMotionPreparationSuccess<IAttached>
     | IAutoMovieEngineRefusal<AttachRefusal> {
     return pendingKernel("AutoMovieEngineMotionFrame.attach", [attachment]);
   }
@@ -412,180 +252,500 @@ export namespace AutoMovieEngineMotionFrame {
 type IAt<Value, Input> = (t: number, input?: Input) => Value;
 
 const STILL: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+const FLIP_X: IAutoMovieQuaternion = { x: 1, y: 0, z: 0, w: 0 };
 
-/*
- * The exact sample where every step of the target carries its derivatives
- * unchanged or from a reader; null as soon as one step cannot.
- */
-function prepareAnalytic<Input>(
-  scope: AutoMovieEngineMotionFrame.IScope<Input>,
-  shape: IAutoMovieMotionFrameTarget.IEntity,
-):
-  | ((
-      values: IAutoMovieMotionFrameTarget.IEntity,
-    ) => IAt<IAutoMovieMotionFrameSample | null, Input>)
-  | null {
-  if (shape.type === "world")
-    return (
-      values: IAutoMovieMotionFrameTarget.IEntity,
-    ): IAt<IAutoMovieMotionFrameSample | null, Input> => {
-      const fixed: IAutoMovieRigidTransform = (
-        values as Extract<IAutoMovieMotionFrameTarget.IEntity, { type: "world" }>
-      ).transform;
-      return (): IAutoMovieMotionFrameSample => ({
-        transform: fixed,
-        velocity: STILL,
-        angularVelocity: STILL,
-        acceleration: STILL,
-      });
-    };
-  if (shape.type === "offset") {
-    if ((shape.axes ?? "of") !== "world") return null;
-    const of: ReturnType<typeof prepareAnalytic<Input>> = prepareAnalytic(
-      scope,
-      shape.of,
-    );
-    if (of === null) return null;
-    return (
-      values: IAutoMovieMotionFrameTarget.IEntity,
-    ): IAt<IAutoMovieMotionFrameSample | null, Input> => {
-      const offset: Extract<
-        IAutoMovieMotionFrameTarget.IEntity,
-        { type: "offset" }
-      > = values as Extract<
-        IAutoMovieMotionFrameTarget.IEntity,
-        { type: "offset" }
-      >;
-      const base: IAt<IAutoMovieMotionFrameSample | null, Input> = of(
-        offset.of,
-      );
-      const composed: (
-        base: IAutoMovieRigidTransform,
-      ) => IAutoMovieRigidTransform = prepareCompose(offset.transform, "world");
-      return (t: number, input?: Input): IAutoMovieMotionFrameSample | null => {
-        const here: IAutoMovieMotionFrameSample | null = base(t, input);
-        return here === null
-          ? null
-          : { ...here, transform: composed(here.transform) };
-      };
-    };
-  }
-  // A turn about a moving line has no carried rates: its sample is read by
-  // differences of the transform.
-  if (shape.type === "turn" || shape.type === "surfacePatch") return null;
-  if (shape.type === "mirror") {
-    if (shape.plane.type !== "world") return null;
-    const of: ReturnType<typeof prepareAnalytic<Input>> = prepareAnalytic(
-      scope,
-      shape.of,
-    );
-    if (of === null) return null;
-    return (
-      values: IAutoMovieMotionFrameTarget.IEntity,
-    ): IAt<IAutoMovieMotionFrameSample | null, Input> => {
-      const mirror: Extract<
-        IAutoMovieMotionFrameTarget.IEntity,
-        { type: "mirror" }
-      > = values as Extract<
-        IAutoMovieMotionFrameTarget.IEntity,
-        { type: "mirror" }
-      >;
-      const plane: IAutoMovieRigidTransform = (
-        mirror.plane as Extract<
-          IAutoMovieMotionFrameTarget.IEntity,
-          { type: "world" }
-        >
-      ).transform;
-      const base: IAt<IAutoMovieMotionFrameSample | null, Input> = of(
-        mirror.of,
-      );
-      const normal: IAutoMovieVector3 = facing(plane);
-      const reflected: (
-        frame: IAutoMovieRigidTransform,
-      ) => IAutoMovieRigidTransform = prepareReflect(plane);
-      function mirrored(v: IAutoMovieVector3): IAutoMovieVector3 {
-        return AutoMovieEngineVector3.subtract(
-          v,
-          AutoMovieEngineVector3.scale(
-            normal,
-            2 * AutoMovieEngineVector3.dot(v, normal),
-          ),
-        );
-      }
-      return (t: number, input?: Input): IAutoMovieMotionFrameSample | null => {
-        const here: IAutoMovieMotionFrameSample | null = base(t, input);
-        if (here === null) return null;
-        return {
-          transform: reflected(here.transform),
-          velocity: mirrored(here.velocity),
-          angularVelocity: AutoMovieEngineVector3.scale(
-            mirrored(here.angularVelocity),
-            -1,
-          ),
-          acceleration: mirrored(here.acceleration),
-        };
-      };
-    };
-  }
-  const entity: string = shape.entity ?? scope.actor;
-  const rated: IAutoMovieMotionEntityReader.ITarget =
-    shape.type === "root"
-      ? { type: "root" }
-      : shape.type === "link"
-        ? { type: "link", link: shape.link }
-        : shape.type === "segment"
-          ? {
-              type: "segment",
-              link: shape.link,
-              share: shape.share,
-              ...(shape.face === undefined ? {} : { face: shape.face }),
-            }
-          : { type: "site", site: shape.site };
-  let rate: IAt<IAutoMovieMotionFrameSample | null, Input> | undefined;
-  const sample = (t: number, input?: Input): IAutoMovieMotionFrameSample | null => {
-    const bound: IAt<IAutoMovieMotionFrameSample | null, Input> = (rate ??=
-      scope.reader(entity).rate(rated));
-    return input === undefined ? bound(t) : bound(t, input);
-  };
-  return (): IAt<IAutoMovieMotionFrameSample | null, Input> => sample;
+/** Bind a named reader and deliver its refusal on the original read path. */
+function bindLeaf<Value, Input>(
+  bind: () => IAt<Value, Input>,
+): IAt<Value, Input> {
+  const read = captureBinding(bind);
+  return (t, input) => (input === undefined ? read()(t) : read()(t, input));
 }
 
-/*
- * A frame turned right-handed by `degrees` about the line through `from`
- * toward `to`: its origin `a + R (p - a)` and its rotation `R q`, `R` the
- * axis-angle rotation. A line of no length has no axis and is refused.
- */
-function prepareTurnAbout(
-  degrees: number,
-): (
-  frame: IAutoMovieRigidTransform,
+function captureBinding<Value>(bind: () => Value): () => Value {
+  try {
+    const bound = bind();
+    return () => bound;
+  } catch (error) {
+    return (): never => {
+      throw error;
+    };
+  }
+}
+
+function copyTransform(
+  transform: IAutoMovieRigidTransform,
+): IAutoMovieRigidTransform {
+  return {
+    position: AutoMovieEngineVector3.copy(transform.position),
+    rotation: AutoMovieEngineQuaternion.copy(transform.rotation),
+  };
+}
+
+function copySample(
+  sample: IAutoMovieMotionFrameSample,
+): IAutoMovieMotionFrameSample {
+  return {
+    transform: copyTransform(sample.transform),
+    velocity: AutoMovieEngineVector3.copy(sample.velocity),
+    angularVelocity: AutoMovieEngineVector3.copy(sample.angularVelocity),
+    acceleration: AutoMovieEngineVector3.copy(sample.acceleration),
+  };
+}
+
+type FrameTarget = IAutoMovieMotionFrameTarget.IEntity;
+type FrameMode = "transform" | "sample" | "fixed" | "center" | "neighbor";
+type IBindFrame<Input> = (values: FrameTarget) => IFrameBinding<Input>;
+type IReadFrame<Input> = IAt<IAutoMovieRigidTransform, Input>;
+type IReadRate<Input> = IAt<IAutoMovieMotionFrameSample | null, Input>;
+
+interface IFramePlan<Input> {
+  still: boolean;
+  bind(values: FrameTarget, mode: FrameMode): IFrameBinding<Input>;
+}
+
+interface IFrameBinding<Input> {
+  at: IReadFrame<Input>;
+  rate?: IReadRate<Input>;
+  neighbor?: IBindFrame<Input>;
+}
+
+interface IEntityBinding<Input> {
+  entity: string;
+  first?: IEntityBinding<Input>;
+  read?: () => AutoMovieEngineMotionFrame.IReader<Input>;
+  bind(read: () => AutoMovieEngineMotionFrame.IReader<Input>): void;
+}
+
+type IRegisterFrame<Input> = (binding: IEntityBinding<Input>) => void;
+
+/** Resolve each authored entity once, in the order it occurs in the shape. */
+function prepareFrame<Input>(
+  scope: AutoMovieEngineMotionFrame.IScope<Input>,
+  shape: FrameTarget,
+): IFramePlan<Input> {
+  const requests: IEntityBinding<Input>[] = [];
+  const plan = compileFrame<Input>(scope.actor, shape, (request) => {
+    requests.push(request);
+  });
+  const sorted = requests
+    .slice()
+    .sort((a, b) => (a.entity < b.entity ? -1 : a.entity > b.entity ? 1 : 0));
+  let first: IEntityBinding<Input> | undefined;
+  for (const request of sorted) {
+    if (first?.entity !== request.entity) first = request;
+    else request.first = first;
+  }
+  for (const request of requests) {
+    const entity = request.entity;
+    const read =
+      request.first === undefined
+        ? (request.read = captureBinding(() => scope.reader(entity)))
+        : request.first.read!;
+    request.bind(read);
+  }
+  return plan;
+}
+
+/** Compile the shape; each value binding supplies only this read's parameters. */
+function compileFrame<Input>(
+  actor: string,
+  shape: FrameTarget,
+  register: IRegisterFrame<Input>,
+): IFramePlan<Input> {
+  switch (shape.type) {
+    case "world":
+      return {
+        still: true,
+        bind(values, mode) {
+          const transform = (values as Extract<FrameTarget, { type: "world" }>)
+            .transform;
+          const fixed =
+            mode === "transform" || mode === "neighbor"
+              ? transform
+              : copyTransform(transform);
+          return {
+            at: () => fixed,
+            neighbor:
+              mode === "center"
+                ? (next) => this.bind(next, "neighbor")
+                : undefined,
+          };
+        },
+      };
+    case "offset": {
+      const of = compileFrame(actor, shape.of, register);
+      const axes = shape.axes ?? "of";
+      return {
+        still: of.still,
+        bind(values, mode) {
+          const offset = values as Extract<FrameTarget, { type: "offset" }>;
+          const base = of.bind(
+            offset.of,
+            axes === "of" ? withoutRate(mode) : mode,
+          );
+          function bindOffset(
+            value: typeof offset,
+            child: IFrameBinding<Input>,
+            use: FrameMode,
+          ): IFrameBinding<Input> {
+            const transform =
+              use === "transform" || use === "neighbor"
+                ? value.transform
+                : copyTransform(value.transform);
+            const compose = prepareCompose(transform, value.axes ?? "of");
+            const at: IReadFrame<Input> = (t, input) =>
+              compose(child.at(t, input));
+            const rate: IReadRate<Input> | undefined =
+              child.rate === undefined
+                ? undefined
+                : (t, input) => {
+                    const here = child.rate!(t, input);
+                    return here === null
+                      ? null
+                      : { ...here, transform: compose(here.transform) };
+                  };
+            return bindFrame(of.still, use, at, rate, (next) => {
+              const value = next as typeof offset;
+              return bindOffset(value, child.neighbor!(value.of), "neighbor");
+            });
+          }
+          return bindOffset(offset, base, mode);
+        },
+      };
+    }
+    case "surfacePatch": {
+      type Patch = IAutoMovieMotionFrameTargetSurfacePatch<FrameTarget>;
+      const of = compileFrame(actor, shape.of, register);
+      const toward =
+        shape.placement.type === "nearest"
+          ? compileFrame(actor, shape.placement.toward, register)
+          : undefined;
+      const still = of.still && (toward?.still ?? true);
+      return {
+        still,
+        bind(values, mode) {
+          const patch = values as Patch;
+          const childMode = withoutRate(mode);
+          const base = of.bind(patch.of, childMode);
+          const origin =
+            patch.placement.type === "nearest"
+              ? toward!.bind(patch.placement.toward, childMode)
+              : undefined;
+          function bindPatch(
+            value: Patch,
+            base: IFrameBinding<Input>,
+            origin: IFrameBinding<Input> | undefined,
+            use: FrameMode,
+          ): IFrameBinding<Input> {
+            const placement = value.placement;
+            let at: IReadFrame<Input>;
+            if (placement.type === "offset") {
+              const offset = prepareMotionFrameSurfaceOffset(placement);
+              at = (t, input) => offset(base.at(t, input));
+            } else {
+              const nearest = prepareMotionFrameSurfaceNearest(
+                placement.radius,
+              );
+              at = (t, input) =>
+                nearest(base.at(t, input), origin!.at(t, input).position);
+            }
+            return bindFrame(still, use, at, undefined, (next) => {
+              const value = next as Patch;
+              const child = base.neighbor!(value.of);
+              const toward =
+                value.placement.type === "nearest"
+                  ? origin!.neighbor!(value.placement.toward)
+                  : undefined;
+              return bindPatch(value, child, toward, "neighbor");
+            });
+          }
+          return bindPatch(patch, base, origin, mode);
+        },
+      };
+    }
+    case "mirror": {
+      const of = compileFrame(actor, shape.of, register);
+      const plane = compileFrame(actor, shape.plane, register);
+      const still = of.still && plane.still;
+      const fixedPlane = shape.plane.type === "world";
+      return {
+        still,
+        bind(values, mode) {
+          const mirror = values as Extract<FrameTarget, { type: "mirror" }>;
+          const base = of.bind(
+            mirror.of,
+            fixedPlane ? mode : withoutRate(mode),
+          );
+          const glass = plane.bind(mirror.plane, withoutRate(mode));
+          function bindMirror(
+            base: IFrameBinding<Input>,
+            glass: IFrameBinding<Input>,
+            use: FrameMode,
+            center?: {
+              rotation: IAutoMovieQuaternion;
+              halfTurn: IAutoMovieQuaternion;
+            },
+          ): IFrameBinding<Input> {
+            let at: IReadFrame<Input>;
+            let rate: IReadRate<Input> | undefined;
+            let prepared: typeof center;
+            if (
+              plane.still &&
+              (use === "sample" || use === "fixed" || fixedPlane)
+            ) {
+              const read = captureBinding(() => {
+                const frame = glass.at(0);
+                const rotation = frame.rotation;
+                const halfTurn =
+                  center !== undefined &&
+                  sameRotation(rotation, center.rotation)
+                    ? center.halfTurn
+                    : mirrorHalfTurn(frame);
+                return { origin: frame.position, rotation, halfTurn };
+              });
+              if (use === "center") prepared = read();
+              at = (t, input) => {
+                const frame = base.at(t, input);
+                const { origin, halfTurn } = read();
+                return reflect(frame, origin, halfTurn);
+              };
+              if (base.rate !== undefined)
+                rate = (t, input) => {
+                  const here = base.rate!(t, input);
+                  if (here === null) return null;
+                  const { origin, halfTurn } = read();
+                  return reflectSample(here, origin, halfTurn);
+                };
+            } else
+              at = (t, input) => {
+                const frame = base.at(t, input);
+                const mirror = glass.at(t, input);
+                return reflect(frame, mirror.position, mirrorHalfTurn(mirror));
+              };
+            return bindFrame(still, use, at, rate, (next) => {
+              const value = next as typeof mirror;
+              return bindMirror(
+                base.neighbor!(value.of),
+                glass.neighbor!(value.plane),
+                "neighbor",
+                prepared,
+              );
+            });
+          }
+          return bindMirror(base, glass, mode);
+        },
+      };
+    }
+    case "turn": {
+      const of = compileFrame(actor, shape.of, register);
+      const from = compileFrame(actor, shape.from, register);
+      const to = compileFrame(actor, shape.to, register);
+      const still = of.still && from.still && to.still;
+      return {
+        still,
+        bind(values, mode) {
+          const turn = values as Extract<FrameTarget, { type: "turn" }>;
+          const childMode = withoutRate(mode);
+          const base = of.bind(turn.of, childMode);
+          const tail = from.bind(turn.from, childMode);
+          const head = to.bind(turn.to, childMode);
+          function bindTurn(
+            value: typeof turn,
+            base: IFrameBinding<Input>,
+            tail: IFrameBinding<Input>,
+            head: IFrameBinding<Input>,
+            use: FrameMode,
+            center?: IPreparedTurn,
+          ): IFrameBinding<Input> {
+            const degrees = value.degrees;
+            const angle =
+              center?.degrees === degrees ? center : prepareTurnAngle(degrees);
+            let at: IReadFrame<Input>;
+            if (
+              (use === "sample" || use === "fixed") &&
+              from.still &&
+              to.still
+            ) {
+              const line = captureBinding(() => {
+                const origin = tail.at(0).position;
+                return {
+                  origin,
+                  rotation: turnRotation(origin, head.at(0).position, angle),
+                };
+              });
+              at = (t, input) => {
+                const frame = base.at(t, input);
+                const { origin, rotation } = line();
+                return turnAbout(frame, origin, rotation);
+              };
+            } else {
+              at = (t, input) => {
+                const frame = base.at(t, input);
+                const origin = tail.at(t, input).position;
+                return turnAbout(
+                  frame,
+                  origin,
+                  turnRotation(origin, head.at(t, input).position, angle),
+                );
+              };
+            }
+            return bindFrame(still, use, at, undefined, (next) => {
+              const value = next as typeof turn;
+              return bindTurn(
+                value,
+                base.neighbor!(value.of),
+                tail.neighbor!(value.from),
+                head.neighbor!(value.to),
+                "neighbor",
+                angle,
+              );
+            });
+          }
+          return bindTurn(turn, base, tail, head, mode);
+        },
+      };
+    }
+    default: {
+      const { entity = actor, ...target } = shape;
+      let at: IReadFrame<Input>;
+      let read: () => AutoMovieEngineMotionFrame.IReader<Input>;
+      register({
+        entity,
+        bind(bound) {
+          read = bound;
+          at = bindLeaf(() => {
+            const reader = bound();
+            switch (target.type) {
+              case "root":
+                return (t, input) =>
+                  input === undefined ? reader.root(t) : reader.root(t, input);
+              case "link":
+                return reader.link(target.link);
+              case "segment":
+                return reader.segment(target.link, target.share, target.face);
+              case "site":
+                return reader.site(target.site);
+            }
+          });
+        },
+      });
+      return {
+        still: false,
+        bind(_values, mode) {
+          return {
+            at,
+            rate:
+              mode === "sample"
+                ? bindLeaf(() => read().rate(target))
+                : undefined,
+            neighbor:
+              mode === "center"
+                ? (next) => this.bind(next, "neighbor")
+                : undefined,
+          };
+        },
+      };
+    }
+  }
+}
+
+function withoutRate(mode: FrameMode): FrameMode {
+  return mode === "sample" ? "fixed" : mode;
+}
+
+/** Evaluate a still composition once and defer its geometric refusal to read. */
+function bindFrame<Input>(
+  still: boolean,
+  mode: FrameMode,
+  at: IReadFrame<Input>,
+  rate: IReadRate<Input> | undefined,
+  neighbor: IBindFrame<Input>,
+): IFrameBinding<Input> {
+  if (still && (mode === "sample" || mode === "fixed"))
+    return { at: captureBinding(() => at(0)) };
+  return { at, rate, neighbor: mode === "center" ? neighbor : undefined };
+}
+
+function sameRotation(
+  a: IAutoMovieQuaternion,
+  b: IAutoMovieQuaternion,
+): boolean {
+  return a.x === b.x && a.y === b.y && a.z === b.z && a.w === b.w;
+}
+
+function reflectSample(
+  sample: IAutoMovieMotionFrameSample,
+  origin: IAutoMovieVector3,
+  normal: IAutoMovieQuaternion,
+): IAutoMovieMotionFrameSample {
+  function mirrored(v: IAutoMovieVector3): IAutoMovieVector3 {
+    return AutoMovieEngineVector3.subtract(
+      v,
+      AutoMovieEngineVector3.scale(
+        normal,
+        2 * AutoMovieEngineVector3.dot(v, normal),
+      ),
+    );
+  }
+  return {
+    transform: reflect(sample.transform, origin, normal),
+    velocity: mirrored(sample.velocity),
+    angularVelocity: AutoMovieEngineVector3.scale(
+      mirrored(sample.angularVelocity),
+      -1,
+    ),
+    acceleration: mirrored(sample.acceleration),
+  };
+}
+
+interface IPreparedTurn {
+  degrees: number;
+  sine: number;
+  cosine: number;
+}
+
+/** Prepare the angle independently of the axis through the timed endpoints. */
+function prepareTurnAngle(degrees: number): IPreparedTurn {
+  // Godot 7c97c297793ce, core/math/quaternion.cpp, Quaternion(axis, angle).
+  const half: number = (degrees * AutoMovieEngineQuaternion.DEG2RAD) / 2;
+  return { degrees, sine: Math.sin(half), cosine: Math.cos(half) };
+}
+
+/* Prepare the line rotation, refusing coincident endpoints. */
+function turnRotation(
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
-) => IAutoMovieRigidTransform {
-  return (
-    frame: IAutoMovieRigidTransform,
-    from: IAutoMovieVector3,
-    to: IAutoMovieVector3,
-  ): IAutoMovieRigidTransform => {
-    const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
-    const length: number = AutoMovieEngineVector3.length(line);
-    if (!(length > 0))
-      throw new RangeError(
-        "a turn frame needs its from and to targets apart; fix: name two targets at different points",
-      );
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
-      AutoMovieEngineVector3.scale(line, 1 / length),
-    )(degrees);
-    return {
-      position: AutoMovieEngineVector3.add(
-        from,
-        AutoMovieEngineQuaternion.rotateVector(
-          turn,
-          AutoMovieEngineVector3.subtract(frame.position, from),
-        ),
+  angle: IPreparedTurn,
+): IAutoMovieQuaternion {
+  const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
+  const length: number = AutoMovieEngineVector3.length(line);
+  if (!(length > 0))
+    throw new RangeError(
+      "a turn frame needs its from and to targets apart; fix: name two targets at different points",
+    );
+  return {
+    x: (line.x / length) * angle.sine,
+    y: (line.y / length) * angle.sine,
+    z: (line.z / length) * angle.sine,
+    w: angle.cosine,
+  };
+}
+
+function turnAbout(
+  frame: IAutoMovieRigidTransform,
+  from: IAutoMovieVector3,
+  turn: IAutoMovieQuaternion,
+): IAutoMovieRigidTransform {
+  return {
+    position: AutoMovieEngineVector3.add(
+      from,
+      AutoMovieEngineQuaternion.rotateVector(
+        turn,
+        AutoMovieEngineVector3.subtract(frame.position, from),
       ),
-      rotation: AutoMovieEngineQuaternion.multiply(turn, frame.rotation),
-    };
+    ),
+    rotation: AutoMovieEngineQuaternion.multiply(turn, frame.rotation),
   };
 }
 
@@ -637,10 +797,7 @@ function prepareDifference(
  */
 function prepareTurnRate(
   span: number,
-): (
-  from: IAutoMovieQuaternion,
-  to: IAutoMovieQuaternion,
-) => IAutoMovieVector3 {
+): (from: IAutoMovieQuaternion, to: IAutoMovieQuaternion) => IAutoMovieVector3 {
   return (
     from: IAutoMovieQuaternion,
     to: IAutoMovieQuaternion,
@@ -656,23 +813,24 @@ function prepareTurnRate(
       z: delta.z * sign,
     };
     const sine: number = AutoMovieEngineVector3.length(vector);
-    if (sine === 0) return STILL;
+    if (sine === 0) return AutoMovieEngineVector3.copy(STILL);
     const angle: number = 2 * Math.atan2(sine, delta.w * sign);
     return AutoMovieEngineVector3.scale(vector, angle / (sine * span));
   };
 }
 
 /*
- * A frame's +Y in the world, the normal of a mirror plane.
+ * The mirror plane's world +Y normal as a half-turn quaternion.
  */
-function facing(frame: IAutoMovieRigidTransform): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.normalize(
+function mirrorHalfTurn(frame: IAutoMovieRigidTransform): IAutoMovieQuaternion {
+  const normal = AutoMovieEngineVector3.normalize(
     AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
       x: 0,
       y: 1,
       z: 0,
     }),
   );
+  return { ...normal, w: 0 };
 }
 
 /*
@@ -681,29 +839,26 @@ function facing(frame: IAutoMovieRigidTransform): IAutoMovieVector3 {
  * −(half turn about X), so H·R·diag(−1, 1, 1) is the proper rotation
  * q_n·q·q_x with q_n = (n, 0) and q_x = (1, 0, 0, 0).
  */
-function prepareReflect(
-  mirror: IAutoMovieRigidTransform,
-): (frame: IAutoMovieRigidTransform) => IAutoMovieRigidTransform {
-  const n: IAutoMovieVector3 = facing(mirror);
-  const halfTurn: IAutoMovieQuaternion = { x: n.x, y: n.y, z: n.z, w: 0 };
-  const flip: IAutoMovieQuaternion = { x: 1, y: 0, z: 0, w: 0 };
-  return (frame: IAutoMovieRigidTransform): IAutoMovieRigidTransform => {
-    const depth: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(frame.position, mirror.position),
-      n,
-    );
-    return {
-      position: AutoMovieEngineVector3.subtract(
-        frame.position,
-        AutoMovieEngineVector3.scale(n, 2 * depth),
+function reflect(
+  frame: IAutoMovieRigidTransform,
+  origin: IAutoMovieVector3,
+  halfTurn: IAutoMovieQuaternion,
+): IAutoMovieRigidTransform {
+  const depth: number = AutoMovieEngineVector3.dot(
+    AutoMovieEngineVector3.subtract(frame.position, origin),
+    halfTurn,
+  );
+  return {
+    position: AutoMovieEngineVector3.subtract(
+      frame.position,
+      AutoMovieEngineVector3.scale(halfTurn, 2 * depth),
+    ),
+    rotation: AutoMovieEngineQuaternion.normalize(
+      AutoMovieEngineQuaternion.multiply(
+        AutoMovieEngineQuaternion.multiply(halfTurn, frame.rotation),
+        FLIP_X,
       ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(halfTurn, frame.rotation),
-          flip,
-        ),
-      ),
-    };
+    ),
   };
 }
 

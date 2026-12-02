@@ -25,8 +25,8 @@ Keep subjects simple and motion detailed.
 
 Realize the screenplay in code.
 
-- Take every outcome from the screenplay.
-- [Comment each value](.agents/skills/development/modules.md#documenting-source) with what it realizes and where that comes from.
+- Develop [staging](.agents/skills/motion/staging.md#reading-the-scene) from screenplay decisions.
+- [Trace authored values and choices](.agents/skills/development/modules.md#documenting-source).
 - [Prepare motion once in stages](.agents/skills/motion/laws/law-design.md#pose-by-time) and sample it by time.
 - Compute physics only for the response, parts and time the scene needs.
 

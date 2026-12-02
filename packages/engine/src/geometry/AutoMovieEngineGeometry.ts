@@ -1689,10 +1689,16 @@ export namespace AutoMovieEngineGeometry {
    * operations and false through blocked. Winding is immaterial and shared
    * edges qualify for either neighbour.
    *
-   * @param mesh Resident triangle mesh, copied into the index.
+   * The index splits triangles by the median along the widest centroid axis,
+   * following PBRT v3's EqualCounts build. Each query owns its traversal stack
+   * and reads the prepared bounds and edges.
+   *
+   * @param mesh Resident triangle mesh in local metres, copied into the index.
    * @returns Nearest travel, attributed hit and blocked reads over one index.
    * @throws Error for malformed geometry or ray queries, or unrepresentable
    *   triangle intersection arithmetic.
+   * @see https://github.com/mmp/pbrt-v3/blob/13d871faae88233b327d04cda24022b8bb0093ee/src/accelerators/bvh.cpp#L294
+   * @see https://github.com/mmp/pbrt-v3/blob/13d871faae88233b327d04cda24022b8bb0093ee/src/accelerators/bvh.cpp#L662
    */
   export function createMeshRayCaster(
     mesh: IAutoMovieMesh,
@@ -1704,7 +1710,9 @@ export namespace AutoMovieEngineGeometry {
     const count: number = indices.length / 3;
     const tree: IRayHierarchy = buildRayHierarchy(mesh.positions, indices);
     const { box, leftChild, rightChild, first, span, order, edge } = tree;
-    const stack: Int32Array = new Int32Array(Math.max(64, 2 * leftChild.length));
+    // A median split halves the range rounded up. Depth-first traversal needs
+    // room for the root and at most one pending sibling per descent.
+    const stackCapacity: number = 1 + Math.ceil(Math.log2(Math.max(1, count)));
     function cast(
       origin: readonly number[],
       direction: readonly number[],
@@ -1769,6 +1777,7 @@ export namespace AutoMovieEngineGeometry {
       let best: number = maximum;
       let bestTriangle: number = Infinity;
       let found: boolean = false;
+      const stack: number[] = new Array<number>(stackCapacity);
       let top: number = 0;
       stack[top++] = 0;
       while (top > 0) {
@@ -8407,9 +8416,7 @@ function buildRayHierarchy(
           positions[3 * indices[3 * t + k]! + axis]!;
   const order: Int32Array = new Int32Array(count);
   for (let t: number = 0; t < count; ++t) order[t] = t;
-  // Each triangle's centroid, read once: the split's sort compares them
-  // O(n log n) times per level, and pbrt keeps them in its build primitives
-  // the same way (pbrt-v4 `BVHPrimitive::Centroid`).
+  // Each triangle's centroid is fixed for all levels of the build.
   const centroids: Float64Array = new Float64Array(3 * count);
   for (let t: number = 0; t < count; ++t)
     for (let axis: number = 0; axis < 3; ++axis)
@@ -8419,7 +8426,12 @@ function buildRayHierarchy(
   const right: number[] = [];
   const start: number[] = [];
   const size: number[] = [];
-  function build(from: number, to: number): number {
+  function build(
+    from: number,
+    to: number,
+    priorAxes: readonly number[],
+    priorCompare?: (a: number, b: number) => number,
+  ): number {
     const node: number = left.length;
     const low: number[] = [Infinity, Infinity, Infinity];
     const high: number[] = [-Infinity, -Infinity, -Infinity];
@@ -8447,19 +8459,37 @@ function buildRayHierarchy(
     for (let candidate: number = 1; candidate < 3; candidate++)
       if (chigh[candidate]! - clow[candidate]! > chigh[axis]! - clow[axis]!)
         axis = candidate;
-    if (to - from <= 4 || chigh[axis]! - clow[axis]! <= 0) return node;
-    const sorted: number[] = Array.from(order.subarray(from, to)).sort(
-      (a: number, b: number): number =>
-        centroids[3 * a + axis]! - centroids[3 * b + axis]!,
-    );
-    order.set(sorted, from);
-    const middle: number = from + ((to - from) >> 1);
-    left[node] = build(from, middle);
-    right[node] = build(middle, to);
+    if (to - from <= 4 || chigh[axis]! - clow[axis]! <= 0) {
+      if (priorCompare !== undefined && to - from > 1)
+        // Leaf order affects the raw sign of tied zero travel and early exits.
+        order.subarray(from, to).sort(priorCompare);
+      return node;
+    }
+    // PBRT v3 BVHAccel::recursiveBuild (EqualCounts) partitions at the median.
+    // A stable sort would retain the parent order at equal centroids. Its key
+    // is the most recent split axis first, with original ordinal as the last
+    // tie break. Keep that key so the children have the same membership.
+    const axes: readonly number[] = [
+      axis,
+      ...priorAxes.filter((prior: number): boolean => prior !== axis),
+    ];
+    const compare = (a: number, b: number): number => {
+      for (const dimension of axes) {
+        const x: number = centroids[3 * a + dimension]!;
+        const y: number = centroids[3 * b + dimension]!;
+        if (x < y) return -1;
+        if (x > y) return 1;
+      }
+      return a - b;
+    };
+    const middle: number = from + Math.floor((to - from) / 2);
+    partitionRayOrdinals(order, middle, from, to - 1, compare);
+    left[node] = build(from, middle, axes, compare);
+    right[node] = build(middle, to, axes, compare);
     size[node] = 0;
     return node;
   }
-  if (count > 0) build(0, count);
+  if (count > 0) build(0, count, []);
   const edge: Float64Array = new Float64Array(9 * count);
   for (let i: number = 0; i < count; ++i) {
     const c: number = 9 * order[i]!;
@@ -8478,6 +8508,80 @@ function buildRayHierarchy(
     order,
     edge,
   };
+}
+
+/*
+ * Partition the inclusive ordinal range at its nth element in place.
+ *
+ * Floyd–Rivest selection adapted from mourner/quickselect, index.js,
+ * c26429fd0a6f7b63b48a269e04748c34e8c0c5f4.
+ *
+ * ISC License
+ * Copyright (c) 2024, Vladimir Agafonkin
+ * Permission to use, copy, modify, and/or distribute this software for any purpose
+ * with or without fee is hereby granted, provided that the above copyright notice
+ * and this permission notice appear in all copies.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+ * REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+ * FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+ * INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+ * OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+ * TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+ * THIS SOFTWARE.
+ */
+function partitionRayOrdinals(
+  order: Int32Array,
+  nth: number,
+  left: number,
+  right: number,
+  compare: (a: number, b: number) => number,
+): void {
+  while (left < right) {
+    if (right - left > 600) {
+      const count: number = right - left + 1;
+      const rank: number = nth - left + 1;
+      const logCount: number = Math.log(count);
+      const sample: number = 0.5 * Math.exp((2 * logCount) / 3);
+      const deviation: number =
+        0.5 *
+        Math.sqrt((logCount * sample * (count - sample)) / count) *
+        (rank < count / 2 ? -1 : 1);
+      const low: number = Math.max(
+        left,
+        Math.floor(nth - (rank * sample) / count + deviation),
+      );
+      const high: number = Math.min(
+        right,
+        Math.floor(nth + ((count - rank) * sample) / count + deviation),
+      );
+      partitionRayOrdinals(order, nth, low, high, compare);
+    }
+
+    const pivot: number = order[nth]!;
+    let i: number = left;
+    let j: number = right;
+    swapRayOrdinals(order, left, nth);
+    if (compare(order[right]!, pivot) > 0) swapRayOrdinals(order, left, right);
+    while (i < j) {
+      swapRayOrdinals(order, i, j);
+      ++i;
+      --j;
+      while (compare(order[i]!, pivot) < 0) ++i;
+      while (compare(order[j]!, pivot) > 0) --j;
+    }
+    if (compare(order[left]!, pivot) === 0) swapRayOrdinals(order, left, j);
+    else swapRayOrdinals(order, ++j, right);
+    if (j <= nth) left = j + 1;
+    if (nth <= j) right = j - 1;
+  }
+}
+
+/* Swap two entries of the ordinal range during partitioning. */
+function swapRayOrdinals(order: Int32Array, i: number, j: number): void {
+  const ordinal: number = order[i]!;
+  order[i] = order[j]!;
+  order[j] = ordinal;
 }
 
 /*

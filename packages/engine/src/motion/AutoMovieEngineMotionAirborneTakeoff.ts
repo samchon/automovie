@@ -1,5 +1,6 @@
 import type {
   IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
   IAutoMovieSolveAirborneTakeoff,
   IAutoMovieVector3,
@@ -25,6 +26,15 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
   export const HALVINGS: number = 10;
   /** Default angular residual tolerance, radians. */
   export const TOLERANCE: number = 2 * Math.PI * 0.01;
+
+  /** Which bound the returned flight misses. */
+  export type MissedBound = "residual" | "momentum" | "residual-and-momentum";
+
+  /** One judged flight and the bounds it meets at touchdown. */
+  export interface ISolution extends IAutoMovieSolveAirborneTakeoff.ISolution {
+    /** The missed bound, or null when both bounds hold. */
+    readonly missed: MissedBound | null;
+  }
 
   /**
    * Adaptive Simpson integration of a shooting seed's vector integrand.
@@ -53,19 +63,14 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
     /*
      * One leaf's samples, half rules and corrected integral/error vectors.
      */
-    interface IPanel {
-      /*
-       * Start, seconds.
-       */
-      a: number;
-
+    interface IPanel extends AirborneQuadratureAggregateTypes.IPanel {
       /*
        * End, seconds.
        */
-      b: number;
+      end: number;
 
       /*
-       * Integrand at a.
+       * Integrand at start.
        */
       fa: readonly number[];
 
@@ -75,7 +80,7 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
       fm: readonly number[];
 
       /*
-       * Integrand at b.
+       * Integrand at the end.
        */
       fb: readonly number[];
 
@@ -98,24 +103,15 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
        * Right half's Simpson integral.
        */
       right: number[];
-
-      /*
-       * Richardson-corrected integral.
-       */
-      value: number[];
-
-      /*
-       * Absolute componentwise Richardson error estimates.
-       */
-      error: number[];
     }
-    if (props.t1 <= props.t0)
+    const { start, end, tolerance, components }: IQuadratureProps = props;
+    if (end <= start)
       throw new Error("AirborneTakeoffQuadrature needs a forward interval");
-    if (props.tolerance < 0)
+    if (tolerance < 0)
       throw new Error(
         "AirborneTakeoffQuadrature needs a nonnegative error budget",
       );
-    const first: readonly number[] = props.read(props.t0);
+    const first: readonly number[] = props.read(start);
     const dimensions: number = first.length;
     function admit(value: readonly number[], t: number): readonly number[] {
       if (dimensions === 0 || value.length !== dimensions)
@@ -128,36 +124,36 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
       return admit(props.read(t), t);
     }
     function simpson(
-      a: number,
-      b: number,
+      start: number,
+      end: number,
       fa: readonly number[],
       fm: readonly number[],
       fb: readonly number[],
     ): number[] {
+      const scale: number = (end - start) / 6;
       return fa.map(
-        (v: number, i: number): number =>
-          ((b - a) / 6) * (v + 4 * fm[i]! + fb[i]!),
+        (v: number, i: number): number => scale * (v + 4 * fm[i]! + fb[i]!),
       );
     }
     function panel(
-      a: number,
-      b: number,
+      start: number,
+      end: number,
       fa: readonly number[],
       fm: readonly number[],
       fb: readonly number[],
       coarse: readonly number[],
     ): IPanel {
-      const m: number = a + (b - a) / 2;
-      const l: number = a + (m - a) / 2;
-      const r: number = m + (b - m) / 2;
-      if (a >= l || l >= m || m >= r || r >= b)
+      const m: number = start + (end - start) / 2;
+      const l: number = start + (m - start) / 2;
+      const r: number = m + (end - m) / 2;
+      if (start >= l || l >= m || m >= r || r >= end)
         throw new Error(
-          `AirborneTakeoffQuadrature cannot resolve ${a} to ${b} s`,
+          `AirborneTakeoffQuadrature cannot resolve ${start} to ${end} s`,
         );
       const fl: readonly number[] = read(l);
       const fr: readonly number[] = read(r);
-      const left: number[] = simpson(a, m, fa, fl, fm);
-      const right: number[] = simpson(m, b, fm, fr, fb);
+      const left: number[] = simpson(start, m, fa, fl, fm);
+      const right: number[] = simpson(m, end, fm, fr, fb);
       const delta: number[] = left.map(
         (v: number, i: number): number => (v + right[i]! - coarse[i]!) / 15,
       );
@@ -166,8 +162,8 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
       );
 
       return {
-        a,
-        b,
+        start,
+        end,
         fa,
         fm,
         fb,
@@ -185,29 +181,28 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
         ),
       };
     }
-    const fa: readonly number[] = admit(first, props.t0);
-    const fm: readonly number[] = read(props.t0 + (props.t1 - props.t0) / 2);
-    const fb: readonly number[] = read(props.t1);
+    const fa: readonly number[] = admit(first, start);
+    const fm: readonly number[] = read(start + (end - start) / 2);
+    const fb: readonly number[] = read(end);
     // Each component's magnitude the roundoff test reads: the coarse Simpson
     // integral of its absolute value over the whole interval.
     const scale: readonly number[] = simpson(
-      props.t0,
-      props.t1,
+      start,
+      end,
       fa.map(Math.abs),
       fm.map(Math.abs),
       fb.map(Math.abs),
     );
     const leaves: IPanel[] = [
       panel(
-        props.t0,
-        props.t1,
+        start,
+        end,
         fa,
         fm,
         fb,
-        simpson(props.t0, props.t1, fa, fm, fb),
+        simpson(start, end, fa, fm, fb),
       ),
     ];
-    const { components }: IQuadratureProps = props;
     if (components !== undefined) {
       const aggregate: AirborneQuadratureAggregateTypes.IAggregate<IPanel> =
         prepareAirborneQuadratureAggregate(leaves[0]!, components);
@@ -225,7 +220,7 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
           );
         const weighed: AirborneQuadratureAggregateTypes.IWeighed<IPanel> =
           aggregate.prepareWeighed(tree, weights);
-        if (weighed.estimate(rounding) <= props.tolerance) return [...value];
+        if (weighed.estimate(rounding) <= tolerance) return [...value];
         const worst: AirborneQuadratureAggregateTypes.IPlace<IPanel> =
           weighed.worst();
         const selected: IPanel = worst.leaf.panel;
@@ -237,12 +232,12 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
           )
         )
           return [...value];
-        const middle: number = selected.a + (selected.b - selected.a) / 2;
+        const middle: number = selected.start + (selected.end - selected.start) / 2;
         tree = aggregate.replace(
           tree,
           worst,
           panel(
-            selected.a,
+            selected.start,
             middle,
             selected.fa,
             selected.fl,
@@ -251,7 +246,7 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
           ),
           panel(
             middle,
-            selected.b,
+            selected.end,
             selected.fm,
             selected.fr,
             selected.fb,
@@ -284,14 +279,14 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
           worst = i;
         }
       }
-      if (estimate <= props.tolerance) return value;
+      if (estimate <= tolerance) return value;
       const leaf: IPanel = leaves[worst]!;
-      const m: number = leaf.a + (leaf.b - leaf.a) / 2;
+      const m: number = leaf.start + (leaf.end - leaf.start) / 2;
       leaves.splice(
         worst,
         1,
-        panel(leaf.a, m, leaf.fa, leaf.fl, leaf.fm, leaf.left),
-        panel(m, leaf.b, leaf.fm, leaf.fr, leaf.fb, leaf.right),
+        panel(leaf.start, m, leaf.fa, leaf.fl, leaf.fm, leaf.left),
+        panel(m, leaf.end, leaf.fm, leaf.fr, leaf.fb, leaf.right),
       );
     }
   }
@@ -338,13 +333,14 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
    * search's own solution is that flight.
    * @param props The shape's history, the flight, the take-off frame, the request
    * and its bounds.
-   * @returns The momentum, its residual and whether the request is met.
+   * @returns The judged flight, its world momentum and its residual in
+   * revolutions. A miss names the bound that the judged flight exceeds.
    * When the flight or the tolerance is not positive, or the shape history's
    * linearized take-off cannot be solved.
    */
   export function prepareSolve(
     props: IAutoMovieSolveAirborneTakeoff.IProps,
-  ): IAutoMovieSolveAirborneTakeoff.ISolution {
+  ): ISolution {
     const flight: number = props.end - props.start;
     if (flight <= 0)
       throw new Error(`The take-off needs a positive flight, got ${flight}`);
@@ -530,6 +526,15 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
           z: local[2]!,
         });
       const magnitude: number = AutoMovieEngineVector3.length(momentum);
+      const residualMet: boolean = norm(r) <= tolerance;
+      const momentumMet: boolean = magnitude <= maximum;
+      const missed: MissedBound | null = residualMet
+        ? momentumMet
+          ? null
+          : "momentum"
+        : momentumMet
+          ? "residual"
+          : "residual-and-momentum";
       return {
         momentum,
         residual: {
@@ -537,9 +542,8 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
           tilt: r[1]! / (2 * Math.PI),
           twist: r[2]! / (2 * Math.PI),
         },
-        met:
-          norm(r) <= tolerance &&
-          magnitude <= maximum,
+        met: missed === null,
+        missed,
         flight: judged.flight,
       };
     } finally {
@@ -565,43 +569,40 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
   }
 
   /**
-   * Prepare the accumulation of whole turns on the same nearest-angle branches
-   * as the public takeoff reader. A turn between observations must remain below
-   * pi radians.
-   * @param frame Unit reference orientation, inverted once.
-   * @returns The reader of an actual solved numeric flight: its unwrapped
-   *   endpoint angles, radians.
+   * Prepare the measurement of whole turns over a flight.
    *
-   * States observations, units, reference ownership and winding premise. The
-   * nearest principal branch follows continuity under the stated pi bound.
-   * Invert once, read the existing chart, accumulate the two cyclic angles.
-   * Observes on the default step without a new angle tolerance.
-   * Linear reads in flight duration over the original observation step. Both
-   * public and shooting paths share this unchanged branch calculation. Only
-   * current numeric angles survive each read; no history is retained.
+   * Samples at the default integration step and at touchdown. The somersault
+   * and twist coordinates must each stay on a continuous chart branch with
+   * less than π radians of change between observations.
+   *
+   * @param frame Unit reference orientation, inverted once.
+   * @param interval Take-off and touchdown on the orientation reader's clock.
+   * @returns The measured endpoint somersault, tilt and twist in radians for
+   * the supplied orientation reader.
    */
   export function prepareUnwrapped(
     frame: IAutoMovieQuaternion,
+    interval: IAutoMovieMotionInterval,
   ): (
-    flight: IAutoMovieIntegrateAirborneRotation.IFlight,
+    orientation: IAutoMovieIntegrateAirborneRotation.IFlight["orientation"],
   ) => IAutoMovieSolveAirborneTakeoff.IAngles {
     const angles: (
       q: IAutoMovieQuaternion,
     ) => IAutoMovieSolveAirborneTakeoff.IAngles = prepareAngles(frame);
     const step: number =
       AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
+    const { start, end }: IAutoMovieMotionInterval = interval;
+    const count: number = Math.ceil((end - start) / step) + 1;
     return (
-      flight: IAutoMovieIntegrateAirborneRotation.IFlight,
+      orientation: IAutoMovieIntegrateAirborneRotation.IFlight["orientation"],
     ): IAutoMovieSolveAirborneTakeoff.IAngles => {
-      const { start: t0, end: t1 }: IAutoMovieIntegrateAirborneRotation.IFlight = flight;
       let somersault: number = 0;
       let twist: number = 0;
       let tilt: number = 0;
-      const count: number = Math.ceil((t1 - t0) / step) + 1;
       for (let k: number = 0; k < count; k++) {
-        const t: number = k === count - 1 ? t1 : t0 + k * step;
+        const t: number = k === count - 1 ? end : start + k * step;
         const read: IAutoMovieSolveAirborneTakeoff.IAngles = angles(
-          flight.orientation(t),
+          orientation(t),
         );
         somersault =
           read.somersault +
@@ -616,14 +617,8 @@ export namespace AutoMovieEngineMotionAirborneTakeoff {
       return { somersault, tilt, twist };
     };
   }
-  /** A vector integrand and the error budget {@link prepareQuadrature} meets. */
-  export interface IQuadratureProps {
-    /** Interval start, seconds. */
-    t0: number;
-
-    /** Interval end, seconds, after `t0`. */
-    t1: number;
-
+  /** A vector integrand and its estimated error budget over an increasing interval. */
+  export interface IQuadratureProps extends IAutoMovieMotionInterval {
     /**
      * The integrand: pure and finite, returning one vector whose length is the
      * same at every second.

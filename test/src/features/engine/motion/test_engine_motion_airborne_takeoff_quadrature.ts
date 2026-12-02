@@ -38,25 +38,24 @@ export function test_engine_motion_airborne_takeoff_quadrature(): void {
     separable: boolean,
   ): { value: number; reads: number } {
     let reads: number = 0;
-    const value: number[] = AutoMovieEngineMotionAirborneTakeoff.quadrature({
-      t0: 0,
-      t1: 1,
+    const value: number[] = AutoMovieEngineMotionAirborneTakeoff.prepareQuadrature({
+      start: 0,
+      end: 1,
       read: (t: number): number[] => {
         ++reads;
         if (reads > BOUND) throw new Error(`read past ${BOUND} times`);
         return [Math.cos(t)];
       },
       tolerance,
-      error: (_: readonly number[], e: readonly number[]): number =>
-        Math.abs(e[0]!),
+      prepareError: (): AutoMovieEngineMotionAirborneTakeoff.IQuadratureError => ({
+        error: (e: readonly number[]): number => Math.abs(e[0]!),
+        ...(separable ? { weights: [1] } : {}),
+      }),
       ...(separable
         ? {
-            separable: {
-              components: (e: readonly number[]): readonly number[] => [
-                Math.abs(e[0]!),
-              ],
-              weights: (): readonly number[] => [1],
-            },
+            components: (e: readonly number[]): readonly number[] => [
+              Math.abs(e[0]!),
+            ],
           }
         : {}),
     });

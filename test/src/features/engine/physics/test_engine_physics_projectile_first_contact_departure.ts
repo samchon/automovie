@@ -73,7 +73,7 @@ export function test_engine_physics_projectile_first_contact_departure(): void {
     thickness: Number.MAX_VALUE,
     departing: ground.id,
   };
-  const span: { from: number; to: number } = { from: 0, to: 2 };
+  const span: IAutoMovieProjectileFirstContact.ISpan = { start: 0, end: 2 };
   const findings: string[] = [];
 
   /** Preserve all case findings for the same verification round. */
@@ -271,7 +271,7 @@ export function test_engine_physics_projectile_first_contact_departure(): void {
       AutoMovieEnginePhysicalProjectile.firstContact(
         drop,
         [ground],
-        { from: 0, to: 3 },
+        { start: 0, end: 3 },
         options,
       );
     check(
@@ -281,15 +281,14 @@ export function test_engine_physics_projectile_first_contact_departure(): void {
     );
     if (first === null) return;
     const next: IAutoMovieProjectileContinue.ISegment =
-      AutoMovieEnginePhysicalProjectile.continueFlight(drop, first, {
+      AutoMovieEnginePhysicalProjectile.prepareContinueFlight(drop, {
         kind: "bounce",
         restitution: 0.5,
         friction: 0,
-      });
+      })(first);
     check("the resolved impact produces flight", next.kind === "flight");
     if (next.kind !== "flight") return;
-    const state: IAutoMovieVector3 = AutoMovieEngineAir.projectileAt(
-      drop,
+    const state: IAutoMovieVector3 = AutoMovieEngineAir.prepareProjectile(drop)(
       first.time,
     ).position;
     check(
@@ -300,7 +299,7 @@ export function test_engine_physics_projectile_first_contact_departure(): void {
       AutoMovieEnginePhysicalProjectile.firstContact(
         next.projectile,
         [ground],
-        { from: 0, to: 3 },
+        { start: 0, end: 3 },
         options,
       );
     check(
@@ -420,12 +419,10 @@ export function test_engine_physics_projectile_first_contact_departure(): void {
   });
 
   observe("certificate admission", (): void => {
-    for (const seconds of [0, Infinity, 2, 0.5]) {
+    for (const time of [0, Infinity, 2, 0.5]) {
       let refused: boolean = false;
       try {
-        AutoMovieEngineCompositionContact.resolveEvents({
-          from: 0,
-          to: 1,
+        AutoMovieEngineCompositionContact.prepareResolveEvents({
           step: 1,
           weapons: [
             {
@@ -445,15 +442,15 @@ export function test_engine_physics_projectile_first_contact_departure(): void {
               distance: (): number => 0,
               departure: (): IAutoMovieResolveContactEvents.IDeparture => ({
                 kind: "clearance",
-                seconds,
+                time,
               }),
             },
           ],
-        });
+        })(0, 1);
       } catch (error) {
         refused = error instanceof RangeError;
       }
-      check(`invalid clearance ${seconds} is refused`, refused);
+      check(`invalid clearance ${time} is refused`, refused);
     }
   });
 

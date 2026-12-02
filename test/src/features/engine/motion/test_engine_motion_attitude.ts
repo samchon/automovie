@@ -38,14 +38,16 @@ import { vclose } from "../../internal/vclose";
 export function test_engine_motion_attitude(): void {
   const gravity: IAutoMovieVector3 = { x: 0, y: -10, z: 0 };
   const forward: IAutoMovieVector3 = { x: 0, y: 0, z: 3 };
+  const attitude: ReturnType<
+    typeof AutoMovieEngineMotionAttitude.prepareCoordinated
+  > = AutoMovieEngineMotionAttitude.prepareCoordinated(gravity);
   function coordinated(
     acceleration: IAutoMovieVector3,
   ): AutoMovieEngineMotionAttitude.ICoordinatedResult {
-    const result: ReturnType<typeof AutoMovieEngineMotionAttitude.coordinated> =
-      AutoMovieEngineMotionAttitude.coordinated({
+    const result: ReturnType<typeof attitude> =
+      attitude({
         acceleration,
         forward,
-        gravity,
       });
     if (!result.success) throw new Error(result.fix);
     return result.value;
@@ -101,11 +103,10 @@ export function test_engine_motion_attitude(): void {
   );
 
   // 4.
-  const falling: ReturnType<typeof AutoMovieEngineMotionAttitude.coordinated> =
-    AutoMovieEngineMotionAttitude.coordinated({
+  const falling: ReturnType<typeof attitude> =
+    attitude({
       acceleration: gravity,
       forward,
-      gravity,
     });
   TestValidator.predicate(
     "free fall sets no attitude",
@@ -113,8 +114,8 @@ export function test_engine_motion_attitude(): void {
       falling.type === "freefall" &&
       falling.axis === "acceleration",
   );
-  const upward: ReturnType<typeof AutoMovieEngineMotionAttitude.coordinated> =
-    AutoMovieEngineMotionAttitude.coordinated({
+  const upward: ReturnType<typeof attitude> =
+    attitude({
       acceleration: { x: 0, y: 0, z: 0 },
       forward: { x: 0, y: 2, z: 0 },
     });
@@ -124,36 +125,35 @@ export function test_engine_motion_attitude(): void {
   );
 
   // 5.
-  const to: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    90,
-  );
+  const rotateY: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const to: IAutoMovieQuaternion = rotateY(90);
+  const halfway: IAutoMovieQuaternion = rotateY(45);
   const limits = { start: 2, rate: 60, acceleration: 120, jerk: 600 };
   const slew: AutoMovieEngineMotionAttitude.ISlewPlan =
-    AutoMovieEngineMotionAttitude.slew({
+    AutoMovieEngineMotionAttitude.prepareSlew({
       from: AutoMovieEngineQuaternion.identity(),
       to,
       ...limits,
     });
-  const middle: number = (slew.from + slew.to) / 2;
+  // 0.2 s jerk, 0.3 s constant acceleration and 0.2 s jerk to
+  // reach 60 deg/s. The two ramps use 42 degrees, leaving 0.8 s of cruise.
+  const middle: number = 3.1;
   TestValidator.predicate(
     "a slew joins its attitudes at rest",
-    slew.from === 2 &&
+    slew.start === 2 &&
+      nclose(slew.end, 4.2, 1e-12) &&
       nclose(slew.angle, 90, 1e-9) &&
       qclose(
         slew.at(1).rotation,
         AutoMovieEngineQuaternion.identity(),
         1e-12,
       ) &&
-      qclose(slew.at(slew.to + 1).rotation, to, 1e-12) &&
-      vclose(slew.at(slew.to).angularVelocity, { x: 0, y: 0, z: 0 }, 1e-12) &&
-      qclose(
-        slew.at(middle).rotation,
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 45),
-        1e-12,
-      ),
+      qclose(slew.at(slew.end + 1).rotation, to, 1e-12) &&
+      vclose(slew.at(slew.end).angularVelocity, { x: 0, y: 0, z: 0 }, 1e-12) &&
+      qclose(slew.at(middle).rotation, halfway, 1e-12),
   );
-  for (const seconds of [2.1, 2.4, middle, slew.to - 0.2]) {
+  for (const seconds of [2.1, 2.4, middle, slew.end - 0.2]) {
     const step: number = 1e-5;
     const turned: number =
       AutoMovieEngineQuaternion.angle(
@@ -173,7 +173,7 @@ export function test_engine_motion_attitude(): void {
 
   // 6.
   const far: AutoMovieEngineMotionAttitude.ISlewPlan =
-    AutoMovieEngineMotionAttitude.slew({
+    AutoMovieEngineMotionAttitude.prepareSlew({
       from: AutoMovieEngineQuaternion.identity(),
       to: { x: -to.x, y: -to.y, z: -to.z, w: -to.w },
       ...limits,
@@ -183,24 +183,26 @@ export function test_engine_motion_attitude(): void {
     nclose(far.angle, 90, 1e-9) && far.at(middle).angularVelocity.y > 0,
   );
   const still: AutoMovieEngineMotionAttitude.ISlewPlan =
-    AutoMovieEngineMotionAttitude.slew({ from: to, to, ...limits });
+    AutoMovieEngineMotionAttitude.prepareSlew({ from: to, to, ...limits });
   TestValidator.predicate(
     "a slew of no angle ends where it begins",
-    still.to === 2 && qclose(still.at(3).rotation, to, 1e-12),
+    still.end === 2 && qclose(still.at(3).rotation, to, 1e-12),
   );
 
   // 7.
-  function asked(seconds: number): IAutoMovieQuaternion[] {
+  let reads: number = 0;
+  function asked(t: number): IAutoMovieQuaternion[] {
+    ++reads;
     const rotation: IAutoMovieQuaternion =
-      seconds <= 1 ? AutoMovieEngineQuaternion.identity() : to;
+      t <= 1 ? AutoMovieEngineQuaternion.identity() : to;
     return [rotation, rotation];
   }
   const limited: AutoMovieEngineMotionAttitude.ILimited =
-    AutoMovieEngineMotionAttitude.limit({
+    AutoMovieEngineMotionAttitude.prepareLimit({
       rotations: asked,
       speeds: [90, 45],
-      from: 1,
-      to: 2,
+      start: 1,
+      end: 2,
     });
   TestValidator.predicate(
     "each joint's lag and what remains are reported",
@@ -211,17 +213,11 @@ export function test_engine_motion_attitude(): void {
   );
   TestValidator.predicate(
     "the joints stand where their caps take them",
-    qclose(
-      limited.at(1.5)[0]!,
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 45),
-      1e-12,
-    ) &&
-      qclose(
-        limited.at(1.5)[1]!,
-        AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 22.5),
-        1e-12,
-      ),
+    qclose(limited.at(1.5)[0]!, halfway, 1e-12) &&
+      qclose(limited.at(1.5)[1]!, rotateY(22.5), 1e-12),
   );
+  const preparedReads: number = reads;
+  const midpoint: IAutoMovieQuaternion[] = limited.at(1.5);
   for (let k: number = 0; k < 100; ++k) {
     const from: IAutoMovieQuaternion[] = limited.at(1 + k / 100);
     const next: IAutoMovieQuaternion[] = limited.at(1 + (k + 1) / 100);
@@ -234,6 +230,14 @@ export function test_engine_motion_attitude(): void {
       ),
     );
   }
+  TestValidator.predicate(
+    "reading right to left and revisiting a key uses the prepared arcs",
+    qclose(limited.at(2)[0]!, to, 1e-12) &&
+      qclose(limited.at(1)[0]!, AutoMovieEngineQuaternion.identity(), 1e-12) &&
+      qclose(limited.at(1.5)[1]!, midpoint[1]!, 1e-12) &&
+      preparedReads === 241 &&
+      reads === preparedReads,
+  );
 
   // 8.
   TestValidator.predicate(

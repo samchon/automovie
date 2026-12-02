@@ -17,4 +17,4 @@ Each layer makes its own contribution and hands usable decisions to its next rec
 
 Settings and the brief own what the later layers keep true, each on its own route. Treatments, scripts and the screenplay own the story in turn.
 
-Use [notation](notation.md) for stable scene headings and screenplay blocks and records. Use [shots and cuts](shots.md) to choose the screenplay's views and edits.
+Use [notation](notation.md) for stable scene headings and screenplay blocks.

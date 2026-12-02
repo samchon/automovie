@@ -1,171 +1,273 @@
 import type {
   IAutoMovieMotionCatenary,
+  IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { refuseKernel } from "./internal/refuseKernel";
 
-/**
- * Flexible lines hung under gravity between two points, such as reins, lead
- * ropes, traces, leashes and cables.
- */
+/** Shapes an inextensible line under world −Y gravity. */
 export namespace AutoMovieEngineMotionCatenary {
+  /** A hung line in world metres, independent of time. */
+  export interface ICurve {
+    /** The line's arc length, metres. */
+    length: number;
+
+    /** True when the line's length equals the distance between its ends. */
+    taut: boolean;
+
+    /** Vertex radius in metres. Infinity for taut and zero for doubled lines. */
+    parameter: number;
+
+    /** The lowest point between the two ends, including the ends. */
+    lowest: IAutoMovieVector3;
+
+    /** World point at arc distance in metres from the first end. Clamps at the ends. */
+    point: (distance: number) => IAutoMovieVector3;
+
+    /** Unit tangent toward the second end. At a doubled fold it points up. */
+    tangent: (distance: number) => IAutoMovieVector3;
+  }
+
+  /** The input or numerical limit preventing an exact line. */
+  export type RefusalKind = "length" | "span" | "precision";
+
   /**
-   * Hang a line of a given length between two points: a catenary in the
-   * vertical plane through them when it is slack, a straight segment when it
-   * is taut.
+   * Prepare a line between fixed endpoints.
    *
-   * A uniform, inextensible, perfectly flexible line under gravity along `−Y`
-   * takes `y = a cosh((x − x_m) / a)` over its horizontal run `x`. With the
-   * ends `h` apart horizontally and `v` apart vertically, a line of length
-   * `L` satisfies `sqrt(L² − v²) = 2a sinh(h / 2a)` (Routh, A Treatise on
-   * Analytical Statics, 1891, ch. X). Writing `ξ = h / 2a` this is
-   * `sinh ξ / ξ = sqrt(L² − v²) / h`, whose left side increases strictly
-   * from 1, so `ξ` is found by bisection between 0 and a bound where the left
-   * side is known to exceed the right: `sqrt(6 (r − 1))` from
-   * `sinh ξ ≥ ξ + ξ³ / 6`, or `2 ln(2r) + 1` from `sinh ξ ≥ (e^ξ − 1) / 2`,
-   * whichever is smaller. The bisection halves until the bracket can no longer
-   * be split in floating point, a fixed rule independent of the machine. The
-   * vertex lies at `x_m = h/2 − a atanh(v / L)`.
-   *
-   * Points are placed by arc length in closed form: from the vertex, arc `s`
-   * is at `x = x_m + a asinh(s / a)`, `y = sqrt(a² + s²)` above the vertex's
-   * level minus `a`, so equal shares of the length are equal lengths of rope.
-   * A line whose ends are vertically aligned hangs doubled in the limit
-   * `a → 0`: straight down from the higher end and back up to the lower. A
-   * line no longer than the straight distance between its ends is taut and
-   * returned straight; a law that wants it to stretch or refuses it decides
-   * that from `taut`.
-   *
-   * @param props The ends and the length.
-   * @returns The hung line.
+   * Give a positive finite length at least as long as the chord. Equality
+   * gives a taut segment. Vertically aligned slack ends give a doubled line.
+   * A nonrepresentable catenary returns a precision refusal.
    */
   export function prepare(
     props: IAutoMovieMotionCatenary.IProps,
-  ): IAutoMovieMotionCatenary.ICurve {
+  ):
+    | IAutoMovieMotionPreparationSuccess<ICurve>
+    | IAutoMovieEngineRefusal<RefusalKind> {
     const from: IAutoMovieVector3 = AutoMovieEngineVector3.copy(props.from);
     const to: IAutoMovieVector3 = AutoMovieEngineVector3.copy(props.to);
     const length: number = props.length;
-    const dx: number = to.x - from.x;
-    const dz: number = to.z - from.z;
-    const v: number = to.y - from.y;
-    const h: number = Math.hypot(dx, dz);
-    if (length <= Math.hypot(h, v)) return prepareTaut(from, to);
+    if (!(length > 0 && Number.isFinite(length)))
+      return refuseKernel(
+        "length",
+        "length",
+        length,
+        "Give a positive finite length in metres.",
+      );
+    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
+    const { y: vertical }: IAutoMovieVector3 = delta;
+    const horizontal: number = Math.hypot(delta.x, delta.z);
+    const chord: number = Math.hypot(horizontal, vertical);
+    if (!Number.isFinite(chord))
+      return refuseKernel(
+        "span",
+        "span",
+        chord,
+        "Give finite endpoints at a finite distance.",
+      );
+    if (length < chord)
+      return refuseKernel(
+        "span",
+        "length",
+        length,
+        "Use at least the distance between the endpoints.",
+        { minimum: chord, unit: "m" },
+      );
 
-    // The horizontal unit from `from` toward `to`; any for a vertical line,
-    // whose run stays zero.
-    const ux: number = h === 0 ? 1 : dx / h;
-    const uz: number = h === 0 ? 0 : dz / h;
-    const r: number = Math.sqrt((length - v) * (length + v)) / h;
-    // `h = 0`, or a run so small that the ratio overflows, is the doubled
-    // vertical limit a = 0.
-    const a: number = r === Infinity ? 0 : h / (2 * shape(r));
-    // Arc length from the vertex to `from` (negative when the vertex lies
-    // toward `to`). In the limit a = 0 the rope runs (L − v) / 2 down from
-    // `from` to the fold.
-    const s0: number =
-      a === 0
-        ? -(length - v) / 2
-        : a * Math.sinh(Math.atanh(v / length) - h / (2 * a));
-    const xm: number = a === 0 ? 0 : h / 2 - a * Math.atanh(v / length);
-    const aa: number = a * a;
-    const s00: number = s0 * s0;
-    const rise0: number = Math.sqrt(aa + s00);
-    const xa: number = ux * a;
-    const za: number = uz * a;
-
-    function point(share: number): IAutoMovieVector3 {
-      if (share === 0) return AutoMovieEngineVector3.copy(from);
-      if (share === 1) return AutoMovieEngineVector3.copy(to);
-      const s: number = s0 + share * length;
-      const run: number = a === 0 ? 0 : xm + a * Math.asinh(s / a);
-      // sqrt(a² + s²) − sqrt(a² + s0²), formed without cancellation.
-      const rise: number = (s * s - s00) / (Math.sqrt(aa + s * s) + rise0);
-      return {
-        x: from.x + ux * run,
-        y: from.y + rise,
-        z: from.z + uz * run,
-      };
-    }
-    const s1: number = s0 + length;
-    return {
-      taut: false,
-      parameter: a,
-      lowest: point(s0 >= 0 ? 0 : s1 <= 0 ? 1 : -s0 / length),
-      point,
-      tangent: (share: number): IAutoMovieVector3 => {
-        const s: number = s0 + share * length;
-        const norm: number = Math.hypot(a, s);
-        // At the doubled line's fold the direction turns back; it is taken as
-        // rising, toward `to`.
-        if (norm === 0) return { x: 0, y: 1, z: 0 };
-        return { x: xa / norm, y: s / norm, z: za / norm };
-      },
-    };
+    const curve: ICurve | null =
+      length === chord
+        ? prepareTaut(from, to, delta, length)
+        : horizontal === 0
+          ? prepareDoubled(from, to, vertical, length)
+          : prepareSlack(from, to, delta, horizontal, chord, length);
+    if (curve === null || !Number.isFinite(curve.lowest.y))
+      return refuseKernel(
+        "precision",
+        "length",
+        length,
+        "Use a representable span and slack length.",
+      );
+    return { success: true, value: curve };
   }
 }
 
-/*
- * A taut line: straight between its ends.
- */
+type ICurve = AutoMovieEngineMotionCatenary.ICurve;
+
 function prepareTaut(
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
-): IAutoMovieMotionCatenary.ICurve {
-  const dx: number = to.x - from.x;
-  const dy: number = to.y - from.y;
-  const dz: number = to.z - from.z;
-  const chord: number = Math.hypot(dx, dy, dz);
-  const direction: IAutoMovieVector3 =
-    chord === 0
-      ? { x: 0, y: 1, z: 0 }
-      : { x: dx / chord, y: dy / chord, z: dz / chord };
+  delta: IAutoMovieVector3,
+  length: number,
+): ICurve {
+  const direction: IAutoMovieVector3 = {
+    x: delta.x / length,
+    y: delta.y / length,
+    z: delta.z / length,
+  };
   return {
+    length,
     taut: true,
     parameter: Infinity,
-    lowest: from.y <= to.y ? { ...from } : { ...to },
-    point: (share: number): IAutoMovieVector3 => {
-      if (share === 0) return AutoMovieEngineVector3.copy(from);
-      if (share === 1) return AutoMovieEngineVector3.copy(to);
-      return {
-        x: from.x + dx * share,
-        y: from.y + dy * share,
-        z: from.z + dz * share,
-      };
-    },
+    lowest: { ...(from.y <= to.y ? from : to) },
+    point: (distance: number): IAutoMovieVector3 =>
+      distance <= 0
+        ? { ...from }
+        : distance >= length
+          ? { ...to }
+          : AutoMovieEngineVector3.add(
+              from,
+              AutoMovieEngineVector3.scale(direction, distance),
+            ),
     tangent: (): IAutoMovieVector3 => ({ ...direction }),
   };
 }
 
-/*
- * The ξ > 0 with sinh ξ / ξ = r, for r > 1, to floating-point resolution
- * between 0 and a proven upper bound. `g(ξ) = sinh ξ - r ξ` is convex on
- * (0, ∞) and crosses zero once there, rising past it with the known
- * derivative `cosh ξ - r`, so a Newton step inside the bracket the signs keep,
- * replaced by the bracket's midpoint wherever it would leave it, closes the
- * bracket in a few reads instead of about fifty-five halvings (ruckig
- * 14c9814ff00e683daa3877028b422411d2264653, `include/ruckig/roots.hpp`,
- * `shrink_interval`, lines 337-390, MIT).
+function prepareDoubled(
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+  vertical: number,
+  length: number,
+): ICurve {
+  const descent: number =
+    vertical < 0 ? length + (-length - vertical) / 2 : (length - vertical) / 2;
+  const lowest: IAutoMovieVector3 = {
+    x: from.x,
+    y: from.y - descent,
+    z: from.z,
+  };
+  return {
+    length,
+    taut: false,
+    parameter: 0,
+    lowest: { ...lowest },
+    point: (distance: number): IAutoMovieVector3 =>
+      distance <= 0
+        ? { ...from }
+        : distance >= length
+          ? { ...to }
+          : {
+              x: lowest.x,
+              y: lowest.y + Math.abs(distance - descent),
+              z: lowest.z,
+            },
+    tangent: (distance: number): IAutoMovieVector3 => ({
+      x: 0,
+      y: distance < descent ? -1 : 1,
+      z: 0,
+    }),
+  };
+}
+
+/* Routh, A Treatise on Analytical Statics (1891), ch. X.
+ * With b = h/(2a), the length equation is sinh(b)/b = sqrt(L²−v²)/h.
+ * Work in fractions of L for the vertex-relative signed arc and its height.
  */
-function shape(r: number): number {
+function prepareSlack(
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+  delta: IAutoMovieVector3,
+  horizontal: number,
+  chord: number,
+  length: number,
+): ICurve | null {
+  const v: number = delta.y / length;
+  const h: number = horizontal / length;
+  const slack: number = (length - chord) / length;
+  const squareExcess: number = (slack / h) * ((1 + chord / length) / h);
+  const logRatio: number = Number.isFinite(squareExcess)
+    ? Math.log1p(squareExcess) / 2
+    : (Math.log(length - Math.abs(delta.y)) +
+        Math.log(length) +
+        Math.log1p(Math.abs(v))) /
+        2 -
+      Math.log(horizontal);
+  if (!(logRatio > 0 && Number.isFinite(logRatio) && h > 0)) return null;
+  const b: number = shape(logRatio);
+  const a: number = h / (2 * b);
+  const parameter: number = a * length;
+  const s0: number = (v - 1) / 2 + v / Math.expm1(2 * b);
+  const s1: number = s0 + 1;
+  const x0: number = Math.asinh(s0 / a);
+  const rise0: number = Math.hypot(a, s0);
+  if (
+    !(
+      parameter > 0 &&
+      Number.isFinite(parameter) &&
+      Number.isFinite(x0) &&
+      s1 > s0
+    )
+  )
+    return null;
+  function run(s: number, fraction: number): number {
+    const half: number = fraction / (Math.hypot(a, s) + rise0);
+    return a * (half < 0.5 ? 2 * Math.atanh(half) : Math.asinh(s / a) - x0);
+  }
+  function rise(s: number, fraction: number): number {
+    return fraction * ((s + s0) / (Math.hypot(a, s) + rise0));
+  }
+  if (
+    !(Math.abs(run(s1, 1) - h) <= 128 * Number.EPSILON * h) ||
+    !(Math.abs(rise(s1, 1) - v) <= 128 * Number.EPSILON)
+  )
+    return null;
+
+  const ux: number = delta.x / horizontal;
+  const uz: number = delta.z / horizontal;
+  function point(distance: number): IAutoMovieVector3 {
+    if (distance <= 0) return { ...from };
+    if (distance >= length) return { ...to };
+    const fraction: number = distance / length;
+    const s: number = s0 + fraction;
+    const metres: number = run(s, fraction) * length;
+    return {
+      x: from.x + ux * metres,
+      y: from.y + rise(s, fraction) * length,
+      z: from.z + uz * metres,
+    };
+  }
+  return {
+    length,
+    taut: false,
+    parameter,
+    lowest: point(-s0 * length),
+    point,
+    tangent: (distance: number): IAutoMovieVector3 => {
+      const s: number = s0 + Math.min(1, Math.max(0, distance / length));
+      const norm: number = Math.hypot(a, s);
+      const horizontal: number = a / norm;
+      return { x: ux * horizontal, y: s / norm, z: uz * horizontal };
+    },
+  };
+}
+
+/* Bracket the monotone length equation. The Taylor lower bound on sinh
+ * gives sqrt(6(r−1)); the exponential lower bound gives 2 log(2r)+1.
+ */
+function shape(logRatio: number): number {
   let low: number = 0;
   let high: number = Math.min(
-    Math.sqrt(6 * (r - 1)),
-    2 * Math.log(2 * r) + 1,
+    Math.sqrt(6 * Math.expm1(logRatio)),
+    2 * (logRatio + Math.LN2) + 1,
   );
-  let x: number = high;
-  for (let i: number = 0; i < 2200; ++i) {
-    if (Math.sinh(x) / x < r) low = x;
-    else high = x;
-    const slope: number = Math.cosh(x) - r;
-    const newton: number =
-      slope > 0 ? x - (Math.sinh(x) - r * x) / slope : NaN;
-    // A Newton step that no longer moves the iterate is the root.
-    if (newton === x) return x;
-    const next: number =
-      newton > low && newton < high ? newton : low + (high - low) / 2;
-    if (next <= low || next >= high) break;
-    x = next;
+  for (;;) {
+    const middle: number = low + (high - low) / 2;
+    if (middle === low || middle === high) return middle;
+    const square: number = middle * middle;
+    const value: number =
+      middle < 0.01
+        ? Math.log1p(
+            square *
+              (1 / 6 +
+                square * (1 / 120 + square * (1 / 5040 + square / 362880))),
+          )
+        : middle +
+          Math.log(-Math.expm1(-2 * middle)) -
+          Math.LN2 -
+          Math.log(middle);
+    if (value === logRatio) return middle;
+    if (value < logRatio) low = middle;
+    else high = middle;
   }
-  return low + (high - low) / 2;
 }

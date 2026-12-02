@@ -7,7 +7,7 @@ description: Defines the automovie product contract, package boundaries and comm
 
 ## Product contract
 
-AutoMovie produces reproducible geometry, staging, motion and timing from an LLM-authored screenplay for film diffusion. Preserve determinism, authorability and reviewability when adding visual detail.
+AutoMovie produces reproducible geometry, staging, motion and timing from an LLM-authored screenplay for film diffusion. The screenplay sets what the audience experiences. Film authoring develops its staging and presentation. Preserve determinism, authorability and reviewability when adding visual detail.
 
 ### Coarse models, detailed motion
 
@@ -32,7 +32,7 @@ The scaffold owns the [screenplay routes](../../../packages/template/scaffold/in
 
 Inspect the commissioned artifact and report unverified stages.
 
-Author and verify a production's performance kinematically, against the engine's supported constraints. Simulate only a response the screenplay decides and kinematic motion cannot show.
+Author and verify a production's performance kinematically, against the engine's supported constraints. Simulate only a response the scene needs that kinematic motion cannot show.
 
 ### Authorable capability
 

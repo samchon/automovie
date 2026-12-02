@@ -1,16 +1,20 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRandom,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
+  IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPlacedAction,
   IAutoMovieMotionHumanPosture,
@@ -19,57 +23,91 @@ import type {
   IAutoMovieMotionHumanSkill,
   IAutoMovieMotionTarget,
   IAutoMoviePose,
+  IAutoMovieRandom,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
-  AutoMovieHumanoidBone,
 } from "@automovie/interface";
-import { poseBones } from "../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../packages/motions/src/posture/internal/resolveHumanPosture";
-import { HumanSkill } from "../../../../packages/motions/src/skill/internal/HumanSkill";
-import { standPosture } from "../../../../packages/motions/src/compose/locomotion/stand";
+import {
+  AutoMovieMotionHumanPerformance,
+  AutoMovieMotionHumanPosture,
+} from "@automovie/motions";
 
 /**
- * A typed synthetic action context for a unit test of one law's plan: a trained
- * performer standing at rest at a floor point and heading, both feet planted on
- * the ground, holding nothing, at the take's start. Draws come from the
- * performer's own keyed streams (`HumanSkill.stream`), so a seed fixes them. A
- * world point is aimed at as itself, another performer's region on that
- * performer's plan and a prop's point on its frame. What a law reads beyond its
- * own body is given as typed minimal inputs: the props, the partners and their
- * plans, the props each hand holds at the entry, the placed actions by anchor
- * and the meeting of a mutual action; anything not given is refused, since a
- * unit reads its law alone.
+ * Isolate an action from performance placement.
  *
- * @param body The performer's body.
- * @param params The law's parameters.
- * @param options Where the performer stands, its heading, the seed and the
- *   action's start; the origin, +Z, `"unit"` and 0 when absent.
- * @returns The context.
+ * By default the performer stands at rest at the origin facing +Z, with both
+ * feet planted. Scene reads require the corresponding option. Random draws
+ * replay by take seed, subject, occurrence and channel.
  */
 export function motionActionContext<P extends object>(
   body: IAutoMovieMotionHumanBody,
   params: P,
   options: motionActionContext.IOptions = {},
 ): IAutoMovieMotionHumanActionContext<P> {
-  type IPartner = motionActionContext.IPartner;
-  const at: IAutoMovieVector3 = options.at ?? { x: 0, y: 0, z: 0 };
-  const yaw: number = options.yaw ?? 0;
-  const subject: string = options.subject ?? "a";
-  const skill: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
-    { type: "level", level: "trained" },
-    options.seed ?? "unit",
-  );
-  const posture: IAutoMovieMotionHumanPosture =
-    options.posture ?? standPosture(body, at, yaw);
-  const pose: IAutoMoviePose =
-    options.pose ?? resolveHumanPosture(body, posture).pose;
-  const bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(body, pose);
   const rest: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const subject: string = options.subject ?? "a";
+  const seed: string = options.seed ?? "unit";
+  const offset: number = options.offset ?? 0;
+  const skill: IAutoMovieMotionHumanSkill = motionActionContext.skill(
+    2 / 3,
+    seed,
+  );
+  const standing: AutoMovieMotionHumanPerformance | undefined =
+    options.posture === undefined
+      ? new AutoMovieMotionHumanPerformance({
+          seed,
+          performers: [
+            {
+              subject,
+              body,
+              at: options.at ?? rest,
+              yaw: options.yaw ?? 0,
+              proficiency: { type: "level", level: "trained" },
+            },
+          ],
+          composition: { type: "sequence", parts: [] },
+        })
+      : undefined;
+  const posture: IAutoMovieMotionHumanPosture =
+    options.posture ?? standing!.posture(subject)(0);
+  const pose: IAutoMoviePose =
+    options.pose ??
+    (standing === undefined
+      ? AutoMovieMotionHumanPosture.prepareDisplay(body)(posture)
+      : standing.pose(subject)(0));
+  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(pose);
+  const holds: IAutoMovieMotionHumanEntryState["holds"] = options.holds ?? {};
+  const carried: motionActionContext.IOptions["carried"] = options.carried;
+  const props: readonly IAutoMovieMotionHumanPropReader[] =
+    options.props?.map(
+      (prop: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanPropReader => {
+        const placement: IAutoMovieRigidTransform | undefined =
+          entryPropFrame(prop);
+        const frame: IAutoMovieRigidTransform = placement ?? prop.frame;
+        const placed: IAutoMovieMotionHumanProp =
+          placement === undefined ? prop : { ...prop, frame };
+        return {
+          prop: placed,
+          frame:
+            placed.motion?.bind(placed) ??
+            ((): IAutoMovieRigidTransform => frame),
+        };
+      },
+    ) ?? [];
+  const partners: readonly IPartnerReader[] =
+    options.partners?.map(preparePartner) ?? [];
+  const meeting: IAutoMovieMotionHumanActionContext["meeting"] =
+    options.meeting ?? ((): never => refuse("meeting"));
+
+  /** Use the displayed ankle as a stationary plant. */
   function foot(
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanEntryState.IFoot {
-    const bone: IAutoMovieResolvedBone = bones.get(`${side}Foot`)!;
+    const bone: IAutoMovieResolvedBone =
+      bones[AutoMovieEngineBoneIndex[`${side}Foot`]]!;
     return {
       ankle: bone.worldPosition,
       rotation: bone.worldRotation,
@@ -79,86 +117,104 @@ export function motionActionContext<P extends object>(
       spin: rest,
     };
   }
-  function refuse(what: string): never {
-    throw new Error(`A unit context reads no ${what}`);
-  }
-  const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-  // A held prop rides its hand: the entry hand's displayed frame composed with
-  // the prop's grip offset in that hand's frame (`carried`), as its frame; it
-  // declares no motion of its own, which a held tool must not.
-  function held(prop: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanProp {
-    for (const side of SIDES) {
-      const offset: IAutoMovieRigidTransform | undefined =
-        options.carried?.[side];
-      if (offset === undefined || options.holds?.[side] !== prop.subject)
-        continue;
-      const hand: IAutoMovieResolvedBone = bones.get(`${side}Hand`)!;
-      const frame: IAutoMovieRigidTransform = {
-        position: AutoMovieEngineVector3.add(
-          hand.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(
-            hand.worldRotation,
-            offset.position,
-          ),
-        ),
-        rotation: AutoMovieEngineQuaternion.multiply(
-          hand.worldRotation,
-          offset.rotation,
-        ),
-      };
-      return { ...prop, frame };
-    }
-    // A prop worn on this performer rides its bone the same way, at its worn
-    // offset in that bone's frame.
+
+  /** Place the grip or wear offset on the entry bone. */
+  function entryPropFrame(
+    prop: IAutoMovieMotionHumanProp,
+  ): IAutoMovieRigidTransform | undefined {
+    const left: IAutoMovieRigidTransform | undefined = carried?.left;
+    if (left !== undefined && holds.left === prop.subject)
+      return onBone("leftHand", left);
+    const right: IAutoMovieRigidTransform | undefined = carried?.right;
+    if (right !== undefined && holds.right === prop.subject)
+      return onBone("rightHand", right);
     const worn: IAutoMovieMotionHumanProp["worn"] = prop.worn;
-    if (worn !== undefined && worn.subject === subject) {
-      const bone: IAutoMovieResolvedBone = bones.get(worn.bone)!;
-      return {
-        ...prop,
-        frame: {
-          position: AutoMovieEngineVector3.add(
-            bone.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(
-              bone.worldRotation,
-              worn.offset.position,
-            ),
-          ),
-          rotation: AutoMovieEngineQuaternion.multiply(
-            bone.worldRotation,
-            worn.offset.rotation,
-          ),
-        },
-      };
-    }
-    return prop;
+    return worn?.subject === subject
+      ? onBone(worn.bone, worn.offset)
+      : undefined;
   }
-  function props(name: string): IAutoMovieMotionHumanProp {
-    return held(
-      options.props?.find(
-        (prop: IAutoMovieMotionHumanProp): boolean => prop.subject === name,
-      ) ?? refuse(`prop ${name}`),
-    );
-  }
-  function performer(name: string): IAutoMovieMotionHumanPerformerReader {
-    const other: IPartner =
-      options.partners?.find((p: IPartner): boolean => p.subject === name) ??
-      refuse(`performer ${name}`);
-    function at(seconds: number): IAutoMovieMotionHumanPosture {
-      return other.plan.posture(
-        Math.min(other.plan.duration, Math.max(0, seconds)),
-      );
-    }
+
+  /** Express a fixed bone-local offset in world coordinates. */
+  function onBone(
+    name: AutoMovieHumanoidBone,
+    local: IAutoMovieRigidTransform,
+  ): IAutoMovieRigidTransform {
+    const { worldPosition, worldRotation }: IAutoMovieResolvedBone =
+      bones[AutoMovieEngineBoneIndex[name]]!;
     return {
-      body: other.body,
-      bones: (seconds: number) =>
-        poseBones(other.body, resolveHumanPosture(other.body, at(seconds)).pose),
-      root: (seconds: number) => ({
-        position: at(seconds).root,
-        yaw: at(seconds).yaw,
-      }),
-      posture: at,
+      position: AutoMovieEngineVector3.add(
+        worldPosition,
+        AutoMovieEngineQuaternion.rotateVector(worldRotation, local.position),
+      ),
+      rotation: AutoMovieEngineQuaternion.multiply(
+        worldRotation,
+        local.rotation,
+      ),
     };
   }
+
+  /** Bind a prop when its subject is requested. */
+  function prop(name: string): IAutoMovieMotionHumanPropReader {
+    return (
+      props.find(
+        (read: IAutoMovieMotionHumanPropReader): boolean =>
+          read.prop.subject === name,
+      ) ?? refuse(`prop ${name}`)
+    );
+  }
+
+  /** Bind a partner when its subject is requested. */
+  function performer(name: string): IAutoMovieMotionHumanPerformerReader {
+    return (
+      partners.find((other: IPartnerReader): boolean => other.subject === name)
+        ?.reader ?? refuse(`performer ${name}`)
+    );
+  }
+
+  /** Attach the target to its fixed point, prop site or partner region. */
+  function prepareAim(
+    target: IAutoMovieMotionTarget,
+  ): (t: number) => IAutoMovieMotionHumanPerformanceAim.IResult {
+    if (target.kind === "point" && target.frame === "world") {
+      const result: IAutoMovieMotionHumanPerformanceAim.IResult = {
+        point: target.at,
+        normal: { x: 0, y: 1, z: 0 },
+      };
+      return (): IAutoMovieMotionHumanPerformanceAim.IResult => result;
+    }
+    if (target.kind === "person") {
+      const other: IAutoMovieMotionHumanPerformerReader = performer(
+        target.subject,
+      );
+      const frame: IAutoMovieHumanoidSurfaces.IFrame =
+        other.body.surfaces.regions[target.region];
+      const index: number = AutoMovieEngineBoneIndex[frame.bone];
+      const readBones: (t: number) => IAutoMovieResolvedBones =
+        other.prepareBones([frame.bone]);
+      const place: ReturnType<
+        typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal
+      > =
+        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal(
+          frame,
+        );
+      return (t: number): IAutoMovieMotionHumanPerformanceAim.IResult =>
+        place(readBones(t)[index]!);
+    }
+    if (target.kind !== "prop") return refuse(`${target.kind} target`);
+    const read: IAutoMovieMotionHumanPropReader = prop(target.subject);
+    const local: IAutoMovieMotionHumanProp.IPointsEntry =
+      read.prop.points[target.point] ?? refuse(`point ${target.point}`);
+    const place: ReturnType<typeof placePropPoint> = placePropPoint(local);
+    if (read.prop.motion === undefined) {
+      const result: IAutoMovieMotionHumanPerformanceAim.IResult = place(
+        read.prop.frame,
+      );
+      return (): IAutoMovieMotionHumanPerformanceAim.IResult => result;
+    }
+    return (t: number): IAutoMovieMotionHumanPerformanceAim.IResult =>
+      place(read.frame(t));
+  }
+
   return {
     subject,
     body,
@@ -167,119 +223,183 @@ export function motionActionContext<P extends object>(
     ...(options.handover === undefined ? {} : { handover: options.handover }),
     ...(options.tempo === undefined ? {} : { tempo: options.tempo }),
     entry: {
-      seconds: options.start ?? 0,
+      time: offset,
       pose,
       velocity: {
-        joints: new Map(),
-        spins: new Map(),
+        joints: [],
+        spins: [],
         linear: options.velocity ?? rest,
         angular: rest,
       },
       acceleration: rest,
       posture,
       feet: { left: foot("left"), right: foot("right") },
-      supports:
-        options.supports ??
-        (["leftFoot", "rightFoot"] as const).map(
-          (
-            part: "leftFoot" | "rightFoot",
-          ): IAutoMovieMotionHumanEntryState.ISupport => ({
-            part,
-            kind: "plant",
-            support: { kind: "ground" },
-          }),
-        ),
+      supports: options.supports ?? [
+        { part: "leftFoot", kind: "plant", support: { kind: "ground" } },
+        { part: "rightFoot", kind: "plant", support: { kind: "ground" } },
+      ],
       base: options.base ?? { kind: "standing" },
-      holds: options.holds ?? {},
+      holds,
       uses: options.uses ?? {},
     },
-    start: options.start ?? 0,
-    aim: (target: IAutoMovieMotionTarget, seconds: number) => {
-      if (target.kind === "point" && target.frame === "world")
-        return { point: target.at, normal: { x: 0, y: 1, z: 0 } };
-      if (target.kind === "person") {
-        const other: IAutoMovieMotionHumanPerformerReader = performer(
-          target.subject,
-        );
-        const frame: IAutoMovieHumanoidSurfaces.IFrame =
-          other.body.surfaces.regions[target.region];
-        return AutoMovieEngineKinematics.resolveAutoMovieHumanoidSurfacePointNormal(
-          frame,
-          other.bones(seconds).get(frame.bone)!,
-        );
-      }
-      if (target.kind !== "prop") return refuse(`${target.kind} target`);
-      const prop: IAutoMovieMotionHumanProp = props(target.subject);
-      const frame: IAutoMovieRigidTransform =
-        prop.motion?.(seconds) ?? prop.frame;
-      const local: IAutoMovieMotionHumanProp["points"][string] | undefined =
-        prop.points[target.point];
-      if (local === undefined) return refuse(`point ${target.point}`);
-      return {
-        point: AutoMovieEngineVector3.add(
-          frame.position,
-          AutoMovieEngineQuaternion.rotateVector(frame.rotation, local.point),
-        ),
-        normal: AutoMovieEngineQuaternion.rotateVector(
-          frame.rotation,
-          local.normal,
-        ),
-      };
-    },
+    offset,
+    prepareAim,
     action: (anchor: string): IAutoMovieMotionHumanPlacedAction =>
       options.actions?.[anchor] ?? refuse(`placed action ${anchor}`),
-    performer: (name: string): IAutoMovieMotionHumanPerformerReader =>
-      performer(name),
-    prop: (name: string): IAutoMovieMotionHumanPropReader => {
-      const prop: IAutoMovieMotionHumanProp = props(name);
-      return {
-        prop,
-        frame: (seconds: number): IAutoMovieRigidTransform =>
-          prop.motion?.(seconds) ?? prop.frame,
-      };
-    },
-    meeting: (
-      ...args: Parameters<IAutoMovieMotionHumanActionContext["meeting"]>
-    ) =>
-      options.meeting === undefined
-        ? refuse("meeting")
-        : options.meeting(...args),
+    performer,
+    prop,
+    meeting,
     cue: () => [],
     obstacles: () => [],
-    random: (channel: string) =>
-      HumanSkill.stream(skill, subject, "unit", 1, channel),
-    series: (channel: string) => ({
-      random: HumanSkill.series(skill, subject, "unit", channel),
+    random: motionActionContext.random(seed, subject, "unit", 1),
+    series: (channel: string): IAutoMovieMotionHumanActionContext.ISeries => ({
+      random: AutoMovieEngineRandom.createRandom(
+        AutoMovieEngineRandom.deriveSeed(
+          seed,
+          subject,
+          "unit",
+          "series",
+          channel,
+        ),
+      ),
       index: 1,
     }),
   };
 }
 
-/** The options of {@link motionActionContext}. */
+/** A partner bound to its synthetic plan. */
+interface IPartnerReader {
+  subject: string;
+  reader: IAutoMovieMotionHumanPerformerReader;
+}
+
+/** Hold the partner at the nearest endpoint outside its plan. */
+function preparePartner({
+  subject,
+  body,
+  plan,
+}: motionActionContext.IPartner): IPartnerReader {
+  const { end, posture: sample }: IAutoMovieMotionHumanActionPlan = plan;
+  /** The partner's action begins at film zero. */
+  function posture(t: number): IAutoMovieMotionHumanPosture {
+    return sample(Math.min(end, Math.max(0, t)));
+  }
+  return {
+    subject,
+    reader: {
+      body,
+      prepareBones(
+        requested?: readonly AutoMovieHumanoidBone[],
+      ): (t: number) => IAutoMovieResolvedBones {
+        const display: ReturnType<
+          typeof AutoMovieMotionHumanPosture.prepareDisplay
+        > = AutoMovieMotionHumanPosture.prepareDisplay(body);
+        const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand | undefined =
+          requested === undefined
+            ? undefined
+            : body.poseResolution.prepareBones(requested);
+        return demand === undefined
+          ? (t: number): IAutoMovieResolvedBones =>
+              body.poseResolution.resolveMap(display(posture(t)))
+          : (t: number): IAutoMovieResolvedBones =>
+              demand.map(display(posture(t)));
+      },
+      root(t: number): IAutoMovieMotionHumanActionContext.IRoot {
+        const { root, yaw }: IAutoMovieMotionHumanPosture = posture(t);
+        return { position: root, yaw };
+      },
+      posture,
+    },
+  };
+}
+
+/** Place a fixed prop point and its normal on a world frame. */
+function placePropPoint(
+  local: IAutoMovieMotionHumanProp.IPointsEntry,
+): (
+  frame: IAutoMovieRigidTransform,
+) => IAutoMovieMotionHumanPerformanceAim.IResult {
+  return (
+    frame: IAutoMovieRigidTransform,
+  ): IAutoMovieMotionHumanPerformanceAim.IResult => ({
+    point: AutoMovieEngineVector3.add(
+      frame.position,
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, local.point),
+    ),
+    normal: AutoMovieEngineQuaternion.rotateVector(
+      frame.rotation,
+      local.normal,
+    ),
+  });
+}
+
+/** Identify a scene input the fixture did not supply. */
+function refuse(what: string): never {
+  throw new Error(`A unit context reads no ${what}`);
+}
+
+/** Prepare the fixture's entry, display and draw inputs. */
 export namespace motionActionContext {
-  /** Resolve one isolated plan posture to the pose and bones it displays. */
-  export function display(
-    body: IAutoMovieMotionHumanBody,
-    posture: IAutoMovieMotionHumanPosture,
-  ): {
-    pose: IAutoMoviePose;
-    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>;
-  } {
-    const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
-    return { pose, bones: poseBones(body, pose) };
+  /** Use the same proficiency for every axis. */
+  export function skill(p: number, seed: string): IAutoMovieMotionHumanSkill {
+    return {
+      p,
+      seed,
+      axes: {
+        timing: p,
+        path: p,
+        balance: p,
+        guard: p,
+        power: p,
+        speed: p,
+        recovery: p,
+        reaction: p,
+        anticipation: p,
+        sequencing: p,
+      },
+    };
   }
 
-  /**
-   * The context of an action entered where a plan ends: its last posture, on
-   * the base it declares (standing when it declares none).
-   *
-   * @param body The performer's body.
-   * @param before The plan the action follows.
-   * @param params The law's parameters.
-   * @param options The props and the seed, as {@link motionActionContext} takes
-   *   them.
-   * @returns The context.
-   */
+  /** Give each channel a fresh stream keyed to the occurrence. */
+  export function random(
+    seed: string,
+    subject: string,
+    action: string,
+    instance: number,
+  ): IAutoMovieMotionHumanActionContext["random"] {
+    const occurrence: string = String(instance);
+    return (channel: string): IAutoMovieRandom =>
+      AutoMovieEngineRandom.createRandom(
+        AutoMovieEngineRandom.deriveSeed(
+          seed,
+          subject,
+          action,
+          occurrence,
+          channel,
+        ),
+      );
+  }
+
+  /** Read the isolated pose and its canonical bone slots. */
+  export function prepareDisplay(
+    body: IAutoMovieMotionHumanBody,
+  ): (posture: IAutoMovieMotionHumanPosture) => IDisplay {
+    const display: ReturnType<
+      typeof AutoMovieMotionHumanPosture.prepareDisplay
+    > = AutoMovieMotionHumanPosture.prepareDisplay(body);
+    return (posture: IAutoMovieMotionHumanPosture): IDisplay => {
+      const pose: IAutoMoviePose = display(posture);
+      return { pose, bones: body.poseResolution.resolveMap(pose) };
+    };
+  }
+
+  /** One displayed posture with its forward kinematics. */
+  export interface IDisplay {
+    pose: IAutoMoviePose;
+    bones: IAutoMovieResolvedBones;
+  }
+
+  /** Enter at the preceding plan's last posture, standing if it has no base. */
   export function after<P extends object>(
     body: IAutoMovieMotionHumanBody,
     before: IAutoMovieMotionHumanActionPlan,
@@ -288,98 +408,70 @@ export namespace motionActionContext {
   ): IAutoMovieMotionHumanActionContext<P> {
     return motionActionContext(body, params, {
       ...options,
-      posture: before.posture(before.duration),
+      posture: before.posture(before.end),
       base: before.base ?? { kind: "standing" },
     });
   }
 
-  /** Another performer: its subject, body and plan, read on the same clock. */
+  /** A partner whose plan begins at film zero. */
   export interface IPartner {
-    /** Its subject. */
     subject: string;
-
-    /** Its body. */
     body: IAutoMovieMotionHumanBody;
-
-    /** What it does. */
     plan: IAutoMovieMotionHumanActionPlan;
   }
 
-  /** Where and how the performer enters. */
+  /** Override the default entry or supply the scene an action reads. */
   export interface IOptions {
-    /** The floor point it stands at; the origin when absent. */
+    /** The floor point in world metres. The origin when absent. */
     at?: IAutoMovieVector3;
 
-    /** Its heading, degrees; +Z (0) when absent. */
+    /** Heading in degrees about +Y. Zero faces +Z. */
     yaw?: number;
 
-    /** The posture it enters in; its quiet stance there when absent. */
+    /** Quiet standing at the given floor point and heading when absent. */
     posture?: IAutoMovieMotionHumanPosture;
 
-    /**
-     * The pose the entry shows, as the performance resolves its posture (the
-     * ROM-projected seeded resolve of `HumanSegmentPose.initial`); the plain
-     * resolve of the posture when absent.
-     */
+    /** Supply the displayed entry pose if the test controls its joint fit. */
     pose?: IAutoMoviePose;
 
-    /** The base it enters on; standing when absent. */
+    /** Standing when absent. */
     base?: IAutoMovieMotionHumanBase;
 
-    /** Its subject; `"a"` when absent. */
+    /** Defaults to `"a"`. */
     subject?: string;
 
-    /** The props in the scene, standing where their frames put them. */
+    /** Read at their declared frames unless carried, worn or self-moving. */
     props?: readonly IAutoMovieMotionHumanProp[];
 
-    /** The other performers, each by its subject, body and plan. */
     partners?: readonly IPartner[];
 
-    /** The root's velocity at entry, m/s; at rest when absent. */
+    /** Root velocity in metres per second. At rest when absent. */
     velocity?: IAutoMovieVector3;
 
-    /**
-     * What bears the body at the entry: a seat for a seated performer, its prop
-     * the chair; both feet planted on the ground when absent.
-     */
+    /** Both feet on the ground when absent. */
     supports?: IAutoMovieMotionHumanEntryState["supports"];
 
-    /** The prop each hand holds at the entry; none when absent. */
+    /** Both hands free when absent. */
     holds?: IAutoMovieMotionHumanEntryState["holds"];
 
-    /**
-     * Each held prop's grip offset, its frame in its hand bone's frame: the
-     * prop then rides the entry hand, its frame the hand's composed with the
-     * offset; a held prop without one stays where its own frame puts it.
-     */
-    carried?: Partial<Record<"left" | "right", IAutoMovieRigidTransform>>;
+    /** Grip offsets in the entry hand frames. */
+    carried?: Partial<Record<AutoMovieHumanSide, IAutoMovieRigidTransform>>;
 
-    /** How each held prop is used at the entry; none when absent. */
     uses?: IAutoMovieMotionHumanEntryState["uses"];
 
-    /** The actions placed earlier, by anchor; none when absent. */
+    /** Earlier actions indexed by anchor. */
     actions?: Readonly<Record<string, IAutoMovieMotionHumanPlacedAction>>;
 
-    /**
-     * The meeting of a mutual action, as the performance would compute it;
-     * refused when absent.
-     */
     meeting?: IAutoMovieMotionHumanActionContext["meeting"];
 
-    /** The chain seed; `"unit"` when absent. */
+    /** Defaults to `"unit"`. */
     seed?: string;
 
-    /** The action's film start, seconds; 0 when absent. */
-    start?: number;
+    /** Film second corresponding to action zero. */
+    offset?: number;
 
-    /**
-     * The arm solutions the action's plans hand each other, as the performance
-     * gives every placed action one (`HumanPerformancePlace`); none when
-     * absent.
-     */
     handover?: IAutoMovieMotionHumanActionContext["handover"];
 
-    /** The action's time scale; the manner's own (1) when absent. */
     tempo?: number;
   }
 }

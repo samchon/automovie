@@ -26,7 +26,8 @@ export namespace IAutoMovieMotionHumanSwim {
 
     /**
      * Performance timing. A pace of 1.5 plays each cycle in two thirds of its
-     * neutral time and preserves the trajectory distance.
+     * neutral time and preserves the trajectory distance. Butterfly requires
+     * the neutral effective tempo, preserving its measured V50 cadence.
      */
     manner?: IAutoMovieMotionManner;
 

@@ -1,5 +1,8 @@
 import type {
   IAutoMovieHit,
+  IAutoMovieMotionInterval,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieMotionTimePlacement,
   IAutoMoviePhysicalShapeCapsule,
   IAutoMoviePhysicalShapeSphere,
   IAutoMovieProjectile,
@@ -13,8 +16,8 @@ import type {
 
 import { pendingKernel } from "../internal/pendingKernel";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
@@ -33,6 +36,241 @@ import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
  * Equipment, 2.4: dropped from 1,800 mm it rebounds to 1,035 to 1,085 mm).
  */
 export namespace AutoMovieEngineMotionBallistic {
+  /** Inputs for one constant-gravity point or sphere leg. */
+  export interface IFlightLegInput {
+    /** The resolved launch in world metres and rates per physical second. */
+    readonly projectile: IAutoMovieProjectile;
+
+    /** Swept sphere radius in metres. Zero describes a point. */
+    readonly radius: number;
+
+    /** Finite consumer interval on the action clock. */
+    readonly scope: IAutoMovieMotionInterval;
+
+    /** Resolved release on the action clock. Defaults to the scope start. */
+    readonly time?: number;
+
+    /** Positive affine action placement. Defaults to identity. */
+    readonly placement?: IAutoMovieMotionTimePlacement;
+
+    /** Requested elapsed physical seconds. Defaults to the remaining scope. */
+    readonly end?: number;
+  }
+
+  /** A sample with angular rate when the launch declares an attitude. */
+  export interface IFlightLegState extends IAutoMovieProjectileState {
+    /** Angular velocity in world radians per physical second. */
+    readonly angularVelocity?: IAutoMovieVector3;
+  }
+
+  /** One prepared physical trajectory on the clock starting at release. */
+  export interface IFlightLeg {
+    /** Half-open ownership interval in leg seconds, starting at zero. */
+    readonly interval: IAutoMovieMotionInterval;
+
+    /** Places the release on the film clock, with scale one. */
+    readonly placement: IAutoMovieMotionTimePlacement;
+
+    /** Reference point at release in world metres. */
+    readonly origin: Readonly<IAutoMovieVector3>;
+
+    /** Reference-point velocity at release in world metres per second. */
+    readonly velocity: Readonly<IAutoMovieVector3>;
+
+    /** Constant acceleration in world metres per second squared. */
+    readonly gravity: Readonly<IAutoMovieVector3>;
+
+    /** Swept sphere radius in metres. */
+    readonly radius: number;
+
+    /** Read at elapsed physical seconds. Both endpoints retain their rates. */
+    at(t: number): IFlightLegState;
+  }
+
+  /** The input or numerical condition preventing a leg. */
+  export type FlightLegRefusal =
+    | "span"
+    | "extent"
+    | "attitude"
+    | "drag"
+    | "resolution";
+
+  /**
+   * Prepare one bounded point or sphere leg under constant gravity.
+   *
+   * The release and scope end map to film once. The launch velocity, gravity
+   * and attitude rates are already physical. A requested end above the scope
+   * clips to it, including an infinite request. A release at the scope end
+   * retains its initial sample. Reads strictly outside the leg hold the
+   * nearest boundary pose with zero rates.
+   *
+   * See OpenStax University Physics, volume 1, §4.3 for translation and
+   * Grassia (1998), §3 for the fixed-axis exponential map.
+   */
+  export function prepareFlight(
+    input: IFlightLegInput,
+  ):
+    | IAutoMovieMotionPreparationSuccess<IFlightLeg>
+    | IAutoMovieEngineRefusal<FlightLegRefusal> {
+    const { projectile, radius, scope }: IFlightLegInput = input;
+    const time: number = input.time ?? scope.start;
+    const scale: number = input.placement?.scale ?? 1;
+    const offset: number = input.placement?.offset ?? 0;
+    const requested: number = input.end ?? Infinity;
+    if (
+      !(
+        scope.start > -Infinity &&
+        scope.end < Infinity &&
+        scope.start <= scope.end
+      )
+    )
+      return refuseFlight(
+        "span",
+        "scope.end",
+        scope.end,
+        "Supply a finite, ordered scope.",
+      );
+    if (time < scope.start || time > scope.end)
+      return refuseFlight(
+        "span",
+        "time",
+        time,
+        "Place the release within the consumer scope.",
+      );
+    if (!(scale > 0) || requested < 0)
+      return scale > 0
+        ? refuseFlight(
+            "span",
+            "end",
+            requested,
+            "Supply a nonnegative leg end.",
+          )
+        : refuseFlight(
+            "span",
+            "placement.scale",
+            scale,
+            "Use a positive action scale.",
+          );
+    if (!(radius >= 0 && radius < Infinity))
+      return refuseFlight(
+        "extent",
+        "radius",
+        radius,
+        "Supply a finite nonnegative radius.",
+      );
+    if (
+      projectile.drag !== undefined &&
+      projectile.drag.coefficient !== 0 &&
+      projectile.drag.area !== 0 &&
+      projectile.drag.density !== 0
+    )
+      return refuseFlight(
+        "drag",
+        "drag.coefficient",
+        projectile.drag.coefficient,
+        "Use a zero drag factor for a constant-gravity leg.",
+      );
+
+    const release: number = offset + scale * time;
+    const closing: number = offset + scale * scope.end;
+    if (!(release > -Infinity && closing < Infinity && closing >= release))
+      return refuseFlight(
+        "resolution",
+        "placement.offset",
+        release,
+        "Place the scope on a representable film interval.",
+      );
+    const available: number = closing - release;
+    const end: number = Math.min(requested, available);
+    if (
+      !(end < Infinity) ||
+      (available === 0 && time < scope.end && requested > 0)
+    )
+      return refuseFlight(
+        "resolution",
+        "scope.end",
+        closing,
+        "Use film seconds that preserve the elapsed time through closing.",
+      );
+
+    const attitude: IAutoMovieProjectile.IAttitude | undefined =
+      projectile.attitude;
+    if (attitude?.kind === "velocity")
+      return refuseFlight(
+        "attitude",
+        "attitude",
+        0,
+        "Use fixed or fixed-axis attitude.",
+      );
+    const rotation: IAutoMovieQuaternion | undefined =
+      attitude === undefined
+        ? undefined
+        : AutoMovieEngineQuaternion.copy(
+            attitude.rotation ?? AutoMovieEngineQuaternion.identity(),
+          );
+    const axis: IAutoMovieVector3 =
+      attitude?.kind === "spin"
+        ? AutoMovieEngineVector3.normalize(attitude.axis)
+        : { x: 0, y: 0, z: 0 };
+    const rate: number = attitude?.kind === "spin" ? attitude.rate : 0;
+    if (rate !== 0 && AutoMovieEngineVector3.length(axis) === 0)
+      return refuseFlight(
+        "attitude",
+        "attitude.axis",
+        0,
+        "Give a nonzero axis for a spinning leg.",
+      );
+    if (rate !== 0 && !(Math.abs(rate) * end < Infinity))
+      return refuseFlight(
+        "resolution",
+        "attitude.rate",
+        rate,
+        "Make the total rotation representable over the leg.",
+      );
+
+    const origin: IAutoMovieVector3 = Object.freeze({ ...projectile.origin });
+    const velocity: IAutoMovieVector3 = Object.freeze({
+      ...projectile.velocity,
+    });
+    const gravity: IAutoMovieVector3 = Object.freeze({ ...projectile.gravity });
+    const moved: (t: number) => IState = prepareFree(origin, velocity, gravity);
+    const spun: (t: number) => IFlightLegState = prepareFlightAttitude(
+      moved,
+      rotation,
+      axis,
+      rate,
+    );
+    const initial: IFlightLegState = { ...spun(0), position: origin, velocity };
+    const terminal: IFlightLegState = end === 0 ? initial : spun(end);
+    if (
+      !(AutoMovieEngineVector3.length(terminal.velocity) < Infinity) ||
+      !(AutoMovieEngineVector3.length(terminal.position) < Infinity)
+    )
+      return refuseFlight(
+        "resolution",
+        "end",
+        end,
+        "Use a scope whose closing state is representable.",
+      );
+    return {
+      success: true,
+      value: {
+        interval: Object.freeze({ start: 0, end }),
+        placement: Object.freeze({ offset: release, scale: 1 }),
+        origin,
+        velocity,
+        gravity,
+        radius,
+        at: (t: number): IFlightLegState => {
+          if (t < 0) return copyFlightBoundary(initial, true);
+          if (t === 0) return copyFlightBoundary(initial, false);
+          if (t < end) return spun(t);
+          return copyFlightBoundary(terminal, t > end);
+        },
+      },
+    };
+  }
+
   /** A plane a ball rebounds from. */
   export interface IImpactPlane {
     /** A point of the plane, world metres. */
@@ -544,7 +782,9 @@ export namespace AutoMovieEngineMotionBallistic {
    */
   export function aim(
     aim: IAim,
-  ): IAutoMovieEnginePrepared<ILaunch> | IAutoMovieEngineRefusal<AimRefusal> {
+  ):
+    | IAutoMovieMotionPreparationSuccess<ILaunch>
+    | IAutoMovieEngineRefusal<AimRefusal> {
     return pendingKernel("AutoMovieEngineMotionBallistic.aim", [aim]);
   }
 
@@ -697,6 +937,69 @@ export namespace AutoMovieEngineMotionBallistic {
   interface ISegment {
     start: number;
     state: (t: number) => IState;
+  }
+
+  function refuseFlight(
+    type: FlightLegRefusal,
+    axis: string,
+    value: number,
+    fix: string,
+  ): IAutoMovieEngineRefusal<FlightLegRefusal> {
+    return { success: false, type, axis, value, feasible: null, fix };
+  }
+
+  /** Keep attitude setup outside the flight's time reader. */
+  function prepareFlightAttitude(
+    moved: (t: number) => IState,
+    rotation: IAutoMovieQuaternion | undefined,
+    axis: IAutoMovieVector3,
+    rate: number,
+  ): (t: number) => IFlightLegState {
+    if (rotation === undefined) return moved;
+    if (rate === 0)
+      return (t: number): IFlightLegState => ({
+        ...moved(t),
+        rotation: { ...rotation },
+        angularVelocity: { x: 0, y: 0, z: 0 },
+      });
+    // Bullet d3afe761, btTransformUtil.h, uses the Grassia exponential.
+    // Here the authored axis is body-local, so the increment follows q0.
+    const turned: (degrees: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareAxisAngle(axis);
+    const angularVelocity: IAutoMovieVector3 =
+      AutoMovieEngineQuaternion.rotateVector(
+        rotation,
+        AutoMovieEngineVector3.scale(axis, rate * (Math.PI / 180)),
+      );
+    return (t: number): IFlightLegState => ({
+      ...moved(t),
+      rotation:
+        t === 0
+          ? { ...rotation }
+          : AutoMovieEngineQuaternion.multiply(rotation, turned(rate * t)),
+      angularVelocity: { ...angularVelocity },
+    });
+  }
+
+  /** Return an owned sample of a prepared boundary state. */
+  function copyFlightBoundary(
+    state: IFlightLegState,
+    hold: boolean,
+  ): IFlightLegState {
+    return {
+      position: { ...state.position },
+      velocity: hold ? { x: 0, y: 0, z: 0 } : { ...state.velocity },
+      ...(state.rotation === undefined
+        ? {}
+        : { rotation: { ...state.rotation } }),
+      ...(state.angularVelocity === undefined
+        ? {}
+        : {
+            angularVelocity: hold
+              ? { x: 0, y: 0, z: 0 }
+              : { ...state.angularVelocity },
+          }),
+    };
   }
 
   /*

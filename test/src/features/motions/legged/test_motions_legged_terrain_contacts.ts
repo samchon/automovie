@@ -15,6 +15,7 @@ import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionGround,
   IAutoMovieMotionLegged,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
   IAutoMovieWorldGroundSample,
@@ -50,9 +51,10 @@ export function test_motions_legged_terrain_contacts(): void {
   const horse = AutoMovieArchetypeHorse.create({}, 1);
   const entity = AutoMovieArchetypeQuadrupedEntity.of(horse);
   const reader = AutoMovieEngineEntity.prepare(entity);
+  const heading: number = 20;
   const motion: IAutoMovieMotionTrajectory.IResult =
     AutoMovieEngineMotionTrajectoryPlanner.plan({
-      start: { x: 0, z: 0, heading: 20 },
+      start: { x: 0, z: 0, heading },
       legs: [{ kind: "straight", length: 9 }],
       cruise: 1.5,
       startSpeed: 1.5,
@@ -84,9 +86,10 @@ export function test_motions_legged_terrain_contacts(): void {
     walkable: true,
   });
   const surfaces: readonly IAutoMovieWorldSurface[] = [surface];
+  const groundHeight = AutoMovieEngineWorld.prepareGroundHeight(surfaces);
+  const groundSample = AutoMovieEngineWorld.prepareGroundSample(surfaces);
   const ground: IAutoMovieMotionGround = {
-    height: (x: number, z: number): number =>
-      AutoMovieEngineWorld.groundHeight(surfaces, { x, z }) ?? 0,
+    height: (x: number, z: number): number => groundHeight({ x, z }) ?? 0,
   };
   let pairedReads: number = 0;
   let heightReads: number = 0;
@@ -105,8 +108,10 @@ export function test_motions_legged_terrain_contacts(): void {
       },
       sample: (x: number, z: number): IAutoMovieWorldGroundSample => {
         ++pairedReads;
-        const sample: IAutoMovieWorldGroundSample | null =
-          AutoMovieEngineWorld.groundSample(surfaces, { x, z });
+        const sample: IAutoMovieWorldGroundSample | null = groundSample({
+          x,
+          z,
+        });
         if (sample === null) ++missedReads;
         return sample ?? { height: 0, normal: null };
       },
@@ -124,9 +129,7 @@ export function test_motions_legged_terrain_contacts(): void {
       },
       normal: (x: number, z: number): IAutoMovieVector3 | null => {
         ++splitNormals;
-        return (
-          AutoMovieEngineWorld.groundSample(surfaces, { x, z })?.normal ?? null
-        );
+        return groundSample({ x, z })?.normal ?? null;
       },
     },
   });
@@ -175,18 +178,19 @@ export function test_motions_legged_terrain_contacts(): void {
       row.effector === "leftHind" && row.count === 3,
   )!.start;
   const midswing: number = (lifted + landed) / 2;
+  const foldedPose = heightOnly.plan.pose(midswing);
+  const unfoldedPose = unfolded.plan.pose(midswing);
   TestValidator.predicate(
     "the hock folds over terrain with its sole unchanged",
     () =>
       foldHeights > 0 &&
       AutoMovieEngineQuaternion.angle(
-        heightOnly.plan.pose(midswing).links.leftHindCannon!,
-        unfolded.plan.pose(midswing).links.leftHindCannon!,
+        foldedPose.links.leftHindCannon!,
+        unfoldedPose.links.leftHindCannon!,
       ) > 0.1 &&
       vclose(
-        reader.pose(heightOnly.plan.pose(midswing)).effectors.leftHind!
-          .position,
-        reader.pose(unfolded.plan.pose(midswing)).effectors.leftHind!.position,
+        reader.pose(foldedPose).effectors.leftHind!.position,
+        reader.pose(unfoldedPose).effectors.leftHind!.position,
         1e-9,
       ),
   );
@@ -216,11 +220,11 @@ export function test_motions_legged_terrain_contacts(): void {
   const duration: number = stance.end - stance.start;
   const earlier: number = stance.start + duration / 4;
   const later: number = stance.end - duration / 4;
-  const early: IAutoMovieRigidTransform = reader.pose(
-    terrain.plan.pose(earlier),
-  ).effectors[stance.effector]!;
-  const late: IAutoMovieRigidTransform = reader.pose(terrain.plan.pose(later))
-    .effectors[stance.effector]!;
+  function foreContact(seconds: number): IAutoMovieRigidTransform {
+    return reader.pose(terrain.plan.pose(seconds)).effectors.leftFore!;
+  }
+  const early: IAutoMovieRigidTransform = foreContact(earlier);
+  const late: IAutoMovieRigidTransform = foreContact(later);
   const tolerance: number = 10 * AutoMovieEngineMotionChain.REACH_TOLERANCE;
   TestValidator.predicate(
     "the planted hoof stays on the surface at one position",
@@ -246,7 +250,7 @@ export function test_motions_legged_terrain_contacts(): void {
   }
   TestValidator.equals(
     "the same contact survives a shuffled read",
-    reader.pose(terrain.plan.pose(earlier)).effectors[stance.effector],
+    foreContact(earlier),
     early,
   );
   const missed: IAutoMovieMotionLegged.IStance | undefined =
@@ -259,8 +263,7 @@ export function test_motions_legged_terrain_contacts(): void {
   if (missed === undefined)
     throw new Error("No left fore stance past the field");
   const outside: number = missed.start + (missed.end - missed.start) / 4;
-  const flat: IAutoMovieRigidTransform = reader.pose(terrain.plan.pose(outside))
-    .effectors.leftFore!;
+  const flat: IAutoMovieRigidTransform = foreContact(outside);
   const rest: IAutoMovieRigidTransform = reader.pose({
     root: {
       position: { x: 0, y: 0, z: 0 },
@@ -269,6 +272,8 @@ export function test_motions_legged_terrain_contacts(): void {
     links: {},
     travels: {},
   }).effectors.leftFore!;
+  const headingRotation: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(heading);
   TestValidator.predicate(
     "a missed plant uses the fallback height and rest attitude at the heading",
     () =>
@@ -277,7 +282,7 @@ export function test_motions_legged_terrain_contacts(): void {
       qclose(
         flat.rotation,
         AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 20),
+          headingRotation,
           rest.rotation,
         ),
         1e-12,

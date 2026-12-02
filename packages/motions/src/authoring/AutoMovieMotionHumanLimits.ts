@@ -7,8 +7,10 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanLimits,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanRange,
 } from "@automovie/interface";
 
+import { prepareHumanRangeLimit } from "../compose/internal/humanRangeLimit";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 
@@ -24,6 +26,30 @@ import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
  * same pair the posture's projection clamps by.
  */
 export namespace AutoMovieMotionHumanLimits {
+  /**
+   * Read the signed default joint limit in clinical degrees from neutral.
+   *
+   * | Motion      | Default range endpoint |
+   * | ----------- | ---------------------- |
+   * | `flexion`   | `flexion.max`          |
+   * | `extension` | `flexion.min`          |
+   * | `abduction` | `abduction.max`        |
+   * | `adduction` | `abduction.min`        |
+   * | `external`  | `twist.max`            |
+   * | `internal`  | `twist.min`            |
+   *
+   * The endpoints are from {@link AutoMovieEngineDefaultHumanoidRom} under the
+   * {@link IAutoMovieJointConstraint} clinical sign convention. Rotation uses
+   * the clinical `twist` interval. Use `of` for a particular body's ranges.
+   *
+   * @param props The humanoid bone and clinical direction to query.
+   * @returns The signed endpoint in degrees, or `null` if the bone has no
+   *   default range, the axis is locked, or the endpoint is zero.
+   */
+  export function limit(props: IAutoMovieMotionHumanRange.ILimit): number | null {
+    return prepareHumanRangeLimit(props.bone)(props.motion);
+  }
+
   /**
    * The body's joint ranges.
    *

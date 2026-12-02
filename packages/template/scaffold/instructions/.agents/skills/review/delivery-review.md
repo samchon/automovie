@@ -28,7 +28,9 @@ Record frame indices, times, observations and every defect in each window, inclu
 
 ### Measurement and comparison
 
-Compare source and delivery across scenes and joins with the check command's diagnostics and captures. Label sheets in film time. Map takes by request interval, trim and conform.
+Compare source and delivery across scenes and joins. For an AutoMovie render, use the check command's diagnostics and captures. Label sheets in film time.
+
+For generated footage, map the request, selected take, trim and conform to the decoded cut. Include cues added in finishing. Record where each required cue or state change survives or is lost. Check the reveal, continuity and commissioned sound on both sides of affected joins.
 
 Open cited studies after first viewing. Check the exported beats, actors, props and contacts in the [delivery camera](../motion/cameras-and-lights.md). For pace findings, time cue to outcome in source and delivery.
 
@@ -79,8 +81,8 @@ Record each user request against that candidate, with its review mark when one e
 
 Send the repair owner the exact passage, time or frame, failed criterion and observed loss.
 
-Mark a published version with `automovie review --file <video> --at <seconds> --note <text>`. Preserve the marked artifact and reopen with `automovie review --mark <review.json>`. Rebind only to a known time in the current file.
+Mark a render with a matching published report using `automovie review --file <video> --at <seconds> --note <text>`. Preserve the marked artifact and reopen with `automovie review --mark <review.json>`. Rebind only to a known time in the current file. For a cut without that report, record its file digest and decoded frame or timestamp in the acceptance record.
 
-If the passage plays as written, route story defects to the [earliest decision](../story/correction/repair.md#upstream-defects). Refer [user-fixed text](../story/workflow/routes.md#fixed-screenplay) to the user. Return missing staging decisions under [concretization](../story/correction/repair.md#concretization).
+Send faults in blocking, performance, camera, editing or sound to the film owner. If faithful staging exposes a missing or faulty story decision, follow [concretization](../story/correction/repair.md#concretization).
 
 Replay the repair and its joins against the screenplay. Inspect the rebuilt cut before approval.

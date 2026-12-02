@@ -46,32 +46,7 @@ import type { IAutoMovieMotionHumanPreparedPart } from "./IAutoMovieMotionHumanP
 import type { IAutoMovieMotionHumanTypeText } from "./IAutoMovieMotionHumanTypeText";
 
 /**
- * Contracts of the hand: named shapes, the surfaces a hand touches with, and
- * where a surface is on a displayed pose.
- *
- * A hand contact names a surface of the hand and a world goal; the arm is solved
- * to put the surface there (Rosen, GDC 2014, "Animation Bootcamp"). Each surface
- * is a frame of the body's own surfaces: a point, an outward `normal` and a
- * `forward`. So one request fits any hand size.
- *
- * - The palm's forward runs along the fingers, the grip's toward the thumb side,
- *   the fist's down.
- * - The back of the hand and the wrist take the palm's forward.
- * - A digit's tip and pad take the palm normal as their forward and move with the
- *   shape.
- *
- * Shapes are the only finger angles a hand writes, since a pre-shape is a posture
- * of the fingers, not a goal (Jeannerod 1984):
- *
- * - `relaxed`: knuckles 35, middle joints 30, end joints 20 degrees; thumb hinges
- *   25 each.
- * - `flat`: every finger straight, an open palm.
- * - `point`: the index straight, the others curled as the fist.
- * - `fist`: proximal 85, middle 95, distal 90 degrees; thumb 40 and 50.
- *
- * A hand rotation beyond the forearm's turn or the wrist's range is clamped. The
- * surface then lands off its point by the clamped share, and the frame reader
- * reports where it lands.
+ * Hand shapes, contact goals and surface frames.
  */
 export namespace IAutoMovieMotionHumanHand {
   /**
@@ -386,7 +361,15 @@ export namespace IAutoMovieMotionHumanHand {
     home?: string;
   }
 
-  /** A surface of the hand brought to a target. */
+  /**
+   * A hand site used for contact goals and pose projection.
+   *
+   * The palm, grip centre and fist use the point and directions stored in
+   * the body's sockets. The back of the hand uses its region's point and
+   * normal with the palm's forward. The wrist uses the hand-bone origin and
+   * both palm directions. Each of these sites moves with the hand bone.
+   * For tips and pads, see `DigitSurface`.
+   */
   export type Surface =
     | "palm"
     | "grip"
@@ -448,7 +431,12 @@ export namespace IAutoMovieMotionHumanHand {
     weight(t: number): number;
   }
 
-  /** A surface on a digit's distal phalanx: its tip or its pad. */
+  /**
+   * A digit tip or pad, defined by the body's corresponding region.
+   *
+   * In a pose projection the region's declared bone carries its point and
+   * normal. The hand bone carries the palm normal as the digit's forward.
+   */
   export type DigitSurface =
     | "thumbTip"
     | "thumbPad"
@@ -461,7 +449,14 @@ export namespace IAutoMovieMotionHumanHand {
     | "littleTip"
     | "littlePad";
 
-  /** A frame: a point with an outward unit normal and a unit forward across it. */
+  /**
+   * A surface point and two directions in the producer's coordinate frame.
+   *
+   * `AutoMovieMotionHumanHandFrame` returns world coordinates. Its resolved
+   * bones input needs the canonical hand slot and, for a tip or pad, the slot
+   * of its body's region bone. Local readers measure from the wrist in the
+   * hand's rest axes.
+   */
   export interface IFrame {
     /** Point, metres. */
     point: IAutoMovieVector3;
@@ -470,8 +465,8 @@ export namespace IAutoMovieMotionHumanHand {
     normal: IAutoMovieVector3;
 
     /**
-     * Unit forward, perpendicular or not to the normal; only its component across
-     * the normal is used.
+     * Unit forward. Its angle to the normal can vary. Alignment uses the
+     * component across the normal.
      */
     forward: IAutoMovieVector3;
   }

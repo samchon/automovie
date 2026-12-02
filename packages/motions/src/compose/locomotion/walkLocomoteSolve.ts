@@ -227,7 +227,7 @@ export function prepareWalkLocomoteSolve(
   return (legs: readonly AutoMovieHumanSide[]): WalkSolve => {
     const left: IReach = legs.includes("left") ? reachedLeft : scheduled;
     const right: IReach = legs.includes("right") ? reachedRight : scheduled;
-    return (t, phase, amount): IWalkPostureSettled => {
+    return (t, phase, amount, film): IWalkPostureSettled => {
       const feet: Record<AutoMovieHumanSide, IWalkStepFootScheduled> = {
         left: steps.foot("left", t),
         right: steps.foot("right", t),
@@ -242,6 +242,7 @@ export function prepareWalkLocomoteSolve(
         feet,
         amount,
         hips,
+        film,
       );
       return {
         feet,
@@ -258,7 +259,12 @@ export function prepareWalkLocomoteSolve(
 
 type PrepareWalkSolve = (legs: readonly AutoMovieHumanSide[]) => WalkSolve;
 
-type WalkSolve = (t: number, phase: number, amount: number) => IWalkPostureSettled;
+type WalkSolve = (
+  t: number,
+  phase: number,
+  amount: number,
+  film?: number,
+) => IWalkPostureSettled;
 
 /*
  * A swing before its lift is solved.

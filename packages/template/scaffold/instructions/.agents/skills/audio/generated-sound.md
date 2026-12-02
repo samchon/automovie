@@ -1,6 +1,6 @@
 # Generated sound
 
-A generated film's voices, effects and ambience come from the video model, in sync with the picture. Decide each shot's sound from the screenplay's speech and sound decisions, and write it into the request's prompt under [video prompts](../video/diffusion/prompts.md#sound).
+For sound made by the video model, take the shot's spoken lines, effects and ambience from the film's sound choices and required screenplay cues. Write them into the request under [video prompts](../video/diffusion/prompts.md#sound).
 
 The model times and lip-syncs speech inside the clip it generates. Keep each request's lines speakable at a natural pace within its length, about one or two short exchanges per four seconds.
 

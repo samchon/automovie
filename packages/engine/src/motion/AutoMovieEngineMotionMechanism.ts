@@ -3,12 +3,12 @@ import type {
   IAutoMovieJointCouplingCrankSlider,
   IAutoMovieJointCouplingRatio,
   IAutoMovieJointCouplingTable,
+  IAutoMovieMotionPreparationSuccess,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieEngineFilmTolerance } from "../constants/AutoMovieEngineFilmTolerance";
 import type { AutoMovieEngineMotionPath } from "./AutoMovieEngineMotionPath";
-import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { refuseKernel } from "./internal/refuseKernel";
 import { selectMotionKnots } from "./internal/selectMotionKnots";
@@ -132,7 +132,7 @@ export namespace AutoMovieEngineMotionMechanism {
   export function gear(
     props: IGear,
   ):
-    | IAutoMovieEnginePrepared<IAutoMovieJointCouplingRatio>
+    | IAutoMovieMotionPreparationSuccess<IAutoMovieJointCouplingRatio>
     | IAutoMovieEngineRefusal<RefusalKind> {
     // Jolt's gear holds w1·a + r w2·b = 0 with r = driven / driver teeth, so
     // the driven turns -driver/driven of the driver; an internal ring's axis
@@ -180,7 +180,7 @@ export namespace AutoMovieEngineMotionMechanism {
   export function rackPinion(
     props: IRackPinion,
   ):
-    | IAutoMovieEnginePrepared<IAutoMovieJointCouplingRatio>
+    | IAutoMovieMotionPreparationSuccess<IAutoMovieJointCouplingRatio>
     | IAutoMovieEngineRefusal<RefusalKind> {
     // Jolt's rack and pinion holds θ = r d, with r = 2π / (the rack's travel
     // per pinion turn), which is one over the pitch radius: the rack moves
@@ -221,7 +221,7 @@ export namespace AutoMovieEngineMotionMechanism {
   export function pulley(
     props: IPulley,
   ):
-    | IAutoMovieEnginePrepared<IAutoMovieJointCouplingRatio>
+    | IAutoMovieMotionPreparationSuccess<IAutoMovieJointCouplingRatio>
     | IAutoMovieEngineRefusal<RefusalKind> {
     // Jolt's pulley holds L1 + r L2 constant, so the follower's segment
     // changes by -1/r of the leader's (JoltPhysics 7f019b7,
@@ -258,7 +258,7 @@ export namespace AutoMovieEngineMotionMechanism {
   export function belt(
     props: IBelt,
   ):
-    | IAutoMovieEnginePrepared<IAutoMovieJointCouplingRatio>
+    | IAutoMovieMotionPreparationSuccess<IAutoMovieJointCouplingRatio>
     | IAutoMovieEngineRefusal<RefusalKind> {
     // A belt moves both rims at one speed, ω1 r1 = ω2 r2: the gear relation
     // of JoltPhysics 7f019b7, Jolt/Physics/Constraints/GearConstraint.h, with
@@ -307,7 +307,7 @@ export namespace AutoMovieEngineMotionMechanism {
   export function crankSlider(
     props: ICrankSlider,
   ):
-    | IAutoMovieEnginePrepared<IAutoMovieJointCouplingCrankSlider>
+    | IAutoMovieMotionPreparationSuccess<IAutoMovieJointCouplingCrankSlider>
     | IAutoMovieEngineRefusal<RefusalKind> {
     if (props.crank <= 0)
       return refuseKernel(

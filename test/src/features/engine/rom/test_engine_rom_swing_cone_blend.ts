@@ -29,17 +29,19 @@ function within(blend: number, t: number, travel: number): boolean {
  *    at most 0.01 / 60 below it.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names an admitted endpoint, a one-axis clip from zero and the same calculation from a nonzero anchor.
- * @evidence contracts/development/testing.md#behavioral-verification Calls Kinematics.swingConeBlend with one inside endpoint and two authored one-axis segments.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls Kinematics.prepareSwingConeBlend with one inside endpoint and two authored one-axis segments.
  * @evidence contracts/development/testing.md#independent-expectations An inside endpoint selects weight 1. Single-axis rotation gives linear angle on these segments, and the limits 45 within [0,90] and 50 within [20,80] sit at their exact midpoints.
  */
 export function test_engine_rom_swing_cone_blend(): void {
-  TestValidator.equals("inside the limit", AutoMovieEngineKinematics.swingConeBlend(30, 0, 0, 0, 45), 1);
+  const fromRest = AutoMovieEngineKinematics.prepareSwingConeBlend(0, 0, 45);
+  const fromAnchor = AutoMovieEngineKinematics.prepareSwingConeBlend(20, 0, 50);
+  TestValidator.equals("inside the limit", fromRest(30, 0), 1);
   TestValidator.predicate(
     "half the segment",
-    within(AutoMovieEngineKinematics.swingConeBlend(90, 0, 0, 0, 45), 0.5, 90),
+    within(fromRest(90, 0), 0.5, 90),
   );
   TestValidator.predicate(
     "from an anchor",
-    within(AutoMovieEngineKinematics.swingConeBlend(80, 0, 20, 0, 50), 0.5, 60),
+    within(fromAnchor(80, 0), 0.5, 60),
   );
 }

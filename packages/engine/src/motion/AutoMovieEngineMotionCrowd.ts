@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCrowdAgent,
   IAutoMovieIntegrateMotionTrajectory,
+  IAutoMovieMotionPreparationSuccess,
   IAutoMovieSolveHalfPlaneProgram,
   IAutoMovieSteerCrowd,
   IAutoMovieVector3,
@@ -10,7 +11,6 @@ import { pendingKernel } from "../internal/pendingKernel";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineMotionTrajectory } from "./AutoMovieEngineMotionTrajectory";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
-import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { steerAutoMovieCrowdGeometry } from "./internal/steerAutoMovieCrowdGeometry";
 import { steerCrowdContacts } from "./internal/steerCrowdContacts";
@@ -592,7 +592,9 @@ export namespace AutoMovieEngineMotionCrowd {
    */
   export function flock(
     props: IFlock,
-  ): IAutoMovieEnginePrepared<IFlockPlan> | IAutoMovieEngineRefusal<FlockRefusal> {
+  ):
+    | IAutoMovieMotionPreparationSuccess<IFlockPlan>
+    | IAutoMovieEngineRefusal<FlockRefusal> {
     return pendingKernel("AutoMovieEngineMotionCrowd.flock", [props]);
   }
 

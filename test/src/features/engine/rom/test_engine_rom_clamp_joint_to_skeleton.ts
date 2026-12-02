@@ -80,7 +80,7 @@ const GATED: IAutoMovieJointConstraint = {
 };
 
 /**
- * `AutoMovieEngineKinematics.clampJointToSkeletonOf` clamps one joint to the
+ * `AutoMovieEngineKinematics.prepareClampJointToSkeletonOf` clamps one joint to the
  * rig's current record of its bone, using the first declared constraint and the
  * last declared axes. An unconstrained joint is returned as given.
  *
@@ -115,7 +115,7 @@ export function test_engine_rom_clamp_joint_to_skeleton(): void {
   TestValidator.equals(
     "the first declaration",
     angles(
-      AutoMovieEngineKinematics.clampJointToSkeletonOf(
+      AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
         "leftLowerArm",
         first,
       )(joint("leftLowerArm", 35, 31, null)),
@@ -139,7 +139,7 @@ export function test_engine_rom_clamp_joint_to_skeleton(): void {
     [{ id: "current-rig", bones: [] }, nullFirst].map(
       (skeleton: IAutoMovieSkeleton): (number | null)[] =>
         angles(
-          AutoMovieEngineKinematics.clampJointToSkeletonOf(
+          AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
             "rightLowerArm",
             skeleton,
           )(sides),
@@ -156,12 +156,10 @@ export function test_engine_rom_clamp_joint_to_skeleton(): void {
     bones: [bone("leftLowerArm", hinge(range))],
   };
   function read(): (number | null)[] {
+    const clamp = AutoMovieEngineKinematics.prepareClampJointToSkeletonOf("leftLowerArm", plain);
     return [35, -40].map(
       (flexion: number): number | null =>
-        AutoMovieEngineKinematics.clampJointToSkeletonOf(
-          "leftLowerArm",
-          plain,
-        )(joint("leftLowerArm", flexion, null, null)).flexion,
+        clamp(joint("leftLowerArm", flexion, null, null)).flexion,
     );
   }
   const before: (number | null)[] = read();
@@ -182,9 +180,10 @@ export function test_engine_rom_clamp_joint_to_skeleton(): void {
     z: Math.sin(Math.PI / 24),
     w: Math.cos(Math.PI / 24),
   };
+  const compose = AutoMovieEngineKinematics.prepareJointToQuaternion(VALID);
   function clipped(skeleton: IAutoMovieSkeleton): boolean {
     const out: IAutoMovieJointPose =
-      AutoMovieEngineKinematics.clampJointToSkeletonOf(
+      AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
         "spine",
         skeleton,
       )(axial);
@@ -193,7 +192,7 @@ export function test_engine_rom_clamp_joint_to_skeleton(): void {
       nclose(out.abduction!, 0, 1e-9) &&
       nclose(out.twist!, 15, 1e-9) &&
       qclose(
-        AutoMovieEngineKinematics.jointToQuaternion(out, VALID),
+        compose(out),
         expected,
         1e-9,
       )
@@ -208,7 +207,7 @@ export function test_engine_rom_clamp_joint_to_skeleton(): void {
   function refused(skeleton: IAutoMovieSkeleton): boolean {
     return throwsError(
       (): IAutoMovieJointPose =>
-        AutoMovieEngineKinematics.clampJointToSkeletonOf(
+        AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
           "spine",
           skeleton,
         )(axial),
@@ -248,7 +247,7 @@ export function test_engine_rom_clamp_joint_to_skeleton(): void {
   const hips: IAutoMovieJointPose = joint("hips", 5, 999, null);
   TestValidator.predicate(
     "an unconstrained joint is returned as is",
-    AutoMovieEngineKinematics.clampJointToSkeletonOf("hips", {
+    AutoMovieEngineKinematics.prepareClampJointToSkeletonOf("hips", {
       id: "current-rig",
       bones: [bone("hips", null, zeroFlexion)],
     })(hips) === hips,

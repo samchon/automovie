@@ -1,12 +1,14 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionContactFreedom,
+  IAutoMovieMotionContactFreedomSlab,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieMotionHumanContactFreedom } from "../../authoring/AutoMovieMotionHumanContactFreedom";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { prepareHumanContactFreedomResolved } from "../../posture/internal/humanContactFreedomResolved";
 
@@ -30,40 +32,54 @@ import { prepareHumanContactFreedomResolved } from "../../posture/internal/human
 export function prepareHumanContactFreedom(
   context: IAutoMovieMotionHumanActionContext,
   freedom: IAutoMovieMotionContactFreedom | undefined,
-): (
-  t: number,
-  contact: IAutoMovieVector3,
-  hand: IAutoMovieQuaternion,
-) => IAutoMovieMotionContactFreedom | undefined {
+): AutoMovieMotionHumanContactFreedom.Read {
   if (freedom?.type === "slab" && freedom.of !== undefined) {
+    const { of, normal, turn, bias } = freedom;
+    const spin: Pick<IAutoMovieMotionContactFreedomSlab, "turn" | "bias"> = {
+      ...(turn === undefined ? {} : { turn }),
+      ...(bias === undefined ? {} : { bias }),
+    };
+    // Drake's AngleBetweenVectorsConstraint expresses one body's direction in
+    // the other body's frame (a09e193, multibody/inverse_kinematics).
+    function inHand(
+      world: IAutoMovieVector3,
+      hand: IAutoMovieQuaternion,
+    ): IAutoMovieMotionContactFreedomSlab {
+      return {
+        type: "slab",
+        normal: AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.inverse(hand),
+          world,
+        ),
+        ...spin,
+      };
+    }
+    if (of.type === "world") {
+      const world: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        of.transform.rotation,
+        normal,
+      );
+      return (_t, _contact, hand): IAutoMovieMotionContactFreedomSlab =>
+        inHand(world, hand);
+    }
     const frame: (t: number) => IAutoMovieRigidTransform =
-      AutoMovieMotionHumanFrame.prepareAt(context, { target: freedom.of });
+      AutoMovieMotionHumanFrame.prepareAt(context, { target: of });
     return (
       t: number,
       _contact: IAutoMovieVector3,
       hand: IAutoMovieQuaternion,
-    ): IAutoMovieMotionContactFreedom => ({
-      type: "slab",
-      normal: AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(hand),
-        AutoMovieEngineQuaternion.rotateVector(
-          frame(t).rotation,
-          freedom.normal,
-        ),
-      ),
-      ...(freedom.turn === undefined ? {} : { turn: freedom.turn }),
-      ...(freedom.bias === undefined ? {} : { bias: freedom.bias }),
-    });
+    ): IAutoMovieMotionContactFreedomSlab =>
+      inHand(
+        AutoMovieEngineQuaternion.rotateVector(frame(t).rotation, normal),
+        hand,
+      );
   }
   if (freedom?.type !== "path")
     return (): IAutoMovieMotionContactFreedom | undefined => freedom;
-  const frame: (t: number) => IAutoMovieRigidTransform =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target: freedom.along });
-  const resolved: ReturnType<typeof prepareHumanContactFreedomResolved> =
-    prepareHumanContactFreedomResolved(freedom);
-  return (
-    t: number,
-    contact: IAutoMovieVector3,
-    hand: IAutoMovieQuaternion,
-  ): IAutoMovieMotionContactFreedom => resolved(frame(t), contact, hand);
+  return prepareHumanContactFreedomResolved(
+    freedom.length,
+    freedom.along.type === "world"
+      ? freedom.along.transform
+      : AutoMovieMotionHumanFrame.prepareAt(context, { target: freedom.along }),
+  );
 }

@@ -1,37 +1,31 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
+  IAutoMovieMotionFrameTargetWorn,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
+  IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
+  IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanFrame,
+  AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-import { AutoMovieMotionHumanFrame } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFrame";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
-import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";
+import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-
-/** The glove's frame in the right hand's posed frame, metres. */
-const WEAR: IAutoMovieRigidTransform = {
-  position: { x: 0.01, y: -0.06, z: 0.02 },
-  rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 15),
-};
-
-/** The pocket's frame in the glove's frame, metres. */
-const POCKET: IAutoMovieRigidTransform = {
-  position: { x: 0, y: -0.03, z: 0.05 },
-  rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, -20),
-};
 
 /**
  * The frame owner reads a point of a worn prop on the wearing bone, through
@@ -55,15 +49,33 @@ const POCKET: IAutoMovieRigidTransform = {
  */
 export async function test_motions_authoring_frame_worn(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const rest: IAutoMovieMotionHumanPosture = standPosture(
+  const base: IAutoMovieMotionHumanActionContext<object> = motionActionContext(
     body,
-    { x: 0, y: 0, z: 0 },
-    0,
+    {},
   );
-  const bones = (
-    posture: IAutoMovieMotionHumanPosture,
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-    poseBones(body, resolveHumanPosture(body, posture).pose);
+  const rest: IAutoMovieMotionHumanPosture = base.entry.posture;
+  const toPose: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
+    AutoMovieMotionHumanPosture.prepareDisplay(body);
+  const hand: IAutoMovieSkeletonPoseResolution.IBoneDemand =
+    body.poseResolution.prepareBones(["rightHand"]);
+  const forearm: IAutoMovieSkeletonPoseResolution.IBoneDemand =
+    body.poseResolution.prepareBones(["leftLowerArm"]);
+  const wear: IAutoMovieRigidTransform = {
+    position: { x: 0.01, y: -0.06, z: 0.02 },
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+      x: 0,
+      y: 0,
+      z: 1,
+    })(15),
+  };
+  const pocket: IAutoMovieRigidTransform = {
+    position: { x: 0, y: -0.03, z: 0.05 },
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+      x: 1,
+      y: 0,
+      z: 0,
+    })(-20),
+  };
   const compose = (
     a: IAutoMovieRigidTransform,
     b: IAutoMovieRigidTransform,
@@ -74,42 +86,34 @@ export async function test_motions_authoring_frame_worn(): Promise<void> {
     ),
     rotation: AutoMovieEngineQuaternion.multiply(a.rotation, b.rotation),
   });
-  const placed = (
-    posture: IAutoMovieMotionHumanPosture,
-    bone: AutoMovieHumanoidBone,
-  ): IAutoMovieRigidTransform => {
-    const b: IAutoMovieResolvedBone = bones(posture).get(bone)!;
-    return { position: b.worldPosition, rotation: b.worldRotation };
-  };
+  const wornOn = (bone: IAutoMovieResolvedBone): IAutoMovieRigidTransform =>
+    compose({ position: bone.worldPosition, rotation: bone.worldRotation }, wear);
   const same = (
     a: IAutoMovieRigidTransform,
     b: IAutoMovieRigidTransform,
   ): boolean =>
     vclose(a.position, b.position, 1e-12) &&
-    Math.abs(
-      a.rotation.x * b.rotation.x +
-        a.rotation.y * b.rotation.y +
-        a.rotation.z * b.rotation.z +
-        a.rotation.w * b.rotation.w,
-    ) >
-      1 - 1e-12;
+    qclose(a.rotation, b.rotation, 1e-12);
   const glove: IAutoMovieMotionHumanProp = {
     subject: "glove",
-    frame: { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieEngineQuaternion.identity() },
+    frame: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: AutoMovieEngineQuaternion.identity(),
+    },
     points: {},
-    worn: { subject: "a", bone: "rightHand", offset: WEAR },
+    worn: { subject: "a", bone: "rightHand", offset: wear },
   };
-  const base: IAutoMovieMotionHumanActionContext<object> = motionActionContext(
-    body,
-    {},
-    { subject: "a", posture: rest },
-  );
   // A reader whose displayed frame is anywhere: the pocket is read from it
   // relative to the glove, so only the relative frame matters.
   const shown: IAutoMovieRigidTransform = {
     position: { x: 0.3, y: 1.1, z: -0.2 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 40),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+      x: 0,
+      y: 1,
+      z: 0,
+    })(40),
   };
+  const shownPocket: IAutoMovieRigidTransform = compose(shown, pocket);
   function reading(
     prop: IAutoMovieMotionHumanProp,
     extra: Pick<IAutoMovieMotionHumanPropReader, "holderAt"> = {},
@@ -124,9 +128,9 @@ export async function test_motions_authoring_frame_worn(): Promise<void> {
               frame: () => shown,
               ...(sites
                 ? {
-                    site: (id: string): IAutoMovieRigidTransform => {
+                    prepareSite: (id: string): (() => IAutoMovieRigidTransform) => {
                       if (id !== "pocket") throw new Error(`no site ${id}`);
-                      return compose(shown, POCKET);
+                      return () => shownPocket;
                     },
                   }
                 : {}),
@@ -146,17 +150,37 @@ export async function test_motions_authoring_frame_worn(): Promise<void> {
       rightLowerArm: [60, 0, 0],
     },
   };
+  const raisedPose: IAutoMoviePose = toPose(raised);
+  const raisedContext: IAutoMovieMotionHumanActionContext<object> = {
+    ...context,
+    entry: { ...context.entry, posture: raised, pose: raisedPose },
+  };
+  const restWear: IAutoMovieRigidTransform = wornOn(
+    hand.map(toPose(rest))[AutoMovieEngineBoneIndex.rightHand]!,
+  );
+  const raisedWear: IAutoMovieRigidTransform = wornOn(
+    hand.map(raisedPose)[AutoMovieEngineBoneIndex.rightHand]!,
+  );
+  const pocketTarget: IAutoMovieMotionFrameTargetWorn = {
+    type: "worn",
+    prop: "glove",
+    site: "pocket",
+  };
+  const t: number = 0.4;
   TestValidator.predicate(
-    "the pocket is the hand's frame with the wear offset and the pocket's",
-    [rest, raised].every((posture: IAutoMovieMotionHumanPosture): boolean =>
-      same(
-        AutoMovieMotionHumanFrame.at(context, {
-          target: { type: "worn", prop: "glove", site: "pocket" },
-          seconds: 0.4,
-          before: () => posture,
-        }),
-        compose(compose(placed(posture, "rightHand"), WEAR), POCKET),
-      ),
+    "the pocket at rest is the hand's frame with both offsets",
+    same(
+      AutoMovieMotionHumanFrame.prepareAt(context, { target: pocketTarget })(t),
+      compose(restWear, pocket),
+    ),
+  );
+  TestValidator.predicate(
+    "the pocket follows the raised hand with both offsets",
+    same(
+      AutoMovieMotionHumanFrame.prepareAt(raisedContext, {
+        target: pocketTarget,
+      })(t),
+      compose(raisedWear, pocket),
     ),
   );
 
@@ -164,47 +188,42 @@ export async function test_motions_authoring_frame_worn(): Promise<void> {
   TestValidator.predicate(
     "without a site the frame is the hand's with the wear offset",
     same(
-      AutoMovieMotionHumanFrame.at(context, {
+      AutoMovieMotionHumanFrame.prepareAt(raisedContext, {
         target: { type: "worn", prop: "glove" },
-        seconds: 0.4,
-        before: () => raised,
-      }),
-      compose(placed(raised, "rightHand"), WEAR),
+      })(t),
+      raisedWear,
     ),
   );
 
   // 3. A partner's shield.
-  const partner: IAutoMovieMotionHumanPosture = standPosture(
-    body,
-    { x: 1, y: 0, z: 0.5 },
-    -90,
-  );
-  const withPartner: IAutoMovieMotionHumanActionContext<object> = {
-    ...motionActionContext(
-      body,
-      {},
-      {
-        subject: "a",
-        posture: rest,
-        partners: [
-          {
-            subject: "b",
-            body,
-            plan: syntheticHumanPlan({ duration: 2, posture: partner }),
-          },
-        ],
-      },
-    ),
+  const partner: IAutoMovieMotionHumanPosture = {
+    ...rest,
+    root: { x: 1, y: rest.root.y, z: 0.5 },
+    yaw: -90,
+    limbs: {},
   };
+  const withPartner: IAutoMovieMotionHumanActionContext<object> =
+    motionActionContext(body, {}, {
+      subject: "a",
+      posture: rest,
+      pose: base.entry.pose,
+      partners: [
+        {
+          subject: "b",
+          body,
+          plan: { end: 2, events: [], contacts: [], posture: () => partner },
+        },
+      ],
+    });
   const shield: IAutoMovieMotionHumanProp = {
     ...glove,
     subject: "shield",
-    worn: { subject: "b", bone: "leftLowerArm", offset: WEAR },
+    worn: { subject: "b", bone: "leftLowerArm", offset: wear },
   };
   TestValidator.predicate(
     "a partner's worn prop is read on the partner's pose",
     same(
-      AutoMovieMotionHumanFrame.at(
+      AutoMovieMotionHumanFrame.prepareAt(
         {
           ...withPartner,
           prop: (): IAutoMovieMotionHumanPropReader => ({
@@ -212,9 +231,11 @@ export async function test_motions_authoring_frame_worn(): Promise<void> {
             frame: () => shown,
           }),
         },
-        { target: { type: "worn", prop: "shield" }, seconds: 0.4 },
+        { target: { type: "worn", prop: "shield" } },
+      )(t),
+      wornOn(
+        forearm.map(toPose(partner))[AutoMovieEngineBoneIndex.leftLowerArm]!,
       ),
-      compose(placed(partner, "leftLowerArm"), WEAR),
     ),
   );
 
@@ -224,30 +245,30 @@ export async function test_motions_authoring_frame_worn(): Promise<void> {
     return refusal?.kind === kind && refusal.axis === axis;
   };
   const { worn: _worn, ...loose } = glove;
+  const gloveTarget: IAutoMovieMotionFrameTargetWorn = {
+    type: "worn",
+    prop: "glove",
+  };
+  const held: (t: number) => IAutoMovieRigidTransform =
+    AutoMovieMotionHumanFrame.prepareAt(
+      reading(glove, {
+        holderAt: (
+          seconds: number,
+        ): IAutoMovieMotionHumanPropReader.IHolder | undefined =>
+          seconds === t ? { subject: "a", side: "right" } : undefined,
+      }),
+      { target: gloveTarget },
+    );
+  const unworn: (t: number) => IAutoMovieRigidTransform =
+    AutoMovieMotionHumanFrame.prepareAt(reading(loose), { target: gloveTarget });
+  const missingSite: (t: number) => IAutoMovieRigidTransform =
+    AutoMovieMotionHumanFrame.prepareAt(reading(glove, {}, false), {
+      target: pocketTarget,
+    });
   TestValidator.predicate(
     "a held or unworn prop and an unplaceable site are refused",
-    refused("participant", "target.prop", () =>
-      AutoMovieMotionHumanFrame.at(
-        reading(glove, {
-          holderAt: (): IAutoMovieMotionHumanPropReader.IHolder => ({
-            subject: "a",
-            side: "right",
-          }),
-        }),
-        { target: { type: "worn", prop: "glove" }, seconds: 0.4 },
-      ),
-    ) &&
-      refused("participant", "target.prop", () =>
-        AutoMovieMotionHumanFrame.at(reading(loose), {
-          target: { type: "worn", prop: "glove" },
-          seconds: 0.4,
-        }),
-      ) &&
-      refused("affordance", "target.site", () =>
-        AutoMovieMotionHumanFrame.at(reading(glove, {}, false), {
-          target: { type: "worn", prop: "glove", site: "pocket" },
-          seconds: 0.4,
-        }),
-      ),
+    refused("participant", "target.prop", () => held(t)) &&
+      refused("participant", "target.prop", () => unworn(t)) &&
+      refused("affordance", "target.site", () => missingSite(t)),
   );
 }

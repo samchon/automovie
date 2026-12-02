@@ -46,30 +46,28 @@ export async function test_engine_physics_cache_cubic_interpolation(): Promise<v
   );
   const held: IAutoMoviePhysicalSegmentState = {
     position: { x: 2, y: 0.25, z: -1 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 30),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      30,
+    ),
     velocity: { x: 0, y: 0, z: -0 },
     angularVelocity: { x: 0, y: 0, z: 0 },
   };
   for (let frame: number = 0; frame <= duration * rate; frame++)
     cache.frames.push({
-      seconds: frame / rate,
+      time: frame / rate,
       bodies: {
         ball: { root: truth(frame / rate) },
         prop: { root: structuredClone(held) },
       },
     });
   for (const body of ["ball", "prop"])
-    cache.ownership.push({ body, bone: "root", seconds: 0, kind: "dynamic" });
+    cache.ownership.push({ body, bone: "root", time: 0, kind: "dynamic" });
 
   // 1.
   const t: number = 0.15;
   const cubic: IAutoMoviePhysicalSegmentState = cache.at(t).bodies.ball!.root!;
   const exact: IAutoMoviePhysicalSegmentState = truth(t);
-  const chord: IAutoMoviePhysicalSegmentState = linear(
-    truth(0.1),
-    truth(0.2),
-    0.5,
-  );
+  const chord: IAutoMoviePhysicalSegmentState = midpoint(truth(0.1), truth(0.2));
   TestValidator.predicate(
     "the position and velocity follow the parabola",
     distance(cubic.position, exact.position) < 1e-12 &&
@@ -85,17 +83,16 @@ export async function test_engine_physics_cache_cubic_interpolation(): Promise<v
 
   // 2.
   cache.contacts.push(receipt(0.2, 0.3));
-  cache.impulses.push({ body: "ball", seconds: 0.3 });
+  cache.impulses.push({ body: "ball", time: 0.3 });
   for (const [label, seconds, from] of [
     ["a contact episode", 0.25, 0.2],
     ["an impulse at the interval's start", 0.35, 0.3],
   ] as const) {
     const read: IAutoMoviePhysicalSegmentState =
       cache.at(seconds).bodies.ball!.root!;
-    const expected: IAutoMoviePhysicalSegmentState = linear(
+    const expected: IAutoMoviePhysicalSegmentState = midpoint(
       cache.frames[Math.round(from * rate)]!.bodies.ball!.root!,
       cache.frames[Math.round(from * rate) + 1]!.bodies.ball!.root!,
-      0.5,
     );
     TestValidator.predicate(
       `${label} reads the chord`,
@@ -114,16 +111,17 @@ export async function test_engine_physics_cache_cubic_interpolation(): Promise<v
   );
 
   // 4.
+  const budget: AutoMovieEnginePhysicalPlayback.IDecodeBudget = {
+    maximumBytes: 1 << 16,
+    maximumFrames: duration * rate + 1,
+    maximumSegments: 2,
+  };
   const bytes: Uint8Array = await AutoMovieEnginePhysicalPlayback.encode(
     cache,
-    1 << 16,
+    budget.maximumBytes,
   );
   const playback: IAutoMoviePhysicalPlayback =
-    await AutoMovieEnginePhysicalPlayback.decode(bytes, cache.identity, {
-      maximumBytes: 1 << 16,
-      maximumFrames: duration * rate + 1,
-      maximumSegments: 2,
-    });
+    await AutoMovieEnginePhysicalPlayback.decode(bytes, cache.identity, budget);
   const seeks: number[] = [0.5, 0.15, 0, 0.25, 0.37, 0.35, 0.1];
   TestValidator.equals(
     "the archive holds the prop once and reads as the cache",
@@ -132,11 +130,7 @@ export async function test_engine_physics_cache_cubic_interpolation(): Promise<v
         await AutoMovieEnginePhysicalPlayback.decodeResult(
           bytes,
           cache.identity,
-          {
-            maximumBytes: 1 << 16,
-            maximumFrames: duration * rate + 1,
-            maximumSegments: 2,
-          },
+          budget,
         )
       ).header.held,
       seeks: seeks.map((s: number): string => JSON.stringify(playback.at(s))),
@@ -185,26 +179,28 @@ function truth(t: number): IAutoMoviePhysicalSegmentState {
 }
 
 /** The ball's starting attitude. */
-const Q0: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-  { x: 1, y: 0, z: 0 },
-  20,
-);
+const Q0: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle({
+  x: 1,
+  y: 0,
+  z: 0,
+})(20);
 
-/** The chord between two records: linear position, shortest arc. */
-function linear(
+/** The midpoint of the chord: linear position and shortest-arc rotation. */
+function midpoint(
   a: IAutoMoviePhysicalSegmentState,
   b: IAutoMoviePhysicalSegmentState,
-  t: number,
 ): IAutoMoviePhysicalSegmentState {
   return {
     position: AutoMovieEngineVector3.add(
       a.position,
       AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.subtract(b.position, a.position),
-        t,
+        0.5,
       ),
     ),
-    rotation: AutoMovieEngineQuaternion.slerp(a.rotation, b.rotation, t),
+    rotation: AutoMovieEngineQuaternion.prepareSlerp(a.rotation, b.rotation)(
+      0.5,
+    ),
     velocity: a.velocity,
     angularVelocity: a.angularVelocity,
   };
@@ -212,14 +208,14 @@ function linear(
 
 /** A solver receipt of the ball's root on the floor over film seconds. */
 function receipt(
-  from: number,
-  to: number,
+  start: number,
+  end: number,
 ): AutoMovieEnginePhysicsCache["contacts"][number] {
   return {
     id: "contact:ball-floor",
     source: "solver",
-    seconds: from,
-    endSeconds: to,
+    start,
+    end,
     a: { body: "ball", bone: "root", shape: "surface", material: "solid" },
     b: { body: "floor", bone: "floor", shape: "floor", material: "floor" },
     point: { x: 0, y: 0, z: 0 },

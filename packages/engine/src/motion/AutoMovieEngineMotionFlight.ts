@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionFrameSample,
+  IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionTrajectory,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -12,7 +13,6 @@ import type { IAutoMovieEngineMotionFlightRoll } from "./IAutoMovieEngineMotionF
 import type { IAutoMovieEngineMotionFlightTakeoff } from "./IAutoMovieEngineMotionFlightTakeoff";
 import type { IAutoMovieEngineMotionFlightTurn } from "./IAutoMovieEngineMotionFlightTurn";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
-import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 
 /**
@@ -163,7 +163,9 @@ export namespace AutoMovieEngineMotionFlight {
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieEnginePrepared<IPlan> | IAutoMovieEngineRefusal<RefusalKind> {
+  ):
+    | IAutoMovieMotionPreparationSuccess<IPlan>
+    | IAutoMovieEngineRefusal<RefusalKind> {
     return pendingKernel("AutoMovieEngineMotionFlight.prepare", [props]);
   }
 
@@ -184,7 +186,9 @@ export namespace AutoMovieEngineMotionFlight {
    */
   export function along(
     props: IAlong,
-  ): IAutoMovieEnginePrepared<IPlan> | IAutoMovieEngineRefusal<RefusalKind> {
+  ):
+    | IAutoMovieMotionPreparationSuccess<IPlan>
+    | IAutoMovieEngineRefusal<RefusalKind> {
     return pendingKernel("AutoMovieEngineMotionFlight.along", [props]);
   }
 }

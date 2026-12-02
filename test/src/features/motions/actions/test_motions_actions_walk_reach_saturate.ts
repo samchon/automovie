@@ -28,28 +28,26 @@ const LIMIT: number = 0.95;
  * @evidence contracts/development/testing.md#independent-expectations The exponential's value one width past the start is the limit less the width over e, and its slope at the start is one, read by a one-sided difference on each side.
  */
 export function test_motions_actions_walk_reach_saturate(): void {
-  const saturate = prepareWalkReachSwingSaturate;
+  const saturate: (d: number) => number = prepareWalkReachSwingSaturate(FROM, LIMIT);
 
   // 1. Unchanged below the start.
   TestValidator.predicate(
     "a span short of the start is reached as asked",
-    saturate(0.5, FROM, LIMIT) === 0.5 && saturate(FROM, FROM, LIMIT) === FROM,
+    saturate(0.5) === 0.5 && saturate(FROM) === FROM,
   );
 
   // 2. The exponential approach and its slope at the start.
   TestValidator.predicate(
     "one width past the start the leg reaches the limit less w / e",
     nclose(
-      saturate(LIMIT, FROM, LIMIT),
+      saturate(LIMIT),
       LIMIT - (LIMIT - FROM) / Math.E,
       METRES,
     ),
   );
-  const h: number = 1e-6;
-  const below: number =
-    (saturate(FROM, FROM, LIMIT) - saturate(FROM - h, FROM, LIMIT)) / h;
-  const above: number =
-    (saturate(FROM + h, FROM, LIMIT) - saturate(FROM, FROM, LIMIT)) / h;
+  const h: number = 1e-8;
+  const below: number = (saturate(FROM) - saturate(FROM - h)) / h;
+  const above: number = (saturate(FROM + h) - saturate(FROM)) / h;
   TestValidator.predicate(
     "the slope is one on both sides of the start",
     nclose(below, 1, 1e-6) && nclose(above, 1, 1e-4),
@@ -58,10 +56,8 @@ export function test_motions_actions_walk_reach_saturate(): void {
   // 3. Never past the limit.
   TestValidator.predicate(
     "the limit is never passed",
-    saturate(1, FROM, LIMIT) < LIMIT &&
-      [2, 10, 1e6].every(
-        (d: number): boolean => saturate(d, FROM, LIMIT) <= LIMIT,
-      ) &&
-      saturate(2, LIMIT, LIMIT) === LIMIT,
+    saturate(1) < LIMIT &&
+      [2, 10, 1e6].every((d: number): boolean => saturate(d) <= LIMIT) &&
+      prepareWalkReachSwingSaturate(LIMIT, LIMIT)(2) === LIMIT,
   );
 }

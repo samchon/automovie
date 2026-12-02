@@ -1,11 +1,12 @@
 import {
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieJointPose,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -28,20 +29,29 @@ export function airborneHumanLayout(
 ): (
   left: number,
   right: number,
-) => ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
+) => IAutoMovieResolvedBones {
+  const pose: ReturnType<typeof AutoMovieEngineKinematics.prepareResolvePose> =
+    AutoMovieEngineKinematics.prepareResolvePose(person.skeleton);
+  const skeleton: string = person.skeleton.id;
+  const rest: IAutoMovieResolvedBone[] = pose({
+    skeleton,
+    root: null,
+    joints: [],
+  });
+  const slots: readonly number[] = rest.map(
+    (bone: IAutoMovieResolvedBone): number =>
+      AutoMovieEngineBoneIndex[bone.bone],
+  );
+  const leftHand: number = AutoMovieEngineBoneIndex.leftHand;
+  const rightHand: number = AutoMovieEngineBoneIndex.rightHand;
   function posed(
     joints: IAutoMovieJointPose[],
-  ): Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> {
-    return new Map(
-      AutoMovieEngineKinematics.resolvePose(
-        { skeleton: person.skeleton.id, root: null, joints },
-        person.skeleton,
-      ).map(
-        (
-          bone: IAutoMovieResolvedBone,
-        ): [AutoMovieHumanoidBone, IAutoMovieResolvedBone] => [bone.bone, bone],
-      ),
-    );
+  ): IAutoMovieResolvedBones {
+    const bones: IAutoMovieResolvedBone[] = pose({ skeleton, root: null, joints });
+    const resolved: (IAutoMovieResolvedBone | undefined)[] = [];
+    for (let index: number = 0; index < slots.length; ++index)
+      resolved[slots[index]!] = bones[index];
+    return resolved;
   }
   function arms(left: number, right: number): IAutoMovieJointPose[] {
     return [
@@ -49,21 +59,17 @@ export function airborneHumanLayout(
       { bone: "rightUpperArm", flexion: 0, abduction: right, twist: 0 },
     ];
   }
-  function hand(
-    bones: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-    side: "left" | "right",
-  ): IAutoMovieVector3 {
-    return bones.get(`${side}Hand`)!.worldPosition;
-  }
   const lower: number =
-    hand(posed(arms(80, 0)), "left").y < hand(posed(arms(-80, 0)), "left").y
+    posed(arms(80, 0))[leftHand]!.worldPosition.y <
+    posed(arms(-80, 0))[leftHand]!.worldPosition.y
       ? 1
       : -1;
-  const reference: IAutoMovieVector3 = hand(posed(arms(lower * 40, 0)), "left");
+  const reference: IAutoMovieVector3 =
+    posed(arms(lower * 40, 0))[leftHand]!.worldPosition;
   function miss(sign: number): number {
     return AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(
-        hand(posed(arms(0, sign * lower * 40)), "right"),
+        posed(arms(0, sign * lower * 40))[rightHand]!.worldPosition,
         {
           x: -reference.x,
           y: reference.y,
@@ -76,6 +82,6 @@ export function airborneHumanLayout(
   return (
     left: number,
     right: number,
-  ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
+  ): IAutoMovieResolvedBones =>
     posed(arms(lower * (80 - left), mirror * lower * (80 - right)));
 }

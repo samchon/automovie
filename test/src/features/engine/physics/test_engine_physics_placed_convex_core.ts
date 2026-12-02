@@ -27,7 +27,11 @@ export function test_engine_physics_placed_convex_core(): void {
     AutoMovieEngineQuaternion.identity();
   const parent: IAutoMovieRigidTransform = {
     position: { x: 3, y: 4, z: 5 },
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 90),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+      x: 0,
+      y: 1,
+      z: 0,
+    })(90),
   };
   const box: IAutoMoviePhysicalShape = {
     id: "box",
@@ -36,10 +40,11 @@ export function test_engine_physics_placed_convex_core(): void {
     halfExtents: { x: 0.5, y: 0.25, z: 0.2 },
     transform: {
       position: { x: 1, y: 0, z: 0 },
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0, y: 0, z: 1 },
-        90,
-      ),
+      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+        x: 0,
+        y: 0,
+        z: 1,
+      })(90),
     },
   };
   const points: IAutoMovieVector3[] = [];
@@ -58,9 +63,8 @@ export function test_engine_physics_placed_convex_core(): void {
     transform: box.transform,
   };
   for (const shape of [box, hull]) {
-    const core: ReturnType<
-      typeof AutoMovieEnginePhysics.physicalShapeGjkSolid
-    > = AutoMovieEnginePhysics.physicalShapeGjkSolid(parent, shape);
+    const place = AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape);
+    const core: ReturnType<typeof place> = place(parent);
     TestValidator.predicate(
       "the two composed rotations preserve the authored corners",
       core.radius === 0 &&
@@ -77,17 +81,16 @@ export function test_engine_physics_placed_convex_core(): void {
     radius: 0.25,
     transform: { position: { x: 0.1, y: 0, z: 0 }, rotation: identity },
   };
-  const left: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeGjkSolid> =
-    AutoMovieEnginePhysics.physicalShapeGjkSolid(at(0), sphere);
+  const prepareSphere =
+    AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(sphere);
+  const left: ReturnType<typeof prepareSphere> = prepareSphere(at(0));
+  const read = AutoMovieEnginePhysics.preparePhysicalShapeGjk();
   for (const [x, expected] of [
     [0.5, 0],
     [0.49, -0.01],
   ] as const) {
-    const right: ReturnType<
-      typeof AutoMovieEnginePhysics.physicalShapeGjkSolid
-    > = AutoMovieEnginePhysics.physicalShapeGjkSolid(at(x), sphere);
-    const measured: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeGjk> =
-      AutoMovieEnginePhysics.physicalShapeGjk(left, right);
+    const right: ReturnType<typeof prepareSphere> = prepareSphere(at(x));
+    const measured: ReturnType<typeof read> = read(left, right);
     TestValidator.predicate(
       "the sphere radius contributes to the signed separation",
       nclose(measured.upper, expected, 1e-10),

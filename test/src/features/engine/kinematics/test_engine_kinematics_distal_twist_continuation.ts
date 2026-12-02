@@ -31,7 +31,7 @@ import { nclose } from "../../internal/nclose";
  *    in radians.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Covers keeping a prior twist inside the residual band, its nearest feasible correction and the paired wrist rotation.
- * @evidence contracts/development/testing.md#behavioral-verification Calls withProjection with a fixed wrist projector and nearby analytic demands. It reads the selected twist and reconstructs the paired orientation.
+ * @evidence contracts/development/testing.md#behavioral-verification Reuses a prepared solve with a fixed wrist projector and nearby analytic demands. It reads the selected twist and reconstructs the paired orientation.
  * @evidence contracts/development/testing.md#independent-expectations The scalar residual is twice acos of cos((a-t)/2) times cos(b/2). Independent derivative bounds convert bracket width and roundoff into angle tolerances, so an interior keep differs from an edge correction.
  */
 export function test_engine_kinematics_distal_twist_continuation(): void {
@@ -59,22 +59,18 @@ export function test_engine_kinematics_distal_twist_continuation(): void {
     abduction: 0,
     twist: 0,
   };
-  function fit(a: number): AutoMovieEngineMotionDistalTwist.IResult {
-    return AutoMovieEngineMotionDistalTwist.withProjection({
-      joint: { ...hand, bone: "rightLowerArm" },
-      effector: hand,
-      above: identity,
+  const solve: (
+    request: AutoMovieEngineMotionDistalTwist.IRequest,
+  ) => AutoMovieEngineMotionDistalTwist.IResult =
+    AutoMovieEngineMotionDistalTwist.prepareWithProjection({
+      lower: "rightLowerArm",
+      effector: "rightHand",
       lowerBasis: { ...axes, twistPlacement: "distal" },
       lowerFrame: undefined,
       effectorRest: identity,
       effectorBasis: axes,
       effectorFrame: undefined,
-      rotation: AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(axes.twist, a),
-        AutoMovieEngineQuaternion.fromAxisAngle(axes.abduction, tilt * degrees),
-      ),
       skeleton: { id: "fixed-wrist", bones: [] },
-      reference: 0,
       clamps: {
         lower: (joint: IAutoMovieJointPose): IAutoMovieJointPose => ({
           ...joint,
@@ -83,6 +79,14 @@ export function test_engine_kinematics_distal_twist_continuation(): void {
         effector: (): IAutoMovieJointPose => hand,
       },
       projectEffector: (): IAutoMovieJointPose => hand,
+    });
+  function fit(a: number): AutoMovieEngineMotionDistalTwist.IResult {
+    return solve({
+      joint: { ...hand, bone: "rightLowerArm" },
+      effector: hand,
+      above: identity,
+      rotation: turnWithTilt(a, tilt),
+      reference: 0,
     });
   }
   const excess: number = 0.001;
@@ -97,10 +101,7 @@ export function test_engine_kinematics_distal_twist_continuation(): void {
   const inside: AutoMovieEngineMotionDistalTwist.IResult = fit(d - excess);
   const outside: AutoMovieEngineMotionDistalTwist.IResult = fit(outsideTurn);
   const selected: number = outside.joint.twist ?? 0;
-  const demand: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.fromAxisAngle(axes.twist, outsideTurn - selected),
-    AutoMovieEngineQuaternion.fromAxisAngle(axes.abduction, tilt * degrees),
-  );
+  const demand: IAutoMovieQuaternion = turnWithTilt(outsideTurn - selected, tilt);
 
   TestValidator.predicate(
     "keep the prior twist within the band",
@@ -138,4 +139,13 @@ export function test_engine_kinematics_distal_twist_continuation(): void {
         angleRoundoff,
       ),
   );
+}
+
+/** Hamilton product of a Z turn in degrees and a Y tilt in radians. */
+function turnWithTilt(turn: number, tilt: number): IAutoMovieQuaternion {
+  const s: number = Math.sin((turn * Math.PI) / 360);
+  const c: number = Math.cos((turn * Math.PI) / 360);
+  const y: number = Math.sin(tilt / 2);
+  const w: number = Math.cos(tilt / 2);
+  return { x: -s * y, y: c * y, z: s * w, w: c * w };
 }

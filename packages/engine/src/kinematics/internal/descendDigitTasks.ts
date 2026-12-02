@@ -13,15 +13,13 @@ import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
  * Parameter step: The variables' resolution.
  * Returns: A reader of the start and the original pure fixed-dimension tasks and
  * tolerance: the final projected variables, their actual primary residual and
- * their current feasible-probe primary Jacobian.
+ * their current primary Jacobian.
  */
 export function prepareDescendDigitTasks(
   n: number,
   project: IAutoMovieFitDigitDescent.IProps["project"],
   step: number,
-): (
-  props: Omit<IAutoMovieFitDigitDescent.IProps, "project" | "step">,
-) => descendDigitTasks.IResult {
+): (props: descendDigitTasks.IProps) => descendDigitTasks.IResult {
   const all: readonly number[] = Array.from(
     { length: n },
     (_: unknown, i: number): number => i,
@@ -30,11 +28,9 @@ export function prepareDescendDigitTasks(
     f: (x: readonly number[]) => number[],
     x: readonly number[],
   ) => number[][] = prepareJacobian(n, project, step);
-  return (
-    props: Omit<IAutoMovieFitDigitDescent.IProps, "project" | "step">,
-  ): descendDigitTasks.IResult => {
+  return (props: descendDigitTasks.IProps): descendDigitTasks.IResult => {
     let x: number[] = [...project(props.start)];
-    const opening: IAutoMovieFitDigitDescent.IReading = props.read(x);
+    const opening: descendDigitTasks.IReading = props.read(x);
     let r1: number[] = [...opening.primary];
     let r2: number[] = [...opening.secondary];
     if (n === 0)
@@ -47,7 +43,17 @@ export function prepareDescendDigitTasks(
       const reading: IAutoMovieFitDigitDescent.IReading = props.read(at);
       return [...reading.primary, ...reading.secondary];
     }
-    let J: number[][] = props.jacobian?.(x) ?? differences(together, x);
+    function jacobian(
+      at: readonly number[],
+      reading: descendDigitTasks.IReading,
+    ): number[][] {
+      return (
+        reading.jacobian?.() ??
+        props.jacobian?.(at) ??
+        differences(together, at)
+      );
+    }
+    let J: number[][] = jacobian(x, opening);
     let J1: number[][] = J.slice(0, r1.length);
     let J2: number[][] = J.slice(r1.length);
     let mu: number =
@@ -75,13 +81,22 @@ export function prepareDescendDigitTasks(
       // iterate inside the tolerance left a lone point task up to that
       // tolerance short (1.05 mm on three unit links, where the same target
       // with a normal beside it was met within 0.5 mm).
-      const served: boolean = J2.length !== 0 && Math.sqrt(squared(r1)) <= met;
+      const primarySquared: number = squared(r1);
+      const secondarySquared: number = squared(r2);
+      const served: boolean =
+        J2.length !== 0 && Math.sqrt(primarySquared) <= met;
+      // A strict task hierarchy solves the higher priority level first
+      // (Escande, Mansard and Wieber 2014, section 1.3). Damping and the joint
+      // projection can move a secondary step outside the primary null space.
+      // In that mode, wait for the primary to pass its measured tolerance.
+      const useSecondary: boolean =
+        J2.length !== 0 && (served || props.secondaryAfterPrimary !== true);
 
       // Once the primary is admitted, strict secondary improvement is the
       // only accepted move. A zero squared secondary is its exact lower
       // bound, so every damped/backtracked trial would be rejected without
       // changing x.
-      if (served && squared(r2) === 0) return null;
+      if (served && secondarySquared === 0) return null;
       const primaryGradient: number[] = times(J1, all, r1);
       const secondaryGradient: number[] | undefined =
         J2.length === 0 || !served ? undefined : times(J2, all, r2);
@@ -101,13 +116,20 @@ export function prepareDescendDigitTasks(
       return {
         met,
         served,
+        primarySquared,
+        secondarySquared,
         free,
+        local: useSecondary
+          ? free.map((_v: number, i: number): number => i)
+          : [],
         places,
         gram: gram(J1, free),
         right: free.map((i: number): number => -primaryGradient[i]!),
-        secondary: J2.map((row: number[]): number[] =>
-          free.map((i: number): number => row[i]!),
-        ),
+        secondary: useSecondary
+          ? J2.map((row: number[]): number[] =>
+              free.map((i: number): number => row[i]!),
+            )
+          : [],
       };
     }
     let linearization: ILinearization | null = linearized();
@@ -115,7 +137,10 @@ export function prepareDescendDigitTasks(
       const {
         met,
         served,
+        primarySquared,
+        secondarySquared,
         free,
+        local,
         places,
         gram: G,
         right,
@@ -129,7 +154,7 @@ export function prepareDescendDigitTasks(
       if (solvePrimary === null) break;
       const h1: number[] = solvePrimary(right);
       let h: number[] = h1;
-      if (J2.length !== 0) {
+      if (J2f.length !== 0) {
         const P: number[][] = free.map((_c: number, c: number): number[] =>
           solvePrimary(G.map((row: number[]): number => row[c]!)),
         );
@@ -155,7 +180,6 @@ export function prepareDescendDigitTasks(
               0,
             ),
         );
-        const local: number[] = free.map((_v: number, a: number): number => a);
         const z: number[] | null = AutoMovieEngineMath.solveLinearSystem(
           damped(gram(M, local), mu),
           times(M, local, b).map((v: number): number => -v),
@@ -183,6 +207,7 @@ export function prepareDescendDigitTasks(
       let trial: number[] = x;
       let t1: number[] = r1;
       let t2: number[] = r2;
+      let tried: descendDigitTasks.IReading = opening;
       let accepted: boolean = false;
       for (;;) {
         trial = [
@@ -193,13 +218,14 @@ export function prepareDescendDigitTasks(
             }),
           ),
         ];
-        const tried: IAutoMovieFitDigitDescent.IReading = props.read(trial);
+        tried = props.read(trial);
         t1 = [...tried.primary];
         t2 = [...tried.secondary];
         accepted = !served
-          ? squared(t1) < squared(r1)
-          : Math.sqrt(squared(t1)) <= met && squared(t2) < squared(r2);
-        if (accepted || !served || J2.length === 0 || maximum / 2 <= step) break;
+          ? squared(t1) < primarySquared
+          : Math.sqrt(squared(t1)) <= met && squared(t2) < secondarySquared;
+        if (accepted || !served || J2.length === 0 || maximum / 2 <= step)
+          break;
         scale /= 2;
         maximum /= 2;
       }
@@ -207,7 +233,7 @@ export function prepareDescendDigitTasks(
         x = trial;
         r1 = t1;
         r2 = t2;
-        J = props.jacobian?.(x) ?? differences(together, x);
+        J = jacobian(x, tried);
         J1 = J.slice(0, r1.length);
         J2 = J.slice(r1.length);
         mu /= 3;
@@ -235,10 +261,7 @@ function prepareJacobian(
   n: number,
   project: IAutoMovieFitDigitDescent.IProps["project"],
   step: number,
-): (
-  f: (x: readonly number[]) => number[],
-  x: readonly number[],
-) => number[][] {
+): (f: (x: readonly number[]) => number[], x: readonly number[]) => number[][] {
   return (
     f: (x: readonly number[]) => number[],
     x: readonly number[],
@@ -333,6 +356,22 @@ function damped(A: number[][], mu: number): number[][] {
  * Completed task data of one descent, with no caller admission flag.
  */
 export namespace descendDigitTasks {
+  /** Residuals with an optional linearization of the same candidate. */
+  export interface IReading extends IAutoMovieFitDigitDescent.IReading {
+    jacobian?: () => number[][];
+  }
+
+  /** One descent using the prepared projection and variable resolution. */
+  export interface IProps extends Omit<
+    IAutoMovieFitDigitDescent.IProps,
+    "project" | "step" | "read"
+  > {
+    read: (x: readonly number[]) => IReading;
+
+    /** Apply the secondary correction only after the primary is within tolerance. */
+    secondaryAfterPrimary?: boolean;
+  }
+
   /*
    * Actual final accepted point and primary data, retained until its caller
    * releases them.
@@ -349,7 +388,7 @@ export namespace descendDigitTasks {
     primary: readonly number[];
 
     /*
-     * Primary feasible differences at values, metres per variable unit, in
+     * Primary derivatives at values, metres per variable unit, in
      * task-row/variable-column order.
      */
     primaryJacobian: readonly (readonly number[])[];
@@ -376,10 +415,16 @@ interface ILinearization {
    */
   served: boolean;
 
+  primarySquared: number;
+  secondarySquared: number;
+
   /*
    * Active-set complement, in the original variable order.
    */
   free: number[];
+
+  /** Coordinate indices of the reduced secondary system. */
+  local: number[];
 
   /*
    * Each variable's place in the complement, -1 outside it.

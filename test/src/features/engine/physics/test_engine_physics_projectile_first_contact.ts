@@ -54,12 +54,10 @@ export function test_engine_physics_projectile_first_contact(): void {
       },
     };
   }
-  function pose(): IAutoMovieRigidTransform {
-    return {
-      position: zero,
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-    };
-  }
+  const pose: IAutoMovieRigidTransform = {
+    position: zero,
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
 
   // 1. The arrow and the thin post.
   const arrow: IAutoMovieProjectile = {
@@ -72,8 +70,8 @@ export function test_engine_physics_projectile_first_contact(): void {
   const hit: IAutoMovieHit | null =
     AutoMovieEnginePhysicalProjectile.firstContact(
       arrow,
-      [AutoMovieEnginePhysicalProjectile.shapeCollider("post", shape, pose())],
-      { from: 0, to: 1 },
+      [AutoMovieEnginePhysicalProjectile.shapeCollider("post", shape, { type: "static", pose })],
+      { start: 0, end: 1 },
       { radius: 0, tail: { x: 0, y: 0, z: -0.7 }, thickness: 0.06 },
     );
   TestValidator.predicate(
@@ -87,17 +85,17 @@ export function test_engine_physics_projectile_first_contact(): void {
       AutoMovieEngineVector3.dot(hit.normal!, { x: 0, y: 0, z: -1 }) >=
         1 - PhysicalTolerance.CONVERGED,
   );
+  const nearest = AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape);
   const opaque: IAutoMovieHit | null =
     AutoMovieEnginePhysicalProjectile.firstContact(
       arrow,
       [
         {
           id: "post",
-          nearest: (a, b) =>
-            AutoMovieEnginePhysics.physicalShapeNearest(pose(), shape, a, b),
+          nearest: (a, b) => nearest(pose, a, b),
         },
       ],
-      { from: 0, to: 1 },
+      { start: 0, end: 1 },
       { radius: 0, tail: { x: 0, y: 0, z: -0.7 }, thickness: 0.06 },
     );
   TestValidator.predicate(
@@ -127,7 +125,7 @@ export function test_engine_physics_projectile_first_contact(): void {
           z: 0,
         }),
       ],
-      { from: 0, to: 2 },
+      { start: 0, end: 2 },
       { radius: 0, thickness: 0.05 },
     );
   TestValidator.predicate(
@@ -149,15 +147,15 @@ export function test_engine_physics_projectile_first_contact(): void {
         AutoMovieEnginePhysicalProjectile.shapeCollider(
           "left",
           post(10, 0.2),
-          pose,
+          { type: "sampled", at: () => pose },
         ),
         AutoMovieEnginePhysicalProjectile.shapeCollider(
           "right",
           post(10, -0.2),
-          pose,
+          { type: "sampled", at: () => pose },
         ),
       ],
-      { from: 0, to: 1 },
+      { start: 0, end: 1 },
       { radius: 0, tail: { x: 0, y: 0, z: -0.7 }, thickness: 0.06 },
     );
   TestValidator.predicate(
@@ -169,17 +167,22 @@ export function test_engine_physics_projectile_first_contact(): void {
   const step: number = 1 / 60;
   const speed: number = 1e-6;
   const drag: number = 12 / 5 / (step * speed);
-  const launch: IAutoMovieProjectile = {
+  const dragged: IAutoMovieProjectile = {
     origin: zero,
     velocity: { x: 0, y: speed, z: 0 },
     gravity: zero,
     drag: { coefficient: 2 * drag, area: 1, density: 1, mass: 1 },
   };
-  const from: number = 0.15 * step;
-  const start = AutoMovieEngineAir.projectileAt(launch, from);
+  const launch: IAutoMovieProjectile = {
+    ...dragged,
+    flight: AutoMovieEnginePhysicalProjectile.dragFlight(dragged),
+  };
+  const at = AutoMovieEngineAir.prepareProjectile(launch);
+  const start: number = 0.15 * step;
+  const initial = at(start);
   const plane = AutoMovieEnginePhysicalProjectile.planeCollider(
     "dense-turn",
-    start.position,
+    initial.position,
     {
       x: 0,
       y: 1,
@@ -190,18 +193,18 @@ export function test_engine_physics_projectile_first_contact(): void {
     AutoMovieEnginePhysicalProjectile.firstContact(
       launch,
       [plane],
-      { from, to: 0.75 * step },
+      { start, end: 0.75 * step },
       { radius: 0, thickness: Number.MAX_VALUE, departing: plane.id },
     );
   TestValidator.predicate(
     "a dense turn keeps its initial contact",
-    start.velocity.y > 0 &&
-      AutoMovieEngineAir.projectileAt(launch, 0.3 * step).position.y >
-        start.position.y &&
-      AutoMovieEngineAir.projectileAt(launch, 0.75 * step).position.y <
-        start.position.y &&
+    initial.velocity.y > 0 &&
+      at(0.3 * step).position.y >
+        initial.position.y &&
+      at(0.75 * step).position.y <
+        initial.position.y &&
       turn !== null &&
       turn.collider === plane.id &&
-      turn.time === from,
+      turn.time === start,
   );
 }

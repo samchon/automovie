@@ -1,19 +1,31 @@
-import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineGravity,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPrepared,
+  IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanFlight } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanFlight";
-import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanFlight,
+  AutoMovieMotionHumanPhases,
+  AutoMovieMotionHumanPose,
+  AutoMovieMotionHumanRefusal,
+} from "@automovie/motions";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { makeRng } from "../../internal/makeRng";
@@ -25,36 +37,46 @@ import { vclose } from "../../internal/vclose";
  * The flight owner solves a ballistic take-off in closed form and moves the
  * root along its parabola.
  *
- * On a trained m-average performer standing at the origin, with seeded world
- * points and a reach's phases (the arc from `start` to `contact`):
+ * Scenarios:
  *
  * 1. `solve` with an apex: the vertical speed reaches exactly the apex
- *    (`vy² / 2g`), and the projectile from `from` arrives at `to` after the
- *    returned seconds.
- * 2. `solve` with a time: the projectile arrives at `to` after exactly that
+ *    (`vy² / 2g`), and the projectile arrives on descent or right at the apex.
+ * 2. `solve` with a time: the projectile arrives at `end` after exactly that
  *    time.
  * 3. `solve` refuses neither or both of apex and time and a non-positive one
  *    with `parameter`, and an apex below the rise with `reach`.
- * 4. `arc` holds the root's take-off place at `from` and moves it by
- *    `v τ - g τ² / 2` after; its vertical rate vanishes at `vy / g`; `gravity:
- *    0` coasts on a straight line.
- * 5. `arc` carries the plan's `flight` over its window only with `momentum`,
- *    emits `land` at `to` only with `land`, refuses a landing it misses by
+ * 4. `arc` leaves its take-off point with the declared rate and descends at
+ *    the rate given by gravity. Its peak is at `vy / g`. Zero gravity coasts.
+ * 5. `arc` records one flight when given `momentum`,
+ *    emits `land` at `end` only with `land`, refuses a landing it misses by
  *    more than a centimetre, and refuses an end before the take-off and a
  *    negative gravity. Without a velocity, it solves the projectile from the
  *    posture before it at take-off to where that posture holds the root at
- *    `to`.
- * 6. Two writes of the same second agree exactly in either order.
+ *    `end`.
+ * 6. The inherited attitude includes a short keyed turn and return. A jump
+ *    during the arc is refused. At the end the landing takes over, even when
+ *    the arc spans adjacent representable seconds.
+ * 7. Two reads of the same second agree exactly in either order.
  *
  * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the closed forms, the refusals, the flight record and determinism.
- * @evidence contracts/development/testing.md#behavioral-verification Builds the owner's solves and parts and reads their writers' postures and refusals.
- * @evidence contracts/development/testing.md#independent-expectations Every expectation is the drag-free projectile's closed form recomputed in the test.
+ * @evidence contracts/development/testing.md#behavioral-verification Builds the owner's solves and parts and evaluates their prepared postures and refusals.
+ * @evidence contracts/development/testing.md#independent-expectations Positions and rates follow the drag-free projectile equations. The rotation hits its authored yaw at a named key. The interior jump exceeds the angular bound on either side of any continuous curve.
  */
 export async function test_motions_authoring_flight(): Promise<void> {
-  const body = await humanFixtureBody("m-average");
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const context: IAutoMovieMotionHumanActionContext = motionActionContext(
     body,
     {},
+    {
+      posture: {
+        root: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        pitch: 0,
+        roll: 0,
+        joints: body.relaxed,
+        limbs: {},
+      },
+    },
   );
   const g: number = AutoMovieEngineGravity.STANDARD;
   const world = (position: IAutoMovieVector3): IAutoMovieMotionFrameTarget => ({
@@ -89,22 +111,23 @@ export async function test_motions_authoring_flight(): Promise<void> {
     const apex: number = Math.max(0, to.y - from.y) + 0.05 + rng() * 0.8;
     const byApex: IAutoMovieMotionHumanFlight.ISolved =
       AutoMovieMotionHumanFlight.solve(context, {
-        from: world(from),
-        to: world(to),
+        start: world(from),
+        end: world(to),
         apex,
       });
     apexHolds &&=
+      byApex.velocity.y - g * byApex.duration < 0 &&
       nclose((byApex.velocity.y * byApex.velocity.y) / (2 * g), apex, 1e-9) &&
-      vclose(projectile(from, byApex.velocity, byApex.seconds), to, 1e-9);
+      vclose(projectile(from, byApex.velocity, byApex.duration), to, 1e-9);
     const seconds: number = 0.3 + rng() * 0.9;
     const byTime: IAutoMovieMotionHumanFlight.ISolved =
       AutoMovieMotionHumanFlight.solve(context, {
-        from: world(from),
-        to: world(to),
-        seconds,
+        start: world(from),
+        end: world(to),
+        duration: seconds,
       });
     timeHolds &&=
-      byTime.seconds === seconds &&
+      nclose(byTime.duration, seconds, 1e-12) &&
       vclose(projectile(from, byTime.velocity, seconds), to, 1e-9);
   }
   TestValidator.predicate(
@@ -126,31 +149,46 @@ export async function test_motions_authoring_flight(): Promise<void> {
   }
   const low: IAutoMovieMotionFrameTarget = world({ x: 0, y: 1, z: 0 });
   const rim: IAutoMovieMotionFrameTarget = world({ x: 0, y: 3.05, z: 1 });
+  const atApex: IAutoMovieMotionHumanFlight.ISolved =
+    AutoMovieMotionHumanFlight.solve(context, {
+      start: low,
+      end: rim,
+      apex: 3.05 - 1,
+    });
+  TestValidator.predicate(
+    "an arrival at the apex occurs at zero vertical speed",
+    nclose(atApex.velocity.y - g * atApex.duration, 0, 1e-12) &&
+      vclose(
+        projectile({ x: 0, y: 1, z: 0 }, atApex.velocity, atApex.duration),
+        { x: 0, y: 3.05, z: 1 },
+        1e-12,
+      ),
+  );
   TestValidator.equals(
     "solve refuses neither or both, a non-positive value and an apex below the rise",
     [
       refusal(() =>
-        AutoMovieMotionHumanFlight.solve(context, { from: low, to: rim }),
+        AutoMovieMotionHumanFlight.solve(context, { start: low, end: rim }),
       ),
       refusal(() =>
         AutoMovieMotionHumanFlight.solve(context, {
-          from: low,
-          to: rim,
+          start: low,
+          end: rim,
           apex: 3,
-          seconds: 1,
+          duration: 1,
         }),
       ),
       refusal(() =>
         AutoMovieMotionHumanFlight.solve(context, {
-          from: low,
-          to: rim,
-          seconds: 0,
+          start: low,
+          end: rim,
+          duration: 0,
         }),
       ),
       refusal(() =>
         AutoMovieMotionHumanFlight.solve(context, {
-          from: low,
-          to: rim,
+          start: low,
+          end: rim,
           apex: 1,
         }),
       ),
@@ -165,96 +203,117 @@ export async function test_motions_authoring_flight(): Promise<void> {
 
   // 4: the arc's root.
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const phases: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
-    context,
-    { approach: 0.6, hold: 0.2, release: 0.4 },
-  );
-  const before: IAutoMovieMotionHumanPrimitive.Reader = () => entry;
-  const start: number = phases.at("start");
-  const contact: number = phases.at("contact");
+  const phases: IAutoMovieMotionHumanPhases<string> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "wait", length: 0.25, fixed: true, event: false },
+        { name: "airborne", length: 0.04, fixed: true },
+        { name: "turn", length: 0.04, fixed: true },
+        { name: "crest", length: 0.04, fixed: true },
+        { name: "square", length: 0.48 - Number.EPSILON / 2, fixed: true },
+        { name: "arrival", length: Number.EPSILON / 2, fixed: true },
+        { name: "contact", length: 0.2, fixed: true },
+        { name: "release", length: 0.4, fixed: true },
+      ],
+    });
+  const start: number = phases.time("airborne");
+  const contact: number = phases.time("contact");
   const velocity: IAutoMovieVector3 = { x: 0.4, y: 2.2, z: 1.1 };
-  const rooted = (
-    part: IAutoMovieMotionHumanAuthoring.IPart,
-  ): ((seconds: number) => IAutoMovieVector3) => {
-    const primitive: IAutoMovieMotionHumanPrimitive = part.primitives[0]!;
-    primitive.prepare?.(before);
-    return (seconds: number): IAutoMovieVector3 =>
-      primitive.write(entry, seconds, before).root;
-  };
-  const arc: IAutoMovieMotionHumanAuthoring.IPart = AutoMovieMotionHumanFlight.arc(
+  function prepared(
+    base: IAutoMovieMotionHumanPreparedPart,
+    parts: readonly IAutoMovieMotionHumanPreparedPart[] = [],
+  ): (time: number) => IAutoMovieMotionHumanPosture {
+    const motion: IAutoMovieMotionHumanPrepared =
+      AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts });
+    const read: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+      AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
+    return (time: number): IAutoMovieMotionHumanPosture =>
+      read(time, [], ["root"], entry);
+  }
+  const arc: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanFlight.arc(
     context,
-    { phases, from: "start", to: "contact", velocity },
+    { phases, start: "airborne", end: "contact", velocity },
   );
-  const root: (seconds: number) => IAutoMovieVector3 = rooted(arc);
+  const fly: (time: number) => IAutoMovieMotionHumanPosture = prepared(arc);
+  const root = (time: number): IAutoMovieVector3 => fly(time).root;
   const peak: number = start + velocity.y / g;
-  const h: number = 1e-5;
+  const h: number = 0.1;
+  const step: number = 0.001;
+  const beforeEnd: number = contact - step;
+  const peakHeight: number = entry.root.y + velocity.y ** 2 / (2 * g);
+  const launch: IAutoMovieVector3 = root(start);
+  const early: IAutoMovieVector3 = root(peak);
+  const late: IAutoMovieVector3 = root(beforeEnd);
   TestValidator.predicate(
     "the root leaves its place and rides the parabola, level at vy / g",
-    vclose(root(start), entry.root, 0) &&
-      vclose(
-        root(contact),
-        projectile(entry.root, velocity, contact - start),
-        1e-12,
-      ) &&
-      nclose((root(peak + h).y - root(peak - h).y) / (2 * h), 0, 1e-6),
+    vclose(launch, entry.root, 0) &&
+      vclose(late, projectile(entry.root, velocity, beforeEnd - start), 1e-12) &&
+      nclose(early.y, peakHeight, 1e-12) &&
+      nclose(root(peak - h).y, peakHeight - (g * h * h) / 2, 1e-12) &&
+      nclose(root(peak + h).y, peakHeight - (g * h * h) / 2, 1e-12),
   );
-  const coast: (seconds: number) => IAutoMovieVector3 = rooted(
+  // A centered difference gives the exact midpoint rate of a quadratic.
+  const launchRate: number = (root(start + 2 * step).y - launch.y) / (2 * step);
+  const arrivalRate: number =
+    (late.y - root(contact - 3 * step).y) / (2 * step);
+  TestValidator.predicate(
+    "gravity sets the vertical rate at take-off and just before landing",
+    nclose(launchRate, velocity.y - g * step, 1e-10) &&
+      nclose(arrivalRate, velocity.y - g * (contact - start - 2 * step), 1e-10),
+  );
+  const coast: (time: number) => IAutoMovieMotionHumanPosture = prepared(
     AutoMovieMotionHumanFlight.arc(context, {
       phases,
-      from: "start",
-      to: "contact",
+      start: "airborne",
+      end: "contact",
       velocity,
       gravity: 0,
     }),
   );
   TestValidator.predicate(
-    "no gravity coasts on a straight line",
+    "zero gravity coasts on a straight line",
     vclose(
-      coast(contact),
+      coast(beforeEnd).root,
       AutoMovieEngineVector3.add(
         entry.root,
-        AutoMovieEngineVector3.scale(velocity, contact - start),
+        AutoMovieEngineVector3.scale(velocity, beforeEnd - start),
       ),
       1e-12,
     ),
   );
 
   // 5: the flight record, the landing and the arc's refusals.
-  const turning: IAutoMovieMotionHumanAuthoring.IPart =
+  const turning: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanFlight.arc(context, {
       phases,
-      from: "start",
-      to: "contact",
+      start: "airborne",
+      end: "contact",
       velocity,
       momentum: { kind: "turns", somersault: 1, twist: 0 },
     });
   TestValidator.predicate(
-    "only an arc with momentum carries the flight, over its window",
-    arc.flight === undefined &&
-      turning.flight !== undefined &&
-      turning.flight.from === start / phases.duration &&
-      turning.flight.to === contact / phases.duration,
+    "only an arc with momentum records one flight",
+    arc.flights === 0 && turning.flights === 1,
   );
   const landed: IAutoMovieVector3 = projectile(
     entry.root,
     velocity,
     contact - start,
   );
-  const landing: IAutoMovieMotionHumanAuthoring.IPart =
+  const landing: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanFlight.arc(context, {
       phases,
-      from: "start",
-      to: "contact",
+      start: "airborne",
+      end: "contact",
       velocity,
       land: world(landed),
     });
-  landing.primitives[0]!.prepare?.(before);
   TestValidator.predicate(
     "a met landing emits land at the arc's end; none without one",
     arc.events.length === 0 &&
       landing.events.length === 1 &&
       landing.events[0]!.name === "land" &&
-      landing.events[0]!.share === contact / phases.duration,
+      nclose(landing.events[0]!.ratio * phases.end, contact, 1e-12),
   );
   TestValidator.equals(
     "the arc refuses a missed landing, an end before take-off and negative gravity",
@@ -262,25 +321,25 @@ export async function test_motions_authoring_flight(): Promise<void> {
       refusal(() =>
         AutoMovieMotionHumanFlight.arc(context, {
           phases,
-          from: "start",
-          to: "contact",
+          start: "airborne",
+          end: "contact",
           velocity,
           land: world({ ...landed, y: landed.y + 0.05 }),
-        }).primitives[0]!.prepare?.(before),
+        }),
       ),
       refusal(() =>
         AutoMovieMotionHumanFlight.arc(context, {
           phases,
-          from: "contact",
-          to: "start",
+          start: "contact",
+          end: "airborne",
           velocity,
         }),
       ),
       refusal(() =>
         AutoMovieMotionHumanFlight.arc(context, {
           phases,
-          from: "start",
-          to: "contact",
+          start: "airborne",
+          end: "contact",
           velocity,
           gravity: -1,
         }),
@@ -301,14 +360,27 @@ export async function test_motions_authoring_flight(): Promise<void> {
     y: 1.1,
     z: 0.6,
   });
-  const based: IAutoMovieMotionHumanPrimitive.Reader = (seconds: number) =>
-    seconds >= contact ? { ...entry, root: caught } : entry;
-  const meeting: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanFlight.arc(
-    context,
-    { phases, from: "start", to: "contact" },
-  ).primitives[0]!;
-  meeting.prepare?.(based);
   const span: number = contact - start;
+  const carried: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanFlight.arc(context, {
+      phases,
+      start: "airborne",
+      end: "release",
+      gravity: 0,
+      velocity: AutoMovieEngineVector3.scale(
+        AutoMovieEngineVector3.subtract(caught, entry.root),
+        1 / span,
+      ),
+    });
+  const meeting: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanFlight.arc(
+      AutoMovieMotionHumanAuthoring.over(context, [carried]),
+      { phases, start: "airborne", end: "contact" },
+    );
+  const between: (time: number) => IAutoMovieMotionHumanPosture = prepared(
+    carried,
+    [meeting],
+  );
   const solved: IAutoMovieVector3 = {
     x: (caught.x - entry.root.x) / span,
     y: (caught.y - entry.root.y + (g * span * span) / 2) / span,
@@ -316,27 +388,110 @@ export async function test_motions_authoring_flight(): Promise<void> {
   };
   TestValidator.predicate(
     "an arc without a velocity meets the posture before it at its end",
-    vclose(meeting.write(entry, contact, based).root, caught, 1e-12) &&
+    vclose(between(contact).root, caught, 1e-12) &&
       vclose(
-        meeting.write(entry, start + span / 3, based).root,
+        between(beforeEnd).root,
+        projectile(entry.root, solved, beforeEnd - start),
+        1e-12,
+      ) &&
+      vclose(
+        between(start + span / 3).root,
         projectile(entry.root, solved, span / 3),
         1e-12,
       ),
   );
 
-  // 6: determinism in sample order.
-  const fresh: (seconds: number) => IAutoMovieVector3 = rooted(
-    AutoMovieMotionHumanFlight.arc(context, {
+  // 6: the turn rests again before the first quarter point of the arc.
+  const yaw: number = 8;
+  const facing: (angle: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const forward: IAutoMovieQuaternion = facing(0);
+  const turned: IAutoMovieQuaternion = facing(yaw);
+  const narrow: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanPose.root(
+    context,
+    {
       phases,
-      from: "start",
-      to: "contact",
-      velocity,
-    }),
+      frame: "world",
+      keys: [
+        { time: "turn", root: { position: entry.root, rotation: forward } },
+        { time: "crest", root: { position: entry.root, rotation: turned } },
+        { time: "square", root: { position: entry.root, rotation: forward } },
+      ],
+    },
   );
-  const late: IAutoMovieVector3 = fresh(contact);
-  const early: IAutoMovieVector3 = fresh(peak);
+  const inherited: (time: number) => IAutoMovieMotionHumanPosture = prepared(
+    AutoMovieMotionHumanFlight.arc(
+      AutoMovieMotionHumanAuthoring.over(context, [narrow]),
+      { phases, start: "airborne", end: "contact", velocity },
+    ),
+  );
+  const angleTolerance: number = AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE;
   TestValidator.predicate(
-    "writes agree exactly whatever the sample order",
-    vclose(late, root(contact), 0) && vclose(early, root(peak), 0),
+    "a short turn between the arc's initial probes keeps its keyed yaw",
+    nclose(inherited(phases.time("crest")).yaw, yaw, angleTolerance) &&
+      nclose(inherited(start + span / 4).yaw, 0, angleTolerance),
+  );
+  const touchdown: IAutoMovieMotionHumanPreparedPart =
+    AutoMovieMotionHumanPose.root(context, {
+      phases,
+      frame: "world",
+      keys: [
+        { time: "contact", root: { position: entry.root, rotation: turned } },
+        { time: "end", root: { position: entry.root, rotation: turned } },
+      ],
+    });
+  const jumped: IAutoMovieMotionHumanActionContext =
+    AutoMovieMotionHumanAuthoring.over(context, [touchdown]);
+  const ending: (time: number) => IAutoMovieMotionHumanPosture = prepared(
+    touchdown,
+    [
+      AutoMovieMotionHumanFlight.arc(jumped, {
+        phases,
+        start: "airborne",
+        end: "contact",
+        velocity,
+      }),
+    ],
+  );
+  TestValidator.predicate(
+    "the arc hands the attitude over to the landing at its declared second",
+    nclose(ending(beforeEnd).yaw, 0, angleTolerance) &&
+      nclose(ending(contact).yaw, yaw, angleTolerance),
+  );
+  const arrival: number = phases.time("arrival");
+  const lastStep: (time: number) => IAutoMovieMotionHumanPosture = prepared(
+    touchdown,
+    [
+      AutoMovieMotionHumanFlight.arc(jumped, {
+        phases,
+        start: "arrival",
+        end: "contact",
+        velocity,
+      }),
+    ],
+  );
+  TestValidator.predicate(
+    "probes rounded to the end of a one-step arc check the incoming yaw",
+    nclose(contact - arrival, Number.EPSILON / 2, 0) &&
+      nclose(lastStep(arrival).yaw, 0, angleTolerance) &&
+      nclose(lastStep(contact).yaw, yaw, angleTolerance),
+  );
+  TestValidator.equals(
+    "an attitude jump inside the arc cannot meet the angular bound",
+    refusal(() =>
+      AutoMovieMotionHumanFlight.arc(jumped, {
+        phases,
+        start: "airborne",
+        end: "release",
+        velocity,
+      }),
+    ),
+    ["parameter", "to"],
+  );
+
+  // 7: replay the same two seconds in the reverse order.
+  TestValidator.predicate(
+    "reads agree exactly whatever the sample order",
+    vclose(root(beforeEnd), late, 0) && vclose(root(peak), early, 0),
   );
 }

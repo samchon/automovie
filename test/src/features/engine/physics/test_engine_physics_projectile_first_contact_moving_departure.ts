@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 import { PhysicalTolerance } from "../../internal/PhysicalTolerance";
-import { ProjectileMovingPartFixture as Part } from "../../internal/ProjectileMovingPartFixture";
+import { ProjectileMovingPartFixture } from "../../internal/ProjectileMovingPartFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 
@@ -49,7 +49,7 @@ const NATIVE: number = 1e-7;
 export function test_engine_physics_projectile_first_contact_moving_departure(): void {
   const sphere: IAutoMoviePhysicalShape = baseSphere(ZERO);
   const separating: IAutoMovieProjectileFirstContactContinuousPose =
-    Part.rising(0.5);
+    ProjectileMovingPartFixture.rising(0.5);
   const moving: IAutoMovieProjectileFirstContact.ICollider =
     AutoMovieEnginePhysicalProjectile.shapeCollider(
       "moving",
@@ -65,7 +65,7 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
     AutoMovieEnginePhysicalProjectile.shapeCollider(
       "moving",
       sphere,
-      Part.rising(1),
+      ProjectileMovingPartFixture.rising(1),
     );
   TestValidator.predicate(
     "negative relative opening preserves the initial sphere contact",
@@ -137,12 +137,12 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
       position: { x: 0, y: 0.5 * seconds + 0.125 * seconds * seconds, z: 0 },
       rotation: AutoMovieEngineQuaternion.identity(),
     }),
-    bound: (from, to): IAutoMovieProjectileFirstContact.IMotionBound => {
-      const end: number = Math.min(to, from + 0.0625);
+    bound: (start, limit): IAutoMovieProjectileFirstContact.IMotionBound => {
+      const end: number = Math.min(limit, start + 0.0625);
       return {
-        to: end,
-        referenceVelocity: { x: 0, y: 0.5 + 0.25 * from, z: 0 },
-        velocityError: 0.25 * (end - from),
+        end,
+        referenceVelocity: { x: 0, y: 0.5 + 0.25 * start, z: 0 },
+        velocityError: 0.25 * (end - start),
         angularSpeed: 0,
       };
     },
@@ -184,12 +184,12 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
       },
       rotation: AutoMovieEngineQuaternion.identity(),
     }),
-    bound: (from, to): IAutoMovieProjectileFirstContact.IMotionBound => {
-      const end: number = Math.min(to, from + 0.0625);
+    bound: (start, limit): IAutoMovieProjectileFirstContact.IMotionBound => {
+      const end: number = Math.min(limit, start + 0.0625);
 
       // |v − 1| ≤ 2t + DIP·(3t² + 0.12t + 0.0008), increasing in t ≥ 0.
       return {
-        to: end,
+        end,
         referenceVelocity: UP,
         velocityError: 2 * end + DIP * (3 * end * end + 0.12 * end + 0.0008),
         angularSpeed: 0,
@@ -244,12 +244,13 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
     origin: { x: 0, y: BALL.origin.y - depth, z: 0 },
   };
   const returnTime: number = (0.5 + Math.sqrt(0.25 - 4 * depth)) / 2;
-  const actor: IAutoMovieProjectileFirstContactContinuousPose = Part.part({
-    velocity: { x: 0, y: 0.5, z: 0 },
-    axis: UP,
-    angularVelocity: 0.125,
-    angularBound: 0.2,
-  });
+  const actor: IAutoMovieProjectileFirstContactContinuousPose =
+    ProjectileMovingPartFixture.part({
+      velocity: { x: 0, y: 0.5, z: 0 },
+      axis: UP,
+      angularVelocity: 0.125,
+      angularBound: 0.2,
+    });
   const torso: IAutoMovieProjectileFirstContact.ICollider =
     AutoMovieEnginePhysicalProjectile.shapeCollider(
       "actor:torso",
@@ -292,10 +293,11 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
   );
 
   const offset: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-  const leverPose: IAutoMovieProjectileFirstContactContinuousPose = Part.part({
-    axis: offset,
-    angularVelocity: 1,
-  });
+  const leverPose: IAutoMovieProjectileFirstContactContinuousPose =
+    ProjectileMovingPartFixture.part({
+      axis: offset,
+      angularVelocity: 1,
+    });
   const offsetBall: IAutoMovieProjectile = {
     origin: { x: 1, y: 0.25, z: 0 },
     velocity: { x: 0, y: 0.5, z: 0 },
@@ -328,8 +330,8 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
   const malformed: IAutoMovieProjectileFirstContact.ICollider =
     AutoMovieEnginePhysicalProjectile.shapeCollider("malformed", sphere, {
       ...separating,
-      bound: (_from, to): IAutoMovieProjectileFirstContact.IMotionBound => ({
-        to,
+      bound: (_start, end): IAutoMovieProjectileFirstContact.IMotionBound => ({
+        end,
         referenceVelocity: ZERO,
         velocityError: -1,
         angularSpeed: 0,
@@ -365,7 +367,7 @@ export function test_engine_physics_projectile_first_contact_moving_departure():
           AutoMovieEnginePhysicalProjectile.shapeCollider(
             "later",
             sphere,
-            Part.rising(0.5, 1),
+            ProjectileMovingPartFixture.rising(0.5, 1),
           ),
         ],
         "later",
@@ -432,12 +434,12 @@ function query(
   projectile: IAutoMovieProjectile,
   colliders: readonly IAutoMovieProjectileFirstContact.ICollider[],
   departing?: string,
-  from: number = 0,
+  start: number = 0,
 ): IAutoMovieHit | null {
   return AutoMovieEnginePhysicalProjectile.firstContact(
     projectile,
     colliders,
-    { from, to: from + 0.625 },
+    { start, end: start + 0.625 },
     {
       radius: RADIUS,
       thickness: 0.125,

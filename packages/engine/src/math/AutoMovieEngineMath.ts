@@ -59,7 +59,10 @@ import { AutoMovieEngineQuaternion } from "./AutoMovieEngineQuaternion";
 import { AutoMovieEngineQuaternionNlerpDotThreshold } from "./AutoMovieEngineQuaternionNlerpDotThreshold";
 import { AutoMovieEngineVector3 } from "./AutoMovieEngineVector3";
 import { AutoMovieEngineMathDelaunay } from "./internal/AutoMovieEngineMathDelaunay";
-import { preparePointSegmentParameter } from "./internal/pointSegmentParameter";
+import {
+  preparePointSegmentLength,
+  preparePointSegmentSquaredLength,
+} from "./internal/pointSegmentParameter";
 import { prepareDenseSolver } from "./internal/prepareDenseSolver";
 import { readBasisQuaternion } from "./internal/readBasisQuaternion";
 import {
@@ -2878,33 +2881,21 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * Prepare the distance in metres from a point to a closed segment in one
-   * coordinate frame. Coincident endpoints give point distance without collapsing tiny
-   * nonzero spans. The shared segment owner admits represented arithmetic and
-   * reports rounded witnesses rather than a certified exact separation bound.
+   * Prepare a distance reader for one closed segment.
+   *
+   * Supply finite endpoints and query points in one metre coordinate frame.
+   * Preparation captures the endpoints' values. Coincident endpoints give
+   * point distance. The scaled projection distinguishes tiny nonzero spans.
+   *
+   * @returns A reader returning metres from a rounded witness. The reader
+   * throws an Error for overflowed differences or distance, or if the scaled
+   * squared length of a nonzero segment rounds to zero.
    */
   export function preparePointSegmentDistance(
     start: IAutoMovieVector3,
     end: IAutoMovieVector3,
   ): (point: IAutoMovieVector3) => number {
-    const parameter: (point: IAutoMovieVector3) => number =
-      preparePointSegmentParameter(start, end);
-    const dx: number = end.x - start.x;
-    const dy: number = end.y - start.y;
-    const dz: number = end.z - start.z;
-    return (point: IAutoMovieVector3): number => {
-      const along: number = parameter(point);
-      const distance: number = Math.hypot(
-        start.x + dx * along - point.x,
-        start.y + dy * along - point.y,
-        start.z + dz * along - point.z,
-      );
-      if (AutoMovieEngineMath.overflowsBinary64(distance))
-        throw new Error(
-          "Segment proximity cannot represent its witness distance.",
-        );
-      return distance;
-    };
+    return preparePointSegmentLength(start, end);
   }
 
   /**
@@ -3973,20 +3964,24 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * Reads the square of the distance between two segments, square metres.
+   * Return squared separation in square metres.
    *
-   * Use it to compare a distance with a radius: compare this with the radius
-   * squared. Where the distance itself is needed use `segmentSegmentDistance`.
-   * No refusal.
+   * Supply finite endpoints in one coordinate frame. Coincident endpoints
+   * give a point. The parameter solve has the arithmetic limits documented by
+   * {@link closestPointsBetweenSegments}.
    *
-   * Follows fcl ae86ecd, `capsule_capsule-inl.h`, `closestPtSegmentSegment`,
-   * BSD-3.
+   * Keep reconstructed witness coordinates and their differences finite.
+   * Binary64 squaring can underflow or overflow to Infinity. Compare against
+   * a squared radius only if it is nonnegative and rounding cannot change the
+   * decision. Use {@link segmentSegmentDistance} for a comparison in metres.
    *
    * @param a The first segment's start, metres.
-   * @param b Its end.
-   * @param c The second segment's start, metres.
-   * @param d Its end.
-   * @returns Square metres.
+   * @param b Its end, metres.
+   * @param c The second segment's start, metres in the same frame.
+   * @param d Its end, metres.
+   * @throws {Error} If a coordinate difference overflows or the scaled squared
+   * length of a nonzero segment rounds to zero.
+   * @see {@link https://github.com/flexible-collision-library/fcl/blob/ae86ecde788086110f8a4cea54ae1949df8a21d3/include/fcl/narrowphase/detail/primitive_shape_algorithm/capsule_capsule-inl.h#L79 | FCL closestPtSegmentSegment} for the squared witness norm (BSD-3-Clause).
    */
   export function segmentSegmentDistanceSquared(
     a: IAutoMovieVector3,
@@ -3998,35 +3993,29 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * Prepares the square of the distance from a point to a segment, square
-   * metres.
+   * Prepare a squared distance reader for one closed segment.
    *
-   * Use it to compare a distance with a radius: compare this with the radius
-   * squared. Where the distance itself is needed use
-   * `preparePointSegmentDistance`. No refusal.
+   * Supply finite endpoints and query points in the same metre coordinate
+   * frame. Preparation captures the endpoints' values. Coincident endpoints
+   * give squared point-to-point distance.
    *
-   * Follows fcl ae86ecd, `capsule_capsule-inl.h`, BSD-3.
+   * Keep reconstructed witness coordinates and their differences finite.
+   * Binary64 squaring can underflow or overflow to Infinity. Compare against
+   * a squared radius only if it is nonnegative and rounding cannot change the
+   * decision. Use {@link preparePointSegmentDistance} for a comparison in metres.
    *
    * @param start The segment's start, metres.
    * @param end Its end.
-   * @returns A reader of the square metres from a point.
+   * @returns A reader returning square metres. The reader throws an Error if a
+   * coordinate difference overflows or the scaled squared length of a
+   * nonzero segment rounds to zero.
+   * @see {@link https://github.com/flexible-collision-library/fcl/blob/ae86ecde788086110f8a4cea54ae1949df8a21d3/include/fcl/narrowphase/detail/primitive_shape_algorithm/capsule_capsule-inl.h#L79 | FCL closestPtSegmentSegment} for the clamped point projection (BSD-3-Clause).
    */
   export function preparePointSegmentDistanceSquared(
     start: IAutoMovieVector3,
     end: IAutoMovieVector3,
   ): (point: IAutoMovieVector3) => number {
-    const parameter: (point: IAutoMovieVector3) => number =
-      preparePointSegmentParameter(start, end);
-    const dx: number = end.x - start.x;
-    const dy: number = end.y - start.y;
-    const dz: number = end.z - start.z;
-    return (point: IAutoMovieVector3): number => {
-      const along: number = parameter(point);
-      const x: number = start.x + dx * along - point.x;
-      const y: number = start.y + dy * along - point.y;
-      const z: number = start.z + dz * along - point.z;
-      return x * x + y * y + z * z;
-    };
+    return preparePointSegmentSquaredLength(start, end);
   }
 
   /**

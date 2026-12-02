@@ -1,4 +1,11 @@
-import { AutoMovieArchetypeQuadrupedBody as Body, AutoMovieArchetypeQuadrupedGait as Gait, AutoMovieArchetypeQuadrupedLocomotion, AutoMovieArchetypeQuadrupedMotion, AutoMovieArchetypeDog, AutoMovieArchetypeQuadruped } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeDog,
+  AutoMovieArchetypeQuadruped,
+  AutoMovieArchetypeQuadrupedBody as Body,
+  AutoMovieArchetypeQuadrupedGait as Gait,
+  AutoMovieArchetypeQuadrupedLocomotion,
+  AutoMovieArchetypeQuadrupedMotion,
+} from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
 import { nclose } from "../../internal/nclose";
@@ -62,12 +69,20 @@ export function test_archetypes_animals_canine_attachment_clock(): void {
     if (cohort === "pet") {
       const table: Gait.ITable = AutoMovieArchetypeQuadrupedLocomotion.admit(species.table);
       table.gaits.walk!.nod = { range: 20, timing: "support" };
-      const duty: number = 0.62 / 1.11;
-      const degrees: number = AutoMovieArchetypeQuadrupedMotion.nod(
-        { ...species, table }, { gait: "walk", lead: "left" }, duty, duty,
+      const liftOff: number = 0.62;
+      const stride: number = 1.11;
+      const duty: number = liftOff / stride;
+      const pitch: (phase: number) => number =
+        AutoMovieArchetypeQuadrupedMotion.prepareNod(
+          { ...species, table },
+          { gait: "walk", lead: "left" },
+          duty,
+        );
+      nod = pitch(duty);
+      TestValidator.predicate(
+        "an authored support nod reaches half its range at lift-off",
+        nclose(nod, -10, CLOCK_ROUNDOFF),
       );
-      TestValidator.equals("an authored support nod reaches half its range at lift-off", degrees, -10);
-      nod = degrees;
     }
     observeQuadrupedAttachment(dog, species, `dog/${cohort}`, findings, dog.dimensions.withersHeight!, nod);
   }

@@ -1,0 +1,720 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import {
+  MotionKeyFraction as F,
+  type IMotionKeyFraction as Fraction,
+} from "../../math/internal/motionKeyFraction";
+import {
+  solveUnitPolynomialRoots,
+  type IUnitPolynomialRootInterval,
+} from "../../math/internal/solveUnitPolynomialRoots";
+import type { AutoMovieEngineMotionKeyCurve as Curve } from "../AutoMovieEngineMotionKeyCurve";
+import type { IAutoMovieEngineMotionKeyChannelScalar as Scalar } from "../IAutoMovieEngineMotionKeyChannelScalar";
+import type { IAutoMovieEngineMotionKeyChannelVector as Vector } from "../IAutoMovieEngineMotionKeyChannelVector";
+import type { IAutoMovieEngineRefusal } from "../IAutoMovieEngineRefusal";
+import {
+  motionKeyBox,
+  motionKeyWithin,
+  prepareMotionKeyBounds,
+  type IMotionKeyHull,
+} from "./prepareMotionKeyBounds";
+import {
+  bindMotionKeyMeasure,
+  type IMotionKeyClock,
+  type IMotionKeyLocation,
+  type IMotionKeyMeasure,
+} from "./prepareMotionKeyClock";
+
+type Interpolation = Scalar["interpolation"][number];
+type Axis = "x" | "y" | "z";
+type Refusal = IAutoMovieEngineRefusal<"domain" | "velocity">;
+
+export interface IMotionKeySourcePaths {
+  value(key: number): string;
+  interpolation(key: number): string;
+}
+
+export interface ICompiledMotionKeyChannel<Value, Rate, Prepared>
+  extends IMotionKeyMeasure<Value, Rate> {
+  readonly prepared: Prepared;
+}
+
+interface ILaneInput {
+  readonly values: readonly number[];
+  readonly interpolation: readonly Interpolation[];
+  readonly axis?: Axis;
+}
+
+interface ILiveLane {
+  readonly values: readonly number[];
+  readonly incoming: readonly number[];
+  readonly outgoing: readonly number[];
+}
+
+interface ILane extends ILaneInput, ILiveLane {
+  readonly positions: readonly Fraction[];
+  readonly slopes: readonly Fraction[];
+}
+
+interface IRate {
+  readonly a: Fraction;
+  readonly b: Fraction;
+  readonly c: Fraction;
+}
+
+interface ILiveLaneSpan {
+  readonly at: (u: number) => number;
+  readonly speed: (u: number) => number;
+}
+
+interface ILaneSpan extends ILiveLaneSpan {
+  readonly position: readonly Fraction[];
+  readonly rates: readonly Fraction[];
+  readonly rate: IRate;
+}
+
+interface ISpan {
+  readonly stop: boolean;
+  readonly lanes: readonly ILaneSpan[];
+  readonly hulls: readonly IMotionKeyHull[];
+  readonly speedBound: number;
+  readonly peak: number | undefined;
+}
+
+/** Prepare scalar playback and its independent range and speed proofs. */
+export function prepareMotionKeyScalar(
+  clock: IMotionKeyClock,
+  channel: Scalar,
+  paths: IMotionKeySourcePaths,
+): ICompiledMotionKeyChannel<number, number, Curve.IPrepared> | Refusal {
+  const values: number[] = [...channel.values];
+  if (channel.angle === true)
+    for (const [k, value] of channel.values.entries()) {
+      if (!Number.isFinite(value)) return domain(paths.value(k), value);
+      if (k === 0) continue;
+      // Use the ordinary difference where it preserves the angular remainder.
+      const diff: number = value - channel.values[k - 1]!;
+      const difference: number =
+        Math.abs(diff) <= 360
+          ? diff
+          : (value % 360) - (channel.values[k - 1]! % 360);
+      values[k] =
+        values[k - 1]! + AutoMovieEngineMath.shortestDegrees(difference);
+    }
+  const result = compile(
+    clock,
+    [{ values, interpolation: channel.interpolation }],
+    paths,
+  );
+  if (!result.success) return result;
+  const { lanes, spans } = result;
+  const measure: IMotionKeyMeasure<number, number> = bindLanes(
+    lanes,
+    spans,
+    (read: (axis: number) => number): number => read(0),
+  );
+  const segments: readonly Curve.IScalarSegment[] = Object.freeze(
+    spans.map(
+      (span: ISpan, i: number): Curve.IScalarSegment =>
+        Object.freeze({
+          start: clock.times[i]!,
+          end: clock.times[i + 1]!,
+          range: span.hulls[0]!.range,
+          speedBound: span.speedBound,
+        }),
+    ),
+  );
+  const hulls: IMotionKeyHull[] = spans.map(
+    (span: ISpan): IMotionKeyHull => span.hulls[0]!,
+  );
+  return {
+    ...measure,
+    prepared: Object.freeze({
+      type: "scalar",
+      times: clock.times,
+      segments,
+      peak: readPeaks(spans),
+      within: (range: Curve.IRange): Curve.IWithin =>
+        motionKeyWithin(values, hulls, range),
+      ...bindMotionKeyMeasure(clock, measure),
+    }),
+  };
+}
+
+/** Prepare a vector through the same component compiler and joint speed proof. */
+export function prepareMotionKeyVector(
+  clock: IMotionKeyClock,
+  channel: Vector,
+  paths: IMotionKeySourcePaths,
+):
+  | ICompiledMotionKeyChannel<
+      IAutoMovieVector3,
+      IAutoMovieVector3,
+      Curve.IPreparedVector
+    >
+  | Refusal {
+  const inputs: ILaneInput[] = (["x", "y", "z"] as const).map(
+    (axis: Axis): ILaneInput => ({
+      axis,
+      values: channel.values.map(
+        (value: IAutoMovieVector3): number => value[axis],
+      ),
+      interpolation: channel.interpolation.map(
+        (key: Vector["interpolation"][number]): Interpolation =>
+          key.type === "velocity"
+            ? {
+                type: "velocity",
+                velocity: key.velocity[axis],
+                ...(key.after === undefined ? {} : { after: key.after[axis] }),
+              }
+            : { type: key.type },
+      ),
+    }),
+  );
+  const result = compile(clock, inputs, paths);
+  if (!result.success) return result;
+  const { lanes, spans } = result;
+  const measure: IMotionKeyMeasure<IAutoMovieVector3, IAutoMovieVector3> =
+    bindLanes(
+      lanes,
+      spans,
+      (read: (axis: number) => number): IAutoMovieVector3 => ({
+        x: read(0),
+        y: read(1),
+        z: read(2),
+      }),
+    );
+  const segments: readonly Curve.IVectorSegment[] = Object.freeze(
+    spans.map(
+      (span: ISpan, i: number): Curve.IVectorSegment =>
+        Object.freeze({
+          start: clock.times[i]!,
+          end: clock.times[i + 1]!,
+          box: motionKeyBox(span.hulls),
+          speedBound: span.speedBound,
+        }),
+    ),
+  );
+  return {
+    ...measure,
+    prepared: Object.freeze({
+      type: "vector",
+      times: clock.times,
+      segments,
+      peak: readPeaks(spans),
+      ...bindMotionKeyMeasure(clock, measure),
+    }),
+  };
+}
+
+interface ICompilation {
+  readonly success: true;
+  readonly lanes: readonly ILane[];
+  readonly spans: readonly ISpan[];
+}
+
+function compile(
+  clock: IMotionKeyClock,
+  inputs: readonly ILaneInput[],
+  paths: IMotionKeySourcePaths,
+): ICompilation | Refusal {
+  const n: number = clock.times.length;
+  for (let k: number = 0; k < n; ++k)
+    for (const input of inputs) {
+      const value: number = input.values[k]!;
+      if (!Number.isFinite(value)) return domain(paths.value(k), value);
+      const key: Interpolation = input.interpolation[k]!;
+      if (key.type === "velocity") {
+        if (
+          (k > 0 || (k + 1 < n && key.after === undefined)) &&
+          !Number.isFinite(key.velocity)
+        )
+          return domain(field(paths, input.axis, k, "velocity"), key.velocity);
+        if (k + 1 < n && key.after !== undefined && !Number.isFinite(key.after))
+          return domain(field(paths, input.axis, k, "after"), key.after);
+      }
+    }
+  const lanes: ILane[] = inputs.map(
+    (input: ILaneInput): ILane => prepareLane(input, clock.spans),
+  );
+  const admitted: boolean[][] = lanes.map((lane: ILane): boolean[] =>
+    lane.slopes.map((slope: Fraction, i: number): boolean =>
+      monotone(slope, F.from(lane.outgoing[i]!), F.from(lane.incoming[i + 1]!)),
+    ),
+  );
+  for (let key: number = 0; key < n; ++key)
+    for (const side of ["incoming", "outgoing"] as const) {
+      const index: number = side === "incoming" ? key - 1 : key;
+      if (index < 0 || index >= n - 1) continue;
+      for (const [axis, lane] of lanes.entries()) {
+        if (admitted[axis]![index]) continue;
+        const interpolation: Interpolation = lane.interpolation[key]!;
+        if (interpolation.type !== "velocity") continue;
+        const authored: "velocity" | "after" =
+          side === "outgoing" && interpolation.after !== undefined
+            ? "after"
+            : "velocity";
+        const feasible: Curve.IRange | null = repair(lane, key, authored);
+        const value: number =
+          authored === "after" ? interpolation.after! : interpolation.velocity;
+        const time: number = clock.times[key]!;
+        const opposing: string = paths.interpolation(
+          side === "incoming" ? key - 1 : key + 1,
+        );
+        return {
+          success: false,
+          type: "velocity",
+          axis: field(paths, lane.axis, key, authored),
+          value,
+          feasible:
+            feasible === null
+              ? null
+              : {
+                  type: "range",
+                  minimum: feasible.low,
+                  maximum: feasible.high,
+                  unit: "channel units/s",
+                },
+          fix:
+            feasible === null
+              ? `Change ${opposing} or add a turning key for segment ${index}'s ${side} tangent at ${time} s.`
+              : `Use a rate in the feasible range for segment ${index}'s ${side} tangent at ${time} s.`,
+        };
+      }
+    }
+
+  const spans: ISpan[] = [];
+  for (const [i, duration] of clock.spans.entries()) {
+    const next: number = i + 1;
+    const stop: boolean =
+      inputs[0]!.interpolation[i]!.type === "stop" &&
+      inputs[0]!.interpolation[next]!.type === "stop";
+    if (admitted.some((lane: boolean[]): boolean => !lane[i]))
+      return domain(paths.value(i), inputs[0]!.values[i]!);
+    const compiled: ILaneSpan[] = lanes.map(
+      (lane: ILane): ILaneSpan => prepareSpan(lane, i, duration, stop),
+    );
+    const bounds = prepareMotionKeyBounds(
+      compiled.map((lane: ILaneSpan): readonly Fraction[] => lane.position),
+      compiled.map((lane: ILaneSpan): readonly Fraction[] => lane.rates),
+    );
+    if (bounds === undefined)
+      return domain(paths.value(next), inputs[0]!.values[next]!);
+    spans.push({
+      stop,
+      lanes: compiled,
+      ...bounds,
+      peak: stop
+        ? F.sqrt(
+            normSquared(
+              compiled.map(
+                (lane: ILaneSpan): Fraction => F.scale(lane.rates[2]!, 3n, 8n),
+              ),
+            ),
+            0,
+          )
+        : hermitePeak(compiled.map((lane: ILaneSpan): IRate => lane.rate)),
+    });
+  }
+  return { success: true, lanes, spans };
+}
+
+function domain(axis: string, value: number): Refusal {
+  return {
+    success: false,
+    type: "domain",
+    axis,
+    value,
+    feasible: null,
+    fix: "Use values, tangents and key spacing with a finite curve and finite proof fields.",
+  };
+}
+
+function field(
+  paths: IMotionKeySourcePaths,
+  axis: Axis | undefined,
+  key: number,
+  field: string,
+): string {
+  return `${paths.interpolation(key)}.${field}${axis === undefined ? "" : "." + axis}`;
+}
+
+function prepareLane(input: ILaneInput, spans: readonly Fraction[]): ILane {
+  const positions: Fraction[] = input.values.map(F.from);
+  const slopes: Fraction[] = spans.map(
+    (h: Fraction, i: number): Fraction =>
+      F.divide(F.subtract(positions[i + 1]!, positions[i]!), h),
+  );
+  const n: number = input.values.length;
+  const first: Fraction = slopes[0] ?? F.zero;
+  const last: Fraction = slopes.at(-1) ?? F.zero;
+  const before: Fraction = extrapolate(first, slopes[1] ?? first);
+  const after: Fraction = extrapolate(last, slopes.at(-2) ?? last);
+  const extended: readonly Fraction[] = [
+    extrapolate(before, first),
+    before,
+    ...slopes,
+    after,
+    extrapolate(after, last),
+  ];
+  const incoming: number[] = [];
+  const outgoing: number[] = [];
+  for (const [k, key] of input.interpolation.entries()) {
+    const tangent: number =
+      key.type === "pass" && n > 1
+        ? fit(
+            extended[k]!,
+            extended[k + 1]!,
+            extended[k + 2]!,
+            extended[k + 3]!,
+          )
+        : 0;
+    incoming.push(key.type === "velocity" && k > 0 ? key.velocity : tangent);
+    outgoing.push(
+      key.type === "velocity" && k + 1 < n
+        ? (key.after ?? key.velocity)
+        : tangent,
+    );
+  }
+  for (const [k, slope] of slopes.entries()) {
+    const next: number = k + 1;
+    const free0: boolean = input.interpolation[k]!.type === "pass";
+    const free1: boolean = input.interpolation[next]!.type === "pass";
+    if (!free0 && !free1) continue;
+    const sign: number =
+      slope.numerator > 0n ? 1 : slope.numerator < 0n ? -1 : 0;
+    if (free0 && Math.sign(outgoing[k]!) !== sign)
+      outgoing[k] = incoming[k] = 0;
+    if (free1 && Math.sign(incoming[next]!) !== sign)
+      outgoing[next] = incoming[next] = 0;
+    const a: Fraction = square(F.from(outgoing[k]!));
+    const b: Fraction = square(F.from(incoming[next]!));
+    const radius: Fraction = F.scale(square(slope), 9n);
+    const sum: Fraction = F.add(a, b);
+    if (F.compare(sum, radius) <= 0) continue;
+    const limitedA: Fraction = free1
+      ? F.divide(F.multiply(a, radius), sum)
+      : F.maximum(F.zero, F.subtract(radius, b));
+    const limitedB: Fraction = free0
+      ? F.divide(F.multiply(b, radius), sum)
+      : F.maximum(F.zero, F.subtract(radius, a));
+    if (free0) outgoing[k] = incoming[k] = sign * F.sqrt(limitedA, -1);
+    if (free1) outgoing[next] = incoming[next] = sign * F.sqrt(limitedB, -1);
+  }
+  return { ...input, positions, slopes, incoming, outgoing };
+}
+
+/* Godot 7c97c297793ce4711679491d34693a5719a79ebe, animation.cpp:2519–2531. */
+function fit(a: Fraction, b: Fraction, c: Fraction, d: Fraction): number {
+  function weight(next: Fraction, prev: Fraction): Fraction {
+    return F.add(
+      F.absolute(F.subtract(next, prev)),
+      F.scale(F.absolute(F.add(next, prev)), 1n, 2n),
+    );
+  }
+  const left: Fraction = weight(d, c);
+  const right: Fraction = weight(b, a);
+  const weightSum: Fraction = F.add(left, right);
+  const fitted: Fraction =
+    weightSum.numerator === 0n
+      ? F.scale(F.add(b, c), 1n, 2n)
+      : F.divide(F.add(F.multiply(left, b), F.multiply(right, c)), weightSum);
+  const nearest: number = F.round(fitted);
+  return Number.isFinite(nearest)
+    ? nearest
+    : Math.sign(nearest) * Number.MAX_VALUE;
+}
+
+function extrapolate(edge: Fraction, next: Fraction): Fraction {
+  return F.subtract(F.scale(edge, 2n), next);
+}
+
+function coefficients(slope: Fraction, m0: Fraction, m1: Fraction): IRate {
+  return {
+    a: F.scale(F.subtract(F.add(m0, m1), F.scale(slope, 2n)), 3n),
+    b: F.subtract(F.scale(slope, 6n), F.add(F.scale(m0, 4n), F.scale(m1, 2n))),
+    c: m0,
+  };
+}
+
+/* Fritsch and Carlson 1980, Lemma 2, without normalized-slope rounding. */
+function monotone(slope: Fraction, m0: Fraction, m1: Fraction): boolean {
+  if (slope.numerator === 0n) return m0.numerator === 0n && m1.numerator === 0n;
+  if (slope.numerator < 0n)
+    return monotone(F.absolute(slope), F.scale(m0, -1n), F.scale(m1, -1n));
+  if (m0.numerator < 0n || m1.numerator < 0n) return false;
+  const { a, b, c }: IRate = coefficients(slope, m0, m1);
+  return (
+    a.numerator <= 0n ||
+    b.numerator >= 0n ||
+    F.add(F.scale(a, 2n), b).numerator <= 0n ||
+    F.compare(F.scale(F.multiply(a, c), 4n), square(b)) >= 0
+  );
+}
+
+function repair(
+  lane: ILane,
+  k: number,
+  field: "velocity" | "after",
+): Curve.IRange | null {
+  const key: Interpolation = lane.interpolation[k]!;
+  if (key.type !== "velocity") return null;
+  let low: number = -Infinity;
+  let high: number = Infinity;
+  for (const [index, opposite] of [
+    [field === "velocity" && k > 0 ? k - 1 : -1, lane.outgoing[k - 1]],
+    [
+      (field === "after" || key.after === undefined) && k < lane.slopes.length
+        ? k
+        : -1,
+      lane.incoming[k + 1],
+    ],
+  ] as const) {
+    if (index < 0) continue;
+    const signed: Fraction = lane.slopes[index]!;
+    const negative: boolean = signed.numerator < 0n;
+    const slope: Fraction = F.absolute(signed);
+    const held: Fraction = F.from(negative ? -opposite! : opposite!);
+    const three: Fraction = F.scale(slope, 3n);
+    const four: Fraction = F.scale(slope, 4n);
+    if (held.numerator < 0n || F.compare(held, four) > 0) return null;
+    let from: Fraction = F.zero;
+    let to: Fraction = three;
+    if (F.compare(held, three) > 0) {
+      const center: Fraction = F.scale(
+        F.subtract(F.scale(slope, 6n), held),
+        1n,
+        2n,
+      );
+      const radius: number = F.sqrt(
+        F.scale(F.multiply(held, F.subtract(four, held)), 3n, 4n),
+        -1,
+      );
+      from = F.subtract(center, F.from(radius));
+      to = F.add(center, F.from(radius));
+    }
+    low = Math.max(low, F.round(negative ? F.scale(to, -1n) : from, 1));
+    high = Math.min(high, F.round(negative ? F.scale(from, -1n) : to, -1));
+  }
+  return low <= high && Number.isFinite(low) && Number.isFinite(high)
+    ? { low, high }
+    : null;
+}
+
+function prepareSpan(
+  lane: ILane,
+  i: number,
+  h: Fraction,
+  stop: boolean,
+): ILaneSpan {
+  const left: Fraction = lane.positions[i]!;
+  const right: Fraction = lane.positions[i + 1]!;
+  const from: number = lane.values[i]!;
+  const to: number = lane.values[i + 1]!;
+  const slope: Fraction = lane.slopes[i]!;
+  if (stop) {
+    const peak: number = F.round(F.scale(slope, 15n, 8n));
+    return {
+      position: [left, left, left, right, right, right],
+      rates: [F.zero, F.zero, F.scale(slope, 5n), F.zero, F.zero],
+      rate: { a: F.zero, b: F.zero, c: F.zero },
+      at: (share: number): number => lerp(from, to, share),
+      speed: (scale: number): number => peak * scale,
+    };
+  }
+  const start: number = lane.outgoing[i]!;
+  const end: number = lane.incoming[i + 1]!;
+  const m0: Fraction = F.from(start);
+  const m1: Fraction = F.from(end);
+  const inner0: Fraction = F.add(left, F.scale(F.multiply(h, m0), 1n, 3n));
+  const inner1: Fraction = F.subtract(
+    right,
+    F.scale(F.multiply(h, m1), 1n, 3n),
+  );
+  const middle: Fraction = F.subtract(F.scale(slope, 3n), F.add(m0, m1));
+  const b: number = F.round(inner0);
+  const c: number = F.round(inner1);
+  const m: number = F.round(middle);
+  return {
+    position: [left, inner0, inner1, right],
+    rates: [m0, middle, m1],
+    rate: coefficients(slope, m0, m1),
+    at: (u: number): number => {
+      const mid: number = lerp(b, c, u);
+      return lerp(
+        lerp(lerp(from, b, u), mid, u),
+        lerp(mid, lerp(c, to, u), u),
+        u,
+      );
+    },
+    speed: (u: number): number => lerp(lerp(start, m, u), lerp(m, end, u), u),
+  };
+}
+
+export function minimumJerkShare(u: number): number {
+  return u > 0.5
+    ? 1 - minimumJerkShare(1 - u)
+    : u * u * u * (10 + u * (-15 + 6 * u));
+}
+
+function minimumJerkRateScale(u: number): number {
+  const w: number = u * (1 - u);
+  return 16 * w * w;
+}
+
+function lerp(a: number, b: number, u: number): number {
+  return Math.sign(a) === Math.sign(b) ? a + (b - a) * u : a * (1 - u) + b * u;
+}
+
+function readPeaks(
+  spans: readonly ISpan[],
+): (index: number) => number | undefined {
+  const peaks: (number | undefined)[] = spans.map(
+    (span: ISpan): number | undefined => span.peak,
+  );
+  return (index: number): number | undefined => peaks[index];
+}
+
+function bindLanes<T>(
+  lanes: readonly ILane[],
+  spans: readonly ISpan[],
+  collect: (read: (axis: number) => number) => T,
+): IMotionKeyMeasure<T, T> {
+  const keys: ILiveLane[] = lanes.map(
+    ({ values, incoming, outgoing }: ILane): ILiveLane => ({
+      values,
+      incoming,
+      outgoing,
+    }),
+  );
+
+  const playback: ILiveLaneSpan[][] = spans.map(
+    (span: ISpan): ILiveLaneSpan[] =>
+      span.lanes.map(
+        ({ at, speed }: ILaneSpan): ILiveLaneSpan => ({ at, speed }),
+      ),
+  );
+  const stops: boolean[] = spans.map((span: ISpan): boolean => span.stop);
+  const last: number = spans.length;
+  return {
+    value: (at: IMotionKeyLocation): T => {
+      if (at.type !== "inside")
+        return collect((axis: number): number => keys[axis]!.values[at.key]!);
+      const u: number = at.share;
+      const share: number = stops[at.segment] ? minimumJerkShare(u) : u;
+      return collect((axis: number): number =>
+        playback[at.segment]![axis]!.at(share),
+      );
+    },
+    rate: (at: IMotionKeyLocation, incoming: boolean): T => {
+      if (at.type === "inside") {
+        const u: number = at.share;
+        const share: number = stops[at.segment] ? minimumJerkRateScale(u) : u;
+        return collect((axis: number): number =>
+          playback[at.segment]![axis]!.speed(share),
+        );
+      }
+      if (at.type === "hold" || (incoming ? at.key === 0 : at.key === last))
+        return collect((): number => 0);
+      return collect(
+        (axis: number): number =>
+          (incoming ? keys[axis]!.incoming : keys[axis]!.outgoing)[at.key]!,
+      );
+    },
+  };
+}
+
+function hermitePeak(rates: readonly IRate[]): number | undefined {
+  const evaluate = ({ a, b, c }: IRate, u: Fraction): Fraction =>
+    F.add(c, F.multiply(u, F.add(b, F.multiply(a, u))));
+  const endpoint: Fraction = F.maximum(
+    normSquared(rates.map(({ c }: IRate): Fraction => c)),
+    normSquared(rates.map((v: IRate): Fraction => evaluate(v, F.one))),
+  );
+  const vertices: (Fraction | undefined)[] = rates.map(
+    ({ a, b }: IRate): Fraction | undefined =>
+      a.numerator === 0n
+        ? undefined
+        : F.divide(F.scale(b, -1n), F.scale(a, 2n)),
+  );
+  if (rates.length === 1) {
+    const vertex: Fraction | undefined = vertices[0];
+    const maximum: Fraction =
+      vertex !== undefined &&
+      F.compare(vertex, F.zero) > 0 &&
+      F.compare(vertex, F.one) < 0
+        ? F.maximum(endpoint, square(evaluate(rates[0]!, vertex)))
+        : endpoint;
+    return F.sqrt(maximum, 0);
+  }
+  const stationarity: Fraction[] = [F.zero, F.zero, F.zero, F.zero];
+  for (const { a, b, c } of rates) {
+    stationarity[0] = F.add(stationarity[0]!, F.multiply(b, c));
+    stationarity[1] = F.add(
+      stationarity[1]!,
+      F.add(square(b), F.scale(F.multiply(a, c), 2n)),
+    );
+    stationarity[2] = F.add(stationarity[2]!, F.scale(F.multiply(a, b), 3n));
+    stationarity[3] = F.add(stationarity[3]!, F.scale(square(a), 2n));
+  }
+  return solveUnitPolynomialRoots(
+    stationarity,
+    (roots: readonly IUnitPolynomialRootInterval[]): number | undefined => {
+      let lower: Fraction = endpoint;
+      let upper: Fraction = endpoint;
+      for (const { low, high } of roots) {
+        // Any real sample lower-bounds the global peak. Each axis's exact
+        // quadratic extrema enclose its speed component around every root.
+        const center: Fraction = F.scale(F.add(low, high), 1n, 2n);
+        let lowerSquared: Fraction = F.zero;
+        let upperSquared: Fraction = F.zero;
+        for (const [axis, rate] of rates.entries()) {
+          const vertex: Fraction | undefined = vertices[axis];
+          let max: Fraction = F.maximum(
+            square(evaluate(rate, low)),
+            square(evaluate(rate, high)),
+          );
+          if (
+            vertex !== undefined &&
+            F.compare(low, vertex) < 0 &&
+            F.compare(vertex, high) < 0
+          )
+            max = F.maximum(max, square(evaluate(rate, vertex)));
+          lowerSquared = F.add(lowerSquared, square(evaluate(rate, center)));
+          upperSquared = F.add(upperSquared, max);
+        }
+        lower = F.maximum(lower, lowerSquared);
+        upper = F.maximum(upper, upperSquared);
+      }
+      if (F.compare(lower, upper) === 0) return F.sqrt(lower, 0);
+      const L: number = F.sqrt(lower, -1);
+      const U: number = F.sqrt(upper, 1);
+      if (!Number.isFinite(U)) return undefined;
+      const estimate: number = F.sqrt(lower, 0);
+      const floor: Fraction = F.from(L);
+      const rounded: Fraction = F.from(estimate);
+      const tolerance: Fraction = F.maximum(
+        F.scale(floor, 1n, 1n << 40n),
+        F.from(Number.MIN_VALUE),
+      );
+      return F.compare(
+        F.maximum(F.subtract(rounded, floor), F.subtract(F.from(U), rounded)),
+        tolerance,
+      ) <= 0
+        ? estimate
+        : undefined;
+    },
+  );
+}
+
+function square(value: Fraction): Fraction {
+  return F.multiply(value, value);
+}
+
+function normSquared(values: readonly Fraction[]): Fraction {
+  return values.reduce(
+    (sum: Fraction, value: Fraction): Fraction => F.add(sum, square(value)),
+    F.zero,
+  );
+}

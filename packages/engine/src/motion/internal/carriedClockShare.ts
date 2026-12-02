@@ -1,7 +1,8 @@
 /*
- * A reader of the clamped clock ratio both carried quintic terms read, by the
- * seconds since the cut. A positive duration is the terms' domain; an infinite
- * one reads as a cut that never ends.
+ * Read the remaining share of the carry at nonnegative elapsed seconds.
+ *
+ * An infinite carry keeps its full share. A non-positive duration is refused
+ * only on sampling so a prepared but unused carry can be empty.
  */
 export function prepareCarriedClockShare(
   duration: number,
@@ -11,5 +12,6 @@ export function prepareCarriedClockShare(
     return (): never => {
       throw new Error(`A carried ${term} needs a positive duration`);
     };
-  return (t: number): number => Math.min(1, Math.max(0, t / duration));
+  if (duration === Infinity) return (): number => 1;
+  return (t: number): number => Math.max(0, (duration - t) / duration);
 }

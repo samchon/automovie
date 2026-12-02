@@ -15,8 +15,7 @@ import { prepareMotionTrajectoryPartition, type MotionTrajectoryPartition } from
 /*
  * Evaluate shooting points with optional momentum sensitivities. A search point
  * is integrated under the embedded error estimate alone (the integration
- * tolerance); the sampled dense momentum control, which certifies the momentum
- * a displayed flight carries, is paid only by the judged evaluation of the
+ * tolerance). Only the judged evaluation runs the sampled dense momentum check on the
  * solution (`judged`), the one flight that is played back and refused or
  * accepted.
  * Parameter props: One unchanged physical history, flight and numerical budgets.
@@ -59,9 +58,9 @@ export function prepareAirborneTakeoffTrial(
       }),
   );
   const unwrap: (
-    flight: IAutoMovieIntegrateAirborneRotation.IFlight,
+    orientation: IAutoMovieIntegrateAirborneRotation.IFlight["orientation"],
   ) => IAutoMovieSolveAirborneTakeoff.IAngles =
-    AutoMovieEngineMotionAirborneTakeoff.prepareUnwrapped(frame);
+    AutoMovieEngineMotionAirborneTakeoff.prepareUnwrapped(frame, props);
   const retarget: AirborneTakeoffTrial.IOperation["retarget"] = (
     point: AirborneTakeoffTrial.IPoint,
     target: readonly number[],
@@ -114,11 +113,10 @@ export function prepareAirborneTakeoffTrial(
             judged === true ? props.momentumTolerance : undefined,
           variations: sensitive ? directions : undefined,
         });
-      const end: IAutoMovieSolveAirborneTakeoff.IAngles = unwrap({
-        ...flight,
-        orientation: (t: number): IAutoMovieQuaternion =>
+      const end: IAutoMovieSolveAirborneTakeoff.IAngles = unwrap(
+        (t: number): IAutoMovieQuaternion =>
           AutoMovieEngineQuaternion.multiply(flight.orientation(t), axes),
-      });
+      );
       return retarget(
         {
           local: [...local],

@@ -12,6 +12,7 @@ import type { IWalkReachPelvis } from "./walkReach";
 import { WALK_LEG_ROCKER } from "./walkLeg";
 import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
 import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
+import type { IWalkStepsPlanResult } from "./walkSteps";
 
 /*
  * Limit the walking pelvis's rise above the two adjacent double-support
@@ -25,7 +26,7 @@ import type { IWalkLocomoteSwingsSwing } from "./walkLocomoteSwings";
  * planted legs and a reader of each landing's residual claim.
  */
 export function prepareWalkSupportHeight(
-  plan: IAutoMovieMotionHumanWalkSteps.IPlan,
+  plan: Pick<IWalkStepsPlanResult, "stances" | "end" | "foot" | "root" | "yaw" | "amount">,
   body: IAutoMovieMotionHumanBody,
   lift: number,
   pelvis: (t: number) => readonly [number, number, number],
@@ -89,8 +90,8 @@ export function prepareWalkSupportHeight(
       (index: number): number => knots[index]!.time,
       "next",
     );
-  const rootAt: ISupport["root"] = (t: number): IAutoMovieVector3 => {
-    const root: IAutoMovieVector3 = plan.root(t);
+  const rootAt: ISupport["root"] = (t: number, film?: number): IAutoMovieVector3 => {
+    const root: IAutoMovieVector3 = plan.root(t, film);
     const amount: number = plan.amount(t);
     if (amount === 0 || t < knots[0]!.time || t >= duration) return root;
     const place: number = segment(t);
@@ -180,7 +181,7 @@ interface ISupport {
   /*
    * The scheduled horizontal path at its contact-constrained height.
    */
-  root: IAutoMovieMotionHumanWalkSteps.IPlan["root"];
+  root: IWalkStepsPlanResult["root"];
 
   /*
    * Residual lowering at each footfall, metres, in its foot's schedule.

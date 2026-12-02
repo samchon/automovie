@@ -12,7 +12,7 @@ Verify each answer against its [contract item](../contracts/items.md#item-struct
 
 Test changed and preserved behavior in the actual consumer. Trace displayed poses and joins to their supplying actions and overriding layers. Inspect the relevant surfaces in [diagnostic stills](../visual-debugging/capture.md#times). Use [video review](delivery-review.md#video) for media approval.
 
-Read each beat and study. Require a commented value for every beat element. Check comments against the beat and study, values against comments, and the exchange at intended speed against the values.
+Check each scene's beat citations and stated choices against the screenplay and studies. Follow those choices to their implementations. Check the played scene under [segment review](../motion/segment-review.md#what-to-look-at).
 
 Send omissions, bad comments and incorrect values to the film author, misperformed values to the action owner and writing defects through [film repairs](delivery-review.md#repairs).
 

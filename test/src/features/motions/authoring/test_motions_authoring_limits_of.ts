@@ -1,92 +1,80 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieAngleRange,
   IAutoMovieBone,
   IAutoMovieJointConstraint,
+  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLimits,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanLimits } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanLimits } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanLimits";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 
 /**
- * A body's joint ranges are its rig's constraints, else the engine's default
- * humanoid table, each axis as an interval and a missing axis locked.
+ * Pins the rig's clinical ranges and their default fallback.
  *
- * On a trained m-average performer:
+ * Scenarios:
  *
- * 1. Every constrained bone is listed once, with its flexion, abduction and
- *    twist intervals as the rig's constraint or the default table states them
- *    (`min` to `minimum`, `max` to `maximum`).
- * 2. An axis the joint lacks is locked at 0: the elbow's abduction, while its
- *    twist is the forearm's -90 to 90 degrees.
- * 3. A ball joint gated by swing and twist (the shoulder) reports the
- *    swing-twist interval as its twist.
- * 4. A bone with no constraint anywhere is free and absent.
- * 5. A rig constraint on a bone replaces the default table's: an elbow
- *    narrowed to 0..90 degrees of flexion reads 0..90.
+ * 1. The rig's constraint or the default table supplies each constrained bone.
+ * 2. The forearm's abduction is locked and twist spans -90 to 90 degrees.
+ * 3. The shoulder's twist follows its swing-twist gate.
+ * 4. The unconstrained pelvis has no range.
+ * 5. An explicit elbow constraint replaces the default on all three axes.
  *
- * @evidence contracts/development/common.md#meaningful-documentation The scenarios name the source, the locked axes, the swing-twist reading, the free bones and the override.
- * @evidence contracts/development/testing.md#behavioral-verification Reads the ranges through the owner for the fixture body and a body with one override.
- * @evidence contracts/development/testing.md#independent-expectations Each range is read from the rig's constraint or the engine's table directly, and the override's interval is the test's own.
+ * @evidence contracts/development/common.md#meaningful-documentation Names the fallback, locked axes, swing-twist gate, free pelvis and override.
+ * @evidence contracts/development/testing.md#behavioral-verification Reads the ranges through the package export before and after a rig override.
+ * @evidence contracts/development/testing.md#independent-expectations Reads the expected intervals from the stored rig and engine ROM table. The override states all three expected axes.
  */
 export async function test_motions_authoring_limits_of(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const limits: IAutoMovieMotionHumanLimits = AutoMovieMotionHumanLimits.of(
-    motionActionContext(body, {}),
+  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+    body,
+    {},
   );
-  const seen: Set<AutoMovieHumanoidBone> = new Set();
-  let matched: boolean = true;
-  let free: AutoMovieHumanoidBone | undefined;
-  for (const bone of body.skeleton.bones) {
-    if (seen.has(bone.bone)) continue;
-    seen.add(bone.bone);
-    const constraint: IAutoMovieJointConstraint | null =
-      bone.constraint ?? AutoMovieEngineDefaultHumanoidRom[bone.bone] ?? null;
-    const joint: IAutoMovieMotionHumanLimits.IJoint | undefined =
-      limits.joints[bone.bone];
-    if (constraint === null) {
-      free ??= bone.bone;
-      matched &&= joint === undefined;
+  const limits: IAutoMovieMotionHumanLimits =
+    AutoMovieMotionHumanLimits.of(context);
+  const constrained: AutoMovieHumanoidBone[] = [];
+  for (const { bone, constraint } of body.skeleton.bones) {
+    const own: IAutoMovieJointConstraint | null =
+      constraint ?? AutoMovieEngineDefaultHumanoidRom[bone] ?? null;
+    if (own === null) {
+      TestValidator.equals(`${bone} is free`, limits.joints[bone], undefined);
       continue;
     }
-    const twist = constraint.swingTwist?.twist ?? constraint.twist;
-    matched &&=
-      joint !== undefined &&
-      same(joint.flexion, constraint.flexion) &&
-      same(joint.abduction, constraint.abduction) &&
-      same(joint.twist, twist);
+    constrained.push(bone);
+    TestValidator.equals(`${bone} clinical axes`, limits.joints[bone], {
+      flexion: interval(own.flexion),
+      abduction: interval(own.abduction),
+      twist: interval(own.swingTwist?.twist ?? own.twist),
+    });
   }
-  TestValidator.predicate(
-    "every constrained bone reads its constraint, and every free bone is absent",
-    matched,
+  TestValidator.equals(
+    "only constrained bones are listed",
+    Object.keys(limits.joints).sort(compareBoneNames),
+    constrained.sort(compareBoneNames),
   );
-  TestValidator.predicate(
-    "the elbow's missing abduction is locked at 0 and its twist is the forearm's",
-    limits.joints.leftLowerArm !== undefined &&
-      limits.joints.leftLowerArm.abduction.minimum === 0 &&
-      limits.joints.leftLowerArm.abduction.maximum === 0 &&
-      limits.joints.leftLowerArm.twist.minimum === -90 &&
-      limits.joints.leftLowerArm.twist.maximum === 90 &&
-      AutoMovieEngineDefaultHumanoidRom.leftLowerArm?.abduction === null,
+  TestValidator.equals(
+    "locked elbow abduction",
+    limits.joints.leftLowerArm?.abduction,
+    {
+      minimum: 0,
+      maximum: 0,
+    },
   );
-  const shoulder = AutoMovieEngineDefaultHumanoidRom.leftUpperArm;
-  TestValidator.predicate(
-    "the shoulder's twist is its swing-twist interval",
-    shoulder?.swingTwist !== undefined &&
-      shoulder.swingTwist !== null &&
-      limits.joints.leftUpperArm?.twist.minimum ===
-        shoulder.swingTwist.twist.min &&
-      limits.joints.leftUpperArm?.twist.maximum ===
-        shoulder.swingTwist.twist.max,
+  TestValidator.equals("forearm twist", limits.joints.leftLowerArm?.twist, {
+    minimum: -90,
+    maximum: 90,
+  });
+  TestValidator.equals(
+    "shoulder twist follows the gate",
+    limits.joints.leftUpperArm?.twist,
+    interval(AutoMovieEngineDefaultHumanoidRom.leftUpperArm!.swingTwist!.twist),
   );
-  TestValidator.predicate(
-    "the fixture has a free bone, which is absent",
-    free === undefined || limits.joints[free] === undefined,
-  );
+  TestValidator.equals("free pelvis", limits.joints.hips, undefined);
 
   const narrowed: IAutoMovieMotionHumanBody = {
     ...body,
@@ -108,20 +96,27 @@ export async function test_motions_authoring_limits_of(): Promise<void> {
     },
   };
   const overridden: IAutoMovieMotionHumanLimits = AutoMovieMotionHumanLimits.of(
-    motionActionContext(narrowed, {}),
+    { ...context, body: narrowed },
   );
-  TestValidator.predicate(
-    "a rig constraint replaces the default table's",
-    overridden.joints.leftLowerArm?.flexion.minimum === 0 &&
-      overridden.joints.leftLowerArm?.flexion.maximum === 90,
+  TestValidator.equals(
+    "the override replaces all clinical axes",
+    overridden.joints.leftLowerArm,
+    {
+      flexion: { minimum: 0, maximum: 90 },
+      abduction: { minimum: 0, maximum: 0 },
+      twist: { minimum: 0, maximum: 0 },
+    },
   );
 }
 
-function same(
-  range: IAutoMovieMotionHumanLimits.IRange,
-  interval: { min: number; max: number } | null,
-): boolean {
-  return interval === null
-    ? range.minimum === 0 && range.maximum === 0
-    : range.minimum === interval.min && range.maximum === interval.max;
+/** Order canonical bone names lexicographically. */
+function compareBoneNames(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** A missing clinical axis is locked at zero. */
+function interval(
+  range: IAutoMovieAngleRange | null,
+): IAutoMovieMotionHumanLimits.IRange {
+  return { minimum: range?.min ?? 0, maximum: range?.max ?? 0 };
 }

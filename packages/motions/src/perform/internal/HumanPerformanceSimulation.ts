@@ -89,7 +89,7 @@ export namespace HumanPerformanceSimulation {
     last: boolean;
 
     /*
-     * Each simulated performer's body and rig codec.
+     * Each simulated performer's pose reader.
      */
     performers: readonly IPerformer[];
   }
@@ -102,11 +102,6 @@ export namespace HumanPerformanceSimulation {
      * The performer's subject id.
      */
     subject: string;
-
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanBody;
 
     /*
      * The profile the window solved: the body's, its hands with their fingers,
@@ -126,6 +121,12 @@ export namespace HumanPerformanceSimulation {
 
   /* A simulated performer's segments at a local second of the window. */
   type Frame = (t: number) => Record<string, IAutoMoviePhysicalSegmentState>;
+
+  /** A simulation subject and its bound displayed bone reader. */
+  interface IBoundPerformer {
+    subject: string;
+    displayed: IAutoMovieMotionHumanPerformance.IDisplayedPerformer;
+  }
 
   /*
    * Bake a window.
@@ -162,19 +163,31 @@ export namespace HumanPerformanceSimulation {
       performance.performers.map(
         ({ subject }: IAutoMovieMotionHumanPerformer): string => subject,
       );
-    function performs(subject: string): boolean {
-      return performance.performers.some(
-        (performer: IAutoMovieMotionHumanPerformer): boolean =>
-          performer.subject === subject,
+    function missingSubject(subject: string): AutoMovieMotionHumanRefusal {
+      return refusal(
+        "window.subjects",
+        subject,
+        `${subject} is not a simulated performer of the performance`,
       );
     }
-    for (const subject of [...subjects, ...(window.released ?? [])])
-      if (!performs(subject) || !subjects.includes(subject))
-        throw refusal(
-          "window.subjects",
-          subject,
-          `${subject} is not a simulated performer of the performance`,
-        );
+    const performers: readonly IBoundPerformer[] = subjects.map(
+      (subject: string): IBoundPerformer => {
+        try {
+          return { subject, displayed: performance.preparePerformer(subject) };
+        } catch (error: unknown) {
+          if (
+            error instanceof AutoMovieMotionHumanRefusal &&
+            error.kind === "participant" &&
+            error.axis === "performer" &&
+            error.value === subject
+          )
+            throw missingSubject(subject);
+          throw error;
+        }
+      },
+    );
+    for (const subject of window.released ?? [])
+      if (!subjects.includes(subject)) throw missingSubject(subject);
     const clock: bindHumanSimulationGrips.IClock = {
       start: window.start,
       count,
@@ -183,14 +196,11 @@ export namespace HumanPerformanceSimulation {
 
     // Each performer's displayed bones at each step, read once, with the
     // profile they are solved with and the targets in it.
-    const members: readonly IHumanSimulationMember[] = subjects.map(
-      (subject: string): IHumanSimulationMember => {
-        const body: IAutoMovieMotionHumanBody = performance.performers.find(
-          (performer: IAutoMovieMotionHumanPerformer): boolean =>
-            performer.subject === subject,
-        )!.body;
+    const members: readonly IHumanSimulationMember[] = performers.map(
+      ({ subject, displayed }: IBoundPerformer): IHumanSimulationMember => {
+        const body: IAutoMovieMotionHumanBody = displayed.body;
         const bonesAt: (t: number) => IAutoMovieResolvedBones =
-          performance.bones(subject);
+          displayed.prepareBones();
         const bones: readonly IAutoMovieResolvedBones[] = Array.from(
           { length: count + 1 },
           (_: unknown, step: number): IAutoMovieResolvedBones =>
@@ -331,7 +341,6 @@ export namespace HumanPerformanceSimulation {
         ({ subject, body, profile }: IHumanSimulationMember): IPerformer => {
           return {
             subject,
-            body,
             profile,
             read: prepareReadHumanSimulatedPose(
               body,

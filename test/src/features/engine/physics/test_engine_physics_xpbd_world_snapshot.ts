@@ -9,7 +9,7 @@ import { TestValidator } from "@nestia/e2e";
 /**
  * A restored world snapshot is the world it was taken from, bit for bit, and
  * steps as it does (`AutoMovieEngineXpbdWorld.takeSnapshot`,
- * `.restoreSnapshot`, `.step`): what a resumed bake rests on.
+ * `.restoreSnapshot`, `.prepareStep`): what a resumed bake rests on.
  *
  * One dynamic body with off-axis mass properties, a tilted pose, linear and
  * angular velocities, one velocity component a negative zero, a pending force
@@ -37,10 +37,11 @@ export function test_engine_physics_xpbd_world_snapshot(): void {
     true,
     {
       position: { x: 0.1, y: 1, z: -0.2 },
-      rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-        { x: 0.6, y: 0, z: 0.8 },
-        30,
-      ),
+      rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+        x: 0.6,
+        y: 0,
+        z: 0.8,
+      })(30),
     },
     0.5,
   );
@@ -48,7 +49,7 @@ export function test_engine_physics_xpbd_world_snapshot(): void {
     2,
     { x: 0.01, y: -0.02, z: 0.03 },
     { x: 0.1, y: 0.2, z: 0.3 },
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, 20),
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(20),
   );
   body.setLinvel({ x: 1, y: -0, z: -0.5 });
   body.setAngvel({ x: 3, y: 1, z: -2 });
@@ -58,6 +59,8 @@ export function test_engine_physics_xpbd_world_snapshot(): void {
   const snapshot: Uint8Array = world.takeSnapshot();
   const restored: AutoMovieEngineXpbdWorld =
     AutoMovieEngineXpbdWorld.restoreSnapshot(snapshot);
+  const stepOriginal = world.prepareStep();
+  const stepRestored = restored.prepareStep();
   function values(from: AutoMovieEngineXpbdWorld): number[] {
     return from.bodies.flatMap((each: AutoMovieEngineXpbdBody): number[] =>
       [
@@ -88,8 +91,8 @@ export function test_engine_physics_xpbd_world_snapshot(): void {
       Object.is(value, copy[i]),
     ) &&
     Object.is(restored.bodies[0]!.linvel().y, -0);
-  world.step();
-  restored.step();
+  stepOriginal();
+  stepRestored();
   TestValidator.equals(
     "a restored world is its original and steps as it does",
     { bytes, state, step: same(restored.takeSnapshot(), world.takeSnapshot()) },

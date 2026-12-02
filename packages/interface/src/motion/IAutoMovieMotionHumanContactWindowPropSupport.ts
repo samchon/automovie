@@ -4,6 +4,12 @@ export interface IAutoMovieMotionHumanContactWindowPropSupport {
   kind: "prop";
   /** Whether this grip transports the whole prop. Defaults to true. */
   carries?: boolean;
+  /**
+   * The action's prepared pose reads no live prop or performer frame over
+   * this rigid grip window. The performance can attach the prop directly to
+   * the displayed hand when the placed span introduces no live dependency.
+   */
+  followDisplayedHand?: true;
   /** Scene subject id of the supporting prop. */
   subject: string;
   /**

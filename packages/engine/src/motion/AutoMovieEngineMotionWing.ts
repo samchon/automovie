@@ -1,15 +1,14 @@
-import { pendingKernel } from "../internal/pendingKernel";
-import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
+import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+
+import { AutoMovieEngineAir } from "../physics/AutoMovieEngineAir";
+import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
+import { refuseKernel } from "./internal/refuseKernel";
 
 /**
- * A pair of wings by time, from the body's size and how it flies.
+ * A mirrored pair of wing poses by local seconds.
  *
- * Use it for a bird, a bat, an insect or a dragon, and pose the wing joints
- * from `at`. For where the flyer goes use `AutoMovieEngineMotionFlight`, and
- * for the bank `AutoMovieEngineMotionAttitude.prepareCoordinated`.
- *
- * Skill and seed change nothing here.
+ * Compose the poses with a separately authored body flight and attitude.
  */
 export namespace AutoMovieEngineMotionWing {
   /** A flyer and how it flies. */
@@ -26,22 +25,21 @@ export namespace AutoMovieEngineMotionWing {
     /** How it flies. */
     mode: "flap" | "glide" | "hover" | "flapBound" | "flapGlide" | "soar";
 
-    /** Beats a second, hertz; the size's own frequency when absent. */
+    /** Beats per second, positive. Defaults to the cruising-bird estimate. */
     frequency?: number;
 
-    /** Top to bottom of the stroke, degrees, above 0 to 180. */
+    /** Peak-to-peak angle in degrees, in (0, 180]. */
     amplitude: number;
 
     /**
-     * The share of a period spent flapping, above 0 to 1, read by `flapBound`
-     * and `flapGlide`.
+     * The share of an intermittent period spent flapping, in (0, 1].
      */
     duty: number;
 
-    /** Gravity, metres per second squared; standard when absent. */
+    /** Positive gravity in m/s². Defaults to 9.80665. */
     gravity?: number;
 
-    /** The fluid's density, kilograms per cubic metre; air's when absent. */
+    /** Positive fluid density in kg/m³. Defaults to 1.225. */
     density?: number;
   }
 
@@ -65,41 +63,148 @@ export namespace AutoMovieEngineMotionWing {
 
   /** A prepared wing. */
   export interface IPrepared {
-    /** Beats a second while flapping, hertz. */
+    /** Beats per second while flapping, or 0 for a held glide. */
     frequency: number;
 
-    /** Seconds of one whole pattern: a beat, or a flap and its pause. */
+    /** Seconds per beat and its optional pause, or Infinity for a held glide. */
     period: number;
 
-    /** The wings at a film second, starting at the top of a downstroke. */
+    /** Starts at the positive stroke extreme at `t = 0` and holds it for `t < 0`. */
     at: (t: number) => IState;
 
-    /** The stroke's cycle count at a film second, turns. */
+    /** Completed and fractional beats since zero, held during pauses. */
     turns: (t: number) => number;
   }
 
   /** Why a wing is refused. */
-  export type RefusalKind = "size" | "frequency" | "amplitude" | "duty";
+  export type RefusalKind =
+    | "size"
+    | "frequency"
+    | "amplitude"
+    | "duty"
+    | "mode";
 
   /**
-   * Prepares a wing's stroke for one mode of flight.
+   * Prepares a harmonic stroke or an extended glide.
    *
-   * Without `frequency` it beats at Pennycuick's rate for its mass, span and
-   * area. A glide or a soar holds the wings still. The intermittent modes flap
-   * for `duty` of each period, then fold (`flapBound`) or glide (`flapGlide`).
+   * `flap` and `flapGlide` stroke in elevation. `hover` strokes horizontally
+   * in sweep. `flapGlide` holds the pose at the stroke reversal during its
+   * pause. Pitch, fold and heave stay at zero in these kinematic poses.
    *
-   * Follows Pennycuick 1990, J. Exp. Biol. 150:171, for the frequency, and
-   * Tobalske 2007, J. Exp. Biol. 210:3135, for the intermittent modes.
+   * Frequency uses Pennycuick 1990 (doi:10.1242/jeb.150.1.171) when omitted.
+   * The sinusoid follows Berman and Wang's harmonic limit as presented in
+   * Nabawy and Crowther 2014 (PMC3973364, eq. 2.1). The extended pause follows
+   * Tobalske 2007 (doi:10.1242/jeb.000273).
    *
-   * @param props The flyer and its mode.
-   * @returns The wing, or a refusal: `size` (axis `mass`, `span` or `area`) not
-   *   positive: give one that is; `frequency`, `amplitude` or `duty` (those
-   *   axes) out of range: use one in `feasible`.
-   * @todo Not implemented: the call throws until its body lands.
+   * `size` refuses nonpositive mass, span or area. For a computed frequency,
+   * `frequency` also refuses nonpositive gravity or density. `duty` is
+   * checked for `flapGlide`. `amplitude` and `frequency` are unused in `glide`.
+   *
+   * @todo `flapBound` needs fold transition timing. `soar` needs a lift and path model.
    */
   export function prepare(
     props: IProps,
-  ): IAutoMovieEnginePrepared<IPrepared> | IAutoMovieEngineRefusal<RefusalKind> {
-    return pendingKernel("AutoMovieEngineMotionWing.prepare", [props]);
+  ):
+    | IAutoMovieMotionPreparationSuccess<IPrepared>
+    | IAutoMovieEngineRefusal<RefusalKind> {
+    if (props.mass <= 0) return positive("size", "mass", props.mass);
+    if (props.span <= 0) return positive("size", "span", props.span);
+    if (props.area <= 0) return positive("size", "area", props.area);
+
+    const mode: IProps["mode"] = props.mode;
+    if (mode === "flapBound" || mode === "soar")
+      return refuseKernel(
+        "mode",
+        "mode",
+        0,
+        mode === "flapBound"
+          ? "Author the fold transitions separately."
+          : "Author a soaring path and use the glide pose for held wings.",
+      );
+
+    const neutral: IState = {
+      elevation: 0,
+      sweep: 0,
+      pitch: 0,
+      fold: 0,
+      heave: 0,
+    };
+    if (mode === "glide")
+      return {
+        success: true,
+        value: {
+          frequency: 0,
+          period: Infinity,
+          at: (): IState => ({ ...neutral }),
+          turns: (): number => 0,
+        },
+      };
+
+    const { amplitude }: IProps = props;
+    if (amplitude <= 0 || amplitude > 180)
+      return refuseKernel(
+        "amplitude",
+        "amplitude",
+        amplitude,
+        "Use (0, 180] degrees.",
+      );
+    const duty: number = mode === "flapGlide" ? props.duty : 1;
+    if (duty <= 0 || duty > 1)
+      return refuseKernel("duty", "duty", duty, "Use a share in (0, 1].");
+
+    let frequency: number;
+    if (props.frequency !== undefined) {
+      if (props.frequency <= 0)
+        return positive("frequency", "frequency", props.frequency);
+      frequency = props.frequency;
+    } else {
+      const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
+      const density: number = props.density ?? AutoMovieEngineAir.DENSITY;
+      if (gravity <= 0) return positive("frequency", "gravity", gravity);
+      if (density <= 0) return positive("frequency", "density", density);
+      frequency =
+        (1.08 * Math.cbrt(props.mass / density) * Math.sqrt(gravity)) /
+        (props.span * props.area ** 0.25);
+    }
+
+    const beat: number = 1 / frequency;
+    const period: number = beat / duty;
+    const halfStroke: number = amplitude / 2;
+    const radiansPerTurn: number = 2 * Math.PI;
+    const pose: (angle: number) => IState =
+      mode === "hover"
+        ? (sweep: number): IState => ({ ...neutral, sweep })
+        : (elevation: number): IState => ({ ...neutral, elevation });
+    const turns: (t: number) => number =
+      duty === 1
+        ? (t: number): number => Math.max(0, t) * frequency
+        : (t: number): number => {
+            const time: number = Math.max(0, t);
+            const complete: number = Math.floor(time / period);
+            const within: number = time - complete * period;
+            return complete + Math.min(1, within * frequency);
+          };
+    return {
+      success: true,
+      value: {
+        frequency,
+        period,
+        turns,
+        at: (t: number): IState => {
+          const count: number = turns(t);
+          const u: number = count - Math.floor(count);
+          return pose(halfStroke * Math.cos(radiansPerTurn * u));
+        },
+      },
+    };
+  }
+
+  /** Reports a quantity whose lower endpoint is open. */
+  function positive(
+    type: "size" | "frequency",
+    axis: string,
+    value: number,
+  ): IAutoMovieEngineRefusal<"size" | "frequency"> {
+    return refuseKernel(type, axis, value, "Give a positive value.");
   }
 }

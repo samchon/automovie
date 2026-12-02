@@ -1,41 +1,23 @@
 import type {
   IAutoMovieMotionCycle,
+  IAutoMovieMotionPreparationSuccess,
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
 
-import type { IAutoMovieEnginePrepared } from "./IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { motionCycleDistance } from "./internal/motionCycleDistance";
 import { refuseKernel } from "./internal/refuseKernel";
 
-/**
- * Periodic clocks an entity's plan publishes, for any entity: the engine's
- * owner of `IAutoMovieMotionCycle`.
- *
- * A cycle counts turns as a pure function of film seconds. `prepareFromTime`
- * turns at a constant frequency over a window. `prepareFromDistance` turns once
- * per stride
- * along a speed profile, its stride length a piecewise-linear function of speed
- * as a gait table states it, so its turns are `∫ ds / L(v)`, which every
- * constant-acceleration phase of the profile gives in closed form (a
- * logarithm). A stride length proportional to speed plus a constant is the
- * linear fit gait studies report for walking and trotting animals (Alexander
- * and Jayes, A dynamic similarity hypothesis for the gaits of quadrupedal
- * mammals, J. Zool. 201:135-152, 1983). Others phase-lock to a published cycle
- * instead of re-deriving its timing, and `when` gives the second of any turn,
- * so events such as touchdowns are computed at plan time.
- */
+/** Periodic clocks with inverse reads for timing events during preparation. */
 export namespace AutoMovieEngineMotionCycle {
   /**
-   * A cycle at a constant frequency over a window.
+   * Prepare a constant-frequency cycle on the caller's clock.
    *
-   * @param props The name, window, frequency, offset and footfall table.
-   * @returns The cycle: the offset before `start`, turning at `frequency` until
-   *   `end`, then holding; its period is infinite while it holds.
-   * @throws {Error} When the frequency is not positive or the end does not
-   *   follow the start.
+   * The period is infinite outside [start, end).
+   *
+   * @throws {Error} If the frequency is nonpositive or end does not follow start.
    */
   export function prepareFromTime(
     props: IAutoMovieMotionCycle.ITime,
@@ -61,20 +43,21 @@ export namespace AutoMovieEngineMotionCycle {
       when: (turns: number): number => {
         if (turns <= offset) return start;
         if (turns > last) return Infinity;
+        if (turns === last) return end;
         return start + (turns - offset) / frequency;
       },
     });
   }
 
   /**
-   * A cycle that turns once per stride along a speed profile.
+   * Prepare one turn per stride on the speed profile's clock.
    *
-   * @param props The name, profile, stride table, offset and footfall table.
-   * @returns The cycle: the offset before the profile's start, then the turns
-   *   integrated along it, holding after its end; its period, `L(v) / v`, is
-   *   infinite at rest.
-   * @throws {Error} When the stride table is empty, a row's length is not
-   *   positive or its speed negative, or the speeds do not strictly increase.
+   * Integrate `ds / L(v)` over each affine stride-length interval. The stride
+   * model follows Alexander and Jayes (J. Zool. 201:135–152, 1983).
+   * The period is infinite at rest and outside the profile.
+   *
+   * @throws {Error} If the table is empty, speeds are negative or fail to
+   * increase, or a stride length is nonpositive.
    */
   export function prepareFromDistance(
     props: IAutoMovieMotionCycle.IDistance,
@@ -85,32 +68,35 @@ export namespace AutoMovieEngineMotionCycle {
       strides,
     );
     const offset: number = props.offset ?? 0;
-    const phases: readonly IAutoMovieSpeedProfile.IPhase[] = profile.phases;
-    const total: number = prepared.total;
+    const { phases, length }: motionCycleDistance.IPrepared = prepared;
+    const { start, end, at }: IAutoMovieSpeedProfile.IProfile = profile;
+    const last: number = offset + prepared.total;
+    const limits: readonly number[] = phases.map(
+      (phase: motionCycleDistance.IPhase): number => offset + phase.after,
+    );
     const phaseOf: (turns: number) => number =
       AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
         phases.length,
-        (phase: number): number => prepared.phases[phase]!.after,
+        (phase: number): number => limits[phase]!,
       );
     const turned: (t: number) => number =
       motionCycleDistance.prepareTurns(prepared);
-    const length: (speed: number) => number =
-      motionCycleDistance.prepareLength(strides);
     return prepareCycle(props.name, offset, props.footfalls ?? [], {
       turns: (t: number): number => offset + turned(t),
       period: (t: number): number => {
-        if (t < profile.start) return Infinity;
-        const speed: number = profile.at(t).speed;
+        if (t < start || t >= end) return Infinity;
+        const speed: number = at(t).speed;
         return speed === 0 ? Infinity : length(speed) / speed;
       },
       when: (turns: number): number => {
-        if (turns <= offset || phases.length === 0) return profile.start;
-        const goal: number = turns - offset;
-        if (goal > total) return Infinity;
-        // The first phase whose accumulated turns reach the goal, then the second inside it by bisection on the monotone turns.
-        const phase: IAutoMovieSpeedProfile.IPhase = phases[phaseOf(goal)]!;
+        if (turns <= offset) return start;
+        if (turns > last) return Infinity;
+        const index: number = phaseOf(turns);
+        const phase: motionCycleDistance.IPhase = phases[index]!;
+        if (turns === limits[index]) return phase.end;
         return AutoMovieEngineMath.bracketedBisection(
-          (t: number): boolean => turned(t) < goal,
+          (t: number): boolean =>
+            offset + (phase.before + phase.turns(t - phase.start)) < turns,
           phase.start,
           phase.end,
           Number.MIN_VALUE,
@@ -120,14 +106,7 @@ export namespace AutoMovieEngineMotionCycle {
   }
 
   /**
-   * A cycle whose turns a caller's closed form gives, published with the same
-   * phase and completed count as {@link prepareFromTime} and
-   * {@link prepareFromDistance}, so every periodic clock reads alike.
-   *
-   * @param props The name, offset, turns, period, inverse and footfall table;
-   *   the turns must be continuous and non-decreasing and `when` their
-   *   inverse.
-   * @returns The cycle.
+   * Publish a caller's clock with fractional phase and completed wraps.
    */
   export function prepareFromTurns(
     props: IAutoMovieMotionCycle.ITurns,
@@ -167,35 +146,23 @@ export namespace AutoMovieEngineMotionCycle {
   export type MetachronalRefusal = "pairs" | "duty" | "lag";
 
   /**
-   * Times the footfalls of any number of leg pairs as a wave that runs from
-   * back to front.
+   * Author a metachronal footfall table from hind pair to front.
    *
-   * Use it for an insect, a spider, a crab or a centipede. A lag of 0.5 gives a
-   * hexapod's tripod. For a measured gait use a table's own phases.
+   * The hind left lands at ratio 0. Each pair ahead lands one lag later.
+   * Each right foot follows the corresponding left by opposition, modulo one
+   * stride. Lag and opposition of 0.5 give the hexapod tripod.
    *
-   * Skill and seed change nothing here.
+   * Wave order follows Wilson (Annu. Rev. Entomol. 11:103, 1966). Footfalls
+   * follow Cheetah-Software c71c5a138d3e,
+   * `user/MIT_Controller/Controllers/convexMPC/Gait.cpp` (`OffsetDurationGait`).
    *
-   * The hind pair's left foot lands at 0, each pair ahead lands `lag` later,
-   * and each right foot `opposition` after its left, all modulo one stride.
-   * Every foot stands for `duty`. Two pairs with a lag of 0.5 and an opposition
-   * of 0.5 trot; three pairs with the same give the tripod, and a smaller lag
-   * the slower wave gaits Wilson's model passes through.
-   *
-   * Follows Wilson 1966, "Insect walking", Annu. Rev. Entomol. 11:103, for the
-   * back-to-front wave, and Cheetah-Software c71c5a1,
-   * `user/MIT_Controller/Controllers/convexMPC/Gait.cpp` (`OffsetDurationGait`),
-   * MIT, for footfalls as an offset and a duration per foot.
-   *
-   * @param props The pairs, the duty factor and the lags.
-   * @returns The footfalls, front pair first and left before right, or a
-   *   refusal: `pairs` (axis `pairs`, or `pairs[i]` with no foot): give one;
-   *   `duty` or `lag` (those axes, `lag` also for `opposition`) out of range:
-   *   use one in `feasible`.
+   * @returns Footfalls front first and left before right, or a refusal naming
+   * the invalid pair, duty, lag or opposition.
    */
   export function metachronal(
     props: IMetachronal,
   ):
-    | IAutoMovieEnginePrepared<IAutoMovieMotionCycle.IFootfall[]>
+    | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionCycle.IFootfall[]>
     | IAutoMovieEngineRefusal<MetachronalRefusal> {
     const count: number = props.pairs.length;
     if (count === 0)

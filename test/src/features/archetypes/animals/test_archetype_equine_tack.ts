@@ -11,6 +11,7 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieModelPart,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -250,18 +251,19 @@ export function test_archetype_equine_tack(): void {
     position: AutoMovieEngineVector3.create(0, 0, 0),
     rotation: AutoMovieEngineQuaternion.identity(),
   };
+  const pommelDistance: AutoMovieEnginePhysics.ISegmentDistance | undefined =
+    crest?.kind === "hull"
+      ? AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(crest)(
+          identity,
+        )
+      : undefined;
   for (const id of ["leftHandhold", "rightHandhold"] as const) {
     const point: IAutoMovieVector3 = trick.affordance(id).frame.translation;
     const roundoff: number = 128 * Number.EPSILON * point.y;
     if (
       !nclose(Math.abs(point.x), 0.15, roundoff) ||
-      crest?.kind !== "hull" ||
-      AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-        identity,
-        crest,
-        point,
-        point,
-      ) > roundoff
+      pommelDistance === undefined ||
+      pommelDistance(point, point) > roundoff
     )
       findings.push(`trick saddle: ${id} is outside its connected pommel`);
   }
@@ -307,15 +309,15 @@ function astrideMaterial(
   const ordinate: number = seat.frame.translation.y;
   // Allow roundoff for the measured part bounds and composed material frames.
   const roundoff: number = 128 * Number.EPSILON * ordinate;
-  const top: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeBounds> =
-    AutoMovieEnginePhysics.physicalShapeBounds(zero, deck);
-  const throat: ReturnType<typeof AutoMovieEnginePhysics.physicalShapeBounds> =
-    AutoMovieEnginePhysics.physicalShapeBounds(zero, waist);
-  const approach: ReturnType<
-    typeof AutoMovieEnginePhysics.physicalShapeBounds
-  > = AutoMovieEnginePhysics.physicalShapeBounds(zero, slope);
+  const top: IAutoMoviePhysicalShapeBounds.IResult =
+    AutoMovieEnginePhysics.preparePhysicalShapeBounds(deck)(zero);
+  const throat: IAutoMoviePhysicalShapeBounds.IResult =
+    AutoMovieEnginePhysics.preparePhysicalShapeBounds(waist)(zero);
+  const approach: IAutoMoviePhysicalShapeBounds.IResult =
+    AutoMovieEnginePhysics.preparePhysicalShapeBounds(slope)(zero);
   const rise: number =
-    AutoMovieEnginePhysics.physicalShapeBounds(zero, pommel).max.y - ordinate;
+    AutoMovieEnginePhysics.preparePhysicalShapeBounds(pommel)(zero).max.y -
+    ordinate;
   const taperZ: number = horse.affordance("leftStirrup").frame.translation.z;
   const slot: IAutoMovieVector3[] = twist.points.filter(
     (point: IAutoMovieVector3): boolean => nclose(point.z, taperZ, roundoff),
@@ -335,7 +337,7 @@ function astrideMaterial(
     !nclose(throat.max.y, ordinate, roundoff) ||
     !nclose(approach.max.z - approach.min.z, rise, roundoff) ||
     !nclose(
-      AutoMovieEnginePhysics.physicalShapeBounds(zero, panel).min.x,
+      AutoMovieEnginePhysics.preparePhysicalShapeBounds(panel)(zero).min.x,
       0.025,
       roundoff,
     )
@@ -357,9 +359,7 @@ function astrideMaterial(
     }
     const point: IAutoMovieVector3 = metal.transform.position;
     if (
-      AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-        zero,
-        tree,
+      AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(tree)(zero)(
         point,
         point,
       ) > roundoff
@@ -459,9 +459,7 @@ function stirrupMaterial(
       fillisHeight,
       roundoff,
     ) ||
-    AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-      zero,
-      tree,
+    AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(tree)(zero)(
       bar.transform.position,
       bar.transform.position,
     ) > roundoff
@@ -475,18 +473,18 @@ function stirrupMaterial(
   const front: IAutoMovieVector3 = { ...top, y, z: top.z + tread.depth / 2 };
   const back: IAutoMovieVector3 = { ...top, y, z: top.z - tread.depth / 2 };
   const outer: number = top.x + plate.halfExtents.x + plate.halfExtents.y;
+  const trunkDistance: AutoMovieEnginePhysics.ISegmentDistance =
+    AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(trunk)(zero);
   for (const shape of shapes) {
     const leather: boolean = shape.id.startsWith("leather-left");
     if (!(leather || shape.id.startsWith("stirrup-left"))) continue;
     if (
-      AutoMovieEnginePhysics.physicalShapeBounds(zero, shape).max.x >
+      AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(zero).max.x >
       outer + roundoff
     )
       findings.push(`side saddle: ${shape.id} exceeds the tread's side rim`);
     if (
-      AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-        zero,
-        shape,
+      AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(zero)(
         front,
         back,
       ) <= 0
@@ -504,9 +502,7 @@ function stirrupMaterial(
       { x: 0, y: shape.halfLength, z: 0 },
     );
     if (
-      AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-        zero,
-        trunk,
+      trunkDistance(
         AutoMovieEngineVector3.subtract(shape.transform.position, half),
         AutoMovieEngineVector3.add(shape.transform.position, half),
         [shape.radius, shape.radius],

@@ -19,6 +19,7 @@ import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSe
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalInertiaTensor } from "../physics/AutoMovieEnginePhysicalInertiaTensor";
+import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
 import { physicalInertiaFactor } from "../physics/internal/physicalInertiaFactor";
 import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
 import { AutoMovieEngineMotionTrajectory } from "./AutoMovieEngineMotionTrajectory";
@@ -110,7 +111,8 @@ export namespace AutoMovieEngineMotionAirborneRotation {
    * @param source The fixed bones, copied.
    * @param span The seconds it holds over; unbounded when absent.
    * @returns The history, or undefined when the bones cannot be held fixed;
-   *   use {@link prepareHistory} then.
+   *   use {@link prepareHistory} then. Each read copies the prepared inertia
+   *   and returns zero relative angular momentum.
    */
   export function prepareFixed(
     model: IMassModel,
@@ -168,9 +170,17 @@ export namespace AutoMovieEngineMotionAirborneRotation {
       return undefined;
     const factor: physicalInertiaFactor.IPrepared | null =
       physicalInertiaFactor(matrix);
+    const inertia: IAutoMoviePrincipalTensorFrame =
+      AutoMovieEnginePhysics.physicalPrincipalAxes(matrix);
     return declareConstantAirborneFactor(
-      (): IAirborneOwnedInstant =>
-        AirborneShapeInertia(matrix, { x: 0, y: 0, z: 0 }, factor),
+      (): IAirborneOwnedInstant => ({
+        factor: factor ?? undefined,
+        inertia: {
+          moments: { ...inertia.moments },
+          rotation: { ...inertia.rotation },
+        },
+        relative: { x: 0, y: 0, z: 0 },
+      }),
       factor,
       span,
     );
@@ -447,7 +457,7 @@ export namespace AutoMovieEngineMotionAirborneRotation {
   /**
    * Prepare the root's angular velocity under a momentum.
    *
-   * @param momentum The whole-body angular momentum about the centre of mass.
+   * @param momentum The whole-body angular momentum in the root frame, kg m²/s.
    * @returns The reader of a shape instant, its inertia and relative momentum:
    *   the root's angular velocity, radians per second.
    */
@@ -456,13 +466,15 @@ export namespace AutoMovieEngineMotionAirborneRotation {
   ): (
     instant: IAutoMovieIntegrateAirborneRotation.IInstant,
   ) => IAutoMovieVector3 {
+    const carriedMomentum: IAutoMovieVector3 =
+      AutoMovieEngineVector3.copy(momentum);
     return (
       instant: IAutoMovieIntegrateAirborneRotation.IInstant,
     ): IAutoMovieVector3 => {
       const factor: physicalInertiaFactor.IPrepared | undefined =
         airborneInstantFactor(instant);
       const carried: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        momentum,
+        carriedMomentum,
         instant.relative,
       );
       return factor === undefined
@@ -646,24 +658,24 @@ function prepareTableSegment(
   slopes: Float64Array,
   k: number,
 ): (t: number) => IAirborneOwnedInstant {
-  const left: number = times[k]!;
-  const width: number = times[k + 1]! - left;
+  const start: number = times[k]!;
+  const duration: number = times[k + 1]! - start;
   const a: number = TABLE_WIDTH * k;
   const b: number = a + TABLE_WIDTH;
   return (t: number): IAirborneOwnedInstant => {
-    const u: number = Math.min(1, Math.max(0, (t - left) / width));
+    const u: number = Math.min(1, Math.max(0, (t - start) / duration));
 
     // The cubic Hermite basis on the unit interval.
     const h00: number = (1 + 2 * u) * (1 - u) * (1 - u);
-    const h10: number = u * (1 - u) * (1 - u);
+    const h10: number = u * (1 - u) * (1 - u) * duration;
     const h01: number = u * u * (3 - 2 * u);
-    const h11: number = u * u * (u - 1);
+    const h11: number = u * u * (u - 1) * duration;
     function y(i: number): number {
       return (
         h00 * values[a + i]! +
-        h10 * width * slopes[a + i]! +
+        h10 * slopes[a + i]! +
         h01 * values[b + i]! +
-        h11 * width * slopes[b + i]!
+        h11 * slopes[b + i]!
       );
     }
     return AirborneShapeInertia(symmetricTensor(y), {

@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMotionPreparationSuccess,
   IAutoMoviePhysicalShapeHull,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -6,7 +7,6 @@ import type {
 
 import { pendingKernel } from "../internal/pendingKernel";
 import type { IAutoMovieEngineMotionPlan } from "../motion/IAutoMovieEngineMotionPlan";
-import type { IAutoMovieEnginePrepared } from "../motion/IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 
 /**
@@ -164,7 +164,7 @@ export namespace AutoMovieEnginePhysicalFracture {
   export function shatter(
     props: IShatter,
   ):
-    | IAutoMovieEnginePrepared<IFragment[]>
+    | IAutoMovieMotionPreparationSuccess<IFragment[]>
     | IAutoMovieEngineRefusal<RefusalKind> {
     return pendingKernel("AutoMovieEnginePhysicalFracture.shatter", [props]);
   }
@@ -188,7 +188,9 @@ export namespace AutoMovieEnginePhysicalFracture {
    */
   export function explode(
     props: IExplosion,
-  ): IAutoMovieEnginePrepared<IBlast[]> | IAutoMovieEngineRefusal<RefusalKind> {
+  ):
+    | IAutoMovieMotionPreparationSuccess<IBlast[]>
+    | IAutoMovieEngineRefusal<RefusalKind> {
     return pendingKernel("AutoMovieEnginePhysicalFracture.explode", [props]);
   }
 

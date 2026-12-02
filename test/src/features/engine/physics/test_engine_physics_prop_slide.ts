@@ -2,10 +2,10 @@ import {
   AutoMovieEngineGravity,
   AutoMovieEnginePhysicalProp,
   type IAutoMovieEngineRefusal,
-  type IAutoMovieEnginePrepared,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameSample,
+  IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
@@ -25,6 +25,10 @@ import { nclose } from "../../internal/nclose";
  * 3. Thrown 2 m/s straight up a 30° slope with friction 0.7 it slows at
  *    g (sin 30° + 0.7 cos 30°) and rests after 0.184361 s, 0.184361 m up.
  * 4. Negative friction and a velocity off the plane are refused.
+ * 5. Shifted release and rest seconds, uphill reversal, downhill braking and
+ *    balanced friction preserve both motion and the endpoint holds.
+ * 6. A transverse launch stops at its Coulomb event and holds the solved
+ *    position within the 1 mm film refinement.
  */
 export function test_engine_physics_prop_slide(): void {
   const g: number = AutoMovieEngineGravity.STANDARD;
@@ -92,15 +96,144 @@ export function test_engine_physics_prop_slide(): void {
     "leaving",
     "velocity",
   );
+  checkBoundaries();
+  checkTransverse();
+}
+
+/**
+ * The slide clock holds the incoming and outgoing endpoints.
+ *
+ * Scenarios:
+ *
+ * 1. At film second 4, 1.5 m/s under 3 m/s² braking travels 0.375 m
+ *    in 0.5 s, even when the requested read window is shorter.
+ * 2. A weakly braked uphill throw turns and accelerates downhill.
+ * 3. On a 45-degree grade at unit friction, a stationary prop holds and
+ *    a moving downhill prop keeps its speed until the supplied end.
+ */
+function checkBoundaries(): void {
+  const g: number = AutoMovieEngineGravity.STANDARD;
+  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const level = admitted(
+    slide({ x: 0, y: 1, z: 0 }, 3 / g, { x: 0, y: 0, z: 1.5 }, 4.1, 4),
+  );
+  TestValidator.predicate(
+    "one rest at film second 4.5",
+    nclose(level.rest, 4.5, 1e-12) &&
+      level.end === level.rest &&
+      level.instants.length === 1 &&
+      level.instants[0]?.label === "rest" &&
+      level.instants[0].time === level.rest,
+  );
+  near("after rest", level.at(5).transform.position, { ...zero, z: 0.375 });
+  near("at release", level.at(4).velocity, zero);
+  near("before release", level.at(3).transform.position, zero);
+  near("before rest", level.at(4.49).velocity, { ...zero, z: 0.03 });
+  near("at rest", level.at(4.5).velocity, zero);
+
+  const slope: IAutoMovieVector3 = { x: 1, y: 1, z: 0 };
+  const uphill: IAutoMovieVector3 = { x: -1, y: 1, z: 0 };
+  const returning = admitted(slide(slope, 0.5, uphill, 2));
+  // Each world component decelerates at 3g/4 on ascent, then the
+  // downhill components accelerate at g/4 from the turning point.
+  const turn: number = 4 / (3 * g);
+  TestValidator.equals("turn is transient", returning.rest, Infinity);
+  near("at the turn", returning.at(turn).velocity, zero);
+  const displacement: number = -turn / 2 + g / 32;
+  near(
+    "half a second after turning",
+    returning.at(turn + 0.5).transform.position,
+    {
+      x: displacement,
+      y: -displacement,
+      z: 0,
+    },
+  );
+  near("return velocity", returning.at(turn + 0.5).velocity, {
+    x: g / 8,
+    y: -g / 8,
+    z: 0,
+  });
+
+  const held = admitted(slide(slope, 1, zero, 2, 1));
+  TestValidator.equals("static friction holds at release", held.rest, 1);
+  near("static hold", held.at(2).transform.position, zero);
+  const coasting = admitted(slide(slope, 1, { x: 1, y: -1, z: 0 }, 2, 1));
+  TestValidator.equals(
+    "critical downhill motion persists",
+    coasting.rest,
+    Infinity,
+  );
+  TestValidator.equals("read horizon", coasting.end, 2);
+  TestValidator.equals("no rest instant", coasting.instants.length, 0);
+  near("coasting inside", coasting.at(1.9).velocity, { x: 1, y: -1, z: 0 });
+  near("at the horizon", coasting.at(2).velocity, zero);
+  near("beyond the horizon", coasting.at(3).transform.position, {
+    x: 1,
+    y: -1,
+    z: 0,
+  });
+  const slowing = admitted(slide(slope, 2, { x: 1, y: -1, z: 0 }, 2));
+  TestValidator.predicate(
+    "downhill braking time",
+    nclose(slowing.rest, 2 / g, 1e-12),
+  );
+  near("downhill braking distance", slowing.at(2).transform.position, {
+    x: 1 / g,
+    y: -1 / g,
+    z: 0,
+  });
+}
+
+/**
+ * An across-slope launch turns downhill and reaches rest at its solved event.
+ *
+ * Scenarios:
+ *
+ * 1. Launch at 2 m/s across a 45-degree grade with friction 2.
+ *    The downhill and transverse terminal displacements follow by
+ *    integrating the velocity components to rest.
+ */
+function checkTransverse(): void {
+  const across = admitted(
+    slide({ x: 1, y: 1, z: 0 }, 2, { x: 0, y: 0, z: 2 }, 8, 3),
+  );
+  const a: number = AutoMovieEngineGravity.STANDARD / Math.SQRT2;
+  // Friction acceleration is 2a. The quantity 2|v| + v_down starts
+  // at 4 m/s, decreases at 3a, and vanishes only at rest.
+  TestValidator.predicate(
+    "transverse stop time",
+    nclose(across.rest, 3 + 4 / (3 * a), 1e-12) &&
+      across.end === across.rest &&
+      across.instants[0]?.time === across.rest,
+  );
+  // With dτ = dt/|v|, |v| ± v_down = 2 exp(-(2 ∓ 1)aτ) and
+  // v_cross = 2 exp(-2aτ). Integrating v |v| dτ from 0 to infinity
+  // gives 1/(3a) downhill and 16/(15a) across. Allow the film's 1 mm
+  // position refinement for the integrated terminal position.
+  const end: IAutoMovieVector3 = across.at(across.rest).transform.position;
+  TestValidator.predicate(
+    "solved stop position",
+    nclose(end.x, 1 / (3 * a * Math.SQRT2), 0.001) &&
+      nclose(end.y, -1 / (3 * a * Math.SQRT2), 0.001) &&
+      nclose(end.z, 16 / (15 * a), 0.001),
+  );
+  near("held beyond event", across.at(8).transform.position, end);
+  near("event is at rest", across.at(across.rest).velocity, {
+    x: 0,
+    y: 0,
+    z: 0,
+  });
 }
 
 function slide(
   normal: IAutoMovieVector3,
   friction: number,
   velocity: IAutoMovieVector3,
-  to: number,
+  end: number,
+  start: number = 0,
 ):
-  | IAutoMovieEnginePrepared<AutoMovieEnginePhysicalProp.ISlidePlan>
+  | IAutoMovieMotionPreparationSuccess<AutoMovieEnginePhysicalProp.ISlidePlan>
   | IAutoMovieEngineRefusal<AutoMovieEnginePhysicalProp.RefusalKind> {
   return AutoMovieEnginePhysicalProp.slide({
     from: {
@@ -114,13 +247,13 @@ function slide(
       friction,
       resistance: 0,
     },
-    start: 0,
-    to,
+    start,
+    end,
   });
 }
 
 function admitted<Value>(
-  result: IAutoMovieEnginePrepared<Value> | IAutoMovieEngineRefusal,
+  result: IAutoMovieMotionPreparationSuccess<Value> | IAutoMovieEngineRefusal,
 ): Value {
   if (result.success === false)
     throw new Error(`refused ${result.type} at ${result.axis}`);
@@ -128,7 +261,7 @@ function admitted<Value>(
 }
 
 function refused(
-  result: IAutoMovieEnginePrepared<unknown> | IAutoMovieEngineRefusal,
+  result: IAutoMovieMotionPreparationSuccess<unknown> | IAutoMovieEngineRefusal,
   type: string,
   axis: string,
 ): void {

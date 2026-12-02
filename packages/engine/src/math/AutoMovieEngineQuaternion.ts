@@ -20,8 +20,8 @@ import { AutoMovieEngineVector3 } from "./AutoMovieEngineVector3";
  * Quaternions are the engine's internal rotation representation: the model
  * writes joint angles in degrees, `jointToQuaternion` turns them into
  * quaternions, and the renderer consumes those. Unless a function says
- * otherwise, a rotation argument must be a unit quaternion. Every function
- * leaves its inputs unchanged and returns a new value.
+ * otherwise, a rotation argument must be a unit quaternion. Functions that
+ * write into caller-owned records identify those records in their contracts.
  */
 export namespace AutoMovieEngineQuaternion {
   /**
@@ -218,20 +218,27 @@ export namespace AutoMovieEngineQuaternion {
   }
 
   /**
-   * Rotates a vector by a unit quaternion into a caller's record, allocating
-   * nothing.
+   * Rotate a vector into a caller-owned record.
    *
-   * Use it inside a loop that rotates many vectors. Elsewhere use
-   * `rotateVector`. No refusal.
+   * The unit quaternion applies the active right-handed rotation `q (v, 0) q⁻¹`.
+   * For a source-to-destination rotation, supply `v` in the source frame.
+   * The result is in the destination frame, in the same units as `v`.
+   * For example, a positive quarter turn about +Z takes +X to +Y.
    *
-   * Follows ozz-animation 744eb9d,
-   * `include/ozz/animation/runtime/local_to_model_job.h`, MIT, whose caller
-   * owns the buffers.
+   * Normalize `q` before calling if its unit length is unknown. The direct
+   * path allocates no objects. Overflow recovery may use temporary vectors.
+   * Both paths share {@link rotateVector}'s arithmetic and IEEE 754 behavior.
    *
-   * @param q The unit quaternion.
-   * @param v The vector.
-   * @param out The record written; it may be `v`.
-   * @returns `out`, equal bit for bit to `rotateVector`.
+   * The output ownership follows ozz-animation's MIT-licensed
+   * {@link https://github.com/guillaumeblanc/ozz-animation/blob/744eb9d99f606eda849acb0b1204f7a3dc20bca1/include/ozz/animation/runtime/local_to_model_job.h#L115 | LocalToModelJob.output}.
+   *
+   * @param q The unit quaternion mapping the source frame to the destination.
+   * @param v The vector in the source frame.
+   * @param out A writable record owned by this caller. It may be `v` itself.
+   *   The function reads the inputs before overwriting only `out.x`, `out.y`
+   *   and `out.z`. Keep it separate from `q` and any value you need to retain.
+   * @returns The same `out` record, with each component `Object.is`-equal to
+   *   {@link rotateVector} on the original inputs, including after recovery.
    */
   export function rotateVectorInto(
     q: IAutoMovieQuaternion,

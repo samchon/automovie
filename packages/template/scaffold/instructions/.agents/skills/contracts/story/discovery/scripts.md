@@ -6,4 +6,4 @@ Discovery examines the work's scene and release structure under the [common disc
 
 Which work-specific decisions about scene order, boundaries or access to information must the scene drafts carry?
 
-Identify the affected scenes and the observable consequence of missing each requirement. Assign requirements for final wording, performance, sound and shots to the screenplay.
+Identify the affected scenes and the observable consequence of missing each requirement. Assign final wording and the action, sound or viewpoint the story depends on to the screenplay.

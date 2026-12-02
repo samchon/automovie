@@ -1,304 +1,243 @@
-import { AutoMovieArchetypeBox } from "@automovie/archetypes";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieCurlChainUntilContact,
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanAuthoring,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanGrip,
-  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
+  IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanProp,
-  IAutoMoviePhysicalShape,
-  IAutoMovieResolvedBone,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanObject,
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanBody,
+  AutoMovieMotionHumanEvaluator,
+  AutoMovieMotionHumanHand,
+  AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanHand } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { HumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/HumanColliderPlacement";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import type { IHumanColliderPlacementPlaced } from "../../../../../packages/motions/src/posture/internal/IHumanColliderPlacementPlaced";
 
 /**
- * `AutoMovieMotionHumanHand.close` closes the digits on a prop's site at an
- * instant, holds them, and opens them after its closing instant.
+ * Close a hook grip at the contact second on the action clock.
  *
- * Scenarios, on an m-average performer whose posture holds a right-arm goal
- * at a carton's side bar, over a reach's phases (approach 0.6 s, hold 0.5 s,
- * release 0.4 s), closing at `contact` and opening at `release`:
+ * Scenarios:
  *
- * 1. The part is one primitive on the right hand's channel from the
- *    `grip.closure` default before `contact` to the `grip.open` default after
- *    `release`, with `gripClosed` and `gripOpen` events and both defaults
- *    reported.
- * 2. At `contact` the hand holds exactly the angles `closed` gives for the
- *    hand where the posture shows it (its posed wrist bone) and the carton's
- *    solids at that second, from the digits the posture had as closing began.
- * 3. Before the window and after it the posture is unchanged.
- * 4. On the performer's own site (the left forearm) the hand holds exactly the
- *    angles `closed` gives on the body's own colliders, the right hand and
- *    forearm left out, as the posture places them.
- * 5. A posture whose arm carries no goal (a planned reach bakes its goals into
- *    the arm's joint angles) closes the digits where its posed hand lies.
- * 6. The same carton stripped of its shapes refuses with `affordance` on
- *    `target` as the part is built.
+ * 1. A box that reaches the wrist at film contact retains the blocked
+ *    index's 12 degree entry angle. The unobstructed hook reaches 45 degrees.
+ * 2. The grip's events and defaults describe its closing and opening window.
+ * 3. The digit blends from the entered base at 12 degrees and returns to it
+ *    after release, passing through 28.5 degrees halfway along each ramp.
+ * 4. A prop with no solid refuses on the target when preparing the part.
  *
- * @evidence contracts/development/common.md#meaningful-documentation Names the part's shape, the identity with `closed`, the window, the own-body site, the goal-less arm and the refusal.
- * @evidence contracts/development/testing.md#behavioral-verification Builds the part through the owner on a stored body and a stock carton and runs its primitive.
- * @evidence contracts/development/testing.md#independent-expectations At the closing instant the minimum-jerk weight is 1, so the blend gives the closure's own angles; outside its window the weight is 0; the hand a posture shows is its posed wrist bone.
+ * @evidence contracts/development/common.md#meaningful-documentation Names each configured angle, the two clocks, the track window and the refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls public close, prepare and the evaluator with an isolated entry posture and a moving prop.
+ * @evidence contracts/development/testing.md#independent-expectations The box encloses the posed wrist and digits at the authored film second, so the index cannot begin curling. The index closes first in a hook and reaches its upper limit in the clear case. Each minimum-jerk ramp passes halfway between that limit and the entered base.
  */
 export async function test_motions_authoring_hand_close(): Promise<void> {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const model: ReturnType<typeof AutoMovieArchetypeBox.create> =
-    AutoMovieArchetypeBox.create({
-      width: 0.43,
-      height: 0.33,
-      depth: 0.36,
-      sideHandles: true,
-    });
-  const carton: IAutoMovieMotionHumanProp = AutoMovieMotionHumanObject.prop(
-    "carton",
-    model,
-    { at: { x: 0, y: 0.8, z: 0.45 }, yaw: 0 },
+  const entryFlexion: number = 12;
+  const limit: number = 45;
+  const halfway: number = (entryFlexion + limit) / 2;
+  const body: IAutoMovieMotionHumanBody = AutoMovieMotionHumanBody.narrow(
+    await humanFixtureBody("m-average"),
+    {
+      rightIndexProximal: {
+        flexion: { minimum: 0, maximum: limit },
+        abduction: { minimum: 0, maximum: 0 },
+        twist: { minimum: 0, maximum: 0 },
+      },
+    },
   );
-  const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+  const posture: IAutoMovieMotionHumanPosture = {
+    root: { x: 0, y: 0, z: 0 },
+    yaw: 0,
+    pitch: 0,
+    roll: 0,
+    joints: { rightIndexProximal: [entryFlexion, 0, 0] },
+    limbs: {},
+  };
+  const beneath: IAutoMovieMotionHumanPosture = {
+    ...posture,
+    joints: { rightIndexProximal: [0, 0, 0] },
+  };
+  const offset: number = 4;
+  const contact: number = 0.6;
+  const hold: number = 0.5;
+  const releaseDuration: number = 0.4;
+  const release: number = contact + hold;
+  const actionEnd: number = release + releaseDuration;
+  const filmContact: number = offset + contact;
+  const entry: IAutoMovieMotionHumanActionContext = motionActionContext(
     body,
     {},
-    { props: [carton] },
+    { offset, posture },
   );
   const phases: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(
-    context,
-    { approach: 0.6, hold: 0.5, release: 0.4 },
+    entry,
+    { approach: contact, hold, release: releaseDuration },
   );
-  const goal: IAutoMovieHumanLimbGoal = {
-    point: { x: -0.3, y: 0.95, z: 0.4 },
-    bend: { x: -0.6, y: 0.9, z: 0.1 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  const wrist: IAutoMovieVector3 =
+    body.poseResolution.resolveMap(entry.entry.pose)[
+      AutoMovieEngineBoneIndex.rightHand
+    ]!.worldPosition;
+  const identity: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+  const far: IAutoMovieRigidTransform = {
+    position: { x: 10, y: wrist.y, z: wrist.z },
+    rotation: identity,
   };
-  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const holding: IAutoMovieMotionHumanPosture = {
-    ...entry,
-    limbs: { ...entry.limbs, rightArm: goal },
-  };
-  const before: IAutoMovieMotionHumanPrimitive.Reader = () => holding;
-  const armless: IAutoMovieMotionHumanPosture = {
-    ...entry,
-    limbs: { ...entry.limbs, rightArm: undefined },
+  const box: IAutoMovieMotionHumanProp = {
+    subject: "box",
+    frame: far,
+    points: {
+      face: {
+        point: { x: 0.25, y: 0, z: 0 },
+        normal: { x: 1, y: 0, z: 0 },
+      },
+    },
+    shapes: [
+      {
+        id: "solid",
+        kind: "box",
+        material: "wood",
+        halfExtents: { x: 0.25, y: 0.25, z: 0.25 },
+        transform: { position: { x: 0, y: 0, z: 0 }, rotation: identity },
+      },
+    ],
   };
 
-  const part: IAutoMovieMotionHumanAuthoring.IPart =
-    AutoMovieMotionHumanHand.close(context, {
+  /** Bind the isolated action's prop and compose its prepared digit tracks. */
+  function prepare(prop: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanPrepared {
+    const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+      body,
+      {},
+      { offset, posture, props: [prop] },
+    );
+    return AutoMovieMotionHumanAuthoring.prepare(context, {
       phases,
-      side: "right",
-      target: { type: "site", entity: "carton", site: "right" },
-      at: "contact",
-      until: "release",
+      base: AutoMovieMotionHumanBase.entered(context, { phases }),
+      parts: [
+        AutoMovieMotionHumanHand.close(context, {
+          phases,
+          side: "right",
+          grip: "hook",
+          target: { type: "site", entity: "box", site: "face" },
+          start: "contact",
+          end: "release",
+        }),
+      ],
     });
-  const primitive: IAutoMovieMotionHumanPrimitive = part.primitives[0]!;
-  const closing: number = phases.at("contact");
-  const opening: number = phases.at("release");
-  TestValidator.predicate(
-    "one primitive on the right hand over the closing and opening window",
-    part.primitives.length === 1 &&
-      JSON.stringify(primitive.channels) === JSON.stringify(["rightHand"]) &&
-      nclose(primitive.from, closing - 0.15, EPSILON) &&
-      nclose(primitive.to, opening + 0.2, EPSILON) &&
-      JSON.stringify(part.events.map((e: IAutoMovieMotionEvent): string => e.name)) ===
-        JSON.stringify(["gripClosed", "gripOpen"]) &&
-      JSON.stringify(
-        part.defaults.map((use: IAutoMovieMotionHumanDefault.IUse): string => use.key),
-      ) === JSON.stringify(["grip.closure", "grip.open"]),
-  );
-
-  const frame: IAutoMovieRigidTransform = context
-    .prop("carton")
-    .frame(context.start + closing);
-  const start: IAutoMovieMotionHumanPosture["joints"] = {};
-  for (const bone of Object.keys(holding.joints) as AutoMovieHumanoidBone[])
-    if (/^right(Thumb|Index|Middle|Ring|Little)/.test(bone))
-      start[bone] = holding.joints[bone]!;
-  const bones: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
-    poseBones(body, resolveHumanPosture(body, holding).pose);
-  // The hand where a posture shows it: its posed wrist bone.
-  function shown(
-    posed: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone>,
-  ): IAutoMovieMotionHumanHand.IWrist {
-    const wrist: IAutoMovieResolvedBone = posed.get("rightHand")!;
-    return { point: wrist.worldPosition, rotation: wrist.worldRotation };
   }
-  const expected: IAutoMovieMotionHumanGrip.ICloseResult =
-    AutoMovieMotionHumanHand.closed(body, {
-      side: "right",
-      grip: "power",
-      hand: shown(bones),
-      colliders: (carton.shapes ?? []).map(
-        (
-          shape: IAutoMoviePhysicalShape,
-        ): IAutoMovieCurlChainUntilContact.ICollider => ({ shape, frame }),
-      ),
-      from: start,
-    });
-  const closed: IAutoMovieMotionHumanPosture = primitive.write(
-    holding,
-    closing,
-    before,
+
+  const blocked: IAutoMovieMotionHumanPrepared = prepare({
+    ...box,
+    motion: (t: number): IAutoMovieRigidTransform => ({
+      rotation: identity,
+      position: { ...wrist, x: wrist.x + 8 * (t - filmContact) },
+    }),
+  });
+  const clear: IAutoMovieMotionHumanPrepared = prepare(box);
+  const readBlocked: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+    AutoMovieMotionHumanEvaluator.prepareRead(body, blocked);
+  const readClear: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareRead> =
+    AutoMovieMotionHumanEvaluator.prepareRead(body, clear);
+  expectIndex(
+    "box at film contact",
+    readBlocked(contact, [], ["rightHand"], beneath),
+    entryFlexion,
   );
-  TestValidator.predicate(
-    "at the closing instant the hand holds the closure's angles",
-    (Object.keys(expected.joints) as AutoMovieHumanoidBone[])
-      .filter((bone: AutoMovieHumanoidBone): boolean => bone.startsWith("right"))
-      .every((bone: AutoMovieHumanoidBone): boolean =>
-        [0, 1, 2].every((axis: number): boolean =>
-          nclose(closed.joints[bone]![axis]!, expected.joints[bone]![axis]!, 1e-6),
-        ),
-      ),
-  );
-  TestValidator.predicate(
-    "before and after the window the posture is unchanged",
-    primitive.write(holding, closing - 0.2, before) === holding &&
-      primitive.write(holding, phases.duration, before) === holding,
+  expectIndex(
+    "unobstructed index reaches its limit",
+    readClear(contact, [], ["rightHand"], beneath),
+    limit,
   );
 
-  // The performer's own site: the digits close on the body's own colliders,
-  // the closing hand and its forearm left out.
-  const own: IAutoMovieMotionHumanPrimitive = AutoMovieMotionHumanHand.close(
-    context,
-    {
-      phases,
-      side: "right",
-      target: { type: "site", site: "leftForearm" },
-      at: "contact",
-    },
-  ).primitives[0]!;
-  const selfColliders: IAutoMovieCurlChainUntilContact.ICollider[] =
-    HumanColliderPlacement(body, bones)
-      .filter(
-        (part: IHumanColliderPlacementPlaced): boolean =>
-          !/^right(Hand|LowerArm|Thumb|Index|Middle|Ring|Little)/.test(part.bone),
-      )
-      .flatMap(
-        (
-          part: IHumanColliderPlacementPlaced,
-        ): IAutoMovieCurlChainUntilContact.ICollider[] =>
-          part.shapes.map(
-            (
-              shape: IAutoMoviePhysicalShape,
-            ): IAutoMovieCurlChainUntilContact.ICollider => ({
-              shape,
-              frame: part.pose,
-            }),
-          ),
-      );
-  const selfClosed: IAutoMovieMotionHumanGrip.ICloseResult =
-    AutoMovieMotionHumanHand.closed(body, {
-      side: "right",
-      grip: "power",
-      hand: shown(bones),
-      colliders: selfColliders,
-      from: start,
-    });
-  const selfWritten: IAutoMovieMotionHumanPosture = own.write(
-    holding,
-    closing,
-    before,
+  const closure: number = 0.15;
+  const opening: number = 0.2;
+  const start: number = contact - closure;
+  const end: number = release + opening;
+  TestValidator.predicate(
+    "index track closes and opens over the configured window",
+    clear.tracks.some(
+      (track) =>
+        track.type === "joint" &&
+        track.bone === "rightIndexProximal" &&
+        nclose(track.start, start, 1e-9) &&
+        nclose(track.end, end, 1e-9),
+    ),
+  );
+  TestValidator.equals(
+    "closure and opening defaults are recorded",
+    clear.defaults.map((use) => use.key),
+    ["grip.closure", "grip.open"],
+  );
+  const gripEvents: readonly IAutoMovieMotionEvent[] = clear.events.filter(
+    (event) => event.name === "gripClosed" || event.name === "gripOpen",
+  );
+  TestValidator.equals(
+    "one event for each grip transition",
+    gripEvents.map((event) => event.name),
+    ["gripClosed", "gripOpen"],
   );
   TestValidator.predicate(
-    "on the performer's own site the hand closes on the body's own colliders",
-    (Object.keys(selfClosed.joints) as AutoMovieHumanoidBone[])
-      .filter((bone: AutoMovieHumanoidBone): boolean => bone.startsWith("right"))
-      .every((bone: AutoMovieHumanoidBone): boolean =>
-        [0, 1, 2].every((axis: number): boolean =>
-          nclose(
-            selfWritten.joints[bone]![axis]!,
-            selfClosed.joints[bone]![axis]!,
-            1e-6,
-          ),
-        ),
-      ),
+    "grip events occur at the authored action seconds",
+    nclose(gripEvents[0]!.ratio * actionEnd, contact, 1e-9) &&
+      nclose(gripEvents[1]!.ratio * actionEnd, release, 1e-9),
   );
-  const armlessStart: IAutoMovieMotionHumanPosture["joints"] = {};
-  for (const bone of Object.keys(armless.joints) as AutoMovieHumanoidBone[])
-    if (/^right(Thumb|Index|Middle|Ring|Little)/.test(bone))
-      armlessStart[bone] = armless.joints[bone]!;
-  const goalless: IAutoMovieMotionHumanGrip.ICloseResult =
-    AutoMovieMotionHumanHand.closed(body, {
-      side: "right",
-      grip: "power",
-      hand: shown(poseBones(body, resolveHumanPosture(body, armless).pose)),
-      colliders: (carton.shapes ?? []).map(
-        (
-          shape: IAutoMoviePhysicalShape,
-        ): IAutoMovieCurlChainUntilContact.ICollider => ({ shape, frame }),
-      ),
-      from: armlessStart,
-    });
-  const angled: IAutoMovieMotionHumanPosture = AutoMovieMotionHumanHand.close(
-    context,
-    {
-      phases,
-      side: "right",
-      target: { type: "site", entity: "carton", site: "right" },
-      at: "contact",
-    },
-  ).primitives[0]!.write(armless, closing, () => armless);
-  TestValidator.predicate(
-    "an arm with no goal closes the digits where its posed hand lies",
-    (Object.keys(goalless.joints) as AutoMovieHumanoidBone[])
-      .filter((bone: AutoMovieHumanoidBone): boolean => bone.startsWith("right"))
-      .every((bone: AutoMovieHumanoidBone): boolean =>
-        [0, 1, 2].every((axis: number): boolean =>
-          nclose(angled.joints[bone]![axis]!, goalless.joints[bone]![axis]!, 1e-6),
-        ),
-      ),
+  expectIndex(
+    "before closure",
+    readClear(0, [], ["rightHand"], beneath),
+    entryFlexion,
   );
-  const hollow: IAutoMovieMotionHumanActionContext = motionActionContext(
-    body,
-    {},
-    { props: [{ ...carton, shapes: [] }] },
+  expectIndex(
+    "halfway through closure",
+    readClear(start + closure / 2, [], ["rightHand"], beneath),
+    halfway,
+  );
+  expectIndex(
+    "held at release",
+    readClear(release, [], ["rightHand"], beneath),
+    limit,
+  );
+  expectIndex(
+    "halfway through opening",
+    readClear(release + opening / 2, [], ["rightHand"], beneath),
+    halfway,
+  );
+  expectIndex(
+    "after opening",
+    readClear((end + actionEnd) / 2, [], ["rightHand"], beneath),
+    entryFlexion,
+  );
+
+  const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
+    AutoMovieMotionHumanRefusal,
+    () => prepare({ ...box, shapes: [] }),
   );
   TestValidator.equals(
     "a prop with no solid refuses on the target",
-    refusal(
-      (): unknown =>
-        AutoMovieMotionHumanHand.close(hollow, {
-          phases: AutoMovieMotionHumanPhases.of(hollow, {
-            approach: 0.6,
-            hold: 0.5,
-            release: 0.4,
-          }),
-          side: "right",
-          target: { type: "site", entity: "carton", site: "right" },
-          at: "contact",
-        }),
-    ),
+    [refused?.kind, refused?.axis],
     ["affordance", "target"],
   );
 }
 
-/* The kind and axis of the refusal a call throws; null when it returns. */
-function refusal(run: () => unknown): readonly [string, string] | null {
-  const refused: AutoMovieMotionHumanRefusal | null = captureRefusal(
-    AutoMovieMotionHumanRefusal,
-    run,
+/** Read one clinical flexion angle from the evaluated posture. */
+function expectIndex(
+  name: string,
+  posture: IAutoMovieMotionHumanPosture,
+  degrees: number,
+): void {
+  const angle: number | undefined = posture.joints.rightIndexProximal?.[0];
+  TestValidator.predicate(
+    name,
+    angle !== undefined && nclose(angle, degrees, 1e-6),
   );
-  return refused === null ? null : [refused.kind, refused.axis];
 }
-
-/* Rounding of a second, seconds. */
-const EPSILON: number = 1e-9;

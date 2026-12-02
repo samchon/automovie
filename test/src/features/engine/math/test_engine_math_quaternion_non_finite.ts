@@ -40,10 +40,9 @@ export function test_engine_math_quaternion_non_finite(): void {
       Number.isNaN(result.z)
     );
   }
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    30,
-  );
+  const aboutY: (angleDeg: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const turn: IAutoMovieQuaternion = aboutY(30);
 
   // 1.
   TestValidator.predicate(
@@ -58,10 +57,7 @@ export function test_engine_math_quaternion_non_finite(): void {
   );
 
   // 3.
-  const half: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    180,
-  );
+  const half: IAutoMovieQuaternion = aboutY(180);
   const far: IAutoMovieVector3 | Error = rotated(half, {
     x: Number.MAX_VALUE,
     y: 0,

@@ -1,59 +1,43 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { pendingKernel } from "../internal/pendingKernel";
+import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 
-/**
- * How a chain's tip moves per degree of each joint, in closed form, for any
- * rig.
- *
- * Use it in a fit whose goal is a point or a direction, such as a fingertip on
- * a key. A coupled joint, such as a distal phalanx, adds to its driver's
- * column. To run the fit itself on a digit use
- * `AutoMovieEngineKinematics.prepareFitDigitToTarget`.
- *
- * Skill and seed change nothing here.
- */
+/** World-space derivatives of points and directions carried by revolute joints. */
 export namespace AutoMovieEngineJacobian {
-  /** One joint angle a goal depends on. */
+  /** One revolute coordinate affecting the goal. */
   export interface IVariable {
-    /** The joint's world axis at the current pose, unit. */
+    /** World unit axis oriented toward increasing coordinate values. */
     axis: IAutoMovieVector3;
 
-    /** The joint's world origin, metres. */
+    /** World joint origin in metres. */
     origin: IAutoMovieVector3;
   }
 
-  /** A coupled variable's share of a driving one, such as a distal phalanx. */
+  /** One joint driven directly by an independent coordinate. */
   export interface ICoupling {
-    /** The driven variable's index. */
+    /** Index of the driven joint among the variables. */
     driven: number;
 
-    /** The driving variable's index. */
+    /** Index of the independent driver among the variables. */
     driver: number;
 
-    /** Degrees the driven turns per degree of the driver. */
+    /** Driven degrees per driver degree. */
     ratio: number;
   }
 
-  /** What a goal's columns are folded by at every pose. */
+  /** Fixed joint couplings for a column reader. */
   export interface IProps {
-    /** Couplings folded into their drivers' columns; none when absent. */
+    /** Each driven index occurs once. Driver indices are independent. */
     couplings?: readonly ICoupling[];
   }
 
   /**
-   * Prepares how far a point on the tip moves per degree of each joint, metres.
+   * Prepare a world point's derivative in metres per degree.
    *
-   * Each column is the joint's axis crossed with the point's offset from the
-   * joint, times radians per degree. No refusal.
-   *
-   * Follows pinocchio b4a2283, `include/pinocchio/algorithm/frames.hpp`,
-   * `getFrameJacobian`, BSD-2.
-   *
-   * @param props The couplings.
-   * @returns The reader of the variables, root to tip, and the point, world
-   *   metres: one column per variable, zero for a driven one.
-   * @todo Not implemented: the read throws until its body lands.
+   * Read the current axes, origins and world point. The result has one
+   * column per input joint, with driven contributions added to their
+   * drivers and zeros at the driven indices.
    */
   export function preparePoint(
     props: IProps,
@@ -61,25 +45,24 @@ export namespace AutoMovieEngineJacobian {
     variables: readonly IVariable[],
     point: IAutoMovieVector3,
   ) => IAutoMovieVector3[] {
+    const fold: IFold = prepareFold(props);
     return (
       variables: readonly IVariable[],
       point: IAutoMovieVector3,
     ): IAutoMovieVector3[] =>
-      pendingKernel("AutoMovieEngineJacobian.point", [props, variables, point]);
+      fold(
+        variables.map(
+          ({ axis, origin }: IVariable): IAutoMovieVector3 =>
+            column(axis, AutoMovieEngineVector3.subtract(point, origin)),
+        ),
+      );
   }
 
   /**
-   * Prepares how a direction carried by the tip turns per degree of each joint.
+   * Prepare a world direction's derivative per degree.
    *
-   * Each column is the joint's axis crossed with the direction, times radians
-   * per degree. No refusal.
-   *
-   * Follows pinocchio b4a2283, `include/pinocchio/algorithm/frames.hpp`, BSD-2.
-   *
-   * @param props The couplings.
-   * @returns The reader of the variables, root to tip, and the unit direction,
-   *   world: one column per variable, zero for a driven one.
-   * @todo Not implemented: the read throws until its body lands.
+   * Read the current axes and world unit direction. The result uses the
+   * same column order and coupling rule as {@link preparePoint}.
    */
   export function prepareDirection(
     props: IProps,
@@ -87,14 +70,55 @@ export namespace AutoMovieEngineJacobian {
     variables: readonly IVariable[],
     direction: IAutoMovieVector3,
   ) => IAutoMovieVector3[] {
+    const fold: IFold = prepareFold(props);
     return (
       variables: readonly IVariable[],
       direction: IAutoMovieVector3,
     ): IAutoMovieVector3[] =>
-      pendingKernel("AutoMovieEngineJacobian.direction", [
-        props,
-        variables,
-        direction,
-      ]);
+      fold(
+        variables.map(
+          ({ axis }: IVariable): IAutoMovieVector3 => column(axis, direction),
+        ),
+      );
   }
+}
+
+/** Shift a revolute column to the goal with world-aligned axes. */
+function column(
+  axis: IAutoMovieVector3,
+  offset: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  // Pinocchio b4a22836a550 (BSD-2-Clause), getFrameJacobian and
+  // translateJointJacobian, include/pinocchio/src/algorithm/{frames,jacobian}.hxx.
+  // LOCAL_WORLD_ALIGNED shifts the linear part by -p × w. A revolute
+  // column at the world origin is o × w (spatial/motion-dense.hxx,
+  // se3Action_impl), so the point column is w × (p - o).
+  // A transported direction uses the same angular column without translation.
+  return AutoMovieEngineVector3.scale(
+    AutoMovieEngineVector3.cross(axis, offset),
+    AutoMovieEngineQuaternion.DEG2RAD,
+  );
+}
+
+/** Fold into fresh columns owned by the current read. */
+type IFold = (columns: IAutoMovieVector3[]) => IAutoMovieVector3[];
+
+function prepareFold(props: AutoMovieEngineJacobian.IProps): IFold {
+  const couplings: readonly AutoMovieEngineJacobian.ICoupling[] =
+    props.couplings?.map(
+      (
+        coupling: AutoMovieEngineJacobian.ICoupling,
+      ): AutoMovieEngineJacobian.ICoupling => ({ ...coupling }),
+    ) ?? [];
+  return (columns: IAutoMovieVector3[]): IAutoMovieVector3[] => {
+    for (const { driver, driven, ratio } of couplings) {
+      columns[driver] = AutoMovieEngineVector3.addScaled(
+        columns[driver]!,
+        columns[driven]!,
+        ratio,
+      );
+      columns[driven] = AutoMovieEngineVector3.create(0, 0, 0);
+    }
+    return columns;
+  };
 }

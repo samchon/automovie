@@ -37,6 +37,7 @@ export function prepareHumanHoldCarrier(
   if (w.mount !== undefined) return prepareSocket(self, w.mount);
   const { subject, side, bone } = w;
   if (bone === undefined) {
+    if (w.hand !== undefined) return w.hand;
     const handOf: ReturnType<typeof HumanPerformanceRead.prepareHand> =
       HumanPerformanceRead.prepareHand(self, subject, side);
     return (t: number): IAutoMovieRigidTransform =>

@@ -8,6 +8,7 @@ import type {
   IAutoMoviePhysicalShapeBox,
   IAutoMoviePhysicalShapeHull,
   IAutoMoviePhysicalShapePairContact,
+  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -41,7 +42,12 @@ const IDENTITY: IAutoMovieRigidTransform = {
  * @evidence contracts/development/testing.md#independent-expectations The box overlaps follow from their local axis intervals and a centred capsule's depth is the slab half thickness plus its axial reach and rounding radius.
  */
 export function test_engine_physics_shape_pair_contact_epa(): void {
-  const turn: IAutoMovieRigidTransform = turned(35);
+  const turnAboutDiagonal: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 2, z: 3 });
+  const turn: IAutoMovieRigidTransform = {
+    position: ORIGIN,
+    rotation: turnAboutDiagonal(35),
+  };
   for (const [halfA, halfB, position] of [
     [
       { x: 1, y: 1.1, z: 0.4 },
@@ -61,13 +67,11 @@ export function test_engine_physics_shape_pair_contact_epa(): void {
       halfA.y + halfB.y - Math.abs(offset.y),
       halfA.z + halfB.z - Math.abs(offset.z),
     );
-    const contact: IAutoMoviePhysicalShapePairContact =
-      AutoMovieEnginePhysics.shapePairContact(
-        turn,
-        box(halfA),
-        other,
-        box(halfB),
-      );
+    const contactAt = AutoMovieEnginePhysics.prepareShapePairContact(
+      box(halfA),
+      box(halfB),
+    );
+    const contact: IAutoMoviePhysicalShapePairContact = contactAt(turn, other);
     TestValidator.predicate(
       "the turned boxes have the least axial overlap with two surface witnesses",
       nclose(contact.distance, -depth, EXACT) &&
@@ -79,6 +83,7 @@ export function test_engine_physics_shape_pair_contact_epa(): void {
 
   const first: IAutoMoviePhysicalShape = hull({ x: 1.07, y: 0.5, z: 0.27 });
   const second: IAutoMoviePhysicalShape = hull({ x: 0.5, y: 0.61, z: 0.68 });
+  const hullContactAt = AutoMovieEnginePhysics.prepareShapePairContact(first, second);
   for (const distance of [0, -EXACT, EXACT]) {
     const other: IAutoMovieRigidTransform = {
       ...turn,
@@ -89,7 +94,7 @@ export function test_engine_physics_shape_pair_contact_epa(): void {
       }),
     };
     const contact: IAutoMoviePhysicalShapePairContact =
-      AutoMovieEnginePhysics.shapePairContact(turn, first, other, second);
+      hullContactAt(turn, other);
     TestValidator.predicate(
       "touching turned hulls retain their signed contact across the boundary",
       nclose(contact.distance, distance, EXACT * 0.01) &&
@@ -102,25 +107,37 @@ export function test_engine_physics_shape_pair_contact_epa(): void {
     y: 0.004,
     z: 0.075,
   });
+  const slabContact = AutoMovieEnginePhysics.prepareShapeContact(slab);
   const tilted: IAutoMovieRigidTransform = {
     ...IDENTITY,
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 30),
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
+      30,
+    ),
   };
-  const together: IAutoMovieRigidTransform = turned(5);
+  const together: IAutoMovieRigidTransform = {
+    position: ORIGIN,
+    rotation: turnAboutDiagonal(5),
+  };
   for (const [pose, capsulePose, halfLength, reach] of [
     [IDENTITY, tilted, 0.004, Math.cos(Math.PI / 6)],
     [together, together, 0.008, 1],
   ] as const) {
     const radius: number = 0.006;
-    const contact: IAutoMoviePhysicalShapePairContact =
-      AutoMovieEnginePhysics.shapePairContact(pose, slab, capsulePose, {
+    const capsuleContact = AutoMovieEnginePhysics.prepareShapeContact({
         id: "capsule",
         kind: "capsule",
         material: "solid",
         transform: IDENTITY,
         halfLength,
         radius,
-      });
+    });
+    const contact: IAutoMoviePhysicalShapePairContact =
+      AutoMovieEnginePhysics.readShapePairContact(
+        slabContact,
+        capsuleContact,
+        pose,
+        capsulePose,
+      );
     const point: IAutoMovieVector3 = local(capsulePose, contact.pointB);
     TestValidator.predicate(
       "a centred capsule clears the slab by its half thickness and capsule reach",
@@ -146,17 +163,6 @@ export function test_engine_physics_shape_pair_contact_epa(): void {
         projects(contact),
     );
   }
-}
-
-function turned(degrees: number): IAutoMovieRigidTransform {
-  const length: number = Math.sqrt(14);
-  return {
-    position: ORIGIN,
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 1 / length, y: 2 / length, z: 3 / length },
-      degrees,
-    ),
-  };
 }
 
 function local(

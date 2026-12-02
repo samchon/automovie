@@ -74,7 +74,7 @@ export function test_engine_physics_projectile_continue_bounce(): void {
     return AutoMovieEnginePhysicalProjectile.firstContact(
       p,
       [ground],
-      { from: 0, to: 5 },
+      { start: 0, end: 5 },
       {
         departing: ground.id,
         radius: 0,
@@ -86,11 +86,11 @@ export function test_engine_physics_projectile_continue_bounce(): void {
   // 1. Half the speed, a quarter of the height.
   const hit: IAutoMovieHit = first(drop);
   const after: IAutoMovieProjectileContinue.ISegment =
-    AutoMovieEnginePhysicalProjectile.continueFlight(drop, hit, {
+    AutoMovieEnginePhysicalProjectile.prepareContinueFlight(drop, {
       kind: "bounce",
       restitution: 0.5,
       friction: 0,
-    });
+    })(hit);
   const rebound: number =
     after.kind === "flight"
       ? after.projectile.velocity.y ** 2 / (2 * AutoMovieEngineGravity.STANDARD)
@@ -108,16 +108,15 @@ export function test_engine_physics_projectile_continue_bounce(): void {
   let rolled: boolean = false;
   for (let k: number = 0; k < 3; k++) {
     const next: IAutoMovieProjectileContinue.ISegment =
-      AutoMovieEnginePhysicalProjectile.continueFlight(
+      AutoMovieEnginePhysicalProjectile.prepareContinueFlight(
         current,
-        first(current),
         {
           kind: "bounce",
           restitution: 0.5,
           friction: 0,
           roll: { radius: 0.0365, resistance: 0.1 },
         },
-      );
+      )(first(current));
     TestValidator.predicate(
       `impact ${k + 1} follows its e²h/radius comparison`,
       k < 2 ? next.kind === "flight" : next.kind === "roll",
@@ -128,26 +127,22 @@ export function test_engine_physics_projectile_continue_bounce(): void {
   TestValidator.predicate("the bounces end in a roll", rolled);
 
   // 3. A roll stops at v²/(2cg).
+  const touchdown: IAutoMovieProjectile = {
+    ...drop,
+    origin: { x: 0, y: 0.0001, z: 0 },
+    velocity: { x: 2, y: -0.01, z: 0 },
+  };
   const rolling: IAutoMovieProjectileContinue.ISegment =
-    AutoMovieEnginePhysicalProjectile.continueFlight(
-      {
-        ...drop,
-        origin: { x: 0, y: 0.0001, z: 0 },
-        velocity: { x: 2, y: -0.01, z: 0 },
-      },
-      first({
-        ...drop,
-        origin: { x: 0, y: 0.0001, z: 0 },
-        velocity: { x: 2, y: -0.01, z: 0 },
-      }),
-      { kind: "roll", resistance: 0.1 },
-    );
+    AutoMovieEnginePhysicalProjectile.prepareContinueFlight(touchdown, {
+      kind: "roll",
+      resistance: 0.1,
+    })(first(touchdown));
   // The roll starts where the ball touched down, with its speed along the
   // ground there (2 m/s, gravity having no horizontal part).
   const start: number = rolling.kind === "roll" ? rolling.origin.x : NaN;
   const stop: number =
     start + (2 * 2) / (2 * 0.1 * AutoMovieEngineGravity.STANDARD);
-  const rest = AutoMovieEnginePhysicalProjectile.continuedAt(rolling, 100);
+  const rest = AutoMovieEnginePhysicalProjectile.prepareContinued(rolling)(100);
   // The closed form's few operations at float resolution.
   const resolution: number = Number.EPSILON * stop * 2 ** 4;
   TestValidator.predicate(
@@ -158,10 +153,10 @@ export function test_engine_physics_projectile_continue_bounce(): void {
 
   // 4. A stick rests on along the velocity.
   const stuck: IAutoMovieProjectileContinue.ISegment =
-    AutoMovieEnginePhysicalProjectile.continueFlight(drop, hit, {
+    AutoMovieEnginePhysicalProjectile.prepareContinueFlight(drop, {
       kind: "stick",
       depth: 0.02,
-    });
+    })(hit);
   TestValidator.predicate(
     "a stick rests its point the depth on along the velocity",
     stuck.kind === "rest" && Math.abs(stuck.position.y - -0.02) <= REST,
@@ -187,11 +182,10 @@ export function test_engine_physics_projectile_continue_bounce(): void {
           : { kind, loss: value };
       let refused: boolean = false;
       try {
-        AutoMovieEnginePhysicalProjectile.continueFlight(
+        AutoMovieEnginePhysicalProjectile.prepareContinueFlight(
           flight,
-          contact,
           outcome,
-        );
+        )(contact);
       } catch (error) {
         refused = error instanceof RangeError;
       }
@@ -214,11 +208,10 @@ export function test_engine_physics_projectile_continue_bounce(): void {
             ? { kind, restitution: value, friction: 0 }
             : { kind, loss: value };
         const continued: IAutoMovieProjectileContinue.ISegment =
-          AutoMovieEnginePhysicalProjectile.continueFlight(
+          AutoMovieEnginePhysicalProjectile.prepareContinueFlight(
             flight,
-            contact,
             outcome,
-          );
+          )(contact);
         return (
           continued.kind === "flight" &&
           nclose(
@@ -235,11 +228,11 @@ export function test_engine_physics_projectile_continue_bounce(): void {
       });
   accepts("friction above one keeps its nonnegative domain", (): boolean => {
     const continued: IAutoMovieProjectileContinue.ISegment =
-      AutoMovieEnginePhysicalProjectile.continueFlight(flight, contact, {
+      AutoMovieEnginePhysicalProjectile.prepareContinueFlight(flight, {
         kind: "bounce",
         restitution: 0.5,
         friction: 2,
-      });
+      })(contact);
     return (
       continued.kind === "flight" &&
       nclose(continued.projectile.velocity.x, 0, 0) &&
@@ -250,11 +243,10 @@ export function test_engine_physics_projectile_continue_bounce(): void {
     "rolling resistance above one keeps its nonnegative domain",
     (): boolean => {
       const continued: IAutoMovieProjectileContinue.ISegment =
-        AutoMovieEnginePhysicalProjectile.continueFlight(
+        AutoMovieEnginePhysicalProjectile.prepareContinueFlight(
           { ...flight, gravity: AutoMovieEngineGravity.DOWN },
-          contact,
           { kind: "roll", resistance: 2 },
-        );
+        )(contact);
       return (
         continued.kind === "roll" &&
         nclose(continued.deceleration, 2 * AutoMovieEngineGravity.STANDARD, 0)
@@ -265,10 +257,10 @@ export function test_engine_physics_projectile_continue_bounce(): void {
     "embedding depth above one keeps its nonnegative domain",
     (): boolean => {
       const continued: IAutoMovieProjectileContinue.ISegment =
-        AutoMovieEnginePhysicalProjectile.continueFlight(flight, contact, {
+        AutoMovieEnginePhysicalProjectile.prepareContinueFlight(flight, {
           kind: "stick",
           depth: 2,
-        });
+        })(contact);
       return (
         continued.kind === "rest" &&
         nclose(
@@ -296,12 +288,12 @@ export function test_engine_physics_projectile_continue_bounce(): void {
     gyration: 2 / 3,
   };
   const gripped: IAutoMovieProjectileContinue.ISegment =
-    AutoMovieEnginePhysicalProjectile.continueFlight(oblique, level, {
+    AutoMovieEnginePhysicalProjectile.prepareContinueFlight(oblique, {
       kind: "bounce",
       restitution: 0.5,
       friction: 1,
       ball: shell,
-    });
+    })(level);
   accepts("a gripping shell keeps 3/5 of its sliding speed", (): boolean =>
     gripped.kind === "flight"
       ? nclose(
@@ -323,19 +315,18 @@ export function test_engine_physics_projectile_continue_bounce(): void {
   accepts("a rolling shell's next bounce keeps its speed", (): boolean => {
     if (gripped.kind !== "flight" || gripped.spin === undefined) return false;
     const again: IAutoMovieProjectileContinue.ISegment =
-      AutoMovieEnginePhysicalProjectile.continueFlight(
+      AutoMovieEnginePhysicalProjectile.prepareContinueFlight(
         {
           ...oblique,
           velocity: { x: gripped.projectile.velocity.x, y: -1, z: 0 },
         },
-        level,
         {
           kind: "bounce",
           restitution: 0.5,
           friction: 1,
           ball: { ...shell, spin: gripped.spin },
         },
-      );
+      )(level);
     return (
       again.kind === "flight" &&
       nclose(again.projectile.velocity.x, 1.8, PhysicalTolerance.ACCUMULATED)
@@ -343,12 +334,12 @@ export function test_engine_physics_projectile_continue_bounce(): void {
   });
   accepts("a ball that slides throughout keeps Coulomb's loss", (): boolean => {
     const slid: IAutoMovieProjectileContinue.ISegment =
-      AutoMovieEnginePhysicalProjectile.continueFlight(oblique, level, {
+      AutoMovieEnginePhysicalProjectile.prepareContinueFlight(oblique, {
         kind: "bounce",
         restitution: 0.5,
         friction: 0.2,
         ball: shell,
-      });
+      })(level);
     return (
       slid.kind === "flight" &&
       nclose(slid.projectile.velocity.x, 2.7, PhysicalTolerance.ROUNDING)
@@ -358,16 +349,15 @@ export function test_engine_physics_projectile_continue_bounce(): void {
     "a moving surface returns the ball relative to itself",
     (): boolean => {
       const struck: IAutoMovieProjectileContinue.ISegment =
-        AutoMovieEnginePhysicalProjectile.continueFlight(
+        AutoMovieEnginePhysicalProjectile.prepareContinueFlight(
           { ...oblique, velocity: { x: 0, y: -1, z: 0 } },
-          level,
           {
             kind: "bounce",
             restitution: 0.5,
             friction: 0,
             surface: { x: 0, y: 2, z: 0 },
           },
-        );
+        )(level);
       return (
         struck.kind === "flight" && nclose(struck.projectile.velocity.y, 3.5, 0)
       );

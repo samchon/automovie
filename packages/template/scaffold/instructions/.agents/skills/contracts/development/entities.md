@@ -14,13 +14,13 @@ For a cast member, crowd, prop or set, cite its [subject file](../../story/docum
 
 Identify a scene-only instance by its scene section and local name. Show where the cited facts are realized, including appearance that needs the commissioned detail option. When several instances share a model, preserve their distinct positions, holders and histories across cuts and detail settings.
 
-Derive a cast body from its record and an incidental body from the standing state. Without a cast layer, use the commissioned appearance, screenplay or asset instructions. Use the same prepared body for the polygon man and its motion.
+Derive a cast body from its record and an incidental body from the scene that introduces it. Without a cast layer, use the commissioned appearance, screenplay or asset instructions. Use the same prepared body for the polygon man and its motion.
 
 ### Measurements and decisions
 
 Keep law, action and archetype parameters within their owner's range. Source measurements to a [study](../../story/planning/research.md#when-to-study) section or a sourced package value. Derive placement, weights, texture coordinates and measurements from the generating definition so detail changes preserve them.
 
-Keep durable choices at their owner. Cite a [short's scene decisions](../../story/layers/brief.md#what-it-holds) by file and anchor. A direct screenplay owns story choices. Instructions own [implementation choices for a fixed screenplay](../../story/correction/repair.md#concretization) and standalone asset decisions.
+Keep durable choices at their owner. Cite a short's scene decisions by file and anchor. A direct screenplay owns story choices. Cite any limits on [staging fixed text](../../story/correction/repair.md#concretization) from the instructions. Cite standalone asset decisions there.
 
 In [source comments](../../development/modules.md#documenting-source), trace entity and capability choices to the record fact, study section or decision.
 

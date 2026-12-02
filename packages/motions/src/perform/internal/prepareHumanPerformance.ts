@@ -40,8 +40,9 @@ import { solveHumanHoldArrival } from "./solveHumanHoldArrival";
  * trajectory, which a held prop rides from then on. The soft props' lattices and
  * the hit record are read through those.
  *
- * No display read recurses through a held prop: once prepared, a held prop's
- * frame reads its span's hand trajectory, which evaluates no posture.
+ * A held prop follows the displayed hand where the placed pose is independent
+ * of live frames. Other grips ride a prepared trajectory so their prop reads
+ * cannot recurse through a posture.
  * Parameter self: The resolved performance, every action placed.
  * Returns: Every hit of the placed performance in time order.
  */
@@ -51,7 +52,7 @@ export function prepareHumanPerformance(
   for (const { tethered } of self.props)
     for (const tied of tethered)
       tied.start = beginHumanTether(self, tied.tether);
-  const displaced: IDisplacedGrips[] = [];
+  const seats: IGripSeats[] = [];
   const held: readonly IAutoMovieMotionHumanPerformanceState.IGrip[][] =
     self.props.map(
       (
@@ -65,7 +66,8 @@ export function prepareHumanPerformance(
         state.grips = grips;
         const unseated: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] =
           grips.filter((grip) => grip.offset === undefined);
-        if (rebind.length !== 0) displaced.push({ index, rebind, unseated });
+        if (unseated.length !== 0 || rebind.length !== 0)
+          seats.push({ index, rebind, unseated });
         for (const grip of unseated)
           grip.offset = HumanPerformanceHold.seat(self, subject, grips, grip);
         return grips;
@@ -90,20 +92,24 @@ export function prepareHumanPerformance(
     state.frame = prepareHumanPropFrame(self, state, held[i]!, flown[i]!);
 
   prepareHumanSegments(self);
-  for (const { rebind } of displaced)
+  for (const { rebind } of seats)
     for (const bind of rebind) bind();
   verify(self);
-  prepareHands(self, held);
-  // A later grip takes the preceding contact's displacement on the settled
-  // hand, which is available only after the hand's trajectory is prepared.
-  for (const { index, unseated } of displaced) {
+  const exact: readonly boolean[] = prepareHands(self, held);
+  // Displaced grips and exact attachments seat against the final hand. The
+  // provisional seats remain available while segment preparation reads props.
+  const settled: readonly IGripSeats[] = seats.filter(
+    ({ index, rebind }: IGripSeats): boolean =>
+      exact[index] === true || rebind.length !== 0,
+  );
+  for (const { index, unseated } of settled) {
     const state: IAutoMovieMotionHumanPerformanceState.IPropState = self.props[index]!;
     const placed: ReturnType<typeof HumanPerformanceHold.preparePlaced> =
       HumanPerformanceHold.preparePlaced(self, state.prop.subject);
     state.frame = (t, own, path = []) => placed(t, own, path);
     for (const grip of unseated) grip.offset = undefined;
   }
-  for (const { index, unseated } of displaced) {
+  for (const { index, unseated } of settled) {
     const state: IAutoMovieMotionHumanPerformanceState.IPropState = self.props[index]!;
     const subject: string = state.prop.subject;
     const grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[] = held[index]!;
@@ -120,8 +126,8 @@ export function prepareHumanPerformance(
   return hits;
 }
 
-/* Grip data that depends on a settled contact and its hand trajectory. */
-interface IDisplacedGrips {
+/* Provisional grip seats and displacements that may need the settled hand. */
+interface IGripSeats {
   index: number;
   rebind: readonly (() => void)[];
   unseated: readonly IAutoMovieMotionHumanPerformanceState.IGrip[];
@@ -177,15 +183,12 @@ function verify(self: IAutoMovieMotionHumanPerformanceState): void {
 function prepareHands(
   self: IAutoMovieMotionHumanPerformanceState,
   held: readonly (readonly IAutoMovieMotionHumanPerformanceState.IGrip[])[],
-): void {
+): readonly boolean[] {
   const spans: IHandSpan[] = [];
-  for (const grips of held)
+  for (const [prop, grips] of held.entries())
     for (const grip of grips) {
       if (grip.bone !== undefined || grip.mount !== undefined) continue;
       const end: number = Math.min(grip.end, self.end);
-      const handoffs: readonly number[] = grips
-        .flatMap(({ start: from, end: to }): number[] => [from, to])
-        .filter((time: number): boolean => grip.start < time && time < end);
       const span: IHandSpan | undefined = spans.find(
         (each: IHandSpan): boolean =>
           each.subject === grip.subject &&
@@ -200,26 +203,75 @@ function prepareHands(
           start: grip.start,
           end,
           grips: [grip],
-          handoffs: [...handoffs],
+          props: [prop],
         });
       else {
         span.grips.push(grip);
-        span.handoffs.push(...handoffs);
+        if (span.props.at(-1) !== prop) span.props.push(prop);
       }
     }
+  const exact: boolean[] = [];
   for (const span of spans) {
+    const person: IAutoMovieMotionHumanSegment.IPerson =
+      HumanPerformanceRead.person(self, span.subject);
+    const displayed: boolean = followsDisplayedHand(self, person, span);
     const hand: (t: number) => IAutoMovieRigidTransform = prepareHand(
       self,
+      person,
       span,
-      span.handoffs
-        .sort((a: number, b: number): number => a - b)
-        .filter(
-          (time: number, i: number, all: readonly number[]): boolean =>
-            time !== all[i - 1],
-        ),
+      displayed,
     );
     for (const grip of span.grips) grip.hand = hand;
+    if (displayed) exact[span.props[0]!] = true;
   }
+  return exact;
+}
+
+/*
+ * Admit the prepared action's own dependency guarantee only where it owns
+ * the complete placed pose and the hold is rigid. An overlay, layer, live
+ * track or another hold can introduce an extra read. A grip extending into
+ * a later action keeps the independent trajectory.
+ */
+function followsDisplayedHand(
+  self: IAutoMovieMotionHumanPerformanceState,
+  person: IAutoMovieMotionHumanSegment.IPerson,
+  { side, start, end, grips, props }: IHandSpan,
+): boolean {
+  const segment: IAutoMovieMotionHumanSegment | undefined =
+    person.entered?.(start);
+  if (
+    segment === undefined ||
+    segment !== person.entered?.(end) ||
+    segment.motion.inputs.length !== 0 ||
+    segment.motion.tracks.some(
+      (track) =>
+        track.type === "posture" &&
+        ((track.follows?.length ?? 0) !== 0 ||
+          track.placed !== undefined ||
+          track.preparePlaced !== undefined),
+    ) ||
+    person.overlays.length !== 0 ||
+    person.layers.length !== 0 ||
+    person.holds.some((hold) => hold.source !== segment) ||
+    props.length !== 1 ||
+    grips.some((grip) => grip.arrives !== undefined || grip.inHand !== undefined)
+  )
+    return false;
+  const hand: "leftHand" | "rightHand" =
+    side === "left" ? "leftHand" : "rightHand";
+  const subject: string = self.props[props[0]!]!.prop.subject;
+  const { offset, entryTime, motion }: IAutoMovieMotionHumanSegment = segment;
+  return motion.contacts.some(
+    ({ kind, part, support, start: from, end: to }): boolean =>
+      kind === "grip" &&
+      part === hand &&
+      support.kind === "prop" &&
+      support.subject === subject &&
+      support.followDisplayedHand === true &&
+      Math.max(entryTime, offset + from * motion.end) === start &&
+      end <= offset + to * motion.end,
+  );
 }
 
 /*
@@ -237,16 +289,14 @@ function prepareHands(
  */
 function prepareHand(
   self: IAutoMovieMotionHumanPerformanceState,
+  person: IAutoMovieMotionHumanSegment.IPerson,
   span: IHandSpan,
-  handoffs: readonly number[],
+  displayed: boolean,
 ): (t: number) => IAutoMovieRigidTransform {
   // A hand that holds its prop from before the film is shown from the film's
   // first second.
   const start: number = Math.max(0, span.start);
   const { end, subject, side }: IHandSpan = span;
-  const person: IAutoMovieMotionHumanSegment.IPerson =
-    HumanPerformanceRead.person(self, subject);
-  const length: number = person.performer.body.measure.hand;
   const read: ReturnType<typeof HumanPerformanceRead.prepareHand> =
     HumanPerformanceRead.prepareHand(self, subject, side);
   if (end <= start) {
@@ -256,6 +306,25 @@ function prepareHand(
       rotation: { ...frame.rotation },
     });
   }
+  // MoveIt 5399d299, attached_body.cpp::computeTransform, composes the
+  // fixed link-local pose with the actual parent link transform.
+  if (displayed)
+    return (t: number): IAutoMovieRigidTransform =>
+      read(Math.min(end, Math.max(start, t)));
+  const length: number = person.performer.body.measure.hand;
+  const handoffs: readonly number[] = span.props
+    .flatMap((prop: number) =>
+      self.props[prop]!.grips!.flatMap(({ start: from, end: to }): number[] => [
+        from,
+        to,
+      ]),
+    )
+    .filter((time: number): boolean => span.start < time && time < end)
+    .sort((a: number, b: number): number => a - b)
+    .filter(
+      (time: number, i: number, all: readonly number[]): boolean =>
+        time !== all[i - 1],
+    );
   // Position and two frame axes, with a Euclidean millimetre budget.
   function coordinates(t: number): readonly number[] {
     const frame: IAutoMovieRigidTransform = read(t);
@@ -416,8 +485,8 @@ interface IHandSpan {
   /* Its grips. */
   grips: IAutoMovieMotionHumanPerformanceState.IGrip[];
 
-  /* The custody instants inside it. */
-  handoffs: number[];
+  /* The unique prop indices whose occurrences share the span. */
+  props: number[];
 }
 
 /*

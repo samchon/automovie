@@ -2167,6 +2167,10 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Cases: any stroke of `IAutoMovieMotionHumanSwim.Kind`; treading water
    * (`treadWater`, no path); an underwater swim (a path under the surface).
+   * Butterfly uses a declared horizontal water plane and the fixed V50
+   * cadence. It emits numbered `armEntry`, `armPull`, `armPush`,
+   * `armRecovery`, `kickDown1_`, `kickUp1_`, `kickDown2_` and `kickUp2_`
+   * phase cues.
    *
    * Result: every channel over `[from, to]`; no contact window; events `stroke1`,
    * `stroke2` and on at each cycle. It ends `immersed`. It reports no defaults.
@@ -2180,7 +2184,8 @@ export namespace AutoMovieMotionHumanBase {
    * @returns The prepared part.
    * @throws {AutoMovieMotionHumanRefusal} `base` on `water` when no water lies
    *   under the body: give its height; `parameter` on `to` shorter than the swim,
-   *   with the earliest second: end it later.
+   *   with the earliest second: end it later; `parameter` on butterfly's
+   *   effective `tempo` outside [1, 1].
    * @todo Support authored paths and an implicit scene water surface.
    */
   export function swim<Instant extends string>(
@@ -2248,6 +2253,7 @@ export namespace AutoMovieMotionHumanBase {
    *
    * Use it to time the phases `swim` takes. The inputs are `swim`'s own. Skill
    * scales the seconds; a seed changes the rate.
+   * Butterfly requires effective tempo 1.
    *
    * Modeled on dm_control `6139572`, `dm_control/suite/swimmer.py`.
    *

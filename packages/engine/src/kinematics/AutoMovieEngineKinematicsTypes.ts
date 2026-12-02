@@ -73,12 +73,13 @@ export namespace AutoMovieEngineKinematicsTypes {
     /**
      * Given the root's bone-local rotation at a swivel on one bend branch,
      * degrees, and that branch's poser, a certified lower bound of the exact
-     * `deviation` of every candidate at a swivel from `low` to `high` degrees;
-     * omitted, every step is scored. The cold sweep then scores only the steps
-     * the bound cannot place behind a legal candidate (`hingedSwivelBounded`),
-     * with the full sweep's choice: under a `tie` by the deviation's bucket,
-     * and after the `minimum` certificate's test of the sweep's first
-     * candidate.
+     * `deviation` of every candidate at a swivel from `low` to `high` degrees.
+     * The cold sweep tests a bound over a group before it bounds individual
+     * brackets. It skips a group or bracket only when its whole interval
+     * ranks strictly behind a legal candidate. With `tie`, this comparison
+     * uses deviation buckets. The `minimum` certificate still tests the
+     * sweep's first candidate before bounding. Without `bound`, the sweep
+     * scores every admitted step when that certificate does not end it.
      */
     bound?: (
       upper: (swivel: number) => IAutoMovieQuaternion,

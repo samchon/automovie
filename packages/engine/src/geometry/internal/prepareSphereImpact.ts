@@ -1,0 +1,967 @@
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieMotionLinearSpeedBound,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieMotionTrajectoryInterval,
+  IAutoMoviePhysicalShapeSphere,
+  IAutoMovieQuaternion,
+  IAutoMovieResolveContactEvents,
+  IAutoMovieResolveContactEventsContinuousInvalidTime,
+  IAutoMovieResolveContactEventsPolynomialPath,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { IMotionKeyFraction } from "../../math/internal/motionKeyFraction";
+import { MotionKeyFraction as Exact } from "../../math/internal/motionKeyFraction";
+import {
+  binary64TimeGrid,
+  encloseUnitPolynomialRoots,
+} from "../../math/internal/solveUnitPolynomialRoots";
+import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import type { AutoMovieEngineMotionBound } from "../AutoMovieEngineMotionBound";
+import {
+  admitMotionSpeedSpans,
+  prepareMotionTravel,
+} from "./prepareMotionTravel";
+
+type Scalar = IMotionKeyFraction;
+type Vector = readonly [Scalar, Scalar, Scalar];
+type Cubic = readonly [Vector, Vector, Vector, Vector];
+type Path = IAutoMovieResolveContactEvents.IContinuousPath;
+type Result = IAutoMovieResolveContactEvents.IContinuousResult;
+type Hit = IAutoMovieResolveContactEvents.IContinuousHit;
+type Sample = IAutoMovieResolveContactEvents.IContinuousSample;
+type PathRefusal = IAutoMovieEngineRefusal<"coverage" | "path">;
+
+interface ICenterPath {
+  readonly interval: IAutoMovieMotionInterval;
+  at(t: number): Vector | undefined;
+}
+
+interface IAffineCenterPath extends ICenterPath {
+  readonly type: "affine";
+  readonly velocity: Vector;
+}
+
+interface IRigidCenterPath extends ICenterPath {
+  readonly type: "rigid";
+  readonly bounds: readonly IAutoMovieMotionLinearSpeedBound[];
+}
+
+interface IHermiteCell extends IAutoMovieMotionInterval {
+  readonly epoch: Scalar;
+  readonly duration: Scalar;
+  readonly coefficients: Cubic;
+}
+
+interface IHermiteCenterPath extends ICenterPath {
+  readonly type: "polynomial-translation";
+  readonly cells: readonly IHermiteCell[];
+}
+
+type AnalyticCenterPath = IAffineCenterPath | IHermiteCenterPath;
+
+interface ISphere {
+  readonly offset: Vector;
+  readonly radius: Scalar;
+}
+
+interface ISphereState {
+  readonly a: Vector;
+  readonly b: Vector;
+  readonly delta: Vector;
+  readonly square: Scalar;
+  readonly sign: number;
+}
+
+/** Binds local sphere geometry once, before binding the two world paths. */
+export function prepareSphereImpact(
+  a: IAutoMoviePhysicalShapeSphere,
+  b: IAutoMoviePhysicalShapeSphere,
+): AutoMovieEngineMotionBound.IImpactBinding {
+  const first: ISphere = {
+    offset: vector(a.transform.position),
+    radius: Exact.from(a.radius),
+  };
+  const second: ISphere = {
+    offset: vector(b.transform.position),
+    radius: Exact.from(b.radius),
+  };
+  const radius: Scalar = Exact.add(first.radius, second.radius);
+  const radiusSquare: Scalar = Exact.multiply(radius, radius);
+  const inwardRadius: Scalar = Exact.scale(second.radius, -1n);
+
+  return {
+    preparePaths(
+      a: Path,
+      b: Path,
+    ):
+      | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionBound.IImpact>
+      | PathRefusal {
+      const left = prepareCenter(a, first.offset, "a");
+      if (!left.success) return left;
+      const right = prepareCenter(b, second.offset, "b");
+      if (!right.success) return right;
+      const start: number = Math.max(
+        left.value.interval.start,
+        right.value.interval.start,
+      );
+      const end: number = Math.min(
+        left.value.interval.end,
+        right.value.interval.end,
+      );
+      const aPath = left.value;
+      const bPath = right.value;
+      if (
+        (aPath.type === "rigid" && bPath.type === "polynomial-translation") ||
+        (bPath.type === "rigid" && aPath.type === "polynomial-translation")
+      )
+        return pathRefusal(
+          aPath.type === "rigid" ? "a" : "b",
+          0,
+          "Pair a Hermite sphere path with a fixed-orientation translation.",
+        );
+      const analytic: boolean = aPath.type !== "rigid" && bPath.type !== "rigid";
+      const affine: IAffineEntry | undefined =
+        aPath.type === "affine" && bPath.type === "affine"
+          ? prepareAffineEntry(aPath, bPath, start, end, radiusSquare)
+          : undefined;
+      const polynomial: readonly IPolynomialEntry[] =
+        aPath.type !== "rigid" &&
+        bPath.type !== "rigid" &&
+        (aPath.type === "polynomial-translation" ||
+          bPath.type === "polynomial-translation")
+          ? preparePolynomialEntries(aPath, bPath, start, end, radiusSquare)
+          : [];
+      const travel: AutoMovieEngineMotionBound.IPrepared | undefined =
+        start < end &&
+        aPath.type !== "polynomial-translation" &&
+        bPath.type !== "polynomial-translation" &&
+        !analytic
+          ? preparePairTravel(aPath, bPath, start, end)
+          : undefined;
+      const readA: ICenterPath["at"] = aPath.at;
+      const readB: ICenterPath["at"] = bPath.at;
+
+      function read(t: number): ISphereState | undefined {
+        const a: Vector | undefined = readA(t);
+        const b: Vector | undefined = readB(t);
+        if (a === undefined || b === undefined) return undefined;
+        const delta: Vector = difference(b, a);
+        const square: Scalar = dot(delta, delta);
+        return {
+          a,
+          b,
+          delta,
+          square,
+          sign: Exact.compare(square, radiusSquare),
+        };
+      }
+
+      function sampleAt(t: number, state: ISphereState): Sample {
+        const separation: readonly [number, number] = gap(
+          state,
+          radius,
+          radiusSquare,
+        );
+        const sample: Sample = {
+          time: t,
+          lower: separation[0],
+          upper: separation[1],
+        };
+        if (state.square.numerator === 0n) return sample;
+        const normal: IAutoMovieVector3 = asVector(
+          state.delta.map(
+            (component: Scalar): number =>
+              (component.numerator < 0n ? -1 : 1) *
+              Exact.sqrt(
+                Exact.divide(
+                  Exact.multiply(component, component),
+                  state.square,
+                ),
+                0,
+              ),
+          ),
+        );
+        // Each component of the support direction is rounded from the exact
+        // ratio. Each surface coordinate then incurs at most that direction
+        // rounding scaled by the sphere radius and one final coordinate rounding.
+        const direction: Vector = vector(normal);
+        const pointA: IAutoMovieVector3 = support(
+          state.a,
+          direction,
+          first.radius,
+        );
+        const pointB: IAutoMovieVector3 = support(
+          state.b,
+          direction,
+          inwardRadius,
+        );
+        return finiteVector(pointA) && finiteVector(pointB)
+          ? { ...sample, witness: { pointA, pointB, normal } }
+          : sample;
+      }
+
+      function hit(
+        t: number,
+        state: ISphereState,
+        contact: Hit["contact"],
+        bracket: IAutoMovieMotionInterval,
+      ): Result {
+        return {
+          success: true,
+          type: "hits",
+          time: t,
+          hits: [{ ...sampleAt(t, state), pair: 0, contact, bracket }],
+        };
+      }
+
+      return {
+        success: true,
+        value: {
+          sample(t: number): Sample | undefined {
+            if (!(start <= t && t <= end)) return undefined;
+            const state: ISphereState | undefined = read(t);
+            return state === undefined ? undefined : sampleAt(t, state);
+          },
+          terminal(
+            t: number,
+          ): Result | IAutoMovieResolveContactEventsContinuousInvalidTime {
+            if (!Number.isFinite(t)) return invalidTime(t);
+            const window: IAutoMovieMotionInterval = { start: t, end: t };
+            if (t < start || t > end) return unresolved(window, "coverage");
+            const state: ISphereState | undefined = read(t);
+            if (state === undefined) return unresolved(window, "resolution");
+            if (state.sign > 0) return { success: true, type: "clear" };
+            return hit(
+              t,
+              state,
+              state.sign === 0 ? "terminal-touch" : "terminal-overlap",
+              window,
+            );
+          },
+          first(
+            window: IAutoMovieMotionInterval,
+          ): Result | IAutoMovieResolveContactEventsContinuousInvalidTime {
+            const { start: from, end: to }: IAutoMovieMotionInterval = window;
+            if (!Number.isFinite(from) || !Number.isFinite(to) || to < from)
+              return invalidTime(window);
+            if (from === to) return { success: true, type: "clear" };
+            if (from < start) return unresolved(window, "coverage");
+            if (from > end) return unresolved(window, "coverage");
+            const initial: ISphereState | undefined = read(from);
+            if (initial === undefined) return unresolved(window, "resolution");
+            if (initial.sign <= 0)
+              return hit(
+                from,
+                initial,
+                initial.sign === 0 ? "initial-touch" : "initial-overlap",
+                { start: from, end: from },
+              );
+            if (analytic) {
+              if (
+                affine !== undefined &&
+                affine.compare(from) < 0 &&
+                affine.compare(to) > 0
+              ) {
+                const bracket: IAutoMovieMotionInterval = { ...affine.bracket };
+                if (bracket.end < to) {
+                  const upper: ISphereState = read(bracket.end)!;
+                  if (upper.sign <= 0)
+                    return hit(bracket.end, upper, affine.contact, bracket);
+                }
+                return hit(
+                  bracket.start,
+                  bracket.start === from ? initial : read(bracket.start)!,
+                  affine.contact,
+                  bracket,
+                );
+              }
+              const root: IPolynomialEntry | undefined =
+                polynomial[firstEndingAfter(polynomial, from)];
+              if (root !== undefined && root.start < to) {
+                const bracket: IAutoMovieMotionInterval = {
+                  start: root.start,
+                  end: root.end,
+                };
+                if (root.contact === "resolution")
+                  return unresolved(bracket, "resolution");
+                if (root.start === root.end)
+                  return hit(root.end, read(root.end)!, root.contact, bracket);
+                if (root.end < to) {
+                  const upper: ISphereState = read(root.end)!;
+                  if (upper.sign <= 0)
+                    return hit(root.end, upper, root.contact, bracket);
+                }
+                return hit(
+                  root.start,
+                  root.start === from ? initial : read(root.start)!,
+                  root.contact,
+                  bracket,
+                );
+              }
+              return to <= end
+                ? { success: true, type: "clear" }
+                : unresolved({ start: end, end: to }, "coverage");
+            }
+            const until: number = Math.min(to, end);
+            const result: Result = advanceSpheres(
+              travel,
+              read,
+              hit,
+              initial,
+              radius,
+              radiusSquare,
+              from,
+              until,
+            );
+            return result.type === "clear" && until < to
+              ? unresolved({ start: until, end: to }, "coverage")
+              : result;
+          },
+        },
+      };
+    },
+  };
+}
+
+function prepareCenter(
+  path: Path,
+  offset: Vector,
+  axis: string,
+):
+  | IAutoMovieMotionPreparationSuccess<AnalyticCenterPath | IRigidCenterPath>
+  | PathRefusal {
+  if (path.type === "polynomial-translation")
+    return prepareHermiteCenter(path, offset, axis);
+  if (path.type === "rigid") {
+    const coverage = admitMotionSpeedSpans(path.speed);
+    if (!coverage.success)
+      return { ...coverage, axis: `${axis}.${coverage.axis}` };
+    const at: (t: number) => IAutoMovieRigidTransform = path.at;
+    return {
+      success: true,
+      value: {
+        type: "rigid",
+        interval: coverage.value,
+        bounds: path.speed,
+        at(t: number): Vector | undefined {
+          return center(at(t), offset);
+        },
+      },
+    };
+  }
+  const { start, end }: IAutoMovieMotionInterval = path.interval;
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start)
+    return pathRefusal(
+      `${axis}.interval`,
+      end,
+      "Supply an ordered finite covered span.",
+    );
+  if (!finiteVector(path.velocity))
+    return pathRefusal(
+      `${axis}.velocity`,
+      Infinity,
+      "Supply finite world velocities.",
+    );
+  const origin: Vector | undefined = center(path.origin, offset);
+  if (origin === undefined)
+    return pathRefusal(
+      `${axis}.origin`,
+      0,
+      "Supply a finite rigid pose with a nonzero rotation.",
+    );
+  const velocity: Vector = vector(path.velocity);
+  const moving: boolean = velocity.some(
+    (v: Scalar): boolean => v.numerator !== 0n,
+  );
+  const epoch: Scalar = Exact.from(start);
+  return {
+    success: true,
+    value: {
+      type: "affine",
+      interval: { start, end },
+      velocity,
+      at(t: number): Vector {
+        if (!moving || t === start) return origin;
+        return addScaled(
+          origin,
+          velocity,
+          Exact.subtract(Exact.from(t), epoch),
+        );
+      },
+    },
+  };
+}
+
+const ZERO_VECTOR: Vector = [Exact.zero, Exact.zero, Exact.zero];
+
+/** Binds the exact power form of the glTF cubic Hermite translation. */
+function prepareHermiteCenter(
+  path: IAutoMovieResolveContactEventsPolynomialPath,
+  offset: Vector,
+  axis: string,
+): IAutoMovieMotionPreparationSuccess<IHermiteCenterPath> | PathRefusal {
+  const rotated: Vector | undefined = center(
+    { position: { x: 0, y: 0, z: 0 }, rotation: path.rotation },
+    offset,
+  );
+  if (rotated === undefined)
+    return pathRefusal(`${axis}.rotation`, 0, "Supply a finite nonzero rotation.");
+  if (path.intervals.length === 0)
+    return pathRefusal(
+      `${axis}.intervals`,
+      0,
+      "Supply at least one Hermite cell.",
+    );
+  const cells: IHermiteCell[] = [];
+  let previous: readonly number[] | undefined;
+  function xyz(values: readonly number[]): boolean {
+    return values.length === 3 && values.every(Number.isFinite);
+  }
+  for (const [index, interval] of path.intervals.entries()) {
+    const {
+      start,
+      end,
+      startState,
+      endState,
+      first,
+      last,
+    }: IAutoMovieMotionTrajectoryInterval = interval;
+    const address: string = `${axis}.intervals[${index}]`;
+    if (
+      !Number.isFinite(start) ||
+      !Number.isFinite(end) ||
+      end <= start ||
+      (index !== 0 && cells[index - 1]!.end !== start)
+    )
+      return pathRefusal(
+        address,
+        start,
+        "Supply contiguous positive finite cells.",
+      );
+    if (![startState, endState, first, last].every(xyz))
+      return pathRefusal(address, index, "Supply finite XYZ states and rates.");
+    if (
+      previous !== undefined &&
+      !previous.every(
+        (value: number, i: number): boolean => value === startState[i],
+      )
+    )
+      return pathRefusal(
+        address,
+        start,
+        "Match the shared translation at the knot.",
+      );
+    previous = endState;
+    const p: Vector = vector(asVector(startState));
+    const q: Vector = vector(asVector(endState));
+    const epoch: Scalar = Exact.from(start);
+    const duration: Scalar = Exact.subtract(Exact.from(end), epoch);
+    const v: Vector = scaleVector(vector(asVector(first)), duration);
+    const w: Vector = scaleVector(vector(asVector(last)), duration);
+    const displacement: Vector = difference(q, p);
+    cells.push({
+      start,
+      end,
+      epoch,
+      duration,
+      coefficients: [
+        addScaled(p, rotated, Exact.one),
+        v,
+        difference(
+          scaleVector(displacement, Exact.make(3n)),
+          addScaled(w, v, Exact.make(2n)),
+        ),
+        addScaled(addScaled(v, w, Exact.one), displacement, Exact.make(-2n)),
+      ],
+    });
+  }
+  return {
+    success: true,
+    value: {
+      type: "polynomial-translation",
+      interval: { start: cells[0]!.start, end: cells.at(-1)!.end },
+      cells,
+      at(t: number): Vector {
+        const index: number = Math.min(
+          cells.length - 1,
+          firstEndingAfter(cells, t),
+        );
+        const cell: IHermiteCell = cells[index]!;
+        return evaluateCubic(cell.coefficients, cellFraction(cell, Exact.from(t)));
+      },
+    },
+  };
+}
+
+function cellFraction(cell: IHermiteCell, time: Scalar): Scalar {
+  return Exact.divide(Exact.subtract(time, cell.epoch), cell.duration);
+}
+
+function evaluateCubic([a, b, c, d]: Cubic, u: Scalar): Vector {
+  return addScaled(a, addScaled(b, addScaled(c, d, u), u), u);
+}
+
+function scaleVector(v: Vector, s: Scalar): Vector {
+  return [
+    Exact.multiply(v[0], s),
+    Exact.multiply(v[1], s),
+    Exact.multiply(v[2], s),
+  ];
+}
+
+/** Finds the right owner of a knot or the first possible root after it. */
+function firstEndingAfter(
+  spans: readonly IAutoMovieMotionInterval[],
+  t: number,
+): number {
+  let lo: number = 0;
+  let hi: number = spans.length;
+  while (lo < hi) {
+    const mid: number = lo + Math.floor((hi - lo) / 2);
+    if (spans[mid]!.end <= t) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+/** Expresses a prepared centre on a merged cell's unit fraction. */
+function restrictCenter(
+  path: AnalyticCenterPath,
+  cell: IHermiteCell | undefined,
+  start: number,
+  epoch: Scalar,
+  duration: Scalar,
+): Cubic {
+  if (path.type === "affine")
+    return [
+      path.at(start)!,
+      scaleVector(path.velocity, duration),
+      ZERO_VECTOR,
+      ZERO_VECTOR,
+    ];
+  const source: IHermiteCell = cell!;
+  if (source.start === start && Exact.compare(source.duration, duration) === 0)
+    return source.coefficients;
+  // Substitute u = shift + scale * v in the prepared power form.
+  const u: Scalar = cellFraction(source, epoch);
+  const s: Scalar = Exact.divide(duration, source.duration);
+  const s2: Scalar = Exact.multiply(s, s);
+  const [, b, c, d]: Cubic = source.coefficients;
+  const shiftedC: Vector = addScaled(c, d, Exact.scale(u, 3n));
+  const shiftedB: Vector = addScaled(
+    b,
+    addScaled(scaleVector(c, Exact.make(2n)), d, Exact.scale(u, 3n)),
+    u,
+  );
+  return [
+    evaluateCubic(source.coefficients, u),
+    scaleVector(shiftedB, s),
+    scaleVector(shiftedC, s2),
+    scaleVector(d, Exact.multiply(s2, s)),
+  ];
+}
+
+interface IPolynomialEntry extends IAutoMovieMotionInterval {
+  readonly contact: "crossing" | "tangent" | "touch" | "resolution";
+}
+
+/** Certifies the zero set of the relative Hermite sphere gap at path bind. */
+function preparePolynomialEntries(
+  a: AnalyticCenterPath,
+  b: AnalyticCenterPath,
+  start: number,
+  end: number,
+  radiusSquare: Scalar,
+): readonly IPolynomialEntry[] {
+  if (start >= end) return [];
+  const left: readonly IHermiteCell[] =
+    a.type === "polynomial-translation" ? a.cells : [];
+  const right: readonly IHermiteCell[] =
+    b.type === "polynomial-translation" ? b.cells : [];
+  let i: number = firstEndingAfter(left, start);
+  let j: number = firstEndingAfter(right, start);
+  const entries: IPolynomialEntry[] = [];
+  function contact(after: number): IPolynomialEntry["contact"] {
+    return after < 0 ? "crossing" : after > 0 ? "tangent" : "touch";
+  }
+  for (let from: number = start; from < end; ) {
+    const to: number = Math.min(left[i]?.end ?? end, right[j]?.end ?? end, end);
+    const epoch: Scalar = Exact.from(from);
+    const duration: Scalar = Exact.subtract(Exact.from(to), epoch);
+    const p: Cubic = restrictCenter(a, left[i], from, epoch, duration);
+    const q: Cubic = restrictCenter(b, right[j], from, epoch, duration);
+    const delta: readonly Vector[] = q.map(
+      (v: Vector, k: number): Vector => difference(v, p[k]!),
+    );
+    const squaredGap: Scalar[] = new Array<Scalar>(7).fill(Exact.zero);
+    squaredGap[0] = Exact.scale(radiusSquare, -1n);
+    for (const [m, v] of delta.entries())
+      for (let n: number = m; n < delta.length; ++n) {
+        const term: Scalar = dot(v, delta[n]!);
+        squaredGap[m + n] = Exact.add(
+          squaredGap[m + n]!,
+          m === n ? term : Exact.scale(term, 2n),
+        );
+      }
+    const roots = encloseUnitPolynomialRoots(
+      squaredGap,
+      from,
+      to,
+      epoch,
+      duration,
+    );
+    // The right cell owns a shared knot, including a sustained zero cell.
+    if (roots.atStart === 0)
+      entries.push({
+        start: from,
+        end: from,
+        contact: contact(roots.afterStart),
+      });
+    for (const root of roots.interior)
+      entries.push({
+        start: root.start,
+        end: root.end,
+        contact: root.count === 1 ? contact(root.after) : "resolution",
+      });
+    if (to === end && roots.atEnd === 0)
+      entries.push({ start: to, end: to, contact: "touch" });
+    if (left[i]?.end === to) ++i;
+    if (right[j]?.end === to) ++j;
+    from = to;
+  }
+  return entries;
+}
+
+function pathRefusal(axis: string, value: number, fix: string): PathRefusal {
+  return { success: false, type: "path", axis, value, feasible: null, fix };
+}
+
+function invalidTime(
+  value: number | IAutoMovieMotionInterval,
+): IAutoMovieResolveContactEventsContinuousInvalidTime {
+  return {
+    success: false,
+    type: "times",
+    axis: "time",
+    value: typeof value === "number" ? value : { ...value },
+    feasible: null,
+    fix: "Supply finite seconds in ascending order.",
+  };
+}
+
+function unresolved(
+  window: IAutoMovieMotionInterval,
+  reason: IAutoMovieResolveContactEvents.IContinuousIssue["reason"],
+): Result {
+  return {
+    success: false,
+    type: "unresolved",
+    issues: [{ pair: 0, window: { ...window }, reason }],
+  };
+}
+
+function center(
+  pose: IAutoMovieRigidTransform,
+  offset: Vector,
+): Vector | undefined {
+  const q: IAutoMovieQuaternion = pose.rotation;
+  if (!finiteVector(pose.position) || !finiteVector(q) || !Number.isFinite(q.w))
+    return undefined;
+  const u: Vector = vector(q);
+  const w: Scalar = Exact.from(q.w);
+  const uu: Scalar = dot(u, u);
+  const ww: Scalar = Exact.multiply(w, w);
+  const norm: Scalar = Exact.add(uu, ww);
+  if (norm.numerator === 0n) return undefined;
+  if (offset.every((p: Scalar): boolean => p.numerator === 0n))
+    return vector(pose.position);
+  // Expand q * (0,p) * conjugate(q) / dot(q,q) to keep the represented
+  // orientation and authored local offset exact through center construction.
+  const radial: Scalar = Exact.divide(Exact.subtract(ww, uu), norm);
+  const parallel: Scalar = Exact.divide(Exact.scale(dot(u, offset), 2n), norm);
+  const perpendicular: Scalar = Exact.divide(Exact.scale(w, 2n), norm);
+  return addScaled(
+    addScaled(addScaled(vector(pose.position), offset, radial), u, parallel),
+    cross(u, offset),
+    perpendicular,
+  );
+}
+
+function vector(p: IAutoMovieVector3): Vector {
+  return [Exact.from(p.x), Exact.from(p.y), Exact.from(p.z)];
+}
+
+function asVector(v: readonly number[]): IAutoMovieVector3 {
+  return { x: v[0]!, y: v[1]!, z: v[2]! };
+}
+
+function finiteVector(p: IAutoMovieVector3): boolean {
+  return Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.z);
+}
+
+function difference(a: Vector, b: Vector): Vector {
+  return [
+    Exact.subtract(a[0], b[0]),
+    Exact.subtract(a[1], b[1]),
+    Exact.subtract(a[2], b[2]),
+  ];
+}
+
+function addScaled(a: Vector, b: Vector, s: Scalar): Vector {
+  return [
+    Exact.add(a[0], Exact.multiply(b[0], s)),
+    Exact.add(a[1], Exact.multiply(b[1], s)),
+    Exact.add(a[2], Exact.multiply(b[2], s)),
+  ];
+}
+
+function dot(a: Vector, b: Vector): Scalar {
+  return Exact.add(
+    Exact.add(Exact.multiply(a[0], b[0]), Exact.multiply(a[1], b[1])),
+    Exact.multiply(a[2], b[2]),
+  );
+}
+
+function cross(a: Vector, b: Vector): Vector {
+  return [
+    Exact.subtract(Exact.multiply(a[1], b[2]), Exact.multiply(a[2], b[1])),
+    Exact.subtract(Exact.multiply(a[2], b[0]), Exact.multiply(a[0], b[2])),
+    Exact.subtract(Exact.multiply(a[0], b[1]), Exact.multiply(a[1], b[0])),
+  ];
+}
+
+function support(
+  center: Vector,
+  normal: Vector,
+  radius: Scalar,
+): IAutoMovieVector3 {
+  return asVector(
+    addScaled(center, normal, radius).map((p: Scalar): number =>
+      Exact.round(p),
+    ),
+  );
+}
+
+/** Encloses signed separation from the exact squared centre distance. */
+function gap(
+  state: ISphereState,
+  radius: Scalar,
+  radiusSquare: Scalar,
+): readonly [number, number] {
+  if (state.sign === 0) return [0, 0];
+  const normLower: number = Exact.sqrt(state.square, -1);
+  const normUpper: number = Exact.sqrt(state.square, 1);
+  const lo: number = Exact.round(
+    Exact.subtract(Exact.from(normLower), radius),
+    -1,
+  );
+  const hi: number =
+    normUpper === Infinity
+      ? Infinity
+      : Exact.round(Exact.subtract(Exact.from(normUpper), radius), 1);
+  if (lo > 0 || hi < 0 || normUpper === Infinity) return [lo, hi];
+
+  // Rationalize the difference when the rounded norm conceals its sign.
+  const numerator: Scalar = Exact.subtract(state.square, radiusSquare);
+  const denominatorLower: Scalar = Exact.add(Exact.from(normLower), radius);
+  const denominatorUpper: Scalar = Exact.add(Exact.from(normUpper), radius);
+  return [
+    Exact.round(
+      Exact.divide(
+        numerator,
+        state.sign > 0 ? denominatorUpper : denominatorLower,
+      ),
+      -1,
+    ),
+    Exact.round(
+      Exact.divide(
+        numerator,
+        state.sign > 0 ? denominatorLower : denominatorUpper,
+      ),
+      1,
+    ),
+  ];
+}
+
+interface IAffineEntry {
+  readonly bracket: IAutoMovieMotionInterval;
+  readonly contact: "crossing" | "tangent" | "touch";
+  compare(t: number): number;
+}
+
+/** The Jolt sphere cast with exact discriminant, order and endpoint signs. */
+function prepareAffineEntry(
+  a: IAffineCenterPath,
+  b: IAffineCenterPath,
+  start: number,
+  end: number,
+  radiusSquare: Scalar,
+): IAffineEntry | undefined {
+  if (start >= end) return undefined;
+  // Jolt Physics, MIT, Copyright 2021 Jorrit Rouwe, 7f019b736a52,
+  // Jolt/Geometry/RaySphere.h. The relative ray meets the radius-sum sphere.
+  const delta: Vector = difference(b.at(start)!, a.at(start)!);
+  const velocity: Vector = difference(b.velocity, a.velocity);
+  const aa: Scalar = dot(velocity, velocity);
+  const bb: Scalar = Exact.scale(dot(delta, velocity), 2n);
+  const cc: Scalar = Exact.subtract(dot(delta, delta), radiusSquare);
+  if (aa.numerator === 0n || bb.numerator >= 0n || cc.numerator <= 0n)
+    return undefined;
+  const bbSquare: Scalar = Exact.multiply(bb, bb);
+  const discriminant: Scalar = Exact.subtract(
+    bbSquare,
+    Exact.scale(Exact.multiply(aa, cc), 4n),
+  );
+  if (discriminant.numerator < 0n) return undefined;
+  const epoch: Scalar = Exact.from(start);
+  const vertex: Scalar = Exact.divide(bb, Exact.scale(aa, -2n));
+  if (discriminant.numerator === 0n) {
+    const root: Scalar = Exact.add(epoch, vertex);
+    const order: number = Exact.compare(root, Exact.from(end));
+    if (order > 0) return undefined;
+    return {
+      bracket: { start: Exact.round(root, -1), end: Exact.round(root, 1) },
+      contact: order === 0 ? "touch" : "tangent",
+      compare: (t: number): number => Exact.compare(Exact.from(t), root),
+    };
+  }
+  function compare(t: number): number {
+    const u: Scalar = Exact.subtract(Exact.from(t), epoch);
+    if (Exact.compare(u, vertex) >= 0) return 1;
+    const value: Scalar = Exact.add(
+      cc,
+      Exact.multiply(u, Exact.add(bb, Exact.multiply(aa, u))),
+    );
+    return value.numerator > 0n ? -1 : value.numerator < 0n ? 1 : 0;
+  }
+  const order: number = compare(end);
+  if (order < 0) return undefined;
+  // Jolt's stable quadratic root c/q, expressed with a bounded radical.
+  const radical: Scalar = Exact.divide(discriminant, bbSquare);
+  const base: Scalar = Exact.divide(Exact.scale(cc, -2n), bb);
+  function bound(direction: -1 | 1): number {
+    const sqrt: Scalar = Exact.from(
+      Exact.sqrt(radical, direction === -1 ? 1 : -1),
+    );
+    return Exact.round(
+      Exact.add(epoch, Exact.divide(base, Exact.add(Exact.one, sqrt))),
+      direction,
+    );
+  }
+  const bracket: IAutoMovieMotionInterval = encloseRoot(
+    Math.max(start, bound(-1)),
+    Math.min(end, bound(1)),
+    compare,
+  );
+  return { bracket, contact: order === 0 ? "touch" : "crossing", compare };
+}
+
+/** Bisects the ordered binary64 grid as AutoMovieEngineCanonicalBoundary64 does. */
+function encloseRoot(
+  start: number,
+  end: number,
+  compare: (t: number) => number,
+): IAutoMovieMotionInterval {
+  if (compare(start) === 0) return { start, end: start };
+  if (compare(end) === 0) return { start: end, end };
+  const grid = binary64TimeGrid();
+  let low: bigint = grid.index(start);
+  let high: bigint = grid.index(end);
+  while (high - low > 1n) {
+    const middle: bigint = (high + low) >> 1n;
+    const t: number = grid.time(middle);
+    const sign: number = compare(t);
+    if (sign === 0) return { start: t, end: t };
+    if (sign < 0) {
+      low = middle;
+      start = t;
+    } else {
+      high = middle;
+      end = t;
+    }
+  }
+  return { start, end };
+}
+
+/** Binds the sum of the two material certificates over their common spans. */
+function preparePairTravel(
+  a: IAffineCenterPath | IRigidCenterPath,
+  b: IAffineCenterPath | IRigidCenterPath,
+  start: number,
+  end: number,
+): AutoMovieEngineMotionBound.IPrepared | undefined {
+  function spans(
+    path: IAffineCenterPath | IRigidCenterPath,
+  ): readonly IAutoMovieMotionLinearSpeedBound[] {
+    if (path.type === "rigid") return path.bounds;
+    return [
+      { start, end, speed: Exact.sqrt(dot(path.velocity, path.velocity), 1) },
+    ];
+  }
+  const left: readonly IAutoMovieMotionLinearSpeedBound[] = spans(a);
+  const right: readonly IAutoMovieMotionLinearSpeedBound[] = spans(b);
+  const bounds: IAutoMovieMotionLinearSpeedBound[] = [];
+  let i: number = 0;
+  let j: number = 0;
+  let from: number = start;
+  while (from < end) {
+    while (left[i]!.end <= from) ++i;
+    while (right[j]!.end <= from) ++j;
+    const x: IAutoMovieMotionLinearSpeedBound = left[i]!;
+    const y: IAutoMovieMotionLinearSpeedBound = right[j]!;
+    if (x.speed === Infinity || y.speed === Infinity) return undefined;
+    const to: number = Math.min(x.end, y.end, end);
+    const speed: number = Exact.round(
+      Exact.add(Exact.from(x.speed), Exact.from(y.speed)),
+      1,
+    );
+    bounds.push({ start: from, end: to, speed });
+    from = to;
+  }
+  const travel = prepareMotionTravel(bounds);
+  return travel.success ? travel.value : undefined;
+}
+
+/** Advances covered rigid sphere samples under the FCL travel inequality. */
+function advanceSpheres(
+  travel: AutoMovieEngineMotionBound.IPrepared | undefined,
+  read: (t: number) => ISphereState | undefined,
+  hit: (
+    t: number,
+    state: ISphereState,
+    contact: Hit["contact"],
+    bracket: IAutoMovieMotionInterval,
+  ) => Result,
+  initial: ISphereState,
+  radius: Scalar,
+  radiusSquare: Scalar,
+  start: number,
+  end: number,
+): Result {
+  if (start === end) return { success: true, type: "clear" };
+  const interval: IAutoMovieMotionInterval = { start, end };
+  if (travel === undefined) return unresolved(interval, "resolution");
+  const window = travel.prepareWindow(interval);
+  if (!window.success) return unresolved(interval, "coverage");
+  let t: number = start;
+  let state: ISphereState = initial;
+  for (let evaluations: number = 1; ; ++evaluations) {
+    if (state.sign === 0) return hit(t, state, "touch", { start: t, end: t });
+    if (window.value.speed === 0) return { success: true, type: "clear" };
+    const lower: number = gap(state, radius, radiusSquare)[0];
+    if (lower <= 0) return unresolved({ start: t, end }, "resolution");
+    const step: number | undefined = window.value.advance(t, lower);
+    if (step === Infinity || step === end)
+      return { success: true, type: "clear" };
+    if (step === undefined) return unresolved({ start: t, end }, "resolution");
+    if (evaluations === 64) return unresolved({ start: step, end }, "budget");
+    const following: ISphereState | undefined = read(step);
+    if (following === undefined || following.sign < 0)
+      return unresolved({ start: t, end }, "resolution");
+    t = step;
+    state = following;
+  }
+}

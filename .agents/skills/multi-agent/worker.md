@@ -4,7 +4,7 @@
 
 Within its scope, a worker chooses sources, design and method, then edits, verifies and commits. It never asks the supervisor to approve or confirm anything within its scope.
 
-A worker sends out only results and these needs:
+A worker sends its assigned supervisor only results and these needs:
 
 - A change to a source another worker owns
 - A decision the project's instructions reserve for the user

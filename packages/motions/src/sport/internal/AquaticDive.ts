@@ -3,20 +3,21 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
+  IAutoMovieMotionHumanFlight,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHumanFlight";
 import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
 import { ExerciseKey } from "../../exercise/internal/ExerciseKey";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AquaticPosture } from "./AquaticPosture";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { AquaticPosture } from "./AquaticPosture";
 
 /*
  * Pool departure and springboard dive. Springboard flight phases follow PMID
@@ -49,9 +50,7 @@ export namespace AquaticDive {
     );
     const hipsAt: ReturnType<typeof AquaticPosture.markers> =
       AquaticPosture.markers(context.body, ["hips"]);
-    const enteredHips: IAutoMovieVector3 = hipsAt(flight.immersed)[
-      AutoMovieEngineBoneIndex.hips
-    ]!.worldPosition;
+    const enteredHips: IAutoMovieVector3 = flight.entryHips;
     const extremities: readonly AutoMovieHumanoidBone[] = [
       "head",
       "leftHand",
@@ -97,7 +96,7 @@ export namespace AquaticDive {
           ratio:
             (flight.release + 0.68 * (flight.entry - flight.release)) / end,
         },
-        { name: "waterEntry", ratio: flight.entry / end },
+        { ...flight.event, ratio: flight.entry / end },
         { name: "relax", ratio: 1 },
       ],
       contacts: flight.contacts.map(
@@ -144,20 +143,6 @@ export namespace AquaticDive {
   ): IEntryFlight {
     const { body, entry } = context;
     const original: IAutoMovieMotionHumanPosture = entry.posture;
-    if (
-      !entry.feet.left.planted ||
-      !entry.feet.right.planted ||
-      original.root.y <= water
-    )
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "base",
-        axis: "base",
-        value: entry.base.kind,
-        feasible: { kind: "alternatives", values: ["standing"] },
-        reason:
-          "the pool sequence leaves a block or board above the water from two planted feet",
-        fix: "stage both feet on the raised launch surface before the aquatic action",
-      });
     const release: number = tuck ? 0.52 : 0.48;
     const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
       AquaticPosture.prepareKey(original);
@@ -208,46 +193,28 @@ export namespace AquaticDive {
         { shoulder: 173, raise: 7, elbow: 5, ankle: -35, knee: 7 },
       ),
     );
-    const hipsAt: ReturnType<typeof AquaticPosture.markers> =
-      AquaticPosture.markers(body, ["hips"]);
-    const finalMarkers: IAutoMovieResolvedBones = AquaticPosture.markers(body, [
-      "hips",
-      "leftHand",
-      "rightHand",
-    ])(final);
-    const finalHips: IAutoMovieVector3 =
-      finalMarkers[AutoMovieEngineBoneIndex.hips]!.worldPosition;
-    const launchHips: IAutoMovieVector3 =
-      hipsAt(launch)[AutoMovieEngineBoneIndex.hips]!.worldPosition;
-    const left: number =
-      finalMarkers[AutoMovieEngineBoneIndex.leftHand]!.worldPosition.y -
-      finalHips.y;
-    const right: number =
-      finalMarkers[AutoMovieEngineBoneIndex.rightHand]!.worldPosition.y -
-      finalHips.y;
-    const drop: number = launchHips.y + Math.min(left, right) - water;
-    const rise: number = tuck ? 2.15 : 1.45;
-    const gravity: number = 9.81;
-    const apex: number = AutoMovieMotionHumanRefusal.Bound.above(
-      "launch apex above entry plane",
-      drop + (rise * rise) / (2 * gravity),
-      0,
-      "m",
-    );
-    const impact: number = Math.sqrt(2 * gravity * apex);
-    const airtime: number = (rise + impact) / gravity;
     const speed: number = tuck ? 1.25 : 2.7;
     const forward: IAutoMovieVector3 = humanFrameForward(original.yaw);
-    const along: ReturnType<typeof AquaticPosture.prepareAlong> =
-      AquaticPosture.prepareAlong(original);
-    function point(t: number): IAutoMovieVector3 {
-      const ahead: IAutoMovieVector3 = along(speed * t, original.root.y);
-      return {
-        x: launchHips.x + ahead.x - original.root.x,
-        y: launchHips.y + rise * t - (gravity * t * t) / 2,
-        z: launchHips.z + ahead.z - original.root.z,
-      };
-    }
+    const floor: number =
+      (entry.feet.left.ankle.y + entry.feet.right.ankle.y) / 2 -
+      body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y;
+    const flight: IAutoMovieMotionHumanFlight.IWaterEntryPrepared =
+      AutoMovieMotionHumanFlight.prepareWaterEntry(context, {
+        support: { kind: "ground", height: floor },
+        water,
+        release,
+        takeoff: launch,
+        shape: final,
+        velocity: {
+          x: forward.x * speed,
+          y: tuck ? 2.15 : 1.45,
+          z: forward.z * speed,
+        },
+        gravity: 9.81,
+      });
+    const airtime: number = flight.time - release;
+    const hipsAt: ReturnType<typeof AquaticPosture.markers> =
+      AquaticPosture.markers(body, ["hips"]);
     function floating(
       posture: IAutoMovieMotionHumanPosture,
       t: number,
@@ -258,7 +225,7 @@ export namespace AquaticDive {
         posture,
         AutoMovieEngineVector3.add(
           posture.root,
-          AutoMovieEngineVector3.subtract(point(t), hips),
+          AutoMovieEngineVector3.subtract(flight.hipsAt(t), hips),
         ),
       );
     }
@@ -276,29 +243,16 @@ export namespace AquaticDive {
       folded,
       final,
     );
-    const floor: number =
-      (entry.feet.left.ankle.y + entry.feet.right.ankle.y) / 2 -
-      body.rest[AutoMovieEngineBoneIndex.leftFoot]!.y;
-    const contacts: IAutoMovieMotionHumanContactWindow[] = (
-      ["left", "right"] as const
-    ).map(
-      (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow => ({
-        part: `${side}Foot`,
-        kind: "plant",
-        start: 0,
-        end: 1,
-        support: { kind: "ground", height: floor },
-      }),
-    );
-
     const leftGoal = prepareHumanLegGoal(body, "left");
     const rightGoal = prepareHumanLegGoal(body, "right");
     return {
       release,
-      entry: release + airtime,
-      immersed: floating(final, airtime),
-      velocity: { x: forward.x * speed, y: -impact, z: forward.z * speed },
-      contacts,
+      entry: flight.time,
+      entryHips: flight.hips,
+      event: flight.event,
+      immersed: flight.posture,
+      velocity: flight.velocity,
+      contacts: flight.contacts,
       posture: (t: number): IAutoMovieMotionHumanPosture => {
         t = Math.max(0, t);
         if (t < release) {
@@ -313,10 +267,11 @@ export namespace AquaticDive {
             },
           };
         }
-        const u: number = Math.min(1, (t - release) / airtime);
+        if (t >= flight.time) return flight.posture;
+        const u: number = (t - release) / airtime;
         const airborne: IAutoMovieMotionHumanPosture =
           u < 0.43 ? gather(u / 0.43) : open((u - 0.43) / 0.57);
-        return floating(airborne, u * airtime);
+        return floating(airborne, t);
       },
     };
   }
@@ -333,6 +288,10 @@ export namespace AquaticDive {
      * Local second at which the leading hands reach the water.
      */
     entry: number;
+    /* The hips at the entry event, world metres. */
+    entryHips: IAutoMovieVector3;
+    /* The entry event on the flight's own clock. */
+    event: IAutoMovieMotionEvent;
     /*
      * Pose at the entry event.
      */
@@ -344,7 +303,7 @@ export namespace AquaticDive {
     /*
      * Foot windows on the entered support.
      */
-    contacts: IAutoMovieMotionHumanContactWindow[];
+    contacts: readonly IAutoMovieMotionHumanContactWindow[];
     /*
      * Dry and airborne trajectory up to the entry event.
      */

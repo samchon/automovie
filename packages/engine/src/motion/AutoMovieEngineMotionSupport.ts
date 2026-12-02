@@ -9,22 +9,14 @@ import { AutoMovieEnginePlanarHull } from "../math/AutoMovieEnginePlanarHull";
 import { spatialFrame } from "./internal/spatial/spatialFrame";
 
 /**
- * Static support for any entity: its centre of mass over its link bodies, the
- * polygon its planted effectors span on the ground, and how far inside that
- * polygon the centre stands.
+ * Measure static support from link masses and world contact points.
  */
 export namespace AutoMovieEngineMotionSupport {
   /**
-   * Prepare the placing of each link body's mass at its centre in the world.
+   * Prepare the placement of link mass centres in world space.
    *
-   * Each body's declared centre of mass, in its link's frame, is carried by
-   * that link's world frame. A massless body, such as the one
-   * `AutoMovieEngineEntity.fromModel` gives an articulated link that only
-   * carries drawn parts, contributes nothing to a centre of mass and is
-   * skipped exactly, whatever its centre. A body with mass whose centre is
-   * left to the geometry (`centerOfMass: null`) is refused rather than
-   * guessed at its link's origin, because the error would move the support
-   * margin silently.
+   * Apply each link's world scale, rotation and translation to its declared
+   * centre. Skip massless bodies. A positive mass needs a declared centre.
    *
    * @param bodies The link bodies, each massless or with a positive mass.
    * @returns The reader of the world frame of a link at the sampled second: the
@@ -38,22 +30,23 @@ export namespace AutoMovieEngineMotionSupport {
   ) =>
     | IAutoMovieMotionSupport.ISuccess<IAutoMovieMotionSupport.IMass[]>
     | IAutoMovieMotionSupport.IFailure {
-    const placed: { link: Link; mass: number; centre: IAutoMovieVector3 }[] =
-      [];
-    let failure: IAutoMovieMotionSupport.IFailure | null = null;
+    const placed: ILinkMass<Link>[] = [];
     for (const body of bodies) {
       if (body.body.mass === 0) continue;
       const centre: IAutoMovieVector3 | null = body.body.centerOfMass;
       if (centre === null) {
-        failure = {
+        const link: Link = body.link;
+        return (): IAutoMovieMotionSupport.IFailure => ({
           success: false,
-          reason: `the body of link ${body.link} declares no centre of mass`,
-        };
-        break;
+          reason: `the body of link ${link} declares no centre of mass`,
+        });
       }
-      placed.push({ link: body.link, mass: body.body.mass, centre });
+      placed.push({
+        link: body.link,
+        mass: body.body.mass,
+        centre: { ...centre },
+      });
     }
-    const refused: IAutoMovieMotionSupport.IFailure | null = failure;
     return (
       frame: (link: Link) => IAutoMovieTransform,
     ):
@@ -65,13 +58,16 @@ export namespace AutoMovieEngineMotionSupport {
           centre: spatialFrame.preparePoint(frame(link))(centre),
         }),
       );
-      return refused ?? { success: true, value };
+      return { success: true, value };
     };
   }
 
   /**
    * Prepare the total mass of point masses and its centre: the mass-weighted
    * mean of their centres.
+   *
+   * See Drake `a09e1934c7ef`, `multibody/tree/multibody_tree.cc`,
+   * `MultibodyTree::CalcCenterOfMassPositionInWorld`.
    *
    * @returns The reader of world point masses, each positive: the total at its
    *   centre, or a refusal for no mass.
@@ -106,23 +102,24 @@ export namespace AutoMovieEngineMotionSupport {
   }
 
   /**
-   * The support polygon of planted contacts: the convex hull of their plan
-   * positions on the ground, `x` and `z`.
+   * Prepare the convex hull of planted contacts projected onto world XZ.
    *
    * The vertices run counter-clockwise in the `(x, z)` coordinate plane, which
    * is clockwise seen from above. Points on a straight edge are dropped except
    * its ends. One contact gives one vertex and two give a segment. The
    * vertices are fresh copies of the chosen contacts, heights kept.
    *
-   * @param contacts Planted contact points, world metres.
-   * @returns The polygon's vertices.
+   * @returns A reader of planted contact points in world metres.
    */
-  export function polygon(
+  export function preparePolygon(): (
     contacts: readonly IAutoMovieVector3[],
-  ): IAutoMovieVector3[] {
-    return AutoMovieEnginePlanarHull.prepareVertices("x", "z")(contacts).map(
-      (vertex: IAutoMovieVector3): IAutoMovieVector3 => ({ ...vertex }),
-    );
+  ) => IAutoMovieVector3[] {
+    const hull: (contacts: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
+      AutoMovieEnginePlanarHull.prepareVertices("x", "z");
+    return (contacts: readonly IAutoMovieVector3[]): IAutoMovieVector3[] =>
+      hull(contacts).map(
+        (vertex: IAutoMovieVector3): IAutoMovieVector3 => ({ ...vertex }),
+      );
   }
 
   /**
@@ -137,7 +134,7 @@ export namespace AutoMovieEngineMotionSupport {
    * has no inside: the margin is minus the distance to it, 0 on it. An empty
    * polygon supports nothing, and the margin is `-Infinity`.
    *
-   * @param polygon Convex vertices in order, as `polygon` returns them.
+   * @param polygon Convex vertices in order, as the hull reader returns them.
    * @returns The reader of the point, usually a centre of mass, whose height is
    *   ignored: the margin, metres.
    */
@@ -145,38 +142,53 @@ export namespace AutoMovieEngineMotionSupport {
     polygon: readonly IAutoMovieVector3[],
   ): (point: IAutoMovieVector3) => number {
     if (polygon.length === 0) return (): number => -Infinity;
-    let sum: number = 0;
+    const origin: IAutoMovieVector3 = polygon[0]!;
+    let area: number = 0;
+    const edges: IEdge[] = [];
     for (let i: number = 0; i < polygon.length; ++i) {
       const a: IAutoMovieVector3 = polygon[i]!;
       const b: IAutoMovieVector3 = polygon[(i + 1) % polygon.length]!;
-      sum += a.x * b.z - b.x * a.z;
+      const ex: number = b.x - a.x;
+      const ez: number = b.z - a.z;
+      const span: number = ex * ex + ez * ez;
+      // Translate the shoelace sum to the first vertex before multiplying.
+      area += (a.x - origin.x) * ez - (a.z - origin.z) * ex;
+      edges.push({ x: a.x, z: a.z, ex, ez, span, length: Math.sqrt(span) });
     }
-    const area: number = sum;
     const side: number = Math.sign(area);
-    const edges: IEdge[] = polygon.map(
-      (a: IAutoMovieVector3, i: number): IEdge => {
-        const b: IAutoMovieVector3 = polygon[(i + 1) % polygon.length]!;
-        const ex: number = b.x - a.x;
-        const ez: number = b.z - a.z;
-        const span: number = ex * ex + ez * ez;
-        return { x: a.x, z: a.z, ex, ez, span, length: Math.sqrt(span) };
-      },
-    );
     return (point: IAutoMovieVector3): number => {
-      let inside: number = Infinity;
+      if (side !== 0) {
+        let nearest: number = Infinity;
+        for (const { x, z, ex, ez, length } of edges) {
+          if (length === 0) continue;
+          const distance: number =
+            (side * (ex * (point.z - z) - ez * (point.x - x))) / length;
+          if (distance < 0) {
+            nearest = distance;
+            break;
+          }
+          nearest = Math.min(nearest, distance);
+        }
+        if (nearest >= 0) return nearest;
+      }
       let outside: number = Infinity;
-      for (const { x, z, ex, ez, span, length } of edges) {
+      for (const { x, z, ex, ez, span } of edges) {
         const px: number = point.x - x;
         const pz: number = point.z - z;
-        if (area !== 0)
-          inside = Math.min(inside, (side * (ex * pz - ez * px)) / length);
         const u: number =
           span === 0 ? 0 : Math.min(1, Math.max(0, (px * ex + pz * ez) / span));
         outside = Math.min(outside, Math.hypot(px - u * ex, pz - u * ez));
       }
-      return area !== 0 && inside >= 0 ? inside : 0 - outside;
+      return 0 - outside;
     };
   }
+}
+
+/** A positive mass and its centre in the associated link's frame. */
+interface ILinkMass<Link extends string> {
+  link: Link;
+  mass: number;
+  centre: IAutoMovieVector3;
 }
 
 /*

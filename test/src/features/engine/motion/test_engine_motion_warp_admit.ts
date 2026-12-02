@@ -14,6 +14,11 @@ import { TestValidator } from "@nestia/e2e";
  *    `stretch`, asked 0.5, limit 0.4.
  * 3. A 20 degree turn within the stretch limit is refused as `turn`, asked 20,
  *    limit 15.
+ * 4. Exact bounds are admitted. Stretch takes priority if both limits fail.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names both limits, their boundaries and the order of refusal.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the public admit operation with feasible and infeasible displacements and checks the reported violated bound.
+ * @evidence contracts/development/testing.md#independent-expectations Uses a 3-4-5 displacement, the known travel times the stated share and the absolute yaw.
  */
 export function test_engine_motion_warp_admit(): void {
   const limits: AutoMovieEngineMotionWarp.IAdmitLimits = {
@@ -36,7 +41,7 @@ export function test_engine_motion_warp_admit(): void {
   const far:
     | AutoMovieEngineMotionWarp.IAdmitted
     | AutoMovieEngineMotionWarp.IRefused = AutoMovieEngineMotionWarp.admit(
-    { translation: { x: 0.3, y: 0, z: 0.4 }, yaw: 0 },
+    { translation: { x: 0.3, y: 0, z: 0.4 }, yaw: -20 },
     2,
     limits,
   );
@@ -57,5 +62,15 @@ export function test_engine_motion_warp_admit(): void {
       limits,
     ),
     { success: false, type: "turn", asked: 20, limit: 15 },
+  );
+
+  TestValidator.equals(
+    "both exact limits are admitted",
+    AutoMovieEngineMotionWarp.admit(
+      { translation: { x: 0, y: 0.4, z: 0 }, yaw: -15 },
+      2,
+      limits,
+    ),
+    { success: true },
   );
 }

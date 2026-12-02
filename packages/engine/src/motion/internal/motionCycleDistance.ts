@@ -34,6 +34,9 @@ export namespace motionCycleDistance {
 
     /* Turns completed at the end of the last phase; 0 without a phase. */
     total: number;
+
+    /* Stride length in metres at a speed in metres per second. */
+    length: (speed: number) => number;
   }
 
   /* One phase of the profile with the turns it carries. */
@@ -42,7 +45,7 @@ export namespace motionCycleDistance {
     start: number;
 
     /* Turns over the first seconds of the phase, by `t` from its start. */
-    span: (t: number) => number;
+    turns: (t: number) => number;
 
     /* Turns completed at its start. */
     before: number;
@@ -73,8 +76,11 @@ export namespace motionCycleDistance {
           `AutoMovieEngineMotionCycle: stride row ${k}'s speed does not increase`,
         );
     });
-    const turnsBetween: ITurnsBetween = prepareTurnsBetween(strides);
-    const length: (speed: number) => number = prepareLength(strides);
+    const piece: (speed: number) => IAffine = preparePiece(strides);
+    function length(speed: number): number {
+      const { base, slope }: IAffine = piece(speed);
+      return base + slope * speed;
+    }
     const phases: IPhase[] = [];
     let total: number = 0;
     let latest: number = -Infinity;
@@ -82,33 +88,38 @@ export namespace motionCycleDistance {
       // A nominally empty cruise can end just before the preceding phase
       // by rounding. The earlier phase still owns that exact boundary.
       if (phase.end > latest) latest = phase.end;
-      const span: (t: number) => number = prepareSpan(
-        bake(strides, phase, turnsBetween, length),
-        turnsBetween,
+      const turns: (t: number) => number = prepareSpan(
+        strides,
+        phase,
+        piece,
+        length,
       );
       const before: number = total;
-      total = before + span(phase.end - phase.start);
-      phases.push({ start: phase.start, span, before, after: total, end: latest });
+      total = before + turns(phase.end - phase.start);
+      phases.push({
+        start: phase.start,
+        turns,
+        before,
+        after: total,
+        end: latest,
+      });
     }
-    return { profile, phases, total };
+    return { profile, phases, total, length };
   }
 
   /*
-   * A reader of the turns from the profile's start to `t` on the film's clock,
-   * without the offset. A phase is the first whose end is after `t`, as the
-   * profile's own `at` chooses.
+   * Read turns since the profile opened, by local seconds on its clock.
    */
   export function prepareTurns({
     profile,
     phases: laid,
     total,
   }: IPrepared): (t: number) => number {
-    const { phases, start, end }: IAutoMovieSpeedProfile.IProfile = profile;
-    if (phases.length === 0) return (): number => 0;
-    const last: number = phases.length - 1;
+    const { start, end }: IAutoMovieSpeedProfile.IProfile = profile;
+    if (laid.length === 0) return (): number => 0;
     const locate: (t: number) => number =
       AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-        last,
+        laid.length - 1,
         (index: number): number => laid[index]!.end,
       );
     return (t: number): number => {
@@ -116,20 +127,7 @@ export namespace motionCycleDistance {
       if (t >= end) return total;
       const index: number = locate(t);
       const found: IPhase = laid[index]!;
-      return found.before + found.span(t - found.start);
-    };
-  }
-
-  /*
-   * A reader of the stride length at a speed.
-   */
-  export function prepareLength(
-    strides: readonly IAutoMovieMotionCycle.IStride[],
-  ): (speed: number) => number {
-    const piece: (speed: number) => IAffine = preparePiece(strides);
-    return (speed: number): number => {
-      const affine: IAffine = piece(speed);
-      return affine.base + affine.slope * speed;
+      return found.before + found.turns(t - found.start);
     };
   }
 
@@ -150,6 +148,14 @@ export namespace motionCycleDistance {
     const last: number = strides.length - 1;
     const first: IAutoMovieMotionCycle.IStride = strides[0]!;
     const final: IAutoMovieMotionCycle.IStride = strides[last]!;
+    const below: IAffine = { base: first.length, slope: 0 };
+    if (last === 0) return (): IAffine => below;
+    const above: IAffine = { base: final.length, slope: 0 };
+    const minimum: number = first.speed;
+    const maximum: number = final.speed;
+    const speeds: readonly number[] = strides.map(
+      ({ speed }: IAutoMovieMotionCycle.IStride): number => speed,
+    );
     const pieces: readonly IAffine[] = strides
       .slice(0, -1)
       .map((p: IAutoMovieMotionCycle.IStride, k: number): IAffine => {
@@ -159,138 +165,114 @@ export namespace motionCycleDistance {
       });
     const locate: (speed: number) => number =
       AutoMovieEngineKeyframeSearch.prepareSegment(
-        strides.length,
-        (index: number): number => strides[index]!.speed,
+        speeds.length,
+        (index: number): number => speeds[index]!,
         "next",
       );
     return (speed: number): IAffine =>
-      speed <= first.speed
-        ? { base: first.length, slope: 0 }
-        : speed >= final.speed
-          ? { base: final.length, slope: 0 }
+      speed <= minimum
+        ? below
+        : speed >= maximum
+          ? above
           : pieces[locate(speed)]!;
   }
 
-  interface ISpan {
-    acceleration: number;
-    constantLength: number;
-    marks: readonly IMark[];
-  }
-
   interface IMark {
-    speed: number;
-    turns: number;
+    orderedSpeed: number;
+    at: (speed: number) => number;
   }
 
   /*
-   * Like Godot's Curve3D::_bake, keep the ordered breakpoints and their
-   * cumulative measure so sampling can bisect them without rebuilding them.
+   * Bake each speed interval's integral and accumulated turns.
+   *
+   * Like Godot's Curve3D::_bake, sample from ordered breakpoints with one search.
    */
-  function bake(
+  function prepareSpan(
     strides: readonly IAutoMovieMotionCycle.IStride[],
     phase: IAutoMovieSpeedProfile.IPhase,
-    turnsBetween: ITurnsBetween,
+    piece: (speed: number) => IAffine,
     length: (speed: number) => number,
-  ): ISpan {
+  ): (t: number) => number {
     const acceleration: number = phase.acceleration;
     const duration: number = phase.end - phase.start;
+    if (duration <= 0) return (): number => 0;
     // A braking phase is anchored at its end, where `speed` is read.
     const start: number =
       phase.anchor === "end"
         ? phase.speed - acceleration * duration
         : phase.speed;
-    const marks: IMark[] = [{ speed: start, turns: 0 }];
-    if (acceleration === 0)
-      return {
-        acceleration,
-        constantLength: start === 0 ? 0 : length(start),
-        marks,
-      };
+    if (acceleration === 0) {
+      if (start === 0) return (): number => 0;
+      const rate: number = start / length(start);
+      return (t: number): number => (t <= 0 ? 0 : rate * t);
+    }
 
     const end: number = Math.max(0, start + acceleration * duration);
-    const rising: boolean = end > start;
+    const direction: number = acceleration > 0 ? 1 : -1;
     const minimum: number = Math.min(start, end);
     const maximum: number = Math.max(start, end);
+    const cuts: number[] = [start];
     for (let i: number = 0; i < strides.length; i++) {
-      const speed: number = strides[rising ? i : strides.length - 1 - i]!.speed;
-      if (!(speed > minimum && speed < maximum)) continue;
-      const from: IMark = marks[marks.length - 1]!;
-      marks.push({
-        speed,
-        turns:
-          from.turns + turnsBetween(from.speed, speed, acceleration),
-      });
+      const row: number = direction > 0 ? i : strides.length - 1 - i;
+      const speed: number = strides[row]!.speed;
+      if (speed > minimum && speed < maximum) cuts.push(speed);
     }
-    return { acceleration, constantLength: 0, marks };
-  }
-
-  /*
-   * A reader of the turns over the first `t` seconds of a phase.
-   */
-  function prepareSpan(
-    { acceleration, constantLength, marks }: ISpan,
-    turnsBetween: ITurnsBetween,
-  ): (t: number) => number {
-    const start: number = marks[0]!.speed;
-    if (acceleration === 0)
-      return start === 0
-        ? (): number => 0
-        : (t: number): number => (t <= 0 ? 0 : (start * t) / constantLength);
-    const rising: (speed: number) => number =
+    cuts.push(end);
+    const marks: IMark[] = [];
+    let turns: number = 0;
+    for (let i: number = 0; i < cuts.length - 1; ++i) {
+      const from: number = cuts[i]!;
+      const to: number = cuts[i + 1]!;
+      const before: number = turns;
+      const integrate: (speed: number) => number = prepareAffineTurns(
+        piece(from + (to - from) / 2),
+        from,
+        acceleration,
+      );
+      marks.push({
+        orderedSpeed: direction * from,
+        at: (speed: number): number => before + integrate(speed),
+      });
+      turns = before + integrate(to);
+    }
+    const locate: (speed: number) => number =
       AutoMovieEngineKeyframeSearch.prepareSegment(
         marks.length + 1,
-        (index: number): number => marks[index]!.speed,
+        (index: number): number => marks[index]!.orderedSpeed,
         "next",
       );
-    const falling: (speed: number) => number =
-      AutoMovieEngineKeyframeSearch.prepareSegment(
-        marks.length + 1,
-        (index: number): number => -marks[index]!.speed,
-        "next",
-      );
+    const total: number = turns;
     return (t: number): number => {
       if (t <= 0) return 0;
+      if (t >= duration) return total;
       const speed: number = Math.max(0, start + acceleration * t);
-      const from: IMark =
-        marks[speed > start ? rising(speed) : falling(-speed)]!;
-      return from.turns + turnsBetween(from.speed, speed, acceleration);
+      return marks[locate(direction * speed)]!.at(speed);
     };
-  }
-
-  /*
-   * Turns from one speed to another at an acceleration.
-   */
-  interface ITurnsBetween {
-    (from: number, to: number, acceleration: number): number;
-  }
-
-  /* The midpoint selects the affine piece between adjacent cuts. */
-  function prepareTurnsBetween(
-    strides: readonly IAutoMovieMotionCycle.IStride[],
-  ): ITurnsBetween {
-    const piece: (speed: number) => IAffine = preparePiece(strides);
-    return (from: number, to: number, acceleration: number): number =>
-      affineTurns(piece((from + to) / 2), from, to, acceleration);
   }
 
   /*
    * `∫ v dv / (a (L0 + c v))` from `from` to `to`, in the cancellation-free
    * form the namespace comment derives.
    */
-  function affineTurns(
-    affine: IAffine,
+  function prepareAffineTurns(
+    { base, slope }: IAffine,
     from: number,
-    to: number,
-    a: number,
-  ): number {
-    const w: number = affine.base + affine.slope * from;
-    const delta: number = to - from;
-    const u: number = (affine.slope * delta) / w;
-    return (
-      ((from * delta) / w +
-        (affine.base * delta * delta * logRemainder(u)) / (w * w)) /
-      a
-    );
+    acceleration: number,
+  ): (to: number) => number {
+    const length: number = base + slope * from;
+    if (slope === 0)
+      return (to: number): number =>
+        (((from + to) / 2) * (to - from)) / length / acceleration;
+    const squared: number = length * length;
+    return (to: number): number => {
+      const delta: number = to - from;
+      const u: number = (slope * delta) / length;
+      return (
+        ((from * delta) / length +
+          (base * delta * delta * logRemainder(u)) / squared) /
+        acceleration
+      );
+    };
   }
 
   /*
@@ -301,10 +283,25 @@ export namespace motionCycleDistance {
    */
   function logRemainder(u: number): number {
     if (Math.abs(u) >= 1 / 64) return (u - Math.log1p(u)) / (u * u);
-    // Horner's rule from the highest power.
     let sum: number = 0;
-    for (let n: number = 13; n >= 2; n--)
-      sum = sum * u + (n % 2 === 0 ? 1 : -1) / n;
+    for (const coefficient of LOG_REMAINDER_COEFFICIENTS)
+      sum = sum * u + coefficient;
     return sum;
   }
 }
+
+/** Log remainder coefficients in descending powers for Horner's rule. */
+const LOG_REMAINDER_COEFFICIENTS: readonly number[] = [
+  -1 / 13,
+  1 / 12,
+  -1 / 11,
+  1 / 10,
+  -1 / 9,
+  1 / 8,
+  -1 / 7,
+  1 / 6,
+  -1 / 5,
+  1 / 4,
+  -1 / 3,
+  1 / 2,
+];

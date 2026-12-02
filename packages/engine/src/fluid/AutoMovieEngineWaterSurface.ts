@@ -1,21 +1,19 @@
 import type {
   IAutoMovieMotionGround,
+  IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3,
   IAutoMovieWaterSurfaceGerstner,
   IAutoMovieWaterSurfaceSea,
 } from "@automovie/interface";
 
+import { AutoMovieEngineFilmTolerance } from "../constants/AutoMovieEngineFilmTolerance";
 import { pendingKernel } from "../internal/pendingKernel";
-import type { IAutoMovieEnginePrepared } from "../motion/IAutoMovieEnginePrepared";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
+import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
 
 /**
- * A deep-water surface whose height, slope and flow are read at any point and
- * second.
- *
- * Use it for a sea under boats, swimmers and splashes. Give `ground` to a
- * `hull` vehicle's `surface`. For a pool or a shallow channel that is stirred
- * use `AutoMovieEngineFluid`. Skill changes nothing here.
+ * Deep-water gravity waves. Use `ground(t)` to bind the surface for a hull
+ * fit, or `particle` to follow a point from its rest coordinates.
  */
 export namespace AutoMovieEngineWaterSurface {
   /** The surface at a plan point and second. */
@@ -32,16 +30,33 @@ export namespace AutoMovieEngineWaterSurface {
 
   /** A surface prepared once. */
   export interface IPrepared {
-    /** The surface over a world plan point at a film second. */
-    at: (x: number, z: number, seconds: number) => ISample;
+    /**
+     * Height, normal and particle velocity at world horizontal coordinates.
+     *
+     * @throws RangeError If the phase or upward normal is unrepresentable,
+     *   or the inverse cannot meet its residual target.
+     */
+    at: (x: number, z: number, t: number) => ISample;
 
-    /** The place a water particle at rest at a point is moved to. */
-    particle: (x: number, z: number, seconds: number) => IAutoMovieVector3;
+    /**
+     * World position of the particle whose rest coordinates are `x`, `z`.
+     *
+     * @throws RangeError If the phase or horizontal position is unrepresentable.
+     */
+    particle: (x: number, z: number, t: number) => IAutoMovieVector3;
 
-    /** The surface at a film second as ground a hull floats on. */
-    ground: (seconds: number) => IAutoMovieMotionGround;
+    /**
+     * Bind one film second for repeated world horizontal surface queries.
+     *
+     * The resulting reads use the same residual target as `at`.
+     *
+     * @throws RangeError If the bound time gives an unrepresentable phase.
+     *   Ground reads can likewise throw for an unrepresentable phase or
+     *   normal, or an inverse that cannot meet its target.
+     */
+    ground: (t: number) => IAutoMovieMotionGround;
 
-    /** The highest crest over rest, metres. */
+    /** Sum of the wave amplitudes, an upper bound in metres above rest. */
     crest: number;
   }
 
@@ -49,25 +64,421 @@ export namespace AutoMovieEngineWaterSurface {
   export type RefusalKind = "waves" | "steepness" | "spectrum";
 
   /**
-   * Prepares a surface from waves stated one by one, or from the wind that
-   * raised them.
+   * Prepare authored waves in the phase convention `k · x - ωt + phase`,
+   * with phase zero at a crest. Positions use metres and reads use film seconds.
    *
-   * A wind sea draws its waves by `seed`, and equal seeds give equal seas.
-   * Stated waves read no seed.
+   * Nonnegative steepnesses must sum to less than one. In exact arithmetic
+   * this gives a globally invertible horizontal map with an upward normal.
+   * Eulerian reads target a residual small enough for film resolution in the
+   * rest coordinates. Zero-steepness waves leave those coordinates unchanged.
    *
-   * Follows Tessendorf 2004, "Simulating Ocean Water", its Gerstner waves and
-   * Phillips spectrum, over `AutoMovieEngineSpectralField`.
+   * Preparation bounds the whole field by summing the magnitudes of the
+   * sinusoid coefficients for height, displacement, slope and velocity.
+   * The bounds are conservative over all phases and rely on no cancellation.
+   * Preparation and forward reads are linear in the wave count. An inverse
+   * trial evaluates only waves with horizontal displacement.
    *
-   * @param sea The waves, or the wind sea.
-   * @returns The surface, or a refusal: `waves` (axis `waves`) for none: give
-   *   one; `steepness` (axis `waves[i].steepness` or `choppiness`) that folds
-   *   the surface: use one in `feasible`; `spectrum` (axis `wind`, `shortest`
-   *   or `count`) out of range: use one in `feasible`.
-   * @todo Not implemented: the call throws until its body lands.
+   * @see {@link https://jtessen.people.clemson.edu/reports/papers_files/coursenotes2004.pdf#page=7 | Tessendorf, Simulating Ocean Water (2004), §4.1}
+   * @see {@link https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-1-effective-water-simulation-physical-models | Finch, GPU Gems (2004), §1.2.3}
+   * @todo Wind seas require a calibrated Phillips spectrum with a specified
+   *   variance scale and band for the seeded sampler.
    */
   export function prepare(
     sea: IAutoMovieWaterSurfaceGerstner | IAutoMovieWaterSurfaceSea,
-  ): IAutoMovieEnginePrepared<IPrepared> | IAutoMovieEngineRefusal<RefusalKind> {
-    return pendingKernel("AutoMovieEngineWaterSurface.prepare", [sea]);
+  ):
+    | IAutoMovieMotionPreparationSuccess<IPrepared>
+    | IAutoMovieEngineRefusal<RefusalKind> {
+    if (!Number.isFinite(sea.level))
+      return refuse(
+        sea.type === "sea" ? "spectrum" : "waves",
+        "level",
+        sea.level,
+        "Give a finite water level in metres.",
+      );
+    if (sea.type === "sea") {
+      const windSpeed: number = Math.hypot(sea.wind.x, sea.wind.z);
+      const count: number = sea.count ?? 64;
+      const choppiness: number = sea.choppiness ?? 0.5;
+      if (!Number.isFinite(windSpeed) || windSpeed <= 0)
+        return refuse(
+          "spectrum",
+          "wind",
+          windSpeed,
+          "Give a finite nonzero horizontal wind in metres per second.",
+        );
+      if (!Number.isFinite(sea.shortest) || sea.shortest <= 0)
+        return refuse(
+          "spectrum",
+          "shortest",
+          sea.shortest,
+          "Give a finite positive wavelength in metres.",
+        );
+      if (!Number.isSafeInteger(count) || count < 1)
+        return refuse(
+          "spectrum",
+          "count",
+          count,
+          "Give a positive integer wave count.",
+          {
+            type: "range",
+            minimum: 1,
+            maximum: Number.MAX_SAFE_INTEGER,
+            unit: "waves",
+          },
+        );
+      if (!(0 <= choppiness && choppiness <= 1))
+        return refuse(
+          "steepness",
+          "choppiness",
+          choppiness,
+          "Give a choppiness from zero to one.",
+          { type: "range", minimum: 0, maximum: 1, unit: "ratio" },
+        );
+      return pendingKernel("AutoMovieEngineWaterSurface.prepare (wind sea)", [
+        sea,
+      ]);
+    }
+    if (sea.waves.length === 0)
+      return refuse("waves", "waves", 0, "Give at least one authored wave.");
+    const waves: IWave[] = [];
+    let crest: number = 0;
+    let heightBound: number = Math.abs(sea.level);
+    let steepness: number = 0;
+    let reachBound: number = 0;
+    let slopeBound: number = 0;
+    let riseRateBound: number = 0;
+    let travelRateBound: number = 0;
+    for (const [i, wave] of sea.waves.entries()) {
+      const axis: string = `waves[${i}]`;
+      if (!Number.isFinite(wave.amplitude) || wave.amplitude <= 0)
+        return refuse(
+          "waves",
+          `${axis}.amplitude`,
+          wave.amplitude,
+          "Give a finite positive amplitude in metres.",
+        );
+      const k: number = (2 * Math.PI) / wave.length;
+      if (!Number.isFinite(k) || !(k > 0))
+        return refuse(
+          "waves",
+          `${axis}.length`,
+          wave.length,
+          "Give a positive wavelength with a finite positive wavenumber.",
+        );
+      const directionScale: number = Math.max(
+        Math.abs(wave.direction.x),
+        Math.abs(wave.direction.z),
+      );
+      if (!Number.isFinite(directionScale) || directionScale <= 0)
+        return refuse(
+          "waves",
+          `${axis}.direction`,
+          directionScale,
+          "Give a finite nonzero horizontal direction.",
+        );
+      const phase: number = wave.phase ?? 0;
+      if (!Number.isFinite(phase))
+        return refuse(
+          "waves",
+          `${axis}.phase`,
+          phase,
+          "Give a finite phase in degrees.",
+        );
+      if (!(wave.steepness >= 0) || !(steepness + wave.steepness < 1))
+        return refuse(
+          "steepness",
+          `${axis}.steepness`,
+          wave.steepness,
+          "Use nonnegative steepnesses whose sum is below one.",
+        );
+      const frequency: number = SQRT_GRAVITY * Math.sqrt(k);
+      const reach: number = wave.steepness / k;
+      const x: number = wave.direction.x / directionScale;
+      const z: number = wave.direction.z / directionScale;
+      const directionLength: number = Math.hypot(x, z);
+      const dx: number = x / directionLength;
+      const dz: number = z / directionLength;
+      const slope: number = wave.amplitude * k;
+      const riseRate: number = wave.amplitude * frequency;
+      const travelRate: number = reach * frequency;
+      crest += wave.amplitude;
+      heightBound += wave.amplitude;
+      steepness += wave.steepness;
+      // Differentiate the Gerstner sum in space and time, then use the triangle
+      // inequality with |sin| and |cos| bounded by one (Tessendorf, eqs. 29–30).
+      reachBound += reach;
+      slopeBound += slope;
+      riseRateBound += riseRate;
+      travelRateBound += travelRate;
+      if (
+        ![
+          heightBound,
+          reachBound,
+          slopeBound,
+          riseRateBound,
+          travelRateBound,
+        ].every(Number.isFinite)
+      )
+        return refuse(
+          "waves",
+          axis,
+          i,
+          "Reduce the combined bound on height, displacement, slope or velocity.",
+        );
+      const shiftX: number = reach * dx;
+      const shiftZ: number = reach * dz;
+      if (wave.steepness > 0 && shiftX === 0 && shiftZ === 0)
+        return refuse(
+          "waves",
+          axis,
+          i,
+          "Use zero steepness or give the wave a representable horizontal displacement.",
+        );
+      waves.push({
+        amplitude: wave.amplitude,
+        kx: k * dx,
+        kz: k * dz,
+        phase: ((phase % 360) * Math.PI) / 180,
+        frequency,
+        shiftX,
+        shiftZ,
+        slopeX: slope * dx,
+        slopeZ: slope * dz,
+        riseRate,
+        travelX: travelRate * dx,
+        travelZ: travelRate * dz,
+        xx: wave.steepness * dx * dx,
+        xz: wave.steepness * dx * dz,
+        zz: wave.steepness * dz * dz,
+      });
+    }
+    return {
+      success: true,
+      value: prepareWaves(sea.level, crest, steepness, waves),
+    };
+  }
+
+  interface IWave {
+    amplitude: number;
+    kx: number;
+    kz: number;
+    phase: number;
+    frequency: number;
+    shiftX: number;
+    shiftZ: number;
+    slopeX: number;
+    slopeZ: number;
+    riseRate: number;
+    travelX: number;
+    travelZ: number;
+    xx: number;
+    xz: number;
+    zz: number;
+  }
+
+  interface IPlanPoint {
+    x: number;
+    z: number;
+  }
+
+  interface IHorizontal extends IPlanPoint {
+    xx: number;
+    xz: number;
+    zz: number;
+  }
+
+  function prepareWaves(
+    level: number,
+    crest: number,
+    steepness: number,
+    waves: readonly IWave[],
+  ): IPrepared {
+    const tolerance: number =
+      (1 - steepness) * AutoMovieEngineFilmTolerance.REFINEMENT;
+    const displaced: readonly number[] = waves.flatMap((wave, i) =>
+      wave.shiftX === 0 && wave.shiftZ === 0 ? [] : [i],
+    );
+    const phasesAt = (t: number): number[] =>
+      waves.map(({ phase, frequency }) => checkedPhase(phase - frequency * t));
+    const phasesOver = (
+      x: number,
+      z: number,
+      phases: readonly number[],
+    ): number[] =>
+      waves.map(({ kx, kz }, i) => checkedPhase(kx * x + kz * z + phases[i]!));
+
+    function horizontal(
+      offset: IPlanPoint,
+      phases: readonly number[],
+    ): IHorizontal {
+      let x: number = 0;
+      let z: number = 0;
+      let xx: number = 1;
+      let xz: number = 0;
+      let zz: number = 1;
+      for (const i of displaced) {
+        const wave: IWave = waves[i]!;
+        const angle: number =
+          phases[i]! + wave.kx * offset.x + wave.kz * offset.z;
+        const sine: number = Math.sin(angle);
+        const cosine: number = Math.cos(angle);
+        x += wave.shiftX * sine;
+        z += wave.shiftZ * sine;
+        xx -= wave.xx * cosine;
+        xz -= wave.xz * cosine;
+        zz -= wave.zz * cosine;
+      }
+      return { x: offset.x - x, z: offset.z - z, xx, xz, zz };
+    }
+
+    // Boyd and Vandenberghe, Convex Optimization (2004), §10.3. The
+    // horizontal Jacobian is symmetric with eigenvalues >= 1 - steepness.
+    // Return only when the computed residual meets that inverse bound.
+    function invert(phases: readonly number[]): IPlanPoint {
+      let offset: IPlanPoint = { x: 0, z: 0 };
+      if (displaced.length === 0) return offset;
+      let state: IHorizontal = horizontal(offset, phases);
+      let residual: number = Math.hypot(state.x, state.z);
+      search: while (Number.isFinite(residual)) {
+        if (residual <= tolerance) return offset;
+        const determinant: number = state.xx * state.zz - state.xz * state.xz;
+        if (!(determinant > 0)) break;
+        const stepX: number =
+          (state.zz * state.x - state.xz * state.z) / determinant;
+        const stepZ: number =
+          (state.xx * state.z - state.xz * state.x) / determinant;
+        if (!Number.isFinite(stepX) || !Number.isFinite(stepZ)) break;
+        for (let scale: number = 1; scale > 0; scale /= 2) {
+          const next: IPlanPoint = {
+            x: offset.x - scale * stepX,
+            z: offset.z - scale * stepZ,
+          };
+          if (next.x === offset.x && next.z === offset.z) break;
+          const candidate: IHorizontal = horizontal(next, phases);
+          const error: number = Math.hypot(candidate.x, candidate.z);
+          if (error <= tolerance || error < (1 - scale / 4) * residual) {
+            offset = next;
+            state = candidate;
+            residual = error;
+            continue search;
+          }
+        }
+        break;
+      }
+      throw new RangeError(
+        "The water surface inverse could not resolve the rest coordinates to film resolution.",
+      );
+    }
+
+    function sample(
+      x: number,
+      z: number,
+      timePhases: readonly number[],
+    ): ISample {
+      const phases: readonly number[] = phasesOver(x, z, timePhases);
+      const offset: IPlanPoint = invert(phases);
+      let height: number = level;
+      let hx: number = 0;
+      let hz: number = 0;
+      let xx: number = 1;
+      let xz: number = 0;
+      let zz: number = 1;
+      const velocity: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+      for (const [i, wave] of waves.entries()) {
+        const angle: number = checkedPhase(
+          phases[i]! + wave.kx * offset.x + wave.kz * offset.z,
+        );
+        const sine: number = Math.sin(angle);
+        const cosine: number = Math.cos(angle);
+        height += wave.amplitude * cosine;
+        hx -= wave.slopeX * sine;
+        hz -= wave.slopeZ * sine;
+        xx -= wave.xx * cosine;
+        xz -= wave.xz * cosine;
+        zz -= wave.zz * cosine;
+        velocity.x += wave.travelX * cosine;
+        velocity.y += wave.riseRate * sine;
+        velocity.z += wave.travelZ * cosine;
+      }
+      // Scale the cross product before multiplying by the horizontal
+      // Jacobian. Finite slopes can otherwise overflow the unnormalized normal.
+      const scale: number = Math.max(1, Math.abs(hx), Math.abs(hz));
+      const scaledHx: number = hx / scale;
+      const scaledHz: number = hz / scale;
+      const nx: number = xz * scaledHz - zz * scaledHx;
+      const ny: number = (xx * zz - xz * xz) / scale;
+      const nz: number = xz * scaledHx - xx * scaledHz;
+      const norm: number = Math.hypot(nx, ny, nz);
+      const up: number = ny / norm;
+      if (!(up > 0))
+        throw new RangeError(
+          "The upward water surface normal is unrepresentable.",
+        );
+      return {
+        height,
+        normal: { x: nx / norm, y: up, z: nz / norm },
+        velocity,
+      };
+    }
+
+    return {
+      crest,
+      at: (x, z, t) => sample(x, z, phasesAt(t)),
+      particle: (x, z, t) => {
+        const phases: readonly number[] = phasesOver(x, z, phasesAt(t));
+        const point: IAutoMovieVector3 = { x, y: level, z };
+        for (const [i, wave] of waves.entries()) {
+          const sine: number = Math.sin(phases[i]!);
+          point.x -= wave.shiftX * sine;
+          point.y += wave.amplitude * Math.cos(phases[i]!);
+          point.z -= wave.shiftZ * sine;
+        }
+        if (!Number.isFinite(point.x) || !Number.isFinite(point.z))
+          throw new RangeError("The water particle position is unrepresentable.");
+        return point;
+      },
+      ground: (t) => {
+        const phases: readonly number[] = phasesAt(t);
+        return {
+          height: (x, z) => {
+            const angles: readonly number[] = phasesOver(x, z, phases);
+            const offset: IPlanPoint = invert(angles);
+            let height: number = level;
+            for (const [i, wave] of waves.entries())
+              height +=
+                wave.amplitude *
+                Math.cos(
+                  checkedPhase(
+                    angles[i]! + wave.kx * offset.x + wave.kz * offset.z,
+                  ),
+                );
+            return height;
+          },
+          normal: (x, z) => sample(x, z, phases).normal,
+          sample: (x, z) => {
+            const { height, normal } = sample(x, z, phases);
+            return { height, normal };
+          },
+        };
+      },
+    };
+  }
+
+  function checkedPhase(angle: number): number {
+    if (!Number.isFinite(angle))
+      throw new RangeError("The water wave phase is unrepresentable.");
+    return angle;
+  }
+
+  function refuse(
+    type: RefusalKind,
+    axis: string,
+    value: number,
+    fix: string,
+    feasible: IAutoMovieEngineRefusal["feasible"] = null,
+  ): IAutoMovieEngineRefusal<RefusalKind> {
+    return { success: false, type, axis, value, feasible, fix };
   }
 }
+
+const SQRT_GRAVITY: number = Math.sqrt(AutoMovieEngineGravity.STANDARD);

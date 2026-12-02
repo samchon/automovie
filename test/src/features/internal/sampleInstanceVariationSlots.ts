@@ -18,7 +18,7 @@ import type {
  *
  * Population size and layout come from the supplied placement, preserving the
  * existing 2,000-member witnesses and smaller fixed-range twins; slot admission
- * and malformed-layout refusal remain with instanceSlot.
+ * and malformed-layout refusal remain with the reader returned by prepareInstanceSlot.
  *
  * A portable caller owns the fresh result array and placement. The helper
  * executes no host, mutates no placement and replaces no global or foreign
@@ -27,9 +27,9 @@ import type {
 export function sampleInstanceVariationSlots(
   placement: IAutoMovieInstanceSetPlacement,
 ): IAutoMovieInstanceSlot[] {
+  const read = AutoMovieEnginePopulationRuntime.prepareInstanceSlot(placement);
   return Array.from(
     { length: placement.count },
-    (_: unknown, slot: number): IAutoMovieInstanceSlot =>
-      AutoMovieEnginePopulationRuntime.instanceSlot(placement, slot),
+    (_: unknown, slot: number): IAutoMovieInstanceSlot => read(slot),
   );
 }

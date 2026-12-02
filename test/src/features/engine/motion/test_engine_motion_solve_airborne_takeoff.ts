@@ -6,11 +6,10 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieIntegrateAirborneRotation,
   IAutoMovieQuaternion,
   IAutoMovieResolveCenterOfMass,
-  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieSolveAirborneTakeoff,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -24,6 +23,9 @@ import { airborneWinding } from "../../internal/airborneWinding";
 import type { IHumanFixture } from "../../internal/fixtures/IHumanFixture";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { throwsError } from "../../internal/throwsError";
+
+const rotateX: (degrees: number) => IAutoMovieQuaternion =
+  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
 
 /**
  * Airborne shooting lands a full turn, respects momentum ceilings and avoids
@@ -92,19 +94,19 @@ function isotropic(complaints: string[]): void {
   for (const maximum of [Infinity, 2 * Math.PI, 0]) {
     let starts: number = 0;
     const history: IAutoMovieIntegrateAirborneRotation.IHistory = (
-      seconds: number,
+      t: number,
     ): IAutoMovieIntegrateAirborneRotation.IInstant => {
-      if (seconds === 0) starts++;
+      if (t === 0) starts++;
       return {
         inertia: { moments: { x: 2, y: 2, z: 2 }, rotation: identity },
         relative: origin,
       };
     };
-    const result: IAutoMovieSolveAirborneTakeoff.ISolution =
-      AutoMovieEngineMotionAirborneTakeoff.solve({
+    const result: AutoMovieEngineMotionAirborneTakeoff.ISolution =
+      AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
         history,
-        t0: 0,
-        t1: 1,
+        start: 0,
+        end: 1,
         q0: identity,
         somersault: 1,
         twist: 0,
@@ -112,7 +114,10 @@ function isotropic(complaints: string[]): void {
         h: 1 / 60,
       });
     const work: number = starts;
-    if (result.met !== (maximum === Infinity))
+    if (
+      result.met !== (maximum === Infinity) ||
+      result.missed !== (maximum === Infinity ? null : "residual")
+    )
       complaints.push(`ceiling ${maximum}: met ${result.met}`);
     if (!(AutoMovieEngineVector3.length(result.momentum) <= maximum))
       complaints.push(`ceiling ${maximum}: momentum escaped its ball`);
@@ -130,11 +135,9 @@ function isotropic(complaints: string[]): void {
       );
     for (let k: number = 0; k <= 10; k++) {
       const t: number = k / 10;
-      const expected: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.fromAxisAngle(
-          { x: 1, y: 0, z: 0 },
-          (result.momentum.x * t * 90) / Math.PI,
-        );
+      const expected: IAutoMovieQuaternion = rotateX(
+        (result.momentum.x * t * 90) / Math.PI,
+      );
       if (
         !(
           AutoMovieEngineQuaternion.angle(
@@ -184,7 +187,7 @@ function tilted(complaints: string[]): void {
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const moments: IAutoMovieVector3 = { x: 1, y: 2, z: 3 };
   const principal: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, 20);
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(20);
   const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     principal,
     {
@@ -210,87 +213,71 @@ function tilted(complaints: string[]): void {
       },
     ],
   };
-  const native: AutoMovieEngineMotionAirborneRotation.ICachedHistory =
-    AutoMovieEngineMotionAirborneRotation.history(
-      model,
-      (): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-        new Map([
-          [
-            "hips",
-            {
-              bone: "hips",
-              localRotation: identity,
-              worldPosition: origin,
-              worldRotation: principal,
-            },
-          ],
-        ]),
-    );
+  const bones: IAutoMovieResolvedBones =
+    airbornePlaced(["hips"])([origin], principal);
+  const native: IAutoMovieIntegrateAirborneRotation.IHistory =
+    AutoMovieEngineMotionAirborneRotation.prepareHistory(model, () => bones);
   // The flight pass's adaptive integration budget, with zero absolute tolerance.
   const precision: NonNullable<
     IAutoMovieIntegrateAirborneRotation.IProps["tolerance"]
   > = { relative: 0.005, absolute: 0 };
-  try {
-    for (const q0 of [
-      identity,
-      AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 2, z: 3 }, 97),
-    ])
-      for (const adaptive of [false, true]) {
-        const selected: IAutoMovieIntegrateAirborneRotation.IHistory =
-          adaptive && q0 === identity ? native : history;
-        const known: IAutoMovieIntegrateAirborneRotation.IFlight =
-          AutoMovieEngineMotionAirborneRotation.integrate({
-            history: selected,
-            t0: 0,
-            t1: 1,
+  for (const q0 of [
+    identity,
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 2, z: 3 })(97),
+  ])
+    for (const adaptive of [false, true]) {
+      const selected: IAutoMovieIntegrateAirborneRotation.IHistory =
+        adaptive && q0 === identity ? native : history;
+      const known: IAutoMovieIntegrateAirborneRotation.IFlight =
+        AutoMovieEngineMotionAirborneRotation.prepareIntegrate({
+          history: selected,
+          start: 0,
+          end: 1,
+          q0,
+          momentum: AutoMovieEngineQuaternion.rotateVector(
             q0,
-            momentum: AutoMovieEngineQuaternion.rotateVector(
-              q0,
-              AutoMovieEngineVector3.scale(axis, 2 * Math.PI),
-            ),
-            ...(adaptive ? { tolerance: precision } : {}),
-          });
-        const solved: IAutoMovieSolveAirborneTakeoff.ISolution =
-          AutoMovieEngineMotionAirborneTakeoff.solve({
-            history: selected,
-            t0: 0,
-            t1: 1,
-            q0,
-            somersault: 1,
-            twist: 0,
-            ...(adaptive ? { integration: precision } : {}),
-          });
-        const world: string =
-          q0 === identity ? "identity world" : "rotated world";
-        for (const [label, flight] of [
-          ["known", known],
-          ["solved", solved.flight],
-        ] as const) {
-          const winding: number = airborneWinding(flight, q0);
-          const landing: number = AutoMovieEngineQuaternion.angle(
-            q0,
-            flight.orientation(1),
-          );
-          const tolerance: number =
-            AutoMovieEngineMotionAirborneTakeoff.TOLERANCE;
-          if (
-            !(
-              Math.abs(winding - 2 * Math.PI) <= tolerance &&
-              landing <= tolerance
-            )
+            AutoMovieEngineVector3.scale(axis, 2 * Math.PI),
+          ),
+          ...(adaptive ? { tolerance: precision } : {}),
+        });
+      const solved: IAutoMovieSolveAirborneTakeoff.ISolution =
+        AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
+          history: selected,
+          start: 0,
+          end: 1,
+          q0,
+          somersault: 1,
+          twist: 0,
+          ...(adaptive ? { integration: precision } : {}),
+        });
+      const world: string =
+        q0 === identity ? "identity world" : "rotated world";
+      for (const [label, flight] of [
+        ["known", known],
+        ["solved", solved.flight],
+      ] as const) {
+        const winding: number = airborneWinding(flight, q0);
+        const landing: number = AutoMovieEngineQuaternion.angle(
+          q0,
+          flight.orientation(1),
+        );
+        const tolerance: number =
+          AutoMovieEngineMotionAirborneTakeoff.TOLERANCE;
+        if (
+          !(
+            Math.abs(winding - 2 * Math.PI) <= tolerance &&
+            landing <= tolerance
           )
-            complaints.push(
-              `tilted ${label}, ${world}, adaptive=${adaptive}: winding=${winding}, landing=${landing}`,
-            );
-        }
-        if (!solved.met)
+        )
           complaints.push(
-            `tilted ${world}, adaptive=${adaptive}: known-feasible request refused with ${JSON.stringify(solved.residual)}`,
+            `tilted ${label}, ${world}, adaptive=${adaptive}: winding=${winding}, landing=${landing}`,
           );
       }
-  } finally {
-    native.clear();
-  }
+      if (!solved.met)
+        complaints.push(
+          `tilted ${world}, adaptive=${adaptive}: known-feasible request refused with ${JSON.stringify(solved.residual)}`,
+        );
+    }
 }
 
 /** Refusals, and the bounded end of a request that no stage can meet. */
@@ -299,9 +286,9 @@ function admissions(complaints: string[]): void {
   const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   let starts: number = 0;
   const history: IAutoMovieIntegrateAirborneRotation.IHistory = (
-    seconds: number,
+    t: number,
   ): IAutoMovieIntegrateAirborneRotation.IInstant => {
-    if (seconds === 0) ++starts;
+    if (t === 0) ++starts;
     return {
       inertia: { moments: { x: 2, y: 2, z: 2 }, rotation: identity },
       relative: origin,
@@ -310,10 +297,10 @@ function admissions(complaints: string[]): void {
   function shoot(
     change: Partial<IAutoMovieSolveAirborneTakeoff.IProps>,
   ): IAutoMovieSolveAirborneTakeoff.ISolution {
-    return AutoMovieEngineMotionAirborneTakeoff.solve({
+    return AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
       history,
-      t0: 0,
-      t1: 1,
+      start: 0,
+      end: 1,
       q0: identity,
       somersault: 1,
       twist: 0,
@@ -349,10 +336,10 @@ function ringPair(complaints: string[]): void {
     absolute: 0,
   };
   const solution: IAutoMovieSolveAirborneTakeoff.ISolution =
-    AutoMovieEngineMotionAirborneTakeoff.solve({
+    AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
       history,
-      t0: 0,
-      t1: 1,
+      start: 0,
+      end: 1,
       q0: identity,
       somersault: 1,
       twist: 0,
@@ -378,10 +365,7 @@ function ringPair(complaints: string[]): void {
       !(
         AutoMovieEngineQuaternion.angle(
           actual,
-          AutoMovieEngineQuaternion.fromAxisAngle(
-            { x: 1, y: 0, z: 0 },
-            ((solution.momentum.x - 1) * t * 45) / Math.PI,
-          ),
+          rotateX(((solution.momentum.x - 1) * t * 45) / Math.PI),
         ) <= 1e-6
       )
     )
@@ -432,21 +416,20 @@ function tuckBetweenEnds(complaints: string[]): void {
   for (let index: number = 0; index < 20000; ++index)
     inverse += 0.66 / 20000 / inertia((0.66 * (index + 0.5)) / 20000);
   const planar: number = (2 * Math.PI) / inverse;
+  const place: ReturnType<typeof airbornePlaced> =
+    airbornePlaced(["hips", "head", "leftFoot"]);
+  const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const tucked: IAutoMovieSolveAirborneTakeoff.ISolution =
-    AutoMovieEngineMotionAirborneTakeoff.solve({
-      history: AutoMovieEngineMotionAirborneRotation.history(
+    AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
+      history: AutoMovieEngineMotionAirborneRotation.prepareHistory(
         AIRBORNE_CORE,
-        (
-          t: number,
-        ): ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =>
-          airbornePlaced({
-            hips: { x: 0, y: 0, z: 0 },
-            head: { x: 0, y: reach(t), z: 0 },
-            leftFoot: { x: 0, y: -reach(t), z: 0 },
-          }),
+        (t: number): IAutoMovieResolvedBones => {
+          const radius: number = reach(t);
+          return place([origin, { x: 0, y: radius, z: 0 }, { x: 0, y: -radius, z: 0 }]);
+        },
       ),
-      t0: 0,
-      t1: 0.66,
+      start: 0,
+      end: 0.66,
       q0: AutoMovieEngineQuaternion.identity(),
       somersault: 1,
       twist: 0,
@@ -473,19 +456,19 @@ async function layout(complaints: string[]): Promise<void> {
       person.skeleton,
       person.profile,
     );
-  const shape: ReadonlyMap<AutoMovieHumanoidBone, IAutoMovieResolvedBone> =
+  const shape: IAutoMovieResolvedBones =
     airborneHumanLayout(person)(0, 0);
   const history: IAutoMovieIntegrateAirborneRotation.IHistory =
-    AutoMovieEngineMotionAirborneRotation.history(model, () => shape);
+    AutoMovieEngineMotionAirborneRotation.prepareHistory(model, () => shape);
   function request(
     flight: number,
     twist: number,
     maximum?: number,
   ): IAutoMovieSolveAirborneTakeoff.ISolution {
-    return AutoMovieEngineMotionAirborneTakeoff.solve({
+    return AutoMovieEngineMotionAirborneTakeoff.prepareSolve({
       history,
-      t0: 0,
-      t1: flight,
+      start: 0,
+      end: flight,
       q0: AutoMovieEngineQuaternion.identity(),
       somersault: 1,
       twist,

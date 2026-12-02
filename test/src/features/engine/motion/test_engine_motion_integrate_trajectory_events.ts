@@ -9,11 +9,12 @@ import { TestValidator } from "@nestia/e2e";
  *
  * Scenarios:
  *
- * 1. A slide from rest at 1.5 m/s braking at 3 m/s², state (x, v), with the
+ * 1. A slide starting at 1.5 m/s and braking at 3 m/s², state (x, v), with the
  *    falling event v = 0, ends at t = 0.5 s and x = 0.375 m (the motion is a
  *    quadratic, which RK4 and its cubic Hermite reproduce exactly), and reports
  *    event 0 as `stopped`.
- * 2. A rising event that never occurs leaves the trajectory to its asked end,
+ * 2. A rising-only speed event ignores the falling crossing, and an
+ *    unreachable position event leaves the trajectory at its requested end
  *    with no `stopped`.
  */
 export function test_engine_motion_integrate_trajectory_events(): void {
@@ -28,9 +29,9 @@ export function test_engine_motion_integrate_trajectory_events(): void {
         dx: [x[1]!, -3],
       }),
       x0: [0, 1.5],
-      t0: 0,
-      t1: 2,
-      h: 1 / 30,
+      start: 0,
+      end: 2,
+      h: 0.04,
       events,
     });
   }
@@ -45,19 +46,23 @@ export function test_engine_motion_integrate_trajectory_events(): void {
   TestValidator.predicate(
     "the slide stops at its event",
     stopped.stopped === 0 &&
-      Math.abs(stopped.t1 - 0.5) <= 1e-9 &&
-      Math.abs(stopped.at(stopped.t1).x[0]! - 0.375) <= 1e-9,
+      Math.abs(stopped.end - 0.5) <= 1e-9 &&
+      Math.abs(stopped.at(stopped.end).x[0]! - 0.375) <= 1e-9,
   );
 
   // 2.
   const free: IAutoMovieIntegrateMotionTrajectory.ITrajectory = slide([
+    {
+      g: (_t: number, x: readonly number[]): number => x[1]!,
+      direction: "rising",
+    },
     {
       g: (_t: number, x: readonly number[]): number => x[0]! - 10,
       direction: "rising",
     },
   ]);
   TestValidator.predicate(
-    "an event that never occurs leaves the asked end",
-    free.stopped === undefined && free.t1 === 2,
+    "a wrong-direction crossing and an unreachable event leave the requested end",
+    free.stopped === undefined && free.end === 2,
   );
 }

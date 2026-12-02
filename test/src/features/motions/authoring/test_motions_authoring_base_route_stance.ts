@@ -1,19 +1,17 @@
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBase } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
+
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
-import { standPosture } from "../../../../../packages/motions/src/compose/locomotion/stand";
-import { humanFramePoint } from "../../../../../packages/motions/src/posture/internal/humanFramePoint";
-import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/humanFrameTurn";
 
 /**
  * `AutoMovieMotionHumanBase.route` measured from a stated `stance` is the walk
@@ -36,16 +34,17 @@ import { humanFrameTurn } from "../../../../../packages/motions/src/posture/inte
  */
 export async function test_motions_authoring_base_route_stance(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const at: IAutoMovieVector3 = { x: 1.2, y: 0, z: 0 };
-  const stance: IAutoMovieMotionHumanPosture = standPosture(body, at, 90);
+  const stance: IAutoMovieMotionHumanPosture = motionActionContext(body, {}, {
+    at: { x: 1.2, y: 0, z: 0 },
+    yaw: 90,
+  }).entry.posture;
+  const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const target: IAutoMovieMotionFrameTarget = {
     type: "world",
     transform: {
-      position: humanFramePoint(
-        { origin: at, yaw: 90 },
-        { x: 0.3, y: 0, z: 1.47 },
-      ),
-      rotation: humanFrameTurn(130),
+      // At 90 degrees, 1.47 m forward is +X and 0.3 m left is -Z.
+      position: { x: 2.67, y: 0, z: -0.3 },
+      rotation: turn(130),
     },
   };
   const reference: IAutoMovieMotionHumanBase.IRouted =
@@ -63,8 +62,8 @@ export async function test_motions_authoring_base_route_stance(): Promise<void> 
     routed: IAutoMovieMotionHumanBase.IRouted,
   ): void {
     TestValidator.predicate(
-      `${title}: ${routed.seconds} s and ${routed.steps} steps against ${reference.seconds} s and ${reference.steps}`,
-      nclose(routed.seconds, reference.seconds, 1e-9) &&
+      `${title}: ${routed.duration} s and ${routed.steps} steps against ${reference.duration} s and ${reference.steps}`,
+      nclose(routed.duration, reference.duration, 1e-9) &&
         routed.steps === reference.steps &&
         nclose(routed.lastFootfall, reference.lastFootfall, 1e-9),
     );
@@ -77,11 +76,7 @@ export async function test_motions_authoring_base_route_stance(): Promise<void> 
   same(
     "entered elsewhere",
     measured(
-      motionActionContext(
-        body,
-        {},
-        { posture: standPosture(body, { x: -3, y: 0, z: 1 }, 180) },
-      ),
+      motionActionContext(body, {}, { at: { x: -3, y: 0, z: 1 }, yaw: 180 }),
     ),
   );
 }
