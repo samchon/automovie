@@ -52,10 +52,10 @@ export namespace AutoMovieMotionHumanSecondary {
    *   (absent: the `secondary.frequency` default);
    * - `damping`: the damping ratio, 1 settling without overshoot and lower
    *   ringing (absent: the `secondary.damping` default);
-   * - `from`, `to`: the window the chain swings over.
+   * - `start`, `end`: the window the chain swings over.
    *
    * Result: one joint track per bone of the chain, its weight
-   * rising after `from` and falling back before `to` over a tenth of the window
+   * rising after `start` and falling back before `end` over a tenth of the window
    * each. The chain keeps the shape it had on the driver at `from` as its rest
    * and swings about it, so the chain's own motion in the posture beneath is
    * replaced inside the window. Each bone is held at its range's end as a joint
@@ -168,7 +168,7 @@ export namespace AutoMovieMotionHumanSecondary {
    * @returns The layer, named `breath`.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` on `rate` that is not
    *   positive, on `exertion.level` outside 0 to 1, on `exertion.recovery` that
-   *   is not positive and on `exertion.at` before its `from`: give a positive
+   *   is not positive and on `exertion.end` before its `start`: give a positive
    *   rate and recovery, a level from 0 to 1 and an end after the start.
    */
   export function breath(
@@ -186,7 +186,7 @@ export namespace AutoMovieMotionHumanSecondary {
    * are solved after the trunk, so a hand on a contact stays there. Use
    * {@link breath} for quiet breathing.
    *
-   * Each display has its `kind`, the film second `at` which it starts, its
+   * Each display has its `kind`, the film second `time` at which it starts, its
    * `duration` (its own length when absent: a laugh 1.5 s, a sigh 3.5, a yawn 6,
    * a cough 1.7, a sneeze or a shiver 2, a sob 4, a weep 6, a gasp 1.5) and its
    * `amplitude`, the scale of its angles, 1 when absent. Overlapping displays

@@ -177,7 +177,7 @@ export namespace AutoMovieMotionHumanGuard {
     };
     const stoodAt: (t: number) => IAutoMovieMotionHumanPosture =
       prepareStoodAt(stood);
-    const window: { from: number; to: number } = { from: start, to: end };
+    const window: { start: number; end: number } = { start, end };
     const closing: readonly number[] = end > formed ? [end] : [];
     const rest: readonly IStoodKey[] = [
       start,
@@ -407,8 +407,8 @@ export namespace AutoMovieMotionHumanGuard {
               : AutoMovieEngineBoneIndex.rightHand
           ]!.worldRotation;
           return prepareHumanLimbTrack({
-            from: start,
-            to: end,
+            start,
+            end,
             body: context.body,
             limb,
             command: "AutoMovieMotionHumanGuard.hold",
@@ -726,7 +726,7 @@ interface IStep {
   stood: (t: number) => IAutoMovieMotionHumanPosture;
 
   /* The track's window, action seconds. */
-  window: { from: number; to: number };
+  window: { start: number; end: number };
 
   /* The seconds the foot lifts and lands. */
   step: { start: number; end: number };
@@ -768,8 +768,8 @@ function stepped(
   const lift: number = props.step.start;
   const land: number = props.step.end;
   const keys: IStepKey[] = [
-    ...(props.window.from < lift
-      ? [{ type: "stop" as const, time: props.window.from, at: props.leaves }]
+    ...(props.window.start < lift
+      ? [{ type: "stop" as const, time: props.window.start, at: props.leaves }]
       : []),
     { type: "stop", time: lift, at: props.leaves },
     {
@@ -778,8 +778,8 @@ function stepped(
       at: humanLegArc(props.leaves, props.lands, props.clearance, 0.5),
     },
     { type: "stop", time: land, at: props.lands },
-    ...(props.window.to > land
-      ? [{ type: "stop" as const, time: props.window.to, at: props.lands }]
+    ...(props.window.end > land
+      ? [{ type: "stop" as const, time: props.window.end, at: props.lands }]
       : []),
   ];
   return prepareHumanLimbTrack({

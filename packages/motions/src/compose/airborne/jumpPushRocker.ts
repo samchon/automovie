@@ -65,6 +65,7 @@ export function prepareJumpPushRocker(
         )
       : 0;
   const span: number = P - lowered;
+  const end: number = lowered + span;
   const start: number = Math.min(supportPitch, 0);
   const heelAt: ((
   pitch: number,
@@ -128,7 +129,7 @@ export function prepareJumpPushRocker(
   // a knot trajectory (`prepareHumanSampledTrajectory`), so a read searches nothing.
   const rule: (t: number) => number[] = prepareHumanSampledTrajectory({
     start: lowered,
-    end: lowered + span,
+    end,
     sample: (t: number): number[] => [ruled(t)],
     tolerance: { kind: "absolute", absolute: AutoMovieEngineRomTolerance },
     step: HUMAN_ARM_TRAJECTORY_STEP,

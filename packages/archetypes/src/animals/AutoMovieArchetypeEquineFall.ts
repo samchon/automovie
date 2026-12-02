@@ -136,20 +136,20 @@ export namespace AutoMovieArchetypeEquineFall {
       Id,
       Dimension
     > = clip.sample(down);
-    function travel(seconds: number): number {
-      const tau: number = Math.min(stop, seconds - cue.from);
+    function travel(t: number): number {
+      const tau: number = Math.min(stop, t - cue.from);
       return speed * tau - (speed * speed * tau * tau) / (4 * cue.slide);
     }
     function slid(
       frame: IAutoMovieTransform,
-      seconds: number,
+      t: number,
     ): IAutoMovieTransform {
       return {
         ...frame,
         translation: AutoMovieEngineVector3.addScaled(
           frame.translation,
           forward,
-          travel(seconds),
+          travel(t),
         ),
       };
     }
@@ -186,42 +186,42 @@ export namespace AutoMovieArchetypeEquineFall {
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
 
     function at(
-      seconds: number,
+      t: number,
     ): AutoMovieArchetypeRide.ISample<Id, Dimension> {
-      if (seconds < cue.from) return ride.at(seconds);
-      if (away !== undefined && seconds >= risen)
-        return away.at(seconds - risen);
+      if (t < cue.from) return ride.at(t);
+      if (away !== undefined && t >= risen)
+        return away.at(t - risen);
       const trajectory: AutoMovieArchetypeRide.ISample<Id, Dimension>["trajectory"] =
-        ride.plan.at(Math.min(seconds, ride.duration));
-      if (seconds >= cue.from + stop) {
+        ride.plan.at(Math.min(t, ride.duration));
+      if (t >= cue.from + stop) {
         const shown: AutoMovieArchetypeQuadrupedLateralRestPlan.ISample<
           Id,
           Dimension
         > = clip.sample(
-          Math.min(clip.duration, down + seconds - cue.from - stop),
+          Math.min(clip.duration, down + t - cue.from - stop),
         );
         return {
           archetype: shown.animal,
           placement: AutoMovieArchetypeFrame.compose(
-            slid(ground, seconds),
+            slid(ground, t),
             shown.placement,
           ),
           trajectory,
         };
       }
       const flat: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
-        slid(ground, seconds),
+        slid(ground, t),
         lying.placement,
       );
       const share: number = jerk.share(
-        Math.min(1, (seconds - cue.from) / cue.drop),
+        Math.min(1, (t - cue.from) / cue.drop),
       );
       if (share >= 1)
         return { archetype: lying.animal, placement: flat, trajectory };
       return {
         archetype: EquineBlend(
           start.archetype,
-          slid(start.placement, seconds),
+          slid(start.placement, t),
           lying.animal,
           flat,
           share,
@@ -259,9 +259,9 @@ export namespace AutoMovieArchetypeEquineFall {
         ),
       ],
       at,
-      frame: (id: Id, seconds: number): IAutoMovieTransform => {
+      frame: (id: Id, t: number): IAutoMovieTransform => {
         const sample: AutoMovieArchetypeRide.ISample<Id, Dimension> =
-          at(seconds);
+          at(t);
         return AutoMovieArchetypeFrame.compose(
           sample.placement,
           sample.archetype.affordance(id).frame,

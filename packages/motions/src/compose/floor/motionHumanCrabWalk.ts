@@ -17,7 +17,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { mixHumanPosture } from "../../posture/internal/mixHumanPosture";
+import { prepareMixHumanPosture } from "../../posture/internal/mixHumanPosture";
 import { prepareCrabWalkClock } from "./crabWalkClock";
 import { prepareCrabWalkBoundsHeight } from "./crabWalkBounds";
 import { crabWalkBoundsArch } from "./crabWalkBounds";
@@ -158,10 +158,9 @@ export function planHumanCrabWalk<Instant extends string>(
   // The travel in the world, and the heading the body takes: the feet lead
   // along it, or the head does.
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    entry.yaw,
-  );
+  const aboutUp: (angle: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+  const turn: IAutoMovieQuaternion = aboutUp(entry.yaw);
   const travel: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     turn,
     {
@@ -178,10 +177,7 @@ export function planHumanCrabWalk<Instant extends string>(
   const ahead: IAutoMovieVector3 =
     params.lead === "head" ? AutoMovieEngineVector3.scale(along, -1) : along;
   const yaw: number = (Math.atan2(ahead.x, ahead.z) * 180) / Math.PI;
-  const facing: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-    { x: 0, y: 1, z: 0 },
-    yaw,
-  );
+  const facing: IAutoMovieQuaternion = aboutUp(yaw);
   function frame(local: IAutoMovieVector3): IAutoMovieVector3 {
     return AutoMovieEngineQuaternion.rotateVector(facing, local);
   }
@@ -252,12 +248,12 @@ export function planHumanCrabWalk<Instant extends string>(
   const clock: ICrabWalkClockClock = prepareCrabWalkClock(distance, stature, {
     settled,
     arrived,
-    duration: params.phases.end,
+    end: params.phases.end,
     ratio: params.phases.ratio(params.settled, params.arrived),
   });
   const cycles: number = clock.cycles;
   const stride: number = clock.stride;
-  const end: number = clock.duration;
+  const end: number = clock.end;
   const floor: IAutoMovieVector3 = { x: pelvis.x, y: 0, z: pelvis.z };
   // One limb's goal at the time and the travel's progress, cycles.
   function prepareLimb(
@@ -276,13 +272,14 @@ export function planHumanCrabWalk<Instant extends string>(
     const wrist: IAutoMovieMotionHumanHand.IWrist | undefined =
       hand === undefined
         ? undefined
-        : HumanHand.place(
+        : HumanHand.preparePlace(
             body,
             hand,
             "palm",
-            { x: 0, y: 0, z: 0 },
-            HumanHand.rotation(hand, { fingers: ahead, palm: DOWN }),
             "flat",
+          )(
+            { x: 0, y: 0, z: 0 },
+            HumanHand.prepareRotation(hand)({ fingers: ahead, palm: DOWN }),
           );
     const rotation: IAutoMovieQuaternion = wrist?.rotation ?? facing;
     return (t: number, progress: number): IAutoMovieHumanLimbGoal => {
@@ -347,6 +344,8 @@ export function planHumanCrabWalk<Instant extends string>(
     [rightHandLimb, leftFootLimb, leftHandLimb, rightFootLimb],
   );
   const ready: IAutoMovieMotionHumanPosture = crawl(settled);
+  const mix: ReturnType<typeof prepareMixHumanPosture> =
+    prepareMixHumanPosture(entry, ready);
   const entering: (t: number) => number = params.phases.ratio(
     params.start,
     params.settled,
@@ -358,7 +357,7 @@ export function planHumanCrabWalk<Instant extends string>(
     posture: (t: number): IAutoMovieMotionHumanPosture => {
       const held: number = Math.min(end, Math.max(0, t));
       if (held >= settled) return crawl(held);
-      return mixHumanPosture(entry, ready, entering(held));
+      return mix(entering(held));
     },
   };
 }

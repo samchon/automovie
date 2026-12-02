@@ -198,8 +198,8 @@ export namespace EquineHeadTrajectory {
     share: number,
   ): EquineHeadReach.ITurn {
     return {
-      neck: AutoMovieEngineQuaternion.slerp(from.neck, to.neck, share),
-      head: AutoMovieEngineQuaternion.slerp(from.head, to.head, share),
+      neck: AutoMovieEngineQuaternion.prepareSlerp(from.neck, to.neck)(share),
+      head: AutoMovieEngineQuaternion.prepareSlerp(from.head, to.head)(share),
     };
   }
 

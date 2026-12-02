@@ -289,7 +289,7 @@ export namespace AutoMovieMotionHumanPose {
    * Knots are placed adaptively where the trajectory misses the value by more than
    * `tolerance` (AutoKnots, Vitenti et al. 2024), down to a finest spacing of
    * `step` seconds. A `mark` is a knot the trajectory passes without stopping; a
-   * `break` splits the trajectory, at rest on both sides. Outside `[from, to]` the
+   * `break` splits the trajectory, at rest on both sides. Outside `[start, end]` the
    * trajectory holds its end values. No refusal.
    *
    * @param props The window, the value, its tolerance and its knots.
@@ -393,7 +393,7 @@ export namespace AutoMovieMotionHumanPose {
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `keys` for fewer
    *   than two keys (fix: give at least two keys at rising instants); on
-   *   `keys[i].at` for an instant not after the one before (fix: order the
+   *   `keys[i].time` for an instant not after the one before (fix: order the
    *   keys by their instants); on `keys[i].lying` for a key that states a
    *   lying attitude when the first does not, or the reverse (fix: give it in
    *   every key or in none); on `keys[i].posture.limbs` (or `.rotation`,
@@ -584,8 +584,8 @@ export namespace AutoMovieMotionHumanPose {
         ...(channels.includes("root")
           ? [
               prepareHumanRootTrack({
-                from: times[0]!,
-                to: times[last]!,
+                start: times[0]!,
+                end: times[last]!,
                 position: postures.map(
                   (
                     key: IHumanGoalKey,
@@ -603,8 +603,8 @@ export namespace AutoMovieMotionHumanPose {
         ...bones
           .map((bone: AutoMovieHumanoidBone, i: number): IAutoMovieMotionHumanPreparedJoint =>
             prepareHumanJointTrack({
-              from: times[0]!,
-              to: times[last]!,
+              start: times[0]!,
+              end: times[last]!,
               bone,
               blend: "replace",
               angles: coordinates.map(
@@ -761,7 +761,7 @@ export namespace AutoMovieMotionHumanPose {
    * @param props The phases, the window and the angles.
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`, as the phases'
-   *   influence refuses its window: on `to` when it does not follow `from`, on
+   *   influence refuses its window: on `end` when it does not follow `start`, on
    *   `rise` or `fall` when the ramps exceed the window, on `peak` outside 0
    *   to 1 (fix: close the window after it opens, with ramps that fit and a
    *   peak from 0 to 1).
@@ -784,7 +784,7 @@ export namespace AutoMovieMotionHumanPose {
             angles: [
               {
                 type: "stop",
-                time: window.from,
+                time: window.start,
                 value: {
                   x: angles[0].value,
                   y: angles[1].value,
@@ -834,7 +834,7 @@ export namespace AutoMovieMotionHumanPose {
    * @returns The part.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: on `keys` for fewer
    *   than two keys (fix: give at least two keys at rising instants); on
-   *   `keys[i].at` for an instant not after the one before (fix: order the
+   *   `keys[i].time` for an instant not after the one before (fix: order the
    *   keys by their instants); on `keys[i].velocity` for a velocity that
    *   would turn the path back between that key and a neighbour, with the
    *   rates the segment admits in the world (fix: declare a velocity in that
@@ -874,8 +874,8 @@ export namespace AutoMovieMotionHumanPose {
       return prepareHumanPart({
         tracks: [
           prepareHumanRootTrack({
-            from: times[0]!,
-            to: times[last]!,
+            start: times[0]!,
+            end: times[last]!,
             position: placed.map(
               (
                 key: IAutoMovieRigidTransform,
@@ -1376,7 +1376,7 @@ function timed<Instant extends string>(
     if (i > 0 && !(time > times[i - 1]!))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
-        axis: `keys[${i}].at`,
+        axis: `keys[${i}].time`,
         value: keys[i]!.time,
         feasible: {
           kind: "range",

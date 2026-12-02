@@ -5,6 +5,7 @@ import {
 import type {
   IAutoMovieHumanPostureRotation,
   IAutoMovieMotionHumanFlight,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanJumpAirborne,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
@@ -19,20 +20,22 @@ import { prepareHumanPosturePreparationTurned } from "../../posture/internal/hum
  * A flight's turns as plan members: the somersault signed by its way, a side
  * salto's somersault frame turned a quarter about the long axis, and the
  * rotation kept once the pass hands it back.
+ * Parameter body: The body the flight's solves are placed on.
  * Parameter rotation: The requested turns, none when absent.
  * Parameter takeoff: Seconds of the jump at take-off.
  * Parameter touchdown: Seconds of the jump at touchdown.
- * Parameter duration: The jump's duration, seconds.
+ * Parameter jumpEnd: The jump's end, seconds.
  * Parameter settled: Seconds of the jump where the landing's absorption ends.
  * Parameter touchdownRequirement: The native geometry target and check for the
  * returned rotation.
  * Returns: The turning.
  */
 export function prepareJumpAirborneTurning(
+  body: IAutoMovieMotionHumanBody,
   rotation: IAutoMovieMotionHumanJumpAirborne.IRotation | undefined,
   takeoff: number,
   touchdown: number,
-  duration: number,
+  jumpEnd: number,
   settled: number,
   touchdownRequirement?: IAutoMovieMotionHumanFlight.ITouchdown,
 ): IJumpAirborneTurningTurning {
@@ -45,8 +48,8 @@ export function prepareJumpAirborneTurning(
     somersault === 0 && twist === 0
       ? undefined
       : {
-          start: takeoff / duration,
-          end: touchdown / duration,
+          start: takeoff / jumpEnd,
+          end: touchdown / jumpEnd,
           momentum: {
             kind: "turns",
             somersault,
@@ -68,8 +71,8 @@ export function prepareJumpAirborneTurning(
   // Every reader reconstructs seconds from the public shares. Use those
   // same representable boundaries for both phase selection and handback.
   const start: number =
-    flight === undefined ? takeoff : flight.start * duration;
-  const end: number = flight === undefined ? touchdown : flight.end * duration;
+    flight === undefined ? takeoff : flight.start * jumpEnd;
+  const end: number = flight === undefined ? touchdown : flight.end * jumpEnd;
   // Turned footprints already place the body in the admitted terminal stance.
   const settles: boolean =
     touchdownRequirement?.turnedLanding !== true && settled > end;
@@ -91,6 +94,8 @@ export function prepareJumpAirborneTurning(
         };
       if (touchdownRequirement?.turnedLanding === true)
         touchdownRequirement.check(turn(end));
+      const turnedAt: ReturnType<typeof prepareHumanPosturePreparationTurned> =
+        prepareHumanPosturePreparationTurned(body);
       return {
         flown: (
           placed: IHumanPosturePreparationPlaced,
@@ -99,7 +104,7 @@ export function prepareJumpAirborneTurning(
           // At touchdown itself the landing's offset is the flight's whole
           // turn there, so the landing starts from the attitude flight ends on.
           start <= t && t < end
-            ? prepareHumanPosturePreparationTurned(placed)(turn(t))
+            ? turnedAt(placed)(turn(t))
             : placed,
         landed: settles
           ? prepareLanded(touchdownOf(turn(end)), end, settled)

@@ -99,7 +99,7 @@ export namespace IAutoMovieMotionHumanAuditMotion {
   /** The action-local timing, contacts and optional balance the audit reads. */
   export interface ISpanPlan extends Pick<
     IAutoMovieMotionHumanActionPlan,
-    "duration" | "balanceWindow" | "physicalWindow"
+    "end" | "balanceWindow" | "physicalWindow"
   > {
     /** The contact windows the plan declares. */
     contacts: readonly IAutoMovieMotionHumanContactWindow[];

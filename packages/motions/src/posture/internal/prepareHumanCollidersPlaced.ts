@@ -5,7 +5,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
-import { humanColliderPlacementPlace } from "./humanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "./humanColliderPlacementPlace";
 
 /*
  * Bind the actual neutral entries needed by repeated current-bone queries.
@@ -14,18 +14,17 @@ import { humanColliderPlacementPlace } from "./humanColliderPlacementPlace";
  * Extra map frames outside the request are ignored; missing requested frames
  * are omitted and selected duplicates keep their profile order.
  */
-export function prepareHumanCollidersPlaced(
+export function prepareHumanCollidersPlaced<Prepared = undefined>(
   body: IAutoMovieMotionHumanBody,
   requested: readonly AutoMovieHumanoidBone[],
+  prepare?: (segment: IAutoMovieMotionHumanColliders.ISegment) => Prepared,
 ): (
   bones: IAutoMovieResolvedBones,
-) => IHumanColliderPlacementPlaced[] {
+) => IHumanColliderPlacementPlaced<Prepared>[] {
   const selected: IAutoMovieMotionHumanColliders.ISegment[] =
     body.colliders.segments.filter(
       (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
         requested.some((bone): boolean => bone === segment.bone),
     );
-  return (
-    bones: IAutoMovieResolvedBones,
-  ): IHumanColliderPlacementPlaced[] => humanColliderPlacementPlace(selected, bones);
+  return prepareHumanColliderPlacementPlace(selected, prepare);
 }

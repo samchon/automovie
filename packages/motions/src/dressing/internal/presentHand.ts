@@ -86,13 +86,12 @@ function planPresentHand(
     align: "frame",
     track: "frozen",
   };
-  const reach: number = AutoMovieMotionHumanReach.measure(context, {
+  const reach: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: side === "left" ? "leftArm" : "rightArm",
     side,
     target: presented.target,
-    seconds: 0,
     effector: presented.effector,
-  }).travel;
+  })(0).travel;
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [

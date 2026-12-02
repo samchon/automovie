@@ -42,7 +42,7 @@ import { humanFrameScope } from "./internal/humanFrameScope";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
-import { humanReachTrajectoryArm } from "../compose/internal/humanReachTrajectoryArm";
+import { prepareHumanReachTrajectoryArm } from "../compose/internal/humanReachTrajectoryArm";
 import type { IHumanStrokeClock } from "../compose/internal/IHumanStrokeClock";
 import type { IHumanStrokeStroked } from "../compose/internal/IHumanStrokeStroked";
 import { humanStrokeArm } from "../compose/internal/humanStrokeArm";
@@ -50,7 +50,7 @@ import { humanStrokeClock } from "../compose/internal/humanStrokeClock";
 import { humanStrokeDecisive } from "../compose/internal/humanStrokeDecisive";
 import { humanStrokeMeetingFrame } from "../compose/internal/humanStrokeMeetingFrame";
 import { humanStrokeSide } from "../compose/internal/humanStrokeSide";
-import { humanStrokeTarget } from "../compose/internal/humanStrokeTarget";
+import { humanStrokeFramed } from "../compose/internal/humanStrokeFramed";
 import { humanStrokeTraceCycle } from "../compose/internal/humanStrokeTraceCycle";
 
 /**
@@ -108,8 +108,8 @@ export namespace AutoMovieMotionHumanRepeat {
    *   and each cycle's amplitude and period draw.
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `count`) for a
    *   count that is not a positive whole number (fix: give a positive whole
-   *   count); (axis `to`) for a window that does not move forward (fix: name an
-   *   end instant after the start instant); (axis `until`) for a trace whose
+   *   count); (axis `end`) for a window that does not move forward (fix: name an
+   *   end instant after the start instant); (axis `end`) for a trace whose
    *   nominal cycle is shorter than its path's time-optimal timing at the
    *   hand's rate limits, `feasible` the shortest window (fix: lengthen the
    *   window, make fewer cycles, or shorten the path); as
@@ -130,7 +130,7 @@ export namespace AutoMovieMotionHumanRepeat {
     if (!(ends > begins))
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
-        axis: "to",
+        axis: "end",
         value: props.end,
         reason: "a repeated stroke's last cycle ends after its first begins",
         fix: "name an end instant after the start instant",
@@ -291,14 +291,13 @@ function arm<Instant extends string>(
     stroke: props.stroke,
     ...(props.effector === undefined ? {} : { effector: props.effector }),
     count: props.count,
-    at: start,
-    until: end,
+    start,
+    end,
     ...(props.envelope === undefined ? {} : { envelope: props.envelope }),
     ...(props.events === undefined ? {} : { events: props.events }),
-    uses,
     base: held,
     reader: (goal: IAutoMovieMotionHumanEffectorGoal) =>
-      humanReachTrajectoryArm(context, {
+      prepareHumanReachTrajectoryArm(context, {
         side,
         goal,
         shape: "relaxed",
@@ -324,14 +323,15 @@ function arm<Instant extends string>(
     };
   }
   const stops: readonly number[] = rests(stroked.clock);
+  const error: ReturnType<typeof prepareHumanPathError> =
+    prepareHumanPathError(path);
   const times: readonly IStrokeTime[] = stops.flatMap(
     (time: number, i: number): IStrokeTime[] =>
       i + 1 === stops.length
         ? [{ type: "stop", time }]
         : placeHumanKeys({
             times: [time, stops[i + 1]!],
-            error: (keys: readonly number[]): ((t: number) => number) =>
-              prepareHumanPathError(path, keys),
+            error,
           })
             .slice(0, -1)
             .map(
@@ -348,8 +348,8 @@ function arm<Instant extends string>(
   return prepareHumanPart({
     tracks: [
       prepareHumanLimbTrack({
-        from: start,
-        to: end,
+        start,
+        end,
         body: context.body,
         limb,
         command: "AutoMovieMotionHumanRepeat.of",
@@ -373,12 +373,12 @@ function arm<Instant extends string>(
       }),
     ],
     events: stroked.events.map(
-      (event: { name: string; seconds: number }): IAutoMovieMotionEvent => ({
+      (event: { name: string; time: number }): IAutoMovieMotionEvent => ({
         name: event.name,
-        ratio: event.seconds / props.phases.end,
+        ratio: event.time / props.phases.end,
       }),
     ),
-    defaults: uses,
+    defaults: [...stroked.uses, ...uses],
     variations: [...stroked.variations, ...reactions],
   });
 }
@@ -439,8 +439,8 @@ function joint<Instant extends string>(
     props.stroke as IAutoMovieMotionHumanRepeatJoint;
   const clock: IHumanStrokeClock = humanStrokeClock(context, {
     count: props.count,
-    at: start,
-    until: end,
+    start,
+    end,
     ...(props.envelope === undefined ? {} : { envelope: props.envelope }),
   });
   const times: number[] = rests(clock);
@@ -456,8 +456,8 @@ function joint<Instant extends string>(
         readonly [number, number, number],
       ]): IAutoMovieMotionHumanPreparedJoint =>
         prepareHumanJointTrack({
-          from: start,
-          to: end,
+          start,
+          end,
           bone,
           blend: "add",
           angles: times.map(
@@ -523,7 +523,7 @@ function excursion(
         effector,
       );
       const point: IAutoMovieVector3 = at(
-        humanStrokeTarget(context, effector!),
+        humanStrokeFramed(context, effector!),
       );
       const joint: IAutoMovieVector3 = at({
         type: "link",

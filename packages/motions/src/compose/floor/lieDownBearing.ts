@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * The sole socket each foot bears on at the first phase's end: the lowest of
@@ -20,11 +20,15 @@ export function prepareLieDownBearing(
   prepared: ILieDownBearingPrepared,
 ): (end: IAutoMovieResolvedBones) => Record<AutoMovieHumanSide, number> {
   const { body }: ILieDownBearingPrepared = prepared;
+  const left: ReturnType<typeof prepareHumanFootSockets> =
+    prepareHumanFootSockets(body, "left");
+  const right: ReturnType<typeof prepareHumanFootSockets> =
+    prepareHumanFootSockets(body, "right");
   return (
     end: IAutoMovieResolvedBones,
   ): Record<AutoMovieHumanSide, number> => ({
-    left: lieDownBearingLowest(humanFootSockets(body, end, "left")),
-    right: lieDownBearingLowest(humanFootSockets(body, end, "right")),
+    left: lieDownBearingLowest(left(end)),
+    right: lieDownBearingLowest(right(end)),
   });
 }
 

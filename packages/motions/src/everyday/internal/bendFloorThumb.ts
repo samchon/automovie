@@ -11,16 +11,23 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
+  IAutoMoviePhysicalShape,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+
+/*
+ * A shape's span along an axis, from its parent pose.
+ */
+type ISpan = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>;
 
 /*
  * The twist a flat hand's thumb metacarpal turns by so the thumb clears the
@@ -56,8 +63,24 @@ export function prepareBendFloorThumb(
     `${side}ThumbDistal`,
   ];
   const read: IHumanPoseBones = preparePoseBones(body, requested);
-  const place: ReturnType<typeof prepareHumanCollidersPlaced> =
-    prepareHumanCollidersPlaced(body, requested);
+  // The placement carries the span of each shape of every segment that is not
+  // the hand's, prepared once with its entry.
+  const place: ReturnType<typeof prepareHumanCollidersPlaced<ISpan[]>> =
+    prepareHumanCollidersPlaced(
+      body,
+      requested,
+      (segment: IAutoMovieMotionHumanColliders.ISegment): ISpan[] =>
+        segment.bone === hand
+          ? []
+          : segment.shapes.map(
+              (shape: IAutoMoviePhysicalShape): ISpan =>
+                AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape),
+            ),
+    );
+  const solve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, requested);
+  const frame: ReturnType<typeof HumanHand.prepareFrame> =
+    HumanHand.prepareFrame(body, side, "palm", "flat");
   const straight: ReturnType<typeof HumanHandShape> = HumanHandShape(
     side,
     "flat",
@@ -70,28 +93,12 @@ export function prepareBendFloorThumb(
         limbs: {},
         joints: { ...straight, [thumb]: [base[0], base[1], twist] },
       };
-      const bones: IAutoMovieResolvedBones = read(
-        resolveHumanPosture(body, pose, { requested }).pose,
-      );
-      const palm: ReturnType<typeof HumanHand.frame> = HumanHand.frame(
-        body,
-        bones,
-        side,
-        "palm",
-        "flat",
-      );
+      const bones: IAutoMovieResolvedBones = read(solve(pose).pose);
+      const palm: ReturnType<typeof frame> = frame(bones);
       let highest: number = -Infinity;
       for (const part of place(bones))
-        if (part.bone !== hand)
-          for (const collider of part.shapes)
-            highest = Math.max(
-              highest,
-              AutoMovieEnginePhysics.physicalShapeSpan(
-                part.pose,
-                collider,
-                palm.normal,
-              )[1],
-            );
+        for (const span of part.prepared)
+          highest = Math.max(highest, span(part.pose, palm.normal)[1]);
       return highest - AutoMovieEngineVector3.dot(palm.point, palm.normal);
     }
     if (penetration(base[2]) <= 0) return 0;

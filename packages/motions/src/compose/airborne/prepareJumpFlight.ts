@@ -22,7 +22,7 @@ import type { IPrepareHumanFreeCurveReader } from "../../posture/internal/IPrepa
  * Parameter model: Its physical mass model.
  * Parameter shape: The same achieved endpoints and authored free-goal interpolation
  * used throughout flight.
- * Parameter duration: Physical flight duration in seconds for the
+ * Parameter end: The physical flight's end in seconds since take-off, for the
  * velocity-continuation angular resolution law.
  * Returns: A reader of the flight's ratio in [0,1] and demanded world COM in
  * metres.
@@ -31,7 +31,7 @@ export function prepareJumpFlight(
   body: IAutoMovieMotionHumanBody,
   model: IAutoMovieResolveCenterOfMass.IModel,
   shape: IJumpAirborneShape,
-  duration: number,
+  end: number,
 ): IPrepareJumpFlightReader {
   const requested: AutoMovieHumanoidBone[] = model.segments.map(
     (segment): AutoMovieHumanoidBone => segment.bone,
@@ -39,19 +39,17 @@ export function prepareJumpFlight(
   const curve: IPrepareHumanFreeCurveReader = prepareHumanFreeCurve(
     body,
     prepareJumpAirborne(shape)({ ...shape.start.root }),
-    duration,
+    end,
   );
+  const placed: ReturnType<typeof prepareHumanPosturePreparationPlaced> =
+    prepareHumanPosturePreparationPlaced(body, model, requested);
 
   return (
     ratio: number,
     centre: IAutoMovieVector3,
   ): IHumanPosturePreparationPlaced => {
     const prepared: IHumanPosturePreparationPrepared = curve(ratio);
-    return prepareHumanPosturePreparationPlaced(
-      prepared,
-      model,
-      requested,
-    )(centre);
+    return placed(prepared)(centre);
   };
 }
 

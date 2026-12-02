@@ -118,7 +118,7 @@ export namespace HumanPhysics {
    */
   export interface ITiming extends Pick<
     IAutoMovieMotionHumanActionPlan,
-    "duration"
+    "end"
   > {
     /*
      * The events on that clock, in order and expressed as duration shares.

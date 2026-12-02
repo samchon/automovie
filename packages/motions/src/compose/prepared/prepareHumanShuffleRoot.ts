@@ -42,8 +42,8 @@ export function prepareHumanShuffleRoot(
     }),
   );
   return prepareHumanRootTrack({
-    from: shuffle.lift,
-    to: shuffle.duration,
+    start: shuffle.lift,
+    end: shuffle.duration,
     position: times.map(
       (time: number, i: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
         type: i === 0 || i === times.length - 1 ? "stop" : "pass",

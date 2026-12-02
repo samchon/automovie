@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Face a hand against a target normal, keeping its fingers as near upright as
@@ -21,10 +21,12 @@ export function prepareArmPhraseFacing(
   yaw: number,
 ): (normal: IAutoMovieVector3) => IAutoMovieQuaternion {
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const forward: IAutoMovieVector3 = humanFramePoint(
-    { origin: { x: 0, y: 0, z: 0 }, yaw },
-    { x: 0, y: 0, z: 1 },
-  );
+  const forward: IAutoMovieVector3 = prepareHumanFramePoint({
+    origin: { x: 0, y: 0, z: 0 },
+    yaw,
+  })({ x: 0, y: 0, z: 1 });
+  const rotation: ReturnType<typeof HumanHand.prepareRotation> =
+    HumanHand.prepareRotation(side);
   return (normal: IAutoMovieVector3): IAutoMovieQuaternion => {
     const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(normal);
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -33,7 +35,7 @@ export function prepareArmPhraseFacing(
     );
     const fingers: IAutoMovieVector3 =
       AutoMovieEngineVector3.length(across) > VERTICAL ? across : forward;
-    return HumanHand.rotation(side, {
+    return rotation({
       fingers,
       palm: AutoMovieEngineVector3.scale(n, -1),
     });

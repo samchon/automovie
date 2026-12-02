@@ -43,7 +43,7 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
   const rig: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> =
     AutoMovieArchetypeQuadrupedSkeleton.of(animal);
   const neutral: readonly (IAutoMovieTransform | undefined)[] =
-    AutoMovieEngineKinematics.prepareArticulatedRig(rig).read();
+    AutoMovieEngineKinematics.prepareArticulatedRig(rig).demand().read();
   const bones: readonly QuadrupedWorldPose.ILink[] = rig.bones.map(
     (
       bone: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number],

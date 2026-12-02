@@ -193,6 +193,11 @@ export namespace AutoMovieMotionProp {
       (bone: (typeof props.entity.rig.bones)[number]): number =>
         moved.findIndex(({ link }: IMoved<Link>): boolean => link === bone.bone),
     );
+    const whole: IAutoMovieArticulatedRigReader.IDemand = rig.demand();
+    // The places of the moved links' values, in the rig's order.
+    const order: number[] = slots.flatMap((slot: number, at: number): number[] =>
+      slot < 0 ? [] : [at],
+    );
     // The track ends once each, in time order.
     const ends: number[] = moved
       .flatMap(({ list }: IMoved<Link>): number[] =>
@@ -216,12 +221,13 @@ export namespace AutoMovieMotionProp {
           span.start + ((span.end - span.start) * step) / pieces;
         const values: number[] = valuesAt(t);
         try {
-          rig.read(
+          whole.read(
             undefined,
             undefined,
             slots.map((slot: number): number | undefined =>
               slot < 0 ? undefined : values[slot],
             ),
+            order,
           );
         } catch (error) {
           if (!(error instanceof RangeError)) throw error;

@@ -6,10 +6,10 @@ import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
  */
 export interface IHumanTrackKeys {
   /* The action second it starts to write. */
-  from: number;
+  start: number;
 
   /* The action second it stops. */
-  to: number;
+  end: number;
 
   /* Its weight's keys; full weight when absent. */
   weight?: readonly AutoMovieEngineMotionKeyCurve.IKey[];

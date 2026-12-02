@@ -19,6 +19,7 @@ export namespace AutoMovieArchetypeQuadrupedMotion {
   export function prepareSwing(): (u: number) => ISwingResult {
     const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    // Sample the existing quintic by its first-half value and exact time symmetry.
     function progress(u: number): number {
       return u <= 0.5 ? share(u) : 1 - share(1 - u);
     }
@@ -41,17 +42,16 @@ export namespace AutoMovieArchetypeQuadrupedMotion {
    *
    * @param species Gait table supplying pitch range and timing mode.
    * @param stride Gait and lead for the stride being evaluated.
-   * @param phase Normalized phase from the left forefoot's landing.
    * @param duty Planted share of the stride for support timing.
-   * @returns The signed pitch at that phase.
+   * @returns The reader of the normalized phase from the left forefoot's
+   *   landing: the signed pitch at that phase.
    * @throws {AutoMovieArchetypeRefusal} If the species has no such gait.
    */
-  export function nod(
+  export function prepareNod(
     species: AutoMovieArchetypeQuadruped.ISpecies,
     stride: AutoMovieArchetypeQuadrupedGait.IStride,
-    phase: number,
     duty: number,
-  ): number {
+  ): (phase: number) => number {
     const head: AutoMovieArchetypeQuadrupedGait.IGait["nod"] =
       AutoMovieArchetypeQuadrupedGait.of(species, stride.gait).nod;
     const half: number = head.range / 2;
@@ -63,10 +63,9 @@ export namespace AutoMovieArchetypeQuadrupedMotion {
             stride,
             stride.lead === "left" ? "leftFore" : "rightFore",
           );
-    return AutoMovieEngineMotionStride.headPitch(
+    return AutoMovieEngineMotionStride.prepareHeadPitch(
       head.timing,
       half,
-      phase,
       reference,
     );
   }
@@ -79,13 +78,4 @@ export namespace AutoMovieArchetypeQuadrupedMotion {
     /** Clearance share, one at mid-swing and zero at lift-off and landing. */
     rise: number;
   }
-}
-
-/*
- * Sample the existing quintic by its first-half value and exact time symmetry.
- */
-function progress(u: number): number {
-  return u <= 0.5
-    ? AutoMovieEngineMotionSampling.minimumJerk(u).s
-    : 1 - AutoMovieEngineMotionSampling.minimumJerk(1 - u).s;
 }

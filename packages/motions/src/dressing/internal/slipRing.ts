@@ -109,14 +109,14 @@ function planSlipRing(
     entity: params.partner,
     site: fingertipSite,
   };
-  const seated: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
+  const seated: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
     context,
-    { target: seat, seconds: 0 },
-  );
-  const fingertip: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
-    target: tip,
-    seconds: 0,
-  }).position;
+    { target: seat },
+  )(0);
+  const fingertip: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(
+    context,
+    { target: tip },
+  )(0).position;
   const axial: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     fingertip,
     seated.position,
@@ -133,11 +133,10 @@ function planSlipRing(
   const destination: IAutoMovieMotionHumanCustodyWear = {
     type: "wear",
     on: seat,
-    offset: AutoMovieMotionHumanFrame.relative(context, {
+    offset: AutoMovieMotionHumanFrame.prepareRelative(context, {
       target: aligned,
       in: seat,
-      seconds: 0,
-    }),
+    })(0),
   };
   // The steadying palm under the partner's forearm, halfway along it.
   const segment: IAutoMovieMotionFrameTargetSegment = {
@@ -149,30 +148,29 @@ function planSlipRing(
   const forearm: IAutoMovieMotionFrameTargetSegment = {
     ...segment,
     face: underside(
-      AutoMovieMotionHumanFrame.at(context, {
-        target: segment,
-        seconds: 0,
-      }).rotation,
+      AutoMovieMotionHumanFrame.prepareAt(context, { target: segment })(0)
+        .rotation,
     ),
   };
 
-  const ringReach: number = AutoMovieMotionHumanReach.measure(context, {
+  const ringReach: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: side === "left" ? "leftArm" : "rightArm",
     side,
     target: seat,
-    seconds: 0,
     effector: { type: "held", prop: params.prop, site: "wear" },
-  }).travel;
+  })(0).travel;
   const freedom: IAutoMovieMotionContactFreedomSlab | undefined = ringRoll(
     context,
     side,
   );
-  const steadyReach: number = AutoMovieMotionHumanReach.measure(context, {
-    limb: steady === "left" ? "leftArm" : "rightArm",
-    side: steady,
-    target: forearm,
-    seconds: 0,
-  }).travel;
+  const steadyReach: number = AutoMovieMotionHumanReach.prepareMeasure(
+    context,
+    {
+      limb: steady === "left" ? "leftArm" : "rightArm",
+      side: steady,
+      target: forearm,
+    },
+  )(0).travel;
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [

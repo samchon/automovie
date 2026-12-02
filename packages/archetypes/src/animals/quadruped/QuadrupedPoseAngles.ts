@@ -69,6 +69,7 @@ export function QuadrupedPoseAngles(
     throw new RangeError(
       "Quadruped pose lowering requires the reader's actual rig",
     );
+  const whole: IAutoMovieArticulatedRigReader.IDemand = reader.demand();
   const axialNames: ReadonlySet<string> = new Set([
     "trunk",
     "hindquarters",
@@ -90,7 +91,7 @@ export function QuadrupedPoseAngles(
     >,
     axial?: ReadonlyMap<QuadrupedPosePlan.Axial, QuadrupedPosePlan.Goal>,
   ): QuadrupedPosePlan.IState {
-    const placed: readonly (IAutoMovieTransform | undefined)[] = reader.read(
+    const placed: readonly (IAutoMovieTransform | undefined)[] = whole.read(
       undefined,
       root,
     );
@@ -194,6 +195,6 @@ export function QuadrupedPoseAngles(
         );
       current[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] = desired;
     }
-    return { joints, frames: reader.read(joints, root) };
+    return { joints, frames: whole.read(joints, root) };
   }
 }

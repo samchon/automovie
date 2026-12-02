@@ -180,7 +180,7 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanBase.IProps<string>,
   ): IAutoMovieMotionHumanPreparedPart {
     if (context.carrier !== undefined) return prepareHumanPart({});
-    const duration: number = props.phases.end;
+    const end: number = props.phases.end;
     const pose: IAutoMoviePose = context.entry.pose;
     // A displayed pose with no root stands at the entry posture's root and
     // heading, the frame the evaluator places a posture in.
@@ -194,16 +194,16 @@ export namespace AutoMovieMotionHumanBase {
     return prepareHumanPart({
       tracks: [
         prepareHumanRootTrack({
-          from: 0,
-          to: duration,
+          start: 0,
+          end,
           position: [{ type: "stop", time: 0, value: root.position }],
           rotation: [{ type: "stop", time: 0, value: root.rotation }],
         }),
         ...pose.joints.map(
           (joint: IAutoMovieJointPose): IAutoMovieMotionHumanPreparedJoint =>
             prepareHumanJointTrack({
-              from: 0,
-              to: duration,
+              start: 0,
+              end,
               bone: joint.bone,
               angles: [
                 {
@@ -714,7 +714,7 @@ export namespace AutoMovieMotionHumanBase {
     // stands; the stance refuses a drop it would land faster than gravity.
     if (context.entry.base.kind !== "airborne") expect(context, "standing");
     return prepareStandPart(context, {
-      duration: props.phases.end,
+      end: props.phases.end,
       ...(props.side === undefined ? {} : { side: props.side }),
       ...(props.sway === undefined ? {} : { sway: props.sway }),
       ...(props.on === undefined ? {} : { on: props.on }),
@@ -968,7 +968,7 @@ export namespace AutoMovieMotionHumanBase {
         reason: `the window closes at ${end.toFixed(3)} s, not after it opens at ${start.toFixed(3)} s`,
         fix: "name a closing instant later than the opening one",
       });
-    const duration: number = props.phases.end;
+    const last: number = props.phases.end;
     const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
     // The entry's root in the frame as the frame stands at `from`, and each
     // via point in the frame as it stands at the via point's own second.
@@ -1013,8 +1013,8 @@ export namespace AutoMovieMotionHumanBase {
         readonly [number, number, number],
       ]): IAutoMovieMotionHumanPreparedJoint =>
         prepareHumanJointTrack({
-          from: start,
-          to: duration,
+          start,
+          end: last,
           weight,
           bone,
           angles: [
@@ -1031,8 +1031,8 @@ export namespace AutoMovieMotionHumanBase {
       tracks: [
         ...entered(context, props).tracks,
         prepareHumanRootTrack({
-          from: start,
-          to: duration,
+          start,
+          end: last,
           input: "settle",
           position: [
             { type: "stop", time: start, value: rooted.position },

@@ -241,6 +241,15 @@ export namespace AutoMovieEngineCompositionContact {
           };
         },
       );
+
+    // The weapons each body carries, by the body's place: the body names the
+    // one it carries at a stop, among its own.
+    const carrying: readonly (readonly IStriking[])[] = input.bodies.map(
+      (body: IAutoMovieResolveContactEvents.IBody): readonly IStriking[] =>
+        weapons.filter(
+          ({ weapon }: IStriking): boolean => weapon.owner === body.id,
+        ),
+    );
     return (
       start: number,
       end: number,
@@ -339,9 +348,8 @@ export namespace AutoMovieEngineCompositionContact {
       );
       stop(best.striking, body.id, best.time);
       if (own === undefined) continue;
-      const carried: IStriking | undefined = weapons.find(
-        ({ weapon }: IStriking): boolean =>
-          weapon.id === own && weapon.owner === body.id,
+      const carried: IStriking | undefined = carrying[best.against]!.find(
+        ({ weapon }: IStriking): boolean => weapon.id === own,
       );
       if (carried === undefined)
         throw new Error(`Body ${body.id} carries no contact weapon ${own}`);

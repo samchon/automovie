@@ -217,11 +217,10 @@ export namespace treeClimbRoute {
     const arm: number = measure.upperArm + measure.forearm;
     function hands(k: number): IHold[] {
       const next: treeLimbs.IBranch | undefined = tree.branches[k + 1];
-      const feet: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+      const feet: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
         stand(tree.branches[k]!, "left").point,
         stand(tree.branches[k]!, "right").point,
-        0.5,
-      );
+      )(0.5);
       const grips: IHold[] =
         next === undefined ? [] : [grip(next, "left"), grip(next, "right")];
       if (

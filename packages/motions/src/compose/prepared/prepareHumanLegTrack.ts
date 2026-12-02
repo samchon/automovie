@@ -37,8 +37,8 @@ export function prepareHumanLegTrack(
   return {
     type: "limb",
     limb,
-    start: props.from,
-    end: props.to,
+    start: props.start,
+    end: props.end,
     ...(props.input === undefined ? {} : { input: props.input }),
     position: prepareHumanCurve({
       type: "vector",

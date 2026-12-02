@@ -14,10 +14,10 @@ import type {
   IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
-import { solveHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../compose/internal/solveHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanHandAlignment } from "../../posture/internal/alignHumanHandSurface";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 
 /*
  * Where a wearable sits once worn: its `wear` socket on the body region it goes
@@ -45,13 +45,10 @@ export namespace HumanWorn {
     const wear: IAutoMovieAffordance = socketOf(prop);
     const align: ReturnType<typeof alignment> = alignment(wear);
     const place: ReturnType<typeof preparePlaced> = preparePlaced(wear);
+    const trunk: ReturnType<typeof prepareHumanTrunkRegion> =
+      prepareHumanTrunkRegion({ body, region });
     return (posture: IAutoMovieMotionHumanPosture): IPrepareSiteResult => {
-      const at: IAutoMovieMotionHumanTrunk.IRegionResult =
-        solveHumanTrunkRegion({
-          body,
-          posture,
-          region,
-        });
+      const at: IAutoMovieMotionHumanTrunk.IRegionResult = trunk(posture);
       const aligned: IAutoMovieQuaternion = align(at, posture.yaw);
       function frame(turn: number): IAutoMovieRigidTransform {
         return place(at, aligned, turn);
@@ -81,15 +78,13 @@ export namespace HumanWorn {
     const wear: IAutoMovieAffordance = socketOf(prop);
     const align: ReturnType<typeof alignment> = alignment(wear);
     const place: ReturnType<typeof preparePlaced> = preparePlaced(wear);
+    const trunk: ReturnType<typeof prepareHumanTrunkRegion> =
+      prepareHumanTrunkRegion({ body, region });
     return (
       posture: IAutoMovieMotionHumanPosture,
       turn: number,
     ): IAutoMovieRigidTransform => {
-      const at: IAutoMovieMotionHumanTrunk.IRegionResult = solveHumanTrunkRegion({
-        body,
-        posture,
-        region,
-      });
+      const at: IAutoMovieMotionHumanTrunk.IRegionResult = trunk(posture);
       return place(at, align(at, posture.yaw), turn);
     };
   }
@@ -162,10 +157,11 @@ function alignment(
       normal: AutoMovieEngineVector3.scale(at.normal, -1),
       forward: along
         ? { x: 0, y: 1, z: 0 }
-        : humanFramePoint(
-            { origin: { x: 0, y: 0, z: 0 }, yaw },
-            { x: 0, y: 0, z: 1 },
-          ),
+        : prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw })({
+            x: 0,
+            y: 0,
+            z: 1,
+          }),
     });
 }
 
@@ -188,7 +184,7 @@ function preparePlaced(
   ): IAutoMovieRigidTransform => {
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.fromAxisAngle(at.normal, turn),
+        AutoMovieEngineQuaternion.prepareAxisAngle(at.normal)(turn),
         aligned,
       ),
     );

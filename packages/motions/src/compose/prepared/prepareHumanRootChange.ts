@@ -56,8 +56,8 @@ export function prepareHumanRootChange(
     )
     ? [
         prepareHumanRootTrack({
-          from: start,
-          to: end,
+          start,
+          end,
           blend: "add",
           position: moves,
           rotation: turns,

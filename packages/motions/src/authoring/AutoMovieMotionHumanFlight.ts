@@ -241,8 +241,8 @@ export namespace AutoMovieMotionHumanFlight {
     return prepareHumanPart({
       tracks: [
         prepareHumanRootTrack({
-          from: start,
-          to: end,
+          start,
+          end,
           position: times.map(
             (
               time: number,

@@ -114,14 +114,14 @@ function act(
 
   // The vessel tips toward its lip: its axis turns by the tilt from vertical
   // toward the lip's horizontal side, as the hand holds it at the entry.
-  const lip: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
-    target: { type: "site", entity: p.source, site: "lip" },
-    seconds: 0,
-  });
-  const body: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(context, {
-    target: { type: "root", entity: p.source },
-    seconds: 0,
-  });
+  const lip: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
+    context,
+    { target: { type: "site", entity: p.source, site: "lip" } },
+  )(0);
+  const body: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
+    context,
+    { target: { type: "root", entity: p.source } },
+  )(0);
   const outward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     lip.position,
     body.position,
@@ -173,26 +173,24 @@ function prepareLiquid(
   plan: Pick<IAutoMovieMotionHumanActionPlan, "end" | "events">,
 ): (t: number) => IAutoMovieMotionHumanPour.ILiquid {
   volumes(params);
-  const share = (name: string): number | null =>
+  const ratioOf = (name: string): number | null =>
     plan.events.find(
       (event: IAutoMovieMotionEvent): boolean => event.name === name,
     )?.ratio ?? null;
-  const from: number | null = share("flowStart");
-  const to: number | null = share("flowEnd");
+  const startRatio: number | null = ratioOf("flowStart");
+  const endRatio: number | null = ratioOf("flowEnd");
   const flow: IFlow | undefined =
     plan.end <= 0 ||
-    from === null ||
-    to === null ||
-    from < 0 ||
-    to <= from ||
-    to > 1
+    startRatio === null ||
+    endRatio === null ||
+    startRatio < 0 ||
+    endRatio <= startRatio ||
+    endRatio > 1
       ? undefined
-      : { start: plan.end * from, end: plan.end * to };
-  const length: number | undefined =
-    flow === undefined ? undefined : flow.end - flow.start;
+      : { start: plan.end * startRatio, end: plan.end * endRatio };
   const room: number = params.capacityMl - params.targetMl;
   return (t: number): IAutoMovieMotionHumanPour.ILiquid => {
-    if (flow === undefined || length === undefined)
+    if (flow === undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "time",
@@ -202,7 +200,7 @@ function prepareLiquid(
       });
     const amount: number =
       params.transferMl *
-      Math.max(0, Math.min(1, (t - flow.start) / length));
+      Math.max(0, Math.min(1, (t - flow.start) / (flow.end - flow.start)));
     const caught: number = Math.min(amount, room);
     return {
       sourceMl: params.sourceMl - amount,
@@ -232,7 +230,9 @@ function admit(p: IAutoMovieMotionHumanPour.IParams, tempo: number): void {
     p.timing.right,
     p.timing.retreat,
   ];
-  if (stages.some((seconds: number): boolean => seconds < 0.2 || seconds > 3))
+  if (
+    stages.some((duration: number): boolean => duration < 0.2 || duration > 3)
+  )
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "timing",
@@ -241,7 +241,7 @@ function admit(p: IAutoMovieMotionHumanPour.IParams, tempo: number): void {
       reason: "each of the five stages needs 0.2 to 3 seconds",
       fix: "lengthen or shorten the stage out of range",
     });
-  const total: number = stages.reduce((sum, seconds) => sum + seconds, 0);
+  const total: number = stages.reduce((sum, duration) => sum + duration, 0);
   if (total > 10 || tempo <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -375,13 +375,10 @@ function recipient(
       target.subject,
       "the distinct recipient needs a fixed rigid mouth socket and a rim lip",
     );
-  const opening: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.at(
-    context,
-    {
+  const opening: IAutoMovieRigidTransform =
+    AutoMovieMotionHumanFrame.prepareAt(context, {
       target: { type: "site", entity: subject, site: "mouth" },
-      seconds: 0,
-    },
-  );
+    })(0);
   const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     edge.frame.translation,
     mouth.frame.translation,

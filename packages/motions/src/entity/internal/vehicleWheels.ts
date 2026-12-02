@@ -61,7 +61,9 @@ export namespace vehicleWheels {
     trajectory: IAutoMovieMotionTrajectory.IPlan,
   ): IPrepared<Link> {
     const frames: readonly (IAutoMovieTransform | undefined)[] =
-      AutoMovieEngineKinematics.prepareArticulatedRig(entity.rig).read();
+      AutoMovieEngineKinematics.prepareArticulatedRig(entity.rig)
+        .demand()
+        .read();
     const grid: vehicleRoll.IPreparedGrid = vehicleRoll.prepareGrid(trajectory);
     // Each wheel's joint, its signed roll and the path it covers.
     const rolling: IRolling<Link>[] = wheels.map(

@@ -380,8 +380,8 @@ export namespace AutoMovieMotionHumanFoot {
         prepareHumanLimbTrack({
           body: context.body,
           limb: `${props.side}Leg`,
-          from: start,
-          to: end,
+          start,
+          end,
           command: "AutoMovieMotionHumanFoot.keep",
           ...(context.work === undefined ? {} : { work: context.work }),
           keys: [start, end].map(
@@ -761,8 +761,8 @@ function turned<Instant extends string>(
       prepareHumanLimbTrack({
         body: context.body,
         limb: `${props.side}Leg`,
-        from: stops[0]!,
-        to: stops[stops.length - 1]!,
+        start: stops[0]!,
+        end: stops[stops.length - 1]!,
         command: turning.command,
         ...(context.work === undefined ? {} : { work: context.work }),
         keys: times.map(

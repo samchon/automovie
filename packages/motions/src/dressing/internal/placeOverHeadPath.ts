@@ -243,11 +243,10 @@ export namespace placeOverHeadPath {
     const throat: IAutoMovieVector3 = region("throat").point;
     const chest: IAutoMovieMotionHumanStrikingBody.IRegionResult =
       region("sternum");
-    const neck: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const neck: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       nape,
       throat,
-      0.5,
-    );
+    )(0.5);
     const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(crown, neck),
     );
@@ -524,11 +523,11 @@ export namespace placeOverHeadPath {
     const aligned: ReturnType<typeof prepareAligned> = prepareAligned(a.pivot);
     const from: IAutoMovieVector3 = pivotOf(a.frame);
     const to: IAutoMovieVector3 = pivotOf(b.frame);
-    return (u: number): IAutoMovieRigidTransform =>
-      aligned(
-        AutoMovieEngineQuaternion.slerp(a.frame.rotation, b.frame.rotation, u),
-        AutoMovieEngineVector3.lerp(from, to, u),
-      );
+    const turn: (u: number) => IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.prepareSlerp(a.frame.rotation, b.frame.rotation);
+    const slide: (u: number) => IAutoMovieVector3 =
+      AutoMovieEngineVector3.prepareLerp(from, to);
+    return (u: number): IAutoMovieRigidTransform => aligned(turn(u), slide(u));
   }
 }
 

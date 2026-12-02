@@ -16,13 +16,13 @@ export interface IHumanLegKeys {
   keys: readonly IHumanLegKey[];
 
   /* The second the track starts to write. */
-  from: number;
+  start: number;
 
   /* The second it stops. */
-  to: number;
+  end: number;
 
   /*
-   * The second, after `from`, the knee is back in its own plane; it keeps the
+   * The second, after `start`, the knee is back in its own plane; it keeps the
    * entry's throughout when absent.
    */
   settled?: number;

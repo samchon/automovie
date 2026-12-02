@@ -70,9 +70,23 @@ export function seatLadderAccessGrips(
     AutoMovieHumanSide,
     ReturnType<typeof prepareHumanHandTargetFrame>
   > = { left: rail("left"), right: rail("right") };
-  const offsets: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: HumanHand.offset(body, "left", "grip").point,
-    right: HumanHand.offset(body, "right", "grip").point,
+  const wrists: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof prepareHumanArmTargetFromWrist>
+  > = {
+    left: prepareHumanArmTargetFromWrist(
+      HumanHand.prepareOffset(body, "left", "grip")().point,
+    ),
+    right: prepareHumanArmTargetFromWrist(
+      HumanHand.prepareOffset(body, "right", "grip")().point,
+    ),
+  };
+  const bends: Record<
+    AutoMovieHumanSide,
+    ReturnType<typeof AutoMovieMotionHumanBend.prepareHang>
+  > = {
+    left: AutoMovieMotionHumanBend.prepareHang(body, "left"),
+    right: AutoMovieMotionHumanBend.prepareHang(body, "right"),
   };
   // The route's own wrist and elbow over an easing window, which the hand
   // eases from or into: solved here at knots AutoKnots places over the window
@@ -88,15 +102,13 @@ export function seatLadderAccessGrips(
     end: number,
   ): (t: number) => number[] {
     function bonesAt(t: number): IAutoMovieResolvedBones {
-      return body.poseResolution.resolveMap(
-        resolveHumanPosture(body, plan.posture(t)).pose,
-      );
+      return body.poseResolution.resolveMap(resolve(plan.posture(t)).pose);
     }
     const first: IAutoMovieQuaternion =
       bonesAt(start)[ARMS[side].hand]!.worldRotation;
     return prepareHumanSampledTrajectory({
-      from: start,
-      to: end,
+      start,
+      end,
       sample: (t: number): number[] => {
         const bones: IAutoMovieResolvedBones = bonesAt(t);
         const wrist: IAutoMovieResolvedBone = bones[ARMS[side].hand]!;
@@ -145,7 +157,7 @@ export function seatLadderAccessGrips(
         (start + end) / 2,
       );
       const shoulder: IAutoMovieVector3 = body.poseResolution.resolveMap(
-        resolveHumanPosture(body, middle).pose,
+        resolve(middle).pose,
       )[ARMS[side].upper]!.worldPosition;
       const behind: boolean =
         AutoMovieEngineVector3.dot(
@@ -163,14 +175,12 @@ export function seatLadderAccessGrips(
         leave,
         onto: hand(side, start - prepare, start),
         off: hand(side, end, end + leave),
-        target:
-          grip.rung === undefined
-            ? rung
-            : hangHands(
-                body,
-                grip.rung.normal,
-                AutoMovieEngineVector3.scale(grip.rung.axis, -1),
-              ),
+        target: (grip.rung === undefined
+          ? rung
+          : hands(
+              grip.rung.normal,
+              AutoMovieEngineVector3.scale(grip.rung.axis, -1),
+            ))(side),
       };
     });
   }
@@ -179,12 +189,19 @@ export function seatLadderAccessGrips(
     right: schedule("right"),
   };
   // A seat holds the hand from `start - prepare` to `end + leave`, the end out.
+  // The windows of one hand are in order and do not meet, so the seat is the
+  // last one opened at `t`, if `t` is before its close.
   function index(side: AutoMovieHumanSide): (t: number) => ISeat | undefined {
-    return (t: number): ISeat | undefined =>
-      tracks[side].find(
-        (seat: ISeat): boolean =>
-          seat.start - seat.prepare <= t && t < seat.end + seat.leave,
+    const seats: readonly ISeat[] = tracks[side];
+    const opened: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        seats.length,
+        (i: number): number => seats[i]!.start - seats[i]!.prepare,
       );
+    return (t: number): ISeat | undefined => {
+      const seat: ISeat | undefined = seats[opened(t) - 1];
+      return seat !== undefined && t < seat.end + seat.leave ? seat : undefined;
+    };
   }
   const activeTrack: Record<AutoMovieHumanSide, ReturnType<typeof index>> = {
     left: index("left"),
@@ -201,17 +218,16 @@ export function seatLadderAccessGrips(
       const active: ISeat | undefined = activeTrack[side](t);
       if (active === undefined || active.behind) continue;
       const target: IAutoMovieHumanLimbGoal = active.grip.rail
-        ? humanArmTargetFromWrist(
+        ? wrists[side](
             rails[side](posture).place(active.grip.point),
-            AutoMovieMotionHumanBend.arm(body, posture, side, "hang"),
-            offsets[side],
+            bends[side](posture),
           )
-        : active.target(side, posture, active.grip.point);
+        : active.target(posture, active.grip.point);
       if (active.start <= t && t < active.end) {
         limbs[arm] = { ...target, planted: true };
         continue;
       }
-      const weight: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+      const weight: number = share(
         t < active.start
           ? 1 - (active.start - t) / active.prepare
           : 1 - (t - active.end) / active.leave,
@@ -228,13 +244,12 @@ export function seatLadderAccessGrips(
       const elbow: IAutoMovieVector3 = { x: c[7]!, y: c[8]!, z: c[9]! };
       limbs[arm] = {
         ...target,
-        point: AutoMovieEngineVector3.lerp(wrist, target.point, weight),
-        rotation: AutoMovieEngineQuaternion.slerp(
+        point: AutoMovieEngineVector3.prepareLerp(wrist, target.point)(weight),
+        rotation: AutoMovieEngineQuaternion.prepareSlerp(
           turned,
           target.rotation!,
-          weight,
-        ),
-        bend: AutoMovieEngineVector3.lerp(elbow, target.bend!, weight),
+        )(weight),
+        bend: AutoMovieEngineVector3.prepareLerp(elbow, target.bend!)(weight),
       };
     }
     return { ...posture, limbs };
@@ -284,9 +299,9 @@ type SampleRest =
  */
 interface ISeat {
   /*
-   * The prepared grip writer for this rung.
+   * The prepared grip writer of this hand for this rung.
    */
-  target: ReturnType<typeof hangHands>;
+  target: ReturnType<ReturnType<ReturnType<typeof prepareHangHands>>>;
 
   /*
    * The grip.

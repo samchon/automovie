@@ -288,8 +288,8 @@ export namespace AutoMovieMotionHumanIntercept {
             shift: IAutoMovieVector3;
           }) => IHumanLimbKey = prepareGiven(context, hand);
           return prepareHumanLimbTrack({
-            from: start,
-            to: end,
+            start,
+            end,
             weight,
             body: context.body,
             limb: hand.beneath.limb,

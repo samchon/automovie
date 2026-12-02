@@ -15,17 +15,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/humanArmTargetGoal";
 import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
 import { humanTouchStanceReaches } from "../../compose/internal/humanTouchStanceReaches";
-import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
+import { pickUpAdjustStepped } from "../../handling/internal/pickUpAdjustStepped";
 import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { placeOverHeadPath } from "./placeOverHeadPath";
 import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPoseWrist";
-import { humanTrunkPoseLeast } from "../../compose/internal/humanTrunkPoseLeast";
+import { prepareHumanTrunkPoseLeast } from "../../compose/internal/humanTrunkPoseLeast";
 
 /*
  * A neck-loop dresser's stance (`placeOverHead`): the first of standing where
@@ -69,6 +69,12 @@ export function placeOverHeadStance(
     near,
     prepareHand(body, other, grasping(path.apex)),
   ];
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const shoulderBones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    shoulders,
+  );
 
   // A stance from which both hands clear the crown: each shoulder within
   // its arm of the hand's place at the path's apex, or brought within it
@@ -80,7 +86,7 @@ export function placeOverHeadStance(
     const placed: IAutoMovieResolvedBones =
       stance === entry
         ? pose
-        : poseBones(body, resolveHumanPosture(body, stance).pose, shoulders);
+        : shoulderBones(resolve(stance).pose);
     const from: IAutoMovieMotionHumanActionContext<object> = on(stance);
     for (const { shoulder, point, wrist } of hands) {
       const miss: number =
@@ -89,10 +95,11 @@ export function placeOverHeadStance(
           point,
         ) - reach;
       if (miss <= 0) continue;
+      const least: ReturnType<typeof prepareHumanTrunkPoseLeast> =
+        prepareHumanTrunkPoseLeast(from, [wrist.side]);
       if (
         !humanTouchStanceReaches(
-          (asked: IHumanTrunkPoseWrist): number =>
-            humanTrunkPoseLeast(from, [asked]),
+          (asked: IHumanTrunkPoseWrist): number => least([asked]),
           wrist,
         )
       )
@@ -145,7 +152,7 @@ export function placeOverHeadStance(
         crowned(entry);
         return { posture: entry, stride: null };
       }
-      const stride: pickUpPosture.IStance | null = pickUpAdjust.stepped(
+      const stride: pickUpPosture.IStance | null = pickUpAdjustStepped(
         context,
         side,
         near.wrist.point,
@@ -197,7 +204,7 @@ function prepareHand(
     point: target.point,
     wrist: {
       side,
-      point: humanArmTargetGoal(body, side, target).point,
+      point: prepareHumanArmTargetGoal(body, side)(target).point,
       rotation: target.rotation,
     },
   };

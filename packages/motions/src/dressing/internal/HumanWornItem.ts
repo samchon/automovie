@@ -64,11 +64,11 @@ export namespace HumanWornItem {
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       held.frame.rotation,
     );
-    const offset: IAutoMovieVector3 = HumanHand.offset(
+    const offset: IAutoMovieVector3 = HumanHand.prepareOffset(
       body,
       side,
       "grip",
-    ).point;
+    )().point;
     const position: IAutoMovieVector3 = held.frame.position;
     return (bend: IAutoMovieVector3): ReadGrip =>
       (frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanArmTarget.ITarget => {
@@ -99,11 +99,8 @@ export namespace HumanWornItem {
     side: AutoMovieHumanSide,
     handle: IAutoMovieAffordance,
   ): ReadBend {
-    const rest: ReturnType<typeof HumanHand.offset> = HumanHand.offset(
-      body,
-      side,
-      "grip",
-    );
+    const rest: ReturnType<ReturnType<typeof HumanHand.prepareOffset>> =
+      HumanHand.prepareOffset(body, side, "grip")();
     const align: ReturnType<typeof prepareHumanHandAlignment> =
       prepareHumanHandAlignment(rest);
     return (bend: IAutoMovieVector3): ReadGrip =>

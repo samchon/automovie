@@ -7,7 +7,7 @@ import type {
 
 import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
 import { AutoMovieMotionHumanAuditTangleMargin } from "./AutoMovieMotionHumanAuditTangleMargin";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 
 /*
  * How deep two people's bodies pass into one another: the hand that sinks into
@@ -62,15 +62,12 @@ export namespace AutoMovieMotionHumanAuditPartner {
           person.body.tangle;
         const frame: AutoMovieMotionHumanAuditTangleMargin.EnteringFrame =
           AutoMovieMotionHumanAuditTangleMargin.prepareEnteringFrame(model);
+        const place: ReturnType<typeof prepareHumanColliderPlacement> =
+          prepareHumanColliderPlacement(person.body);
         const frames: AutoMovieMotionHumanAuditTangleMargin.IEnteringFrame[] =
           times.map(
             (t: number): AutoMovieMotionHumanAuditTangleMargin.IEnteringFrame =>
-              frame(
-                HumanColliderPlacement(
-                  person.body,
-                  motion.bones(person.subject, t),
-                ),
-              ),
+              frame(place(motion.bones(person.subject, t))),
           );
         return {
           person,
@@ -118,15 +115,13 @@ export namespace AutoMovieMotionHumanAuditPartner {
           recorded[index] = Math.max(recorded[index]!, depth);
           const i: number = Math.floor(index / count);
           const j: number = index % count;
-          due[index] = AutoMovieEngineSchedule.advanceGrid(
-            k,
+          due[index] = AutoMovieEngineSchedule.prepareAdvanceGrid(
             times.length - 1,
-            apart ? base : base + recorded[index]!,
             (a: number, b: number): number =>
               from.travelled[b]![i]! -
               from.travelled[a]![i]! +
               (to.travelled[b]![j]! - to.travelled[a]![j]!),
-          );
+          )(k, apart ? base : base + recorded[index]!);
           if (pair === undefined) continue;
           const found: IAutoMovieMotionHumanAuditPartner.IPair = {
             subject: from.person.subject,

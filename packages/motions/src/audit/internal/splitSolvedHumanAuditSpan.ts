@@ -77,9 +77,9 @@ function prepareRatio(
   span: IAutoMovieMotionHumanAuditMotion.ISpan,
 ): (t: number) => number {
   const { offset: start, plan }: IAutoMovieMotionHumanAuditMotion.ISpan = span;
-  const { end: duration }: IAutoMovieMotionHumanAuditMotion.ISpanPlan = plan;
+  const { end }: IAutoMovieMotionHumanAuditMotion.ISpanPlan = plan;
   return (t: number): number =>
-    duration > 0 ? Math.min(1, Math.max(0, (t - start) / duration)) : 0;
+    end > 0 ? Math.min(1, Math.max(0, (t - start) / end)) : 0;
 }
 
 /*

@@ -26,25 +26,24 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_ARMS } from "../posture/internal/HUMAN_BONES_ARMS";
-import { poseBones } from "../posture/internal/poseBones";
+import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import type { IPrepareHumanAdaptiveKnotsKnots } from "../posture/internal/IPrepareHumanAdaptiveKnotsKnots";
 import { prepareHumanAdaptiveKnots } from "../posture/internal/prepareHumanAdaptiveKnots";
 import { humanSampledKnotLimit } from "../posture/internal/humanSampledKnotLimit";
-import { resolveHumanPosture } from "../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../posture/internal/resolveHumanPosture";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import type { IHumanChainPrepared } from "../compose/internal/IHumanChainPrepared";
 import type { IHumanChainPlaced } from "../compose/internal/IHumanChainPlaced";
 import { humanChainBetween } from "../compose/internal/humanChainBetween";
-import { humanChainPlace } from "../compose/internal/humanChainPlace";
-import { humanChainWrite } from "../compose/internal/humanChainWrite";
+import { prepareHumanChainPlace } from "../compose/internal/humanChainPlace";
+import { prepareHumanChainWrite } from "../compose/internal/humanChainWrite";
 import { prepareHumanChain } from "../compose/internal/prepareHumanChain";
-import { humanClearanceSubjectsFramed } from "../compose/internal/humanClearanceSubjectsFramed";
+import { prepareHumanClearanceSubjectsFramed } from "../compose/internal/humanClearanceSubjectsFramed";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 
-import { humanColliderBones } from "../posture/internal/humanColliderBones";
 import { prepareHumanCollidersPlaced } from "../posture/internal/prepareHumanCollidersPlaced";
 import type { IHumanColliderPlacementPlaced } from "../posture/internal/IHumanColliderPlacementPlaced";
 
@@ -66,7 +65,7 @@ export namespace AutoMovieMotionHumanClearance {
    * shapes at its frame there; the scene's obstacles as prisms of their
    * footprints between their bottom and top, placed where a moving one is. Each
    * distance is the least exact convex distance over every pair of the part's
-   * and the subject's shapes (`AutoMovieEnginePhysics.physicalShapePairDistance`),
+   * and the subject's shapes (`AutoMovieEnginePhysics.preparePhysicalShapePairDistance`),
    * so a part inside a subject reads how deep it lies. The distances are listed
    * part by part, each part's subjects in the order given.
    *
@@ -86,30 +85,44 @@ export namespace AutoMovieMotionHumanClearance {
     posture: IAutoMovieMotionHumanPosture,
     t: number,
   ) => readonly IAutoMovieMotionHumanClearance.IDistance[] {
-    const carriers: readonly AutoMovieHumanoidBone[] = humanColliderBones(
-      context.body,
-    );
+    const carriers: readonly AutoMovieHumanoidBone[] =
+      context.body.colliders.bones;
     const parts: IMeasuredPart[] = props.parts.map((part) =>
       prepareMeasuredPart(context, part, props.subjects),
+    );
+    const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      context.body,
+      carriers,
+    );
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(context.body);
+    const framed: readonly (
+      | ((t: number) => readonly IAutoMovieMotionHumanColliders.IFramed[])
+      | undefined
+    )[] = props.subjects.map(
+      (
+        subject: IAutoMovieMotionHumanClearance.ISubject,
+      ):
+        | ((t: number) => readonly IAutoMovieMotionHumanColliders.IFramed[])
+        | undefined =>
+        subject.type === "own"
+          ? undefined
+          : prepareHumanClearanceSubjectsFramed(context, subject),
     );
     return (
       posture: IAutoMovieMotionHumanPosture,
       t: number,
     ): readonly IAutoMovieMotionHumanClearance.IDistance[] => {
-      const bones: IAutoMovieResolvedBones = poseBones(
-        context.body,
-        resolveHumanPosture(context.body, posture).pose,
-        carriers,
-      );
+      const bones: IAutoMovieResolvedBones = posed(resolve(posture).pose);
       const film: number = context.offset + t;
       const subjects: readonly (readonly IAutoMovieMotionHumanColliders.IFramed[])[] =
-        props.subjects.map(
+        framed.map(
           (
-            subject: IAutoMovieMotionHumanClearance.ISubject,
+            frame:
+              | ((t: number) => readonly IAutoMovieMotionHumanColliders.IFramed[])
+              | undefined,
           ): readonly IAutoMovieMotionHumanColliders.IFramed[] =>
-            subject.type === "own"
-              ? []
-              : humanClearanceSubjectsFramed(context, subject, film),
+            frame === undefined ? [] : frame(film),
         );
       return parts.flatMap(
         (measured: IMeasuredPart): IAutoMovieMotionHumanClearance.IDistance[] => {
@@ -160,7 +173,7 @@ export namespace AutoMovieMotionHumanClearance {
    * gradient (the direction that opens the gap fastest, read by central
    * differences of a rigid shift) by the margin's shortfall, and the chain
    * reaches that point from the posture so far under every joint's range
-   * (`AutoMovieEngineMotionChain.reach`, FABRIK, Aristidou and Lasenby 2011),
+   * (`AutoMovieEngineMotionChain.prepareReach`, FABRIK, Aristidou and Lasenby 2011),
    * so the joints turn as little as the reach needs. Each restoration is
    * measured again, up to `ROUNDS` times. A posture already clear is left as
    * it is, so a part moves only where a margin needs restoring. The keyed
@@ -206,9 +219,8 @@ export namespace AutoMovieMotionHumanClearance {
         reason: `the ${arm} moves on the arm planner's trajectory, which a clearance modifier after it cannot reach`,
         fix: "keep the arm clear through `Reach.arm`'s `keep`",
       });
-    const carriers: readonly AutoMovieHumanoidBone[] = humanColliderBones(
-      context.body,
-    );
+    const carriers: readonly AutoMovieHumanoidBone[] =
+      context.body.colliders.bones;
     const chains: IKeptChain[] = props.parts.map(
       (part: AutoMovieHumanoidBone): IKeptChain => {
         if (!carriers.includes(part))
@@ -238,9 +250,15 @@ export namespace AutoMovieMotionHumanClearance {
             reason: `the ${part} moves with the root, so no joint of its own keeps it clear`,
             fix: "place the root clear of the subject in the act, or keep a bone above the hips",
           });
+        const prepared: IHumanChainPrepared = prepareHumanChain(
+          context.body,
+          bones,
+        );
         return {
           ...prepareMeasuredPart(context, part, props.subjects),
-          prepared: prepareHumanChain(context.body, bones),
+          prepared,
+          place: prepareHumanChainPlace(context.body, prepared),
+          write: prepareHumanChainWrite(context.body, prepared),
           held:
             leg === null
               ? (): boolean => false
@@ -362,8 +380,8 @@ export namespace AutoMovieMotionHumanClearance {
       requested,
     );
     const knots: IPrepareHumanAdaptiveKnotsKnots = prepareHumanAdaptiveKnots({
-      from: start,
-      to: end,
+      start,
+      end,
       evaluate: (t: number): number[] => {
         const posture: IAutoMovieMotionHumanPosture = kept(entry, t);
         return bones.flatMap((bone: AutoMovieHumanoidBone): number[] =>
@@ -384,8 +402,8 @@ export namespace AutoMovieMotionHumanClearance {
           b: number,
         ): IAutoMovieMotionHumanPreparedJoint =>
           prepareHumanJointTrack({
-            from: start,
-            to: end,
+            start,
+            end,
             bone,
             blend: "replace",
             angles: knots.times.map(
@@ -444,6 +462,8 @@ interface IMeasuredPart {
  */
 interface IKeptChain extends IMeasuredPart {
   prepared: IHumanChainPrepared;
+  place: ReturnType<typeof prepareHumanChainPlace>;
+  write: ReturnType<typeof prepareHumanChainWrite>;
   held: (posture: IAutoMovieMotionHumanPosture) => boolean;
 }
 
@@ -537,6 +557,19 @@ function prepareKept(
     preferred === undefined
       ? undefined
       : prepareRestore(context.body, preferred, chains, requested);
+  const framed: readonly (
+    | ((t: number) => readonly IAutoMovieMotionHumanColliders.IFramed[])
+    | undefined
+  )[] = subjects.map(
+    (
+      subject: IAutoMovieMotionHumanClearance.ISubject,
+    ):
+      | ((t: number) => readonly IAutoMovieMotionHumanColliders.IFramed[])
+      | undefined =>
+      subject.type === "own"
+        ? undefined
+        : prepareHumanClearanceSubjectsFramed(context, subject),
+  );
   return (
     posture: IAutoMovieMotionHumanPosture,
     t: number,
@@ -544,13 +577,13 @@ function prepareKept(
     const film: number = context.offset + t;
     // Another entity's colliders do not move with this posture: read once.
     const others: readonly (readonly IAutoMovieMotionHumanColliders.IFramed[] | null)[] =
-      subjects.map(
+      framed.map(
         (
-          subject: IAutoMovieMotionHumanClearance.ISubject,
+          frame:
+            | ((t: number) => readonly IAutoMovieMotionHumanColliders.IFramed[])
+            | undefined,
         ): readonly IAutoMovieMotionHumanColliders.IFramed[] | null =>
-          subject.type === "own"
-            ? null
-            : humanClearanceSubjectsFramed(context, subject, film),
+          frame === undefined ? null : frame(film),
       );
     const safe: IRestored | IStopped = keepSafe(others, posture);
     if (!safe.success) {
@@ -594,6 +627,12 @@ function prepareRestore(
   chains: readonly IKeptChain[],
   requested: readonly AutoMovieHumanoidBone[],
 ): IRestore {
+  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    requested,
+  );
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body, requested);
   return (
     others: readonly (
       | readonly IAutoMovieMotionHumanColliders.IFramed[]
@@ -604,11 +643,7 @@ function prepareRestore(
     let now: IAutoMovieMotionHumanPosture = posture;
     for (let round: number = 0; ; ++round) {
       // Only the bones measured and moved are fitted and posed.
-      const bones: IAutoMovieResolvedBones = poseBones(
-        body,
-        resolveHumanPosture(body, now, { requested }).pose,
-        requested,
-      );
+      const bones: IAutoMovieResolvedBones = posed(resolve(now).pose);
       let worst:
         | {
             chain: IKeptChain;
@@ -675,34 +710,26 @@ function prepareRestore(
           reason: "gradient",
         };
       const away: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(gradient);
-      const placed: IHumanChainPlaced = humanChainPlace(
-        body,
-        worst.chain.prepared,
-        now,
-      );
+      const placed: IHumanChainPlaced = worst.chain.place(now);
       const tip: IAutoMovieRigidTransform = placed.frames[placed.frames.length - 1]!;
       const centre: IAutoMovieVector3 = worst.segments[0]!.pose.position;
-      const reached: IAutoMovieMotionChain.IReachResult = AutoMovieEngineMotionChain.reach({
-        chain: worst.chain.prepared.links,
-        base: placed.base,
-        parent: placed.parent,
-        point: AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.inverse(tip.rotation),
-          AutoMovieEngineVector3.subtract(centre, tip.position),
-        ),
-        target: AutoMovieEngineVector3.add(
-          centre,
-          AutoMovieEngineVector3.scale(away, worst.short + SHIFT),
-        ),
-        solver: KEEP_SOLVER,
-      });
-      now = humanChainWrite(
-        body,
-        worst.chain.prepared,
-        now,
-        placed,
-        reached.rotations,
-      );
+      const reached: IAutoMovieMotionChain.IReachResult =
+        AutoMovieEngineMotionChain.prepareReach({
+          chain: worst.chain.prepared.links,
+          point: AutoMovieEngineQuaternion.rotateVector(
+            AutoMovieEngineQuaternion.inverse(tip.rotation),
+            AutoMovieEngineVector3.subtract(centre, tip.position),
+          ),
+          solver: KEEP_SOLVER,
+        })({
+          base: placed.base,
+          parent: placed.parent,
+          target: AutoMovieEngineVector3.add(
+            centre,
+            AutoMovieEngineVector3.scale(away, worst.short + SHIFT),
+          ),
+        });
+      now = worst.chain.write(now, placed, reached.rotations);
     }
   };
 }
@@ -726,12 +753,10 @@ function least(
         for (const other of q.shapes)
           best = Math.min(
             best,
-            AutoMovieEnginePhysics.physicalShapePairDistance(
-              p.pose,
+            AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
               shape,
-              q.pose,
               other,
-            ),
+            )(p.pose, q.pose),
           );
   return best;
 }

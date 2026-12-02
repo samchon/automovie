@@ -135,7 +135,8 @@ function prepare<Id extends string, Dimension extends string>(
     AutoMovieArchetypeQuadrupedSkeleton.of(animal);
   const reader: IAutoMovieArticulatedRigReader<AutoMovieArchetypeQuadrupedBody.Bone> =
     AutoMovieEngineKinematics.prepareArticulatedRig(rig);
-  const neutral: readonly (IAutoMovieTransform | undefined)[] = reader.read();
+  const whole: IAutoMovieArticulatedRigReader.IDemand = reader.demand();
+  const neutral: readonly (IAutoMovieTransform | undefined)[] = whole.read();
   const partCarriers: Readonly<
     Record<string, AutoMovieArchetypeQuadrupedBody.Bone>
   > = {

@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { operate } from "../../affordance/internal/operate";
+import { HUMAN_OPERATE_REACH } from "../../compose/internal/HUMAN_OPERATE_REACH";
 import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { drawFromCarrierPulling } from "./drawFromCarrierPulling";
@@ -25,7 +25,7 @@ import { drawFromCarrierPulling } from "./drawFromCarrierPulling";
  * The pulled carrier's pivot. A long blade leaves its scabbard low and in front
  * as the other hand draws the scabbard back: first along its own line, the frog
  * riding the belt, by the least slide that brings the drawn wrist within
- * `operate.REACH` of the drawing arm's length from its shoulder, as far as the
+ * `HUMAN_OPERATE_REACH` of the drawing arm's length from its shoulder, as far as the
  * pulling hand can carry the throat within its own reach (both closed form: a
  * point `e` from a shoulder slid back by `r` along the line's unit direction
  * `d` lies `|e - r d|` from it, so the reach holds between the roots of `r^2 -
@@ -109,7 +109,7 @@ export function drawFromCarrierPivot(
     shoulders[AutoMovieEngineBoneIndex[`${pulled.side}UpperArm`]]!
       .worldPosition;
   const reach: number =
-    operate.REACH *
+    HUMAN_OPERATE_REACH *
     (context.body.measure.upperArm + context.body.measure.forearm);
   const drawn: IAutoMovieVector3 = wristOf(slid(travel)).position;
 

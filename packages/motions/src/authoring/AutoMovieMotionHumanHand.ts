@@ -1835,8 +1835,8 @@ function digitTracks(
   return bones.map(
     (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint =>
       prepareHumanJointTrack({
-        from: keys[0]!.time,
-        to: keys[keys.length - 1]!.time,
+        start: keys[0]!.time,
+        end: keys[keys.length - 1]!.time,
         bone,
         blend: "replace",
         angles: keys.map(

@@ -72,13 +72,12 @@ function planCoatPartner(
     type: "world",
     transform: wardrobeCollar(context, params.partner),
   };
-  const reach: number = AutoMovieMotionHumanReach.measure(context, {
+  const reach: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: side === "left" ? "leftArm" : "rightArm",
     side,
     target: collar,
-    seconds: 0,
     effector: { type: "held", prop: params.prop, site: "wear" },
-  }).travel;
+  })(0).travel;
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
@@ -107,11 +106,10 @@ function planCoatPartner(
         target: {
           type: "wear",
           on: chest,
-          offset: AutoMovieMotionHumanFrame.relative(context, {
+          offset: AutoMovieMotionHumanFrame.prepareRelative(context, {
             target: collar,
             in: chest,
-            seconds: 0,
-          }),
+          })(0),
         },
         via: "wear",
         setback: 0,

@@ -57,15 +57,16 @@ export function prepareJumpPosture(
     phase.flightEnd,
   );
   const turning: IJumpAirborneTurningTurning = prepareJumpAirborneTurning(
+    body,
     rotation,
-    phase.start,
+    phase.takeoff,
+    phase.touchdown,
     phase.end,
-    phase.duration,
     phase.settled,
     touchdownRequirement,
   );
-  const { start, end }: IJumpAirborneTurningTurning = turning;
-  const { duration, flightEnd }: IPrepareJumpPosturePhase = phase;
+  const { start, end: touchdown }: IJumpAirborneTurningTurning = turning;
+  const { end, flightEnd }: IPrepareJumpPosturePhase = phase;
   const centre: IAutoMovieVector3 = { ...phase.centre };
   const launch: IAutoMovieVector3 = { ...phase.launch };
   const fall: number = 0.5 * AutoMovieEngineGravity.STANDARD;
@@ -91,9 +92,9 @@ export function prepareJumpPosture(
   ): (t: number) => IAutoMovieMotionHumanPosture {
     const { flown, landed }: IJumpAirborneTurningReaders = turning.turned(turn);
     return (t: number): IAutoMovieMotionHumanPosture => {
-      const held: number = Math.min(duration, Math.max(0, t));
+      const held: number = Math.min(end, Math.max(0, t));
       if (held < start) return ground.pushing(held);
-      if (held < end)
+      if (held < touchdown)
         return humanPosturePreparationArticulated(flown(placed(held), held));
       return landed(ground.landed(held), held);
     };
@@ -116,17 +117,17 @@ export function prepareJumpPosture(
  */
 export interface IPrepareJumpPosturePhase {
   /*
-   * Push endpoint, action-local seconds.
+   * Take-off, the push's endpoint, action-local seconds.
    */
-  start: number;
+  takeoff: number;
   /*
    * Touchdown, action-local seconds.
    */
-  end: number;
+  touchdown: number;
   /*
-   * Complete action duration, seconds.
+   * The action's end, seconds.
    */
-  duration: number;
+  end: number;
   /*
    * The physical flight's end, seconds since take-off.
    */

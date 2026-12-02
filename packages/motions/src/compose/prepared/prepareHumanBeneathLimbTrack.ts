@@ -26,8 +26,8 @@ export function prepareHumanBeneathLimbTrack(
     keys: readonly IHumanBeneathLimbKey[],
   ): IAutoMovieMotionHumanPreparedLimb =>
     prepareHumanLimbTrack({
-      from: props.from,
-      to: props.to,
+      start: props.start,
+      end: props.end,
       ...(props.weight === undefined ? {} : { weight: props.weight }),
       body: context.body,
       limb: props.limb,

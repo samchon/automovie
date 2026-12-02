@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -211,30 +212,51 @@ export namespace AutoMovieArchetypeEquineScramble {
     const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
     const length: number = attachment.y - neutral.y;
+    // Each window's span and the search of its bounds, laid out once.
+    const spans: readonly ISpan[] = windows.map(
+      (window: IWindow): ISpan => ({
+        start: window.from,
+        end: window.to,
+        window,
+        after: AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+          window.bounds.length,
+          (index: number): number => window.bounds[index]!,
+        ),
+      }),
+    );
+    const holding: (t: number) => ISpan | undefined =
+      AutoMovieEngineKeyframeSearch.prepareFirstContaining(spans);
     return (
       t: number,
       goal: QuadrupedRidePose.IGoal,
       placement: IAutoMovieTransform,
     ): QuadrupedRidePose.IGoal => {
-      const window: IWindow | undefined = windows.find(
-        (w: IWindow): boolean => t > w.from && t < w.to,
-      );
-      if (window === undefined || footing === undefined) return goal;
+      // A window holds the seconds strictly inside both of its ends.
+      const span: ISpan | undefined = holding(t);
+      if (span === undefined || t <= span.start || footing === undefined)
+        return goal;
+      const window: IWindow = span.window;
       const active: IWindow = window;
       const ground: AutoMovieArchetypeQuadrupedFooting.IPlan = footing;
       const amount: number = share(
-        Math.min(1, (t - window.from) / window.entry, (window.to - t) / window.exit),
+        Math.min(
+          1,
+          (t - window.from) / window.entry,
+          (window.to - t) / window.exit,
+        ),
       );
       const { bounds } = window;
-      let k: number = 0;
-      while (k + 2 < bounds.length && t >= bounds[k + 1]!) k++;
+      const k: number = Math.min(
+        bounds.length - 2,
+        Math.max(0, span.after(t) - 1),
+      );
       const start: number = bounds[k]!;
       const end: number = bounds[k + 1]!;
       const middle: number = (start + end) / 2;
       function foothold(
-        at: number,
+        time: number,
       ): AutoMovieArchetypeQuadrupedFooting.ILanding {
-        const placed: IAutoMovieTransform = active.place(at);
+        const placed: IAutoMovieTransform = active.place(time);
         return ground.landing(
           AutoMovieEngineVector3.add(
             placed.translation,
@@ -297,5 +319,13 @@ export namespace AutoMovieArchetypeEquineScramble {
         fold: goal.fold + (fold - goal.fold) * amount,
       };
     };
+  }
+
+  /*
+   * A window's span, with the search of its bounds.
+   */
+  interface ISpan extends AutoMovieEngineKeyframeSearch.IInterval {
+    window: IWindow;
+    after: (t: number) => number;
   }
 }

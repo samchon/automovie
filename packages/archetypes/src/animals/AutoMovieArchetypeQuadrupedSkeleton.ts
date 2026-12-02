@@ -278,10 +278,11 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
       of(animal);
     const reader: IAutoMovieArticulatedRigReader<AutoMovieArchetypeQuadrupedBody.Bone> =
       AutoMovieEngineKinematics.prepareArticulatedRig(rig);
+    const whole: IAutoMovieArticulatedRigReader.IDemand = reader.demand();
     return apply(
       animal,
-      reader.read(),
-      reader.read(joints, root),
+      whole.read(),
+      whole.read(joints, root),
       parts,
       contacts,
     );

@@ -75,13 +75,13 @@ export function prepareHumanWalk(
             rotation: key.rotation,
           }),
         ),
-        from: start,
-        to: end,
+        start,
+        end,
         settled: start + keys[1]!.time,
       }),
       prepareHumanJointTrack({
-        from: start,
-        to: end,
+        start,
+        end,
         bone,
         blend: "replace",
         angles: keys.map(
@@ -162,8 +162,8 @@ function root(
     },
   );
   return prepareHumanRootTrack({
-    from: start,
-    to: end,
+    start,
+    end,
     position: [
       { type: "stop", time: start, value: entered },
       ...places.map(
@@ -308,8 +308,8 @@ function arm(
     const [flexion, abduction, twist] = entered ?? hung;
     const spread: number = hung[1] + (shoulder ? (arms.elbows ?? 0) : 0);
     return prepareHumanJointTrack({
-      from: start,
-      to: end,
+      start,
+      end,
       bone,
       blend: "replace",
       angles: [

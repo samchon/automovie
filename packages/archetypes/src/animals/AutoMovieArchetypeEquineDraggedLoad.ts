@@ -99,6 +99,8 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
     const depth: number = params.depth ?? 0;
     const lift: number = params.lift ?? 0;
     const raise: number = params.raise ?? 1;
+    const lifts: readonly AutoMovieArchetypeEquineDraggedLoad.ILift[] =
+      params.lifts ?? [];
     if (params.length <= 0)
       refuse("length", params.length, "the trace must be a positive length");
     if (depth < 0 || lift < 0 || raise <= 0)
@@ -120,17 +122,35 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
         `the load's declared draught exceeds the horse's ${params.capacity} N capacity`,
         params.capacity,
       );
+    // Each end's place among the horse's parts, resolved once where they enter; every sample keeps their order.
+    const draftAt: Readonly<
+      Record<AutoMovieArchetypeEquineDraggedLoad.Side, number>
+    > = {
+      left: horse.parts.findIndex(
+        (part: IAutoMovieModelPart): boolean =>
+          part.id === EquineHarness.ENDS.draft.left,
+      ),
+      right: horse.parts.findIndex(
+        (part: IAutoMovieModelPart): boolean =>
+          part.id === EquineHarness.ENDS.draft.right,
+      ),
+    };
+    const bitAt: Readonly<
+      Record<AutoMovieArchetypeEquineDraggedLoad.Side, number>
+    > = {
+      left: horse.parts.findIndex(
+        (part: IAutoMovieModelPart): boolean =>
+          part.id === EquineHarness.ENDS.bit.left,
+      ),
+      right: horse.parts.findIndex(
+        (part: IAutoMovieModelPart): boolean =>
+          part.id === EquineHarness.ENDS.bit.right,
+      ),
+    };
     const ends: IAutoMovieVector3[] = (["left", "right"] as const).map(
-      (side: AutoMovieArchetypeEquineDraggedLoad.Side): IAutoMovieVector3 => {
-        const part: IAutoMovieModelPart | undefined = horse.parts.find(
-          (candidate: IAutoMovieModelPart): boolean =>
-            candidate.id === EquineHarness.ENDS.draft[side],
-        );
-        return (
-          part?.transform?.translation ??
-          refuse("tack", horse.name, "the horse wears no breast collar")
-        );
-      },
+      (side: AutoMovieArchetypeEquineDraggedLoad.Side): IAutoMovieVector3 =>
+        horse.parts[draftAt[side]]?.transform?.translation ??
+        refuse("tack", horse.name, "the horse wears no breast collar"),
     );
     const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       ends[0]!,
@@ -149,9 +169,9 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
       load.affordance("coupling").frame.translation;
 
     // The pull point in plan, from the horse's trajectory placement.
-    function pull(seconds: number): IAutoMovieVector3 {
+    function pull(t: number): IAutoMovieVector3 {
       return AutoMovieArchetypeFrame.point(
-        ride.plan.at(seconds).placement,
+        ride.plan.at(t).placement,
         middle,
       );
     }
@@ -200,10 +220,10 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
     /*
      * The load, its placement, the traces and the share's depth at a film second.
      */
-    function at(seconds: number): AutoMovieArchetypeEquineDraggedLoad.ISample {
-      const t: number = Math.min(Math.max(seconds, 0), ride.duration);
-      const x: readonly number[] = path.at(t).x;
-      const h: IAutoMovieVector3 = pull(t);
+    function at(t: number): AutoMovieArchetypeEquineDraggedLoad.ISample {
+      const ridden: number = Math.min(Math.max(t, 0), ride.duration);
+      const x: readonly number[] = path.at(ridden).x;
+      const h: IAutoMovieVector3 = pull(ridden);
       const yaw: number = Math.atan2(h.x - x[0]!, h.z - x[1]!);
       const plane: AutoMovieArchetypeQuadrupedFooting.ISurface =
         footing === undefined
@@ -217,7 +237,7 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
         (plane.normal.x * (x[0]! - plane.point.x) +
           plane.normal.z * (x[1]! - plane.point.z)) /
           plane.normal.y;
-      const sink: number = depth - (depth + lift) * lifted(seconds);
+      const sink: number = depth - (depth + lift) * lifted(t);
       const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         turn(UP, plane.normal),
         heading((yaw * 180) / Math.PI),
@@ -238,7 +258,7 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
       const horseSample: AutoMovieArchetypeRide.ISample<
         AutoMovieArchetypeEquine.Affordance,
         AutoMovieArchetypeEquine.Dimension
-      > = ride.at(seconds);
+      > = ride.at(t);
       const traces: AutoMovieArchetypeRide.ILineState[] =
         EquineHarness.SIDES.map(
           ([
@@ -250,10 +270,8 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
             points: [
               AutoMovieArchetypeFrame.point(
                 horseSample.placement,
-                horseSample.archetype.parts.find(
-                  (part: IAutoMovieModelPart): boolean =>
-                    part.id === EquineHarness.ENDS.draft[side],
-                )!.transform!.translation,
+                horseSample.archetype.parts[draftAt[side]]!.transform!
+                  .translation,
               ),
               AutoMovieArchetypeFrame.point(placement, {
                 ...coupling,
@@ -270,13 +288,13 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
      * at, such as a ploughman's shoulder.
      */
     function lines(
-      seconds: number,
+      t: number,
       held: IAutoMovieVector3,
     ): AutoMovieArchetypeRide.ILineState[] {
       const sample: AutoMovieArchetypeRide.ISample<
         AutoMovieArchetypeEquine.Affordance,
         AutoMovieArchetypeEquine.Dimension
-      > = ride.at(seconds);
+      > = ride.at(t);
       return EquineHarness.SIDES.map(
         ([
           side,
@@ -286,10 +304,7 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
           points: [
             AutoMovieArchetypeFrame.point(
               sample.placement,
-              sample.archetype.parts.find(
-                (part: IAutoMovieModelPart): boolean =>
-                  part.id === EquineHarness.ENDS.bit[side],
-              )!.transform!.translation,
+              sample.archetype.parts[bitAt[side]]!.transform!.translation,
             ),
             { ...held },
           ],
@@ -300,11 +315,11 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
     /*
      * The share of the lift at a film second: 1 out of the ground, 0 at work.
      */
-    function lifted(seconds: number): number {
+    function lifted(t: number): number {
       let most: number = 0;
-      for (const interval of params.lifts ?? []) {
-        const up: number = profile((seconds - interval.from) / raise).s;
-        const down: number = profile((interval.to - seconds) / raise).s;
+      for (const interval of lifts) {
+        const up: number = profile((t - interval.from) / raise).s;
+        const down: number = profile((interval.to - t) / raise).s;
         most = Math.max(most, Math.min(up, down));
       }
       return most;
@@ -394,14 +409,14 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
     /** The horse ride's duration. */
     duration: number;
     /** The load at a film second, held at the ride's ends outside it. */
-    at: (seconds: number) => ISample;
+    at: (t: number) => ISample;
     /**
      * The horse's driving lines at a film second, from its bit rings to the
      * world point a walking driver holds them at, such as a ploughman's
      * shoulder they run over.
      */
     lines: (
-      seconds: number,
+      t: number,
       held: IAutoMovieVector3,
     ) => readonly AutoMovieArchetypeRide.ILineState[];
   }

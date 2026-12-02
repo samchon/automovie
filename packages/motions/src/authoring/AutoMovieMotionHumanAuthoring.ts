@@ -98,6 +98,9 @@ export namespace AutoMovieMotionHumanAuthoring {
    * @param props The phases, the base and the parts.
    * @returns The prepared motion.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: axis
+   *   `parts[i].modifiers[j].name` for a modifier named as an earlier one (give
+   *   each its own name), axis `parts[i].weapons[j].rides` for a weapon that
+   *   rides a modifier the motion lacks (name one a part adds), axis
    *   `parts[i].inputs[j].name` for one name with two frames or delays, axis
    *   `parts[i].weapons[j].id` for a repeated weapon name (name the second
    *   apart); axis `parts[i].forces[j]` for a window that leaves the motion or
@@ -109,7 +112,8 @@ export namespace AutoMovieMotionHumanAuthoring {
    *   for no event of the motion (name one in `feasible`).
    * @throws {AutoMovieMotionHumanRefusal} `affordance` (axis
    *   `parts[i].claims[j]`) for a slot two parts claim at once: claim it in one
-   *   part, or at times that do not overlap.
+   *   part, or at times that do not overlap; (axis `weapons`) for two weapons
+   *   that each carry a strike record: record the strike on one.
    */
   export function prepare(
     context: IAutoMovieMotionHumanActionContext,

@@ -3,18 +3,16 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
-import { humanColliderPlacementPlace } from "./humanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "./humanColliderPlacementPlace";
 
 /*
  * Place the profile in its original order, skipping absent posed bones.
  * Parameter body: Canonical body with unchanged rest/profile metadata.
- * Parameter bones: Current resolved bones, unchanged during this operation.
- * Returns: Fresh current placed frames borrowing the neutral shape records.
+ * Returns: The reader of fresh current placed frames from the current resolved
+ * bones, borrowing the neutral shape records.
  */
 export function prepareHumanColliderPlacement(
   body: IAutoMovieMotionHumanBody,
 ): (bones: IAutoMovieResolvedBones) => IHumanColliderPlacementPlaced[] {
-  const { segments }: IAutoMovieMotionHumanBody["colliders"] = body.colliders;
-  return (bones: IAutoMovieResolvedBones): IHumanColliderPlacementPlaced[] =>
-    humanColliderPlacementPlace(segments, bones);
+  return prepareHumanColliderPlacementPlace(body.colliders.segments);
 }

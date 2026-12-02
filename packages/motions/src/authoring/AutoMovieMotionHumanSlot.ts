@@ -44,13 +44,13 @@ export namespace AutoMovieMotionHumanSlot {
    * `entity` and `site`, the occupied site by its entity's id and its site id;
    * `role`, the use (`stand`, `seat`, `grip`, `foot`, `lean`, ...), which the
    * entity's declared slot must admit; `side`, the occupying hand (absent: the
-   * whole body); `from`, the instant the claim opens; `to`, the instant it
+   * whole body); `start`, the instant the claim opens; `end`, the instant it
    * closes, or `after` to keep the site past the action.
    *
    * Result: a part that writes no channel and reports no event or default. It
    * carries one claim (`IAutoMovieMotionSlot.IClaim`) whose holder is this
    * performer, with its `leftHand` or `rightHand` effector when `side` is
-   * given, and whose window runs from `from` to `to` (without end for
+   * given, and whose window runs from `start` to `end` (without end for
    * `after`).
    *
    * Refusals, made when the act and the performance admit the claim:
@@ -156,7 +156,7 @@ export namespace AutoMovieMotionHumanSlot {
         roll: heading.roll,
       });
       return {
-        position: seated.root(context.body, socket, heading),
+        position: seated.prepareRoot(context.body)(socket, heading),
         rotation: humanPostureHeading(heading),
       };
     }

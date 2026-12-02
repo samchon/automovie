@@ -543,12 +543,15 @@ export namespace leggedPose {
     ].filter(
 (value: Link, at: number, list: readonly Link[]): boolean => list.indexOf(value) === at,
 );
+    const carriedAt:
+      | ((
+          pose: IAutoMovieMotionPose<Link>,
+        ) => Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>>)
+      | undefined = prepared.links?.(carriedLinks);
     function carriedFrames(
       pose: IAutoMovieMotionPose<Link>,
     ): Readonly<Partial<Record<Link, IAutoMovieRigidTransform>>> {
-      return prepared.links === undefined
-        ? prepared.pose(pose).links
-        : prepared.links(pose, carriedLinks);
+      return carriedAt === undefined ? prepared.pose(pose).links : carriedAt(pose);
     }
 
     // The body at a second without its limbs and tail posed: its root, its

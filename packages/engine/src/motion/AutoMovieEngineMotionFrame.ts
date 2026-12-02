@@ -119,17 +119,10 @@ export namespace AutoMovieEngineMotionFrame {
     );
     if (target.type === "root")
       return (t: number): IAutoMovieRigidTransform => reader.root(t);
-    if (target.type === "link") {
-      const { link } = target;
-      return (t: number): IAutoMovieRigidTransform => reader.link(link, t);
-    }
-    if (target.type === "segment") {
-      const { link, share, face } = target;
-      return (t: number): IAutoMovieRigidTransform =>
-        reader.segment(link, share, face, t);
-    }
-    const { site } = target;
-    return (t: number): IAutoMovieRigidTransform => reader.site(site, t);
+    if (target.type === "link") return reader.link(target.link);
+    if (target.type === "segment")
+      return reader.segment(target.link, target.share, target.face);
+    return reader.site(target.site);
   }
 
   /**
@@ -326,8 +319,7 @@ function prepareAnalytic(
               ...(target.face === undefined ? {} : { face: target.face }),
             }
           : { type: "site", site: target.site };
-  return (t: number): IAutoMovieMotionFrameSample | null =>
-    reader.rate(rated, t);
+  return reader.rate(rated);
 }
 
 /*
@@ -353,10 +345,9 @@ function prepareTurnAbout(
       throw new RangeError(
         "a turn frame needs its from and to targets apart; fix: name two targets at different points",
       );
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
+    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
       AutoMovieEngineVector3.scale(line, 1 / length),
-      degrees,
-    );
+    )(degrees);
     return {
       position: AutoMovieEngineVector3.add(
         from,

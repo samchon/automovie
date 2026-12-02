@@ -16,7 +16,7 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
@@ -167,16 +167,14 @@ function prepareLeg(
     lower: IAutoMovieResolvedBone,
     ratio: number,
   ): IAutoMovieHumanLimbGoal => ({
-    point: AutoMovieEngineVector3.lerp(
+    point: AutoMovieEngineVector3.prepareLerp(
       foot.worldPosition,
       floor.point(ankle),
-      ratio,
-    ),
-    bend: AutoMovieEngineVector3.lerp(
+    )(ratio),
+    bend: AutoMovieEngineVector3.prepareLerp(
       lower.worldPosition,
       floor.point(knee),
-      ratio,
-    ),
+    )(ratio),
   });
 }
 
@@ -222,6 +220,12 @@ export function prepareFloorSeat(
   );
   const side: boolean = kind === "side";
   const wrist: number = 0.2 * body.measure.hand;
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const handFacing: ReturnType<typeof HumanHand.prepareRotation> =
+    HumanHand.prepareRotation("left");
+  const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(body, "left", 0.2);
   return (
     posture: IAutoMovieMotionHumanPosture,
     ratio: number,
@@ -229,7 +233,7 @@ export function prepareFloorSeat(
     if (ratio <= 0) return posture;
     const s: number = Math.min(1, ratio);
     const bones: IAutoMovieResolvedBones = frames(
-      resolveHumanPosture(body, { ...posture, limbs: {} }).pose,
+      resolve({ ...posture, limbs: {} }).pose,
     );
     const leftHip: IAutoMovieVector3 =
       bones[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition;
@@ -282,20 +286,19 @@ export function prepareFloorSeat(
         z: 0,
       });
       limbs.leftArm = {
-        point: AutoMovieEngineVector3.lerp(
-          hand.worldPosition,
-          { x: shoulder.x + aside.x, y: wrist, z: shoulder.z + aside.z },
-          s,
-        ),
-        rotation: AutoMovieEngineQuaternion.slerp(
+        point: AutoMovieEngineVector3.prepareLerp(hand.worldPosition, {
+          x: shoulder.x + aside.x,
+          y: wrist,
+          z: shoulder.z + aside.z,
+        })(s),
+        rotation: AutoMovieEngineQuaternion.prepareSlerp(
           hand.worldRotation,
-          HumanHand.rotation("left", {
+          handFacing({
             fingers: floor.direction({ x: 1, y: 0, z: 0 }),
             palm: { x: 0, y: -1, z: 0 },
           }),
-          s,
-        ),
-        bend: AutoMovieMotionHumanBend.hang(body, posture, "left", 0.2),
+        )(s),
+        bend: hang(posture),
         planted: s >= 1,
       };
     }

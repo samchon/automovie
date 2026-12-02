@@ -41,30 +41,33 @@ export namespace EquineExpressionAdmission {
    * A cue's minimum-jerk share at a second: zero outside its window, one when
    * fully held.
    * Parameter cue: The cue.
-   * Parameter seconds: The film second.
-   * Returns: The share, 0 to 1.
+   * Returns: The reader of the film second: the share, 0 to 1.
    */
-  export function envelope(cue: Held, seconds: number): number {
-    if (seconds <= cue.from || seconds >= cue.to) return 0;
-    return AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(
-        1,
-        (seconds - cue.from) / cue.ease,
-        (cue.to - seconds) / cue.ease,
-      ),
-    );
+  export function prepareEnvelope(cue: Held): (t: number) => number {
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    return (t: number): number => {
+      if (t <= cue.from || t >= cue.to) return 0;
+      return share(
+        Math.min(1, (t - cue.from) / cue.ease, (cue.to - t) / cue.ease),
+      );
+    };
   }
 
   /*
    * A target's world point at a second.
    * Parameter cue: The facing cue.
-   * Parameter seconds: The film second.
-   * Returns: The world point.
+   * Returns: The reader of the film second: the world point.
    */
-  export function target(cue: Facing, seconds: number): IAutoMovieVector3 {
-    return cue.target.kind === "point"
-      ? cue.target.point
-      : cue.target.at(seconds);
+  export function prepareTarget(
+    cue: { readonly target: AutoMovieArchetypeEquineExpressionCue.Target },
+  ): (t: number) => IAutoMovieVector3 {
+    const target: AutoMovieArchetypeEquineExpressionCue.Target = cue.target;
+    if (target.kind === "point") {
+      const point: IAutoMovieVector3 = target.point;
+      return (): IAutoMovieVector3 => point;
+    }
+    return (t: number): IAutoMovieVector3 => target.at(t);
   }
 
   /*

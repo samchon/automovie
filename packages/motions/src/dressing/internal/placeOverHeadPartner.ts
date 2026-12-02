@@ -23,7 +23,7 @@ import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHuman
  * Parameter body: The dresser's body.
  * Parameter plan: The law's plan, whose posture writes both arms' goals.
  * Parameter partner: The partner's reader.
- * Parameter start: The plan's start, film seconds.
+ * Parameter start: The plan's start on the performance's clock, seconds.
  * Returns: The plan with each arm goal's `clear` and `rests` extended by the
  * partner's segments.
  */
@@ -41,7 +41,7 @@ export function placeOverHeadPartner(
   // carriers together with the collision bones in one displayed pose.
   const collision = partner.body.colliders.bones;
   const demand = collision.filter(
-    (value, at, list): boolean => list.indexOf(value) === at,
+    (value, index, list): boolean => list.indexOf(value) === index,
   );
   for (const carrier of [
     partner.body.surfaces.regions.shoulderLeft?.bone,

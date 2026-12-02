@@ -46,8 +46,8 @@ export function prepareHumanJointChange(
   )
     ? [
         prepareHumanJointTrack({
-          from: start,
-          to: end,
+          start,
+          end,
           bone,
           blend: "add",
           angles,

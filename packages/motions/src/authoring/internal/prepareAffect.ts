@@ -62,8 +62,8 @@ function display(
       pulse.angles.map(
         ([bone, angles]: IBoneAngles): IAutoMovieMotionHumanPreparedJoint =>
           prepareHumanJointTrack({
-            from: start,
-            to: end,
+            start,
+            end,
             bone,
             blend: "add",
             angles: pulse.keys.map(([time, value]: IKey) => ({

@@ -22,11 +22,11 @@ import type {
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanSegmentPlant } from "../../perform/internal/HumanSegmentPlant";
+import { prepareFitHumanPlants } from "../../posture/internal/prepareFitHumanPlants";
 import { hipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { planProneOpening } from "./planProneOpening";
 import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
@@ -233,14 +233,17 @@ function measureOpening(
   // lintel and jambs across the full thickness rather than the centre line.
   const inverse: IAutoMovieRigidTransform["rotation"] = humanFrameTurn(-yaw);
   const envelope: IOpeningEnvelope = { left: 0, right: 0, height: 0 };
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const plant: ReturnType<typeof prepareFitHumanPlants> =
+    prepareFitHumanPlants(body);
   for (const t of [
     ...AutoMovieMotionHumanSignature.times(0, plan.end),
     plan.end,
   ]) {
     const current: IAutoMovieMotionHumanPosture = plan.posture(t);
-    const fit: IAutoMoviePose = resolveHumanPosture(body, current).pose;
-    const resolved: IAutoMoviePose = HumanSegmentPlant.fit(
-      body,
+    const fit: IAutoMoviePose = resolve(current).pose;
+    const resolved: IAutoMoviePose = plant(
       body.projection(fit),
       current.limbs,
     ).pose;

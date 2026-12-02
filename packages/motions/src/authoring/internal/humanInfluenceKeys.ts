@@ -17,7 +17,7 @@ export function humanInfluenceKeys(
   influence: IAutoMovieMotionInfluence,
 ): IHumanTrackKeys {
   const { start: start, end: end, rise, fall, peak } = influence;
-  if (peak === 1 && rise === 0 && fall === 0) return { from: start, to: end };
+  if (peak === 1 && rise === 0 && fall === 0) return { start, end };
   const keys: readonly AutoMovieEngineMotionKeyCurve.IKey[] = [
     ...(rise > 0 ? [{ type: "stop" as const, time: start, value: 0 }] : []),
     { type: "stop" as const, time: start + rise, value: peak },
@@ -25,8 +25,8 @@ export function humanInfluenceKeys(
     ...(fall > 0 ? [{ type: "stop" as const, time: end, value: 0 }] : []),
   ];
   return {
-    from: start,
-    to: end,
+    start,
+    end,
     // A key no later than the one kept before it falls away.
     weight: keys.reduce(
       (

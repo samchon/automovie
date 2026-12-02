@@ -9,7 +9,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanEffectorHand,
   IAutoMovieMotionHumanHand,
@@ -28,7 +27,7 @@ import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
-import { poseBones } from "../posture/internal/poseBones";
+import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import { prepareHumanAdaptiveKnots } from "../posture/internal/prepareHumanAdaptiveKnots";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
@@ -38,13 +37,16 @@ import { humanTracePathLength } from "../compose/internal/humanTracePathLength";
 import { humanTracePathTime } from "../compose/internal/humanTracePathTime";
 import type { IHumanTraceTimed } from "../compose/internal/IHumanTraceTimed";
 import type { IHumanTraceSize } from "../compose/internal/IHumanTraceSize";
-import { humanTraceContacts } from "../compose/internal/humanTraceContacts";
-import { humanTraceDefaulted } from "../compose/internal/humanTraceDefaulted";
+import { prepareHumanTraceContacts } from "../compose/internal/humanTraceContacts";
+import { prepareHumanTraceDefaulted } from "../compose/internal/humanTraceDefaulted";
 import { humanTraceExtremes } from "../compose/internal/humanTraceExtremes";
 import { humanTraceLimits } from "../compose/internal/humanTraceLimits";
 import { humanTracePlace } from "../compose/internal/humanTracePlace";
-import { humanTraceSurfaces } from "../compose/internal/humanTraceSurfaces";
-import { humanTraceTimed } from "../compose/internal/humanTraceTimed";
+import {
+  type IHumanTraceSurface,
+  prepareHumanTraceSurfaces,
+} from "../compose/internal/humanTraceSurfaces";
+import { prepareHumanTraceTimed } from "../compose/internal/humanTraceTimed";
 
 /**
  * Moves a hand surface along a path: writing, wiping, sawing, stirring, a
@@ -108,16 +110,16 @@ export namespace AutoMovieMotionHumanTrace {
    *
    * Inputs: `effector` is the hand surface that follows the path (the palm
    * when the surface is absent), or a held prop's site, which the hand follows
-   * rigidly; `shares` times a polyline's points instead of the hand's limits;
+   * rigidly; `ratios` times a polyline's points instead of the hand's limits;
    * `elbow` bends the arm along it; `path` is points in `frame`, metres, or a
    * circle in the frame's XZ plane; `frame` is read at every second; `contact`
    * marks the path as lying on the frame's entity, so the part opens a contact
-   * window on it; `from` and `to` are the phases' instants the path starts and
+   * window on it; `start` and `end` are the phases' instants the path starts and
    * ends at. A pen-up segment is written as points off the surface (positive
    * Y in the frame).
    *
    * Result: one limb track on the hand's arm (`leftArm` or `rightArm`) from
-   * `from` to `to`, held in the frame read live as the input
+   * `start` to `end`, held in the frame read live as the input
    * `trace.<side>`, keyed at rest at both ends and at every pen transition and
    * passing through the knots placed between them where the keyed curve would
    * stray more than a film refinement from the path (AutoKnots, Vitenti et al.
@@ -148,8 +150,8 @@ export namespace AutoMovieMotionHumanTrace {
    * @throws {AutoMovieMotionHumanRefusal} `parameter` (axis `effector`) for an
    *   effector that is neither a hand surface nor a held prop's point: for a
    *   foot or another body part, use `AutoMovieMotionHumanReach`. `parameter`
-   *   (axis `shares`) for shares that do not match the points or increase. `parameter` (axis `to`)
-   *   when `to` is not after `from`, or when the window is shorter than the
+   *   (axis `ratios`) for ratios that do not match the points or increase. `parameter` (axis `end`)
+   *   when `end` is not after `start`, or when the window is shorter than the
    *   path's time-optimal timing, with `feasible` the shortest window: lengthen
    *   the phase, or shorten the path. `parameter` (axis `path.points[i]`) for a
    *   point that repeats the one before it, or a polyline of fewer than two
@@ -163,7 +165,7 @@ export namespace AutoMovieMotionHumanTrace {
    *   refused this way although the nominal path would reach it.
    *   A key the arm cannot take refuses with the limb fit's kind, its axis
    *   under `keys[i]`.
-   * @todo A held prop's point, `shares` and `elbow` throw.
+   * @todo A held prop's point, `ratios` and `elbow` throw.
    */
   export function along<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
@@ -183,15 +185,13 @@ export namespace AutoMovieMotionHumanTrace {
     const surface: IAutoMovieMotionHumanHand.Surface = hand.surface ?? "palm";
     const begins: number = props.phases.time(props.start);
     const ends: number = props.phases.time(props.end);
-    const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
-    const traced: IHumanTraceTimed = humanTraceTimed(context, {
+    const traced: IHumanTraceTimed = prepareHumanTraceTimed(context, {
       path: props.path,
       frame: props.frame,
-      from: begins,
-      to: ends,
-      axis: "to",
+      start: begins,
+      end: ends,
+      axis: "end",
       label: String(props.end),
-      uses,
     });
     const size: IHumanTraceSize = traced.size;
     const frame: (t: number) => IAutoMovieRigidTransform = prepareHumanFrame(
@@ -206,8 +206,7 @@ export namespace AutoMovieMotionHumanTrace {
       humanTraceExtremes(traced),
       traced.points.length,
     );
-    const spans: (readonly [number, number])[] = humanTraceSurfaces(
-      traced,
+    const spans: IHumanTraceSurface[] = prepareHumanTraceSurfaces(traced)(
       begins,
       ends,
     );
@@ -217,16 +216,17 @@ export namespace AutoMovieMotionHumanTrace {
     const rests: readonly number[] = [
       begins,
       ends,
-      ...spans.flatMap(
-        ([a, b]: readonly [number, number]): number[] => [a, b],
-      ),
+      ...spans.flatMap(({ start, end }: IHumanTraceSurface): number[] => [
+        start,
+        end,
+      ]),
     ];
     const ordered: readonly number[] = [...rests].sort(
       (a: number, b: number): number => a - b,
     );
     const times: readonly number[] = prepareHumanAdaptiveKnots({
-      from: begins,
-      to: ends,
+      start: begins,
+      end: ends,
       evaluate: (t: number): readonly number[] => {
         const point: IAutoMovieVector3 = traced.local(t);
         return [point.x, point.y, point.z];
@@ -245,19 +245,19 @@ export namespace AutoMovieMotionHumanTrace {
     const input: string = side === "left" ? "trace.left" : "trace.right";
     // Whether the path rests at a key's second: the first rest at or after it
     // is that second.
-    function rested(time: number): boolean {
-      const i: number = AutoMovieEngineKeyframeSearch.firstAtOrAfter(
+    const firstAtOrAfter: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
         ordered.length,
         (index: number): number => ordered[index]!,
-        time,
       );
-      return ordered[i] === time;
+    function rested(time: number): boolean {
+      return ordered[firstAtOrAfter(time)] === time;
     }
     return prepareHumanPart({
       tracks: [
         prepareHumanLimbTrack({
-          from: begins,
-          to: ends,
+          start: begins,
+          end: ends,
           body: context.body,
           limb: side === "left" ? "leftArm" : "rightArm",
           input,
@@ -285,13 +285,11 @@ export namespace AutoMovieMotionHumanTrace {
       contacts:
         props.contact === undefined
           ? []
-          : humanTraceContacts(
+          : prepareHumanTraceContacts(
               props.frame,
               side === "left" ? "leftHand" : "rightHand",
-              spans,
-              props.phases.end,
-            ),
-      defaults: uses,
+            )(spans, props.phases.end),
+      defaults: traced.uses,
       variations: size.use === undefined ? [] : [size.use],
     });
   }
@@ -389,8 +387,8 @@ export namespace AutoMovieMotionHumanTrace {
     );
     const timed: IHumanTracePathTimed = humanTracePathTime(
       points,
-      humanTraceLimits(context, []),
-      humanTraceDefaulted(context, "contact.touch", []),
+      humanTraceLimits(context).limit,
+      prepareHumanTraceDefaulted(context)("contact.touch").value,
     );
     return Math.max(humanTracePathLength(points) / props.speed, timed.duration);
   }
@@ -455,8 +453,9 @@ function holdAt(
   count: number,
 ): IHeld {
   const left: boolean = side === "left";
-  const bones: IAutoMovieResolvedBones =
-    poseBones(context.body, context.entry.pose);
+  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body)(
+    context.entry.pose,
+  );
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     frame.rotation,
   );
@@ -466,7 +465,11 @@ function holdAt(
         ? AutoMovieEngineBoneIndex.leftHand
         : AutoMovieEngineBoneIndex.rightHand
     ]!;
-  const tip: IAutoMovieVector3 = HumanHand.frame(context.body, bones, side, surface).point;
+  const tip: IAutoMovieVector3 = HumanHand.prepareFrame(
+    context.body,
+    side,
+    surface,
+  )(bones).point;
   const shoulder: IAutoMovieVector3 =
     bones[
       left

@@ -22,8 +22,8 @@ export function prepareHumanGoalJoint(
   const find: (pose: IAutoMoviePose) => IAutoMovieJointPose =
     prepareFindPreparedJoint(bone);
   return prepareHumanJointTrack({
-    from: start,
-    to: end,
+    start,
+    end,
     bone,
     blend: "replace",
     angles: keys.map(

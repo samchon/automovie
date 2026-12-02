@@ -14,9 +14,9 @@ export function settleHumanLegAngle(
     type: "scalar",
     keys:
       props.settled === undefined
-        ? [{ type: "stop", time: props.from, value }]
+        ? [{ type: "stop", time: props.start, value }]
         : [
-            { type: "stop", time: props.from, value },
+            { type: "stop", time: props.start, value },
             { type: "stop", time: props.settled, value: 0 },
           ],
   });

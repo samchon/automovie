@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -213,18 +214,28 @@ export namespace AutoMovieArchetypeEquineBank {
   ): (t: number) => number {
     const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    const holding: (t: number) => ISpan | undefined =
+      AutoMovieEngineKeyframeSearch.prepareFirstContaining(
+        windows.map(
+          (window: IWindow): ISpan => ({
+            start: window.from,
+            end: window.to,
+            window,
+          }),
+        ),
+      );
     return (t: number): number => {
-      for (const window of windows) {
-        if (t <= window.from || t >= window.to) continue;
-        return share(
-          Math.min(
-            1,
-            (t - window.from) / window.entry,
-            (window.to - t) / window.exit,
-          ),
-        );
-      }
-      return 0;
+      // A slide holds the seconds strictly inside both of its ends.
+      const span: ISpan | undefined = holding(t);
+      if (span === undefined || t <= span.start) return 0;
+      const window: IWindow = span.window;
+      return share(
+        Math.min(
+          1,
+          (t - window.from) / window.entry,
+          (window.to - t) / window.exit,
+        ),
+      );
     };
   }
 
@@ -238,15 +249,22 @@ export namespace AutoMovieArchetypeEquineBank {
   export function preparePitch(
     windows: readonly IWindow[],
   ): (t: number) => number {
-    const shares: ((t: number) => number)[] = windows.map(
-      (window: IWindow): ((t: number) => number) => prepareShare([window]),
-    );
+    const holding: (t: number) => IPitchSpan | undefined =
+      AutoMovieEngineKeyframeSearch.prepareFirstContaining(
+        windows.map(
+          (window: IWindow): IPitchSpan => ({
+            start: window.from,
+            end: window.to,
+            window,
+            share: prepareShare([window]),
+          }),
+        ),
+      );
     return (t: number): number => {
-      for (let i: number = 0; i < windows.length; ++i) {
-        const window: IWindow = windows[i]!;
-        if (t > window.from && t < window.to) return -window.sit * shares[i]!(t);
-      }
-      return 0;
+      // A slide holds the seconds strictly inside both of its ends.
+      const span: IPitchSpan | undefined = holding(t);
+      if (span === undefined || t <= span.start) return 0;
+      return -span.window.sit * span.share(t);
     };
   }
 
@@ -387,5 +405,19 @@ export namespace AutoMovieArchetypeEquineBank {
             fold: goal.fold * (1 + STEP * amount),
           };
     };
+  }
+
+  /*
+   * A slide's span on the film clock.
+   */
+  interface ISpan extends AutoMovieEngineKeyframeSearch.IInterval {
+    window: IWindow;
+  }
+
+  /*
+   * A slide's span with the reader of its share.
+   */
+  interface IPitchSpan extends ISpan {
+    share: (t: number) => number;
   }
 }

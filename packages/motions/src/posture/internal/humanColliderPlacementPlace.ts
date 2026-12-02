@@ -17,18 +17,24 @@ import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPla
  * Returns: The reader of the placed segments from posed bones, a segment whose
  * bone is absent left out.
  */
-export function prepareHumanColliderPlacementPlace(
+export function prepareHumanColliderPlacementPlace<Prepared = undefined>(
   segments: readonly IAutoMovieMotionHumanColliders.ISegment[],
-): (bones: IAutoMovieResolvedBones) => IHumanColliderPlacementPlaced[] {
-  const indexed: readonly IIndexed[] = segments.map(
-    (segment: IAutoMovieMotionHumanColliders.ISegment): IIndexed => ({
+  prepare?: (segment: IAutoMovieMotionHumanColliders.ISegment) => Prepared,
+): (
+  bones: IAutoMovieResolvedBones,
+) => IHumanColliderPlacementPlaced<Prepared>[] {
+  const indexed: readonly IIndexed<Prepared>[] = segments.map(
+    (segment: IAutoMovieMotionHumanColliders.ISegment): IIndexed<Prepared> => ({
       segment,
       index: AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone],
+      prepared: prepare?.(segment) as Prepared,
     }),
   );
-  return (bones: IAutoMovieResolvedBones): IHumanColliderPlacementPlaced[] => {
-    const out: IHumanColliderPlacementPlaced[] = [];
-    for (const { segment, index } of indexed) {
+  return (
+    bones: IAutoMovieResolvedBones,
+  ): IHumanColliderPlacementPlaced<Prepared>[] => {
+    const out: IHumanColliderPlacementPlaced<Prepared>[] = [];
+    for (const { segment, index, prepared } of indexed) {
       const posed: IAutoMovieResolvedBone | undefined = bones[index];
       if (posed === undefined) continue;
 
@@ -54,6 +60,7 @@ export function prepareHumanColliderPlacementPlace(
           ),
         },
         shapes: segment.shapes,
+        prepared,
       });
     }
     return out;
@@ -63,7 +70,8 @@ export function prepareHumanColliderPlacementPlace(
 /*
  * A neutral segment and its bone's place in the posed list.
  */
-interface IIndexed {
+interface IIndexed<Prepared> {
   segment: IAutoMovieMotionHumanColliders.ISegment;
   index: number;
+  prepared: Prepared;
 }

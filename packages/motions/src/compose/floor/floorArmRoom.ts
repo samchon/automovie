@@ -13,7 +13,7 @@ import type {
 
 import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "../../posture/internal/HUMAN_ARM_OBSTACLE_BONES_TRUNK";
 
 /*
@@ -23,9 +23,9 @@ import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "../../posture/internal/HUMAN_ARM
  * elbow bends before the shoulder has brought the arm forward, and the forearm
  * passes through the belly; the same happens lowering into prone and into a
  * cross-legged seat. A person lets that elbow out instead. So an arm whose room
- * (`HumanArmClearance.room`) exceeds the ends' room blended by the same weight
- * takes the least turn at the shoulder and the elbow that brings it back within
- * it (`HumanArmClearance.cleared`); an arm no deeper than its ends is left as
+ * (`HumanArmClearance.prepareRoom`) exceeds the ends' room blended by the same
+ * weight takes the least turn at the shoulder and the elbow that brings it back
+ * within it (`HumanArmClearance.prepareCleared`); an arm no deeper than its ends is left as
  * blended.
  */
 
@@ -149,9 +149,8 @@ function reaches(
     const from: IAutoMovieVector3 = anchor(link);
     let out: number = 0;
     for (const shape of link.segment.shapes) {
-      const box = AutoMovieEnginePhysics.physicalShapeBounds(
+      const box = AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(
         link.segment.neutral,
-        shape,
       );
       for (const x of [box.min.x, box.max.x])
         for (const y of [box.min.y, box.max.y])
@@ -226,31 +225,41 @@ function prepareCleared(
   posture: IAutoMovieMotionHumanPosture,
   allowed: Readonly<Rooms>,
 ) => IAutoMovieMotionHumanPosture {
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const leftRoom: ReturnType<typeof HumanArmClearance.prepareRoom> =
+    HumanArmClearance.prepareRoom(body, "left");
+  const rightRoom: ReturnType<typeof HumanArmClearance.prepareRoom> =
+    HumanArmClearance.prepareRoom(body, "right");
+  const leftPosed: ReturnType<typeof HumanArmClearance.preparePosed> =
+    HumanArmClearance.preparePosed("left");
   return (
     posture: IAutoMovieMotionHumanPosture,
     allowed: Readonly<Rooms>,
   ): IAutoMovieMotionHumanPosture => {
-    const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
+    const pose: IAutoMoviePose = resolve(posture).pose;
     const leftArm: IAutoMovieMotionHumanArmClearance.IArm = armsOf(pose).left;
     const left: IAutoMovieMotionHumanArmClearance.IArm | undefined =
-      HumanArmClearance.room(body, pose, "left", leftArm) <= allowed.left
+      leftRoom(pose, leftArm) <= allowed.left
         ? undefined
-        : HumanArmClearance.cleared(body, pose, "left", leftArm, allowed.left);
+        : HumanArmClearance.prepareCleared(
+            body,
+            "left",
+            allowed.left,
+          )(pose, leftArm);
     // The right arm reads the pose the left one was written into.
     const turned: IAutoMoviePose =
-      left === undefined ? pose : HumanArmClearance.posed(pose, "left", left);
+      left === undefined ? pose : leftPosed(pose, left);
     const rightArm: IAutoMovieMotionHumanArmClearance.IArm =
       armsOf(turned).right;
     const right: IAutoMovieMotionHumanArmClearance.IArm | undefined =
-      HumanArmClearance.room(body, turned, "right", rightArm) <= allowed.right
+      rightRoom(turned, rightArm) <= allowed.right
         ? undefined
-        : HumanArmClearance.cleared(
+        : HumanArmClearance.prepareCleared(
             body,
-            turned,
             "right",
-            rightArm,
             allowed.right,
-          );
+          )(turned, rightArm);
     return left === undefined && right === undefined
       ? posture
       : {
@@ -274,12 +283,18 @@ function prepareCleared(
 function prepareRooms(
   body: IAutoMovieMotionHumanBody,
 ): (posture: IAutoMovieMotionHumanPosture) => Rooms {
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const leftRoom: ReturnType<typeof HumanArmClearance.prepareRoom> =
+    HumanArmClearance.prepareRoom(body, "left");
+  const rightRoom: ReturnType<typeof HumanArmClearance.prepareRoom> =
+    HumanArmClearance.prepareRoom(body, "right");
   return (posture: IAutoMovieMotionHumanPosture): Rooms => {
-    const pose: IAutoMoviePose = resolveHumanPosture(body, posture).pose;
+    const pose: IAutoMoviePose = resolve(posture).pose;
     const { left, right }: IArms = armsOf(pose);
     return {
-      left: HumanArmClearance.room(body, pose, "left", left),
-      right: HumanArmClearance.room(body, pose, "right", right),
+      left: leftRoom(pose, left),
+      right: rightRoom(pose, right),
     };
   };
 }
@@ -295,7 +310,8 @@ function armsOf(pose: IAutoMoviePose): IArms {
   let rightUpper: JointAngles = ZERO;
   let rightLower: JointAngles = ZERO;
   let rightHand: JointAngles = ZERO;
-  // From the last joint back, so of two of a name the first holds.
+  // A pose lists one joint of each name, so the order of the walk decides
+  // nothing; from the last joint back, of two of a name the first would hold.
   for (let place: number = pose.joints.length - 1; place >= 0; --place) {
     const joint: IAutoMoviePose["joints"][number] = pose.joints[place]!;
     const angles: JointAngles = [

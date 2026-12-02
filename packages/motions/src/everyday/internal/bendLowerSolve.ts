@@ -44,6 +44,10 @@ export function prepareBendLowerSolve(
     prepareBendLowerPitch(body, side, strategy);
   const back: number =
     strategy === "stoop" ? BEND_LOWER_STOOP_BACK * body.measure.stature : 0;
+  const lowerTo: ReturnType<typeof prepareBendLowerLower> =
+    prepareBendLowerLower(body, strategy);
+  const supportOf: ReturnType<typeof prepareHumanBalanceSupport> =
+    prepareHumanBalanceSupport(body);
   return (
     upright: IAutoMovieMotionHumanPosture,
     target: IAutoMovieVector3,
@@ -77,19 +81,14 @@ export function prepareBendLowerSolve(
         fix: "give hips for balance.by",
       });
     const sine: number = Math.sin((deg * Math.PI) / 180);
-    const key: IAutoMovieMotionHumanPosture = bendLowerLower(
-      body,
+    const key: IAutoMovieMotionHumanPosture = lowerTo(
       upright,
-      strategy,
       deg,
       1,
       lean * sine,
       lateral,
     );
-    const support: IAutoMovieMotionHumanBalance.ISupport = humanBalanceSupport(
-      body,
-      key,
-    );
+    const support: IAutoMovieMotionHumanBalance.ISupport = supportOf(key);
     const shift: HumanPhysics.SupportOffset = HumanPhysics.supportOffset(
       support,
       humanFrameForward(key.yaw),

@@ -51,8 +51,8 @@ export function prepareHumanShuffle<Instant extends string>(
         prepareHumanLegTrack(context, {
           side,
           keys: keyHumanShuffleFoot(context.body, shuffle, feet, side),
-          from: shuffle.lift,
-          to: shuffle.duration,
+          start: shuffle.lift,
+          end: shuffle.duration,
         }),
     );
   return prepareHumanPart({

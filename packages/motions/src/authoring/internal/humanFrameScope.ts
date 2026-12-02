@@ -363,29 +363,37 @@ export namespace humanFrameScope {
           ),
         };
       },
-      link: (link: string, t: number): IAutoMovieRigidTransform =>
-        placed(bone(t, link as AutoMovieHumanoidBone)),
+      link:
+        (link: string): ((t: number) => IAutoMovieRigidTransform) =>
+        (t: number): IAutoMovieRigidTransform =>
+          placed(bone(t, link as AutoMovieHumanoidBone)),
       segment: (
         link: string,
         share: number,
         face: IAutoMovieMotionFrameTargetSegment["face"],
-        t: number,
-      ): IAutoMovieRigidTransform =>
-        AutoMovieEngineRigidTransform.compose(
-          placed(bone(t, link as AutoMovieHumanoidBone)),
-          preparePointHumanLink(
-            performer.body,
-            link as AutoMovieHumanoidBone,
-          )(share, face),
-        ),
-      site: (site: string, t: number): IAutoMovieRigidTransform => {
+      ): ((t: number) => IAutoMovieRigidTransform) => {
+        const point: IAutoMovieRigidTransform = preparePointHumanLink(
+          performer.body,
+          link as AutoMovieHumanoidBone,
+        )(share, face);
+        return (t: number): IAutoMovieRigidTransform =>
+          AutoMovieEngineRigidTransform.compose(
+            placed(bone(t, link as AutoMovieHumanoidBone)),
+            point,
+          );
+      },
+      site: (site: string): ((t: number) => IAutoMovieRigidTransform) => {
         const frame: IAutoMovieHumanoidSurfaces.IFrame = surface(
           performer.body,
           site,
         );
-        return prepareSurfaced(frame)(bone(t, frame.bone));
+        const surfaced: (
+          bone: IAutoMovieResolvedBone,
+        ) => IAutoMovieRigidTransform = prepareSurfaced(frame);
+        return (t: number): IAutoMovieRigidTransform =>
+          surfaced(bone(t, frame.bone));
       },
-      rate: (): null => null,
+      rate: (): (() => null) => (): null => null,
       cycle: (): undefined => undefined,
       instant: (): undefined => undefined,
       claims: (): [] => [],
@@ -478,27 +486,40 @@ function acting(
     entity: context.subject,
     root: (film: number): IAutoMovieRigidTransform =>
       humanFrameScope.root(posture(film)),
-    link: (link: string, film: number): IAutoMovieRigidTransform =>
-      humanFrameScope.prepareLink(
+    link: (link: string): ((film: number) => IAutoMovieRigidTransform) => {
+      const read: (
+        posture: IAutoMovieMotionHumanPosture,
+      ) => IAutoMovieRigidTransform = humanFrameScope.prepareLink(
         body,
         link as AutoMovieHumanoidBone,
-      )(posture(film)),
+      );
+      return (film: number): IAutoMovieRigidTransform => read(posture(film));
+    },
     segment: (
       link: string,
       share: number,
       face: IAutoMovieMotionFrameTargetSegment["face"],
-      film: number,
-    ): IAutoMovieRigidTransform =>
-      AutoMovieEngineRigidTransform.compose(
-        humanFrameScope.prepareLink(
-          body,
-          link as AutoMovieHumanoidBone,
-        )(posture(film)),
-        preparePointHumanLink(body, link as AutoMovieHumanoidBone)(share, face),
-      ),
-    site: (site: string, film: number): IAutoMovieRigidTransform =>
-      humanFrameScope.prepareSite(body, site)(posture(film)),
-    rate: (): null => null,
+    ): ((film: number) => IAutoMovieRigidTransform) => {
+      const read: (
+        posture: IAutoMovieMotionHumanPosture,
+      ) => IAutoMovieRigidTransform = humanFrameScope.prepareLink(
+        body,
+        link as AutoMovieHumanoidBone,
+      );
+      const point: IAutoMovieRigidTransform = preparePointHumanLink(
+        body,
+        link as AutoMovieHumanoidBone,
+      )(share, face);
+      return (film: number): IAutoMovieRigidTransform =>
+        AutoMovieEngineRigidTransform.compose(read(posture(film)), point);
+    },
+    site: (site: string): ((film: number) => IAutoMovieRigidTransform) => {
+      const read: (
+        posture: IAutoMovieMotionHumanPosture,
+      ) => IAutoMovieRigidTransform = humanFrameScope.prepareSite(body, site);
+      return (film: number): IAutoMovieRigidTransform => read(posture(film));
+    },
+    rate: (): (() => null) => (): null => null,
     cycle: (): undefined => undefined,
     instant: (): undefined => undefined,
     claims: (): [] => [],
@@ -526,8 +547,10 @@ function other(
     link: (link: string): never => {
       throw new Error(`The prop ${entity} has no rig link ${link} to read`);
     },
-    site: (site: string, t: number): IAutoMovieRigidTransform => {
-      if (prop.site !== undefined) return prop.site(site, t);
+    site: (site: string): ((t: number) => IAutoMovieRigidTransform) => {
+      const own: IAutoMovieMotionHumanPropReader["site"] = prop.site;
+      if (own !== undefined)
+        return (t: number): IAutoMovieRigidTransform => own(site, t);
       // A prop placed without a site reader is rigid: its declared
       // affordance's frame rides its displayed frame.
       const declared: IAutoMovieAffordance | undefined =
@@ -536,27 +559,29 @@ function other(
         );
       if (declared === undefined)
         throw new Error(`The prop ${entity} reads no site ${site}`);
-      const frame: IAutoMovieRigidTransform = prop.frame(t);
-      return {
-        position: AutoMovieEngineVector3.add(
-          frame.position,
-          AutoMovieEngineQuaternion.rotateVector(
-            frame.rotation,
-            declared.frame.translation,
+      return (t: number): IAutoMovieRigidTransform => {
+        const frame: IAutoMovieRigidTransform = prop.frame(t);
+        return {
+          position: AutoMovieEngineVector3.add(
+            frame.position,
+            AutoMovieEngineQuaternion.rotateVector(
+              frame.rotation,
+              declared.frame.translation,
+            ),
           ),
-        ),
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
-            frame.rotation,
-            declared.frame.rotation,
+          rotation: AutoMovieEngineQuaternion.normalize(
+            AutoMovieEngineQuaternion.multiply(
+              frame.rotation,
+              declared.frame.rotation,
+            ),
           ),
-        ),
+        };
       };
     },
     segment: (link: string): never => {
       throw new Error(`The prop ${entity} has no rig link ${link} to read`);
     },
-    rate: (): null => null,
+    rate: (): (() => null) => (): null => null,
     cycle: (): undefined => undefined,
     instant: (): undefined => undefined,
     claims: (): [] => [],

@@ -23,8 +23,9 @@ import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import type { placeOverHeadPath } from "./placeOverHeadPath";
 import type { placeOverHeadStance } from "./placeOverHeadStance";
 import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPoseWrist";
-import { humanTrunkPoseLean } from "../../compose/internal/humanTrunkPoseLean";
-import { humanTrunkPoseLeast } from "../../compose/internal/humanTrunkPoseLeast";
+import { humanArmPhraseStroke } from "../../compose/internal/humanArmPhraseStroke";
+import { prepareHumanTrunkPoseLean } from "../../compose/internal/humanTrunkPoseLean";
+import { prepareHumanTrunkPoseLeast } from "../../compose/internal/humanTrunkPoseLeast";
 import { humanTrunkPoseMoving } from "../../compose/internal/humanTrunkPoseMoving";
 
 /*
@@ -65,6 +66,9 @@ export function placeOverHeadLean(
     ["relax", "end"],
   );
   const assisted: number = path.assistUntil ?? 1;
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   // A stepped stance is the base: the foot steps in over the reach and
   // back over the return, on the pick-up's minimum-jerk share
   // (`pickUpAdjust.plants`), as a touch's step is.
@@ -75,8 +79,7 @@ export function placeOverHeadLean(
       : {
           end: clock.end,
           events: [],
-          contacts: pickUpAdjust.plants(
-            stride,
+          contacts: pickUpAdjust.preparePlants(stride)(
             clock.time("ready"),
             clock.time("relax"),
             clock.end - clock.time("relax"),
@@ -93,7 +96,7 @@ export function placeOverHeadLean(
     clock,
     primitives: [side, other].map(
       (arm: AutoMovieHumanSide): IAutoMovieMotionHumanPrimitive => ({
-        ...AutoMovieMotionHumanArmPhrase.stroke({
+        ...humanArmPhraseStroke({
           body,
           clock,
           side: arm,
@@ -148,6 +151,11 @@ export function placeOverHeadLean(
   // The hinge is solved once per plan at `HINGES` + 1 evenly spaced
   // points of the path and read between them in proportion, so a
   // posture's read solves nothing.
+  const hinging: ReturnType<typeof on> = on(stance.posture);
+  const leastHeld: ReturnType<typeof prepareHumanTrunkPoseLeast> =
+    prepareHumanTrunkPoseLeast(hinging, [side]);
+  const leastBoth: ReturnType<typeof prepareHumanTrunkPoseLeast> =
+    prepareHumanTrunkPoseLeast(hinging, [side, other]);
   const keyed: readonly number[] = Array.from(
     { length: HINGES + 1 },
     (_: unknown, k: number): number => {
@@ -156,9 +164,11 @@ export function placeOverHeadLean(
       const wrists: IHumanTrunkPoseWrist[] = [
         wrist(side, holdGoal, holding(at)),
       ];
-      if (ratio <= assisted)
+      if (ratio <= assisted) {
         wrists.push(wrist(other, graspGoal, grasping(at)));
-      return humanTrunkPoseLeast(on(stance.posture), wrists);
+        return leastBoth(wrists);
+      }
+      return leastHeld(wrists);
     },
   );
   function hinged(ratio: number): number {
@@ -170,17 +180,13 @@ export function placeOverHeadLean(
   function hinge(t: number): number {
     return t < span.ready
       ? hinged(0) *
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            span.ready > 0 ? Math.max(0, t / span.ready) : 1,
-          )
+          share(span.ready > 0 ? Math.max(0, t / span.ready) : 1)
       : t < span.relax
         ? hinged(stroke(t))
-        : hinged(1) *
-          (1 -
-            AutoMovieEngineMotionSampling.minimumJerkShare(
-              Math.min(1, (t - span.relax) / rise),
-            ));
+        : hinged(1) * (1 - share(Math.min(1, (t - span.relax) / rise)));
   }
+  const lean: ReturnType<typeof prepareHumanTrunkPoseLean> =
+    prepareHumanTrunkPoseLean(body);
   const deepest: number = Math.max(...keyed);
   const leaned: IAutoMovieMotionHumanActionPlan =
     deepest > 0
@@ -191,11 +197,7 @@ export function placeOverHeadLean(
             channels?: readonly AutoMovieMotionHumanChannel[],
             projection?: IAutoMovieMotionHumanPosture.Projection,
           ): IAutoMovieMotionHumanPosture =>
-            humanTrunkPoseLean(
-              body,
-              plan.posture(t, channels, projection),
-              hinge(t),
-            ),
+            lean(plan.posture(t, channels, projection), hinge(t)),
         }
       : plan;
 

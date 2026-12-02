@@ -17,7 +17,7 @@ import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanOb
  * Parameter placement: The bed's fixed world placement, in metres and yaw degrees.
  * Parameter side: The long edge on the bed's local positive X (`left`) or negative
  * X (`right`).
- * Parameter seconds: Time seated after settling, in seconds. Defaults to one
+ * Parameter duration: Time seated after settling, in seconds. Defaults to one
  * second.
  * Returns: A chain with the sit and rise appended.
  * If the chosen edge has no seat affordance. The sit and
@@ -31,15 +31,14 @@ export function bedsidePerch(
     IBedsidePerchPlacement
   >,
   side: AutoMovieHumanSide,
-  seconds: number = 1,
+  duration: number = 1,
 ): AutoMovieMotionHumanChain {
   const edge: IAutoMovieMotionHumanSeated.ISeat =
-    AutoMovieMotionHumanObject.seat(
+    AutoMovieMotionHumanObject.prepareSeat(
       bed,
-      placement,
       side === "left" ? "leftSide" : "rightSide",
-    );
-  return chain.sit({ seat: edge, hold: seconds }).rise();
+    )(placement);
+  return chain.sit({ seat: edge, hold: duration }).rise();
 }
 
 /*

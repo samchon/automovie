@@ -76,7 +76,7 @@ import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import type { IHumanGripChoiceChosen } from "../compose/internal/IHumanGripChoiceChosen";
 import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
-import { humanOperatePlan } from "../compose/internal/humanOperatePlan";
+import { operate as operateLaw } from "../affordance/internal/operate";
 import { prepareHumanHandAlignment } from "../posture/internal/alignHumanHandSurface";
 import { alignHumanHandSurface } from "../posture/internal/alignHumanHandSurface";
 import { HumanHandShape } from "../posture/internal/HumanHandShape";
@@ -1231,7 +1231,7 @@ export namespace AutoMovieMotionHumanGrip {
     props: IAutoMovieMotionHumanOperate.IParams,
   ): IAutoMovieMotionHumanPreparedPart {
     return prepareHumanPlan(
-      planHumanAction(humanOperatePlan({ ...context, params: props })),
+      planHumanAction(operateLaw.plan({ ...context, params: props })),
     );
   }
 
@@ -2020,8 +2020,8 @@ function digitTracks(
   return bones.map(
     (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint =>
       prepareHumanJointTrack({
-        from: window.start,
-        to: window.end,
+        start: window.start,
+        end: window.end,
         weight,
         bone,
         blend: "replace",

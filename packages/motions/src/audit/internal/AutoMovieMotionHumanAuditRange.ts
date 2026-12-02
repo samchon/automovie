@@ -1,9 +1,11 @@
 import {
   AutoMovieEngineAnkleDorsiflexion,
+  AutoMovieEngineBoneNames,
   AutoMovieEngineDefaultHumanoidRom,
   AutoMovieEngineKinematics,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditRange,
@@ -20,7 +22,7 @@ import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMoti
  * and collision-free the result looks. The reading takes the displayed pose's
  * clinical joint angles at each grid instant and measures each joint against
  * the humanoid range table the pose gate enforces (`AutoMovieEngineDefaultHumanoidRom`), by
- * the gate's own scan (`AutoMovieEngineKinematics.scanJointRom`): an angle outside its interval
+ * the gate's own scan (`AutoMovieEngineKinematics.prepareScanJointRom`): an angle outside its interval
  * overshoots by its distance to the nearer bound, an angle on an axis the joint
  * does not have by its whole magnitude, and a ball joint's combined flexion and
  * abduction by what it exceeds the swing cone. A joint the table does not list
@@ -49,16 +51,32 @@ export namespace AutoMovieMotionHumanAuditRange {
       motion.end,
       rate,
     );
+    // Each bone's scan, prepared once on its constraint.
+    const scans: Partial<
+      Record<
+        AutoMovieHumanoidBone,
+        ReturnType<typeof AutoMovieEngineKinematics.prepareScanJointRom>
+      >
+    > = {};
+    for (const bone of AutoMovieEngineBoneNames) {
+      const constraint: IAutoMovieJointConstraint | undefined =
+        AutoMovieEngineDefaultHumanoidRom[bone];
+      if (constraint !== undefined)
+        scans[bone] = AutoMovieEngineKinematics.prepareScanJointRom(
+          bone,
+          constraint,
+        );
+    }
     let past: number = 0;
     for (const t of times) {
       let faulted: boolean = false;
       for (const joint of motion.pose(subject, t).joints) {
-        const constraint: IAutoMovieJointConstraint | undefined =
-          AutoMovieEngineDefaultHumanoidRom[joint.bone];
-        if (constraint === undefined) continue;
-        AutoMovieEngineKinematics.scanJointRom(
+        const scan:
+          | ReturnType<typeof AutoMovieEngineKinematics.prepareScanJointRom>
+          | undefined = scans[joint.bone];
+        if (scan === undefined) continue;
+        scan(
           joint,
-          constraint,
           (
             part: IAutoMovieScanJointRom.Part,
             _actual: number,

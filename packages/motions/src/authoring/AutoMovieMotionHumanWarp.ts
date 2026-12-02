@@ -260,8 +260,8 @@ export namespace AutoMovieMotionHumanWarp {
           ? goalAtEntry(context, held.limb, side).bend
           : null;
         return prepareHumanLimbTrack({
-          from: Math.max(start, held.start),
-          to: Math.min(end, held.end),
+          start: Math.max(start, held.start),
+          end: Math.min(end, held.end),
           body: context.body,
           limb: held.limb,
           keys: carried.map(
@@ -290,8 +290,8 @@ export namespace AutoMovieMotionHumanWarp {
     return prepareHumanPart({
       tracks: [
         prepareHumanRootTrack({
-          from: start,
-          to: end,
+          start,
+          end,
           position: keys.map(
             ({
               type,
@@ -544,8 +544,8 @@ export namespace AutoMovieMotionHumanWarp {
     return prepareHumanPart({
       tracks: [
         prepareHumanLimbTrack({
-          from: start,
-          to: end,
+          start,
+          end,
           body,
           limb,
           ...(input === undefined ? {} : { input: input.name }),

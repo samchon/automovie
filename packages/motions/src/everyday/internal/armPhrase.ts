@@ -26,28 +26,28 @@ import type {
 import { humanArmPhraseOscillate } from "../../compose/internal/humanArmPhraseOscillate";
 import { humanArmPhraseStroke } from "../../compose/internal/humanArmPhraseStroke";
 import { humanArmPhraseVisit } from "../../compose/internal/humanArmPhraseVisit";
-import { humanArmReachAttitude } from "../../compose/internal/humanArmReachAttitude";
-import { humanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
-import { humanArmTargetPoint } from "../../compose/internal/humanArmTargetPoint";
+import { prepareHumanArmReachAttitude } from "../../compose/internal/humanArmReachAttitude";
+import { prepareHumanArmTargetOrigin } from "../../compose/internal/humanArmTargetOrigin";
+import { prepareHumanArmTargetPoint } from "../../compose/internal/humanArmTargetPoint";
 import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";
+import { prepareHumanTouchEffectorAxis } from "../../compose/internal/humanTouchEffectorAxis";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionManner } from "../../compose/internal/motionManner";
 import { handToFaceMirrored } from "../../daily/internal/handToFaceMirrored";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IArmPhraseArm } from "./IArmPhraseArm";
 import { prepareArmPhraseFacing } from "./armPhraseFacing";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import { humanHeldPoint } from "../../compose/internal/humanHeldPoint";
+import { prepareHumanHeldPoint } from "../../compose/internal/humanHeldPoint";
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { prepareHumanHandDirection } from "../../posture/internal/prepareHumanHandDirection";
-import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * One arm phrase on a target: the hand visits a place, strokes along a path or
@@ -169,9 +169,8 @@ export namespace armPhrase {
       context,
       p.manner,
     );
-    const bones: IAutoMovieResolvedBones = poseBones(
+    const bones: IAutoMovieResolvedBones = preparePoseBones(
       body,
-      context.entry.pose,
       sides
         .flatMap((side: AutoMovieHumanSide): AutoMovieHumanoidBone[] => [
           ...HumanHand.frameBones(body, side, surface),
@@ -183,7 +182,7 @@ export namespace armPhrase {
             list: readonly AutoMovieHumanoidBone[],
           ): boolean => list.indexOf(value) === at,
         ),
-    );
+    )(context.entry.pose);
 
     // The target where it is at the phrase's start, for one arm: a target
     // written for the right hand reads a self region of a side on the arm's
@@ -204,15 +203,16 @@ export namespace armPhrase {
     const arms: IArmPhraseArm[] = sides.map(
       (side: AutoMovieHumanSide): IArmPhraseArm => {
         const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
-          humanArmTargetOrigin(
+          prepareHumanArmTargetOrigin(
             body,
-            bones,
-            { origin: hold.root, yaw: hold.yaw },
             side,
             surface,
-          );
+          )(bones, { origin: hold.root, yaw: hold.yaw });
         const direction: ReturnType<typeof prepareHumanHandDirection> =
           prepareHumanHandDirection(side);
+        const outward: IAutoMovieVector3 = direction("out")(hold.yaw);
+        const upward: IAutoMovieVector3 = direction("up")(hold.yaw);
+        const forward: IAutoMovieVector3 = direction("forward")(hold.yaw);
         function shift(
           o: IAutoMovieMotionHumanArmPhrase.IOffset | undefined,
         ): IAutoMovieVector3 {
@@ -221,19 +221,10 @@ export namespace armPhrase {
             : AutoMovieEngineVector3.scale(
                 AutoMovieEngineVector3.add(
                   AutoMovieEngineVector3.add(
-                    AutoMovieEngineVector3.scale(
-                      direction(hold.yaw, "out"),
-                      o.out,
-                    ),
-                    AutoMovieEngineVector3.scale(
-                      direction(hold.yaw, "up"),
-                      o.up,
-                    ),
+                    AutoMovieEngineVector3.scale(outward, o.out),
+                    AutoMovieEngineVector3.scale(upward, o.up),
                   ),
-                  AutoMovieEngineVector3.scale(
-                    direction(hold.yaw, "forward"),
-                    o.forward,
-                  ),
+                  AutoMovieEngineVector3.scale(forward, o.forward),
                 ),
                 reach,
               );
@@ -248,15 +239,16 @@ export namespace armPhrase {
         const named: IPlanArmsNamed | null =
           p.point === undefined || p.held === undefined
             ? null
-            : humanHeldPoint(motionHumanHeld(context, side, p.held), p.point);
+            : prepareHumanHeldPoint(motionHumanHeld(context, side, p.held))(
+                p.point,
+              );
         // The elbow hangs as the entry posture hangs it, the target being read
         // where it is at the phrase's start: one hint for the whole phrase.
-        const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+        const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
           body,
-          hold,
           side,
           HANG_OUT,
-        );
+        )(hold);
         const emit: ReturnType<typeof prepareHumanArmTargetTarget> =
           prepareHumanArmTargetTarget(body, side, surface, shape);
         // The working point's offset from the surface in the hand's rest axes:
@@ -266,7 +258,7 @@ export namespace armPhrase {
           named === null
             ? null
             : AutoMovieEngineVector3.add(
-                HumanHand.offset(body, side, "grip").point,
+                HumanHand.prepareOffset(body, side, "grip")().point,
                 named.point,
               );
         const offset: IAutoMovieVector3 | null =
@@ -274,7 +266,7 @@ export namespace armPhrase {
             ? null
             : AutoMovieEngineVector3.subtract(
                 gripped,
-                HumanHand.offset(body, side, surface, shape).point,
+                HumanHand.prepareOffset(body, side, surface, shape)().point,
               );
         // The hand's turn: as named; else, for a working point, the point
         // facing into the target (against its normal) with the fingers as near
@@ -285,23 +277,23 @@ export namespace armPhrase {
         // up.
         const rotation: IAutoMovieQuaternion =
           p.facing !== undefined
-            ? HumanHand.facing(side, hold.yaw, p.facing)
+            ? HumanHand.prepareFacing(side, p.facing)(hold.yaw)
             : named !== null && offset !== null && gripped !== null
               ? ((): IAutoMovieQuaternion => {
-                  const aligned: IAutoMovieQuaternion = alignHumanHandSurface(
-                    {
+                  const aligned: IAutoMovieQuaternion =
+                    prepareAlignHumanHandSurface({
                       normal: named.direction,
-                      forward: humanTouchEffectorAxis(side, "fingers"),
-                    },
-                    {
+                      forward: prepareHumanTouchEffectorAxis(side)("fingers"),
+                    })({
                       normal: AutoMovieEngineVector3.scale(aimed.normal, -1),
                       forward: { x: 0, y: 1, z: 0 },
-                    },
-                  );
-                  return humanArmReachAttitude({
+                    });
+                  return prepareHumanArmReachAttitude({
                     body,
-                    posture: hold,
                     side,
+                    name: "point",
+                  })({
+                    posture: hold,
                     bend,
                     requested: aligned,
                     axis: aimed.normal,
@@ -312,7 +304,6 @@ export namespace armPhrase {
                         place,
                         AutoMovieEngineQuaternion.rotateVector(r, gripped),
                       ),
-                    name: "point",
                   }).rotation;
                 })()
               : prepareArmPhraseFacing(side, hold.yaw)(aimed.normal);
@@ -331,7 +322,7 @@ export namespace armPhrase {
             bend,
           });
         }
-        const start: IAutoMovieVector3 = humanArmTargetPoint(hold, origin);
+        const start: IAutoMovieVector3 = prepareHumanArmTargetPoint(origin)(hold);
 
         // A stroke begins at its path's start, `from` away from the place it
         // ends on, so its preparation travels there and its retraction from
@@ -405,6 +396,8 @@ export namespace armPhrase {
         const visited: IAutoMovieMotionHumanArmTarget.ITarget = a.target(
           a.place,
         );
+        const along: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
+          AutoMovieEngineVector3.prepareLerp(begin, a.place);
         const primitive: IAutoMovieMotionHumanPrimitive =
           p.phrase === "visit"
             ? humanArmPhraseVisit({
@@ -419,9 +412,7 @@ export namespace armPhrase {
                     _t: number,
                     ratio: number,
                   ): IAutoMovieMotionHumanArmTarget.ITarget =>
-                    a.target(
-                      AutoMovieEngineVector3.lerp(begin, a.place, ratio),
-                    ),
+                    a.target(along(ratio)),
                 })
               : humanArmPhraseOscillate({
                   ...phrase,

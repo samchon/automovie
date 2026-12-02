@@ -1,11 +1,11 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
-  IAutoMovieAffordance,
-  IAutoMovieModelPart,
+  IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -16,7 +16,6 @@ import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
-import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
 import { EquineExpressionAdmission } from "./equine/EquineExpressionAdmission";
 import { EquineExpressionPose } from "./equine/EquineExpressionPose";
@@ -108,73 +107,69 @@ export namespace AutoMovieArchetypeCanineAttention {
     const rest: readonly (IAutoMovieTransform | undefined)[] =
       AutoMovieEngineKinematics.prepareArticulatedRig(
         AutoMovieArchetypeQuadrupedSkeleton.of(dog),
-      ).read();
-    const nodding: ReadonlySet<string> = new Set(species.nodding);
-    const neckContacts: ReadonlySet<string> = new Set(
-      species.noddingContacts ?? [],
+      )
+        .demand()
+        .read();
+    const prepared: EquineExpressionPose.IPrepared =
+      EquineExpressionPose.prepare(
+        dog,
+        species.nodding,
+        species.noddingContacts ?? [],
+        rest,
+      );
+    const pose: ReturnType<typeof EquineExpressionPose.preparePose> =
+      EquineExpressionPose.preparePose(prepared);
+    const inverseTrunk: IAutoMovieQuaternion =
+      AutoMovieEngineQuaternion.inverse(prepared.trunk);
+    const still: EquineHeadReach.ITurn = EquineHeadTrajectory.rest();
+    const windows: readonly IWindow[] = sorted.map(
+      (cue: IAttend): IWindow => ({
+        start: cue.from,
+        end: cue.to,
+        cue,
+        aim: EquineExpressionAdmission.prepareTarget(cue),
+      }),
     );
-    const prepared: EquineExpressionPose.IPrepared = {
-      trunk: rest[AutoMovieArchetypeQuadrupedSkeleton.INDEX.trunk]!.rotation,
-      head: rest[AutoMovieArchetypeQuadrupedSkeleton.INDEX.head]!.rotation,
-      parts: Object.fromEntries(
-        dog.parts.map(
-          (
-            part: IAutoMovieModelPart,
-          ): [string, AutoMovieArchetypeQuadrupedBody.Bone] => [
-            part.id,
-            nodding.has(part.id) ? "head" : "trunk",
-          ],
-        ),
-      ),
-      contacts: Object.fromEntries(
-        dog.affordances.map(
-          (
-            contact: IAutoMovieAffordance,
-          ): [string, AutoMovieArchetypeQuadrupedBody.Bone] => [
-            contact.id,
-            neckContacts.has(contact.id) ? "neck" : "trunk",
-          ],
-        ),
-      ),
-    };
-
+    const find: (t: number) => IWindow | undefined =
+      AutoMovieEngineKeyframeSearch.prepareFirstContaining(windows);
     const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
       AutoMovieEngineMotionSampling.prepareMinimumJerk();
 
     function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
       const base: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(t);
-      const cue: IAttend | undefined = sorted.find(
-        (each: IAttend): boolean => t > each.from && t < each.to,
-      );
-      if (cue === undefined) return base;
+      // A window holds the seconds strictly inside both of its ends.
+      const hit: IWindow | undefined = find(t);
+      if (hit === undefined || t <= hit.start) return base;
+      const cue: IAttend = hit.cue;
       const current: readonly (IAutoMovieTransform | undefined)[] =
         AutoMovieEngineKinematics.prepareArticulatedRig(
           AutoMovieArchetypeQuadrupedSkeleton.of(base.archetype),
-        ).read();
+        )
+          .demand()
+          .read();
       const ratio: number = share(
         Math.min(1, (t - cue.from) / cue.ease, (cue.to - t) / cue.ease),
       );
       const goal: EquineHeadReach.ITurn = EquineHeadReach.face(
         bars(current),
-        EquineExpressionAdmission.local(base, target(cue, t)),
+        EquineExpressionAdmission.local(base, hit.aim(t)),
       );
-      const posed: AutoMovieArchetypeRide.IPose<Id, D> =
-        EquineExpressionPose.pose(base, current, prepared, {
-          head: {
-            turn: EquineHeadTrajectory.shown(
-              { direct: true, via: EquineHeadTrajectory.rest() },
-              EquineHeadTrajectory.rest(),
-              goal,
-              ratio,
-            ),
-            share: 1,
-          },
-          ears: {},
-          jaw: 0,
-          lip: 0,
-          roll: 0,
-          tail: { raise: 0, swing: 0 },
-        });
+      const posed: AutoMovieArchetypeRide.IPose<Id, D> = pose(base, current, {
+        head: {
+          turn: EquineHeadTrajectory.shown(
+            { direct: true, via: still },
+            still,
+            goal,
+            ratio,
+          ),
+          share: 1,
+        },
+        ears: {},
+        jaw: 0,
+        lip: 0,
+        roll: 0,
+        tail: { raise: 0, swing: 0 },
+      });
       return { ...posed, trajectory: base.trajectory };
     }
 
@@ -193,7 +188,7 @@ export namespace AutoMovieArchetypeCanineAttention {
         muzzle: 0,
         body: AutoMovieEngineQuaternion.multiply(
           current[AutoMovieArchetypeQuadrupedSkeleton.INDEX.trunk]!.rotation,
-          AutoMovieEngineQuaternion.inverse(prepared.trunk),
+          inverseTrunk,
         ),
       };
     }
@@ -227,18 +222,15 @@ export namespace AutoMovieArchetypeCanineAttention {
     };
   }
 
+  interface IWindow extends AutoMovieEngineKeyframeSearch.IInterval {
+    cue: IAttend;
+    aim: (t: number) => IAutoMovieVector3;
+  }
+
   interface ILayerInstant {
     seconds: number;
     label: string;
   }
-}
-
-// A cue's world target at a film second.
-function target(
-  cue: AutoMovieArchetypeCanineAttention.IAttend,
-  t: number,
-): IAutoMovieVector3 {
-  return cue.target.kind === "point" ? cue.target.point : cue.target.at(t);
 }
 
 function refuse(

@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 
 /*
  * The pelvis's place that keeps a standing entry's bearing sockets where they
@@ -32,14 +32,18 @@ export function prepareLieDownPelvis(
   const { left, right }: Record<AutoMovieHumanSide, number> = prepared.bearing;
   const body: IAutoMovieMotionHumanBody = prepared.body;
   const rest: IAutoMovieVector3 = body.rest[AutoMovieEngineBoneIndex.hips]!;
+  const leftSockets: ReturnType<typeof prepareHumanFootSockets> =
+    prepareHumanFootSockets(body, "left");
+  const rightSockets: ReturnType<typeof prepareHumanFootSockets> =
+    prepareHumanFootSockets(body, "right");
   return (
     posed: IAutoMovieMotionHumanPosture,
     bones: IAutoMovieResolvedBones,
   ): IAutoMovieVector3 => {
     const contact: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.add(
-        humanFootSockets(body, bones, "left")[left]!.point,
-        humanFootSockets(body, bones, "right")[right]!.point,
+        leftSockets(bones)[left]!.point,
+        rightSockets(bones)[right]!.point,
       ),
       0.5,
     );

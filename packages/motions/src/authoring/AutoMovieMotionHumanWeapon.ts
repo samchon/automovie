@@ -16,6 +16,7 @@ import type {
   IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
+  IAutoMovieMotionHumanPreparedWeapon,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanWeapon,
@@ -100,13 +101,22 @@ export namespace AutoMovieMotionHumanWeapon {
       });
     const tail: IAutoMovieMotionHumanDefault.INumbered =
       AutoMovieMotionHumanDefaults.number(context, { key: "weapon.tail" });
+    const ride: string = `weapon.${props.weapon.limb}`;
     return prepareHumanPart({
       weapons: humanWeaponSegments(
         context.body,
         props.weapon.limb,
         opened,
         closed + tail.value,
+      ).map(
+        (
+          weapon: IAutoMovieMotionHumanPreparedWeapon,
+        ): IAutoMovieMotionHumanPreparedWeapon => ({
+          ...weapon,
+          rides: [ride],
+        }),
       ),
+      modifiers: [ride],
       defaults: [tail.use],
     });
   }

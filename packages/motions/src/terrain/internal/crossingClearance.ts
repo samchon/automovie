@@ -16,7 +16,7 @@ import type {
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanSegmentPlant } from "../../perform/internal/HumanSegmentPlant";
+import { prepareFitHumanPlants } from "../../posture/internal/prepareFitHumanPlants";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { CrossingClearanceData } from "./CrossingClearanceData";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
@@ -80,6 +80,7 @@ export function prepareCrossingClearance(
   const placed: ReturnType<typeof prepareHumanCollidersPlaced> =
     prepareHumanCollidersPlaced(body, names);
   const resolve = prepareResolveHumanPosture(body);
+  const plant = prepareFitHumanPlants(body);
   const room: number = options.allowance ?? CrossingClearanceData.ROOM;
   return (plan: IAutoMovieMotionHumanActionPlan): void => {
     const barriers = fixtures.map((fixture: IFixture) => ({
@@ -92,8 +93,7 @@ export function prepareCrossingClearance(
     ): ICollision | undefined {
       const ratio: number = t / plan.end;
       const posture: IAutoMovieMotionHumanPosture = plan.posture(t);
-      const posed: IAutoMoviePose = HumanSegmentPlant.fit(
-        body,
+      const posed: IAutoMoviePose = plant(
         body.projection(resolve(posture).pose),
         posture.limbs,
       ).pose;

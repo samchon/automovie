@@ -62,7 +62,7 @@ export function prepareHumanCarrier(
       segment: (link: string): never => {
         throw new Error(`The carrier's root frame reads no segment of ${link}`);
       },
-      rate: (): null => null,
+      rate: (): (() => null) => (): null => null,
       cycle: (): undefined => undefined,
       instant: (): undefined => undefined,
       claims: (): [] => [],

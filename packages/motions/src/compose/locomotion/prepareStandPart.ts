@@ -48,7 +48,7 @@ export function prepareStandPart(
   context: IAutoMovieMotionHumanActionContext,
   props: IStandPartProps,
 ): IAutoMovieMotionHumanPreparedPart {
-  const { duration }: IStandPartProps = props;
+  const { end }: IStandPartProps = props;
   const stand: IHumanStandSettle = settleStand({
     ...context,
     params: {
@@ -56,7 +56,7 @@ export function prepareStandPart(
       ...(props.on === undefined ? {} : { on: { prop: props.on } }),
     },
   });
-  const settle: number = Math.min(STAND_SETTLE, duration);
+  const settle: number = Math.min(STAND_SETTLE, end);
   prepareRequireStandFloor(context, stand)(settle);
   const frame: IAutoMovieRigidTransform | undefined =
     stand.on === undefined
@@ -87,8 +87,8 @@ export function prepareStandPart(
     };
   });
   const window: IWindow = {
-    from: 0,
-    to: duration,
+    start: 0,
+    end,
     ...(frame === undefined ? {} : { input: SUPPORT }),
   };
   function plant(
@@ -99,7 +99,7 @@ export function prepareStandPart(
       part,
       kind: "plant",
       start: 0,
-      end: duration,
+      end,
       support:
         stand.on === undefined
           ? support
@@ -111,7 +111,7 @@ export function prepareStandPart(
       root(context, stand, pose, props, settle, window, frame),
       leg(context, "left", keys, window, frame),
       leg(context, "right", keys, window, frame),
-      ...joints(keys, duration),
+      ...joints(keys, end),
     ],
     inputs:
       stand.on === undefined
@@ -146,25 +146,25 @@ function root(
   const across: (ratio: number) => number =
     AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(
       context.random("swayX"),
-      props.duration,
+      props.end,
       STAND_SWAY_FREQUENCY,
     );
   const along: (ratio: number) => number =
     AutoMovieEngineMotionSampling.seededSmoothNoisePrepare(
       context.random("swayZ"),
-      props.duration,
+      props.end,
       STAND_SWAY_FREQUENCY,
     );
   const quarters: number =
     stand.sway === 0
       ? 0
-      : Math.ceil(4 * STAND_SWAY_FREQUENCY * (props.duration - settle));
+      : Math.ceil(4 * STAND_SWAY_FREQUENCY * (props.end - settle));
   const times: readonly number[] = [
     ...SHARES.map((ratio: number): number => ratio * settle),
     ...Array.from(
       { length: quarters },
       (_value: unknown, i: number): number =>
-        settle + ((i + 1) / quarters) * (props.duration - settle),
+        settle + ((i + 1) / quarters) * (props.end - settle),
     ),
   ];
   const turn: IAutoMovieRigidTransform["rotation"] = humanPostureHeading({
@@ -187,8 +187,8 @@ function root(
         const place: IAutoMovieVector3 = pose(
           AutoMovieEngineMotionSampling.minimumJerkShare(time / settle),
           sway(
-            across(time / props.duration),
-            along(time / props.duration),
+            across(time / props.end),
+            along(time / props.end),
           ),
         ).root;
         return {
@@ -271,7 +271,7 @@ function leg(
  */
 function joints(
   keys: readonly IKey[],
-  duration: number,
+  end: number,
 ): IAutoMovieMotionHumanPreparedTrack[] {
   const bones: readonly AutoMovieHumanoidBone[] = keys
     .flatMap(
@@ -288,8 +288,8 @@ function joints(
   return [...bones].map(
     (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedTrack =>
       prepareHumanJointTrack({
-        from: 0,
-        to: duration,
+        start: 0,
+        end,
         bone,
         blend: "replace",
         angles: keys.map(
@@ -309,7 +309,7 @@ export interface IStandPartProps {
   /*
    * The motion's length, seconds.
    */
-  duration: number;
+  end: number;
 
   /*
    * The side whose frame the side-to-side sway is signed in; right when absent.
@@ -362,8 +362,8 @@ interface IFramed {
  * A track's window and the frame it is keyed in.
  */
 interface IWindow {
-  from: number;
-  to: number;
+  start: number;
+  end: number;
   input?: string;
 }
 

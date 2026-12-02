@@ -140,19 +140,19 @@ export namespace solvedHumanAuditSpans {
         event.kind !== "authored",
     );
     if (taken.length === 0) return null;
-    const first: number = Math.min(
+    const start: number = Math.min(
       ...taken.map(
         (event: IAutoMoviePhysicalOwnershipEvent): number => event.time,
       ),
     );
-    const last: number = Math.max(
+    const end: number = Math.max(
       ...taken.map(
         (event: IAutoMoviePhysicalOwnershipEvent): number => event.time,
       ),
     );
     const back: IAutoMoviePhysicalOwnershipEvent[] = events.filter(
       (event: IAutoMoviePhysicalOwnershipEvent): boolean =>
-        event.kind === "authored" && event.time > last,
+        event.kind === "authored" && event.time > end,
     );
     const root: string = solved.profile.segments.find(
       (segment: IAutoMoviePhysicalSegment): boolean =>
@@ -172,7 +172,7 @@ export namespace solvedHumanAuditSpans {
       }),
     );
     return {
-      start: record.window.start + first,
+      start: record.window.start + start,
       end:
         record.window.start +
         (back.length === 0

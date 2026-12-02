@@ -307,7 +307,7 @@ export namespace AutoMovieMotionHumanDuck {
     const keys: readonly IKey[] = [...full, ...rest].sort(
       (a: IKey, b: IKey): number => a.time - b.time,
     );
-    const window: { from: number; to: number } = { from: start, to: end };
+    const window: { start: number; end: number } = { start, end };
     const bow: IAutoMovieMotionHumanPreparedTrack[] = BOWED.map(
       ({ bone, angles }): IAutoMovieMotionHumanPreparedTrack => {
         const [bent, spread, turned] = angles(entry) ?? [0, 0, 0];
@@ -400,7 +400,7 @@ const CONTACT: number = HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000;
 function sunk(
   context: IAutoMovieMotionHumanActionContext,
   keys: readonly IKey[],
-  window: { from: number; to: number },
+  window: { start: number; end: number },
 ): IAutoMovieMotionHumanPreparedTrack[] {
   const poses: IAutoMoviePose[] = keys.map(
     (key: IKey): IAutoMoviePose =>

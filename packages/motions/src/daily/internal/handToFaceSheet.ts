@@ -70,7 +70,7 @@ function prepareLay(
   const m: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
   const walking: boolean = context.carrier?.name === "walk";
-  const upperArm: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
+  const upperArm: number = UPPER_ARM[side];
   const reach: number = m.upperArm + m.forearm + m.hand / 2;
   const r: number = m.forearm + m.hand / 2;
   return (
@@ -237,6 +237,14 @@ export namespace handToFaceSheet {
     };
   }
 }
+
+/*
+ * The holding shoulder's bone, by the holding side.
+ */
+const UPPER_ARM: Readonly<Record<AutoMovieHumanSide, number>> = {
+  left: AutoMovieEngineBoneIndex.leftUpperArm,
+  right: AutoMovieEngineBoneIndex.rightUpperArm,
+};
 
 /*
  * The bones of a sheet's place and the midpoint between the eyes.

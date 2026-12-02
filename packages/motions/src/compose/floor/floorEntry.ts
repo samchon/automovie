@@ -21,7 +21,7 @@ import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorR
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { prepareFloorArmRoomCount } from "./floorArmRoom";
-import { standPosture } from "../locomotion/stand";
+import { prepareStandPosture } from "../locomotion/stand";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import type { IPrepareHumanFloorRestRest } from "../../posture/internal/IPrepareHumanFloorRestRest";
 
@@ -163,10 +163,9 @@ export function prepareFloorEntryDown(
 ): IAutoMovieMotionHumanPrimitive["write"] {
   if (entered === null) return posture;
   const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
-  const arrived: IAutoMovieMotionHumanPosture = GymnasticsFlight.frozen(
+  const arrived: IAutoMovieMotionHumanPosture = GymnasticsFlight.prepareFrozen(
     body,
-    posture(base, end, undefined, project),
-  );
+  )(posture(base, end, undefined, project));
   const transition: (weight: number) => IAutoMovieMotionHumanPosture =
     prepareFloorEntryBetween(body, entered, arrived);
   return (
@@ -278,8 +277,8 @@ export function prepareFloorEntryBetween(
   // (`HUMAN_ARM_TRAJECTORY_TOLERANCE`), no finer than the blend's
   // clearance readings (`floorArmRoom.count`) space them.
   const rising: (weight: number) => number[] = prepareHumanSampledTrajectory({
-    from: 0,
-    to: 1,
+    start: 0,
+    end: 1,
     sample: (w: number): number[] => [
       w <= 0 || w >= 1
         ? 0
@@ -324,8 +323,7 @@ function referenceFrom(
           ),
           0.5,
         );
-  return standPosture(
-    context.body,
+  return prepareStandPosture(context.body)(
     { x: at.x, y: 0, z: at.z },
     context.entry.posture.yaw,
   );

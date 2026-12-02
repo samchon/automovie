@@ -93,10 +93,9 @@ function planTipHat(
   const lift: number = context.body.measure.headRadius / 3;
   const seated: IAutoMovieMotionFrameTarget = {
     type: "world",
-    transform: AutoMovieMotionHumanFrame.at(context, {
+    transform: AutoMovieMotionHumanFrame.prepareAt(context, {
       target: { type: "root", entity: params.prop },
-      seconds: 0,
-    }),
+    })(0),
   };
   const lifted: IAutoMovieMotionFrameTarget = {
     type: "offset",
@@ -107,12 +106,11 @@ function planTipHat(
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     },
   };
-  const reach: number = AutoMovieMotionHumanReach.measure(context, {
+  const reach: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: side === "left" ? "leftArm" : "rightArm",
     side,
     target: brim,
-    seconds: 0,
-  }).travel;
+  })(0).travel;
   const width: number = AutoMovieMotionHumanGrip.width(context, {
     target: brim,
     side,

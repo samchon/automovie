@@ -59,7 +59,7 @@ export namespace AutoMovieMotionHumanAuditMotion {
             ? Math.max(span.end, motion.end)
             : Math.min(span.end, span.offset + contact.end * span.plan.end);
         if (end >= start)
-          out.push({ action: span.name, contact, start: start, end: end });
+          out.push({ action: span.name, contact, start, end });
       }
     }
     return out;
@@ -77,8 +77,7 @@ export namespace AutoMovieMotionHumanAuditMotion {
     motion: IAutoMovieMotionHumanAuditMotion,
     window: IAutoMovieMotionHumanAuditMotion.IWindow,
   ): (t: number) => boolean {
-    const { start: start, end: end }: IAutoMovieMotionHumanAuditMotion.IWindow =
-      window;
+    const { start, end }: IAutoMovieMotionHumanAuditMotion.IWindow = window;
     return end >= motion.end
       ? (t: number): boolean => start <= t
       : (t: number): boolean => start <= t && t < end;

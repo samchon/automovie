@@ -300,8 +300,8 @@ export namespace AutoMovieMotionHumanForce {
     return prepareHumanPart({
       tracks: [
         prepareHumanRootTrack({
-          from: start,
-          to: props.phases.end,
+          start,
+          end: props.phases.end,
           position: keys.map(
             ({ time, value }): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
               type: "stop",
@@ -549,8 +549,8 @@ export namespace AutoMovieMotionHumanForce {
     return prepareHumanPart({
       tracks: [
         prepareHumanRootTrack({
-          from: broken,
-          to: duration,
+          start: broken,
+          end: duration,
           position: keys.map(
             (key: IHumanPathKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
               type: key.type,
@@ -577,8 +577,8 @@ export namespace AutoMovieMotionHumanForce {
             readonly [number, number, number],
           ]): IAutoMovieMotionHumanPreparedJoint =>
             prepareHumanJointTrack({
-              from: broken,
-              to: duration,
+              start: broken,
+              end: duration,
               bone,
               blend: "replace",
               angles: [

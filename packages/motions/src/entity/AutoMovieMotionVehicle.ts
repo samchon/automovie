@@ -248,8 +248,10 @@ export namespace AutoMovieMotionVehicle {
       actor: props.leader.entity,
       reader: (): IAutoMovieMotionEntityReader => props.leader,
     };
+    const hitchFrame: (t: number) => IAutoMovieRigidTransform =
+      props.leader.site(props.site);
     function hitch(seconds: number): IAutoMovieVector3 {
-      return props.leader.site(props.site, seconds).position;
+      return hitchFrame(seconds).position;
     }
     function ground(seconds: number): number {
       return props.leader.root(seconds).position.y;
@@ -270,7 +272,9 @@ export namespace AutoMovieMotionVehicle {
 
     // The wheels' lateral offsets from their axle's centre, in the root's frame.
     const frames: readonly (IAutoMovieTransform | undefined)[] =
-      AutoMovieEngineKinematics.prepareArticulatedRig(props.entity.rig).read();
+      AutoMovieEngineKinematics.prepareArticulatedRig(props.entity.rig)
+        .demand()
+        .read();
     const headings: number = front === undefined ? 1 : 2;
     const rear: readonly IWheelOffset<Link>[] = sheet.wheels.map(
       (wheel: IAutoMovieVehicle.IWheel<Link>, i: number): IWheelOffset<Link> => {

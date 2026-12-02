@@ -1,5 +1,3 @@
-import type { IAutoMovieMotionHumanSlipRing } from "@automovie/interface";
-
 export namespace SlipRingData {
   /*
    * Where along the proximal phalanx a ring rests, as a share from its base joint
@@ -12,14 +10,4 @@ export namespace SlipRingData {
    * (provisional: clear of the fingertip by a ring's width).
    */
   export const LINE_UP: number = 0.015;
-
-  /*
-   * Capitalized digit names used in the canonical rig's phalanx identifiers.
-   */
-  export const PHALANX_NAME: Readonly<
-    Record<
-      IAutoMovieMotionHumanSlipRing.Finger,
-      Capitalize<IAutoMovieMotionHumanSlipRing.Finger>
-    >
-  > = { index: "Index", middle: "Middle", ring: "Ring", little: "Little" };
 }

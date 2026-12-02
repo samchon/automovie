@@ -35,22 +35,21 @@ export interface IAutoMovieMotionEntityReader {
    * A link's world frame at a film second.
    *
    * @param link The link id (`AutoMovieHumanoidBone` for a person).
-   * @param t Film seconds.
-   * @returns The frame, world metres.
+   * @returns The reader of a film second: the frame, world metres.
    * @throws {Error} For a link the entity's rig lacks.
    */
-  link(link: string, t: number): IAutoMovieRigidTransform;
+  link(link: string): (t: number) => IAutoMovieRigidTransform;
 
   /**
    * A site's world frame at a film second, with the articulations it rides at
    * their travel then.
    *
    * @param site The site id (an affordance id, or a person's body region).
-   * @param t Film seconds.
-   * @returns The frame, world metres, `+Y` out of the contact.
+   * @returns The reader of a film second: the frame, world metres, `+Y` out of
+   *   the contact.
    * @throws {Error} For a site the entity lacks.
    */
-  site(site: string, t: number): IAutoMovieRigidTransform;
+  site(site: string): (t: number) => IAutoMovieRigidTransform;
 
   /**
    * The point at a share along a link, from its joint toward its child's joint
@@ -64,29 +63,27 @@ export interface IAutoMovieMotionEntityReader {
    * @param link The link id.
    * @param share The share from the joint (0) to the child's joint (1).
    * @param face The surface side, or undefined for the axis.
-   * @param t Film seconds.
-   * @returns The frame, world metres.
-   * @throws {Error} For a link the rig lacks, one with no single child or tip
-   *   to run toward, or a face on a link without a collider to read.
+   * @returns The reader of a film second: the frame, world metres.
+   * @throws {Error} For a link the rig lacks or one with no single child or tip
+   *   to run toward; a face on a link without a collider to read throws at the
+   *   read.
    */
   segment(
     link: string,
     share: number,
     face: "front" | "back" | "left" | "right" | undefined,
-    t: number,
-  ): IAutoMovieRigidTransform;
+  ): (t: number) => IAutoMovieRigidTransform;
   /**
    * The analytic derivatives of the root, a link or a site, where the entity's
    * plan has them in closed form.
    *
    * @param target What to differentiate: `root`, or a link or site by id.
-   * @param t Film seconds.
-   * @returns The sample, or null when the plan has no closed form there.
+   * @returns The reader of a film second: the sample, or null when the plan has
+   *   no closed form there.
    */
   rate(
     target: IAutoMovieMotionEntityReader.ITarget,
-    t: number,
-  ): IAutoMovieMotionFrameSample | null;
+  ): (t: number) => IAutoMovieMotionFrameSample | null;
 
   /**
    * A cycle the entity's plan publishes.

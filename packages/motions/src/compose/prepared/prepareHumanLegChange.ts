@@ -45,8 +45,8 @@ export function prepareHumanLegChange(
         prepareHumanLegTrack(context, {
           side,
           keys: goaled,
-          from: start,
-          to: end,
+          start,
+          end,
         }),
       ];
 }

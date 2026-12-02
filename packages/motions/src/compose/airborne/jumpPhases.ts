@@ -102,39 +102,39 @@ export function jumpPhases(
   const rising: number = RISE * tempo;
   const touchdown: number = P + T;
   const settled: number = touchdown + absorb;
-  const duration: number = settled + rising;
+  const end: number = settled + rising;
   const bearing: IAutoMovieMotionHumanContactWindow["support"] =
     context.params.on === undefined
       ? { kind: "ground" }
       : { kind: "prop", subject: context.params.on };
   const events: IAutoMovieMotionEvent[] = [
-    { name: "takeoff", ratio: P / duration },
+    { name: "takeoff", ratio: P / end },
     {
       name: "apex",
-      ratio: (P + vy / AutoMovieEngineGravity.STANDARD) / duration,
+      ratio: (P + vy / AutoMovieEngineGravity.STANDARD) / end,
     },
-    { name: "touchdown", ratio: touchdown / duration },
-    { name: "settled", ratio: settled / duration },
+    { name: "touchdown", ratio: touchdown / end },
+    { name: "settled", ratio: settled / end },
   ];
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
     {
       part: `${takeoff}Foot`,
       kind: "plant",
       start: 0,
-      end: P / duration,
+      end: P / end,
       support: { kind: "ground" },
     },
     {
       part: "leftFoot",
       kind: "plant",
-      start: touchdown / duration,
+      start: touchdown / end,
       end: 1,
       support: bearing,
     },
     {
       part: "rightFoot",
       kind: "plant",
-      start: touchdown / duration,
+      start: touchdown / end,
       end: 1,
       support: bearing,
     },
@@ -291,7 +291,7 @@ export function jumpPhases(
     prepareJumpGroundPostureTrajectory(
       body,
       touchdown,
-      duration,
+      end,
       "landing",
       landingDemand,
     );
@@ -310,9 +310,9 @@ export function jumpPhases(
     model,
     shape,
     {
-      start: P,
-      end: touchdown,
-      duration,
+      takeoff: P,
+      touchdown,
+      end,
       flightEnd: T,
       centre: comT,
       launch,
@@ -333,7 +333,7 @@ export function jumpPhases(
   // The takeoff impulse and landing absorption end at settled. The remaining
   // ascent follows the authored return curve from zero velocity.
   return {
-    end: duration,
+    end,
     events,
     contacts,
     physicalWindow: { start: 0, end: settled },

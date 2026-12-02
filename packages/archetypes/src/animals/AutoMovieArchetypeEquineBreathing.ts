@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -122,24 +123,56 @@ export namespace AutoMovieArchetypeEquineBreathing {
     const landings: readonly number[] = ride.instants
       .filter((instant: Instant): boolean => instant.label === "leftForeOn")
       .map((instant: Instant): number => instant.seconds);
-    const changes: readonly Instant[] = ride.instants.filter(
-      (instant: Instant): boolean => instant.label.startsWith("gait:"),
+    // Each gait change is parsed once into its time and whether its breath locks 1:1 to the stride at the canter and gallop (Attenburrow 1982; Lafortuna et al. 1996, J Exp Biol 166:19).
+    const changes: readonly { time: number; locked: boolean }[] = ride.instants
+      .filter((instant: Instant): boolean => instant.label.startsWith("gait:"))
+      .map((instant: Instant): { time: number; locked: boolean } => {
+        const gait: string = instant.label.split("-")[1]!;
+        return {
+          time: instant.seconds,
+          locked: gait === "canter" || gait === "gallop",
+        };
+      });
+    const firstLocked: boolean =
+      options.gait === "canter" || options.gait === "gallop";
+    const changed: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        changes.length,
+        (index: number): number => changes[index]!.time,
+      );
+    const landed: (t: number) => number =
+      AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        landings.length,
+        (index: number): number => landings[index]!,
+      );
+
+    // The trunk, the nostrils and each part and contact the trunk carries, by place.
+    const trunk: number = animal.parts.findIndex(
+      (part: IAutoMovieModelPart): boolean => part.id === "trunk",
+    );
+    const nostril: readonly boolean[] = animal.parts.map(
+      (part: IAutoMovieModelPart): boolean => NOSTRILS.includes(part.id),
+    );
+    const carried: readonly boolean[] = animal.parts.map(
+      (part: IAutoMovieModelPart): boolean =>
+        carriers.parts[part.id] === "trunk",
+    );
+    const carriedContacts: readonly boolean[] = animal.affordances.map(
+      (contact: IAutoMovieAffordance): boolean =>
+        carriers.contacts[contact.id] === "trunk",
     );
 
     const clock: (t: number) => IBreath = prepareClock(efforts);
 
     function breath(t: number): IBreath {
-      let gait: string = options.gait;
-      for (const change of changes)
-        if (change.seconds <= t) gait = change.label.split("-")[1]!;
-      const previous: number | undefined = [...landings]
-        .reverse()
-        .find((time: number): boolean => time <= t);
-      const next: number | undefined = landings.find(
-        (time: number): boolean => time > t,
-      );
+      const change: number = changed(t);
+      const locked: boolean =
+        change === 0 ? firstLocked : changes[change - 1]!.locked;
+      const after: number = landed(t);
+      const previous: number | undefined = landings[after - 1];
+      const next: number | undefined = landings[after];
       const free: IBreath = clock(t);
-      if (LOCKED.has(gait) && previous !== undefined && next !== undefined)
+      if (locked && previous !== undefined && next !== undefined)
         return {
           phase: (t - previous) / (next - previous),
           rate: 60 / (next - previous),
@@ -204,20 +237,23 @@ export namespace AutoMovieArchetypeEquineBreathing {
               QuadrupedBarrel.points(section, barrel.length),
             );
       const parts: IAutoMovieModelPart[] = base.archetype.parts.map(
-        (part: IAutoMovieModelPart): IAutoMovieModelPart => {
-          if (part.id === "trunk")
+        (part: IAutoMovieModelPart, index: number): IAutoMovieModelPart => {
+          if (index === trunk)
             return cell === null ? part : { ...part, geometry: cell.geometry };
-          if (NOSTRILS.has(part.id)) return widened(part, flare);
-          if (carriers.parts[part.id] === "trunk" && part.transform !== null)
+          if (nostril[index]!) return widened(part, flare);
+          if (carried[index]! && part.transform !== null)
             return { ...part, transform: outward(part.transform) };
           return part;
         },
       );
       const frames: Map<string, IAutoMovieTransform> = new Map(
         base.archetype.affordances.map(
-          (contact: IAutoMovieAffordance): [string, IAutoMovieTransform] => [
+          (
+            contact: IAutoMovieAffordance,
+            index: number,
+          ): [string, IAutoMovieTransform] => [
             contact.id,
-            carriers.contacts[contact.id] === "trunk"
+            carriedContacts[index]!
               ? outward(contact.frame)
               : AutoMovieArchetypeFrame.copy(contact.frame),
           ],
@@ -367,12 +403,6 @@ const REST_DEPTH: number = 0.004;
 const STRIDE_DEPTH: number = 0.012;
 
 /*
- * The gaits whose breaths lock 1:1 to the stride (Attenburrow 1982; Lafortuna
- * et al. 1996, J Exp Biol 166:19 on 1:1 coupling at the canter and gallop).
- */
-const LOCKED: ReadonlySet<string> = new Set<string>(["canter", "gallop"]);
-
-/*
  * The rate at which the nostrils flare fully on each breath, breaths per
  * minute, and how much a full flare widens them, a fraction of their radius:
  * authored.
@@ -382,10 +412,7 @@ const FLARE: Readonly<IFlare> = { rate: 90, widen: 0.6 };
 /*
  * The nostrils' part ids.
  */
-const NOSTRILS: ReadonlySet<string> = new Set<string>([
-  "leftNostril",
-  "rightNostril",
-]);
+const NOSTRILS: readonly string[] = ["leftNostril", "rightNostril"];
 
 /*
  * The nostril flare's authored shape.

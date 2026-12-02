@@ -12,7 +12,7 @@ import type {
 
 /*
  * A quintic Hermite path from a point and velocity to a point and velocity
- * over a duration, ending at rest acceleration and starting at `a0`, rest
+ * at its end second, ending at rest acceleration and starting at `a0`, rest
  * when absent: the push-off continues the interrupted motion's own root
  * acceleration, which a planted leg's knee would otherwise show as a step in
  * its flexion rate's slope at the cut.
@@ -20,7 +20,7 @@ import type {
  * Parameter v0: The start's velocity, metres per second.
  * Parameter p1: The end, metres.
  * Parameter v1: The end's velocity, metres per second.
- * Parameter duration: The path's seconds.
+ * Parameter end: The path's end, seconds from its start.
  * Parameter a0: The start's acceleration, metres per second squared; rest when
  * absent.
  * Returns: A point reader at the path's own time, held at the path's ends.
@@ -30,7 +30,7 @@ export function prepareJumpPath(
   v0: IAutoMovieVector3,
   p1: IAutoMovieVector3,
   v1: IAutoMovieVector3,
-  duration: number,
+  end: number,
   a0: IAutoMovieVector3 = { x: 0, y: 0, z: 0 },
 ): (t: number) => IAutoMovieVector3 {
   // The engine's quintic Hermite rule over seconds: values, velocities and
@@ -46,11 +46,11 @@ export function prepareJumpPath(
     curvature: [0, 0, 0],
   };
   return (t: number): IAutoMovieVector3 => {
-    const u: number = Math.min(1, Math.max(0, t / duration));
+    const u: number = Math.min(1, Math.max(0, t / end));
     const [x, y, z]: number[] = AutoMovieEngineStationHermite.combine(
       from,
       into,
-      AutoMovieEngineStationHermite.weights(u, duration, 0, true),
+      AutoMovieEngineStationHermite.weights(u, end, 0, true),
     );
 
     // The copied endpoint arrays have exactly three entries.

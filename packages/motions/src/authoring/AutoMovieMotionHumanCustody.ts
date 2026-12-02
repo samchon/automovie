@@ -39,9 +39,9 @@ import { humanCustodyAngled } from "../compose/internal/humanCustodyAngled";
 import { humanCustodyDemands } from "../compose/internal/humanCustodyDemands";
 import { humanCustodyFrame } from "../compose/internal/humanCustodyFrame";
 import { humanCustodyGrip } from "../compose/internal/humanCustodyGrip";
-import { humanCustodyPlaced } from "../compose/internal/humanCustodyPlaced";
+import { prepareHumanCustodyPlaced } from "../compose/internal/humanCustodyPlaced";
 import { humanCustodyPlacement } from "../compose/internal/humanCustodyPlacement";
-import { humanCustodyRebound } from "../compose/internal/humanCustodyRebound";
+import { prepareHumanCustodyRebound } from "../compose/internal/humanCustodyRebound";
 import type { IHumanCustodyReboundBall } from "../compose/internal/IHumanCustodyReboundBall";
 import { motionHumanHeld } from "../compose/internal/motionHumanHeld";
 import { joinHumanParts } from "../compose/prepared/joinHumanParts";
@@ -55,7 +55,7 @@ import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 import { pendingAuthoringMember } from "./internal/pendingAuthoringMember";
 import { humanHeldHold } from "../compose/internal/humanHeldHold";
-import { humanHeldPoint } from "../compose/internal/humanHeldPoint";
+import { prepareHumanHeldPoint } from "../compose/internal/humanHeldPoint";
 
 /**
  * Who holds a prop and where it goes next: carried, set to rest, worn, mounted
@@ -257,7 +257,7 @@ export namespace AutoMovieMotionHumanCustody {
    * Variation: none; skill and seed change nothing.
    *
    * Source: each shape's exact bounds in the site's frame
-   * (`AutoMovieEnginePhysics.physicalShapeBounds`), as three.js
+   * (`AutoMovieEnginePhysics.preparePhysicalShapeBounds`), as three.js
    * `Box3.setFromObject(object, true)` takes precise bounds.
    *
    * @param context The occurrence's context.
@@ -307,7 +307,7 @@ export namespace AutoMovieMotionHumanCustody {
       0,
       ...(model.shapes ?? []).map(
         (shape: IAutoMoviePhysicalShape): number =>
-          AutoMovieEnginePhysics.physicalShapeBounds(pose, shape).max.y,
+          AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose).max.y,
       ),
     );
   }
@@ -384,7 +384,7 @@ export namespace AutoMovieMotionHumanCustody {
     const pulled: boolean = props.way === "pull";
     const { waist, shoulder }: IHaulAngles = (
       pulled ? PULL_ANGLES : PUSH_ANGLES
-    ).find((row: IHaulAngles): boolean => row.load === props.load)!;
+    )[props.load];
     const share: number = AutoMovieEngineMath.clamp(
       (props.height - measure.waistHeight) /
         (measure.shoulderHeight - measure.waistHeight),
@@ -869,7 +869,7 @@ export namespace AutoMovieMotionHumanCustody {
                           held.frame.rotation,
                           { x: 0, y: 1, z: 0 },
                         )
-                      : humanHeldPoint(held, props.via).direction,
+                      : prepareHumanHeldPoint(held)(props.via).direction,
                 },
               }
             : {}),
@@ -901,13 +901,12 @@ export namespace AutoMovieMotionHumanCustody {
       prepareHumanPart({
         contacts: [humanCustodyGrip(held.side, props.prop, 0, end / duration)],
         defaults: read === undefined ? [] : [read.use],
-        ...humanCustodyPlaced(
+        ...prepareHumanCustodyPlaced(
           context,
           props.prop,
           props.target,
           props.bond,
-          end / duration,
-        ),
+        )(end / duration),
       }),
     ]);
   }
@@ -1785,24 +1784,27 @@ export namespace AutoMovieMotionHumanCustody {
  * degrees.
  */
 interface IHaulAngles {
-  load: IAutoMovieMotionHumanCustody.IHaulLean["load"];
   waist: number;
   shoulder: number;
 }
 
 /* The angles of a push by load (Lett and McGill 2006, figure 9). */
-const PUSH_ANGLES: readonly IHaulAngles[] = [
-  { load: "light", waist: 7.2, shoulder: 7.0 },
-  { load: "moderate", waist: 14.3, shoulder: 17.4 },
-  { load: "heavy", waist: 18.7, shoulder: 25.1 },
-];
+const PUSH_ANGLES: Readonly<
+  Record<IAutoMovieMotionHumanCustody.IHaulLean["load"], IHaulAngles>
+> = {
+  light: { waist: 7.2, shoulder: 7.0 },
+  moderate: { waist: 14.3, shoulder: 17.4 },
+  heavy: { waist: 18.7, shoulder: 25.1 },
+};
 
 /* The angles of a pull by load (Lett and McGill 2006, figure 9). */
-const PULL_ANGLES: readonly IHaulAngles[] = [
-  { load: "light", waist: 13.8, shoulder: 13.9 },
-  { load: "moderate", waist: 14.3, shoulder: 19.1 },
-  { load: "heavy", waist: 17.7, shoulder: 21.8 },
-];
+const PULL_ANGLES: Readonly<
+  Record<IAutoMovieMotionHumanCustody.IHaulLean["load"], IHaulAngles>
+> = {
+  light: { waist: 13.8, shoulder: 13.9 },
+  moderate: { waist: 14.3, shoulder: 19.1 },
+  heavy: { waist: 17.7, shoulder: 21.8 },
+};
 
 /*
  * The forearm's whole pronation-supination arc, degrees: 80 each way (American
@@ -1868,8 +1870,7 @@ function passed<Instant extends string>(
       reason: `the ${receiving} hand already holds ${occupied}`,
       fix: "free the receiving hand before the pass",
     });
-  const site: IAutoMovieVector3 = humanHeldPoint(
-    held,
+  const site: IAutoMovieVector3 = prepareHumanHeldPoint(held)(
     move.site.site,
   ).point;
   if (Math.hypot(site.x, site.y, site.z) < context.body.measure.hand / 2)
@@ -2049,15 +2050,13 @@ function prepareReleased<Instant extends string>(
             target: { type: "surface", under: release.point },
           })
         )(release.time).position.y;
-        const velocity: IAutoMovieVector3 | undefined = humanCustodyRebound(
-          release.point,
-          hand,
-          floor,
-          release.back! - release.time,
-          restitution!,
-          -GRAVITY.y,
-          release.ball,
-        );
+        const velocity: IAutoMovieVector3 | undefined =
+          prepareHumanCustodyRebound(
+            floor,
+            restitution!,
+            -GRAVITY.y,
+            release.ball,
+          )(release.point, hand, release.back! - release.time);
         if (velocity === undefined)
           throw new AutoMovieMotionHumanRefusal({
             kind: "reach",

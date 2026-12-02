@@ -48,14 +48,14 @@ import { crawlWayDown } from "../../floor/internal/crawlWayDown";
 import { crawlWhole } from "../../floor/internal/crawlWhole";
 import { prepareDryKneeSupport } from "../../floor/internal/prepareDryKneeSupport";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { humanFootOffset } from "../../posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import type { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { floorEntryStart } from "./floorEntry";
 import { planStand } from "../locomotion/stand";
 import type { IFloorEntryStart } from "./floorEntry";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
-import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 import type { IHumanPlan } from "../prepared/IHumanPlan";
 
 /*
@@ -104,16 +104,11 @@ export function motionHumanCrawl(
   const laid: ReturnType<typeof crawlFrame.prepareLaid> =
     crawlFrame.prepareLaid(body, forward);
   const posed: (
-    share: number,
     degrees: number,
-    hike?: number,
-  ) => IAutoMovieMotionHumanPosture = crawlPosed({ body, yaw });
-  function rootFor(
-    tilted: IAutoMovieMotionHumanPosture,
-    hips: IAutoMovieVector3,
-  ): IAutoMovieVector3 {
-    return crawlFrame.rootFor(body, tilted, hips);
-  }
+  ) => (ratio: number, hike?: number) => IAutoMovieMotionHumanPosture =
+    crawlPosed({ body, yaw });
+  const rootFor: ReturnType<typeof crawlFrame.prepareRootFor> =
+    crawlFrame.prepareRootFor(body);
 
   // The trunk's pitch: the one that puts the posed shoulders an arm at
   // `CrawlData.ARM` of its length over the wrists, the hip joints a thigh over the
@@ -132,11 +127,10 @@ export function motionHumanCrawl(
   });
   const pitch: number = solved.pitch;
   const bones: ReturnType<typeof crawlPitch>["bones"] = solved.bones;
+  const localOf: ReturnType<typeof prepareHumanFrameLocal> =
+    prepareHumanFrameLocal(measured);
   function local(bone: AutoMovieHumanoidBone): IAutoMovieVector3 {
-    return humanFrameLocal(
-      measured,
-      bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition,
-    );
+    return localOf(bones[AutoMovieEngineBoneIndex[bone]]!.worldPosition);
   }
 
   // Nominal limb places relative to the hips' travel, floor frame: each
@@ -186,8 +180,7 @@ export function motionHumanCrawl(
   // Only the contact point changes as each tucked foot follows its knee.
   const placing: (
     side: AutoMovieHumanSide,
-  ) => (at: IAutoMovieVector3) => IAutoMovieMotionHumanFoot.IPlacement =
-    crawlFootPlacing({
+  ) => ReturnType<typeof prepareHumanFootAt> = crawlFootPlacing({
       body,
       tucks,
     });
@@ -196,8 +189,8 @@ export function motionHumanCrawl(
     right: placing("right"),
   };
   const footContacts: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: humanFootOffset(body, "left", "mtp"),
-    right: humanFootOffset(body, "right", "mtp"),
+    left: prepareHumanFootOffset(body, "left", "mtp")(),
+    right: prepareHumanFootOffset(body, "right", "mtp")(),
   };
   const print: (
     limb: IAutoMovieMotionHumanCrawl.Limb,
@@ -276,8 +269,8 @@ export function motionHumanCrawl(
         { name: `${limb}Touchdown${k}`, time: lifted + swing },
       );
     }
-  const duration: number = downAt + cycles * period + 0.3;
-  const clock: IAutoMovieMotionClock = motionClock(duration, instants);
+  const end: number = downAt + cycles * period + 0.3;
+  const clock: IAutoMovieMotionClock = motionClock(end, instants);
   const requested: IAutoMovieMotionHumanBalance.Window = HumanPhysics.fromClock(
     context.params,
     {},
@@ -289,12 +282,11 @@ export function motionHumanCrawl(
     requested?.by === "hips"
       ? down === null
         ? null
-        : HumanPhysics.during(requested, 0, down.seconds)
+        : HumanPhysics.prepareDuring(requested)(0, down.seconds)
       : requested;
   const place: (
     limb: IAutoMovieMotionHumanCrawl.Limb,
-    seconds: number,
-  ) => IAutoMovieVector3 = crawlTrajectory({
+  ) => (t: number) => IAutoMovieVector3 = crawlTrajectory({
     limbs,
     cycles,
     print,
@@ -306,7 +298,7 @@ export function motionHumanCrawl(
   // The hips travel at a constant speed once down.
   const crawling: (
     posture: IAutoMovieMotionHumanPosture,
-    seconds: number,
+    t: number,
   ) => IAutoMovieMotionHumanPosture = crawlCrawling({
     kneeling,
     place,
@@ -317,7 +309,7 @@ export function motionHumanCrawl(
   });
 
   const whole: IAutoMovieMotionHumanPrimitive = crawlWhole({
-    duration,
+    duration: end,
     down,
     downAt,
     window,
@@ -335,7 +327,7 @@ export function motionHumanCrawl(
     handsDown,
     lift,
     swing,
-    duration,
+    duration: end,
     kneesDown,
     bear,
     support: {
@@ -345,12 +337,12 @@ export function motionHumanCrawl(
   });
 
   const adjust: IAutoMovieMotionHumanPrimitive["write"] =
-    prepareBearingTrunkBalance(body, window, duration, contacts);
+    prepareBearingTrunkBalance(body, window, end, contacts);
   // A crawl ends on the hands and the knees, or crouched over the hands
   // and the feet, and the next act is entered on that base.
   return prepareDryKneeSupport(context, {
     ...composeMotionHumanAction({
-      base: humanBaseStill(duration, standing, contacts),
+      base: humanBaseStill(end, standing, contacts),
       clock,
       contact: "down",
       primitives: [

@@ -224,7 +224,8 @@ export function prepareJumpPush(props: IJumpPushProps): IJumpPushPush {
     ): Pick<IAutoMovieMotionHumanPosture, "joints" | "limbs"> => {
       const t: number = phase.time;
       const root: IAutoMovieVector3 = phase.root;
-      if (t >= P) return structuredClone(ended);
+      if (t >= P)
+        return { joints: { ...ended.joints }, limbs: { ...ended.limbs } };
       // Push-off: the take-off foot rolls over its ball; the reaching leg withdraws under the body.
       // From the entry's own pitch and pitch rate, so a foot rolling on
       // its heel or its ball keeps rolling.

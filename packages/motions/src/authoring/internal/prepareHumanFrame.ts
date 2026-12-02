@@ -276,17 +276,28 @@ function prepareScoped(
           ...reader,
           root: (film: number): IAutoMovieRigidTransform =>
             reader.root(film - delay),
-          link: (link: string, film: number): IAutoMovieRigidTransform =>
-            reader.link(link, film - delay),
-          site: (site: string, film: number): IAutoMovieRigidTransform =>
-            reader.site(site, film - delay),
+          link: (link: string): ((film: number) => IAutoMovieRigidTransform) => {
+            const read: (film: number) => IAutoMovieRigidTransform =
+              reader.link(link);
+            return (film: number): IAutoMovieRigidTransform =>
+              read(film - delay);
+          },
+          site: (site: string): ((film: number) => IAutoMovieRigidTransform) => {
+            const read: (film: number) => IAutoMovieRigidTransform =
+              reader.site(site);
+            return (film: number): IAutoMovieRigidTransform =>
+              read(film - delay);
+          },
           segment: (
             link: string,
             share: number,
             face: IAutoMovieMotionFrameTargetSegment["face"],
-            film: number,
-          ): IAutoMovieRigidTransform =>
-            reader.segment(link, share, face, film - delay),
+          ): ((film: number) => IAutoMovieRigidTransform) => {
+            const read: (film: number) => IAutoMovieRigidTransform =
+              reader.segment(link, share, face);
+            return (film: number): IAutoMovieRigidTransform =>
+              read(film - delay);
+          },
         };
       },
     };

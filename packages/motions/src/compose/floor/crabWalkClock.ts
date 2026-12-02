@@ -22,7 +22,7 @@ export function prepareCrabWalkClock(
   return {
     cycles,
     stride: distance / cycles,
-    duration: timing.duration,
+    end: timing.end,
     settled: timing.settled,
     progress,
     at: (cycle: number): number => {
@@ -74,7 +74,7 @@ export const CRAB_WALK_CLOCK_HALVINGS: number = 40;
 export interface ICrabWalkClockTiming {
   settled: number;
   arrived: number;
-  duration: number;
+  end: number;
   /*
    * The travel's ratio at a time.
    */
@@ -96,9 +96,9 @@ export interface ICrabWalkClockClock {
   stride: number;
 
   /*
-   * The plan's length, seconds.
+   * The plan's end, seconds.
    */
-  duration: number;
+  end: number;
 
   /* The start of the travel, seconds. */
   settled: number;
@@ -149,6 +149,9 @@ export function prepareCrabWalkClockStep(
   phase: number,
 ): (progress: number) => readonly [number, number] {
   const { cycles }: Pick<ICrabWalkClockClock, "cycles"> = clock;
+  const { share }: ReturnType<
+    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (progress: number): readonly [number, number] => {
     const c: number = progress - phase;
     if (c <= 0) return [0, 0];
@@ -156,9 +159,7 @@ export function prepareCrabWalkClockStep(
     const f: number = c - k;
     if (k >= cycles) return [cycles, 0];
     if (f >= 0.5) return [k + 1, 0];
-    const eased: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      f / 0.5,
-    );
+    const eased: number = share(f / 0.5);
     return [k + eased, Math.sin(Math.PI * eased) * CRAB_WALK_CLOCK_LIFT];
   };
 }
@@ -184,8 +185,8 @@ export function crabWalkClockContacts(
         out.push({
           part: end.part,
           kind: "plant",
-          start: start / clock.duration,
-          end: lift / clock.duration,
+          start: start / clock.end,
+          end: lift / clock.end,
           support: { kind: "ground" },
         });
       start = land;
@@ -193,7 +194,7 @@ export function crabWalkClockContacts(
     out.push({
       part: end.part,
       kind: "plant",
-      start: start / clock.duration,
+      start: start / clock.end,
       end: 1,
       support: { kind: "ground" },
     });

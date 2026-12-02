@@ -39,17 +39,16 @@ export function planDressPartner(
     entity: params.partner,
     site: params.region,
   };
-  const reach: number = AutoMovieMotionHumanReach.measure(context, {
+  const reach: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: side === "left" ? "leftArm" : "rightArm",
     side,
     target: region,
-    seconds: 0,
     effector: {
       type: "held",
       prop: params.prop,
       ...(params.point === undefined ? {} : { site: params.point }),
     },
-  }).travel;
+  })(0).travel;
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [

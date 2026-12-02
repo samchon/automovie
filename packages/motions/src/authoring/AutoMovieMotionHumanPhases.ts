@@ -104,7 +104,7 @@ export namespace AutoMovieMotionHumanPhases {
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: on a negative length
    *   (axis `spec.<phase>`), when every length is 0 (axis `spec`), or on a
    *   name that repeats an instant (axis `spec.names.<instant>`), or a cycle
-   *   span that does not close after it opens (axis `spec.<phase>.to`);
+   *   span that does not close after it opens (axis `spec.<phase>.end`);
    *   `participant` on a cycle span whose entity or cycle the context cannot
    *   read, or whose cycle stops first (axis `spec.<phase>`). Each refusal's
    *   `fix` names the repair: a length of 0 or more seconds, an approach with
@@ -194,7 +194,7 @@ export namespace AutoMovieMotionHumanPhases {
    *   reserved name (axis `phases[i].name`), a negative length (axis
    *   `phases[i].length`), phases of no length at all (axis `phases`), or a
    *   name that repeats an instant (axis `names.<instant>`), or a cycle span
-   *   that does not close after it opens (axis `phases[i].length.to`);
+   *   that does not close after it opens (axis `phases[i].length.end`);
    *   `participant` on a cycle span whose entity or cycle the context cannot
    *   read, or whose cycle stops first (axis `phases[i].length`); `parameter`
    *   on a phase pinned to end before it opens (axis `phases[i].length`).
@@ -603,7 +603,7 @@ function prepareShape<Instant extends string>(
       if (before !== undefined && time < before)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
-          axis: `keys[${i}].at`,
+          axis: `keys[${i}].time`,
           value: key.time,
           feasible: {
             kind: "range",
@@ -717,7 +717,7 @@ function influence<Instant extends string>(
   if (window <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
-      axis: "to",
+      axis: "end",
       value: spec.end,
       feasible: {
         kind: "range",
@@ -1026,7 +1026,7 @@ function cycle(
   if (!(span.end > span.start))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
-      axis: `${axis}.to`,
+      axis: `${axis}.end`,
       value: span.end,
       feasible: {
         kind: "range",
@@ -1057,7 +1057,7 @@ function cycle(
 
 /*
  * A cycle span's seconds from a film second: until the cycle, having reached
- * `from` at or after that second, reaches `to`. The cycle's unwrapped turns
+ * `start` at or after that second, reaches `end`. The cycle's unwrapped turns
  * (completed cycles plus phase) are inverted by Newton steps on its period,
  * exact at once for a constant period.
  */

@@ -177,7 +177,9 @@ export namespace EquineBodyPose {
     const rest: readonly (IAutoMovieTransform | undefined)[] =
       AutoMovieEngineKinematics.prepareArticulatedRig(
         AutoMovieArchetypeQuadrupedSkeleton.of(animal),
-      ).read();
+      )
+        .demand()
+        .read();
     const lengths: Map<string, number> = new Map(
       animal.parts.flatMap((part: IAutoMovieModelPart): [string, number][] =>
         part.geometry.type === "primitive" &&

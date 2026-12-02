@@ -110,10 +110,11 @@ function planDress(
           of: { type: "site", site: `temple${Other}` },
           transform: {
             position: { x: 0, y: 0, z: 0 },
-            rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-              { x: 0, y: 1, z: 0 },
-              180,
-            ),
+            rotation: AutoMovieEngineQuaternion.prepareAxisAngle({
+              x: 0,
+              y: 1,
+              z: 0,
+            })(180),
           },
         }
       : { type: "site", site: `ear${Other}` };
@@ -142,13 +143,12 @@ function planDress(
     params.item === "hat"
       ? oppositeSide(context, params.prop, holder)
       : undefined;
-  const reach: number = AutoMovieMotionHumanReach.measure(context, {
+  const reach: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
     limb: holder === "left" ? "leftArm" : "rightArm",
     side: holder,
     target: worn,
-    seconds: 0,
     effector: { type: "held", prop: params.prop, site: "wear" },
-  }).travel;
+  })(0).travel;
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       ...(params.manner === undefined ? {} : { manner: params.manner }),
@@ -265,17 +265,15 @@ function oppositeSide(
     )
   )
     return undefined;
-  const hand: IAutoMovieVector3 = AutoMovieMotionHumanFrame.at(context, {
+  const hand: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: { type: "link", link: `${holder}Hand` },
-    seconds: 0,
-  }).position;
+  })(0).position;
   const far = (site: string): number =>
     AutoMovieEngineVector3.distance(
       hand,
-      AutoMovieMotionHumanFrame.at(context, {
+      AutoMovieMotionHumanFrame.prepareAt(context, {
         target: { type: "site", entity: prop, site },
-        seconds: 0,
-      }).position,
+      })(0).position,
     );
   return far("hold") >= far("brace") ? "hold" : "brace";
 }
