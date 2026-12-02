@@ -2,7 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanDefault,
 } from "@automovie/interface";
 
 import { HUMAN_ARM_SWING_PHASES } from "../../posture/internal/HumanArmSwing";
@@ -12,28 +12,29 @@ import { prepareHumanArmCarriage } from "../../posture/internal/HumanArmSwing";
  * A take's carriage.
  * Parameter body: The body.
  * Parameter events: The take's named instants, seconds.
- * Parameter duration: The take's seconds.
+ * Parameter end: The walk's end in the posture reader's seconds.
  * Parameter posture: The take's posture before the carriage.
- * Parameter projection: Optional genuine same-body ROM loan, never retained in the
- * numeric carriage.
+ * Parameter clearance: The occurrence's limit on added abduction, degrees.
+ * Parameter opening: The walk's start in the posture reader's seconds.
  * Returns: Degrees of abduction per arm.
  */
 export function walkCarriage(
   body: IAutoMovieMotionHumanBody,
   events: readonly IPlanEvent[],
-  duration: number,
+  end: number,
   posture: IAutoMovieMotionHumanActionPlan["posture"],
-  projection?: IAutoMovieMotionHumanPosture.Projection,
+  clearance: IAutoMovieMotionHumanDefault.INumbered,
+  opening: number = 0,
 ): Record<AutoMovieHumanSide, number> {
   // The spans: the start to the first left heel strike, each stride, and
   // the last strike to the end.
   const bounds: number[] = [
-    0,
+    opening,
     ...events
       .filter((e: IPlanEvent): boolean => /^leftHeelStrike/.test(e.name))
       .map((e: IPlanEvent): number => e.time)
-      .filter((time: number): boolean => time > 0 && time < duration),
-    duration,
+      .filter((time: number): boolean => opening < time && time < end),
+    end,
   ];
   const times: number[] = [];
   for (let i: number = 1; i < bounds.length; i++) {
@@ -50,14 +51,15 @@ export function walkCarriage(
   const footfalls: number[] = events
     .filter((e: IPlanEvent): boolean => /(HeelStrike|ToeOff)\d+$/.test(e.name))
     .map((e: IPlanEvent): number => e.time)
-    .filter((time: number): boolean => time > 0 && time < duration)
+    .filter((time: number): boolean => opening < time && time < end)
     .sort((x: number, y: number): number => x - y);
   footfalls.forEach((time: number, i: number): void => {
     times.push(time);
-    const next: number = footfalls[i + 1] ?? duration;
+    const next: number = footfalls[i + 1] ?? end;
     times.push((time + next) / 2);
   });
-  return prepareHumanArmCarriage(body, ["left", "right"], projection)(
+  if (clearance.use.overridden) times.push(end);
+  return prepareHumanArmCarriage(body, ["left", "right"], undefined, clearance)(
     times,
     posture,
   );

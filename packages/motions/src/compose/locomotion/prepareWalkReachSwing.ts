@@ -30,6 +30,8 @@ import { humanFootRoll } from "../../posture/internal/humanFootRoll";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 
+type IWalkSwingPelvis = Pick<IWalkReachGround, "yaw" | "hips" | "pelvis">;
+
 /*
  * Prepare one body's swing reach bounds and heel socket for changing feet.
  * Parameter body: The fixed body and leg lengths.
@@ -52,7 +54,7 @@ export function prepareWalkReachSwing(
   side: AutoMovieHumanSide,
   bounds: IBounds,
 ): (
-  settled: IWalkReachGround,
+  settled: IWalkSwingPelvis,
   foot: IAutoMovieMotionHumanWalkFoot.IFoot,
   ratio?: number,
   leaving?: IAutoMovieVector3,
@@ -86,7 +88,7 @@ export function prepareWalkReachSwing(
   const shankSquared: number = m.shank ** 2;
   const sideAt: number = Math.tan((bounds.side * Math.PI) / 180);
   const { twist, fade }: IBounds = bounds;
-  const hipOf: (settled: IWalkReachGround) => IAutoMovieVector3 =
+  const hipOf: (settled: IWalkSwingPelvis) => IAutoMovieVector3 =
     side === "left"
       ? ({ hips }) => hips.left
       : ({ hips }) => hips.right;
@@ -108,7 +110,7 @@ export function prepareWalkReachSwing(
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return (
-    settled: IWalkReachGround,
+    settled: IWalkSwingPelvis,
     foot: IAutoMovieMotionHumanWalkFoot.IFoot,
     ratio?: number,
     leaving?: IAutoMovieVector3,
@@ -611,14 +613,14 @@ export function prepareWalkReachSwingSaturate(
 export function prepareWalkReachSwingPrepareFlexion(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-): (settled: IWalkReachGround, ankle: IAutoMovieVector3) => number {
+): (settled: IWalkSwingPelvis, ankle: IAutoMovieVector3) => number {
   const behind: (reach: number) => number =
     prepareWalkLegBehind(body);
-  const hipOf: (settled: IWalkReachGround) => IAutoMovieVector3 =
+  const hipOf: (settled: IWalkSwingPelvis) => IAutoMovieVector3 =
     side === "left"
       ? ({ hips }) => hips.left
       : ({ hips }) => hips.right;
-  return (settled: IWalkReachGround, ankle: IAutoMovieVector3): number => {
+  return (settled: IWalkSwingPelvis, ankle: IAutoMovieVector3): number => {
     const frame: IAutoMovieQuaternion =
       settled.pelvis ??
       humanPostureHeading({ yaw: settled.yaw, pitch: 0, roll: 0 });

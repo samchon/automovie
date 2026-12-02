@@ -1,12 +1,15 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
-  IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanGait,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -23,6 +26,10 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  * 1. Over the middle half of every swing of a stock backward walk, each thigh's
  *    flexion in the pelvis's frame stays within its flexion at the swing's
  *    toe-off.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names backward swing, toe-off, and pelvis-relative thigh flexion.
+ * @evidence contracts/development/testing.md#behavioral-verification Plays a fixed-facing backward gait and reads displayed thighs at toe-off and throughout each swing.
+ * @evidence contracts/development/testing.md#independent-expectations The measured toe-off flexion bounds the middle of each swing. The 1.5 degree allowance covers the rig-specific difference between its leg plane and pelvis plane.
  */
 export async function test_motions_actions_walk_backward_swing(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -38,21 +45,29 @@ export async function test_motions_actions_walk_backward_swing(): Promise<void> 
           proficiency: { type: "level", level: "trained" },
         },
       ],
-      composition: AutoMovieMotionHumanChain.subject("w0").walk({
-        to: { x: 0, y: 0, z: -3 },
-        facing: { type: "yaw", yaw: 0 },
+      composition: AutoMovieMotionHumanChain.subject("w0").play({
+        name: "walk",
+        template: AutoMovieMotionHumanGait.walk,
+        params: {
+          to: { x: 0, y: 0, z: -3 },
+          facing: { type: "yaw", yaw: 0 },
+        },
       }).node,
     });
 
   // The thigh's forward angle in the pelvis's frame, degrees: the hip's
   // flexion in its sagittal plane, the canonical rig resting unrotated.
+  const readBones = performance.bones("w0");
   function flexion(side: AutoMovieHumanSide, seconds: number): number {
-    const bones: ReadonlyMap<string, IAutoMovieResolvedBone> =
-      performance.bones("w0", seconds);
-    const hip: IAutoMovieVector3 = bones.get(`${side}UpperLeg`)!.worldPosition;
-    const knee: IAutoMovieVector3 = bones.get(`${side}LowerLeg`)!.worldPosition;
+    const bones = readBones(seconds);
+    const hip: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex[`${side}UpperLeg`]]!.worldPosition;
+    const knee: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex[`${side}LowerLeg`]]!.worldPosition;
     const thigh: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(bones.get("hips")!.worldRotation),
+      AutoMovieEngineQuaternion.inverse(
+        bones[AutoMovieEngineBoneIndex["hips"]]!.worldRotation,
+      ),
       { x: knee.x - hip.x, y: knee.y - hip.y, z: knee.z - hip.z },
     );
     return (Math.atan2(thigh.z, Math.hypot(thigh.x, thigh.y)) * 180) / Math.PI;
@@ -60,13 +75,13 @@ export async function test_motions_actions_walk_backward_swing(): Promise<void> 
 
   const segment = performance.segments("w0")[0]!;
   const at = (name: string): number | undefined => {
-    const event = segment.plan.events.find((e) => e.name === name);
+    const event = segment.motion.events.find((e) => e.name === name);
     return event === undefined
       ? undefined
-      : segment.start + event.share * segment.plan.duration;
+      : segment.offset + event.time;
   };
   let swings: number = 0;
-  for (const event of segment.plan.events) {
+  for (const event of segment.motion.events) {
     const match: RegExpMatchArray | null = event.name.match(
       /^(left|right)ToeOff(\d+)$/,
     );
@@ -81,7 +96,9 @@ export async function test_motions_actions_walk_backward_swing(): Promise<void> 
     for (let u: number = 0.25; u <= 0.75 + 1e-9; u += 0.05)
       most = Math.max(most, flexion(side, off + u * (on - off)));
     TestValidator.predicate(
-      `${event.name}: the swing's thigh flexes ${most.toFixed(1)} degrees, within the ${left.toFixed(1)} it left the floor at`,
+      `${event.name}: the swing's thigh flexes ${most.toFixed(
+        1,
+      )} degrees, within the ${left.toFixed(1)} it left the floor at`,
       most <= left + TOLERANCE,
     );
   }

@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanWalkFacing,
   IAutoMovieMotionHumanWalkGait,
@@ -16,6 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionManner } from "../internal/motionManner";
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { walkCarriage } from "./walkCarriage";
 import { walkClear } from "./walkClear";
@@ -224,11 +226,14 @@ export function walkLocomote(
   // thighs no nearer than they hang beside them, by one abduction read
   // over one of its strides (`walkCarriage`), once for the plan.
   const full: ReturnType<typeof unswung> = unswung();
+  const clearance: IAutoMovieMotionHumanDefault.INumbered =
+    AutoMovieMotionHumanDefaults.number(context, { key: "clearance.armSwing" });
   const carried: Record<AutoMovieHumanSide, number> = walkCarriage(
     body,
     steps.events,
     duration,
     (t: number): IAutoMovieMotionHumanPosture => full(t, clock?.toFilm(t)),
+    clearance,
   );
 
   // A hand carrying a long prop is driven by the walk, which takes the prop
@@ -243,6 +248,7 @@ export function walkLocomote(
     end: duration,
     events,
     contacts: [...contacts, ...walkPoleCarriageGrips(poles)],
+    defaults: [clearance.use],
     ...(poles.length === 0
       ? {}
       : { holds: walkPoleCarriageKept(context, poles) }),

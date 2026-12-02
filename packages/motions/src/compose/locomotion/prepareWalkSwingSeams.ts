@@ -156,8 +156,6 @@ function prepareReaders(
   const foot: AutoMovieHumanoidBone = left ? "leftFoot" : "rightFoot";
   const knee: AutoMovieHumanoidBone = left ? "leftLowerLeg" : "rightLowerLeg";
   const toe: AutoMovieHumanoidBone = left ? "leftToes" : "rightToes";
-  // The resolver assembles joints in skeleton order and replaces fitted rows.
-  const toePlace: number = body.skeleton.bones.findIndex(({ bone }) => bone === toe);
   const footAt: number = left
     ? AutoMovieEngineBoneIndex.leftFoot
     : AutoMovieEngineBoneIndex.rightFoot;
@@ -185,7 +183,8 @@ function prepareReaders(
         ankle: bones[footAt]!.worldPosition,
         knee: bones[kneeAt]!.worldPosition,
         rotation: bones[footAt]!.worldRotation,
-        toes: pose.joints[toePlace]?.flexion ?? 0,
+        // Limb fitting can move joint records out of skeleton order.
+        toes: pose.joints.find(({ bone }) => bone === toe)?.flexion ?? 0,
       };
     },
     flying: (t: number): IFoot => {

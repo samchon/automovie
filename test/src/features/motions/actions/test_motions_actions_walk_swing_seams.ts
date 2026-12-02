@@ -1,22 +1,23 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareWalkSwingSeams } from "../../../../../packages/motions/src/compose/locomotion/prepareWalkSwingSeams";
-import { poseBones } from "../../../../../packages/motions/src/posture/internal/poseBones";
-import { resolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/resolveHumanPosture";
+import { AutoMovieMotionHumanPose } from "@automovie/motions";
+import { motionActionContext } from "../../internal/motionActionContext";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
-import { humanFootOffset } from "../../../../../packages/motions/src/posture/internal/humanFootOffset";
+import { prepareHumanFootOffset } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
 
 /**
  * The free foot inherits the actual contact pose at either swing boundary. In
@@ -36,17 +37,12 @@ export function test_motions_actions_walk_swing_seams(): void {
     joints: { leftToes: [-12, 0, 0] },
     limbs: {},
   };
-  const requested: ReadonlySet<AutoMovieHumanoidBone> = new Set([
-    "leftFoot",
-    "leftLowerLeg",
-  ]);
-  const neutral: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolveHumanPosture(body, base).pose,
-    undefined,
-    requested,
+  const resolve = AutoMovieMotionHumanPose.prepareResolve(
+    motionActionContext(body, {}),
   );
-  const ankle = neutral.get("leftFoot")!.worldPosition;
+  const bones = body.poseResolution.prepareBones(["leftFoot", "leftLowerLeg"]);
+  const ankle = bones.map(resolve(base))[AutoMovieEngineBoneIndex.leftFoot]!
+    .worldPosition;
   const goal: IAutoMovieHumanLimbGoal = {
     point: { x: ankle.x, y: ankle.y + 0.04, z: ankle.z + 0.15 },
     bend: { x: ankle.x, y: ankle.y + 0.25, z: ankle.z + 1 },
@@ -55,7 +51,7 @@ export function test_motions_actions_walk_swing_seams(): void {
   const plant: IAutoMovieHumanLimbGoal = {
     ...goal,
     planted: true,
-    contact: humanFootOffset(body, "left", "mtp"),
+    contact: prepareHumanFootOffset(body, "left", "mtp")(),
   };
   const tOff: number = 1;
   const tOn: number = 2;
@@ -65,19 +61,15 @@ export function test_motions_actions_walk_swing_seams(): void {
       limbs: { leftLeg: seconds < tOff || seconds >= tOn ? plant : goal },
     };
   }
-  const resolved: IAutoMoviePose = resolveHumanPosture(body, at(tOn)).pose;
-  const held: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = poseBones(
-    body,
-    resolved,
-    undefined,
-    requested,
-  );
-  const actual = held.get("leftFoot")!;
+  const resolved: IAutoMoviePose = resolve(at(tOn));
+  const held = bones.map(resolved);
+  const actual = held[AutoMovieEngineBoneIndex.leftFoot]!;
   const toe: number =
     resolved.joints.find(({ bone }) => bone === "leftToes")?.flexion ?? 0;
   const prepare = prepareWalkSwingSeams(
     body,
-    [{ side: "left", off: tOff, on: tOn }],
+    [{ side: "left", place: 0, off: tOff, on: tOn }],
+    { left: [0], right: [] },
     (_side, seconds) => at(seconds),
   );
   TestValidator.predicate(
@@ -85,9 +77,12 @@ export function test_motions_actions_walk_swing_seams(): void {
     !vclose(actual.worldPosition, goal.point, 1e-3),
   );
   for (const u of [1, 0.5, 0]) {
-    const flight: IAutoMovieHumanLimbGoal = { ...goal };
-    const joints = { ...base.joints };
-    prepare("left", { off: tOff, on: tOn, u }, flight, joints);
+    const { goal: flight, joints } = prepare(
+      "left",
+      { off: tOff, on: tOn, place: 0, u },
+      goal,
+      base.joints,
+    );
     if (u === 0.5) {
       TestValidator.predicate(
         "unconstrained flight retains its original inputs",
@@ -101,7 +96,11 @@ export function test_motions_actions_walk_swing_seams(): void {
     TestValidator.predicate(
       "the boundary carries the achieved ankle, knee, and toes",
       vclose(flight.point, actual.worldPosition, 1e-9) &&
-        vclose(flight.bend, held.get("leftLowerLeg")!.worldPosition, 1e-9) &&
+        vclose(
+          flight.bend,
+          held[AutoMovieEngineBoneIndex.leftLowerLeg]!.worldPosition,
+          1e-9,
+        ) &&
         nclose(joints.leftToes![0], toe, 1e-9) &&
         vclose(
           AutoMovieEngineQuaternion.rotateVector(flight.rotation!, {

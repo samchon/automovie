@@ -117,7 +117,7 @@ const RIGHT: number = 90;
 /*
  * The props carried long as the action enters.
  * Parameter context: The action's context.
- * Parameter events: The walk's events, as shares of its duration.
+ * Parameter events: The walk's events, in seconds from its start.
  * Parameter duration: The walk's seconds.
  * Returns: The carried props; none when no hand holds a prop whose end would
  * reach the floor hanging.
@@ -448,7 +448,7 @@ function cutAt(
   const found: IAutoMovieMotionEvent | undefined = events.find(
     (e: IAutoMovieMotionEvent): boolean => e.name === cut.event,
   );
-  return found === undefined ? undefined : found.ratio * duration;
+  return found === undefined ? undefined : found.time;
 }
 
 /*

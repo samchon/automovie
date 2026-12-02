@@ -1,7 +1,9 @@
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineGravity,
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -17,9 +19,12 @@ import type {
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
+import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
 import { WalkPath } from "./WalkPath";
 import type { IHumanWalkStep } from "./IHumanWalkStep";
 import type { IHumanWalkPrint } from "./IHumanWalkPrint";
+import { prepareWalkHeadingClosing } from "./walkHeading";
+import { WALK_REACH_TWIST } from "./walkReach";
 
 /*
  * A walk's footfalls along a floor path in whole steps, ending with the feet
@@ -80,37 +85,78 @@ export function planHumanWalk(
       : Math.max(1, Math.ceil(path.length / full));
   const period: number = full / speed;
   const stride: number = path.length / count;
-  const facing: (along: number) => number = prepareFacing(
+  const center: IAutoMovieVector3 | undefined = turnCenter(
     context,
     props,
     path,
+  );
+  const way: (along: number) => number = prepareWay(
+    context,
+    props.facing,
+    path,
     full,
   );
+  const inPlace: boolean = path.length === 0 || center !== undefined;
+  const facing: (along: number, footfall: number) => number = prepareFacing(
+    way,
+    props.face,
+    path.length,
+    count,
+    inPlace,
+  );
   const lead: AutoMovieHumanSide =
-    props.lead ?? prepareTrailing(context)(facing(0));
+    props.lead ??
+    prepareTrailing(context)((inPlace ? props.face : undefined) ?? way(0));
   const other: AutoMovieHumanSide = lead === "left" ? "right" : "left";
+  const stance: IAutoMovieVector3 = ankleMiddle(
+    context.body.rest[AutoMovieEngineBoneIndex.leftFoot]!,
+    context.body.rest[AutoMovieEngineBoneIndex.rightFoot]!,
+  );
   const leading: ReturnType<typeof prepareAnkleAt> = prepareAnkleAt(
     context,
     lead,
+    stance,
   );
   const following: ReturnType<typeof prepareAnkleAt> = prepareAnkleAt(
     context,
     other,
+    stance,
   );
   const steps: readonly IHumanWalkStep[] = Array.from(
     { length: count + 1 },
     (_unused: unknown, i: number): IHumanWalkStep => {
-      const along: number = Math.min(i + 1, count) * stride;
-      const middle: number = (Math.min(i, count) * stride + along) / 2;
-      const heading: number = facing(middle);
-      const yaw: number = facing(along);
+      const closes: boolean = i >= count - 1;
+      const last: boolean = i === count;
+      const along: number = closes ? path.length : (i + 1) * stride;
+      const middle: number = last ? along : (i * stride + along) / 2;
+      const heading: number = facing(middle, last ? i : i - 0.5);
+      const yaw: number = facing(along, i);
+      const leads: boolean = i % 2 === 0;
+      const place: IAutoMovieVector3 = path.at(middle);
+      // The first closing strike puts one foot on the new datum. Share its
+      // correction with the foot that still bears at the preceding print.
+      const support: IAutoMovieVector3 =
+        center === undefined && path.length > 0 && i === count - 1
+          ? AutoMovieEngineVector3.addScaled(
+              place,
+              AutoMovieEngineQuaternion.rotateVector(
+                humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
+                stance,
+              ),
+              -0.5,
+            )
+          : place;
       return {
-        side: i % 2 === 0 ? lead : other,
-        ankle: (i % 2 === 0 ? leading : following)(path.at(along), yaw),
+        side: leads ? lead : other,
+        ankle: (leads ? leading : following)(
+          center ?? path.at(along),
+          yaw,
+          center !== undefined || (path.length > 0 && closes),
+        ),
         yaw,
         lifts: i * period,
         lands: (i + SWING) * period,
-        middle: path.at(middle),
+        middle: support,
         heading,
       };
     },
@@ -143,27 +189,68 @@ export interface IPlannedWalk {
 }
 
 /*
- * The body's heading at a distance along the path: the arrival's at its end,
- * else the heading or the point asked, else the path's over a step, else the
- * entry's where there is no path.
+ * A travelling turn advances over the final swings as in `walkSteps`: split
+ * it into equal shares within the hip twist that a step can carry after
+ * toe-out. Both closing prints face the arrival. At heel strike the pelvis
+ * takes the turn share midway between the two feet that are bearing.
  */
 function prepareFacing(
+  way: (along: number) => number,
+  face: number | undefined,
+  length: number,
+  count: number,
+  inPlace: boolean,
+): (along: number, footfall: number) => number {
+  if (face === undefined) return way;
+  if (inPlace) return (): number => face;
+  const approach: number = way(length);
+  const turn: number = AutoMovieEngineMath.wrapDegrees(face - approach);
+  const closing: number = prepareWalkHeadingClosing(
+    WALK_REACH_TWIST - STAND_TOE_OUT,
+  )(turn);
+  const before: number = count - 1 - closing;
+  return (along: number, footfall: number): number => {
+    if (footfall >= count - 1) return face;
+    const yaw: number = way(along);
+    if (footfall <= before) return yaw;
+    const from: number = AutoMovieEngineMath.wrapDegrees(yaw - approach);
+    const share: number = (footfall - before) / closing;
+    return approach + from + share * (turn - from);
+  };
+}
+
+/*
+ * A direct turn at the entered site keeps its feet centered where they stood.
+ * The rig's root and the standing ankles can have different floor origins.
+ * Either can identify the site, and the path still owns root place and timing.
+ */
+function turnCenter(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanStep.IMeasureLocomote,
   path: WalkPath,
-  step: number,
-): (along: number) => number {
+): IAutoMovieVector3 | undefined {
   const { face, facing }: IAutoMovieMotionHumanStep.IMeasureLocomote = props;
-  const { length }: WalkPath = path;
-  const way: (along: number) => number = prepareWay(
-    context,
-    facing,
-    path,
-    step,
-  );
-  return face === undefined
-    ? way
-    : (along: number): number => (along >= length ? face : way(along));
+  if (face === undefined || (facing !== undefined && facing !== "path"))
+    return undefined;
+  const { left, right }: IAutoMovieMotionHumanEntryState["feet"] =
+    context.entry.feet;
+  const center: IAutoMovieVector3 = ankleMiddle(left.ankle, right.ankle);
+  if (path.length === 0) return center;
+  if (props.path?.length !== 1) return undefined;
+  const to: IAutoMovieVector3 = props.path[0]!;
+  const site: number = AutoMovieEngineFilmTolerance.SITE;
+  return path.length <= site ||
+    Math.hypot(to.x - center.x, to.z - center.z) <= site
+    ? center
+    : undefined;
+}
+
+/* The midpoint of a pair of ankles projected onto the floor. */
+function ankleMiddle(
+  left: IAutoMovieVector3,
+  right: IAutoMovieVector3,
+): IAutoMovieVector3 {
+  return { x: (left.x + right.x) / 2, y: 0, z: (left.z + right.z) / 2 };
 }
 
 /*
@@ -197,24 +284,34 @@ function prepareWay(
 }
 
 /*
- * A foot's ankle when the body stands at a floor point facing `yaw`.
+ * A foot's ankle at a site facing `yaw`. A closing pair is laid across the
+ * floor stop, using the rest ankle midpoint as its local origin.
  */
 function prepareAnkleAt(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-): (point: IAutoMovieVector3, yaw: number) => IAutoMovieVector3 {
+  restCenter: IAutoMovieVector3,
+): (
+  point: IAutoMovieVector3,
+  yaw: number,
+  centered: boolean,
+) => IAutoMovieVector3 {
   const rest: IAutoMovieVector3 =
     context.body.rest[
       side === "left"
         ? AutoMovieEngineBoneIndex.leftFoot
         : AutoMovieEngineBoneIndex.rightFoot
     ]!;
-  return (point, yaw) =>
+  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    rest,
+    restCenter,
+  );
+  return (point, yaw, centered) =>
     AutoMovieEngineVector3.add(
       point,
       AutoMovieEngineQuaternion.rotateVector(
         humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
-        rest,
+        centered ? offset : rest,
       ),
     );
 }

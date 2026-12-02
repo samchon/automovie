@@ -17,7 +17,6 @@ import { WALK_LEG_ANKLE } from "./walkLeg";
 import { WALK_REACH_SHORT_KNEE } from "./walkReachShort";
 import { WALK_REACH_STANCE_SIDE } from "./walkReachStance";
 import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
-import type { IPrepareWalkReachSwingReached } from "./prepareWalkReachSwing";
 import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
 
 /*
@@ -370,14 +369,7 @@ export function walkReachFootPivot(
 export function walkReachPrepareSwing(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-): (
-  settled: IWalkReachGround,
-  foot: IAutoMovieMotionHumanWalkFoot.IFoot,
-  ratio?: number,
-  leaving?: IAutoMovieVector3,
-  given?: number,
-  flexion?: number,
-) => IPrepareWalkReachSwingReached {
+): ReturnType<typeof prepareWalkReachSwing> {
   return prepareWalkReachSwing(body, side, {
     knee: WALK_REACH_SHORT_KNEE,
     extension: WALK_REACH_EXTENSION,

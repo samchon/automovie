@@ -1,7 +1,17 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieResolvedBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanGait,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -19,6 +29,10 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  *    leaves them by more than 10 degrees: the feet closed up a few millimetres
  *    off the point, which is no way to set off along.
  * 2. Its feet's middle stays within the site bound of where it stood.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation A walk to the current site takes the short turn and keeps its foot midpoint within the site bound.
+ * @evidence contracts/development/testing.md#behavioral-verification Plays walks with successive destination headings and samples the displayed pelvis and both ankles.
+ * @evidence contracts/development/testing.md#independent-expectations The authored 90- and 180-degree headings fix the short arc, and the initial displayed foot midpoint fixes the site.
  */
 export async function test_motions_actions_walk_in_place(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -36,20 +50,43 @@ export async function test_motions_actions_walk_in_place(): Promise<void> {
         },
       ],
       composition: AutoMovieMotionHumanChain.subject("w0")
-        .walk({ to })
-        .walk({ to, face: 90 }, "quarter")
-        .walk({ to, face: 180 }, "reverse").node,
+        .play({
+          name: "walk",
+          template: AutoMovieMotionHumanGait.walk,
+          params: { to },
+        })
+        .play({
+          name: "walk",
+          template: AutoMovieMotionHumanGait.walk,
+          params: { to, face: 90 },
+          anchor: "quarter",
+        })
+        .play({
+          name: "walk",
+          template: AutoMovieMotionHumanGait.walk,
+          params: { to, face: 180 },
+          anchor: "reverse",
+        }).node,
     });
+  const readBones = performance.bones("w0");
   const reverse = performance
     .segments("w0")
     .find((segment) => segment.id === "reverse")!;
   let least: number = Infinity;
   let most: number = -Infinity;
   for (let k: number = 0; k <= 100; ++k) {
-    const yaw: number = performance.posture(
-      "w0",
-      reverse.start + (reverse.plan.duration * k) / 100,
-    ).yaw;
+    const seconds: number = reverse.offset + (reverse.motion.end * k) / 100;
+    const hips: IAutoMovieResolvedBone =
+      readBones(seconds)[AutoMovieEngineBoneIndex.hips]!;
+    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      hips.worldRotation,
+      { x: 0, y: 0, z: 1 },
+    );
+    const signed: number = AutoMovieEngineMath.degrees(
+      Math.atan2(forward.x, forward.z),
+    );
+    // Use the alias nearest the middle of the requested 90-to-180 turn.
+    const yaw: number = 135 + AutoMovieEngineMath.shortestDegrees(signed - 135);
     least = Math.min(least, yaw);
     most = Math.max(most, yaw);
   }
@@ -58,13 +95,13 @@ export async function test_motions_actions_walk_in_place(): Promise<void> {
     least >= 80 && most <= 190 && most >= 179.999,
   );
   const middle = (seconds: number): { x: number; z: number } => {
-    const bones = performance.bones("w0", seconds);
-    const left = bones.get("leftFoot")!.worldPosition;
-    const right = bones.get("rightFoot")!.worldPosition;
+    const bones = readBones(seconds);
+    const left = bones[AutoMovieEngineBoneIndex["leftFoot"]]!.worldPosition;
+    const right = bones[AutoMovieEngineBoneIndex["rightFoot"]]!.worldPosition;
     return { x: (left.x + right.x) / 2, z: (left.z + right.z) / 2 };
   };
-  const stood = middle(reverse.start);
-  const ended = middle(performance.duration);
+  const stood = middle(reverse.offset);
+  const ended = middle(performance.end);
   const off: number = Math.hypot(ended.x - stood.x, ended.z - stood.z);
   TestValidator.predicate(
     `the feet's middle stays where it stood (${off} m)`,

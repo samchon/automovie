@@ -1,12 +1,17 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanWalkFacing,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanGait,
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
@@ -33,6 +38,10 @@ import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
  * 4. In each, no bone moves faster than 15 m/s between samples, read at 30 fps and
  *    in eighths of any frame where a bone moves more than 0.15 m, so no sample
  *    jumps (a running foot's swing peaks near 9 m/s).
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the run-to-walk regression and the toward, fixed-yaw and path-facing cases, with sampled world-bone speed and final heading checks.
+ * @evidence contracts/development/testing.md#behavioral-verification Places public `AutoMovieMotionHumanGait.run` and `walk` templates in a single performer chain. Reads displayed world `bones` in film seconds over each take and reads the hips separately at `performance.end`. Segment lookup labels the fastest sampled interval's ending second in the failure message.
+ * @evidence contracts/development/testing.md#independent-expectations The specified target and endpoint give `atan2(-4, 8)` for the toward yaw. The authored fixed yaw is 0 degrees, and the +X travel direction gives 90 degrees. The final hips' rotated +Z axis must match within 10 wrapped degrees. World-bone displacement divided by elapsed seconds must stay within the test's 15 m/s limit in the sampled intervals. A 1/30 s interval with displacement above 0.15 m is checked in eighths at 1/240 s.
  */
 export async function test_motions_actions_walk_facing_sideways(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -65,26 +74,34 @@ export async function test_motions_actions_walk_facing_sideways(): Promise<void>
           },
         ],
         composition: AutoMovieMotionHumanChain.subject("d")
-          .run({ to: { x: 0, y: 0, z: 3 } })
-          .walk({ to: end, ...(facing === undefined ? {} : { facing }) }).node,
+          .play({
+            name: "run",
+            template: AutoMovieMotionHumanGait.run,
+            params: { to: { x: 0, y: 0, z: 3 } },
+          })
+          .play({
+            name: "walk",
+            template: AutoMovieMotionHumanGait.walk,
+            params: { to: end, ...(facing === undefined ? {} : { facing }) },
+          }).node,
       });
 
     // 4. A frame where a bone moves far is read again in eighths: a jump
     // stays as large in an eighth, while a running foot's swing shrinks.
-    const fastest: number = maxSpeed(
-      performance,
-      0,
-      performance.duration,
-      1 / 30,
+    const fastest: ISpeed = maxSpeed(performance, 0, performance.end, 1 / 30);
+    const action = performance.segments("d").find(
+      (segment) => segment.entryTime <= fastest.time && fastest.time < segment.end,
     );
     TestValidator.predicate(
-      `facing ${label}: no bone moves faster than 15 m/s (${fastest.toFixed(2)} m/s)`,
-      fastest <= 15,
+      `facing ${label}: no bone moves faster than 15 m/s (${fastest.speed.toFixed(
+        2,
+      )} m/s at ${fastest.time.toFixed(6)} s, ${action?.name ?? "end"}, ${fastest.bone ?? "unknown"})`,
+      fastest.speed <= 15,
     );
     // 1-3.
-    const hips: IAutoMovieResolvedBone = performance
-      .bones("d", performance.duration)
-      .get("hips")!;
+    const hips: IAutoMovieResolvedBone = performance.bones("d")(
+      performance.end,
+    )[AutoMovieEngineBoneIndex.hips]!;
     const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       hips.worldRotation,
       { x: 0, y: 0, z: 1 },
@@ -92,10 +109,18 @@ export async function test_motions_actions_walk_facing_sideways(): Promise<void>
     const yaw: number = (Math.atan2(forward.x, forward.z) * 180) / Math.PI;
     const off: number = Math.abs(((yaw - heading + 540) % 360) - 180);
     TestValidator.predicate(
-      `facing ${label}: the hips end at ${yaw.toFixed(1)} degrees, expected ${heading.toFixed(1)}`,
+      `facing ${label}: the hips end at ${yaw.toFixed(
+        1,
+      )} degrees, expected ${heading.toFixed(1)}`,
       off <= 10,
     );
   }
+}
+
+interface ISpeed {
+  speed: number;
+  time: number;
+  bone: IAutoMovieResolvedBone["bone"] | undefined;
 }
 
 /**
@@ -108,22 +133,18 @@ function maxSpeed(
   from: number,
   to: number,
   step: number,
-): number {
-  let fastest: number = 0;
-  let previous: ReadonlyMap<string, IAutoMovieResolvedBone> = performance.bones(
-    "d",
-    from,
-  );
+): ISpeed {
+  let fastest: ISpeed = { speed: 0, time: from, bone: undefined };
+  const readBones = performance.bones("d");
+  let previous = readBones(from);
   for (let t: number = from + step; t <= to; t += step) {
-    const bones: ReadonlyMap<string, IAutoMovieResolvedBone> =
-      performance.bones("d", t);
-    const moved: number = farthest(previous, bones);
-    fastest = Math.max(
-      fastest,
-      moved > 0.15 && step > 1 / 240
+    const bones: IAutoMovieResolvedBones = readBones(t);
+    const moved = farthest(previous, bones);
+    const sample: ISpeed =
+      moved.distance > 0.15 && step > 1 / 240
         ? maxSpeed(performance, t - step, t, step / 8)
-        : moved / step,
-    );
+        : { speed: moved.distance / step, time: t, bone: moved.bone };
+    if (sample.speed > fastest.speed) fastest = sample;
     previous = bones;
   }
   return fastest;
@@ -131,20 +152,23 @@ function maxSpeed(
 
 /** The farthest any bone moved between two readings, metres. */
 function farthest(
-  a: ReadonlyMap<string, IAutoMovieResolvedBone>,
-  b: ReadonlyMap<string, IAutoMovieResolvedBone>,
-): number {
-  let most: number = 0;
-  for (const [name, bone] of b) {
-    const before: IAutoMovieVector3 = a.get(name)!.worldPosition;
-    most = Math.max(
-      most,
-      Math.hypot(
-        bone.worldPosition.x - before.x,
-        bone.worldPosition.y - before.y,
-        bone.worldPosition.z - before.z,
-      ),
+  a: IAutoMovieResolvedBones,
+  b: IAutoMovieResolvedBones,
+): { distance: number; bone: IAutoMovieResolvedBone["bone"] | undefined } {
+  let distance: number = 0;
+  let name: IAutoMovieResolvedBone["bone"] | undefined;
+  for (const [index, bone] of b.entries()) {
+    if (bone === undefined) continue;
+    const before: IAutoMovieVector3 = a[index]!.worldPosition;
+    const moved: number = Math.hypot(
+      bone.worldPosition.x - before.x,
+      bone.worldPosition.y - before.y,
+      bone.worldPosition.z - before.z,
     );
+    if (moved > distance) {
+      distance = moved;
+      name = bone.bone;
+    }
   }
-  return most;
+  return { distance, bone: name };
 }

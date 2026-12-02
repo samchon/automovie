@@ -276,7 +276,7 @@ export function retimeWalk(
     events: plan.events.map(
       (e: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
         ...e,
-        ratio: retimed(e.ratio),
+        time: toFilm(e.time),
       }),
     ),
     contacts: plan.contacts.map(
@@ -357,7 +357,7 @@ export function walkTempoStrikes(
     )
     .map(
       (e: IAutoMovieMotionEvent): IWalkTempoStrike => ({
-        time: e.ratio * plan.end,
+        time: e.time,
         side: e.name.startsWith("left") ? "left" : "right",
       }),
     )

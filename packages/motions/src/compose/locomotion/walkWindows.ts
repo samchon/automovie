@@ -117,7 +117,7 @@ export function walkWindowsEvents(
   return steps.events.map(
     (event): IAutoMovieMotionEvent => ({
       name: event.name,
-      ratio: event.time / steps.end,
+      time: event.time,
     }),
   );
 }

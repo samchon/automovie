@@ -2,6 +2,7 @@ import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineGravity,
+  AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -10,14 +11,12 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanObstacle,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMovieMotionHumanPosture,
   AutoMovieMotionHumanRefusal,
   AutoMovieMotionHumanStep,
 } from "@automovie/motions";
@@ -43,8 +42,8 @@ import { vclose } from "../../internal/vclose";
  *    it just narrower reports the actual reach refusal and feasible breadth.
  *
  * @evidence contracts/development/common.md#meaningful-documentation A called gait uses the same film clock for cue placement, a planted opening and travelling along its station.
- * @evidence contracts/development/testing.md#behavioral-verification Plans one gait with a stored body, a linear station and a beat cue. Samples the public prepared posture track and queries a slightly narrower doorway through the same gait entry.
- * @evidence contracts/development/testing.md#independent-expectations The station's declared speed fixes the travel difference. Ground height and the opening plant fix the world contact bounds. The measured chest breadth fixes the doorway boundary.
+ * @evidence contracts/development/testing.md#behavioral-verification Plans one gait with a stored body, a linear station and a beat cue. Resolves its displayed plant by forward kinematics, checks both posture readers and queries a slightly narrower doorway through the same gait entry.
+ * @evidence contracts/development/testing.md#independent-expectations The station's declared speed fixes the travel difference. The ground fixes the lowest displayed sole socket's height, and the opening plant fixes the allowed drift of its tracked point. The measured chest breadth fixes the doorway boundary.
  */
 export async function test_motions_actions_walk_opening_turn(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -135,7 +134,7 @@ export async function test_motions_actions_walk_opening_turn(): Promise<void> {
     .filter((event: IAutoMovieMotionEvent): boolean =>
       /HeelStrike\d+$/.test(event.name),
     )
-    .map((event: IAutoMovieMotionEvent): number => event.ratio * part.end);
+    .map((event: IAutoMovieMotionEvent): number => event.time);
   TestValidator.predicate(
     "the heel strikes are ordered and reflect the slower cues",
     strikes.length >= 5 &&
@@ -143,29 +142,54 @@ export async function test_motions_actions_walk_opening_turn(): Promise<void> {
       strikes.some((t, i) => i > 0 && t - strikes[i - 1]! > 0.51),
   );
 
-  const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> =
-    AutoMovieMotionHumanPosture.prepareDisplay(body);
-  function plant(t: number): IAutoMovieVector3 {
-    const posture: IAutoMovieMotionHumanPosture = track.read(t);
-    const goal = posture.limbs.leftLeg!;
-    const foot: IAutoMovieResolvedBone = body.poseResolution.resolveMap(
-      display(posture),
-    )[AutoMovieEngineBoneIndex.leftFoot]!;
-    return AutoMovieEngineVector3.add(
-      foot.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(foot.worldRotation, goal.contact!),
+  const display: ReturnType<typeof motionActionContext.prepareDisplay> =
+    motionActionContext.prepareDisplay(body);
+  const sole = (["heelLeft", "ballLeft", "toeLeft"] as const).map((socket) => {
+    const frame = body.surfaces.sockets[socket];
+    return {
+      index: AutoMovieEngineBoneIndex[frame.bone],
+      point:
+        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+          frame,
+        ),
+    };
+  });
+  function plant(t: number): { pivot: IAutoMovieVector3; height: number } {
+    const posture = track.read(t);
+    const goal = posture.limbs.leftLeg;
+    TestValidator.predicate(
+      `the gait declares the left opening plant at ${t} s`,
+      goal?.planted === true && goal.contact !== undefined,
     );
+    const { bones } = display(posture);
+    const foot: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex.leftFoot]!;
+    const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      foot.worldPosition,
+      AutoMovieEngineQuaternion.rotateVector(
+        foot.worldRotation,
+        goal!.contact!,
+      ),
+    );
+    // A flat stance tracks the toe joint as its pivot. The sole sockets lie
+    // below it, and the toe socket moves with its own bone.
+    const height: number = Math.min(
+      ...sole.map(({ index, point }): number => point(bones[index]!).y),
+    );
+    return { pivot, height };
   }
-  const planted: IAutoMovieVector3 = plant(0.075);
-  const opening: IAutoMovieVector3 = plant(0.15);
+  const planted = plant(0.075);
+  const opening = plant(0.15);
+  const slip: number = AutoMovieEngineVector3.distance(
+    planted.pivot,
+    opening.pivot,
+  );
   TestValidator.predicate(
-    "the opening plant stays on the floor",
-    planted.y >= -AutoMovieEngineFilmTolerance.RIGID &&
-      opening.y >= -AutoMovieEngineFilmTolerance.RIGID &&
-      planted.y <= AutoMovieEngineFilmTolerance.SITE &&
-      opening.y <= AutoMovieEngineFilmTolerance.SITE &&
-      AutoMovieEngineVector3.distance(planted, opening) <=
-        AutoMovieEngineFilmTolerance.SLIP,
+    `the opening plant stays on the floor (sole height ${planted.height} m and ${opening.height} m, pivot slip ${slip} m)`,
+    planted.height >= -AutoMovieEngineFilmTolerance.RIGID &&
+      opening.height >= -AutoMovieEngineFilmTolerance.RIGID &&
+      planted.height <= AutoMovieEngineFilmTolerance.SITE &&
+      opening.height <= AutoMovieEngineFilmTolerance.SITE &&
+      slip <= AutoMovieEngineFilmTolerance.SLIP,
   );
   const earlier: number = part.end - 1.4;
   const later: number = earlier + 0.25;

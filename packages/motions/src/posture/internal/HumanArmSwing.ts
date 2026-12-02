@@ -9,6 +9,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmClearance,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
@@ -16,6 +17,7 @@ import type {
 
 import { prepareStandStance } from "../../compose/locomotion/standStance";
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmClearance } from "./HumanArmClearance";
 import { preparePoseBones } from "./preparePoseBones";
 import type { IPrepareHumanArmRoomRead } from "./IPrepareHumanArmRoomRead";
@@ -187,6 +189,7 @@ export function humanArmSwingPrecision(body: IAutoMovieMotionHumanBody): number 
  * Parameter sides: The arms carried.
  * Parameter projection: Optional genuine ROM projector borrowed only for this
  * operation.
+ * Parameter clearance: The occurrence's cap on added abduction, degrees.
  * Returns: The reader of the degrees of abduction per arm, at the instants read,
  * the phases of one of the take's full strides, and the take's complete posture
  * before carriage, optionally borrowing the current FK3/ROM4 operation
@@ -196,15 +199,26 @@ export function prepareHumanArmCarriage(
   body: IAutoMovieMotionHumanBody,
   sides: readonly AutoMovieHumanSide[],
   projection?: IAutoMovieMotionHumanPosture.Projection,
+  clearance?: IAutoMovieMotionHumanDefault.INumbered,
 ): (
   times: readonly number[],
   posture: IAutoMovieMotionHumanActionPlan.Read,
 ) => Record<AutoMovieHumanSide, number> {
   const project: IAutoMovieMotionHumanPosture.Projection =
     projection ?? body.projection;
+  const cap: number = clearance?.value ?? HUMAN_ARM_SWING_SPAN;
+  const authored: boolean = clearance?.use.overridden ?? false;
+  if (authored)
+    AutoMovieMotionHumanRefusal.Bound.least(
+      "clearance.armSwing",
+      cap,
+      0,
+      "degrees",
+    );
   const { write: cleared }: IPreparedSwingClearance = prepareCleared(
     body,
     sides,
+    cap,
   );
   const left: boolean = sides.some(
     (side: AutoMovieHumanSide): boolean => side === "left",
@@ -227,6 +241,10 @@ export function prepareHumanArmCarriage(
           at,
           undefined,
           most,
+          undefined,
+          undefined,
+          undefined,
+          authored ? t : undefined,
         ).joints;
         return {
           left: left
@@ -296,6 +314,7 @@ export function prepareCarryHumanArmSwing(
 function prepareCleared(
   body: IAutoMovieMotionHumanBody,
   sides: readonly AutoMovieHumanSide[],
+  cap: number = HUMAN_ARM_SWING_SPAN,
 ): IPreparedSwingClearance {
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
@@ -312,6 +331,8 @@ function prepareCleared(
     placed: placement(standingBones),
   };
   const precision: number = humanArmSwingPrecision(body);
+  // A half turn spans the possible abduction from a hanging arm.
+  const limit: number = Math.min(cap, 180);
   const arms: readonly ISwungArm[] = sides.map(
     (side: AutoMovieHumanSide): ISwungArm => {
       const left: boolean = side === "left";
@@ -342,6 +363,7 @@ function prepareCleared(
     hinted?: HumanArmSwingAngles,
     held?: readonly Baseline[],
     entered?: HumanArmSwingEntered,
+    at?: number,
   ): IAutoMovieMotionHumanPosture {
     let pose: IAutoMoviePose = resolved ?? resolve(posture).pose;
     const joints: IAutoMovieMotionHumanPosture["joints"] = {
@@ -362,12 +384,28 @@ function prepareCleared(
             : maxima?.right
           : undefined;
       const original: number = abduction(posture.joints[upper]);
+      const span: number =
+        at === undefined
+          ? limit
+          : Math.max(
+              0,
+              Math.min(
+                limit,
+                (body.projection.values(
+                  upper,
+                  arm.upper[0],
+                  arm.upper[1] + limit,
+                  arm.upper[2],
+                ).abduction ?? 0) - arm.upper[1],
+              ),
+            );
       function wins(added: number): boolean {
         return (
           maximum === undefined || arm.upper[1] + added - original > maximum
         );
       }
-      if (!wins(HUMAN_ARM_SWING_SPAN)) continue;
+      const canWin: boolean = wins(span);
+      if (at === undefined && !canWin) continue;
 
       // The least added abduction that keeps the arm's room within its
       // stance baseline, by bisection: the least moves continuously as the
@@ -399,17 +437,29 @@ function prepareCleared(
       function short(a: number): boolean {
         return room(out(a), a === 0) > HUMAN_ARM_SWING_TOLERANCE;
       }
-      const added: number = !short(0)
+      const needsRoom: boolean = short(0);
+      const capped: boolean = needsRoom && (span === 0 || short(span));
+      if (at !== undefined && capped)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "reach",
+          axis: "clearance.armSwing",
+          value: cap,
+          reason: `at ${at.toFixed(3)} s the ${upper} cannot clear within ${cap} degrees of added abduction`,
+          fix: "allow more abduction or change the gait's arm angles",
+        });
+      if (!canWin) continue;
+      const added: number = !needsRoom
         ? 0
-        : short(HUMAN_ARM_SWING_SPAN)
-          ? HUMAN_ARM_SWING_SPAN
+        : capped
+          ? span
           : maximum === undefined || maximum === 0
             ? hintedAngle(
                 short,
                 left ? hinted?.left : hinted?.right,
                 precision,
+                span,
               )
-            : winningAngle(short, wins, precision);
+            : winningAngle(short, wins, precision, span);
       const clear: IAutoMovieMotionHumanArmClearance.IArm = out(added);
       joints[upper] = clear.upper;
       // The next arm reads the pose this arm was written into.
@@ -449,6 +499,7 @@ interface IPreparedSwingClearance {
     hinted?: HumanArmSwingAngles,
     held?: readonly Baseline[],
     entered?: HumanArmSwingEntered,
+    at?: number,
   ): IAutoMovieMotionHumanPosture;
 }
 
@@ -494,23 +545,17 @@ function hintedAngle(
   short: (degrees: number) => boolean,
   hint: number | undefined,
   precision: number,
+  span: number,
 ): number {
   if (hint !== undefined && hint > 0) {
-    const unit: number =
-      HUMAN_ARM_SWING_SPAN /
-      2 ** Math.max(0, Math.ceil(Math.log2(HUMAN_ARM_SWING_SPAN / precision)));
+    const unit: number = span / 2 ** Math.max(0, Math.ceil(Math.log2(span / precision)));
     const high: number = Math.min(
-      HUMAN_ARM_SWING_SPAN,
+      span,
       Math.max(unit, Math.round(hint / unit) * unit),
     );
     if (!short(high) && short(high - unit)) return high;
   }
-  return AutoMovieEngineMath.bracketedBisection(
-    short,
-    0,
-    HUMAN_ARM_SWING_SPAN,
-    precision,
-  );
+  return AutoMovieEngineMath.bracketedBisection(short, 0, span, precision);
 }
 
 /*
@@ -522,16 +567,12 @@ function winningAngle(
   short: (angle: number) => boolean,
   wins: (angle: number) => boolean,
   precision: number,
+  span: number,
 ): number {
   if (precision <= 0)
-    return AutoMovieEngineMath.bracketedBisection(
-      short,
-      0,
-      HUMAN_ARM_SWING_SPAN,
-      precision,
-    );
+    return AutoMovieEngineMath.bracketedBisection(short, 0, span, precision);
   let lo: number = 0;
-  let hi: number = HUMAN_ARM_SWING_SPAN;
+  let hi: number = span;
   while (hi - lo > precision && wins(hi)) {
     const middle: number = (lo + hi) / 2;
     if (middle <= lo || middle >= hi) break;
