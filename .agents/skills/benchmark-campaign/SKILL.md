@@ -17,20 +17,20 @@ git clone https://github.com/samchon/automovie-examples.git examples
 
 Build this checkout, which examples links: install its dependencies and run `pnpm run build`.
 
-On a fresh checkout or after a scaffold change, update examples under [scaffold distribution](../development/testing.md#scaffold-distribution):
+On a fresh checkout or after a scaffold change, refresh the workspace from the AutoMovie root under [scaffold distribution](../development/testing.md#scaffold-distribution).
 
-1. Generate comparison projects at unused paths from the AutoMovie root:
-   ```powershell
-   pnpm automovie create $unusedDirectory --workspace --name automovie-examples
-   # Only when existing productions need updating:
-   pnpm automovie create $unusedProduction --name scaffold-comparison
-   ```
-2. Merge only these into `examples/`, keeping the links into this checkout:
-   - `AGENTS.md` and `.agents/skills/`, at the root and in each production;
-   - the catalog entries the workspace lacks.
-3. Keep every other file, such as a production's configuration and source.
-   - `pnpm automovie create <production> --force` makes this merge in place.
-4. Run `pnpm install` and `pnpm peers check` in `examples/`.
+```powershell
+pnpm automovie create examples --workspace --name automovie-examples --force
+```
+
+To add missing scaffold files to a member, set `$member` to `shorts/<name>` or `series/<name>`. Run the checkout's CLI from `examples/`. The examples wrapper also edits the member's `tsconfig.json` on `add`.
+
+```powershell
+& ../node_modules/.bin/ttsx --no-plugins -P ../packages/cli/tsconfig.json `
+  ../packages/cli/src/bin.ts add $member --force
+```
+
+Verify that existing SDK links and production files keep their values. Run `pnpm install` and `pnpm peers check` in `examples/`.
 
 To add a production, follow the workspace README.
 

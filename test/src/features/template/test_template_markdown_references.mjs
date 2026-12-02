@@ -32,4 +32,4 @@ const notesExpected = [
   "after",
   "",
 ].join("\n");
-assert.equal(references.removeMarkdownReferences.strip(notes), notesExpected);
+assert.equal(references.removeMarkdownReferences(notes), notesExpected);

@@ -60,6 +60,10 @@ interface IBroken {
  * 3. The files `AutoMovieTemplateScaffold.create` returns for a production,
  *    and for a workspace with one member production at `movies/shorts/`, hold
  *    no broken link, and no link leaves the installed tree.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Names the link and anchor rules, the repository and installed trees, and the cases that distinguish their behavior.
+ * @evidence contracts/development/testing.md#behavioral-verification Visits the actual tracked instruction pages and both generated trees. The fixture exercises parsing and path resolution without running the installer.
+ * @evidence contracts/development/testing.md#independent-expectations The fixture declares its files, headings and three exact failures independently of the traversal. Installed links resolve only against the files returned by the scaffold.
  */
 export function test_instructions_markdown_links(): void {
   // 1. The check itself, on a tree whose broken links are known.
@@ -140,18 +144,30 @@ function expectNone(title: string, found: IBroken[]): void {
 
 /**
  * The repository's tracked skill and package docs pages, `AGENTS.md` and
- * `README.md` files. The
- * scaffold's own sources are left to the installed trees, where their
- * placeholders are expanded and their links resolve; `website/` links site
- * routes, not files.
+ * `README.md` files. The scaffold's sources are checked after installation,
+ * where their placeholders resolve. Links under `website/` follow site routes.
  */
 function repositoryTree(): ITree {
   const root: string = repositoryRoot();
   const listed: SpawnSyncReturns<string> = spawnSync(
     "git",
-    ["ls-files", "-z"],
+    [
+      "ls-files",
+      "-z",
+      "--",
+      ":(glob).agents/skills/**/*.md",
+      ":(glob)packages/*/docs/**/*.md",
+      ":(glob)**/AGENTS.md",
+      ":(glob)**/README.md",
+      ":(exclude)packages/template/scaffold",
+      ":(exclude)website",
+    ],
     { cwd: root, encoding: "utf8" },
   );
+  if (listed.error !== undefined)
+    throw new Error(`git ls-files failed: ${listed.error.message}`, {
+      cause: listed.error,
+    });
   if (listed.status !== 0)
     throw new Error(`git ls-files failed: ${listed.stderr}`);
   const isFile = (file: string): boolean =>
@@ -159,17 +175,7 @@ function repositoryTree(): ITree {
       .statSync(path.join(root, file), { throwIfNoEntry: false })
       ?.isFile() === true;
   return {
-    pages: listed.stdout
-      .split("\0")
-      .filter(
-        (file: string): boolean =>
-          (/^\.agents\/skills\/.+\.md$/u.test(file) ||
-            /^packages\/[^/]+\/docs\/.+\.md$/u.test(file) ||
-            ["AGENTS.md", "README.md"].includes(path.posix.basename(file))) &&
-          !file.startsWith("packages/template/scaffold/") &&
-          !file.startsWith("website/") &&
-          isFile(file),
-      ),
+    pages: listed.stdout.split("\0").filter(isFile),
     read: (file: string): string | undefined =>
       isFile(file)
         ? fs.readFileSync(path.join(root, file), "utf8")

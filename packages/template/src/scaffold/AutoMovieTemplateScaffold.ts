@@ -9,9 +9,9 @@ import { removeMarkdownReferences } from "./internal/removeMarkdownReferences";
 import { sharedSkillPath } from "./internal/sharedSkillPath";
 
 /*
- * The package root is three levels above this module in source and output.
+ * Both `src/scaffold` and `lib/scaffold` are two levels below the package root.
  */
-const PACKAGE: string = path.resolve(__dirname, "../../..");
+const PACKAGE: string = path.resolve(__dirname, "../..");
 
 /** Prepare the files and workspace settings used by the AutoMovie creator. */
 export namespace AutoMovieTemplateScaffold {
@@ -109,12 +109,12 @@ export namespace AutoMovieTemplateScaffold {
     const workspace: IAutoMovieTemplateWorkspaceRequest.Mode = readRequest(input);
     const settings: IScaffoldSettings = JSON.parse(
       fs.readFileSync(
-        path.join(__dirname, "../../../generated/pnpm-workspace.json"),
+        path.join(PACKAGE, "generated", "pnpm-workspace.json"),
         "utf8",
       ),
     );
     const manifest: IRenderWorkspaceManifest = JSON.parse(
-      fs.readFileSync(path.join(__dirname, "../../../package.json"), "utf8"),
+      fs.readFileSync(path.join(PACKAGE, "package.json"), "utf8"),
     );
     const catalogs: Record<string, Record<string, string>> = {
       automovie: Object.fromEntries(

@@ -89,14 +89,7 @@ export namespace AutoMovieCliInspect {
       }
     }
 
-    const executable: string = path.join(
-      __dirname,
-      "..",
-      "..",
-      "..",
-      "lib",
-      "bin.js",
-    );
+    const executable: string = path.resolve(__dirname, "../../lib/bin.js");
     const launcher: readonly [string, ...string[]] = fs.existsSync(executable)
       ? [process.execPath, executable]
       : ["automovie"];

@@ -469,14 +469,12 @@ function completeCatalogs(file: string): boolean {
 }
 
 /*
- * This package's version, read at runtime from the package root's `package.json`
- * (`require`, not an `import`, so it stays outside `rootDir`). `__dirname`
- * resolves to `src/command/internal` under ttsx and `lib/command/internal` when published; the file sits three
- * level up in both.
+ * Read the package manifest at runtime so it can stay outside `rootDir`.
+ * The package root sits two levels above `src/command` and `lib/command`.
  */
 function packageVersion(): string {
   const manifest: IAutoMovieCliManifest = require(
-    path.join(__dirname, "..", "..", "..", "package.json"),
+    path.join(__dirname, "..", "..", "package.json"),
   );
   return manifest.version;
 }

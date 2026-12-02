@@ -19,7 +19,7 @@ The installed packages document every authoring item in its JSDoc, and that JSDo
 
 Choose each owner by its summary's statement of what it does and when to use it. Where the summary names a nearer alternative for your case, use that owner. Take each props field's units, frame, range and default from the field's JSDoc. A default names its `AutoMovieMotionHumanDefaults` key.
 
-Before calling a command, read the refusals it lists. Each one names its axis and the fix to apply under [refusals](../compose/refusals.md). Read what skill and seed change in its output alongside [variation](variation.md).
+Before calling a command, read its documented refusals for the axis and fix each names. Read what skill and seed change in its output alongside [variation](variation.md).
 
 ## Writing the law
 
@@ -49,7 +49,7 @@ When the act is a walk or run with its own gait, return `AutoMovieMotionHumanSte
 
 ## A missing mechanism
 
-When no owner provides what the beat needs, the gap belongs to the installed packages. Report it as a package defect under [refusals](../compose/refusals.md#when-no-repair-holds), with the beat and the act that needs it. Keep the beat pending rather than writing the mechanism in the production.
+When no owner provides what the beat needs, report a defect to the package owner. Include the beat, the act that needs the mechanism and any refusal or observed failure. Keep the beat pending until the package supplies the mechanism.
 
 A package documentation defect is a summary that does not say which owner a case needs. So is a field that leaves its unit, frame or default unstated. Report it the same way, with the decision you could not make.
 
