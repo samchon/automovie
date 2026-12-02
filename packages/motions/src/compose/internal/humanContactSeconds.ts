@@ -1,22 +1,19 @@
 import type { IAutoMovieMotionEvent } from "@automovie/interface";
 
-import { humanContactRatio } from "./humanContactRatio";
-
-/*
- * Seconds from the plan's start to its contact: its event's ratio times the
- * plan's end.
- * Parameter plan: The plan.
- * Returns: Seconds, or `undefined` when the plan names no contact.
- * When the plan names a contact no event of it bears.
- */
+/** Read the named decisive event in seconds from the action start. */
 export function humanContactSeconds(plan: {
   /** The event at the decisive instant, none when absent. */
   contact?: string | undefined;
   /** The events. */
   events: readonly IAutoMovieMotionEvent[];
-  /** The length, seconds. */
-  end: number;
 }): number | undefined {
-  const ratio: number | undefined = humanContactRatio(plan);
-  return ratio === undefined ? undefined : ratio * plan.end;
+  if (plan.contact === undefined) return undefined;
+  const found: IAutoMovieMotionEvent | undefined = plan.events.find(
+    (event: IAutoMovieMotionEvent): boolean => event.name === plan.contact,
+  );
+  if (found === undefined)
+    throw new Error(
+      `The plan names its contact ${plan.contact}, which none of its events is`,
+    );
+  return found.time;
 }

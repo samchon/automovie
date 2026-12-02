@@ -54,7 +54,7 @@ export interface IAutoMovieMotionPhases<Instant extends string = string> {
   linear(start: Instant, end: Instant): (t: number) => number;
 
   /**
-   * The instants as plan events, each at its share of the duration; `start`,
+   * The instants as plan events, each at its local second; `start`,
    * `end` and any instant marked silent are left out.
    *
    * @returns The events, in time order.

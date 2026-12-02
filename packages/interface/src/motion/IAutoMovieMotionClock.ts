@@ -61,7 +61,7 @@ export interface IAutoMovieMotionClock {
   /**
    * The instants as plan events.
    *
-   * @returns One event per named instant, as a share of the duration.
+   * @returns One event per named instant, in seconds from the clock start.
    */
   events(): IAutoMovieMotionEvent[];
 }

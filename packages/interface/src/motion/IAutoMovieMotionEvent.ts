@@ -1,17 +1,12 @@
 /**
- * A named instant inside one action, as a ratio of its duration: a footfall, a
- * toe-off, a kick's chamber or impact, a grip closing.
- *
- * A ratio is dimensionless in [0, 1], 0 at the action's start and 1 at its end,
- * so an event keeps its place when proficiency or a measure stretches the
- * action's seconds. Names are unique within one action and are what an author
- * cuts at (`until: { event }`) and what a reaction aligns to. The type cannot
- * bound the ratio; the action's owner validates it.
+ * A named instant on the action's local clock, such as a footfall or impact.
+ * An author can cut at the event by name or align another action to it.
+ * Placing the action adds its start time to the event's local time.
  */
 export interface IAutoMovieMotionEvent {
-  /** Event name, unique within its action, such as `rightToeOff` or `impact`. */
+  /** Event name within its action, such as `rightToeOff` or `impact`. */
   name: string;
 
-  /** Place in the action, a ratio of its duration in [0, 1]. */
-  ratio: number;
+  /** Seconds from the action's start, including both zero and its end. */
+  time: number;
 }

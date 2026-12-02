@@ -121,10 +121,9 @@ function read(played: checkSceneTakes.IPlayed): void {
 function cue(segment: IAutoMovieMotionHumanSegment, name: string): number {
   return (
     segment.offset +
-    segment.motion.end *
-      segment.motion.events.find(
-        (event: IAutoMovieMotionEvent): boolean => event.name === name,
-      )!.ratio
+    segment.motion.events.find(
+      (event: IAutoMovieMotionEvent): boolean => event.name === name,
+    )!.time
   );
 }
 

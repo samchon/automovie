@@ -48,22 +48,25 @@ export function checkSnapshotCamera(): void {
         contact.support.kind === "prop" &&
         contact.support.subject === "camera",
     );
-    const supported = photo.motion.events.find(
+    const duration: number = photo.motion.end;
+    assert(Number.isFinite(duration) && duration > 0, "invalid photograph duration");
+    const supported: number = photo.motion.events.find(
       (event) => event.name === "strokeStart",
-    )!.ratio;
-    const shutter = photo.motion.events.find(
+    )!.time;
+    const shutter: number = photo.motion.events.find(
       (event) => event.name === "stroke",
-    )!.ratio;
+    )!.time;
+    const shutterShare: number = shutter / duration;
     assert(
-      grip !== undefined && grip.start === supported && grip.end > shutter,
+      grip !== undefined &&
+        grip.start === supported / duration &&
+        grip.start <= shutterShare &&
+        shutterShare < grip.end,
       "the support closes before the shutter and persists through the hold",
     );
-    for (const share of [supported, shutter, (grip.start + grip.end) / 2])
-      checkGripAt(
-        performance,
-        photo,
-        photo.offset + share * photo.motion.end,
-      );
+    const midGrip: number = ((grip.start + grip.end) / 2) * duration;
+    for (const time of [supported, shutter, midGrip])
+      checkGripAt(performance, photo, photo.offset + time);
   }
 }
 

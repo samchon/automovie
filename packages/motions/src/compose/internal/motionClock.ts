@@ -38,13 +38,7 @@ export function motionClock(
       time: Math.min(end, instant.time),
     });
   }
-  const sorted: IAutoMovieMotionClockInstant[] = instants
-    .map(
-      (i: IAutoMovieMotionClockInstant): IAutoMovieMotionClockInstant => ({
-        name: i.name,
-        time: Math.min(end, i.time),
-      }),
-    )
+  const sorted: IAutoMovieMotionClockInstant[] = named.slice(2)
     .sort(
       (
         a: IAutoMovieMotionClockInstant,
@@ -87,7 +81,7 @@ export function motionClock(
       sorted.map(
         (i: IAutoMovieMotionClockInstant): IAutoMovieMotionEvent => ({
           name: i.name,
-          ratio: i.time / end,
+          time: i.time,
         }),
       ),
   };

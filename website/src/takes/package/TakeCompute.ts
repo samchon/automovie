@@ -425,7 +425,7 @@ export namespace TakeCompute {
           .map(
             (event): IPlaygroundTimeline.IEvent => ({
               name: event.name,
-              seconds: segment.offset + event.ratio * segment.motion.end,
+              seconds: segment.offset + event.time,
             }),
           )
           .filter(

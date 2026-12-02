@@ -51,7 +51,7 @@ export function retimeHumanPart(
     events: part.events.map(
       (event: IAutoMovieMotionEvent): IAutoMovieMotionEvent => ({
         ...event,
-        ratio: retimeShare(event.ratio),
+        time: offset + scale * event.time,
       }),
     ),
     contacts: part.contacts.map(

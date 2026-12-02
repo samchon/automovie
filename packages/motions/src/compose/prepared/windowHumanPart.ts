@@ -34,7 +34,7 @@ export function windowHumanPart(
     ...part,
     tracks: clipHumanSpans(part.tracks, start, end),
     events: part.events.filter(
-      (event: IAutoMovieMotionEvent): boolean => keeps(event.ratio * motionEnd),
+      (event: IAutoMovieMotionEvent): boolean => keeps(event.time),
     ),
     contacts: clipHumanSpans(part.contacts, start / motionEnd, end / motionEnd),
     claims: clipHumanSpans(part.claims, start, end),

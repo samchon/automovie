@@ -209,12 +209,15 @@ function checkScramble(built: IAutoMovieMotionHumanPerformance.IView): void {
     .segments("ath")
     .find(({ name }): boolean => name === "scramble");
   assert(scramble, "the athlete has no scramble");
+  const duration: number = scramble.motion.end;
+  assert(Number.isFinite(duration) && duration > 0, "invalid scramble duration");
   const released: number | undefined = scramble.motion.events.find(
     ({ name }): boolean => name === "handsFree",
-  )?.ratio;
+  )?.time;
   assert(released !== undefined, "the scramble has no hand release");
+  const releasedShare: number = released / duration;
   const bearing: typeof scramble.motion.contacts = scramble.motion.contacts.filter(
-    ({ start, end }): boolean => start <= released && released <= end,
+    ({ start, end }): boolean => start <= releasedShare && releasedShare < end,
   );
   assert.deepEqual(bearing.map(({ part }) => part).sort(), [
     "leftFoot",

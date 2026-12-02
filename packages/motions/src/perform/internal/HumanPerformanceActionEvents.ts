@@ -148,7 +148,7 @@ function planned(
   return segment.motion.events.map(
     (event: IAutoMovieMotionEvent): IAutoMovieScheduleCue => ({
       name: event.name,
-      time: segment.offset + event.ratio * segment.motion.end,
+      time: segment.offset + event.time,
     }),
   );
 }

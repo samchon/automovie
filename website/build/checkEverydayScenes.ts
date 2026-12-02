@@ -240,7 +240,7 @@ function cue(segment: IAutoMovieMotionHumanSegment, name: string): number {
     (candidate: IAutoMovieMotionEvent): boolean => candidate.name === name,
   );
   assert(event, segment.name + " supplies " + name);
-  return segment.offset + segment.motion.end * event.ratio;
+  return segment.offset + event.time;
 }
 
 /** A composition's placed object by its scene id. */

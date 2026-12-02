@@ -60,7 +60,7 @@ function read(played: checkSceneTakes.IPlayed): void {
   );
   assert(contacts.length > 1, take.label);
   for (const event of contacts) {
-    const at: number = screw.offset + screw.motion.end * event.ratio;
+    const at: number = screw.offset + event.time;
     const tip: IAutoMovieVector3 = mounted(
       performance,
       composition,

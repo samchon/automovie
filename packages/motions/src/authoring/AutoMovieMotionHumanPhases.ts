@@ -20,7 +20,6 @@ import type {
   IAutoMovieMotionPhases,
   IAutoMovieMotionPhasesAt,
   IAutoMovieMotionPhasesCycleSpan,
-  IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
 import { motionManner } from "../compose/internal/motionManner";
@@ -51,11 +50,15 @@ import { motionMannerTime } from "../compose/internal/motionMannerTime";
  * its distance and the target's width, timed by Fitts's law); a movement in
  * free space (`IAutoMovieMotionHumanPhasesTransport`: its distance); a span
  * of another entity's cycle (`IAutoMovieMotionPhasesCycleSpan`: posting on a
- * horse's stride, pedalling); a length scaled to the body's size
- * (`IAutoMovieMotionHumanPhasesScaled`: seconds at a reference hip height,
- * leg length or stature, times the square root of the body's over the
- * reference's, Froude scaling); or the second the phase must end at
+ * horse's stride, pedalling); a body-scaled length
+ * (`IAutoMovieMotionHumanPhasesScaled`); or the second the phase must end at
  * (`IAutoMovieMotionPhasesAt`: a catch's contact at an intercept).
+ *
+ * For `type: "scaled"`, choose `hipHeight`, `legLength` or `stature` in
+ * `by`. Set `reference` to that measurement in metres and `duration` to the
+ * phase length in seconds at that size. The length before manner is
+ * `duration * sqrt(measure / reference)`. Leg length is thigh plus shank,
+ * from hip joint to ankle. Body scaling adds no skill variation.
  *
  * Variation: the performer's skill times an aimed or transported phase by
  * its own Fitts law (`AutoMovieMotionHumanVariation.accuracy` and
@@ -102,9 +105,11 @@ export namespace AutoMovieMotionHumanPhases {
    * @param spec The phases.
    * @returns The phases on one clock.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: on a negative length
-   *   (axis `spec.<phase>`), when every length is 0 (axis `spec`), or on a
-   *   name that repeats an instant (axis `spec.names.<instant>`), or a cycle
-   *   span that does not close after it opens (axis `spec.<phase>.end`);
+   *   (axis `spec.<phase>`), a scaled `duration` below zero or `reference` at
+   *   or below zero (axis `spec.<phase>.<field>`), when every length is 0
+   *   (axis `spec`), on a name that repeats an instant (axis
+   *   `spec.names.<instant>`), or on a cycle span that does not close after it
+   *   opens (axis `spec.<phase>.end`);
    *   `participant` on a cycle span whose entity or cycle the context cannot
    *   read, or whose cycle stops first (axis `spec.<phase>`). Each refusal's
    *   `fix` names the repair: a length of 0 or more seconds, an approach with
@@ -116,20 +121,30 @@ export namespace AutoMovieMotionHumanPhases {
   ): IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanPhases.Instant | Alias> {
     const wait: number = given("spec.wait", spec.delay ?? 0);
     const hold: number = given("spec.hold", spec.hold ?? 0);
-    // The phrase's `strokeStart` opens the approach and its `relax` the
-    // release.
-    const lengths: readonly IAxis[] = [
-      { opening: "strokeStart", axis: "spec.approach", length: spec.approach },
-      {
-        opening: "relax",
-        axis: spec.release === undefined ? "spec.approach" : "spec.release",
-        length: spec.release ?? spec.approach,
-      },
-    ];
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
       spec.manner,
     );
+    const approachLength: IAutoMovieMotionHumanPhases.Length =
+      spec.release === undefined &&
+      typeof spec.approach === "object" &&
+      spec.approach.type === "scaled"
+        ? scaled(context, "spec.approach", spec.approach)
+        : spec.approach;
+    // The phrase's `strokeStart` opens the approach and its `relax` the
+    // release.
+    const lengths: readonly IAxis[] = [
+      {
+        opening: "strokeStart",
+        axis: "spec.approach",
+        length: approachLength,
+      },
+      {
+        opening: "relax",
+        axis: spec.release === undefined ? "spec.approach" : "spec.release",
+        length: spec.release ?? approachLength,
+      },
+    ];
     const { clock, uses }: ITimed = timed(
       context,
       lengths,
@@ -192,9 +207,11 @@ export namespace AutoMovieMotionHumanPhases {
    *   and the added names.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: on a repeated or
    *   reserved name (axis `phases[i].name`), a negative length (axis
-   *   `phases[i].length`), phases of no length at all (axis `phases`), or a
-   *   name that repeats an instant (axis `names.<instant>`), or a cycle span
-   *   that does not close after it opens (axis `phases[i].length.end`);
+   *   `phases[i].length`), a scaled `duration` below zero or `reference` at
+   *   or below zero (axis `phases[i].length.<field>`), phases of no length
+   *   at all (axis `phases`), a name that repeats an instant (axis
+   *   `names.<instant>`), or a cycle span that does not close after it opens
+   *   (axis `phases[i].length.end`);
    *   `participant` on a cycle span whose entity or cycle the context cannot
    *   read, or whose cycle stops first (axis `phases[i].length`); `parameter`
    *   on a phase pinned to end before it opens (axis `phases[i].length`).
@@ -352,33 +369,28 @@ export namespace AutoMovieMotionHumanPhases {
   }
 
   /**
-   * Read a music clock: its beats, bars, accents and the spans between beats.
+   * Prepare beat, bar and accent times from a tempo or cue track.
    *
-   * Give `spans` to `sequence` as phase lengths, or a beat to an instant that ends
-   * at that second, so the motion falls on the music. Use it for dancing,
-   * conducting, marching and playing.
+   * At a fixed tempo, beat `k` from zero falls at `offset + k * (60 / bpm)`.
+   * A cue source reads the first `count` matching events in track order and
+   * subtracts the action's film offset. Cues up to 1 ns before the start are
+   * placed at zero. `exact` (default) retains these times. `regularized`
+   * spaces beats evenly between the first and last selected cues.
+   * The first beat opens a bar. Accent positions are one-based within a bar.
    *
-   * A tempo puts beat `k`, from 0, at `offset + 60 k / bpm`. A cue track reads
-   * the first `count` instants named `event` (`beat` when absent) of the cue
-   * track named `entity`, at or after the action's start: `exact`, the
-   * default, keeps each as it falls, and `regularized` keeps the first and
-   * spaces the rest by their mean interval. Beat `k` opens a bar when `k` is a
-   * multiple of `meter`, and is accented when its place in the bar, from 1, is
-   * one of `accents`. Seconds are from the action's start. Skill and seed
-   * change nothing.
+   * Use each span as a phase length. To sample its phase, call
+   * `prepareProgress` with `from` and `to` set to its two beat times and
+   * `shape: "linear"`.
    *
-   * Modeled on Tone.js `b48d299`, `Tone/core/clock/Transport.ts`: tempo, time
-   * signature and position.
+   * Modeled on Tone.js `b48d299`, `Tone/core/clock/Transport.ts`.
    *
-   * @param context The occurrence's context.
+   * @param context The action's film offset and cue-track reader.
    * @param props The source, meter, accents and count.
-   * @returns The beats.
-   * @throws {AutoMovieMotionHumanRefusal} `parameter` on `source.bpm` not
-   *   positive: give a positive one; on `count` or `meter` not a whole number
-   *   of at least 1: give one; on `accents` outside 1 to `meter`: accent a beat
-   *   of the bar; `participant` on `source.entity` whose track publishes no
-   *   such event from the start: name one that does; `parameter` on `count`
-   *   beyond the track: read fewer.
+   * @returns Beat, bar and accent times in action seconds, and consecutive spans.
+   * @throws {AutoMovieMotionHumanRefusal} `parameter` for a nonpositive tempo,
+   *   an invalid count, meter or accent, or a nonpositive beat interval.
+   *   A cue source refuses with `participant` for a missing track or no
+   *   matching cues from the start, and `parameter` for too few matches.
    */
   export function beats(
     context: IAutoMovieMotionHumanActionContext,
@@ -416,19 +428,39 @@ export namespace AutoMovieMotionHumanPhases {
           fix: "accent a beat of the bar, counted from 1",
         });
     });
-    const beats: readonly number[] = beatTimes(
-      context,
-      props.source,
-      props.count,
-    );
-    return {
-      beats,
-      bars: beats.filter((_: number, k: number): boolean => k % meter === 0),
-      accents: beats.filter((_: number, k: number): boolean =>
-        accents.includes((k % meter) + 1),
-      ),
-      spans: beats.slice(1).map((b: number, k: number): number => b - beats[k]!),
-    };
+    const { source, count } = props;
+    const beats: readonly number[] = beatTimes(context, source, count);
+    const bars: number[] = [];
+    const accented: number[] = [];
+    const spans: number[] = [];
+    for (const [k, time] of beats.entries()) {
+      const position: number = k % meter;
+      if (position === 0) bars.push(time);
+      if (accents.includes(position + 1)) accented.push(time);
+      if (k === 0) continue;
+      const previous: number = beats[k - 1]!;
+      const span: number = time - previous;
+      if (!(span > 0))
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter",
+          axis: "beat interval",
+          value: span,
+          feasible: {
+            kind: "range",
+            minimum: 0,
+            maximum: null,
+            open: "minimum",
+            unit: "s",
+          },
+          reason: `beat ${k + 1} at ${time} s must follow beat ${k} at ${previous} s`,
+          fix:
+            source.type === "tempo"
+              ? "choose a tempo and offset that put each beat at a later second"
+              : "give the cue track a later instant for each successive beat",
+        });
+      spans.push(span);
+    }
+    return { beats, bars, accents: accented, spans };
   }
 }
 
@@ -460,22 +492,22 @@ function beatTimes(
         fix: "give a positive tempo",
       });
     const offset: number = source.offset ?? 0;
-    return Array.from(
-      { length: count },
-      (_: unknown, k: number): number => offset + (60 * k) / source.bpm,
-    );
+    const period: number = 60 / source.bpm;
+    const times: number[] = new Array<number>(count);
+    times[0] = offset;
+    for (let k: number = 1; k < count; ++k) times[k] = offset + k * period;
+    return times;
   }
   const event: string = source.event ?? "beat";
-  const cues: number[] = context
-    .cue(source.entity)
-    .filter(
-      (cue: IAutoMovieScheduleCue): boolean =>
-        cue.name === event && cue.time >= context.offset - 1e-9,
-    )
-    // A cue rounded just below the start is on the start.
-    .map((cue: IAutoMovieScheduleCue): number =>
-      Math.max(0, cue.time - context.offset),
-    );
+  const offset: number = context.offset;
+  const earliest: number = offset - 1e-9;
+  const cues: number[] = [];
+  for (const cue of context.cue(source.entity)) {
+    if (!(cue.name === event && cue.time >= earliest)) continue;
+    // Keep the Dance clock's allowance for roundoff at the action boundary.
+    cues.push(Math.max(0, cue.time - offset));
+    if (cues.length === count) break;
+  }
   if (cues.length === 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "participant",
@@ -493,10 +525,12 @@ function beatTimes(
       reason: `the cue track "${source.entity}" holds ${cues.length} "${event}" instants from the start, fewer than the ${count} read`,
       fix: "read fewer beats, or give a tempo",
     });
-  const kept: number[] = cues.slice(0, count);
-  if (source.mode !== "regularized" || count < 2) return kept;
-  const period: number = (kept[count - 1]! - kept[0]!) / (count - 1);
-  return kept.map((_: number, k: number): number => kept[0]! + k * period);
+  if (source.mode === "regularized" && count > 2) {
+    const first: number = cues[0]!;
+    const period: number = (cues[count - 1]! - first) / (count - 1);
+    for (let k: number = 1; k < count - 1; ++k) cues[k] = first + k * period;
+  }
+  return cues;
 }
 
 /*
@@ -556,12 +590,12 @@ function read<Instant extends string>(
         ...props.aliases.map(
           (alias: IAlias): IAutoMovieMotionEvent => ({
             name: alias.name,
-            ratio: clock.time(alias.instant) / clock.end,
+            time: clock.time(alias.instant),
           }),
         ),
       ].sort(
         (a: IAutoMovieMotionEvent, b: IAutoMovieMotionEvent): number =>
-          a.ratio - b.ratio,
+          a.time - b.time,
       );
     },
     influence: (
@@ -1090,10 +1124,12 @@ function prepareSpan(
   };
 }
 
-/*
- * A length scaled to the performer's size by dynamic similarity,
- * `seconds sqrt(measure / reference)` (Alexander 1984, Froude scaling), the
- * leg's length being its thigh and shank, hip joint to ankle.
+/**
+ * Resolve a body's scaled phase length before laying out the clock.
+ *
+ * At equal Froude numbers, speed scales with the square root of length.
+ * A geometrically similar displacement therefore takes time proportional to
+ * that same square root. See Alexander (1984), doi:10.1177/027836498400300205.
  */
 function scaled(
   context: IAutoMovieMotionHumanActionContext,
@@ -1115,17 +1151,14 @@ function scaled(
       reason: `a reference ${length.by} of ${length.reference} m scales no length`,
       fix: "give the reference body's measure in positive metres",
     });
+  const duration: number = given(`${axis}.duration`, length.duration);
+  if (duration === 0) return 0;
   const measure: IAutoMovieBodyMeasure = context.body.measure;
   const size: number =
     length.by === "legLength"
       ? measure.thigh + measure.shank
-      : length.by === "stature"
-        ? measure.stature
-        : measure.hipHeight;
-  return given(
-    `${axis}.seconds`,
-    length.duration * Math.sqrt(size / length.reference),
-  );
+      : measure[length.by];
+  return duration * Math.sqrt(size / length.reference);
 }
 
 /*

@@ -299,7 +299,7 @@ function at(segment: IAutoMovieMotionHumanSegment, name: string): number {
     (candidate: IAutoMovieMotionEvent): boolean => candidate.name === name,
   );
   assert(event, segment.name + " supplies " + name);
-  return segment.offset + event.ratio * segment.motion.end;
+  return segment.offset + event.time;
 }
 
 /** A performer's body. */
