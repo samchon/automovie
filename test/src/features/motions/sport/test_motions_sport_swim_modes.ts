@@ -125,10 +125,12 @@ export async function test_motions_sport_swim_modes(): Promise<void> {
     )
       for (let frame: number = 0; frame < 39; ++frame) {
         const bones: IAutoMovieResolvedBones = next.bones(frame / 60);
+        const head = point(bones, "head").y;
+        const chest = point(bones, "chest").y;
+        const pelvis = point(bones, "hips").y;
         TestValidator.predicate(
-          `${before} to ${after} rolls on the surface at frame ${frame}`,
-          nclose(point(bones, "head").y, WATER, 0.19) &&
-            nclose(point(bones, "chest").y, point(bones, "hips").y, 0.14),
+          `${before} to ${after} rolls on the surface at frame ${frame} (head ${head}, chest ${chest}, pelvis ${pelvis}, water ${WATER})`,
+          nclose(head, WATER, 0.19) && nclose(chest, pelvis, 0.14),
         );
       }
   }
@@ -192,7 +194,12 @@ export async function test_motions_sport_swim_modes(): Promise<void> {
     after: IAutoMovieMotionHumanSwim.Kind,
     duration: number,
   ): IPreparedSwim {
-    const posture: IAutoMovieMotionHumanPosture = prior.posture(prior.motion.end);
+    // An isolated track owns [start, end). Take its outgoing pose just
+    // inside the cut while keeping the incoming occurrence on the exact cut.
+    const end: number = prior.motion.end;
+    const posture: IAutoMovieMotionHumanPosture = prior.posture(
+      end - Number.EPSILON * end,
+    );
     return prepare(
       {
         ...context,

@@ -55,8 +55,23 @@ export function prepareSurfaceSwimTransfer(
           displayed.translation,
           AutoMovieEngineQuaternion.rotateVector(displayed.rotation, rest),
         );
+  // At a horizontal pitch, axial roll changes the displayed Euler yaw.
+  // Recover the stroke heading from the swimmer's longitudinal axis.
+  const pitch = mode === undefined ? 0 : PITCH[mode];
+  const axis: IAutoMovieVector3 | undefined =
+    displayed !== null && Math.abs(pitch) === 90
+      ? AutoMovieEngineQuaternion.rotateVector(displayed.rotation, {
+          x: 0,
+          y: Math.sign(pitch),
+          z: 0,
+        })
+      : undefined;
   const entry: IAutoMovieMotionHumanPosture = {
     ...inherited,
+    yaw:
+      axis === undefined
+        ? inherited.yaw
+        : Math.atan2(axis.x, axis.z) / AutoMovieEngineQuaternion.DEG2RAD,
     pitch: 0,
     roll: 0,
     root: { ...inherited.root, x: hips.x, z: hips.z },
