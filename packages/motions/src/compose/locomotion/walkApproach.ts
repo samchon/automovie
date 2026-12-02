@@ -23,7 +23,7 @@ import { WALK_ARM_SWING_RANGE } from "./WALK_ARM_SWING_RANGE";
 import { WALK_ELBOWS_RANGE } from "./WALK_ELBOWS_RANGE";
 import { WALK_STRIDE_RANGE } from "./WALK_STRIDE_RANGE";
 import { walkDelayed } from "./walkDelayed";
-import { walkStation } from "./walkStation";
+import { prepareWalkStation } from "./walkStation";
 import { prepareStandPosture } from "./stand";
 import { prepareWalkClearBetween } from "./walkClear";
 import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
@@ -203,7 +203,7 @@ export function planWalkApproach(
     path,
   );
   if (context.params.track === "pace")
-    return walkStation(
+    return prepareWalkStation(
       walked,
       (t: number): IAutoMovieVector3 => leader.root(t).position,
       context.offset,

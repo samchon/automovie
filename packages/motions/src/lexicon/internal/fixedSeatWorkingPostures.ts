@@ -14,7 +14,7 @@ import type {
 import { seated } from "../../everyday/internal/seated";
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareFixedSeatFootSwing } from "./fixedSeatFootSwing";
 import { prepareFixedSeatTrunk } from "./fixedSeatTrunk";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -41,6 +41,14 @@ export function prepareFixedSeatWorkingPostures(
   const trunk: ReturnType<typeof prepareFixedSeatTrunk> =
     prepareFixedSeatTrunk(body);
   const read: IHumanPoseBones = preparePoseBones(body, HUMAN_BONES_SHOULDERS);
+  const socketOf: ReturnType<typeof seated.prepareSocket> =
+    seated.prepareSocket(body);
+  const rooted: ReturnType<typeof seated.prepareRoot> =
+    seated.prepareRoot(body);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const tiltAbout: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   const limit: OptionalLimit =
     body.bones[AutoMovieEngineBoneIndex.neck]?.constraint ??
     AutoMovieEngineDefaultHumanoidRom.neck;
@@ -64,8 +72,7 @@ export function prepareFixedSeatWorkingPostures(
       AutoMovieEngineQuaternion.inverse(origin.rotation),
       humanPostureHeading(poseAt(0)),
     );
-  const tilt: ReturnType<typeof AutoMovieEngineQuaternion.fromAxisAngle> =
-    AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, cap);
+  const tilt: ReturnType<typeof tiltAbout> = tiltAbout(cap);
   const placing: readonly ReturnType<typeof prepareWithTrunk>[] = designs.map(
     (design: Joints): ReturnType<typeof prepareWithTrunk> =>
       prepareWithTrunk(design),
@@ -93,13 +100,13 @@ export function prepareFixedSeatWorkingPostures(
     const base: IAutoMovieMotionHumanPosture = {
       ...raw,
       ...angles,
-      root: seated.root(body, seated.socket(body, raw), angles),
+      root: rooted(socketOf(raw), angles),
     };
     const ratio: number = Math.min(1, (degrees - cap) / (requested - cap));
     for (const place of placing) yield place(base, ratio);
 
     const before: ReturnType<typeof read> = read(
-      resolveHumanPosture(body, { ...raw, limbs: {} }).pose,
+      resolve({ ...raw, limbs: {} }).pose,
     );
     const old: Points = {
       left: before[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,

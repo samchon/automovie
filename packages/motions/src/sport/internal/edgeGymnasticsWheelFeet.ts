@@ -12,12 +12,12 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
-import { humanFootSockets } from "../../posture/internal/humanFootSockets";
+import { prepareHumanFootSockets } from "../../posture/internal/humanFootSockets";
 import { humanFootRoll } from "../../posture/internal/humanFootRoll";
-import { humanFootEdge } from "../../posture/internal/humanFootEdge";
+import { prepareHumanFootEdge } from "../../posture/internal/humanFootEdge";
 
 /*
  * A wheel's bearing windows (`GymnasticsWheel`) with each foot's edge declared
@@ -42,6 +42,8 @@ export function edgeGymnasticsWheelFeet(
 ): IAutoMovieMotionHumanContactWindow[] {
   const range: number =
     AutoMovieEngineDefaultHumanoidRom.leftFoot!.abduction!.max;
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   return contacts.map(
     (
       c: IAutoMovieMotionHumanContactWindow,
@@ -50,14 +52,16 @@ export function edgeGymnasticsWheelFeet(
       const bone: AutoMovieHumanoidBone = c.part;
       const side: AutoMovieHumanSide = c.part === "leftFoot" ? "left" : "right";
       const toes: AutoMovieHumanoidBone = `${side}Toes`;
+      const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+        body,
+        [bone, toes],
+      );
       function shown(ratio: number): IAutoMovieResolvedBones {
-        return poseBones(
-          body,
-          resolveHumanPosture(body, {
+        return bones(
+          resolve({
             ...carried(ratio * duration),
             limbs: {},
           }).pose,
-          [bone, toes],
         );
       }
       const a: IAutoMovieResolvedBones = shown(c.start);
@@ -76,7 +80,7 @@ export function edgeGymnasticsWheelFeet(
       // drop of its lowest collider below the ball's sole point, over the
       // roll's sine, is the edge's distance from the midline; at least half
       // the foot's breadth across the metatarsal heads.
-      const ball: number = humanFootSockets(body, rolled, side).find(
+      const ball: number = prepareHumanFootSockets(body, side)(rolled).find(
         (s: IAutoMovieMotionHumanFoot.ISocket): boolean => s.socket === "ball",
       )!.point.y;
       const low: number = prepareHumanColliderMinima(body, [[bone, toes]])(
@@ -86,7 +90,7 @@ export function edgeGymnasticsWheelFeet(
         body.measure.footBreadth / 2,
         (ball - low) / Math.sin((Math.abs(most) * Math.PI) / 180),
       );
-      return { ...c, socket: humanFootEdge(body, side, -most, half) };
+      return { ...c, socket: prepareHumanFootEdge(body, side)(-most, half) };
     },
   );
 }

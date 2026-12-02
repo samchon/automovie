@@ -72,6 +72,10 @@ export function prepareWalkFootStance(
     prepareHumanFootPivot(body, side, "heel");
   const mtpPivot: ReturnType<typeof prepareHumanFootPivot> =
     prepareHumanFootPivot(body, side, "mtp");
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const leaving: (t: number) => number =
+    AutoMovieEngineMotionSampling.prepareCarriedRate(1);
   return (
     flat,
     heading,
@@ -127,20 +131,12 @@ export function prepareWalkFootStance(
       // The forward rockers in reverse: down from the ball after the strike,
       // up about the heel before the toe-off.
       if (struck && t < settled) {
-        const degrees: number =
-          push *
-          (1 -
-            AutoMovieEngineMotionSampling.minimumJerkShare(
-              (t - strike) / settle,
-            ));
+        const degrees: number = push * (1 - share((t - strike) / settle));
         return { placement: aboutMtp(degrees), toes: -degrees };
       }
       if (leaves && t >= heelStart) {
         const degrees: number =
-          WALK_FOOT_STANCE_STRIKE *
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            (t - heelStart) / (toeOff - heelStart),
-          );
+          WALK_FOOT_STANCE_STRIKE * share((t - heelStart) / (toeOff - heelStart));
         return { placement: aboutHeel(degrees), toes: 0 };
       }
       return flatFoot();
@@ -156,11 +152,7 @@ export function prepareWalkFootStance(
       // On the ball throughout: the heel's height, eased up from a flat start.
       const held: number =
         raised *
-        (struck
-          ? 1
-          : AutoMovieEngineMotionSampling.minimumJerkShare(
-              t / WALK_FOOT_STANCE_RISE,
-            )) *
+        (struck ? 1 : share(t / WALK_FOOT_STANCE_RISE)) *
         (leaves ? 1 : 0);
       // From the forefoot rocker's start the pitch goes on one minimum-jerk
       // curve from the held heel to the push, or stays held where the push is
@@ -168,30 +160,20 @@ export function prepareWalkFootStance(
       const degrees: number =
         t >= rise
           ? -held +
-            (Math.min(push, -held) + held) *
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                (t - rise) / pushSpan,
-              )
+            (Math.min(push, -held) + held) * share((t - rise) / pushSpan)
           : -held;
       return { placement: aboutMtp(degrees), toes: -degrees };
     };
   return (t: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
     if (struck && t < heelEnd) {
       const degrees: number =
-        WALK_FOOT_STANCE_STRIKE *
-        (1 -
-          AutoMovieEngineMotionSampling.minimumJerkShare(
-            (t - strike) / heelSpan,
-          ));
+        WALK_FOOT_STANCE_STRIKE * (1 - share((t - strike) / heelSpan));
       return { placement: aboutHeel(degrees), toes: 0 };
     }
     if (leaves && t >= rise) {
       const u: number = (t - rise) / pushSpan;
       const degrees: number =
-        push *
-        (AutoMovieEngineMotionSampling.minimumJerkShare(u) -
-          WALK_FOOT_STANCE_LEAVE *
-            AutoMovieEngineMotionSampling.carriedRate(1, 1 - u));
+        push * (share(u) - WALK_FOOT_STANCE_LEAVE * leaving(1 - u));
       return { placement: aboutMtp(degrees), toes: -degrees };
     }
     return flatFoot();

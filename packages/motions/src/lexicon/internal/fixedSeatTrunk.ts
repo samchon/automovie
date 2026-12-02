@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import {
   fixedSeatHarmonic,
   prepareFixedSeatHarmonic,
@@ -87,6 +87,8 @@ export function prepareFixedSeatTrunk(
   }
   const read: IAutoMovieSkeletonPoseResolution.ITupleReader =
     body.poseResolution.prepareTuples(HUMAN_BONES_SHOULDERS);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): ((sites: Points) => readonly Joints[]) => {
@@ -95,7 +97,7 @@ export function prepareFixedSeatTrunk(
       const row: Angles | undefined = posture.joints[ancestor];
       if (row !== undefined) entry[ancestor] = row;
     }
-    const root: IAutoMoviePose = resolveHumanPosture(body, {
+    const root: IAutoMoviePose = resolve({
       ...posture,
       limbs: {},
       joints: {},

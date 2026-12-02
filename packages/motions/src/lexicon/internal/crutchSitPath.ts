@@ -18,8 +18,8 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { alignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareAlignHumanHandSurface } from "../../posture/internal/alignHumanHandSurface";
 
 /*
  * The geometry of sitting and rising with two crutches held in one hand : the
@@ -103,15 +103,16 @@ export namespace crutchSitPath {
     tip: IAutoMovieVector3,
     toward: IAutoMovieVector3,
   ) => IAutoMovieRigidTransform {
-    const upright: { normal: IAutoMovieVector3; forward: IAutoMovieVector3 } = {
-      normal: UP,
-      forward: { x: 0, y: 0, z: 1 },
-    };
+    const align: ReturnType<typeof prepareAlignHumanHandSurface> =
+      prepareAlignHumanHandSurface({
+        normal: UP,
+        forward: { x: 0, y: 0, z: 1 },
+      });
     return (
       tip: IAutoMovieVector3,
       toward: IAutoMovieVector3,
     ): IAutoMovieRigidTransform => {
-      const rotation: IAutoMovieQuaternion = alignHumanHandSurface(upright, {
+      const rotation: IAutoMovieQuaternion = align({
         normal: AutoMovieEngineVector3.normalize(
           AutoMovieEngineVector3.subtract(toward, tip),
         ),
@@ -207,18 +208,17 @@ export namespace crutchSitPath {
       AutoMovieEngineVector3.prepareLerp(from.position, to.position);
     const rotation: (ratio: number) => IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.prepareSlerp(from.rotation, to.rotation);
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (ratio: number): IAutoMovieRigidTransform => {
       const s: number = Math.min(1, Math.max(0, ratio));
-      const blend: number = AutoMovieEngineMotionSampling.minimumJerkShare(s);
+      const blend: number = share(s);
       return {
         position: AutoMovieEngineVector3.add(
           position(blend),
           AutoMovieEngineVector3.scale(
             UP,
-            LIFT *
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                2 * Math.min(s, 1 - s),
-              ),
+            LIFT * share(2 * Math.min(s, 1 - s)),
           ),
         ),
         rotation: rotation(blend),
@@ -236,10 +236,14 @@ export namespace crutchSitPath {
     body: IAutoMovieMotionHumanBody,
     side: AutoMovieHumanSide,
   ): (pose: IAutoMoviePose) => IAutoMovieVector3 {
-    const names: ReturnType<typeof HumanHand.frameBones> =
-      HumanHand.frameBones(body, side, "grip");
+    const read: ReturnType<typeof preparePoseBones> = preparePoseBones(
+      body,
+      HumanHand.frameBones(body, side, "grip"),
+    );
+    const grip: ReturnType<typeof HumanHand.prepareFrame> =
+      HumanHand.prepareFrame(body, side, "grip");
     return (pose: IAutoMoviePose): IAutoMovieVector3 =>
-      HumanHand.frame(body, poseBones(body, pose, names), side, "grip").point;
+      grip(read(pose)).point;
   }
 
   /*
@@ -264,7 +268,7 @@ export namespace crutchSitPath {
     affordances: readonly IAutoMovieAffordance[],
   ): IAutoMovieMotionHumanHeld.IHeld {
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      HumanHand.facing(side, yaw, { fingers: "down", palm: "in" }),
+      HumanHand.prepareFacing(side, { fingers: "down", palm: "in" })(yaw),
     );
     return {
       prop,
@@ -304,11 +308,10 @@ export namespace crutchSitPath {
     frame: IAutoMovieRigidTransform,
     affordances: readonly IAutoMovieAffordance[],
   ): IAutoMovieMotionHumanHeld.IHeld {
-    const bones: IAutoMovieResolvedBones = poseBones(
+    const bones: IAutoMovieResolvedBones = preparePoseBones(
       body,
-      pose,
       HumanHand.frameBones(body, side, "grip"),
-    );
+    )(pose);
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       bones[
         side === "left"
@@ -324,7 +327,7 @@ export namespace crutchSitPath {
           inverse,
           AutoMovieEngineVector3.subtract(
             frame.position,
-            HumanHand.frame(body, bones, side, "grip").point,
+            HumanHand.prepareFrame(body, side, "grip")(bones).point,
           ),
         ),
         rotation: AutoMovieEngineQuaternion.normalize(

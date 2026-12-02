@@ -11,7 +11,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { poseBones } from "./poseBones";
+import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanDigitCarried } from "./IHumanDigitCarried";
 
 /*
@@ -29,11 +29,9 @@ export function prepareCarryHumanDigitGoal(
     bone: AutoMovieHumanoidBone,
     goal: IAutoMovieHumanDigitGoal,
   ): IHumanDigitCarried => {
-  const placed: IAutoMovieResolvedBone = poseBones(
-    body,
-    pose,
-    [bone],
-  )[AutoMovieEngineBoneIndex[bone]]!;
+  const placed: IAutoMovieResolvedBone = preparePoseBones(body, [bone])(pose)[
+    AutoMovieEngineBoneIndex[bone]
+  ]!;
   return {
     point: AutoMovieEngineVector3.add(
       placed.worldPosition,

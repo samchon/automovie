@@ -25,18 +25,18 @@ import type {
 
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { ThrowPotteryData } from "./ThrowPotteryData";
 import { throwPotteryRise } from "./throwPotteryRise";
 import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPoseWrist";
-import { humanTrunkPoseLean } from "../../compose/internal/humanTrunkPoseLean";
-import { humanTrunkPoseLeast } from "../../compose/internal/humanTrunkPoseLeast";
+import { prepareHumanTrunkPoseLean } from "../../compose/internal/humanTrunkPoseLean";
+import { prepareHumanTrunkPoseLeast } from "../../compose/internal/humanTrunkPoseLeast";
 import { humanTrunkPoseMoving } from "../../compose/internal/humanTrunkPoseMoving";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
@@ -136,15 +136,14 @@ function plan(
         ),
       );
   }
-  const bones: IAutoMovieResolvedBones = poseBones(
-    context.body,
+  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body)(
     context.entry.pose,
   );
   function turn(side: AutoMovieHumanSide): IAutoMovieQuaternion {
     return bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation;
   }
   function local(side: AutoMovieHumanSide): IAutoMovieVector3 {
-    return HumanHand.offset(context.body, side, "palm").point;
+    return HumanHand.prepareOffset(context.body, side, "palm")().point;
   }
   // One hand's wrist at a lift of the wall: the face, and the palm's offset
   // turned with the hand, are the hand's own.
@@ -167,19 +166,20 @@ function plan(
     };
   // The trunk leans over the wheel as little as brings both palms' places,
   // from the wall's start to its top, within the arms.
-  const forward: number = humanTrunkPoseLeast(
-    context,
-    ThrowPotteryData.PAIRS.flatMap(
-      (pair: ThrowPotteryData.IPair): IHumanTrunkPoseWrist[] =>
-        [0, rise].map(
-          (lift: number): IHumanTrunkPoseWrist => ({
-            side: pair.side,
-            point: wrists[pair.side](lift),
-            rotation: turn(pair.side),
-          }),
-        ),
-    ),
+  const asked: IHumanTrunkPoseWrist[] = ThrowPotteryData.PAIRS.flatMap(
+    (pair: ThrowPotteryData.IPair): IHumanTrunkPoseWrist[] =>
+      [0, rise].map(
+        (lift: number): IHumanTrunkPoseWrist => ({
+          side: pair.side,
+          point: wrists[pair.side](lift),
+          rotation: turn(pair.side),
+        }),
+      ),
   );
+  const forward: number = prepareHumanTrunkPoseLeast(
+    context,
+    asked.map((wrist: IHumanTrunkPoseWrist) => wrist.side),
+  )(asked);
 
   const tempo: number = context.tempo ?? 1;
   function reachOf(side: AutoMovieHumanSide): number {
@@ -215,6 +215,10 @@ function plan(
     const wristAt: (lift: number) => IAutoMovieVector3 = wrists[side];
     const turned: IAutoMovieQuaternion = turn(side);
     const palm: IAutoMovieVector3 = local(side);
+    const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
+      context.body,
+      side,
+    )(context.entry.posture);
     return humanArmCarryCarried({
       body: context.body,
       side,
@@ -223,7 +227,7 @@ function plan(
       span: { start: 0, ready, relax: done, end: clock.end },
       // The whole clock is the law's own, lengthened by a slower tempo.
       together: humanArmPlannedTogether(context.handover, true, context.tempo),
-      rest: humanArmAnglesAngles(context.entry.pose, side),
+      rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
       weight: envelope,
       goal: (
         _posture: IAutoMovieMotionHumanPosture,
@@ -232,11 +236,7 @@ function plan(
         point: wristAt(lift(t)),
         rotation: turned,
         contact: palm,
-        bend: AutoMovieMotionHumanBend.hang(
-          context.body,
-          context.entry.posture,
-          side,
-        ),
+        bend,
       }),
     });
   }
@@ -244,10 +244,12 @@ function plan(
     context,
     clock.end,
   );
+  const leanOf: ReturnType<typeof prepareHumanTrunkPoseLean> =
+    prepareHumanTrunkPoseLean(context.body);
   const base: IAutoMovieMotionHumanActionPlan = {
     ...humanTrunkPoseMoving(under, forward),
     posture: (t: number): IAutoMovieMotionHumanPosture =>
-      humanTrunkPoseLean(context.body, under.posture(t), forward * envelope(t)),
+      leanOf(under.posture(t), forward * envelope(t)),
   };
   const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
     base,

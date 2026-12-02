@@ -73,7 +73,7 @@ export namespace IAutoMovieMotionStride {
     /** The first film second the plan covers. */
     start: number;
 
-    /** The last film second the plan covers; not before `from`. */
+    /** The last film second the plan covers; not before `start`. */
     end: number;
   }
 
@@ -127,7 +127,7 @@ export namespace IAutoMovieMotionStride {
     /** The first film second the plan covers. */
     start: number;
 
-    /** The last film second the plan covers; not before `from`. */
+    /** The last film second the plan covers; not before `start`. */
     end: number;
   }
 

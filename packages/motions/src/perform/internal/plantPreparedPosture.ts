@@ -12,7 +12,7 @@ import type {
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { refitHumanPosture } from "../../posture/internal/refitHumanPosture";
+import { prepareRefitHumanPosture } from "../../posture/internal/refitHumanPosture";
 import type { IPreparedPostureClosed } from "./IPreparedPostureClosed";
 import { prepareMixPreparedJoint } from "./mixPreparedJoint";
 import { nearPrepared } from "./nearPrepared";
@@ -35,6 +35,8 @@ export function preparePlantPreparedPosture(
   plain: boolean,
 ) => IPlanted {
   const { id, bones }: IAutoMovieMotionHumanBody["skeleton"] = body.skeleton;
+  const refit: ReturnType<typeof prepareRefitHumanPosture> =
+    prepareRefitHumanPosture(body);
   const joints: readonly IJoint[] = bones.map(
     ({ bone }: IAutoMovieBone): IJoint => {
       const channel: string = motionHumanChannel(bone);
@@ -116,8 +118,7 @@ export function preparePlantPreparedPosture(
       )
         continue;
       const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        refitHumanPosture(
-          body,
+        refit(
           pose(written),
           plants,
           near ?? nearPrepared(seeds),

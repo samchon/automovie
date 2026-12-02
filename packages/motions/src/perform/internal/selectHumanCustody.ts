@@ -55,6 +55,9 @@ function selected(
     )
       continue;
     if (start < t) since = Math.max(since, start);
+    // A grip still holds at the second it ends: `HumanPerformanceHold.prepareFrame`
+    // reads the pair of hands that release together at that second, and
+    // `prepareHumanPropFrame` the same pair in its release stages.
     if (t <= g.end) {
       // A performer's other hand on a prop that performer already holds
       // steadies it and does not take it over: a camera's far end held

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import type { IHumanJointBlendFrame } from "./IHumanJointBlendFrame";
 import { prepareHumanJointBlendFrame } from "./prepareHumanJointBlendFrame";
-import { blendHumanJointPair } from "./blendHumanJointPair";
+import { prepareBlendHumanJointPair } from "./blendHumanJointPair";
 
 /*
  * Prepare a joint's blend frame, then the pair of angles it is blended between.
@@ -27,9 +27,6 @@ export function prepareBlendHumanJoint(
       body,
       bone,
     );
-    return (
-      from: readonly [number, number, number],
-      to: readonly [number, number, number],
-    ) => blendHumanJointPair(frame, from, to);
+    return prepareBlendHumanJointPair(frame);
   };
 }

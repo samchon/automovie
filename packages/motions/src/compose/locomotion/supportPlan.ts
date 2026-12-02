@@ -6,6 +6,7 @@ import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannel,
   AutoMovieMotionHumanChannelClaim,
+  IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -61,6 +62,8 @@ export function supportPlan(
   trajectory: ISupportTrajectoryTrajectory | undefined,
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   // Each floor foot holds one sole socket through its window, which the
   // window declares and every interval of it turns the foot about.
   const socket: PrepareSupportHeldFramesSocket =
@@ -215,10 +218,7 @@ export function supportPlan(
       channels?: readonly AutoMovieMotionHumanChannel[],
       projection?: IAutoMovieMotionHumanPosture.Projection,
     ): IAutoMovieMotionHumanPosture => {
-      const w: number =
-        span > 0
-          ? AutoMovieEngineMotionSampling.minimumJerkShare((t - a.time) / span)
-          : 1;
+      const w: number = span > 0 ? share((t - a.time) / span) : 1;
       if (w === 0 && (!material || t === a.time)) return opening;
       // A key between two intervals is the key itself on both sides; the
       // last key, which no interval leaves, is where the last interval
@@ -298,9 +298,9 @@ export function supportPlan(
   const unbalanced: IAutoMovieMotionHumanActionPlan = {
     end: duration,
     events: keys.slice(1).map(
-      (k: ISupportPlanKey): IOfUnbalancedResult => ({
+      (k: ISupportPlanKey): IAutoMovieMotionEvent => ({
         name: k.name,
-        share: k.time / duration,
+        ratio: k.time / duration,
       }),
     ),
     contacts,
@@ -389,5 +389,3 @@ export interface ISupportPlanKey {
    */
   legs: readonly ISupportTrajectoryLeg[];
 }
-
-interface IOfUnbalancedResult { name: string; share: number }

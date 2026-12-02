@@ -13,6 +13,8 @@ export function prepareHumanContactFreedomTwisted(
   asked: IAutoMovieQuaternion,
   hand: IAutoMovieQuaternion,
 ) => IAutoMovieQuaternion {
+  const about: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
+    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
   return (
     asked: IAutoMovieQuaternion,
     hand: IAutoMovieQuaternion,
@@ -37,10 +39,7 @@ export function prepareHumanContactFreedomTwisted(
     else if (angle <= -180) angle += 360;
     return AutoMovieEngineQuaternion.multiply(
       asked,
-      AutoMovieEngineQuaternion.fromAxisAngle(
-        axis,
-        Math.min(bounds.to, Math.max(bounds.from, angle)),
-      ),
+      about(Math.min(bounds.to, Math.max(bounds.from, angle))),
     );
   };
 }

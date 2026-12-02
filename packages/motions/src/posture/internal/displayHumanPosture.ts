@@ -4,14 +4,15 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
-import { refitHumanPosture } from "./refitHumanPosture";
+import { prepareRefitHumanPosture } from "./refitHumanPosture";
 import { prepareResolveHumanPosture } from "./resolveHumanPosture";
 
 /*
  * The pose a posture displays, as a performance's evaluator shows it: the
- * posture resolved (`resolveHumanPosture`), every joint projected into the
- * body's range of motion (`IAutoMovieMotionHumanBody.projection`), then each
- * planted limb fitted again on that clamped pose (`refitHumanPosture`), so the
+ * posture resolved (`prepareResolveHumanPosture`), every joint projected into
+ * the body's range of motion (`IAutoMovieMotionHumanBody.projection`), then
+ * each planted limb fitted again on that clamped pose
+ * (`prepareRefitHumanPosture`), so the
  * clamp never lifts a plant. The planted refit is the evaluator's last stage,
  * which an animation system runs after its range constraints so contacts stay
  * exact (ozz-animation 744eb9d, samples/foot_ik/sample_foot_ik.cc, the foot
@@ -27,6 +28,8 @@ export function prepareDisplayHumanPosture(
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose {
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
+  const refit: ReturnType<typeof prepareRefitHumanPosture> =
+    prepareRefitHumanPosture(body);
   return (posture: IAutoMovieMotionHumanPosture): IAutoMoviePose => {
     const resolved: IAutoMoviePose = resolve(posture, { base }).pose;
     const clamped: IAutoMoviePose = body.projection(resolved);
@@ -37,6 +40,6 @@ export function prepareDisplayHumanPosture(
       ),
     );
     if (Object.keys(plants).length === 0) return clamped;
-    return refitHumanPosture(body, clamped, plants, {}).pose;
+    return refit(clamped, plants, {}).pose;
   };
 }

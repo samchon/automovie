@@ -20,7 +20,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { putDownTarget } from "../../compose/internal/putDownTarget";
+import { preparePutDownTarget } from "../../compose/internal/putDownTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { putDown } from "./putDown";
 import type { putDownTravel } from "./putDownTravel";
@@ -98,15 +98,14 @@ function plan(
       fix: "name a receptacle and both of its affordances",
     });
 
-  const seat: IAutoMovieRigidTransform = putDownTarget(
-    context,
+  const seat: IAutoMovieRigidTransform = preparePutDownTarget(context)(
     (): IAutoMoviePose => context.entry.pose,
   )!;
   function through(point: string): IAutoMovieRigidTransform {
-    return putDownTarget(
-      { ...context, params: { prop, onto: { ...onto, point } } },
-      (): IAutoMoviePose => context.entry.pose,
-    )!;
+    return preparePutDownTarget({
+      ...context,
+      params: { prop, onto: { ...onto, point } },
+    })((): IAutoMoviePose => context.entry.pose)!;
   }
   const mouth: IAutoMovieRigidTransform = through(onto.aperture);
   const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -232,6 +231,8 @@ function plan(
   const length: number = AutoMovieEngineVector3.length(offset);
   const duration: number = plan.end;
   const span: number = placed - entry;
+  const { profile }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return {
     ...plan,
     mounts: [
@@ -248,9 +249,7 @@ function plan(
         travel: (t: number): number =>
           length *
           (1 -
-            AutoMovieEngineMotionSampling.minimumJerk(
-              Math.min(1, Math.max(0, (t / duration - entry) / span)),
-            ).s),
+            profile(Math.min(1, Math.max(0, (t / duration - entry) / span))).s),
       },
     ],
   };
@@ -281,12 +280,11 @@ function restedPast(
   for (const shape of shapes)
     behind = Math.max(
       behind,
-      -AutoMovieEnginePhysics.physicalShapeSpan(
+      -AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape)(
         {
           position: { x: 0, y: 0, z: 0 },
           rotation: AutoMovieEngineQuaternion.identity(),
         },
-        shape,
         local,
       )[0],
     );

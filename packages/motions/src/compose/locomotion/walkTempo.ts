@@ -89,7 +89,7 @@ export interface IWalkTempoStrike {
   /*
    * Seconds of the plan.
    */
-  seconds: number;
+  time: number;
 
   /*
    * The striking foot.
@@ -144,13 +144,13 @@ function makeClock(
   // Each step's planned span, its stretched span on the film's clock and the rate's amplitude that covers one in the other: the rate `1 + k sin^2(pi u)` integrates to `1 + k / 2` over a step, so `k = 2 (planned / lasts - 1)`.
   const steps: IMakeClockStepsItem[] = [];
   const first: IWalkTempoStrike = struck[0]!;
-  let film: number = first.seconds;
+  let film: number = first.time;
   let last: IWalkTempoStrike = first;
   for (const [index, strike] of struck.slice(1).entries()) {
-    const planned: number = strike.seconds - last.seconds;
+    const planned: number = strike.time - last.time;
     const lasts: number = length(index, planned, last.side);
     steps.push({
-      plan: last.seconds,
+      plan: last.time,
       film,
       amplitude: 2 * (planned / lasts - 1),
       lasts,
@@ -158,8 +158,8 @@ function makeClock(
     film += lasts;
     last = strike;
   }
-  const start: number = first.seconds;
-  const end: IMakeClockEnd = { plan: last.seconds, film };
+  const start: number = first.time;
+  const end: IMakeClockEnd = { plan: last.time, film };
 
   // The plan's seconds gone at a ratio of a step: the integral of the rate.
   function gone(step: IMakeClockGoneStep, u: number): number {
@@ -284,11 +284,11 @@ export function walkTempoStrikes(
     )
     .map(
       (e: IAutoMovieMotionEvent): IWalkTempoStrike => ({
-        seconds: e.ratio * plan.end,
+        time: e.ratio * plan.end,
         side: e.name.startsWith("left") ? "left" : "right",
       }),
     )
-    .sort((a: IWalkTempoStrike, b: IWalkTempoStrike): number => a.seconds - b.seconds);
+    .sort((a: IWalkTempoStrike, b: IWalkTempoStrike): number => a.time - b.time);
 }
 
 /*
@@ -297,7 +297,7 @@ export function walkTempoStrikes(
  * interval between its supplied strikes, with a rate of one at either
  * boundary so velocities agree across steps.
  * Parameter planned: The nominal sequence of heel strikes.
- * Parameter seconds: Their entrained film-local seconds. If an endpoint has no
+ * Parameter times: Their entrained film-local seconds. If an endpoint has no
  * given time, keep the planned step.
  * Returns: Both maps of the clock, or nothing for fewer than two strikes.
  * When an entrained interval is at most zero or at least
@@ -305,11 +305,11 @@ export function walkTempoStrikes(
  */
 export function walkTempoEntrainment(
   planned: readonly IWalkTempoStrike[],
-  seconds: readonly number[],
+  times: readonly number[],
 ): IWalkTempoClock | undefined {
   return makeClock(planned, (index: number, planned: number): number => {
-    const given: number | undefined = seconds[index + 1];
-    const before: number | undefined = seconds[index];
+    const given: number | undefined = times[index + 1];
+    const before: number | undefined = times[index];
     if (given === undefined || before === undefined) return planned;
     const lasts: number = given - before;
     if (lasts <= 0 || lasts >= 2 * planned)

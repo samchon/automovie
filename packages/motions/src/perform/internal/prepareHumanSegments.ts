@@ -1,4 +1,7 @@
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import {
+  AutoMovieEngineHingedArmSwivel,
+  AutoMovieEngineKeyframeSearch,
+} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieMotionEvent,
@@ -161,13 +164,13 @@ function anchored(
 ): IAutoMovieMotionHumanSegment["anchors"] {
   const { body } = person.performer;
   const { offset: start }: IAutoMovieMotionHumanSegment = segment;
-  const { end: duration, events } = segment.motion;
+  const { end, events } = segment.motion;
   const spacing: number = 1 / HUMAN_ARM_PLANNED_LEAST;
-  const last: number = Math.ceil(duration / spacing - 1e-9);
+  const last: number = Math.ceil(end / spacing - 1e-9);
   const times: readonly number[] = Array.from(
     { length: last + 1 },
     (_: unknown, i: number): number =>
-      start + Math.min(duration, i * spacing),
+      start + Math.min(end, i * spacing),
   );
   const borne: ReturnType<typeof prepareHumanCarry> = prepareHumanCarry(
     person.holds,
@@ -227,7 +230,7 @@ function anchored(
       times,
       instants: events.map(
         (event: IAutoMovieMotionEvent): number =>
-          start + event.ratio * duration,
+          start + event.ratio * end,
       ),
       posture: goals,
       first: (): IAutoMovieMotionHumanComposed.IShown =>
@@ -438,14 +441,19 @@ function prepareArm(
   const spacing: number = 1 / HUMAN_ARM_PLANNED_LEAST;
   const start: number = times[0]!;
   const last: number = times.length - 1;
+  const segment: (t: number) => number =
+    times.length < 2
+      ? (): number => 0
+      : AutoMovieEngineKeyframeSearch.prepareSegment(
+          times.length,
+          (i: number): number => times[i]!,
+          "next",
+        );
   return (t: number): IAutoMovieSwivelNear | undefined => {
     // The anchor at or before the second; an anchor second is the start of its
     // interval, so it reads the same path as the seconds around it.
     const clamped: number = Math.min(times[last]!, Math.max(start, t));
-    const k: number = Math.min(
-      Math.max(0, last - 1),
-      Math.floor((clamped - start) / spacing + 1e-9),
-    );
+    const k: number = segment(clamped);
     const path: Path | undefined = paths[k];
     const next: number = Math.min(last, k + 1);
     const nearer: boolean =

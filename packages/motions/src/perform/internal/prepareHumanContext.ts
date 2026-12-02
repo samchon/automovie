@@ -48,7 +48,8 @@ export function prepareHumanContext(
   self: IAutoMovieMotionHumanPerformanceState,
   props: prepareHumanContext.IProps,
 ): prepareHumanContext.IResult {
-  const { intent, person, playing, params, entry, start, previous, over } = props;
+  const { intent, person, playing, params, entry, previous, over } = props;
+  const origin: number = props.start;
   const name: AutoMovieMotionHumanActionKey = intent.capability;
   const body: IAutoMovieMotionHumanBody = person.performer.body;
   const instance: number = [...person.segments, ...person.overlays].filter(
@@ -75,12 +76,8 @@ export function prepareHumanContext(
       )?.[0] ?? otherwise
     );
   }
-  const aiming: ReturnType<
-    ReturnType<typeof HumanPerformanceAim.prepareFrame>
-  > = HumanPerformanceAim.prepareFrame(body, intent.subject)(
-    entry.posture,
-    prepareOwnBones,
-  );
+  const aiming: IAutoMovieMotionHumanPerformanceAim.IOwn =
+    HumanPerformanceAim.prepareOwn(body, prepareOwnBones, intent.subject);
   const within: ReturnType<typeof HumanForce.prepareWithin> =
     HumanForce.prepareWithin(self.forces, intent.subject);
   const own: IAutoMovieMotionHumanActionContext = {
@@ -98,9 +95,9 @@ export function prepareHumanContext(
       ? {}
       : { discipline: playing.discipline }),
     entry,
-    offset: start,
+    offset: origin,
     ...(over && previous !== undefined
-      ? { beneath: [beneath(previous, start)] }
+      ? { beneath: [beneath(previous, origin)] }
       : {}),
     time: (at: AutoMovieMotionHumanScheduledInstant): number =>
       HumanPerformanceLayers.instant(self, at, props.entries),
@@ -108,12 +105,12 @@ export function prepareHumanContext(
       target: IAutoMovieMotionTarget,
     ): ((t: number) => IAutoMovieMotionHumanPerformanceAim.IResult) => {
       const read: ReturnType<typeof HumanPerformanceAim.prepareAim> =
-        HumanPerformanceAim.prepareAim(self, target, meetings);
+        HumanPerformanceAim.prepareAim(self, target, aiming, meetings);
       return (t: number): IAutoMovieMotionHumanPerformanceAim.IResult =>
-        read(t, aiming);
+        read(t, entry.posture);
     },
-    forces: (from: number, to: number): readonly IAutoMovieMotionHumanForce[] =>
-      within(start + from, start + to),
+    forces: (start: number, end: number): readonly IAutoMovieMotionHumanForce[] =>
+      within(origin + start, origin + end),
     random: (channel: string): ReturnType<typeof HumanSkill.stream> =>
       HumanSkill.stream(
         person.skill,
@@ -154,10 +151,10 @@ export function prepareHumanContext(
       intent.subject,
       body,
       entry,
-      start,
+      origin,
       name,
     ),
-    timing: HumanPerformanceJoint.reader(self, intent.subject, start),
+    timing: HumanPerformanceJoint.reader(self, intent.subject, origin),
     action: HumanPerformancePlaceAction(self, named),
   };
   const cut: IAutoMovieMotionHumanActionContext.ICut | undefined = over

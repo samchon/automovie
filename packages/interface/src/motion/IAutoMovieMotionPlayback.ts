@@ -5,8 +5,8 @@
  */
 export interface IAutoMovieMotionPlayback<
   TSample,
-  TArguments extends readonly [seconds: number, ...context: unknown[]] = [
-    seconds: number,
+  TArguments extends readonly [t: number, ...context: unknown[]] = [
+    t: number,
   ],
 > {
   /** Evaluate the requested local second using the producer's prepared motion. */

@@ -24,12 +24,12 @@ import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareHumanArmHermite } from "../../posture/internal/prepareHumanArmHermite";
 import { createHumanSequentialConvexProblem } from "../../posture/internal/createHumanSequentialConvexProblem";
 import type { IHumanSequentialConvexConstraint } from "../../posture/internal/IHumanSequentialConvexConstraint";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { CrutchHeldLegData } from "./CrutchHeldLegData";
 import { prepareCrutchHeldLegSweptDepth } from "./crutchHeldLegSweptDepth";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_DEPTH";
-import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
 import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
 import { WALK_FOOT_CLEARANCE } from "../../compose/locomotion/walkFoot";
 import { humanSequentialConvexMinimise } from "../../posture/internal/HumanSequentialConvex";
@@ -153,14 +153,15 @@ export function prepareCrutchHeldLeg(
       },
     };
   }
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const readBones: ReturnType<typeof preparePoseBones> =
+    preparePoseBones(body);
   // The body's segments placed for a posture, as the audit places them.
   function segments(
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieMotionHumanColliders.IPlaced[] {
-    return HumanColliderPlacement(
-      body,
-      poseBones(body, resolveHumanPosture(body, posture).pose),
-    );
+    return HumanColliderPlacement(body, readBones(resolve(posture).pose));
   }
   // How deep each of the leg's segments lies in each other segment of the
   // body the audit reads it against, past its reference depth and the
@@ -396,8 +397,7 @@ export function prepareCrutchHeldLeg(
   // The leg as it bears, at the bearing stance's last representable instant
   // (at `lifted` itself a support plan has already let the foot's goal go):
   // the trajectory's first knot, so the leg leaves its stance without a step.
-  const bearing: IAutoMoviePose = resolveHumanPosture(
-    body,
+  const bearing: IAutoMoviePose = resolve(
     read(lifted - Math.abs(lifted) * Number.EPSILON),
   ).pose;
   const ankle: IAutoMovieJointPose | undefined = bearing.joints.find(
@@ -405,7 +405,9 @@ export function prepareCrutchHeldLeg(
       j.bone === (side === "left" ? "leftFoot" : "rightFoot"),
   );
   const from: crutchHeldLeg.IRaised = {
-    ...humanLimbReference(bearing, side === "left" ? "leftLeg" : "rightLeg"),
+    ...prepareHumanLimbReference(side === "left" ? "leftLeg" : "rightLeg")(
+      bearing,
+    ),
     foot: [ankle?.flexion ?? 0, ankle?.abduction ?? 0, ankle?.twist ?? 0],
   };
   // The trajectory, solved once here; a read only evaluates its path.

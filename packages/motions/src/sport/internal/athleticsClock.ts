@@ -43,8 +43,8 @@ export function athleticsClock(
     ...(drive === undefined
       ? []
       : [
-          { name: "rearBlockOff", seconds: gun + (end - gun) / 2 },
-          { name: "blockExit", seconds: end },
+          { name: "rearBlockOff", time: gun + (end - gun) / 2 },
+          { name: "blockExit", time: end },
         ]),
   ]);
 }

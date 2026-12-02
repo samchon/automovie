@@ -14,12 +14,12 @@ import type {
 /*
  * A posture carried rigidly by a frame that moved: every world point of it (the
  * root and each limb goal that is not attached to a bone) goes where the
- * frame's motion from `origin` to `now` takes it, and the heading turns with
- * the frame. A seated rider on a car and a person on another's back are carried
- * this way.
+ * frame's motion from `origin` to its place at the time asked takes it, and the
+ * heading turns with the frame. A seated rider on a car and a person on
+ * another's back are carried this way.
  * Parameter origin: The carrying frame when the posture was keyed.
  * Returns: The stage of the posture when the frame was at `origin`, which gives
- * the reader of the carried posture from the carrying frame at the instant
+ * the reader of the carried posture from the carrying frame at the time
  * asked.
  */
 export function prepareCarryHumanPosture(
@@ -27,7 +27,7 @@ export function prepareCarryHumanPosture(
 ): (
   posture: IAutoMovieMotionHumanPosture,
 ) => (
-  now: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
+  frame: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
 ) => IAutoMovieMotionHumanPosture {
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     origin.rotation,
@@ -36,7 +36,7 @@ export function prepareCarryHumanPosture(
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): ((
-    now: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
+    frame: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
   ) => IAutoMovieMotionHumanPosture) => {
     const root: ReturnType<typeof prepareCarried> = prepareCarried(
       posture.root,
@@ -52,18 +52,18 @@ export function prepareCarryHumanPosture(
       },
     );
     return (
-      now: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
+      frame: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
     ): IAutoMovieMotionHumanPosture => {
       const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        now.rotation,
+        frame.rotation,
         inverse,
       );
       const limbs: IAutoMovieMotionHumanPosture["limbs"] = {};
-      for (const { limb, carry } of goals) limbs[limb] = carry(now, turn);
+      for (const { limb, carry } of goals) limbs[limb] = carry(frame, turn);
       return {
         ...posture,
-        root: root(now, turn),
-        yaw: posture.yaw + heading(now.rotation) - faced,
+        root: root(frame, turn),
+        yaw: posture.yaw + heading(frame.rotation) - faced,
         limbs,
       };
     };
@@ -80,7 +80,7 @@ function prepareCarried(
   point: IAutoMovieVector3,
   origin: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
 ): (
-  now: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
+  frame: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
   turn: IAutoMovieQuaternion,
 ) => IAutoMovieVector3 {
   const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -88,11 +88,11 @@ function prepareCarried(
     origin.position,
   );
   return (
-    now: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
+    frame: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
     turn: IAutoMovieQuaternion,
   ): IAutoMovieVector3 =>
     AutoMovieEngineVector3.add(
-      now.position,
+      frame.position,
       AutoMovieEngineQuaternion.rotateVector(turn, offset),
     );
 }
@@ -116,12 +116,12 @@ function prepareGoal(
     origin,
   );
   return (
-    now: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
+    frame: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
     turn: IAutoMovieQuaternion,
   ): IAutoMovieHumanLimbGoal => ({
     ...goal,
-    point: point(now, turn),
-    bend: bend(now, turn),
+    point: point(frame, turn),
+    bend: bend(frame, turn),
     ...(goal.rotation === undefined
       ? {}
       : {
@@ -161,7 +161,7 @@ const LIMBS: readonly AutoMovieHumanLimb[] = [
 interface IGoal {
   limb: AutoMovieHumanLimb;
   carry: (
-    now: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
+    frame: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
     turn: IAutoMovieQuaternion,
   ) => IAutoMovieHumanLimbGoal;
 }

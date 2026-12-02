@@ -64,7 +64,7 @@ export namespace IAutoMovieMotionSuspension {
 
     /**
      * The last film second whose acceleration is read; after it the body
-     * settles under the acceleration held at `to`.
+     * settles under the acceleration held at `end`.
      */
     end: number;
 

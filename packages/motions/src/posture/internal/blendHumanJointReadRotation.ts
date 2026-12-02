@@ -12,16 +12,17 @@ export function prepareBlendHumanJointReadRotation({
 }: IHumanJointBlendFrame): (
   blended: IAutoMovieQuaternion,
 ) => readonly [number, number, number] {
+  const decompose: ReturnType<
+    typeof AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation
+  > = AutoMovieEngineKinematicsJointRotation.prepareDecomposeJointRotation(
+    basis,
+    rest,
+    domain,
+  );
   return (
     blended: IAutoMovieQuaternion,
   ): readonly [number, number, number] => {
-    const read: IAutoMovieResolvedJointAngles =
-      AutoMovieEngineKinematicsJointRotation.decomposeJointRotationOnBasis(
-        blended,
-        basis,
-        rest,
-        domain,
-      );
+    const read: IAutoMovieResolvedJointAngles = decompose(blended);
     return [read.flexion, read.abduction, read.twist];
   };
 }

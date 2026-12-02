@@ -114,15 +114,21 @@ export function prepareWalkDescentClaim(
   const span: number = schedule.end - WALK_DESCENT_START;
   const rate: number = schedule.rate * span;
   const bend: number = schedule.bend * span * span;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const carriedRate: (t: number) => number =
+    AutoMovieEngineMotionSampling.prepareCarriedRate(1);
+  const carriedAcceleration: (t: number) => number =
+    AutoMovieEngineMotionSampling.prepareCarriedAcceleration(1);
   return (u: number, actual: number, from: number): number => {
     if (u >= schedule.end) return actual;
     const x: number = Math.max(0, (u - WALK_DESCENT_START) / span);
     return Math.max(
       actual,
       from +
-        (schedule.need - from) * AutoMovieEngineMotionSampling.minimumJerkShare(x) -
-        rate * AutoMovieEngineMotionSampling.carriedRate(1, 1 - x) +
-        bend * AutoMovieEngineMotionSampling.carriedAcceleration(1, 1 - x),
+        (schedule.need - from) * share(x) -
+        rate * carriedRate(1 - x) +
+        bend * carriedAcceleration(1 - x),
     );
   };
 }

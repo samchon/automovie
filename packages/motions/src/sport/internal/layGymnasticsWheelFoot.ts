@@ -9,15 +9,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanLegGoal } from "../../compose/internal/humanLegGoal";
-import { motionHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareHumanLegGoal } from "../../compose/internal/humanLegGoal";
+import { prepareHumanFootRelax } from "../../compose/internal/motionHumanFootRelax";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPivot } from "../../posture/internal/humanFootPivot";
+import { prepareHumanFootPivotPlacement } from "../../posture/internal/humanFootPivot";
 
 /*
  * The laid foot of a wheel's bearing window (`GymnasticsWheelPlants`): the foot
@@ -47,7 +47,7 @@ export function layGymnasticsWheelFoot(
     body,
     side,
     "ball",
-  )({
+  )()({
     ankle: down.worldPosition,
     rotation: HumanFootRotation(heading, 0),
   });
@@ -57,46 +57,41 @@ export function layGymnasticsWheelFoot(
   ];
   const minima: ReturnType<typeof prepareHumanColliderMinima> =
     prepareHumanColliderMinima(body, [bones]);
-  const socket = { type: "socket", socket: "ball" } as const;
+  const pivot: ReturnType<typeof prepareHumanFootPivotPlacement> =
+    prepareHumanFootPivotPlacement(body, side, {
+      type: "socket",
+      socket: "ball",
+    });
+  const relax: ReturnType<typeof prepareHumanFootRelax> =
+    prepareHumanFootRelax(body, side, true, edge);
+  const goal: ReturnType<typeof prepareHumanLegGoal> = prepareHumanLegGoal(
+    body,
+    side,
+  );
+  const shown: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    bones,
+  );
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal => {
-    const placed: IAutoMovieMotionHumanFoot.IPlacement = motionHumanFootRelax(
-      body,
+    const placed: IAutoMovieMotionHumanFoot.IPlacement = relax(
       posture,
-      side,
-      humanFootPivot(
-        body,
-        side,
-        socket,
-        ball,
-        heading + (posture.yaw - yaw),
-        0,
-      ),
+      pivot(ball, heading + (posture.yaw - yaw), 0),
       1,
       true,
-      true,
-      edge,
     );
-    const planted: IAutoMovieHumanLimbGoal = humanLegGoal(
-      body,
-      posture,
-      side,
-      placed,
-      true,
-    );
+    const planted: IAutoMovieHumanLimbGoal = goal(posture, placed, true);
     const low: number = minima(
-      poseBones(
-        body,
-        resolveHumanPosture(body, {
+      shown(
+        resolve({
           ...posture,
           limbs: side === "left" ? { leftLeg: planted } : { rightLeg: planted },
         }).pose,
-        bones,
       ),
     )[0]!;
-    return humanLegGoal(
-      body,
+    return goal(
       posture,
-      side,
       low < 0 && edge === undefined
         ? { ...placed, ankle: { ...placed.ankle, y: placed.ankle.y - low } }
         : placed,

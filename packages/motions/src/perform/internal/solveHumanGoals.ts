@@ -11,7 +11,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { fitHumanPosture } from "../../posture/internal/fitHumanPosture";
+import { prepareFitHumanPosture } from "../../posture/internal/fitHumanPosture";
 import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 
@@ -32,6 +32,8 @@ export function prepareSolveHumanGoals(
     }),
   );
   const pose: ReturnType<typeof preparePosed> = preparePosed(body);
+  const fit: ReturnType<typeof prepareFitHumanPosture> =
+    prepareFitHumanPosture(body);
   return (
     props: prepareSolveHumanGoals.IProps,
   ): prepareSolveHumanGoals.ISolved => {
@@ -44,8 +46,7 @@ export function prepareSolveHumanGoals(
       if (props.legs === undefined || arm) open[limb] = goal;
     }
     const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-      fitHumanPosture(
-        body,
+      fit(
         {
           posture: props.read,
           pose: pose(props.posture, props.legs),

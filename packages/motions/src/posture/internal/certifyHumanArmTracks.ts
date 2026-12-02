@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanArmTrajectory } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanArmGeometry,
+  IAutoMovieMotionHumanArmTrajectory,
+} from "@automovie/interface";
 
 import { prepareEncodeHumanArm } from "./encodeHumanArm";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
@@ -12,49 +15,65 @@ import { prepareHumanArmTrajectoryEvaluate } from "./HumanArmTrajectoryEvaluate"
  * grid.
  * Parameter context: The complete coupled context, including its pace and swept
  * pairs.
- * Parameter tracks: Each candidate arm's clinical-angle reader, in context order.
- * Returns: The coupled interpolant when it meets the full model, or undefined.
+ * Returns: The reader, from each candidate arm's clinical-angle reader in
+ * context order, of the coupled interpolant when it meets the full model, or
+ * undefined.
  */
-export function certifyHumanArmTracks(
+export function prepareCertifyHumanArmTracks(
   context: HumanArmTrajectoryModel.IContext,
+): (
   tracks: readonly IAutoMovieMotionHumanArmTrajectory.Trajectory[],
-): IAutoMovieMotionHumanArmTrajectory.Trajectory[] | undefined {
-  const coordinates: number[][][] = tracks.map(
+) => IAutoMovieMotionHumanArmTrajectory.Trajectory[] | undefined {
+  const ranged: readonly ReturnType<
+    typeof HumanArmTrajectoryModel.prepareRanged
+  >[] = context.setups.map(
     (
-      track: IAutoMovieMotionHumanArmTrajectory.Trajectory,
+      _: IAutoMovieMotionHumanArmGeometry.ISetup,
       arm: number,
-    ): number[][] => {
-      const ranged: ReturnType<typeof HumanArmTrajectoryModel.prepareRanged> =
-        HumanArmTrajectoryModel.prepareRanged(context, arm);
-      const encode: ReturnType<typeof prepareEncodeHumanArm> =
-        prepareEncodeHumanArm(context.setups[arm]!);
-      return context.times.map((t: number, index: number): number[] =>
-        index === 0
-          ? [...context.rest[arm]!]
-          : index === context.n - 1 && !context.open
-            ? [...context.back[arm]!]
-            : ranged(encode(track(t))),
-      );
-    },
+    ): ReturnType<typeof HumanArmTrajectoryModel.prepareRanged> =>
+      HumanArmTrajectoryModel.prepareRanged(context, arm),
   );
-  if (
-    prepareHumanArmTrajectoryEvaluate(context)(coordinates).worst.value >
-    HUMAN_ARM_TRAJECTORY_TOLERANCE
-  )
-    return undefined;
-  const rates: HumanArmTrajectoryKnots.IRates =
-    HumanArmTrajectoryKnots.prepareBounded(context)(coordinates);
-  return tracks.map(
-    (
-      _: IAutoMovieMotionHumanArmTrajectory.Trajectory,
-      arm: number,
-    ): IAutoMovieMotionHumanArmTrajectory.Trajectory =>
-      prepareHumanArmTrajectoryPlayback(
-        context.setups,
-        context.times,
-        coordinates,
-        arm,
-        rates,
-      ),
-  );
+  const encode: readonly ReturnType<typeof prepareEncodeHumanArm>[] =
+    context.setups.map(
+      (
+        setup: IAutoMovieMotionHumanArmGeometry.ISetup,
+      ): ReturnType<typeof prepareEncodeHumanArm> =>
+        prepareEncodeHumanArm(setup),
+    );
+  const evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate> =
+    prepareHumanArmTrajectoryEvaluate(context);
+  return (
+    tracks: readonly IAutoMovieMotionHumanArmTrajectory.Trajectory[],
+  ): IAutoMovieMotionHumanArmTrajectory.Trajectory[] | undefined => {
+    const coordinates: number[][][] = tracks.map(
+      (
+        track: IAutoMovieMotionHumanArmTrajectory.Trajectory,
+        arm: number,
+      ): number[][] =>
+        context.times.map((t: number, index: number): number[] =>
+          index === 0
+            ? [...context.rest[arm]!]
+            : index === context.n - 1 && !context.open
+              ? [...context.back[arm]!]
+              : ranged[arm]!(encode[arm]!(track(t))),
+        ),
+    );
+    if (evaluate(coordinates).worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE)
+      return undefined;
+    const rates: HumanArmTrajectoryKnots.IRates =
+      HumanArmTrajectoryKnots.prepareBounded(context)(coordinates);
+    return tracks.map(
+      (
+        _: IAutoMovieMotionHumanArmTrajectory.Trajectory,
+        arm: number,
+      ): IAutoMovieMotionHumanArmTrajectory.Trajectory =>
+        prepareHumanArmTrajectoryPlayback(
+          context.setups,
+          context.times,
+          coordinates,
+          arm,
+          rates,
+        ),
+    );
+  };
 }

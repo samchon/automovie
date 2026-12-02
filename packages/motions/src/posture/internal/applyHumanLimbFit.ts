@@ -18,14 +18,15 @@ import { prepareAdmitHumanLimbReach } from "./admitHumanLimbGoal";
 /*
  * The limb fit an ordered refit applies (`refitHumanPosture`), the paired arms'
  * own fits (`HumanLimbPair`) and a leg probe (`HumanLegChain`), solved directly
- * by `solveHumanLimbFit` with no memory of earlier fits. The result shares the
+ * by `prepareSolveHumanLimbFit` with no memory of earlier fits. The result shares the
  * records the fit leaves unchanged with the input pose, which every caller owns
  * or treats as immutable. A refit admits the whole pose once and tells each
  * of its limb fits so.
  * A goal with a coordinate that is not finite is refused before the solve
- * (`admitHumanLimbGoal`), and so is an exact goal past the limb's reach
- * (`admitHumanLimbGoal.reach`). The policy chooses the ordinary fit or the
- * owned continuous curve's current hinged correction (`solveHumanLimbFit`).
+ * (`prepareAdmitHumanLimbGoal`), and so is an exact goal past the limb's reach
+ * (`prepareAdmitHumanLimbReach`). The policy chooses the ordinary fit or the
+ * owned continuous curve's current hinged correction
+ * (`prepareSolveHumanLimbFit`).
  */
 export function prepareApplyHumanLimbFit(
   body: IAutoMovieMotionHumanBody,

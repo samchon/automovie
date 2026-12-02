@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BONES_THIGHS } from "./HUMAN_BONES_THIGHS";
-import { poseBones } from "./poseBones";
+import { preparePoseBones } from "./preparePoseBones";
 
 /*
  * The two hip joints under a root: they depend only on the root, its rotation
@@ -33,30 +33,30 @@ export function prepareHipJoints(
   const skeleton: string = body.skeleton.id;
   const left: ReturnType<typeof prepareHipOf> = prepareHipOf("left");
   const right: ReturnType<typeof prepareHipOf> = prepareHipOf("right");
+  const thighs: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    HUMAN_BONES_THIGHS,
+  );
   return (
     root: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
     pelvis?: readonly [number, number, number],
   ): Record<AutoMovieHumanSide, IAutoMovieVector3> => {
-    const bones: IAutoMovieResolvedBones = poseBones(
-      body,
-      {
-        skeleton,
-        root: AutoMovieEngineTransform.of(root, rotation),
-        joints:
-          pelvis === undefined
-            ? []
-            : [
-                {
-                  bone: "hips",
-                  flexion: pelvis[0],
-                  abduction: pelvis[1],
-                  twist: pelvis[2],
-                },
-              ],
-      },
-      HUMAN_BONES_THIGHS,
-    );
+    const bones: IAutoMovieResolvedBones = thighs({
+      skeleton,
+      root: AutoMovieEngineTransform.of(root, rotation),
+      joints:
+        pelvis === undefined
+          ? []
+          : [
+              {
+                bone: "hips",
+                flexion: pelvis[0],
+                abduction: pelvis[1],
+                twist: pelvis[2],
+              },
+            ],
+    });
     return { left: left(bones), right: right(bones) };
   };
 }

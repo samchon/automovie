@@ -12,12 +12,14 @@ export function prepareBlendHumanJointRotationOf({
 }: IHumanJointBlendFrame): (
   of: readonly [number, number, number],
 ) => IAutoMovieQuaternion {
+  const compose: ReturnType<
+    typeof AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis
+  > = AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis(
+    basis,
+    rest,
+  );
   return (of: readonly [number, number, number]): IAutoMovieQuaternion =>
     AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineKinematicsJointRotation.jointToQuaternionOnBasis(
-        { flexion: of[0], abduction: of[1], twist: of[2] },
-        basis,
-        rest,
-      ),
+      compose({ flexion: of[0], abduction: of[1], twist: of[2] }),
     );
 }

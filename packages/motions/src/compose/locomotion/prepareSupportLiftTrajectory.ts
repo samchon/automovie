@@ -24,7 +24,7 @@ export function prepareSupportLiftTrajectory(
   const trajectory: (ratio: number) => number[] = prepareHumanSampledTrajectory({
     start: 0,
     end: 1,
-    sample: (t: number): number[] => [exact(t)],
+    sample: (ratio: number): number[] => [exact(ratio)],
     tolerance: {
       kind: "absolute",
       absolute: HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000,

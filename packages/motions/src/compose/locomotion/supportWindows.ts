@@ -66,19 +66,16 @@ export function supportWindows(
       end,
     }: IOpened): IAutoMovieMotionHumanContactWindow => {
       const holds: "heel" | "ball" | undefined = socket?.(contact);
-      return {
+      const window: IAutoMovieMotionHumanContactWindow = {
         ...borne,
         start: start,
         end: end,
         ...(holds === undefined ? {} : { socket: holds }),
       };
+      observe?.(window, contact);
+      return window;
     },
   );
-  if (observe !== undefined)
-    contacts.forEach(
-      (window: IAutoMovieMotionHumanContactWindow, i: number): void =>
-        observe(window, opened[i]!.contact),
-    );
   return contacts;
 }
 

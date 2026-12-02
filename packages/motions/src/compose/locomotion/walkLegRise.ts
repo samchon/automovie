@@ -56,6 +56,12 @@ export function prepareWalkLegRise(
   beyond?: (degrees: number) => boolean,
   boundary?: (low: number, high: number) => number | undefined,
 ) => number {
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const rounded: ((a: number, b: number) => number) | undefined =
+    width > 0
+      ? AutoMovieEngineMotionSampling.prepareSmoothMinimum(width)
+      : undefined;
   return (room, pitch, beyond, boundary) => {
   // An asked pitch the leg cannot stand on is first raised to the least
   // rise that brings its ankle within the leg's reach, which is continuous
@@ -74,9 +80,7 @@ export function prepareWalkLegRise(
   }
   if (asked >= width || pitch <= -LEG_RISE_STEEPEST) return pitch;
   const kept: number =
-    width > 0
-      ? -AutoMovieEngineMotionSampling.smoothMinimum(-asked, 0, width)
-      : Math.max(asked, 0);
+    rounded !== undefined ? -rounded(-asked, 0) : Math.max(asked, 0);
   // The dip is the first low of the room as the heel rises from the asked
   // pitch: walked down in `SCAN` steps until the room grows again, so it is
   // the one the rise meets first. It is wanted only as an end of the kept
@@ -166,10 +170,7 @@ export function prepareWalkLegRise(
   if (!folds) return low;
   const ratio: number =
     width > 0 ? Math.min(1, Math.max(0, (width - asked) / width)) : 1;
-  return (
-    pitch +
-    (low - pitch) * AutoMovieEngineMotionSampling.minimumJerkShare(ratio)
-  );
+  return pitch + (low - pitch) * share(ratio);
   };
 }
 

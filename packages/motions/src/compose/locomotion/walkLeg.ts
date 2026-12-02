@@ -13,7 +13,7 @@ import type {
 
 import { prepareWalkLegLean } from "./prepareWalkLegLean";
 import { prepareWalkLegRise } from "./walkLegRise";
-import { walkRockerReachBoundary } from "./walkRockerReachBoundary";
+import { prepareWalkRockerReachBoundary } from "./walkRockerReachBoundary";
 import { prepareHumanFootAnkle } from "../../posture/internal/prepareHumanFootAnkle";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareWalkLegLeanBounded } from "./prepareWalkLegLean";
@@ -232,8 +232,8 @@ export function prepareWalkLegHeelRise(
   ) => {
     const at: (degrees: number) => IAutoMovieVector3 = ankleOf(pivot, heading);
     const lean: ReturnType<typeof leanOf> = leanOf(heading);
-    const entry: ReturnType<typeof walkRockerReachBoundary> =
-      walkRockerReachBoundary(at, span);
+    const entry: ReturnType<typeof prepareWalkRockerReachBoundary> =
+      prepareWalkRockerReachBoundary(at, span, WALK_LEG_RISE_REACHED);
     const rise: ReturnType<typeof prepareWalkLegRise> = prepareWalkLegRise(
       width,
       true,
@@ -254,7 +254,7 @@ export function prepareWalkLegHeelRise(
         pitch,
         (degrees: number): boolean => AutoMovieEngineVector3.distance(at(degrees), hip) > span,
         (low: number, high: number): number | undefined =>
-          entry(hip, low, high, WALK_LEG_RISE_REACHED),
+          entry(hip, low, high),
       );
   };
 }

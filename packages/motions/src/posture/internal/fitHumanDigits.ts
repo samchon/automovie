@@ -22,7 +22,7 @@ import type {
 
 import { prepareCarryHumanDigitGoal } from "./carryHumanDigitGoal";
 import { HUMAN_POSTURE_DIGITS } from "./HUMAN_POSTURE_DIGITS";
-import { poseBones } from "./poseBones";
+import { preparePoseBones } from "./preparePoseBones";
 import { prepareSelectHumanDigitGoals } from "./selectHumanDigitGoals";
 import type { HumanSideLabel } from "./HumanSideLabel";
 import { HUMAN_DIGIT_COUPLING } from "./HUMAN_DIGIT_COUPLING";
@@ -69,6 +69,10 @@ export function prepareFitHumanDigits(
       : prepareSelectHumanDigitGoals(body, requested);
   const carry: ReturnType<typeof prepareCarryHumanDigitGoal> =
     prepareCarryHumanDigitGoal(body);
+  const admit: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    NO_BONES,
+  );
   const fits: readonly IDigit[] = HUMAN_POSTURE_DIGITS.map(
     (digit: (typeof HUMAN_POSTURE_DIGITS)[number]): IDigit => {
       const side: AutoMovieHumanSide = digit.startsWith("left")
@@ -131,7 +135,7 @@ export function prepareFitHumanDigits(
   ): IAutoMoviePose => {
     if (given === undefined) return pose;
     const digits: Digits = select === undefined ? given : select(given);
-    if (digits !== given) poseBones(body, pose, NO_BONES);
+    if (digits !== given) admit(pose);
     let out: IAutoMoviePose = pose;
     for (const digit of fits) {
       const goal: IAutoMovieHumanDigitGoal | undefined = digit.goal(digits);

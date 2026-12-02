@@ -7,7 +7,7 @@ import type {
  * A constant posture curve: the posture copied once, and each read a fresh
  * mutable copy of it, so neither the input nor a read owns the curve's record.
  * Parameter posture: The posture the curve holds.
- * Returns: The curve's reader, the same posture at every second.
+ * Returns: The curve's reader, the same posture at every `t`.
  */
 export function createHumanPostureCurve(
   posture: IAutoMovieMotionHumanPosture,

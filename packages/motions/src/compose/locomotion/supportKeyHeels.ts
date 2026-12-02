@@ -46,8 +46,7 @@ export function prepareSupportKeyHeels(
 ): (
   from: IAutoMovieMotionHumanPosture,
   preferred: IAutoMovieMotionHumanPosture,
-  contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
-  points: readonly (IAutoMovieVector3 | null)[],
+  placed: readonly ISupportKeyHeelsPlaced[],
   stated: boolean,
 ) => IAutoMovieMotionHumanBodyFitTypes.ITarget[] {
   const left: IFoot | undefined = footOf(body, "left");
@@ -66,16 +65,12 @@ export function prepareSupportKeyHeels(
   return (
     from: IAutoMovieMotionHumanPosture,
     preferred: IAutoMovieMotionHumanPosture,
-    contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
-    points: readonly (IAutoMovieVector3 | null)[],
+    placed: readonly ISupportKeyHeelsPlaced[],
     stated: boolean,
   ): IAutoMovieMotionHumanBodyFitTypes.ITarget[] => {
-    const feet: IHeel[] = contacts.flatMap(
-      (
-        contact: IAutoMovieMotionHumanSupport.IContact,
-        k: number,
-      ): IHeel[] => {
-        const target: IAutoMovieVector3 | null = points[k] ?? null;
+    const feet: IHeel[] = placed.flatMap(
+      ({ contact, point }: ISupportKeyHeelsPlaced): IHeel[] => {
+        const target: IAutoMovieVector3 | null = point;
         const foot: IFoot | undefined =
           contact.part === "leftFoot"
             ? left
@@ -168,13 +163,23 @@ export function prepareSupportKeyHeels(
 }
 
 /*
+ * A contact of the key and where it is placed, world metres, or null for one
+ * without a place.
+ */
+export interface ISupportKeyHeelsPlaced {
+  contact: IAutoMovieMotionHumanSupport.IContact;
+  point: IAutoMovieVector3 | null;
+}
+
+/*
  * One foot's fixed sole, none where the rig has no heel socket.
  */
 function footOf(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): IFoot | undefined {
-  const sockets: IAutoMovieHumanoidSurfaces["sockets"] = body.surfaces.sockets;
+  const sockets: IAutoMovieMotionHumanBody["surfaces"]["sockets"] =
+    body.surfaces.sockets;
   const left: boolean = side === "left";
   const frame: IAutoMovieHumanoidSurfaces.IFrame | undefined = left
     ? sockets.heelLeft

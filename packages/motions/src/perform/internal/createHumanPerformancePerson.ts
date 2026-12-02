@@ -3,6 +3,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLayer,
+  IAutoMovieMotionHumanPerformanceAim,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPosture,
@@ -105,6 +106,25 @@ export function createHumanPerformancePerson(
     seed,
   );
   const body = performer.body;
+  // The aiming person: their bones are read on a posture of theirs, resolved
+  // as the whole body.
+  const aiming: IAutoMovieMotionHumanPerformanceAim.IOwn =
+    HumanPerformanceAim.prepareOwn(
+      body,
+      (
+        requested?: readonly AutoMovieHumanoidBone[],
+      ): ((posture: IAutoMovieMotionHumanPosture) => IAutoMovieResolvedBones) => {
+        const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+          body,
+          requested,
+        );
+        const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+          prepareResolveHumanPosture(body, requested);
+        return (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
+          bones(resolve(posture).pose);
+      },
+      performer.subject,
+    );
   return {
     performer,
     skill,
@@ -136,7 +156,7 @@ export function createHumanPerformancePerson(
       actions: (): readonly IAutoMovieMotionHumanLayer.IAction[] => [],
       prepareAim: (target: IAutoMovieMotionTarget) => {
         const read: ReturnType<typeof HumanPerformanceAim.prepareAim> =
-          HumanPerformanceAim.prepareAim(self, target);
+          HumanPerformanceAim.prepareAim(self, target, aiming);
         // Only a self target, the aiming performer named as a person, or
         // a prop they may carry reads their bones, resolved from the
         // whole posture; every other target reads at most the root and
@@ -149,27 +169,7 @@ export function createHumanPerformancePerson(
             : undefined;
         const postureOf: ReturnType<typeof HumanPerformanceRead.preparePosture> =
           HumanPerformanceRead.preparePosture(self, performer.subject);
-        const frameOf: ReturnType<typeof HumanPerformanceAim.prepareFrame> =
-          HumanPerformanceAim.prepareFrame(body, performer.subject);
-        return (t: number) => {
-          const posture: IAutoMovieMotionHumanPosture = postureOf(t, channels);
-          return read(
-            t,
-            frameOf(
-              posture,
-              (
-                requested?: readonly AutoMovieHumanoidBone[],
-              ): (() => IAutoMovieResolvedBones) => {
-                const bones: ReturnType<typeof preparePoseBones> =
-                  preparePoseBones(body, requested);
-                const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-                  prepareResolveHumanPosture(body, requested);
-                return (): IAutoMovieResolvedBones =>
-                  bones(resolve(posture).pose);
-              },
-            ),
-          );
-        };
+        return (t: number) => read(t, postureOf(t, channels));
       },
       random: (channel: string) =>
         HumanSkill.stream(skill, performer.subject, "layer", 0, channel),

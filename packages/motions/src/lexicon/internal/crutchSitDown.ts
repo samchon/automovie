@@ -16,6 +16,7 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanCrutchSit,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSeated,
@@ -26,17 +27,17 @@ import type {
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { seated } from "../../everyday/internal/seated";
+import { seatedHands } from "../../everyday/internal/seatedHands";
 import { sit } from "../../everyday/internal/sit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanArmSetup } from "../../posture/internal/prepareHumanArmSetup";
 import { HumanArmWristShell } from "../../posture/internal/HumanArmWristShell";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { crutchSitKit } from "./crutchSitKit";
 import { crutchSitPath } from "./crutchSitPath";
-import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
@@ -113,10 +114,9 @@ export function prepareCrutchSitDown(
   const take: number = humanTimingTransport(
     Math.max(reachOf("left"), reachOf("right")),
   );
-  const lifted: IAutoMovieHumanLimbReference = humanLimbReference(
-    resolveHumanPosture(body, entry).pose,
+  const lifted: IAutoMovieHumanLimbReference = prepareHumanLimbReference(
     injured === "left" ? "leftLeg" : "rightLeg",
-  );
+  )(prepareResolveHumanPosture(body)(entry).pose);
 
   // The seated hand's grip place beside the injured thigh, and the tip on
   // the floor ahead of it from which the crutch's length reaches it.
@@ -179,13 +179,15 @@ export function prepareCrutchSitDown(
   // its armrest as the sit law places a hand there, or the seat beside the hip.
   const armrest: IAutoMovieVector3 | undefined =
     sound === "left" ? seat.armrests?.left : seat.armrests?.right;
-  const resting: ReturnType<typeof HumanHand.place> | undefined =
+  const resting: IAutoMovieMotionHumanHand.IWrist | undefined =
     armrest !== undefined
       ? undefined
-      : HumanHand.place(
+      : HumanHand.preparePlace(
           body,
           sound,
           "palm",
+          "flat",
+        )(
           AutoMovieEngineVector3.add(
             AutoMovieEngineVector3.add(
               seat.at,
@@ -196,20 +198,25 @@ export function prepareCrutchSitDown(
             ),
             { x: -f.x * m.thigh * 0.6, y: 0, z: -f.z * m.thigh * 0.6 },
           ),
-          HumanHand.facing(sound, seat.yaw, {
+          HumanHand.prepareFacing(sound, {
             fingers: "forward",
             palm: "down",
-          }),
-          "flat",
+          })(seat.yaw),
         );
+  const armrestAt: ReturnType<typeof seatedHands.prepareArmrest> | undefined =
+    armrest === undefined
+      ? undefined
+      : seatedHands.prepareArmrest(body, sound, armrest, seat.yaw);
+  const soundHang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(body, sound, 0.2);
   function settled(
     posture: IAutoMovieMotionHumanPosture,
   ): IAutoMovieHumanLimbGoal {
-    return armrest !== undefined
-      ? seated.armrest(body, posture, sound, armrest, seat.yaw)
+    return armrestAt !== undefined
+      ? armrestAt(posture)
       : {
           ...resting!,
-          bend: AutoMovieMotionHumanBend.hang(body, posture, sound, 0.2),
+          bend: soundHang(posture),
         };
   }
   const plan: IAutoMovieMotionHumanActionPlan = sit.plan({
@@ -269,11 +276,13 @@ export function prepareCrutchSitDown(
   const lowering: ReturnType<typeof crutchSitKit.prepareLeg> =
     crutchSitKit.prepareLeg(STANDING, SEATED);
 
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   function posture(t: number): IAutoMovieMotionHumanPosture {
     const clamped: number = Math.min(duration, Math.max(0, t));
     const under: IAutoMovieMotionHumanPosture =
       clamped < lower ? entry : plan.posture(clamped - lower);
-    const k: number = AutoMovieEngineMotionSampling.minimumJerkShare(
+    const k: number = share(
       Math.min(1, Math.max(0, (clamped - lower) / descent)),
     );
     const injuredArm: IAutoMovieHumanLimbGoal =
@@ -282,8 +291,8 @@ export function prepareCrutchSitDown(
         : hold(
             under,
             slide(
-              AutoMovieEngineVector3.lerp(tipA, tip, k),
-              AutoMovieEngineVector3.lerp(gripA, seatedAt, k),
+              AutoMovieEngineVector3.prepareLerp(tipA, tip)(k),
+              AutoMovieEngineVector3.prepareLerp(gripA, seatedAt)(k),
             ),
           );
     const soundArm: IAutoMovieHumanLimbGoal =

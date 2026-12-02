@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 
@@ -29,6 +29,8 @@ export function prepareFixedSeatFootSwing(
   body: IAutoMovieMotionHumanBody,
 ): (at: PostureAtAngle, requested: number) => OptionalAngle {
   const read: IHumanPoseBones = preparePoseBones(body, HUMAN_BONES_FEET);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
   const leg: number = body.measure.thigh + body.measure.shank;
   return (at: PostureAtAngle, requested: number): OptionalAngle => {
     const neutral: IAutoMovieMotionHumanPosture = at(0);
@@ -50,9 +52,7 @@ export function prepareFixedSeatFootSwing(
           rightLeg: posture.limbs.rightLeg,
         },
       };
-      const bones: IAutoMovieResolvedBones = read(
-        resolveHumanPosture(body, legs).pose,
-      );
+      const bones: IAutoMovieResolvedBones = read(resolve(legs).pose);
       const stands: readonly IStand[] = [
         {
           foot: bones[AutoMovieEngineBoneIndex.leftFoot]!,

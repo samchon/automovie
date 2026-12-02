@@ -18,9 +18,9 @@ import { prepareAssembleHumanPosture } from "./assembleHumanPosture";
  * A plan that reads one instant under several variations (an arm let out, a
  * root shifted) assembles the instant once and derives the rest.
  * Parameter body: The performer's body.
- * Returns: The reader, from an assembly of this body (`assembleHumanPosture`),
+ * Returns: The reader, from an assembly of this body (`prepareAssembleHumanPosture`),
  * left unchanged, and the posture to assemble, of the posture's assembly: the
- * pose `assembleHumanPosture` gives it, value for value, sharing every record
+ * pose `prepareAssembleHumanPosture` gives it, value for value, sharing every record
  * whose bone's angles did not change, and the root itself when the root and
  * heading did not.
  */

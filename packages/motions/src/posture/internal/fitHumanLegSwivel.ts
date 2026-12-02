@@ -15,11 +15,11 @@ import type {
 } from "@automovie/interface";
 
 import { prepareApplyHumanLimbFit } from "./applyHumanLimbFit";
-import { poseBones } from "./poseBones";
+import { preparePoseBones } from "./preparePoseBones";
 import { prepareReadHumanLegSwivel } from "./readHumanLegSwivel";
 
 /*
- * The posture's own leg fit (`applyHumanLimbFit`, the fit a resolve runs) on
+ * The posture's own leg fit (`prepareApplyHumanLimbFit`, the fit a resolve runs) on
  * a pelvis, read as a branch and a swivel.
  * Parameter body: The body.
  * Parameter side: The leg.
@@ -51,6 +51,10 @@ export function prepareFitHumanLegSwivel(
     prepareApplyHumanLimbFit(body, side === "left" ? "leftLeg" : "rightLeg");
   const read: ReturnType<typeof prepareReadHumanLegSwivel> =
     prepareReadHumanLegSwivel(body, side);
+  const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    requested,
+  );
   return (
     pelvis: IAutoMovieQuaternion,
     hip: IAutoMovieVector3,
@@ -75,6 +79,6 @@ export function prepareFitHumanLegSwivel(
     { point: target, bend, rotation },
     [],
   );
-  return read(poseBones(body, fitted.pose, requested));
+  return read(bones(fitted.pose));
   };
 }

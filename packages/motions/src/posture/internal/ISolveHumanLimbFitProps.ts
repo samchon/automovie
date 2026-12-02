@@ -12,7 +12,7 @@ import type {
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 
 /*
- * One limb fit's inputs (`solveHumanLimbFit`).
+ * One limb fit's inputs (`prepareSolveHumanLimbFit`).
  */
 export interface ISolveHumanLimbFitProps {
   /*

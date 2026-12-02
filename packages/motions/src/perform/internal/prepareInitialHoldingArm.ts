@@ -14,18 +14,18 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
-import { standPosture } from "../../compose/locomotion/stand";
-import { HumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
-import { omitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareStandPosture } from "../../compose/locomotion/stand";
+import { prepareHumanColliderPlacement } from "../../posture/internal/HumanColliderPlacement";
+import { prepareOmitHumanLimbs } from "../../posture/internal/omitHumanLimbs";
 
 /*
  * The upper arm of an arm that holds a prop from the film's start, its elbow
  * flexed by `elbow` and its forearm ahead: the stance's relaxed upper arm
  * (`stand.relaxed`), abducted as far as the forearm and the hand need to stand
  * clear of the rest of the body by their exact convex distance
- * (`AutoMovieEnginePhysics.shapePairContact`), and no further. The relaxed
+ * (`AutoMovieEnginePhysics.prepareShapePairContact`), and no further. The relaxed
  * abduction clears a hanging arm's digits; flexed ahead, the forearm lies
  * across the waist instead (an m-average forearm 14.2 mm past its reference
  * in the spine), which the colliders' corner probes read as clear.
@@ -53,15 +53,18 @@ export function prepareInitialHoldingArm(
   const shoulder: number = left
     ? AutoMovieEngineBoneIndex.leftUpperArm
     : AutoMovieEngineBoneIndex.rightUpperArm;
-  const standing: IAutoMovieMotionHumanPosture = standPosture(
-    body,
+  const standing: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
     { x: 0, y: 0, z: 0 },
     0,
   );
-  const limbs: IAutoMovieMotionHumanPosture["limbs"] = omitHumanLimbs(
-    standing.limbs,
-    [left ? "leftArm" : "rightArm"],
-  );
+  const limbs: IAutoMovieMotionHumanPosture["limbs"] = prepareOmitHumanLimbs([
+    left ? "leftArm" : "rightArm",
+  ])(standing.limbs);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+    prepareResolveHumanPosture(body);
+  const poseOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const place: ReturnType<typeof prepareHumanColliderPlacement> =
+    prepareHumanColliderPlacement(body);
   // Each bone's part: the forearm and the hand, another bone of the holding arm,
   // or the rest of the body.
   const lower: AutoMovieHumanoidBone = left ? "leftLowerArm" : "rightLowerArm";
@@ -78,42 +81,62 @@ export function prepareInitialHoldingArm(
             ? "arm"
             : "rest",
     );
+  // The forearm's and the hand's shapes against the rest of the body's, each
+  // pair's exact distance prepared once, with the places of the two segments.
+  const segments: readonly IAutoMovieMotionHumanColliders.ISegment[] =
+    body.colliders.segments;
+  const partOf = (
+    segment: IAutoMovieMotionHumanColliders.ISegment,
+  ): "ahead" | "arm" | "rest" =>
+    parts[AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone]]!;
+  const pairs: readonly IPair[] = segments.flatMap(
+    (a: IAutoMovieMotionHumanColliders.ISegment, first: number): IPair[] =>
+      partOf(a) !== "ahead"
+        ? []
+        : segments.flatMap(
+            (b: IAutoMovieMotionHumanColliders.ISegment, second: number): IPair[] =>
+              partOf(b) !== "rest"
+                ? []
+                : a.shapes.flatMap(
+                    (sa: IAutoMovieMotionHumanColliders.ISegment["shapes"][number]): IPair[] =>
+                      b.shapes.map(
+                        (sb: IAutoMovieMotionHumanColliders.ISegment["shapes"][number]): IPair => ({
+                          first,
+                          second,
+                          contact: AutoMovieEnginePhysics.prepareShapePairContact(
+                            sa,
+                            sb,
+                          ),
+                        }),
+                      ),
+                  ),
+          ),
+  );
   function reading(abduction: number): IReading {
-    const bones: IAutoMovieResolvedBones =
-      poseBones(
-        body,
-        resolveHumanPosture(body, {
-          ...standing,
-          joints: {
-            ...standing.joints,
-            ...poseInitialHoldingArm(
-              side,
-              [relaxed[0], abduction, relaxed[2]],
-              elbow,
-            ),
-          },
-          limbs,
-        }).pose,
-      );
-    const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
-      HumanColliderPlacement(body, bones);
+    const bones: IAutoMovieResolvedBones = poseOf(
+      resolve({
+        ...standing,
+        joints: {
+          ...standing.joints,
+          ...poseInitialHoldingArm(
+            side,
+            [relaxed[0], abduction, relaxed[2]],
+            elbow,
+          ),
+        },
+        limbs,
+      }).pose,
+    );
+    const placed: ReturnType<typeof place> = place(bones);
     let least: IAutoMoviePhysicalShapePairContact | undefined;
-    for (const a of placed)
-      if (parts[AutoMovieEngineBoneIndex[a.bone]] === "ahead")
-        for (const b of placed)
-          if (parts[AutoMovieEngineBoneIndex[b.bone]] === "rest")
-            for (const sa of a.shapes)
-              for (const sb of b.shapes) {
-                const contact: IAutoMoviePhysicalShapePairContact =
-                  AutoMovieEnginePhysics.shapePairContact(
-                    a.pose,
-                    sa,
-                    b.pose,
-                    sb,
-                  );
-                if (least === undefined || contact.distance < least.distance)
-                  least = contact;
-              }
+    for (const { first, second, contact: pair } of pairs) {
+      const contact: IAutoMoviePhysicalShapePairContact = pair(
+        placed[first]!.pose,
+        placed[second]!.pose,
+      );
+      if (least === undefined || contact.distance < least.distance)
+        least = contact;
+    }
     return {
       contact: least!,
       shoulder: bones[shoulder]!.worldPosition,
@@ -199,6 +222,12 @@ const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
  * One reading of the holding arm at an abduction: the forearm's or the hand's
  * nearest contact with the rest of the body, the shoulder and the hips.
  */
+interface IPair {
+  first: number;
+  second: number;
+  contact: ReturnType<typeof AutoMovieEnginePhysics.prepareShapePairContact>;
+}
+
 interface IReading {
   /*
    * The nearest contact, the arm's shape first.

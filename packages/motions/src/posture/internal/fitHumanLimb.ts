@@ -61,8 +61,8 @@ import { humanContactFreedomAxis } from "./humanContactFreedomAxis";
  * When a continued arm's arc of swivels admitting the
  * hand's asked turn vanished (`IAutoMovieSwivelSeed.vanished`); a `parameter`
  * refusal on `<limb>.<field>` for a goal with a coordinate that is not
- * finite (`admitHumanLimbGoal`); a `reach` refusal on `<limb>.point` for an
- * exact goal past the limb's reach (`admitHumanLimbGoal.reach`).
+ * finite (`prepareAdmitHumanLimbGoal`); a `reach` refusal on `<limb>.point` for
+ * an exact goal past the limb's reach (`prepareAdmitHumanLimbReach`).
  */
 export function prepareFitHumanLimb(
   body: IAutoMovieMotionHumanBody,

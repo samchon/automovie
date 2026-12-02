@@ -20,7 +20,7 @@ import { prepareHumanArmCarriage } from "../../posture/internal/HumanArmSwing";
  */
 export function walkCarriage(
   body: IAutoMovieMotionHumanBody,
-  events: readonly IOfEventsItem[],
+  events: readonly IPlanEvent[],
   duration: number,
   posture: IAutoMovieMotionHumanActionPlan["posture"],
   projection?: IAutoMovieMotionHumanPosture.Projection,
@@ -30,8 +30,8 @@ export function walkCarriage(
   const bounds: number[] = [
     0,
     ...events
-      .filter((e: IOfBoundsE): boolean => /^leftHeelStrike/.test(e.name))
-      .map((e: IOfBoundsE2): number => e.seconds)
+      .filter((e: IPlanEvent): boolean => /^leftHeelStrike/.test(e.name))
+      .map((e: IPlanEvent): number => e.time)
       .filter((time: number): boolean => time > 0 && time < duration),
     duration,
   ];
@@ -48,8 +48,8 @@ export function walkCarriage(
   // the stride's phases (a run's turning step lifted the thigh into a hanging
   // hand there, 12.6 mm).
   const footfalls: number[] = events
-    .filter((e: IOfBoundsE): boolean => /(HeelStrike|ToeOff)\d+$/.test(e.name))
-    .map((e: IOfBoundsE2): number => e.seconds)
+    .filter((e: IPlanEvent): boolean => /(HeelStrike|ToeOff)\d+$/.test(e.name))
+    .map((e: IPlanEvent): number => e.time)
     .filter((time: number): boolean => time > 0 && time < duration)
     .sort((x: number, y: number): number => x - y);
   footfalls.forEach((time: number, i: number): void => {
@@ -63,8 +63,10 @@ export function walkCarriage(
   );
 }
 
-interface IOfBoundsE2 { seconds: number }
-
-interface IOfBoundsE { name: string }
-
-interface IOfEventsItem { name: string; seconds: number }
+/*
+ * A named instant of the take, seconds.
+ */
+interface IPlanEvent {
+  name: string;
+  time: number;
+}

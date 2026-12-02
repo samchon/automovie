@@ -5,8 +5,9 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanColliderPlacement } from "./HumanColliderPlacement";
 import { prepareHumanPlacedColliderDistance } from "./HumanColliderDistance";
+import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
+import { prepareHumanColliderPlacementPlace } from "./humanColliderPlacementPlace";
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 
 /*
@@ -30,10 +31,18 @@ export function prepareHumanCollidersNearest(
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
 ) => IAutoMovieMotionHumanColliders.INearestResult {
-  const place: ReturnType<typeof prepareHumanColliderPlacement> =
-    prepareHumanColliderPlacement(body);
+  // Each shape's nearest-point reader is prepared once with its segment.
+  const place: ReturnType<typeof prepareHumanColliderPlacementPlace<INearer[]>> =
+    prepareHumanColliderPlacementPlace(
+      body.colliders.segments,
+      (segment: IAutoMovieMotionHumanColliders.ISegment): INearer[] =>
+        segment.shapes.map(
+          (shape: IAutoMovieMotionHumanColliders.ISegment["shapes"][number]) =>
+            AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape),
+        ),
+    );
   return (bones: IAutoMovieResolvedBones) => {
-    const placements: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
+    const placements: readonly IHumanColliderPlacementPlaced<INearer[]>[] =
       place(bones);
     const distance: ReturnType<typeof prepareHumanPlacedColliderDistance> =
       prepareHumanPlacedColliderDistance(placements);
@@ -48,11 +57,10 @@ export function prepareHumanCollidersNearest(
         0,
       );
       let best: IAutoMoviePhysicalShapeNearest.IResult | undefined;
-      for (const { bone, pose, shapes } of placements) {
+      for (const { bone, pose, prepared } of placements) {
         if (bone !== found.bone) continue;
-        for (const shape of shapes) {
-          const near: IAutoMoviePhysicalShapeNearest.IResult =
-            AutoMovieEnginePhysics.physicalShapeNearest(pose, shape, a, b);
+        for (const nearer of prepared) {
+          const near: IAutoMoviePhysicalShapeNearest.IResult = nearer(pose, a, b);
           if (best === undefined || near.distance < best.distance) best = near;
         }
       }
@@ -65,3 +73,10 @@ export function prepareHumanCollidersNearest(
     };
   };
 }
+
+/*
+ * A shape's nearest-point reader, prepared with its segment.
+ */
+type INearer = ReturnType<
+  typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
+>;

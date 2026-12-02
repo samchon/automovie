@@ -26,17 +26,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { resolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
-import { handGoals } from "../../everyday/internal/handGoals";
+import { prepareResolveHumanTrunk } from "../../compose/internal/resolveHumanTrunk";
+import { prepareHandGoals } from "../../everyday/internal/handGoals";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHumanArmJointTrajectoryCarrier";
-import { humanArmJointTrajectoryCarrier } from "../../compose/internal/humanArmJointTrajectoryCarrier";
+import type { IHumanArmJointTrajectoryInput } from "../../compose/internal/IHumanArmJointTrajectoryInput";
+import type { HumanArmJointTrajectoryReader } from "../../compose/internal/HumanArmJointTrajectoryReader";
+import { prepareHumanArmJointTrajectoryCarrier } from "../../compose/internal/humanArmJointTrajectoryCarrier";
 import { humanFramePrepare } from "../../posture/internal/humanFramePrepare";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 
@@ -184,19 +186,16 @@ export namespace relayPass {
 
     // The pass's weight at a second: in over `REACH` before `at`, out after.
     const entering: number = at - REACH;
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     function weight(t: number): number {
       return t < entering
         ? 0
         : t < at
-          ? AutoMovieEngineMotionSampling.minimumJerkShare(
-              (t - entering) / REACH,
-            )
+          ? share((t - entering) / REACH)
           : t < relax
             ? 1
-            : 1 -
-              AutoMovieEngineMotionSampling.minimumJerkShare(
-                Math.min(1, (t - relax) / REACH),
-              );
+            : 1 - share(Math.min(1, (t - relax) / REACH));
     }
 
     // The run's own arm over each blend, solved at knots AutoKnots places
@@ -204,18 +203,20 @@ export namespace relayPass {
     // angular refinement (`AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE`) and
     // read from their trajectory (`prepareHumanSampledTrajectory`), so a read
     // resolves no posture.
+    const resolve: ReturnType<typeof prepareResolveHumanPosture> =
+      prepareResolveHumanPosture(body);
+    const anglesOf: ReturnType<typeof prepareHumanArmAnglesAngles> =
+      prepareHumanArmAnglesAngles(side);
     function runArm(t: number): number[] {
-      const angles: IAutoMovieMotionHumanArmAngles.IAngles =
-        humanArmAnglesAngles(
-          resolveHumanPosture(body, base.posture(t)).pose,
-          side,
-        );
+      const angles: IAutoMovieMotionHumanArmAngles.IAngles = anglesOf(
+        resolve(base.posture(t)).pose,
+      );
       return [...angles.upper, ...angles.lower, ...angles.hand];
     }
     function blend(start: number, end: number): (t: number) => number[] {
       return prepareHumanSampledTrajectory({
-        from: start,
-        to: end,
+        start,
+        end,
         sample: runArm,
         tolerance: {
           kind: "absolute",
@@ -230,6 +231,10 @@ export namespace relayPass {
     // The hand's goal at a second, on the run's posture there.
     const arm: number = body.measure.upperArm + body.measure.forearm;
     const shoulderIndex: number = AutoMovieEngineBoneIndex[`${side}UpperArm`];
+    const trunkOf: ReturnType<typeof prepareResolveHumanTrunk> =
+      prepareResolveHumanTrunk(body, shoulderBones);
+    const rotationOf: ReturnType<typeof HumanHand.prepareRotation> =
+      HumanHand.prepareRotation(side);
     function goal(
       posture: IAutoMovieMotionHumanPosture,
       t: number,
@@ -241,14 +246,10 @@ export namespace relayPass {
       function dir(x: number, y: number, z: number): IAutoMovieVector3 {
         return AutoMovieEngineVector3.normalize(frame.direction({ x, y, z }));
       }
-      const shoulder: IAutoMovieVector3 = resolveHumanTrunk(
-        body,
-        posture,
-        undefined,
-        shoulderBones,
-      )[shoulderIndex]!.worldPosition;
+      const shoulder: IAutoMovieVector3 =
+        trunkOf(posture)[shoulderIndex]!.worldPosition;
       if (p.role === "outgoing") {
-        const rotation: IAutoMovieQuaternion = HumanHand.rotation(side, {
+        const rotation: IAutoMovieQuaternion = rotationOf({
           fingers: dir(0, -0.96, -0.29),
           palm: dir(0, 0.29, -0.96),
         });
@@ -285,7 +286,7 @@ export namespace relayPass {
         "palm",
         "flat",
       )(partner.bones(context.offset + t, palmBones));
-      const rotation: IAutoMovieQuaternion = HumanHand.rotation(side, {
+      const rotation: IAutoMovieQuaternion = rotationOf({
         fingers: dir(0, 0, 1),
         palm: dir(-sign, 0, 0),
       });
@@ -324,12 +325,8 @@ export namespace relayPass {
     function admit(): void {
       if (p.role !== "incoming") return;
       const passing: IAutoMovieMotionHumanPosture = base.posture(at);
-      const shoulder: IAutoMovieVector3 = resolveHumanTrunk(
-        body,
-        passing,
-        undefined,
-        shoulderBones,
-      )[shoulderIndex]!.worldPosition;
+      const shoulder: IAutoMovieVector3 =
+        trunkOf(passing)[shoulderIndex]!.worldPosition;
       const apart: number = AutoMovieEngineVector3.distance(
         shoulder,
         goal(passing, at).point,
@@ -348,7 +345,50 @@ export namespace relayPass {
     // The pass's joint-space carry, solved at its branch points once the
     // performance is prepared.
     const carrier: IHumanArmJointTrajectoryCarrier =
-      humanArmJointTrajectoryCarrier(body);
+      prepareHumanArmJointTrajectoryCarrier(body);
+    let carried: HumanArmJointTrajectoryReader | undefined;
+    const goalsOf: ReturnType<typeof prepareHandGoals> = prepareHandGoals(
+      body,
+      [side],
+    );
+    // The posture at a second before the pass's carry: the run's posture, the
+    // hand on its goal, and the carry's input where the pass is not whole.
+    function reached(
+      read: number,
+      projection?: IAutoMovieMotionHumanPosture.Projection,
+    ): {
+      weight: number;
+      posture: IAutoMovieMotionHumanPosture;
+      input?: IHumanArmJointTrajectoryInput;
+    } {
+      const posture: IAutoMovieMotionHumanPosture = base.posture(
+        read,
+        undefined,
+        projection,
+      );
+      const w: number = weight(read);
+      if (w <= 0) return { weight: w, posture };
+      const reaching: IAutoMovieMotionHumanPosture = goalsOf(posture, [
+        goal(posture, read),
+      ]);
+      if (w >= 1) return { weight: w, posture: reaching };
+      const a: number[] = (read < at ? into : out)(read);
+      const run: IAutoMovieMotionHumanArmAngles.IAngles = {
+        upper: [a[0]!, a[1]!, a[2]!],
+        lower: [a[3]!, a[4]!, a[5]!],
+        hand: [a[6]!, a[7]!, a[8]!],
+      };
+      return {
+        weight: w,
+        posture: reaching,
+        input: {
+          posture: reaching,
+          sides: [side],
+          held: side === "left" ? { left: run } : { right: run },
+          weight: w,
+        },
+      };
+    }
     const plan: IAutoMovieMotionHumanActionPlan = {
       end: duration,
       events: [
@@ -361,12 +401,14 @@ export namespace relayPass {
         base.prepare?.();
         admit();
         // The pass's two blends, the stretches the arm is carried on.
-        carrier.prepare(
+        carried = carrier.prepare(
           [
             [Math.max(0, at - REACH), at],
             [relax, Math.min(duration, relax + REACH)],
           ],
-          plan.posture,
+          (t: number): IHumanArmJointTrajectoryInput | undefined =>
+            reached(Math.min(duration, Math.max(0, t))).input,
+          (t: number): IAutoMovieMotionHumanPosture => plan.posture(t),
         );
       },
       hands: [side],
@@ -390,30 +432,11 @@ export namespace relayPass {
         projection?: IAutoMovieMotionHumanPosture.Projection,
       ): IAutoMovieMotionHumanPosture => {
         const read: number = Math.min(duration, Math.max(0, t));
-        const posture: IAutoMovieMotionHumanPosture = base.posture(
-          read,
-          undefined,
-          projection,
-        );
-        const w: number = weight(read);
-        if (w <= 0) return posture;
-        const reaching: IAutoMovieMotionHumanPosture = handGoals(
-          body,
-          posture,
-          [goal(posture, read)],
-        );
-        if (w >= 1) return reaching;
-        const a: number[] = (read < at ? into : out)(read);
-        const run: IAutoMovieMotionHumanArmAngles.IAngles = {
-          upper: [a[0]!, a[1]!, a[2]!],
-          lower: [a[3]!, a[4]!, a[5]!],
-          hand: [a[6]!, a[7]!, a[8]!],
-        };
-        return carrier.carry(
-          read,
-          { posture: reaching, sides: [side], held: side === "left" ? { left: run } : { right: run }, share: w },
-          projection,
-        );
+        const laid = reached(read, projection);
+        if (laid.input === undefined) return laid.posture;
+        return carried === undefined
+          ? carrier.carry(laid.input)
+          : carried(read, laid.posture, laid.weight);
       },
     };
     return plan;

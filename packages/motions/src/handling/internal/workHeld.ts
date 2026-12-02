@@ -32,14 +32,15 @@ import type {
 
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanArmPlannedTogether } from "../../compose/internal/AutoMovieMotionHumanArmPlanned";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { humanGraspReachable } from "../../compose/internal/HumanGrasp";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { HUMAN_GRASP_TURNS } from "../../compose/internal/HumanGrasp";
+import { prepareHumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
 import { WorkHeldData } from "./WorkHeldData";
 import { admitHeldWork } from "./admitHeldWork";
 import { heldDigits } from "./heldDigits";
@@ -50,7 +51,7 @@ import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 
 /*
@@ -201,16 +202,12 @@ function place(
   at: IAutoMovieMotionHumanHeldWork.IPlace,
 ): IGoal {
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const point: IAutoMovieVector3 = humanFramePoint(
-    {
-      origin: { x: posture.root.x, y: 0, z: posture.root.z },
-      yaw: posture.yaw,
-    },
-    { x: side === "left" ? at.out : -at.out, y: at.up, z: at.forward },
-  );
+  const point: IAutoMovieVector3 = prepareHumanFramePoint({
+    origin: { x: posture.root.x, y: 0, z: posture.root.z },
+    yaw: posture.yaw,
+  })({ x: side === "left" ? at.out : -at.out, y: at.up, z: at.forward });
   const bone: AutoMovieHumanoidBone = `${side}Hand`;
-  const hand: IAutoMovieResolvedBone = poseBones(
-    context.body,
+  const hand: IAutoMovieResolvedBone = preparePoseBones(context.body)(
     context.entry.pose,
   )[AutoMovieEngineBoneIndex[bone]]!;
   const prop: IAutoMovieRigidTransform = context
@@ -256,18 +253,17 @@ function place(
   );
   const chosen: IAutoMovieMotionHumanHand.IWrist =
     at.level === true
-      ? humanGraspReachable(
-          context.body,
+      ? prepareHumanGraspSearch(context.body, side)(
           posture,
-          side,
-          AutoMovieMotionHumanBend.hang(context.body, posture, side),
+          AutoMovieMotionHumanBend.prepareHang(context.body, side)(posture),
+        )(
           (turn: number): IAutoMovieMotionHumanHand.IWrist =>
             holding(AutoMovieEngineQuaternion.multiply(aboutUp(turn), declared)),
+          [0],
           undefined,
+          HUMAN_GRASP_TURNS,
           undefined,
-          undefined,
-          undefined,
-          pickUpPosture.reaches(context, side),
+          pickUpPosture.prepareReaches(context, side)(context.entry.posture),
         ).wrist
       : holding(prop.rotation);
   const rotation: IAutoMovieQuaternion = chosen.rotation;
@@ -340,8 +336,7 @@ function taking(
       reason: `${subject} has no contact called ${take.point}`,
       fix: "name a contact the receiving prop declares",
     });
-  const hand: IAutoMovieResolvedBone = poseBones(
-    context.body,
+  const hand: IAutoMovieResolvedBone = preparePoseBones(context.body)(
     context.entry.pose,
   )[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const frame: IAutoMovieRigidTransform = reader.frame(context.entry.time);
@@ -385,11 +380,10 @@ function taking(
   ready: number,
   goal: IGoal,
 ): IAutoMovieMotionHumanPrimitive {
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
     context.body,
-    context.entry.posture,
     side,
-  );
+  )(context.entry.posture);
   // The ease into the hold: none to ease over when the hold is at the start.
   const weight: (t: number) => number =
     ready > 0
@@ -406,7 +400,7 @@ function taking(
     span: { start: 0, ready, relax: clock.end, end: clock.end },
     // The whole clock is the law's own, lengthened by a slower tempo.
     together: humanArmPlannedTogether(context.handover, true, context.tempo),
-    rest: humanArmAnglesAngles(context.entry.pose, side),
+    rest: prepareHumanArmAnglesAngles(side)(context.entry.pose),
     weight,
     goal: (
       _posture: IAutoMovieMotionHumanPosture,

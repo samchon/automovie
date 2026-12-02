@@ -57,12 +57,12 @@ export function preparePlaceDemandedHumanPerformer(
       return (
         self.resolving &&
         intended.length - segments.length > 0 &&
-        t > (segments.at(-1)?.end ?? 0) + 1e-9
+        t > (segments.at(-1)?.end ?? 0)
       );
     }
     while (unplaced() && self.demand !== undefined) {
       const horizon: number | undefined = self.horizon?.(subject);
-      if (horizon !== undefined && t <= horizon + 1e-9) return false;
+      if (horizon !== undefined && t <= horizon) return false;
       const found: IAutoMovieScheduleContext.Demand = self.demand(subject);
       if (found === "placed") continue;
       // A partner of the reader's own group whose part is itself waiting on

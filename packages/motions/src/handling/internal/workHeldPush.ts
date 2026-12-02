@@ -24,17 +24,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/AutoMovieMotionHumanArmAngles";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { poseBones } from "../../posture/internal/poseBones";
-import { humanGraspHand } from "../../compose/internal/HumanGrasp";
-import { HumanGraspRoll } from "./HumanGraspRoll";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
+import { prepareHumanGraspRoll } from "./HumanGraspRoll";
 import { heldDigits } from "./heldDigits";
 import { pickUpPosture } from "./pickUpPosture";
-import { humanFramePoint } from "../../posture/internal/humanFramePoint";
-import { humanFrameLocal } from "../../posture/internal/humanFrameLocal";
+import { prepareHumanFramePoint } from "../../posture/internal/humanFramePoint";
+import { prepareHumanFrameLocal } from "../../posture/internal/humanFrameLocal";
 
 /*
  * The free hand working a contact of a prop the other hand holds still: the
@@ -104,8 +104,7 @@ export function workHeldPush(
   const entry: IAutoMovieRigidTransform = context
     .prop(subject)
     .frame(context.entry.time);
-  const bones: IAutoMovieResolvedBones = poseBones(
-    context.body,
+  const bones: IAutoMovieResolvedBones = preparePoseBones(context.body)(
     context.entry.pose,
   );
   const hand: IAutoMovieResolvedBone =
@@ -127,7 +126,7 @@ export function workHeldPush(
     shoulder,
   );
   const reaches: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean =
-    pickUpPosture.reaches(context, other);
+    pickUpPosture.prepareReaches(context, other)(context.entry.posture);
   const kept: boolean = [start, end].every((travel: number): boolean =>
     reaches({ point: still.wrist(travel), rotation: still.turn }),
   );
@@ -162,24 +161,27 @@ export function workHeldPush(
       : grasp(context, other, joint, contact, carry(entry), start, shoulder);
   const wrist: (travel: number) => IAutoMovieVector3 = grasped.wrist;
   const turn: IAutoMovieQuaternion = grasped.turn;
-  const grip: IAutoMovieVector3 = HumanHand.offset(
+  const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
     context.body,
     other,
     "grip",
     "flat",
-  ).point;
-  for (const travel of [start, end])
-    pickUpPosture.reachable(context, other, wrist(travel));
+  )().point;
+  const reachableOther: ReturnType<
+    ReturnType<typeof pickUpPosture.prepareReachable>
+  > = pickUpPosture.prepareReachable(context, other)(context.entry.posture);
+  for (const travel of [start, end]) reachableOther(wrist(travel));
   const holder: IAutoMovieRigidTransform = carry({
     position: holding.worldPosition,
     rotation: holding.worldRotation,
   });
-  pickUpPosture.reachable(context, side, holder.position);
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
-    context.body,
-    context.entry.posture,
-    other,
+  pickUpPosture.prepareReachable(context, side)(context.entry.posture)(
+    holder.position,
   );
+  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
+    context.body,
+    other,
+  )(context.entry.posture);
   return {
     travel: Math.max(
       AutoMovieEngineVector3.length(
@@ -227,7 +229,7 @@ export function workHeldPush(
           relax: clock.time("strokeEnd"),
           end: clock.end,
         },
-        rest: humanArmAnglesAngles(context.entry.pose, other),
+        rest: prepareHumanArmAnglesAngles(other)(context.entry.pose),
         weight: clock.envelope(["start", "ready"], ["relax", "end"]),
         goal: (
           _posture: IAutoMovieMotionHumanPosture,
@@ -330,13 +332,12 @@ function grasp(
   start: number,
   shoulder: IAutoMovieVector3,
 ): workHeldPush.IGrasp {
+  const posed: ReturnType<typeof heldDigits.preparePosed> =
+    heldDigits.preparePosed(joint, contact);
   function place(travel: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
       frame.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        frame.rotation,
-        heldDigits.posed(joint, contact, travel),
-      ),
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, posed(travel)),
     );
   }
   const turned: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
@@ -346,8 +347,15 @@ function grasp(
   const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineQuaternion.rotateVector(turned, { x: 1, y: 0, z: 0 }),
   );
-  const grasped: IAutoMovieMotionHumanHand.IWrist = HumanGraspRoll(
-    humanGraspHand(context.body, other, {
+  const grasped: IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspRoll(
+    place(start),
+    line,
+    shoulder,
+  )(
+    prepareHumanGraspHand(
+      context.body,
+      other,
+    )({
       point: place(start),
       approach: AutoMovieEngineVector3.normalize(
         AutoMovieEngineQuaternion.rotateVector(turned, { x: 0, y: -1, z: 0 }),
@@ -355,9 +363,6 @@ function grasp(
       axis: line,
       width: contact.aperture ?? 0,
     }),
-    place(start),
-    line,
-    shoulder,
   );
   return {
     place,
@@ -392,16 +397,18 @@ function presentation(
     origin: { x: posture.root.x, y: 0, z: posture.root.z },
     yaw: posture.yaw,
   };
-  const ahead: number = humanFrameLocal(floor, shoulder).z;
-  const point: IAutoMovieVector3 = humanFramePoint(floor, {
+  const ahead: number = prepareHumanFrameLocal(floor)(shoulder).z;
+  const onFloor: ReturnType<typeof prepareHumanFramePoint> =
+    prepareHumanFramePoint(floor);
+  const point: IAutoMovieVector3 = onFloor({
     x: 0,
     y: shoulder.y - context.body.measure.upperArm,
     z: ahead + context.body.measure.forearm,
   });
   // World +X is the performer's left at heading 0.
   const away: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    humanFramePoint(floor, { x: other === "left" ? 1 : -1, y: 0, z: 0 }),
-    humanFramePoint(floor, { x: 0, y: 0, z: 0 }),
+    onFloor({ x: other === "left" ? 1 : -1, y: 0, z: 0 }),
+    onFloor({ x: 0, y: 0, z: 0 }),
   );
   const along: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     still.place(end),
@@ -419,8 +426,7 @@ function presentation(
         Math.PI;
   return {
     position: point,
-    rotation: AutoMovieEngineQuaternion.fromAxisAngle(
-      { x: 0, y: 1, z: 0 },
+    rotation: AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
       degrees,
     ),
   };
@@ -461,9 +467,4 @@ function present(
     weight,
     goal: (): IAutoMovieHumanLimbGoal => ({
       point: wrist,
-      rotation,
-      contact: offset,
-      bend,
-    }),
-  });
-}
+      rotati

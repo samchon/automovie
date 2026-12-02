@@ -21,9 +21,12 @@ import { prepareRaisedKneeSupport } from "./prepareRaisedKneeSupport";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { prepareSupportSeed } from "./prepareSupportSeed";
 import { supportContactOnFloor } from "./supportContactOnFloor";
-import { prepareSupportKeyHeels } from "./supportKeyHeels";
+import {
+  type ISupportKeyHeelsPlaced,
+  prepareSupportKeyHeels,
+} from "./supportKeyHeels";
 import { prepareSupportContactPoints } from "./supportContact";
-import { blendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
+import { prepareBlendHumanJointBetween } from "../../posture/internal/blendHumanJointBetween";
 import { prepareBlendHumanJoint } from "../../posture/internal/prepareBlendHumanJoint";
 import type { IHumanBodyFitMeritEvaluation } from "../../posture/internal/IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "../../posture/internal/IHumanBodyFitMeritMerit";
@@ -31,7 +34,7 @@ import type { ISupportContactForm } from "./supportContact";
 import type { ISupportContactPlaced } from "./supportContact";
 import type { SupportContactForm } from "./supportContact";
 import type { SupportContactPlace } from "./supportContact";
-import { humanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
+import { prepareHumanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
 import { prepareHumanFitVariablesVector } from "../../posture/internal/humanFitVariablesVector";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
 import { HUMAN_BODY_FIT_PRICE } from "../../posture/internal/HUMAN_BODY_FIT_PRICE";
@@ -160,7 +163,17 @@ export function prepareSupportKeySolved(
         (f: ISupportContactForm): IAutoMovieMotionHumanBodyFitTypes.ITarget =>
           f.target,
       ),
-      ...heels(from, preferred, contacts, points, stancePrefer),
+      ...heels(
+        from,
+        preferred,
+        contacts.map(
+          (contact: ISupportContactPlaced, k: number): ISupportKeyHeelsPlaced => ({
+            contact,
+            point: points[k]!,
+          }),
+        ),
+        stancePrefer,
+      ),
     ];
     const targets: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = [
       ...holding,
@@ -353,6 +366,8 @@ export function prepareSupportKeyPreferred(
   const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
+  const lowest: ReturnType<typeof prepareHumanCollidersLowest> =
+    prepareHumanCollidersLowest(body);
   const shape: Omit<IAutoMovieMotionHumanPosture, "root"> = {
     yaw: base.yaw + (stance.turn ?? 0),
     pitch: preferred.pitch,
@@ -398,10 +413,7 @@ export function prepareSupportKeyPreferred(
         z: turned.root.z + dz,
       },
     };
-    const low: number = humanCollidersLowest(
-      body,
-      bonesOf(resolve(keyed).pose),
-    );
+    const low: number = lowest(bonesOf(resolve(keyed).pose));
     const grounded: boolean = stance.contacts.some(
       (c: IAutoMovieMotionHumanSupport.IContact): boolean =>
         supportContactOnFloor(place(c)),
@@ -440,7 +452,7 @@ export function prepareSupportKeyBlended(
       bone,
       read:
         from !== undefined && to !== undefined
-          ? blendHumanJointBetween(body, bone, from, to)
+          ? prepareBlendHumanJointBetween(body, bone)(from, to)
           : blend(bone)(from ?? [0, 0, 0], to ?? [0, 0, 0]),
     });
   }

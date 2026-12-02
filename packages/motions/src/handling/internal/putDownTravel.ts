@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { prepareHumanTimingAimed } from "../../compose/internal/humanTimingAimed";
 import { HumanPrehension } from "./HumanPrehension";
 
 /*
@@ -29,7 +30,7 @@ export function putDownTravel(
     duration: number,
     finalStretch: number,
   ): IAutoMovieMotionHumanPrehension.ITransport {
-    return HumanPrehension.transport(
+    return HumanPrehension.prepareTransport(
       from.position,
       to.position,
       { x: 0, y: -1, z: 0 },
@@ -38,6 +39,8 @@ export function putDownTravel(
       duration,
     );
   }
+  const nominal: ReturnType<typeof prepareHumanTimingAimed> =
+    prepareHumanTimingAimed(0);
   const opening: IAutoMovieRigidTransform =
     mouth === undefined ? rest : { position: mouth, rotation: rest.rotation };
   if (route !== undefined) {
@@ -76,10 +79,7 @@ export function putDownTravel(
       distance(entry.position, first.position),
       0,
     );
-    const withdraw: number = HumanPrehension.nominal(
-      distance(home.position, first.position),
-      0,
-    );
+    const withdraw: number = nominal(distance(home.position, first.position));
     return {
       carry: joinRoute([transport(entry, first, approach, 0), ...along]),
       retreat: joinRoute([transport(home, first, withdraw, 0), ...along]),
@@ -102,10 +102,7 @@ export function putDownTravel(
     distance(entry.position, opening.position),
     0,
   );
-  const back: number = HumanPrehension.nominal(
-    distance(home.position, opening.position),
-    0,
-  );
+  const back: number = nominal(distance(home.position, opening.position));
   if (mouth === undefined)
     return {
       carry: transport(entry, rest, approach, setback),

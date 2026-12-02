@@ -10,10 +10,10 @@ import type {
 import { HUMAN_ATTRIBUTE_EFFECTS } from "../../ensemble/internal/HUMAN_ATTRIBUTE_EFFECTS";
 import { HumanAttribute } from "../../ensemble/internal/HumanAttribute";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { walkStation } from "./walkStation";
+import { prepareWalkStation } from "./walkStation";
 import { walkTempo } from "./walkTempo";
 import { retimeWalk } from "./walkTempo";
-import { walkStationPoint } from "./walkStation";
+import { prepareWalkStationPoint } from "./walkStation";
 import { walkStationRests } from "./walkStation";
 import { planWalkSteps } from "./walkSteps";
 import { walkWindowsEvents } from "./walkWindows";
@@ -68,9 +68,9 @@ export function walkClock(
     context.params.station;
   return station === undefined || gait.called === true
     ? tempo
-    : walkStation(
+    : prepareWalkStation(
         tempo,
-        walkStationPoint(context, station),
+        prepareWalkStationPoint(context, station),
         context.offset,
         walkStationRests(context, station),
       );
@@ -132,12 +132,12 @@ export function walkClockSteps(
     // Footprints and pelvis both read the station in film seconds. Fit
     // again if a different strike closes the new plan. The fixed opening
     // and step period keep the shared prefix of each clock identical.
-    const start: number = clock.toFilm(opening.seconds);
+    const start: number = clock.toFilm(opening.end);
     const fitted: IAutoMovieMotionHumanWalkSteps.IPlan & IWalkStepsPlanResult = planWalkSteps(
       {
         ...input,
         travel: (t: number): number =>
-          travel(clock.toFilm(t + opening.seconds) - start),
+          travel(clock.toFilm(t + opening.end) - start),
       },
       opening,
     );
@@ -188,8 +188,7 @@ export function walkClockWeary(
 ): number {
   return gait.called === true
     ? 1
-    : HumanAttribute.effect(
-        HUMAN_ATTRIBUTE_EFFECTS.fatigue.pace,
+    : HumanAttribute.prepareEffect(HUMAN_ATTRIBUTE_EFFECTS.fatigue.pace)(
         context.attributes?.fatigue,
         0,
       );

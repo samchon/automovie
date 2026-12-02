@@ -9,13 +9,13 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanClinicalAngles } from "./IHumanClinicalAngles";
-import { solveHumanArmShoulder } from "./solveHumanArmShoulder";
+import { prepareSolveHumanArmShoulder } from "./solveHumanArmShoulder";
 
 /*
  * An arm's clinical triples at coordinates.
  * Parameter setup: The arm.
  * Returns: The reader of the triples, at the coordinates and the shoulder's
- * rotation at them (`solveHumanArmShoulder`) when the caller already holds it;
+ * rotation at them (`prepareSolveHumanArmShoulder`) when the caller already holds it;
  * computed when absent.
  */
 export function prepareDecodeHumanArm(
@@ -39,9 +39,11 @@ export function prepareDecodeHumanArm(
             : { ...setup.constraint.upper, swingTwist: null },
       },
     );
+  const shoulder: ReturnType<typeof prepareSolveHumanArmShoulder> =
+    prepareSolveHumanArmShoulder(setup);
   return (
     c: readonly number[],
-    turned: IAutoMovieQuaternion = solveHumanArmShoulder(setup, c),
+    turned: IAutoMovieQuaternion = shoulder(c),
   ): IAutoMovieMotionHumanArmClearance.IArm => {
     const read: IHumanClinicalAngles = decompose(turned);
     return {

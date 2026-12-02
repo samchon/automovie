@@ -2,7 +2,7 @@ import type { IAutoMovieMotionContactFreedomPath, IAutoMovieRigidTransform, IAut
 import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
 
 /*
- * A path freedom as the cylinder it is at one second, in closed form: the
+ * A path freedom as the cylinder it is at one `t`, in closed form: the
  * run is the line through the frame's origin along its +X, `length` long and
  * centred there; the contact's nearest point on it (its projection, clamped
  * to the run's ends) gives the slide left to each end, and the run's

@@ -95,8 +95,8 @@ export function prepareWalkLocomoteLowering(
   exact: (t: number) => number,
 ): (t: number) => number[] {
   return prepareHumanSampledTrajectory({
-    from: 0,
-    to: duration,
+    start: 0,
+    end: duration,
     marks: [
       ...walkLocomoteLoweringMarks(swings),
       ...(rockers?.left ?? []),
@@ -138,8 +138,8 @@ export function prepareWalkLocomoteLoweringStances(
     pitch: (t: number) => number,
   ): (t: number) => number[] {
     return prepareHumanSampledTrajectory({
-      from: 0,
-      to: duration,
+      start: 0,
+      end: duration,
       marks: walkLocomoteLoweringMarks(swings),
       breaks: [
         ...walkLocomoteLoweringMarks(

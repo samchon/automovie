@@ -14,10 +14,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmReachAttitude } from "../../compose/internal/humanArmReachAttitude";
+import { prepareHumanArmReachAttitude } from "../../compose/internal/humanArmReachAttitude";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { placeHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
-import { poseBones } from "../../posture/internal/poseBones";
+import { preparePlaceHumanHandSurface } from "../../posture/internal/placeHumanHandSurface";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanMountRider } from "./HumanMountRider";
 import type { HumanRideHands } from "./HumanRideHands";
 
@@ -56,8 +56,7 @@ export function crossRideReinGrip(
   palm: IAutoMovieMotionHumanHand.IFrame,
   shown?: HumanRideHands.IShown,
 ): number {
-  const square: IAutoMovieQuaternion = HumanMountRider.wrist(
-    body,
+  const square: IAutoMovieQuaternion = HumanMountRider.prepareWrist(body)(
     posture,
     grip,
   ).rotation!;
@@ -73,8 +72,9 @@ export function crossRideReinGrip(
       side === "left" ? "leftHand" : "rightHand";
     const turned: IAutoMovieQuaternion =
       asked ??
-      poseBones(body, shown.pose, [bone])[AutoMovieEngineBoneIndex[bone]]!
-        .worldRotation;
+      preparePoseBones(body, [bone])(shown.pose)[
+        AutoMovieEngineBoneIndex[bone]
+      ]!.worldRotation;
     const delta: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       turned,
       AutoMovieEngineQuaternion.inverse(square),
@@ -94,15 +94,14 @@ export function crossRideReinGrip(
     grip.normal,
     grip.radius ?? 0,
   );
-  return humanArmReachAttitude({
-    body,
+  const place: ReturnType<typeof preparePlaceHumanHandSurface> =
+    preparePlaceHumanHandSurface(palm.point);
+  return prepareHumanArmReachAttitude({ body, side, name: "hands" })({
     posture,
-    side,
-    bend: AutoMovieMotionHumanBend.hang(body, posture, side, 0.2),
+    bend: AutoMovieMotionHumanBend.prepareHang(body, side, 0.2)(posture),
     requested: square,
     axis: normal,
     wrist: (rotation: IAutoMovieQuaternion): IAutoMovieVector3 =>
-      placeHumanHandSurface(palm.point, skin, rotation).point,
-    name: "hands",
+      place(skin, rotation).point,
   }).turn;
 }

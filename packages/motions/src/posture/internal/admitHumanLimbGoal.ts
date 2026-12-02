@@ -15,7 +15,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanLimbGoalWorld } from "./humanLimbGoalWorld";
-import { poseBones } from "./poseBones";
+import { preparePoseBones } from "./preparePoseBones";
 import { humanLimbChain } from "./humanLimbChain";
 
 /*
@@ -25,7 +25,7 @@ import { humanLimbChain } from "./humanLimbChain";
  * frame reads, and the engine's rotation recovery recurses on it without end,
  * so the goal is refused at the fit's door with the limb and the field named.
  * A goal attached to a bone (`on`) is read in that bone's frame and checked
- * the same way. An exact goal's reach is admitted by `admitHumanLimbGoal.reach`.
+ * the same way. An exact goal's reach is admitted by `prepareAdmitHumanLimbReach`.
  * Parameter limb: The limb.
  * Returns: The admission of a goal, which it gives back unchanged.
  * A `parameter` refusal on `<limb>.<field>` (`rightArm.point`) whose value is
@@ -104,7 +104,7 @@ export const ADMIT_HUMAN_LIMB_GOAL_REACH_TOLERANCE: number = 0.001;
  * limb's reach: its end-joint point no farther from the limb's root joint
  * (shoulder or hip), as the pose before the fit places it, than the limb's
  * two segments reach, plus `REACH_TOLERANCE`. A goal attached to a bone is
- * read in the world first (`humanLimbGoalWorld`). A goal that reaches
+ * read in the world first (`prepareHumanLimbGoalWorld`). A goal that reaches
  * `"toward"` (the default) is admitted as it is: the limb stops short of it.
  * Parameter body: The performer's body.
  * Parameter limb: The limb.
@@ -131,12 +131,16 @@ export function prepareAdmitHumanLimbReach(
   const effector: number = AutoMovieEngineBoneIndex[chain.effector];
   const world: ReturnType<typeof prepareHumanLimbGoalWorld> =
     prepareHumanLimbGoalWorld(body, limb);
+  const read: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    body,
+    demanded,
+  );
   return (
     pose: IAutoMoviePose,
     goal: IAutoMovieHumanLimbGoal,
   ): IAutoMovieHumanLimbGoal => {
   if (goal.reach !== "exact") return goal;
-  const bones = poseBones(body, pose, demanded);
+  const bones = read(pose);
   const root: IAutoMovieVector3 = bones[upper]!.worldPosition;
   const middle: IAutoMovieVector3 = bones[lower]!.worldPosition;
   const end: IAutoMovieVector3 = bones[effector]!.worldPosition;

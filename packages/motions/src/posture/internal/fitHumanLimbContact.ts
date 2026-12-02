@@ -35,7 +35,7 @@ import { humanFootPitch } from "./humanFootPitch";
  * at the bracket's edge (the optimum lies further from the seed) runs the
  * re-aim from the goal's point instead, whose first fit re-centres the
  * bracket, so the warm start never changes which pose is chosen. Both starts
- * are prepared data, so a read gives the same pose at any second in any order.
+ * are prepared data, so a read gives the same pose at any `t` in any order.
  */
 export function prepareFitHumanLimbContact(
   side: AutoMovieHumanSide,

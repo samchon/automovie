@@ -252,14 +252,19 @@ export function prepareWalkFootSwing(
   const toesRate: number = props.rates?.toes ?? 0;
   const pitchRate: number = props.rates?.pitch ?? 0;
   const least: number = props.clearance ?? WALK_FOOT_CLEARANCE;
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+  const carriedRate: (t: number) => number =
+    AutoMovieEngineMotionSampling.prepareCarriedRate(carriedTime);
+  const levelRate: (t: number) => number =
+    AutoMovieEngineMotionSampling.prepareCarriedRate(levelTime);
+  const turnRate: (t: number) => number =
+    AutoMovieEngineMotionSampling.prepareCarriedRate(turnTime);
   return (ratio: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
     const u: number = Math.min(1, Math.max(0, ratio));
     const travel: number = Math.min(1, u / (1 - landing));
-    const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(travel);
-    const carried: number = AutoMovieEngineMotionSampling.carriedRate(
-      carriedTime,
-      travel * carriedTime,
-    );
+    const s: number = share(travel);
+    const carried: number = carriedRate(travel * carriedTime);
     const bump: number =
       heelImpact && u > 0.5
         ? 1 - (2 * u - 1) ** 2
@@ -267,11 +272,9 @@ export function prepareWalkFootSwing(
 
     // A leg kept straight cannot carry its heel's rise through the swing: its foot is down at its landing height and pitch by `LEVEL` of the swing, and is lifted by `STIFF` of the gait's lift.
     const level: number = stiff
-      ? AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, u / WALK_FOOT_LEVEL))
+      ? share(Math.min(1, u / WALK_FOOT_LEVEL))
       : s;
-    const rising: number = stiff
-      ? AutoMovieEngineMotionSampling.carriedRate(levelTime, u * end)
-      : carried;
+    const rising: number = stiff ? levelRate(u * end) : carried;
     const bowed: number = Math.sin(Math.PI * s) ** 2;
     const ankle: IAutoMovieVector3 = {
       x:
@@ -287,10 +290,10 @@ export function prepareWalkFootSwing(
         bowZ * bowed,
     };
     const heading: number = leaving + headingDelta * s;
-    const turning: number = AutoMovieEngineMotionSampling.carriedRate(turnTime, u * end);
+    const turning: number = turnRate(u * end);
     const toes: number =
-      fromToes * (1 - AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, 2 * u))) +
-      toToes * AutoMovieEngineMotionSampling.minimumJerkShare(Math.max(0, 2 * u - 1)) +
+      fromToes * (1 - share(Math.min(1, 2 * u))) +
+      toToes * share(Math.max(0, 2 * u - 1)) +
       toesRate * turning;
 
     // A foot that leaves or lands on its edge rolls between the two as its
@@ -322,9 +325,7 @@ export function prepareWalkFootSwing(
       u < settle + settle
     ) {
       const point: IAutoMovieVector3 = sole(toes)(placement);
-      const released: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.max(0, (u - settle) / settle),
-      );
+      const released: number = share(Math.max(0, (u - settle) / settle));
       ankle.x += (departure.point.x - point.x) * (1 - released);
       ankle.z += (departure.point.z - point.z) * (1 - released);
     }

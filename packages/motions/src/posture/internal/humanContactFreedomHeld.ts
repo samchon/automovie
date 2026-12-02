@@ -128,10 +128,9 @@ function prepareSwung(direction: IAutoMovieVector3, bound: number): Turned {
     const angle: number =
       (Math.atan2(sine, AutoMovieEngineVector3.dot(from, to)) * 180) / Math.PI;
     return AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle(
+      AutoMovieEngineQuaternion.prepareAxisAngle(
         AutoMovieEngineVector3.scale(axis, 1 / sine),
-        angle,
-      ),
+      )(angle),
       asked,
     );
   };
@@ -191,7 +190,7 @@ function prepareBetween(
         ? AutoMovieEngineQuaternion.rotateVector(asked, across)
         : AutoMovieEngineVector3.scale(cross, 1 / sine);
     return AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.fromAxisAngle(axis, clamped),
+      AutoMovieEngineQuaternion.prepareAxisAngle(axis)(clamped),
       asked,
     );
   };

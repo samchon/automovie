@@ -52,17 +52,14 @@ export function prepareWalkLegBindingRelative(
 export function prepareWalkLegBindingInside(
   shape: IAutoMovieMotionHumanColliders.IPlaced["shapes"][number],
 ): (local: IAutoMovieVector3, floor: number) => number {
-  if (shape.kind !== "hull")
-    return (local: IAutoMovieVector3): number =>
-      Math.max(
-        0,
-        -AutoMovieEnginePhysics.physicalShapeSegmentDistance(
-          WALK_LEG_CAPSULES_IDENTITY,
-          shape,
-          local,
-          local,
-        ),
+  if (shape.kind !== "hull") {
+    const distance: AutoMovieEnginePhysics.ISegmentDistance =
+      AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(
+        WALK_LEG_CAPSULES_IDENTITY,
       );
+    return (local: IAutoMovieVector3): number =>
+      Math.max(0, -distance(local, local));
+  }
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     shape.transform.rotation,
   );

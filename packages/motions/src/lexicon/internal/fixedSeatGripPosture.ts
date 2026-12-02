@@ -23,8 +23,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { poseBones } from "../../posture/internal/poseBones";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { HumanMountRider } from "./HumanMountRider";
 
 /*
@@ -57,11 +57,10 @@ export function prepareFixedSeatGripPosture(
       rightShoulder: [0, 0, 0],
     },
   };
-  const bones: IAutoMovieResolvedBones = poseBones(
-    body,
-    resolveHumanPosture(body, clean).pose,
-    ["leftShoulder", "rightShoulder"],
-  );
+  const bones: IAutoMovieResolvedBones = preparePoseBones(body, [
+    "leftShoulder",
+    "rightShoulder",
+  ])(prepareResolveHumanPosture(body)(clean).pose);
   const arms: IClavicle[] = [];
   for (const side of SIDES) {
     const arm: OptionalClavicle = clavicle(
@@ -94,11 +93,10 @@ export function prepareFixedSeatGripPosture(
     y: 0,
     z: -Math.sin(seated.yaw * RAD),
   };
+  const turning: (degrees: number) => IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
   function targets(angle: number, shift: number, points: Points): ITarget[] {
-    const q: IAutoMovieQuaternion = AutoMovieEngineQuaternion.fromAxisAngle(
-        axis,
-        angle,
-      ),
+    const q: IAutoMovieQuaternion = turning(angle),
       pivot: IAutoMovieVector3 = AutoMovieEngineVector3.add(
         bearing,
         AutoMovieEngineVector3.scale(forward, shift),

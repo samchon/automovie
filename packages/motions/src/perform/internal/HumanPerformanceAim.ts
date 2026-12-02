@@ -5,6 +5,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
+  AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
@@ -14,6 +15,7 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionTarget,
+  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -40,45 +42,44 @@ export namespace HumanPerformanceAim {
    * parallel group is read no later than, the end of their placed actions
    * when the action was placed, for a partner whose part still waited, so the
    * aim reads the same pose whenever it is asked.
-   * Returns: The reader of the aim at a film second, with the aiming person's
-   * own frame, for `point` targets in the performer frame and `none`, their own
-   * body and bones, for `self`, and their subject, for a `person` that names
-   * them (read as `self`).
+   * Parameter own: The aiming person: their body for `point` targets in the
+   * performer frame and `none`, their body and bones for `self`, and their
+   * subject for a `person` that names them (read as `self`).
+   * Returns: The reader of the aim at a film second on the aiming person's
+   * posture then.
    */
   export function prepareAim(
     self: IAutoMovieMotionHumanPerformanceState,
     target: IAutoMovieMotionTarget,
+    own: IAutoMovieMotionHumanPerformanceAim.IOwn,
     meetings?: readonly (number | undefined)[],
   ): Aim {
     switch (target.kind) {
       case "person":
-        return preparePersonAim(self, target, meetings);
+        return preparePersonAim(self, target, own, meetings);
       case "self":
-        return prepareSelfAim(target.region);
+        return prepareSelfAim(own, target.region);
       case "prop":
-        return preparePropAim(self, target);
+        return preparePropAim(self, target, own);
       case "point":
-        return preparePointAim(target);
+        return preparePointAim(target, own);
       case "none": {
         const { line, range } = target;
+        const y: number =
+          line === "low"
+            ? own.heights.low
+            : line === "high"
+              ? own.heights.high
+              : own.heights.middle;
         return (
           _: number,
-          frame: IAutoMovieMotionHumanPerformanceAim.IFrame,
+          posture: IAutoMovieMotionHumanPosture,
         ): IAutoMovieMotionHumanPerformanceAim.IResult => {
-          const forward: IAutoMovieVector3 = heading(frame.yaw);
+          const forward: IAutoMovieVector3 = heading(posture.yaw);
           return {
             point: AutoMovieEngineVector3.add(
-              {
-                x: frame.root.x,
-                y:
-                  line === "low"
-                    ? frame.heights.low
-                    : line === "high"
-                      ? frame.heights.high
-                      : frame.heights.middle,
-                z: frame.root.z,
-              },
-              AutoMovieEngineVector3.scale(forward, range ?? frame.range),
+              { x: posture.root.x, y, z: posture.root.z },
+              AutoMovieEngineVector3.scale(forward, range ?? own.range),
             ),
             normal: AutoMovieEngineVector3.scale(forward, -1),
           };
@@ -88,11 +89,11 @@ export namespace HumanPerformanceAim {
   }
 
   /*
-   * The aim at a film second, with the aiming person's own frame.
+   * The aim at a film second, on the aiming person's posture then.
    */
   export type Aim = (
     t: number,
-    frame: IAutoMovieMotionHumanPerformanceAim.IFrame,
+    posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPerformanceAim.IResult;
 
   /*
@@ -101,10 +102,13 @@ export namespace HumanPerformanceAim {
   function preparePersonAim(
     self: IAutoMovieMotionHumanPerformanceState,
     target: Extract<IAutoMovieMotionTarget, { kind: "person" }>,
+    aimer: IAutoMovieMotionHumanPerformanceAim.IOwn,
     meetings: readonly (number | undefined)[] | undefined,
   ): Aim {
-    const own: Aim = prepareSelfAim(target.region);
-    const place: number = self.people.findIndex(
+    // The aiming performer's own body is its own, as a `self` target's.
+    if (aimer.subject !== undefined && target.subject === aimer.subject)
+      return prepareSelfAim(aimer, target.region);
+    const index: number = self.people.findIndex(
       ({ performer }: IAutoMovieMotionHumanSegment.IPerson): boolean =>
         performer.subject === target.subject,
     );
@@ -117,10 +121,10 @@ export namespace HumanPerformanceAim {
       self,
       target.subject,
       (): string => "target.subject",
-      meetings?.[place],
+      meetings?.[index],
     );
     const regions: IAutoMovieHumanoidSurfaces["regions"] | undefined =
-      self.people[place]?.performer.body.surfaces.regions;
+      self.people[index]?.performer.body.surfaces.regions;
     const region: IAutoMovieHumanoidSurfaces.IFrame | undefined =
       regions?.[target.region];
     const bones: ReturnType<typeof HumanPerformanceRead.prepareBones> =
@@ -139,13 +143,7 @@ export namespace HumanPerformanceAim {
         : AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
             region,
           );
-    return (
-      t: number,
-      frame: IAutoMovieMotionHumanPerformanceAim.IFrame,
-    ): IAutoMovieMotionHumanPerformanceAim.IResult => {
-      // The aiming performer's own body is its own, as a `self` target's.
-      if (frame.subject !== undefined && target.subject === frame.subject)
-        return own(t, frame);
+    return (t: number): IAutoMovieMotionHumanPerformanceAim.IResult => {
       const perceived: number = when(t - HumanPerception.REACTION);
       if (region === undefined)
         throw new AutoMovieMotionHumanRefusal({
@@ -174,33 +172,43 @@ export namespace HumanPerformanceAim {
   /*
    * The aim at the performer's own region.
    */
-  function prepareSelfAim(name: AutoMovieHumanoidRegion): Aim {
-    return (
-      _: number,
-      frame: IAutoMovieMotionHumanPerformanceAim.IFrame,
-    ): IAutoMovieMotionHumanPerformanceAim.IResult => {
-      const region: IAutoMovieHumanoidSurfaces.IFrame | undefined =
-        frame.body.surfaces.regions[name];
-      if (region === undefined)
+  function prepareSelfAim(
+    own: IAutoMovieMotionHumanPerformanceAim.IOwn,
+    name: AutoMovieHumanoidRegion,
+  ): Aim {
+    const region: IAutoMovieHumanoidSurfaces.IFrame | undefined =
+      own.body.surfaces.regions[name];
+    if (region === undefined)
+      return (): never => {
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "target.region",
           value: name,
           feasible: {
             kind: "alternatives",
-            values: Object.keys(frame.body.surfaces.regions),
+            values: Object.keys(own.body.surfaces.regions),
           },
           reason: `the performer's body has no region named ${name}`,
           fix: "aim at one of the regions the body declares",
         });
-      const placed: IAutoMovieHumanoidSurfaces.IPlaceResult =
-        AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-          region,
-        )(
-          frame.prepareBones([region.bone])()[
-            AutoMovieEngineBoneIndex[region.bone]
-          ]!,
-        );
+      };
+    const place: ReturnType<
+      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
+    > =
+      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
+        region,
+      );
+    const bones: ReturnType<typeof own.prepareBones> = own.prepareBones([
+      region.bone,
+    ]);
+    const index: number = AutoMovieEngineBoneIndex[region.bone];
+    return (
+      _: number,
+      posture: IAutoMovieMotionHumanPosture,
+    ): IAutoMovieMotionHumanPerformanceAim.IResult => {
+      const placed: IAutoMovieHumanoidSurfaces.IPlaceResult = place(
+        bones(posture)[index]!,
+      );
       return { point: placed.point, normal: placed.normal };
     };
   }
@@ -211,6 +219,7 @@ export namespace HumanPerformanceAim {
   function preparePropAim(
     self: IAutoMovieMotionHumanPerformanceState,
     target: Extract<IAutoMovieMotionTarget, { kind: "prop" }>,
+    own: IAutoMovieMotionHumanPerformanceAim.IOwn,
   ): Aim {
     const prop: IAutoMovieMotionHumanProp | undefined = findHumanProp(
       self,
@@ -232,7 +241,7 @@ export namespace HumanPerformanceAim {
       prop.point?.(target.point);
     return (
       t: number,
-      frame: IAutoMovieMotionHumanPerformanceAim.IFrame,
+      posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPerformanceAim.IResult => {
       // A part an act has moved is where the prop's state poses it.
       const local: ReturnType<typeof point> = point(t);
@@ -256,9 +265,18 @@ export namespace HumanPerformanceAim {
       // as their own region is (`HumanPerformanceRead.prepareProp`).
       const placed: IAutoMovieRigidTransform = displayed(
         t,
-        frame.subject === undefined
+        own.subject === undefined
           ? undefined
-          : { subject: frame.subject, prepareBones: frame.prepareBones },
+          : {
+              subject: own.subject,
+              prepareBones: (
+                requested?: readonly AutoMovieHumanoidBone[],
+              ): (() => IAutoMovieResolvedBones) => {
+                const read: ReturnType<typeof own.prepareBones> =
+                  own.prepareBones(requested);
+                return (): IAutoMovieResolvedBones => read(posture);
+              },
+            },
       );
       return {
         point: AutoMovieEngineVector3.add(
@@ -278,6 +296,7 @@ export namespace HumanPerformanceAim {
    */
   function preparePointAim(
     target: Extract<IAutoMovieMotionTarget, { kind: "point" }>,
+    own: IAutoMovieMotionHumanPerformanceAim.IOwn,
   ): Aim {
     if (target.frame === "world") {
       const normal: IAutoMovieVector3 | undefined =
@@ -286,35 +305,30 @@ export namespace HumanPerformanceAim {
           : AutoMovieEngineVector3.normalize(target.normal);
       return (
         _: number,
-        frame: IAutoMovieMotionHumanPerformanceAim.IFrame,
+        posture: IAutoMovieMotionHumanPosture,
       ): IAutoMovieMotionHumanPerformanceAim.IResult => ({
         point: target.at,
         normal:
           normal === undefined
-            ? AutoMovieEngineVector3.scale(heading(frame.yaw), -1)
+            ? AutoMovieEngineVector3.scale(heading(posture.yaw), -1)
             : { ...normal },
       });
     }
-    const stature: boolean = target.frame === "stature";
+    // A point stated in statures is the performer's own measure times its
+    // stature, so it fits any body.
+    const at: IAutoMovieVector3 =
+      target.frame === "stature"
+        ? AutoMovieEngineVector3.scale(target.at, own.body.measure.stature)
+        : target.at;
     return (
       _: number,
-      frame: IAutoMovieMotionHumanPerformanceAim.IFrame,
+      posture: IAutoMovieMotionHumanPosture,
     ): IAutoMovieMotionHumanPerformanceAim.IResult => {
-      const forward: IAutoMovieVector3 = heading(frame.yaw);
+      const forward: IAutoMovieVector3 = heading(posture.yaw);
       return {
-        // A point stated in statures is the performer's own measure times its
-        // stature, so it fits any body.
         point: AutoMovieEngineVector3.add(
-          { x: frame.root.x, y: 0, z: frame.root.z },
-          turned(
-            forward,
-            stature
-              ? AutoMovieEngineVector3.scale(
-                  target.at,
-                  frame.body.measure.stature,
-                )
-              : target.at,
-          ),
+          { x: posture.root.x, y: 0, z: posture.root.z },
+          turned(forward, at),
         ),
         normal:
           target.normal === undefined
@@ -343,45 +357,35 @@ export namespace HumanPerformanceAim {
   }
 
   /*
-   * The aiming frame of a performer standing in a posture: its root and
-   * heading, and a `none` target's lines on a virtual opponent of the
-   * performer's own build: the thigh's middle, where a low kick lands; the
-   * chest joint; and the chin, whose mandible's lower border lies at about the
-   * third cervical vertebra (Gray's Anatomy), the middle of the cervical spine
-   * between the neck's base and the head joint. The opponent stands at the
-   * performer's arm's length, the measure a straight arm meets them at. All in
-   * metres.
+   * The aiming person, fixed for them: a `none` target's lines on a virtual
+   * opponent of the performer's own build, the thigh's middle, where a low kick
+   * lands; the chest joint; and the chin, whose mandible's lower border lies at
+   * about the third cervical vertebra (Gray's Anatomy), the middle of the
+   * cervical spine between the neck's base and the head joint. The opponent
+   * stands at the performer's arm's length, the measure a straight arm meets
+   * them at. All in metres.
    * Parameter body: The performer's body.
-   * Parameter subject: Their subject id.
-   * Returns: The reader of the frame in a posture, with their bones in it, read
+   * Parameter prepareBones: The stage that reads their bones on a posture, read
    * only for a `self` target or a prop they carry.
+   * Parameter subject: Their subject id.
+   * Returns: The aiming person.
    */
-  export function prepareFrame(
+  export function prepareOwn(
     body: IAutoMovieMotionHumanBody,
+    prepareBones: IAutoMovieMotionHumanPerformanceAim.IOwn["prepareBones"],
     subject?: string,
-  ): (
-    posture: Pick<IAutoMovieMotionHumanPosture, FramePosture>,
-    prepareBones: IAutoMovieMotionHumanPerformanceAim.IFrame["prepareBones"],
-  ) => IAutoMovieMotionHumanPerformanceAim.IFrame {
-    const heights: IAutoMovieMotionHumanPerformanceAim.IFrame["heights"] = {
-      low: body.measure.hipHeight - body.measure.thigh / 2,
-      middle: body.measure.chestHeight,
-      high: (body.measure.neckHeight + body.measure.headHeight) / 2,
-    };
-    const range: number =
-      body.measure.upperArm + body.measure.forearm + body.measure.hand;
-    return (
-      posture: Pick<IAutoMovieMotionHumanPosture, FramePosture>,
-      prepareBones: IAutoMovieMotionHumanPerformanceAim.IFrame["prepareBones"],
-    ): IAutoMovieMotionHumanPerformanceAim.IFrame => ({
-      root: posture.root,
-      yaw: posture.yaw,
-      heights,
-      range,
+  ): IAutoMovieMotionHumanPerformanceAim.IOwn {
+    return {
+      heights: {
+        low: body.measure.hipHeight - body.measure.thigh / 2,
+        middle: body.measure.chestHeight,
+        high: (body.measure.neckHeight + body.measure.headHeight) / 2,
+      },
+      range: body.measure.upperArm + body.measure.forearm + body.measure.hand,
       body,
       prepareBones,
       ...(subject === undefined ? {} : { subject }),
-    });
+    };
   }
 
   /*
@@ -392,8 +396,3 @@ export namespace HumanPerformanceAim {
     return { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
   }
 }
-
-/*
- * The alternatives of `FramePosture`'s site.
- */
-type FramePosture = "root" | "yaw";

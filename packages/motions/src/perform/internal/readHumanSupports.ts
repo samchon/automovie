@@ -18,8 +18,8 @@ export function prepareReadHumanSupports(
       { part: "leftFoot", kind: "plant", support: { kind: "ground" } },
       { part: "rightFoot", kind: "plant", support: { kind: "ground" } },
     ];
-  const { offset: start }: Pick<IAutoMovieMotionHumanSegment, "offset"> = segment;
-  const { end: duration } = segment.motion;
+  const { offset }: Pick<IAutoMovieMotionHumanSegment, "offset"> = segment;
+  const { end: total } = segment.motion;
   const windows: readonly IWindow[] = segment.motion.contacts
     .filter(
       ({ kind }: IAutoMovieMotionHumanPreparedContact): boolean =>
@@ -27,18 +27,18 @@ export function prepareReadHumanSupports(
     )
     .map(
       ({
-        start: from,
-        end: to,
+        start,
+        end,
         ...contact
       }: IAutoMovieMotionHumanPreparedContact): IWindow => ({
-        start: from,
+        start,
         // A contact open at the motion's end stays open past it.
-        end: to >= 1 ? Infinity : to,
+        end: end >= 1 ? Infinity : end,
         contact,
       }),
     );
   return (t: number): IAutoMovieMotionHumanEntryState.ISupport[] => {
-    const ratio: number = Math.min(1, Math.max(0, (t - start) / duration));
+    const ratio: number = Math.min(1, Math.max(0, (t - offset) / total));
     return windows
       .filter(
         (window: IWindow): boolean =>

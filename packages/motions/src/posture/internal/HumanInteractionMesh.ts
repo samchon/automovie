@@ -8,7 +8,7 @@ import type {
 import { HumanInteractionMeshStep } from "./HumanInteractionMeshStep";
 import { humanInteractionMeshShape } from "./humanInteractionMeshShape";
 import type { IHumanInteractionMeshStepRow } from "./IHumanInteractionMeshStepRow";
-import { balanceHumanInteractionMeshStep } from "./balanceHumanInteractionMeshStep";
+import { prepareBalanceHumanInteractionMeshStep } from "./balanceHumanInteractionMeshStep";
 import { HUMAN_BODY_FIT_TOLERANCE } from "./HUMAN_BODY_FIT_TOLERANCE";
 import type { HumanInteractionMeshLaplacianRow } from "./HumanInteractionMeshLaplacianRow";
 import { humanInteractionMeshLaplacianRows } from "./humanInteractionMeshLaplacianRows";
@@ -186,6 +186,8 @@ export function humanInteractionMeshAdapt(
   let penalty: number = baseStiffness * (extent / accuracy);
   const largest: number = baseStiffness * (extent / accuracy) ** 2;
   const limit: number = Math.sqrt(Number.EPSILON) * extent;
+  const balance: ReturnType<typeof prepareBalanceHumanInteractionMeshStep> =
+    prepareBalanceHumanInteractionMeshStep(x.length);
   // The loop gate reads only feasibility, independent of either
   // stiffness. Its first model evaluates the energy with its own weights.
   for (let round: number = 0; round < x.length && !feasible(current); round++) {
@@ -202,7 +204,7 @@ export function humanInteractionMeshAdapt(
         upperBarrier,
         Math.max(
           lowerBarrier,
-          balanceHumanInteractionMeshStep(x.length, terms, constraints),
+          balance(terms, constraints),
         ),
       );
       for (let i: number = constraints; i < terms.length; i++) {

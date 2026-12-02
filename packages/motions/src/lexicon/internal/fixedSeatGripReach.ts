@@ -106,11 +106,10 @@ export function prepareFixedSeatGripReach(
       AutoMovieEngineVector3.length(leftHand.rest.translation) +
       AutoMovieEngineVector3.length(rightHand.rest.translation)) /
     2;
-  const mid: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+  const mid: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
     right.rest.translation,
     left.rest.translation,
-    0.5,
-  );
+  )(0.5);
   const half: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     left.rest.translation,
     mid,
@@ -222,11 +221,10 @@ export function prepareFixedSeatGripReach(
     rightWrist: IAutoMovieVector3,
     placed?: CurrentSeat,
   ): void => {
-    const midpoint: IAutoMovieVector3 = AutoMovieEngineVector3.lerp(
+    const midpoint: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       leftWrist,
       rightWrist,
-      0.5,
-    );
+    )(0.5);
     const halfSplit: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       leftWrist,
       midpoint,

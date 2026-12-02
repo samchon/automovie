@@ -14,16 +14,15 @@ export function prepareHumanBodyFitLowest(
   if (members.length === 1) {
     const mine: number[] | undefined = members[0];
     if (mine === undefined) return (): number[] => [];
+    const owned: boolean[] = [];
+    for (const shape of mine) owned[shape] = true;
     return ({
       heights,
       of,
     }: Pick<IHumanBodyFitRowsReading, "heights" | "of">): number[] => {
       let best: number = -1;
       heights.forEach((h: number, c: number): void => {
-        if (
-          mine.some((shape: number): boolean => shape === of[c]) &&
-          (best < 0 || h < heights[best]!)
-        )
+        if (owned[of[c]!] === true && (best < 0 || h < heights[best]!))
           best = c;
       });
       return best < 0 ? [] : [best];

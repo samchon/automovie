@@ -16,8 +16,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanGraspAt, humanGraspHand } from "../../compose/internal/HumanGrasp";
-import { closeHumanGrip } from "../../compose/internal/closeHumanGrip";
+import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
+import { prepareCloseHumanGrip } from "../../compose/internal/closeHumanGrip";
+import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 
@@ -101,29 +102,25 @@ export function prepareInitialPropHolds(
       });
     // The grasp with the prop at its own frame's origin: the wrist is then
     // the hand in the prop's frame.
-    const target: IAutoMovieMotionHumanGrasp.ITarget = humanGraspAt(
+    const target: IAutoMovieMotionHumanGrasp.ITarget = HumanGraspTarget(
       prop,
       held.site,
-      ORIGIN,
-    );
-    const wrist: IAutoMovieMotionHumanHand.IWrist = humanGraspHand(
+    ).at(ORIGIN);
+    const wrist: IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspHand(
       body,
       held.side,
-      target,
-    );
+    )(target);
     const grip: AutoMovieGripKind = held.grip ?? target.grip;
-    const closed: IAutoMovieMotionHumanGrip.ICloseResult = closeHumanGrip(
+    const closed: IAutoMovieMotionHumanGrip.ICloseResult = prepareCloseHumanGrip(
       body,
       held.side,
       grip,
-      wrist,
-      target.colliders,
-    );
+    )(wrist, target.colliders);
     const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       wrist.point,
       AutoMovieEngineQuaternion.rotateVector(
         wrist.rotation,
-        HumanHand.offset(body, held.side, "grip").point,
+        HumanHand.prepareOffset(body, held.side, "grip")().point,
       ),
     );
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(

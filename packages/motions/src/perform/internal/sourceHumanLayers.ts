@@ -37,8 +37,8 @@ function sourced(
 ): IAutoMovieMotionHumanLayerSource {
   if (input.type !== undefined) return input;
   if (input.layer === undefined) return { type: "wholeFilm", layer: input };
-  const { layer, start: from, end: to, fade, anchor } = input;
+  const { layer, start, end, fade, anchor } = input;
   return typeof layer === "function"
-    ? { type: "factory", factory: layer, start: from, end: to, fade, anchor }
-    : { type: "value", layer, start: from, end: to, fade, anchor };
+    ? { type: "factory", factory: layer, start, end, fade, anchor }
+    : { type: "value", layer, start, end, fade, anchor };
 }

@@ -65,11 +65,9 @@ export function walkCadenceStrikes(
   strikes: IAutoMovieMotionHumanWalkCadence.IStrikesStrikes,
 ): number[] | null {
   if (strikes.length < 2) return null;
-  const lock: number = HumanAttribute.effect(
+  const lock: number = HumanAttribute.prepareEffect(
     HUMAN_ATTRIBUTE_EFFECTS.discipline.lock,
-    context.attributes?.discipline,
-    1,
-  );
+  )(context.attributes?.discipline, 1);
   if (context.random("cadence:lock").float(0) >= lock) return null;
   const beats: number[] = walkCadenceBeats(context, cadence);
   if (beats.length < 2) return null;
@@ -113,11 +111,11 @@ export function walkCadenceStrikes(
       )) - anchor;
 
   // The asynchronies by linear phase correction, from where the first strike lands.
-  const alpha: number = HumanAttribute.effect(
+  const alpha: number = HumanAttribute.prepareEffect(
     HUMAN_ATTRIBUTE_EFFECTS.discipline.correction,
-    context.attributes?.discipline,
-    1,
-  );
+  )(context.attributes?.discipline, 1);
+  const jitter: ReturnType<typeof HumanSkill.prepareJitter> =
+    HumanSkill.prepareJitter(context.skill);
 
   // A first strike that answers a beat before the track's first is measured
   // against where that beat would fall at the track's period.
@@ -130,11 +128,7 @@ export function walkCadenceStrikes(
       out.push(out[k - 1]! + planned);
       continue;
     }
-    const T: number = HumanSkill.jitter(
-      context.skill,
-      context.random(`cadence:${k}`),
-      C,
-    );
+    const T: number = jitter(context.random(`cadence:${k}`), C);
     A = (1 - alpha) * A + T - C;
     out.push(beat + A);
 

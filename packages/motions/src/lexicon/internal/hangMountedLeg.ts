@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { hipJoints } from "../../posture/internal/hipJoints";
+import { prepareHipJoints } from "../../posture/internal/hipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { HumanMount } from "./HumanMount";
 
@@ -34,14 +34,14 @@ export function prepareHangMountedLeg(
     z: ahead,
   });
   const folded: IAutoMovieVector3 = { x: 0, y: 0, z: body.measure.thigh };
+  const hips: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
   return (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal => {
     const turn: IAutoMovieQuaternion = humanPostureHeading({
       ...posture,
       pitch: 0,
       roll: 0,
     });
-    const hip: IAutoMovieVector3 = hipJoints(
-      body,
+    const hip: IAutoMovieVector3 = hips(
       posture.root,
       humanPostureHeading(posture),
       posture.joints.hips,

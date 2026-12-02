@@ -1,6 +1,6 @@
 import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody } from "@automovie/interface";
 import { prepareHumanJointBlendFrame } from "./prepareHumanJointBlendFrame";
-import { blendHumanJointPair } from "./blendHumanJointPair";
+import { prepareBlendHumanJointPair } from "./blendHumanJointPair";
 
 /*
  * Blend one unchanged endpoint pair while body, canonical rig and tuple
@@ -21,9 +21,5 @@ export function prepareBlendHumanJointBetween(
 ) => (ratio: number) => readonly [number, number, number] {
   const frame: ReturnType<typeof prepareHumanJointBlendFrame> =
     prepareHumanJointBlendFrame(body, bone);
-  return (
-    from: readonly [number, number, number],
-    to: readonly [number, number, number],
-  ): ((ratio: number) => readonly [number, number, number]) =>
-    blendHumanJointPair(frame, from, to);
+  return prepareBlendHumanJointPair(frame);
 }

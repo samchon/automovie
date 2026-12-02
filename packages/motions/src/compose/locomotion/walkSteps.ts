@@ -101,9 +101,9 @@ export interface IWalkStepsOpening {
   turning: number;
 
   /*
-   * Time spent in the opening turn, on the stepping clock.
+   * When the opening turn ends, on the stepping clock.
    */
-  seconds: number;
+  end: number;
 }
 
 /*
@@ -514,7 +514,7 @@ export function planWalkSteps(
   });
   return {
     end: duration,
-    opening: { lead, turning, seconds: lag },
+    opening: { lead, turning, end: lag },
     events,
     stances,
     root,

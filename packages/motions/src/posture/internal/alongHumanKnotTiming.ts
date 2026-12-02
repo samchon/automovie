@@ -2,12 +2,12 @@ import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
 import { prepareHumanLastAtOrBelow } from "./humanLastAtOrBelow";
 
 /*
- * The path parameter, its rate and its acceleration at a second of a timed
- * piece (toppra `ConstAccel::evalParams`): s_i + ṡ_i τ + u_i τ² / 2 on the
- * grid interval reached.
+ * The path parameter, its rate and its acceleration at `t` of a timed piece
+ * (toppra `ConstAccel::evalParams`): s_i + ṡ_i τ + u_i τ² / 2 on the grid
+ * interval reached.
  * Parameter timed: The timed piece.
- * Returns: The reader of s, ṡ and s̈ from the second since the piece's start,
- * held within its span.
+ * Returns: The reader of s, ṡ and s̈ from `t` since the piece's start, held
+ * within its span.
  */
 export function prepareAlongHumanKnotTiming(
   timed: IHumanKnotTimingTimed,
@@ -37,7 +37,7 @@ export function prepareAlongHumanKnotTiming(
 }
 
 /*
- * A grid interval: the second it starts at, its path parameters, the velocity
+ * A grid interval: the time it starts at, its path parameters, the velocity
  * there and the acceleration over it.
  */
 interface IInterval {

@@ -1,4 +1,9 @@
-import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieMotionHumanAuditTangleModel } from "@automovie/interface";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanAuditTangleModel,
+  IAutoMovieMotionHumanBody,
+} from "@automovie/interface";
 
 /*
  * The bones of a body whose colliders the audit reads, every segment of its
@@ -10,16 +15,20 @@ import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieMotion
  * allowed-collision matrix lists the pairs allowed to touch; no subset of the
  * body is chosen by hand.
  * Parameter body: The body.
- * Returns: Every bone carrying a collider, in the model's part order.
+ * Returns: Every bone carrying a collider, in the model's part order, each
+ * once.
  */
 export function humanAuditModelSegments(
   body: IAutoMovieMotionHumanBody,
 ): readonly AutoMovieHumanoidBone[] {
-  return body.tangle.parts.map(
-      (
-        part: IAutoMovieMotionHumanAuditTangleModel.IPart,
-      ): AutoMovieHumanoidBone => part.bone,
-    ).filter(
-(value: AutoMovieHumanoidBone, at: number, list: readonly AutoMovieHumanoidBone[]): boolean => list.indexOf(value) === at,
-);
+  const seen: boolean[] = [];
+  const out: AutoMovieHumanoidBone[] = [];
+  for (const part of body.tangle
+    .parts as readonly IAutoMovieMotionHumanAuditTangleModel.IPart[]) {
+    const at: number = AutoMovieEngineBoneIndex[part.bone];
+    if (seen[at] === true) continue;
+    seen[at] = true;
+    out.push(part.bone);
+  }
+  return out;
 }

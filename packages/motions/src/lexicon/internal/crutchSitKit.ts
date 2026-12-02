@@ -319,10 +319,10 @@ export namespace crutchSitKit {
       prepareMix(from.upper, to.upper),
       prepareMix(from.lower, to.lower),
     ];
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (ratio: number): IAutoMovieHumanLimbReference => {
-      const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-        Math.min(1, Math.max(0, ratio)),
-      );
+      const s: number = share(Math.min(1, Math.max(0, ratio)));
       return {
         upper: mixes[0]!(s),
         lower: mixes[1]!(s),
@@ -343,6 +343,8 @@ export namespace crutchSitKit {
   ) => (ratio: number) => IAutoMovieHumanLimbGoal {
     const left: IAutoMovieQuaternion =
       a.rotation ?? AutoMovieEngineQuaternion.identity();
+    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+      AutoMovieEngineMotionSampling.prepareMinimumJerk();
     return (
       b: IAutoMovieHumanLimbGoal,
     ): ((ratio: number) => IAutoMovieHumanLimbGoal) => {
@@ -356,9 +358,7 @@ export namespace crutchSitKit {
           b.rotation ?? AutoMovieEngineQuaternion.identity(),
         );
       return (ratio: number): IAutoMovieHumanLimbGoal => {
-        const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-          Math.min(1, Math.max(0, ratio)),
-        );
+        const s: number = share(Math.min(1, Math.max(0, ratio)));
         return {
           ...b,
           point: point(s),

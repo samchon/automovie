@@ -528,9 +528,10 @@ export function prepareWalkStationPoint(
     station.formation,
   );
   const dress: IWalkStationWalkStationPointDress | undefined = station.dress;
-  if (dress === undefined || dress.bound <= 0)
-    return (t: number): IAutoMovieVector3 =>
-      prepared.slot(station.slot, t, read).at;
+  if (dress === undefined || dress.bound <= 0) {
+    const slot: ReturnType<typeof prepared.slot> = prepared.slot(station.slot);
+    return (t: number): IAutoMovieVector3 => slot(t, read).at;
+  }
 
   // A slow deviation from the slot along each of the frame's axes, smooth and zero where the station begins and ends (`seededSmoothNoise`), swinging at most `DRESS_FREQUENCY` hertz.
   const local: IAutoMovieMotionHumanFormation.ILocal = HumanFormation.local(
@@ -545,29 +546,23 @@ export function prepareWalkStationPoint(
   const random: IAutoMovieRandom = AutoMovieEngineRandom.createRandom(
     dress.seed,
   );
-  const lateral: IAutoMovieRandom = random.stream("lateral");
-  const depth: IAutoMovieRandom = random.stream("depth");
+  const lateral: (ratio: number) => number =
+    AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(
+      random.stream("lateral"),
+      span,
+      WALK_STATION_DRESS_FREQUENCY,
+    );
+  const depth: (ratio: number) => number =
+    AutoMovieEngineMotionSampling.prepareSeededSmoothNoise(
+      random.stream("depth"),
+      span,
+      WALK_STATION_DRESS_FREQUENCY,
+    );
   return (t: number): IAutoMovieVector3 => {
     const u: number = (t - start) / span;
     return HumanFormation.place(prepared.frame(t, read), {
-      lateral:
-        local.lateral +
-        dress.bound *
-          AutoMovieEngineMotionSampling.seededSmoothNoise(
-            lateral,
-            u,
-            span,
-            WALK_STATION_DRESS_FREQUENCY,
-          ),
-      depth:
-        local.depth +
-        dress.bound *
-          AutoMovieEngineMotionSampling.seededSmoothNoise(
-            depth,
-            u,
-            span,
-            WALK_STATION_DRESS_FREQUENCY,
-          ),
+      lateral: local.lateral + dress.bound * lateral(u),
+      depth: local.depth + dress.bound * depth(u),
     });
   };
 }

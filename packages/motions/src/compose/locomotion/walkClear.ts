@@ -40,9 +40,13 @@ export function walkClear(
     breadth: body.measure.chestBreadth,
     height: body.measure.stature,
   };
+  const blocking: ReturnType<typeof HumanObstacle.prepareBlocking> =
+    HumanObstacle.prepareBlocking(obstacles, need);
   for (let i: number = 0; i + 1 < way.length; ++i) {
-    const block: IAutoMovieMotionHumanObstacle.IBlock | null =
-      HumanObstacle.blocking(obstacles, way[i]!, way[i + 1]!, need);
+    const block: IAutoMovieMotionHumanObstacle.IBlock | null = blocking(
+      way[i]!,
+      way[i + 1]!,
+    );
     if (block === null) continue;
     const where: string = `${block.subject} at (${block.at.x.toFixed(2)}, ${block.at.z.toFixed(2)}), ${block.distance.toFixed(2)} m along the way`;
     if (block.cause === "solid")
@@ -109,9 +113,13 @@ export function prepareWalkClearBetween(
     breadth: context.body.measure.chestBreadth,
     height: context.body.measure.stature,
   };
+  const blocking: ReturnType<typeof HumanObstacle.prepareBlocking> =
+    HumanObstacle.prepareBlocking(obstacles, need);
   return (place: IAutoMovieVector3, person: IAutoMovieVector3): void => {
-    const block: IAutoMovieMotionHumanObstacle.IBlock | null =
-      HumanObstacle.blocking(obstacles, place, person, need);
+    const block: IAutoMovieMotionHumanObstacle.IBlock | null = blocking(
+      place,
+      person,
+    );
     if (block !== null)
       throw new AutoMovieMotionHumanRefusal({
         kind: "reach",

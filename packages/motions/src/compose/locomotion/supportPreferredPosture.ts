@@ -16,7 +16,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { supportContactOnFloor } from "./supportContactOnFloor";
-import { humanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
+import { prepareHumanCollidersLowest } from "../../posture/internal/humanCollidersLowest";
 import type {
   ISupportContactPlaced,
   ISupportContactStance,
@@ -46,6 +46,8 @@ export function prepareSupportPreferredPosture(
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
+  const lowestOf: ReturnType<typeof prepareHumanCollidersLowest> =
+    prepareHumanCollidersLowest(body);
   return (stance) => {
     const preferred: ISupportContactStance["prefer"] = stance.prefer;
     if (preferred === undefined) return (): IAutoMovieMotionHumanPosture => base;
@@ -58,7 +60,7 @@ export function prepareSupportPreferredPosture(
       limbs: {},
     };
     const frames: IAutoMovieResolvedBones = bonesOf(resolve(shape).pose);
-    const lowest: number = humanCollidersLowest(body, frames);
+    const lowest: number = lowestOf(frames);
     const forms: readonly IForm[] = stance.contacts.map(
       (contact: ISupportContactPlaced): IForm => ({
         contact,
@@ -66,18 +68,19 @@ export function prepareSupportPreferredPosture(
       }),
     );
     return (from, place) => {
-      const points: readonly (IAutoMovieVector3 | null)[] = forms.map(
-        ({ contact }: IForm): IAutoMovieVector3 | null => place(contact),
+      const placed: readonly IPlaced[] = forms.map(
+        ({ contact, form }: IForm): IPlaced => ({ at: place(contact), form }),
+      );
+      const points: readonly (IAutoMovieVector3 | null)[] = placed.map(
+        ({ at }: IPlaced): IAutoMovieVector3 | null => at,
       );
       const anchors: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] =
-        forms.flatMap(
-          (
-            { form }: IForm,
-            i: number,
-          ): IAutoMovieMotionHumanBodyFitTypes.ITarget[] => {
-            const at: IAutoMovieVector3 | null = points[i]!;
-            return at === null ? [] : [form(at).target];
-          },
+        placed.flatMap(
+          ({
+            at,
+            form,
+          }: IPlaced): IAutoMovieMotionHumanBodyFitTypes.ITarget[] =>
+            at === null ? [] : [form(at).target],
         );
       const shift: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       for (const target of anchors) {
@@ -120,5 +123,13 @@ export function prepareSupportPreferredPosture(
  */
 interface IForm {
   contact: ISupportContactPlaced;
+  form: ReturnType<SupportContactForm>;
+}
+
+/*
+ * A form and where its contact is placed on a key, null for an unnamed place.
+ */
+interface IPlaced {
+  at: IAutoMovieVector3 | null;
   form: ReturnType<SupportContactForm>;
 }

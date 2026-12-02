@@ -510,18 +510,20 @@ export class AutoMovieMotionHumanPerformance
    * A target's world point and outward normal at a film second.
    *
    * @param target The target.
-   * @returns The reader of the aim at film seconds `t` with the aiming
-   *   person's own frame and body, including their optional subject id so a
-   *   carried or mounted prop is read on the supplied bones, as a self target
-   *   is.
+   * @param own The aiming person: their body and the reader of their bones,
+   *   including their optional subject id so a carried or mounted prop is read
+   *   on the supplied bones, as a self target is.
+   * @returns The reader of the aim at film seconds `t` on the aiming person's
+   *   posture then.
    */
   public prepareAim(
     target: IAutoMovieMotionTarget,
+    own: IAutoMovieMotionHumanPerformanceAim.IOwn,
   ): (
     t: number,
-    frame: IAutoMovieMotionHumanPerformanceAim.IFrame,
+    posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPerformanceAim.IResult {
-    return HumanPerformanceAim.prepareAim(this.resolved, target);
+    return HumanPerformanceAim.prepareAim(this.resolved, target, own);
   }
 }
 

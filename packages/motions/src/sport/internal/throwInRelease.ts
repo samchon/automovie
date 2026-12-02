@@ -38,11 +38,8 @@ export function throwInRelease(
       reason: `a throw-in of ${prop} needs the point its path passes through`,
       fix: "give `at`, or leave out `prop` for an implied ball",
     });
-  const velocity: IAutoMovieVector3 | undefined = throwObjectLaunch.aimed(
-    point,
-    at,
-    degrees,
-  );
+  const velocity: IAutoMovieVector3 | undefined =
+    throwObjectLaunch.prepareAimed(degrees)(point, at);
   if (velocity === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",

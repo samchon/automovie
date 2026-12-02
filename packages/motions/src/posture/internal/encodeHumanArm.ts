@@ -8,7 +8,7 @@ import type {
 
 import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
 import { prepareClampHumanArmJoint } from "./clampHumanArmJoint";
-import { readHumanArmJointRotation } from "./readHumanArmJointRotation";
+import { prepareReadHumanArmJointRotation } from "./readHumanArmJointRotation";
 
 /*
  * An arm's coordinates.
@@ -23,13 +23,15 @@ export function prepareEncodeHumanArm(
       setup.constraint.upper,
       setup.joint,
     );
+  const upper: ReturnType<typeof prepareReadHumanArmJointRotation> =
+    prepareReadHumanArmJointRotation(setup, setup.bones.upper);
   const lower: ReturnType<typeof prepareClampHumanArmJoint> =
     prepareClampHumanArmJoint(setup, setup.bones.lower);
   const hand: ReturnType<typeof prepareClampHumanArmJoint> =
     prepareClampHumanArmJoint(setup, setup.bones.hand);
   return (arm: IAutoMovieMotionHumanArmClearance.IArm): number[] => {
     const place: { x: number; y: number; twist: number } = chart(
-      readHumanArmJointRotation(setup, setup.bones.upper, arm.upper),
+      upper(arm.upper),
     );
     // An arm already past a range enters as it is shown, clamped.
     return [

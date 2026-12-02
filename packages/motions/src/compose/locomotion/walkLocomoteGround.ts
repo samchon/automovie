@@ -10,7 +10,7 @@ import type {
 import { WALK_TICK } from "./WALK_TICK";
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import { prepareWalkReachGround } from "./walkReachGround";
-import { walkSupportHeight } from "./walkSupportHeight";
+import { prepareWalkSupportHeight } from "./walkSupportHeight";
 import { walkSwing } from "./walkSwing";
 import { planWalkDescent } from "./walkDescent";
 import { prepareWalkLocomoteLowering } from "./walkLocomoteLowering";
@@ -73,7 +73,7 @@ export interface IWalkLocomoteGroundContext {
   /*
    * A walk's bounded support height and landing claims; none otherwise.
    */
-  support: ReturnType<typeof walkSupportHeight> | undefined;
+  support: ReturnType<typeof prepareWalkSupportHeight> | undefined;
 
   /*
    * The swings as the schedule alone has them.

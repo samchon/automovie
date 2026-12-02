@@ -5,31 +5,30 @@ import type { PrepareHumanAdaptiveKnotsTolerance } from "./PrepareHumanAdaptiveK
  */
 export interface IPrepareHumanSampledTrajectoryProps {
   /*
-   * The interval's first second.
+   * The interval's start.
    */
   start: number;
 
   /*
-   * Its last second.
+   * Its end.
    */
   end: number;
 
   /*
-   * The seconds a contact changes at while the value runs on, each a knot the
+   * The times a contact changes at while the value runs on, each a knot the
    * trajectory passes without stopping; none when absent.
    */
   marks?: readonly number[];
 
   /*
-   * The seconds the value's own rule changes at, each a knot the trajectory is
+   * The times the value's own rule changes at, each a knot the trajectory is
    * split at, at rest on both sides; none when absent.
    */
   breaks?: readonly number[];
 
   /*
-   * The exact value at a second, one number per component; each call is a
-   * knot.
-   * Parameter t: The second.
+   * The exact value at `t`, one number per component; each call is a knot.
+   * Parameter t: The time.
    * Returns: The value.
    */
   sample(t: number): readonly number[];
@@ -40,7 +39,7 @@ export interface IPrepareHumanSampledTrajectoryProps {
   tolerance: PrepareHumanAdaptiveKnotsTolerance;
 
   /*
-   * The finest spacing a stretch is knotted at, seconds (`limit`): the site's
+   * The finest spacing a stretch is knotted at, in `t` (`limit`): the site's
    * own resolution, or the grid the display reads the value on, so a rule
    * that never meets the tolerance (a step inside a stretch) stops there.
    */

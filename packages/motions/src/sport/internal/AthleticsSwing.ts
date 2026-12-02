@@ -49,8 +49,16 @@ export namespace AthleticsSwing {
       AutoMovieEngineVector3.scale(path.over.ankle, 2),
       AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(path.from.ankle, path.to.ankle), 0.5),
     );
+    const { share }: ReturnType<
+      typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
+    > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    // The foot's turn to the middle, and from it to the last placement.
+    const toMiddle: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
+      AutoMovieEngineQuaternion.prepareSlerp(path.from.rotation, path.over.rotation);
+    const toLast: ReturnType<typeof AutoMovieEngineQuaternion.prepareSlerp> =
+      AutoMovieEngineQuaternion.prepareSlerp(path.over.rotation, path.to.rotation);
     return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => {
-      const s: number = AutoMovieEngineMotionSampling.minimumJerkShare(Math.min(1, Math.max(0, ratio)));
+      const s: number = share(Math.min(1, Math.max(0, ratio)));
       const a: number = (1 - s) * (1 - s);
       const b: number = 2 * s * (1 - s);
       const c: number = s * s;
@@ -61,9 +69,7 @@ export namespace AthleticsSwing {
           z: a * path.from.ankle.z + b * control.z + c * path.to.ankle.z,
         },
         rotation:
-          s <= 0.5
-            ? AutoMovieEngineQuaternion.slerp(path.from.rotation, path.over.rotation, 2 * s)
-            : AutoMovieEngineQuaternion.slerp(path.over.rotation, path.to.rotation, 2 * s - 1),
+          s <= 0.5 ? toMiddle(2 * s) : toLast(2 * s - 1),
       };
     };
   }

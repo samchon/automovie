@@ -108,7 +108,7 @@ export namespace IAutoMovieMotionVehicleDrive {
      */
     start: number;
 
-    /** The film second the tow ends, after `from`; it holds its last pose after. */
+    /** The film second the tow ends, after `start`; it holds its last pose after. */
     end: number;
   }
 

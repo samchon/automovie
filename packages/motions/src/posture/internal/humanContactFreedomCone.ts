@@ -27,10 +27,9 @@ export function prepareHumanContactFreedomCone(
     if (angle <= bound) return toward;
     if (sine < 1e-12) return centre;
     return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.fromAxisAngle(
+      AutoMovieEngineQuaternion.prepareAxisAngle(
         AutoMovieEngineVector3.scale(axis, 1 / sine),
-        bound,
-      ),
+      )(bound),
       centre,
     );
   };

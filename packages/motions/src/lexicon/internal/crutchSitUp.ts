@@ -20,10 +20,10 @@ import type {
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { rise } from "../../everyday/internal/rise";
-import { resolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
+import { prepareResolveHumanPosture } from "../../posture/internal/resolveHumanPosture";
 import { crutchSitKit } from "./crutchSitKit";
 import { crutchSitPath } from "./crutchSitPath";
-import { humanLimbReference } from "../../posture/internal/humanLimbReference";
+import { prepareHumanLimbReference } from "../../posture/internal/humanLimbReference";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 
 /*
@@ -69,10 +69,9 @@ export function prepareCrutchSitUp(
     frameA,
     kit.affordances(injured),
   );
-  const sat: IAutoMovieHumanLimbReference = humanLimbReference(
-    resolveHumanPosture(body, entry).pose,
+  const sat: IAutoMovieHumanLimbReference = prepareHumanLimbReference(
     injured === "left" ? "leftLeg" : "rightLeg",
-  );
+  )(prepareResolveHumanPosture(body)(entry).pose);
 
   const plan: IAutoMovieMotionHumanActionPlan = rise.plan({
     ...context,
@@ -168,20 +167,20 @@ export function prepareCrutchSitUp(
   const rising: ReturnType<typeof crutchSitKit.prepareLeg> =
     crutchSitKit.prepareLeg(sat, STANDING);
 
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   function posture(t: number): IAutoMovieMotionHumanPosture {
     const clamped: number = Math.min(duration, Math.max(0, t));
     const under: IAutoMovieMotionHumanPosture = plan.posture(
       Math.min(plan.end, clamped),
     );
-    const k: number = AutoMovieEngineMotionSampling.minimumJerkShare(
-      Math.min(1, clamped / stood),
-    );
+    const k: number = share(Math.min(1, clamped / stood));
     const injuredArm: IAutoMovieHumanLimbGoal =
       clamped < stood
         ? goalA(
             slide(
-              AutoMovieEngineVector3.lerp(tip, tipUp, k),
-              AutoMovieEngineVector3.lerp(gripAt, gripUp, k),
+              AutoMovieEngineVector3.prepareLerp(tip, tipUp)(k),
+              AutoMovieEngineVector3.prepareLerp(gripAt, gripUp)(k),
             ),
           )
         : goalA(

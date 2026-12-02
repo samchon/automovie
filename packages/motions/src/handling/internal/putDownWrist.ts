@@ -18,11 +18,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanArmReachAttitude } from "../../compose/internal/humanArmReachAttitude";
-import { putDownTarget } from "../../compose/internal/putDownTarget";
+import { prepareHumanArmReachAttitude } from "../../compose/internal/humanArmReachAttitude";
+import { preparePutDownTarget } from "../../compose/internal/putDownTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { poseBones } from "../../posture/internal/poseBones";
-import { HumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import { prepareHumanGraspSearch } from "../../compose/internal/HumanGraspSearch";
 import { pickUpPosture } from "./pickUpPosture";
 import { putDown } from "./putDown";
 
@@ -54,9 +54,9 @@ export function putDownWrist(
 ): putDownWrist.IWrist {
   // The hand-to-prop offset the grip keeps, from the displayed frames now.
   const handBone: `${AutoMovieHumanSide}Hand` = `${side}Hand`;
-  const hand: IAutoMovieResolvedBone = poseBones(body, context.entry.pose, [
-    handBone,
-  ])[AutoMovieEngineBoneIndex[handBone]]!;
+  const hand: IAutoMovieResolvedBone = preparePoseBones(body, [handBone])(
+    context.entry.pose,
+  )[AutoMovieEngineBoneIndex[handBone]]!;
   const prop: IAutoMovieRigidTransform = context
     .prop(context.params.prop)
     .frame(context.offset);
@@ -110,18 +110,16 @@ export function putDownWrist(
 
   // An authored heading is kept; otherwise the prop may rest at whichever
   // heading the arm can lay it down at exactly.
-  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.hang(
+  const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
     body,
-    held,
     side,
-  );
+  )(held);
   const on: IAutoMovieMotionHumanPutDown.IParams["on"] = context.params.on;
   const onto: IAutoMovieMotionHumanPutDown.IParams["onto"] =
     context.params.onto;
-  const socket: IAutoMovieRigidTransform | undefined = putDownTarget(
+  const socket: IAutoMovieRigidTransform | undefined = preparePutDownTarget(
     context,
-    (): IAutoMoviePose => context.entry.pose,
-  );
+  )((): IAutoMoviePose => context.entry.pose);
   const wearing: IAutoMovieRigidTransform | undefined =
     socket === undefined || rested === undefined
       ? socket
@@ -167,15 +165,16 @@ export function putDownWrist(
           const r: IAutoMovieQuaternion =
             context.params.yaw !== undefined
               ? asked
-              : humanArmReachAttitude({
+              : prepareHumanArmReachAttitude({
                   body,
-                  posture: held,
                   side,
-                  bend: AutoMovieMotionHumanBend.hang(body, held, side),
+                  name: "rotation",
+                })({
+                  posture: held,
+                  bend,
                   requested: asked,
                   axis: { x: 0, y: 1, z: 0 },
                   wrist: at,
-                  name: "rotation",
                 }).rotation;
           return { point: at(r), rotation: r };
         })()
@@ -200,7 +199,7 @@ export function putDownWrist(
               const carriedHeading: number = heading(prop.rotation);
               // Each heading changes only the wrist goal. The search can
               // bind the fixed posture and observe only the working arm.
-              return HumanGraspSearch(body, held, side, bend, true)(
+              return prepareHumanGraspSearch(body, side, true)(held, bend)(
                 (turn: number) => holding(carriedHeading + turn),
                 [0],
                 undefined,
@@ -208,7 +207,9 @@ export function putDownWrist(
                 putDown.HEADINGS,
                 undefined,
                 // A turn outside the arm is tried only if every turn is.
-                pickUpPosture.reaches(context, side),
+                pickUpPosture.prepareReaches(context, side)(
+                  context.entry.posture,
+                ),
               ).wrist;
             })()
           : holding(context.params.yaw);

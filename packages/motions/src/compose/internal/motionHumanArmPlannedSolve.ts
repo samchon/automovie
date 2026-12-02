@@ -11,7 +11,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import type { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
-import { certifyHumanArmTracks } from "../../posture/internal/certifyHumanArmTracks";
+import { prepareCertifyHumanArmTracks } from "../../posture/internal/certifyHumanArmTracks";
 import type { IHumanArmPlannedRefusal } from "./AutoMovieMotionHumanArmPlanned";
 import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
 import { motionHumanArmRetimed } from "./motionHumanArmRetimed";
@@ -214,7 +214,7 @@ export function motionHumanArmPlannedSolve(
             )[0]!;
           },
         );
-      return certifyHumanArmTracks(trajectory.read.context, tracks);
+      return prepareCertifyHumanArmTracks(trajectory.read.context)(tracks);
     } catch (error: unknown) {
       if (error === outside || error instanceof AutoMovieMotionHumanRefusal)
         return undefined;
